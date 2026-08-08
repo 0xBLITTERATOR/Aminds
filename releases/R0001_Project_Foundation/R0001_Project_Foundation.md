@@ -2,7 +2,7 @@
 ## Project Foundation
 
 **Release ID:** R0001
-**Status:** PLANNED
+**Status:** FROZEN (2026-08-XX — Host-Side validation confermata su Debian ARM64/UTM)
 **Milestone:** Machine Foundation
 **Manifest Version:** 1.1
 **Roadmap Version:** 1.1
