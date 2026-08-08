@@ -1,0 +1,14 @@
+build/
+build_verify/
+build_verify_configure.log
+build_verify_build.log
+build_verify_run.log
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.exe
+.cache/
+.vscode/
+.idea/
