@@ -42,10 +42,18 @@ target_link_libraries(test_machine_skeleton PRIVATE aminds_machine)
 add_executable(test_cpu_reset tests/machine/test_cpu_reset.c)
 target_link_libraries(test_cpu_reset PRIVATE aminds_machine)
 
+# --- R0004 CPU Instruction Cycle ----------------------------------------------
+# First real instruction fetch-decode-execute cycle: am_cpu_execute_instruction,
+# decoding exactly one instruction (NOP), plus the 16-bit Memory accessors it
+# needs for opcode fetch. See releases/R0004_CPU_Instruction_Cycle/specs/.
+add_executable(test_cpu_instruction_cycle tests/machine/test_cpu_instruction_cycle.c)
+target_link_libraries(test_cpu_instruction_cycle PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
 add_test(NAME cpu_reset COMMAND test_cpu_reset)
+add_test(NAME cpu_instruction_cycle COMMAND test_cpu_instruction_cycle)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -54,9 +62,11 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_machine_skeleton>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Reset Sequence test suite..."
     COMMAND $<TARGET_FILE:test_cpu_reset>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002/R0003 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Instruction Cycle test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_instruction_cycle>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002/R0003/R0004 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 acceptance checks"
-    DEPENDS test_machine_skeleton test_cpu_reset
+    COMMENT "R0001 + R0002 + R0003 + R0004 acceptance checks"
+    DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
 )

@@ -73,3 +73,28 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
     }
     return AM_OK;
 }
+
+am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
+{
+    am_status_t status;
+    uint16_t opcode;
+
+    if (cpu == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cpu->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    status = am_memory_read16(memory, cpu->pc, &opcode);
+    if (status != AM_OK) {
+        return status; /* cpu untouched */
+    }
+
+    if (opcode == AM_CPU_OPCODE_NOP) {
+        cpu->pc += 2u; /* opcode word only; NOP has no extension words */
+        return AM_OK;
+    }
+
+    return AM_ERROR_OPCODE_NOT_IMPLEMENTED; /* cpu untouched, pc not advanced */
+}

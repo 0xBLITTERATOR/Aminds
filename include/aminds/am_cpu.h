@@ -39,6 +39,16 @@
 #define AM_CPU_SR_IPL_SHIFT  8
 
 /*
+ * Opcode encoding for the No Operation instruction (Motorola MC68000
+ * Family Programmer's Reference Manual): 0100 1110 0111 0001. NOP has
+ * no operands, no extension words, and affects no register, flag, or
+ * memory location - it exists purely to consume one instruction cycle.
+ * Public (not a local constant in am_cpu.c) so a future Release adding
+ * a second opcode has a visible naming convention to follow.
+ */
+#define AM_CPU_OPCODE_NOP ((uint16_t)0x4E71u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -117,5 +127,50 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory);
  */
 am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
                                size_t buffer_size);
+
+/*
+ * Executes exactly one MC68000 instruction: fetches the 16-bit opcode
+ * word at cpu->pc (via am_memory_read16 - ADR-0005's CPU<->Memory
+ * direct-call scope, unchanged, still exactly one caller), decodes it,
+ * and if recognized, performs its documented effect and advances
+ * cpu->pc past the opcode word (and any extension words that specific
+ * instruction consumes - none, for the only instruction this Release
+ * decodes: AM_CPU_OPCODE_NOP).
+ *
+ * This is a CPU-subsystem-local primitive, deliberately NOT wired into
+ * am_machine_step - see ADR-0006. am_machine_step's meaning is still
+ * deferred to the Machine Timing milestone (see am_machine.h,
+ * releases/R0002_Machine_Skeleton/specs/execution_lifecycle.md); this
+ * Release must not silently redefine it. am_machine.c/am_machine.h are
+ * not modified by this Release.
+ *
+ * Only opcode 0x4E71 (AM_CPU_OPCODE_NOP) is currently decoded. Any
+ * other opcode is fetched, recognized as unimplemented, and rejected
+ * via AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
+ * Instruction exception (vector 4): most rejected opcodes are legally
+ * defined 68000 instructions Aminds has simply not decoded yet, not
+ * architecturally illegal ones (Manifest Sec 20.2, Sec 4.2). On
+ * rejection, cpu is left completely unmodified - pc is NOT advanced -
+ * mirroring the non-partial-update discipline am_cpu_reset already
+ * established.
+ *
+ * No odd-address (alignment) check is performed on cpu->pc before the
+ * opcode fetch - this extends the same deliberately deferred gap
+ * documented for am_cpu_reset's vector reads into the now-live,
+ * repeatedly-exercised fetch path. See
+ * releases/R0004_CPU_Instruction_Cycle/specs/cpu_instruction_cycle.md,
+ * "Known Architectural Gaps".
+ *
+ * Params: cpu - must be initialized. Its pc selects the opcode fetched.
+ *         memory - the Memory subsystem the opcode is fetched from.
+ *                  const: NOP performs no memory write; this changes
+ *                  when a real memory-writing instruction is added.
+ *                  Must already be initialized.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT / AM_ERROR_NOT_INITIALIZED
+ *          (propagated from the opcode fetch - see am_memory_read16),
+ *          or AM_ERROR_OPCODE_NOT_IMPLEMENTED for any opcode other
+ *          than AM_CPU_OPCODE_NOP.
+ */
+am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory);
 
 #endif /* AMINDS_AM_CPU_H */

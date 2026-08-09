@@ -79,4 +79,35 @@ am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
 am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
                                uint32_t value);
 
+/*
+ * Reads a 16-bit big-endian value (MC68000 byte order) starting at
+ * address. Introduced in R0004 - CPU Instruction Cycle: MC68000
+ * opcode fetch is always word-sized. Same bounds-checking and
+ * deliberately-deferred odd-address posture as am_memory_read32 - see
+ * its doc comment and
+ * releases/R0004_CPU_Instruction_Cycle/specs/cpu_instruction_cycle.md,
+ * "Known Architectural Gaps".
+ *
+ * Params: memory - must be initialized.
+ *         address - byte offset; address+2 must not exceed
+ *                   AM_MEMORY_INTERIM_SIZE.
+ *         out_value - receives the value on AM_OK. Unmodified otherwise.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer, or address
+ *          out of range), AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
+                              uint16_t *out_value);
+
+/*
+ * Writes a 16-bit big-endian value at address. Exists purely for test
+ * seeding symmetry with am_memory_read16 (State Ownership, Manifest
+ * Sec 15.6), mirroring why am_memory_write32 exists. Not called by
+ * am_cpu_execute_instruction itself - R0004's only decoded
+ * instruction (NOP) has no operand to write.
+ *
+ * Same address-range and odd-address behavior as am_memory_read16.
+ */
+am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
+                               uint16_t value);
+
 #endif /* AMINDS_AM_MEMORY_H */

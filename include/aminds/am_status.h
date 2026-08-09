@@ -16,7 +16,17 @@ typedef enum am_status {
     AM_OK = 0,
     AM_ERROR_INVALID_ARGUMENT,
     AM_ERROR_NOT_INITIALIZED,
-    AM_ERROR_ALREADY_INITIALIZED
+    AM_ERROR_ALREADY_INITIALIZED,
+    /*
+     * Introduced in R0004 - CPU Instruction Cycle. Reported when a
+     * fetched opcode has no decode entry yet. Deliberately NOT named
+     * "illegal instruction": most rejected opcodes are legally defined
+     * MC68000 instructions Aminds has simply not decoded yet, not
+     * opcodes the real hardware would fault on (Manifest Sec 20.2,
+     * Sec 4.2). Reserve "illegal instruction" for when the real
+     * MC68000 Illegal Instruction exception (vector 4) is modeled.
+     */
+    AM_ERROR_OPCODE_NOT_IMPLEMENTED
 } am_status_t;
 
 #endif /* AMINDS_AM_STATUS_H */

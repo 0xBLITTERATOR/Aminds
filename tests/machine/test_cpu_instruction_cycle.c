@@ -1,0 +1,303 @@
+/*
+ * test_cpu_instruction_cycle.c
+ *
+ * Host-Side Automated Validation for R0004 - CPU Instruction Cycle.
+ * Same tiny dependency-free [PASS]/[FAIL] style as test_cpu_reset.c.
+ */
+#include "aminds/am_cpu.h"
+#include "aminds/am_memory.h"
+#include <string.h>
+#include <stdio.h>
+
+static int g_failures = 0;
+
+#define CHECK(cond, message) \
+    do { \
+        if (cond) { \
+            printf("  [PASS] %s\n", message); \
+        } else { \
+            printf("  [FAIL] %s\n", message); \
+            g_failures++; \
+        } \
+    } while (0)
+
+/* RTS (Return from Subroutine, opcode 0x4E75): a legally defined
+ * MC68000 instruction Aminds has not decoded yet. Used specifically to
+ * prove AM_ERROR_OPCODE_NOT_IMPLEMENTED is not conflated with the real
+ * hardware Illegal Instruction exception - RTS is not illegal, just
+ * unimplemented here. */
+#define TEST_OPCODE_RTS ((uint16_t)0x4E75u)
+
+static void poison_registers(am_cpu_t *cpu)
+{
+    int i;
+    for (i = 0; i < 8; i++) {
+        cpu->d[i] = 0xDEAD0000u + (uint32_t)i;
+    }
+    for (i = 0; i < 7; i++) {
+        cpu->a[i] = 0xBEEF0000u + (uint32_t)i;
+    }
+    cpu->usp = 0xCAFEBABEu;
+    cpu->ssp = 0xF00DF00Du;
+    cpu->sr  = 0x1234u;
+}
+
+static void test_nop_executes_and_returns_ok(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_nop_executes_and_returns_ok\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_NOP);
+    cpu.pc = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "executing NOP returns AM_OK");
+}
+
+static void test_nop_advances_pc_by_exactly_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_nop_advances_pc_by_exactly_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000020u, AM_CPU_OPCODE_NOP);
+    cpu.pc = 0x00000020u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.pc == 0x00000022u, "pc advances by exactly 2, not 1 or 4");
+}
+
+static void test_nop_does_not_touch_other_registers(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_nop_does_not_touch_other_registers\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000030u, AM_CPU_OPCODE_NOP);
+    cpu.pc = 0x00000030u;
+    poison_registers(&cpu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u,
+          "D0-D7 are unchanged by NOP");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u,
+          "A0-A6 are unchanged by NOP");
+    CHECK(cpu.usp == 0xCAFEBABEu, "usp is unchanged by NOP");
+    CHECK(cpu.ssp == 0xF00DF00Du, "ssp is unchanged by NOP");
+    CHECK(cpu.sr == 0x1234u, "sr is unchanged by NOP");
+}
+
+static void test_nop_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_nop_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000040u, AM_CPU_OPCODE_NOP);
+    am_memory_write16(&memory_b, 0x00000040u, AM_CPU_OPCODE_NOP);
+    cpu_a.pc = 0x00000040u;
+    cpu_b.pc = 0x00000040u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed NOPs with identical starting state "
+          "are byte-for-byte identical");
+}
+
+static void test_nop_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    int i;
+
+    printf("test_nop_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    for (i = 0; i < 5; i++) {
+        am_memory_write16(&memory_a, 0x00000050u + (uint32_t)(i * 2), AM_CPU_OPCODE_NOP);
+        am_memory_write16(&memory_b, 0x00000050u + (uint32_t)(i * 2), AM_CPU_OPCODE_NOP);
+    }
+    cpu_a.pc = 0x00000050u;
+    cpu_b.pc = 0x00000050u;
+
+    for (i = 0; i < 5; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    CHECK(cpu_a.pc == 0x00000050u + 10u, "pc advances by exactly 2*N after N NOPs");
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "repeating the same N-instruction sequence twice is reproducible");
+}
+
+static void test_rejects_null_cpu(void)
+{
+    am_memory_t memory = {0};
+
+    printf("test_rejects_null_cpu\n");
+    am_memory_init(&memory);
+    CHECK(am_cpu_execute_instruction(NULL, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "NULL cpu is rejected");
+}
+
+static void test_rejects_null_memory(void)
+{
+    am_cpu_t cpu = {0};
+
+    printf("test_rejects_null_memory\n");
+    am_cpu_init(&cpu);
+    CHECK(am_cpu_execute_instruction(&cpu, NULL) == AM_ERROR_INVALID_ARGUMENT,
+          "NULL memory is rejected");
+}
+
+static void test_rejects_uninitialized_cpu(void)
+{
+    am_cpu_t cpu;
+    am_memory_t memory = {0};
+
+    printf("test_rejects_uninitialized_cpu\n");
+    memset(&cpu, 0, sizeof(cpu));
+    am_memory_init(&memory);
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_NOT_INITIALIZED,
+          "uninitialized cpu is rejected, even with valid memory");
+}
+
+static void test_rejects_uninitialized_memory(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory;
+
+    printf("test_rejects_uninitialized_memory\n");
+    am_cpu_init(&cpu);
+    memset(&memory, 0, sizeof(memory));
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_NOT_INITIALIZED,
+          "uninitialized memory is rejected, even with valid cpu");
+}
+
+static void test_unimplemented_opcode_is_rejected_atomically(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_unimplemented_opcode_is_rejected_atomically\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000060u, TEST_OPCODE_RTS);
+    poison_registers(&cpu);
+    cpu.pc = 0x00000060u; /* poison_registers doesn't touch pc */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "a legally-defined but undecoded opcode (RTS) returns "
+          "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "
+          "unchanged - not just pc - after an unimplemented opcode");
+}
+
+static void test_boundary_fetch_at_edge_of_interim_memory(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+    uint32_t edge_address = AM_MEMORY_INTERIM_SIZE - 2u;
+
+    printf("test_boundary_fetch_at_edge_of_interim_memory\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, edge_address, AM_CPU_OPCODE_NOP);
+    cpu.pc = edge_address;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "NOP at the last valid word of interim memory succeeds");
+    CHECK(cpu.pc == AM_MEMORY_INTERIM_SIZE,
+          "pc advances to exactly AM_MEMORY_INTERIM_SIZE");
+
+    before = cpu;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "fetching one word further (now out of range) is rejected");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state, including pc, stays exactly at the edge - atomic, "
+          "non-partial rejection at the address space boundary");
+}
+
+static void test_memory_read16_write16_roundtrip(void)
+{
+    am_memory_t memory = {0};
+    uint16_t value = 0;
+
+    printf("test_memory_read16_write16_roundtrip\n");
+    am_memory_init(&memory);
+
+    CHECK(am_memory_write16(&memory, 12, 0xABCDu) == AM_OK,
+          "write16 returns AM_OK");
+    CHECK(am_memory_read16(&memory, 12, &value) == AM_OK,
+          "read16 returns AM_OK");
+    CHECK(value == 0xABCDu, "read16 returns the written value");
+    CHECK(memory.data[12] == 0xAB && memory.data[13] == 0xCD,
+          "bytes are stored big-endian (most significant byte first)");
+}
+
+static void test_memory_read16_rejects_out_of_range_address(void)
+{
+    am_memory_t memory = {0};
+    uint16_t value = 0;
+
+    printf("test_memory_read16_rejects_out_of_range_address\n");
+    am_memory_init(&memory);
+
+    CHECK(am_memory_read16(&memory, AM_MEMORY_INTERIM_SIZE - 1, &value)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "read16 rejects an address whose 2-byte span exceeds the backing store");
+    CHECK(am_memory_write16(&memory, AM_MEMORY_INTERIM_SIZE - 1, 0)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "write16 rejects an address whose 2-byte span exceeds the backing store");
+}
+
+int main(void)
+{
+    printf("=== Aminds R0004 CPU Instruction Cycle verification ===\n\n");
+
+    test_nop_executes_and_returns_ok();
+    test_nop_advances_pc_by_exactly_two();
+    test_nop_does_not_touch_other_registers();
+    test_nop_is_deterministic_across_instances();
+    test_nop_repeated_n_times_is_reproducible();
+    test_rejects_null_cpu();
+    test_rejects_null_memory();
+    test_rejects_uninitialized_cpu();
+    test_rejects_uninitialized_memory();
+    test_unimplemented_opcode_is_rejected_atomically();
+    test_boundary_fetch_at_edge_of_interim_memory();
+    test_memory_read16_write16_roundtrip();
+    test_memory_read16_rejects_out_of_range_address();
+
+    printf("\n");
+    if (g_failures == 0) {
+        printf("=== RESULT: ALL CHECKS PASSED ===\n");
+        return 0;
+    }
+    printf("=== RESULT: %d CHECK(S) FAILED ===\n", g_failures);
+    return 1;
+}

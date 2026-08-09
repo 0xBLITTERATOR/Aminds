@@ -67,3 +67,39 @@ am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
     memory->data[address + 3] = (unsigned char)(value & 0xFFu);
     return AM_OK;
 }
+
+am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
+                              uint16_t *out_value)
+{
+    if (memory == NULL || out_value == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (address + 2u < address || address + 2u > AM_MEMORY_INTERIM_SIZE) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+
+    *out_value = (uint16_t)(((uint32_t)memory->data[address] << 8)
+                           | ((uint32_t)memory->data[address + 1]));
+    return AM_OK;
+}
+
+am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
+                               uint16_t value)
+{
+    if (memory == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (address + 2u < address || address + 2u > AM_MEMORY_INTERIM_SIZE) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+
+    memory->data[address]     = (unsigned char)((value >> 8) & 0xFFu);
+    memory->data[address + 1] = (unsigned char)(value & 0xFFu);
+    return AM_OK;
+}
