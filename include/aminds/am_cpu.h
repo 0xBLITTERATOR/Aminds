@@ -76,6 +76,35 @@
 #define AM_CPU_OPCODE_MOVEQ_MATCH ((uint16_t)0x7000u)
 
 /*
+ * CLR.L Dn, NOT.L Dn, SWAP Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual). All three share the same mask shape: every bit
+ * fixed except the 3-bit register field (bits 2-0) - the tightest
+ * possible wildcard, one step narrower than MOVEQ's combined
+ * register+immediate field, because this Release's scope is Dn-direct
+ * only (no memory-addressing forms) and, for CLR/NOT, .L (long, full
+ * 32-bit register) only - see
+ * releases/R0006_CPU_Register_Direct_Instructions/specs/register_only_l_only_scope.md
+ * for why .B/.W are deliberately deferred. SWAP has no size field at
+ * all: it is architecturally a single form.
+ *
+ * Encodings (high confidence from established MC68000 opcode-map
+ * knowledge, cross-checked internally via the CLR byte/word/long
+ * progression - see specs/clr_semantics.md and specs/not_semantics.md
+ * for the full derivation - but not re-verified against a single
+ * primary-source live fetch this Release, same disclosure norm as
+ * NOP's unconfirmed bus-cycle breakdown in R0004):
+ *   CLR.L Dn:  0100 0010 10 000 rrr
+ *   NOT.L Dn:  0100 0110 10 000 rrr
+ *   SWAP  Dn:  0100 1000 01 000 rrr
+ */
+#define AM_CPU_OPCODE_CLR_L_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_L_MATCH ((uint16_t)0x4280u)
+#define AM_CPU_OPCODE_NOT_L_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_L_MATCH ((uint16_t)0x4680u)
+#define AM_CPU_OPCODE_SWAP_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SWAP_MATCH  ((uint16_t)0x4840u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -163,8 +192,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * releases/R0005_CPU_Instruction_Decoding/specs/cpu_dispatch_table.md),
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
- * instruction consumes - none, for either instruction this Release
- * decodes: AM_CPU_OPCODE_NOP and MOVEQ, AM_CPU_OPCODE_MOVEQ_MASK/MATCH).
+ * instruction consumes - none, for any instruction this Release
+ * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -173,8 +202,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Release must not silently redefine it. am_machine.c/am_machine.h are
  * not modified by this Release (verified: empty git diff).
  *
- * Only NOP and MOVEQ are currently decoded. Any other opcode is
- * fetched, recognized as unimplemented, and rejected via
+ * Only NOP, MOVEQ, CLR.L, NOT.L and SWAP are currently decoded. Any
+ * other opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not

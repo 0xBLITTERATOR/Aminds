@@ -132,9 +132,86 @@ static am_status_t handle_moveq(am_cpu_t *cpu, const am_memory_t *memory, uint16
 }
 
 /*
+ * CLR.L handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): sets the destination data register to 0. N/Z are therefore
+ * architecturally fixed (N=0, Z=1) - not data-dependent the way every
+ * other handler's call to set_nz_flags is. The call is still reused
+ * here, rather than hand-setting cpu->sr bits directly, so every
+ * handler body follows the identical shape (Manifest Sec 6.5) - see
+ * releases/R0006_CPU_Register_Direct_Instructions/specs/clr_semantics.md
+ * for the fixed-vs-data-dependent distinction and its dedicated test.
+ * V and C unconditionally cleared, X and every other register
+ * untouched. No extension words: pc advances by exactly 2.
+ */
+static am_status_t handle_clr_l(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    cpu->d[reg] = 0u;
+    set_nz_flags(cpu, 0u);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; CLR.L has no extension words */
+    return AM_OK;
+}
+
+/*
+ * NOT.L handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): bitwise-complements the destination data register in
+ * place. N/Z set from the complemented result, V and C unconditionally
+ * cleared, X and every other register untouched. No extension words:
+ * pc advances by exactly 2. See
+ * releases/R0006_CPU_Register_Direct_Instructions/specs/not_semantics.md.
+ */
+static am_status_t handle_not_l(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint32_t result;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    result = ~cpu->d[reg];
+    cpu->d[reg] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; NOT.L has no extension words */
+    return AM_OK;
+}
+
+/*
+ * SWAP handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): exchanges the two 16-bit halves of the destination data
+ * register. N/Z set from the resulting 32-bit value, V and C
+ * unconditionally cleared, X and every other register untouched. No
+ * size field (SWAP is architecturally a single form) and no extension
+ * words: pc advances by exactly 2. See
+ * releases/R0006_CPU_Register_Direct_Instructions/specs/swap_semantics.md.
+ */
+static am_status_t handle_swap(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint32_t value;
+    uint32_t result;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    value = cpu->d[reg];
+    result = (uint32_t)((value << 16) | (value >> 16));
+    cpu->d[reg] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; SWAP has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - two entries do not justify a heavier mechanism (Manifest
+ * scanned - five entries do not justify a heavier mechanism (Manifest
  * Sec 4.6); revisit only if table size or a new decode dimension
  * makes linear scan a genuine constraint.
  */
@@ -151,6 +228,9 @@ typedef struct am_cpu_opcode_entry {
 static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { 0xFFFFu,                  AM_CPU_OPCODE_NOP,         handle_nop   },
     { AM_CPU_OPCODE_MOVEQ_MASK, AM_CPU_OPCODE_MOVEQ_MATCH, handle_moveq },
+    { AM_CPU_OPCODE_CLR_L_MASK, AM_CPU_OPCODE_CLR_L_MATCH, handle_clr_l },
+    { AM_CPU_OPCODE_NOT_L_MASK, AM_CPU_OPCODE_NOT_L_MATCH, handle_not_l },
+    { AM_CPU_OPCODE_SWAP_MASK,  AM_CPU_OPCODE_SWAP_MATCH,  handle_swap  },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
