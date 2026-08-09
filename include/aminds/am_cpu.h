@@ -127,6 +127,26 @@
 #define AM_CPU_OPCODE_EXT_L_MATCH ((uint16_t)0x48C0u)
 
 /*
+ * MOVE.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): encoding 00 10 DDD 000 000 SSS (destination register in
+ * bits 11-9, destination mode fixed at 000 = Dn direct, source mode
+ * fixed at 000 = Dn direct, source register in bits 2-0). MOVE's size
+ * field (bits 13-12) is idiosyncratic: 01=byte, 11=word, 10=long -
+ * NOT the same encoding CLR.L/NOT.L used for their own size fields.
+ *
+ * Destination-mode adjacency: when the destination-mode field is 001
+ * (address register direct) instead of 000, the real MC68000 treats
+ * the opcode as MOVEA, not MOVE - MOVEA affects NO condition codes,
+ * the opposite of MOVE's N/Z/V/C behavior. This mask fixes the
+ * destination-mode bits at exactly 000, so a MOVEA-shaped opcode
+ * (e.g. 0x2040) correctly does not match here. See
+ * releases/R0008_CPU_Register_To_Register_Move/specs/move_semantics.md
+ * and the dedicated regression test in tests/machine/test_cpu_move.c.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH ((uint16_t)0x2000u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -215,7 +235,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
- * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L).
+ * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -224,8 +244,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Release must not silently redefine it. am_machine.c/am_machine.h are
  * not modified by this Release (verified: empty git diff).
  *
- * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W and EXT.L are currently
- * decoded. Any other opcode is fetched, recognized as unimplemented, and rejected via
+ * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L and MOVE.L Dn,Dn
+ * are currently decoded. Any other opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not

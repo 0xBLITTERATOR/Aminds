@@ -279,9 +279,45 @@ static am_status_t handle_ext_l(am_cpu_t *cpu, const am_memory_t *memory, uint16
 }
 
 /*
+ * MOVE.L Dn,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): copies the 32-bit value of the SOURCE data
+ * register (bits 2-0) into the DESTINATION data register (bits
+ * 11-9), unmodified. This project's first instruction that reads one
+ * register and writes a DIFFERENT one - every prior handler read
+ * and/or wrote exactly one register identified by a single opcode
+ * field. Source register is left completely unchanged (a copy, not
+ * an exchange - contrast with SWAP). If reg_src == reg_dst (e.g.
+ * MOVE.L D3,D3, a legal if degenerate real encoding), the copy is a
+ * natural no-op on the value; nothing special-cased.
+ *
+ * N/Z set from the copied value, V and C unconditionally cleared, X
+ * and every other register untouched. No extension words: pc
+ * advances by exactly 2. See
+ * releases/R0008_CPU_Register_To_Register_Move/specs/move_semantics.md.
+ */
+static am_status_t handle_move_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t value;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    value = cpu->d[reg_src];
+    cpu->d[reg_dst] = value;
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.L Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seven entries do not justify a heavier mechanism (Manifest
+ * scanned - eight entries do not justify a heavier mechanism (Manifest
  * Sec 4.6); revisit only if table size or a new decode dimension
  * makes linear scan a genuine constraint.
  */
@@ -296,13 +332,14 @@ typedef struct am_cpu_opcode_entry {
 } am_cpu_opcode_entry_t;
 
 static const am_cpu_opcode_entry_t k_opcode_table[] = {
-    { 0xFFFFu,                  AM_CPU_OPCODE_NOP,         handle_nop   },
-    { AM_CPU_OPCODE_MOVEQ_MASK, AM_CPU_OPCODE_MOVEQ_MATCH, handle_moveq },
-    { AM_CPU_OPCODE_CLR_L_MASK, AM_CPU_OPCODE_CLR_L_MATCH, handle_clr_l },
-    { AM_CPU_OPCODE_NOT_L_MASK, AM_CPU_OPCODE_NOT_L_MATCH, handle_not_l },
-    { AM_CPU_OPCODE_SWAP_MASK,  AM_CPU_OPCODE_SWAP_MATCH,  handle_swap  },
-    { AM_CPU_OPCODE_EXT_W_MASK, AM_CPU_OPCODE_EXT_W_MATCH, handle_ext_w },
-    { AM_CPU_OPCODE_EXT_L_MASK, AM_CPU_OPCODE_EXT_L_MATCH, handle_ext_l },
+    { 0xFFFFu,                        AM_CPU_OPCODE_NOP,               handle_nop          },
+    { AM_CPU_OPCODE_MOVEQ_MASK,       AM_CPU_OPCODE_MOVEQ_MATCH,       handle_moveq        },
+    { AM_CPU_OPCODE_CLR_L_MASK,       AM_CPU_OPCODE_CLR_L_MATCH,       handle_clr_l        },
+    { AM_CPU_OPCODE_NOT_L_MASK,       AM_CPU_OPCODE_NOT_L_MATCH,       handle_not_l        },
+    { AM_CPU_OPCODE_SWAP_MASK,        AM_CPU_OPCODE_SWAP_MATCH,        handle_swap         },
+    { AM_CPU_OPCODE_EXT_W_MASK,       AM_CPU_OPCODE_EXT_W_MATCH,       handle_ext_w        },
+    { AM_CPU_OPCODE_EXT_L_MASK,       AM_CPU_OPCODE_EXT_L_MATCH,       handle_ext_l        },
+    { AM_CPU_OPCODE_MOVE_L_DN_DN_MASK, AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH, handle_move_l_dn_dn },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
