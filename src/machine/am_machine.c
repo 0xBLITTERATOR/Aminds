@@ -45,7 +45,7 @@ am_status_t am_machine_reset(am_machine_t *machine)
         return AM_ERROR_NOT_INITIALIZED;
     }
 
-    status = am_cpu_reset(&machine->cpu);
+    status = am_cpu_reset(&machine->cpu, &machine->memory);
     if (status != AM_OK) {
         return status;
     }

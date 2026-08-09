@@ -12,3 +12,4 @@ build_verify_run.log
 .cache/
 .vscode/
 .idea/
+compile_commands.json

@@ -35,18 +35,28 @@ target_include_directories(aminds_machine PUBLIC include)
 add_executable(test_machine_skeleton tests/machine/test_machine_skeleton.c)
 target_link_libraries(test_machine_skeleton PRIVATE aminds_machine)
 
+# --- R0003 CPU Reset Sequence -------------------------------------------------
+# First real CPU behavior: the MC68000 register file and RESET exception
+# sequence, plus the interim Memory backing store it reads from. See
+# releases/R0003_CPU_Reset_Sequence/specs/.
+add_executable(test_cpu_reset tests/machine/test_cpu_reset.c)
+target_link_libraries(test_cpu_reset PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
+add_test(NAME cpu_reset COMMAND test_cpu_reset)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/verify_repository.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Skeleton test suite..."
     COMMAND $<TARGET_FILE:test_machine_skeleton>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Reset Sequence test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_reset>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002/R0003 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 acceptance checks"
-    DEPENDS test_machine_skeleton
+    COMMENT "R0001 + R0002 + R0003 acceptance checks"
+    DEPENDS test_machine_skeleton test_cpu_reset
 )
