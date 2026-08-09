@@ -2,7 +2,7 @@
 ## CPU Reset Sequence
 
 **Release ID:** R0003
-**Status:** PLANNED
+**Status:** FROZEN (2026-08-09 — Host-Side validation confirmed on Debian ARM64/UTM)
 **Milestone:** CPU Architecture
 **Manifest Version:** 1.3
 **Roadmap Version:** 1.3
