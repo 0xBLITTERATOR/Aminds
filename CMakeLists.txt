@@ -67,6 +67,14 @@ target_link_libraries(test_cpu_not PRIVATE aminds_machine)
 add_executable(test_cpu_swap tests/machine/test_cpu_swap.c)
 target_link_libraries(test_cpu_swap PRIVATE aminds_machine)
 
+# --- R0007 CPU Sign Extension -------------------------------------------------
+# EXT.W and EXT.L: two more opcode dispatch table rows for one Motorola
+# mnemonic, sharing MOVEQ/CLR/NOT/SWAP's CCR shape. EXT.W is this project's
+# first partial-register write (only the low word of Dn changes). See
+# releases/R0007_CPU_Sign_Extension/specs/.
+add_executable(test_cpu_ext tests/machine/test_cpu_ext.c)
+target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
@@ -76,6 +84,7 @@ add_test(NAME cpu_moveq COMMAND test_cpu_moveq)
 add_test(NAME cpu_clr COMMAND test_cpu_clr)
 add_test(NAME cpu_not COMMAND test_cpu_not)
 add_test(NAME cpu_swap COMMAND test_cpu_swap)
+add_test(NAME cpu_ext COMMAND test_cpu_ext)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -94,10 +103,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_not>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Register-Direct - SWAP - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_swap>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002/R0003/R0004/R0005/R0006 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Sign Extension - EXT.W/EXT.L - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_ext>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0007 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
-            test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap
+            test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
 )

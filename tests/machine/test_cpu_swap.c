@@ -25,9 +25,14 @@ static int g_failures = 0;
     } while (0)
 
 /* SWAP and EXT.W/EXT.L share the same top byte (0x48), discriminated
- * only by 2 bits - EXT is deferred (see the parent Release Document,
- * Section 15) but its opcodes already occupy adjacent bit space, so
- * this is a real, not fabricated, misdecode risk to prove against. */
+ * only by 2 bits. EXT.W/EXT.L were undecoded when this test was first
+ * written (R0006) and are real, decoded instructions as of R0007
+ * (CPU Sign Extension) - this test now proves SWAP's mask doesn't
+ * over-match their opcodes by checking the executed effect is EXT's,
+ * not SWAP's, rather than expecting AM_ERROR_OPCODE_NOT_IMPLEMENTED.
+ * See tests/machine/test_cpu_ext.c's
+ * test_ext_w_ext_l_swap_do_not_misdecode_each_other for the fuller,
+ * three-way version of this same check. */
 #define OPCODE_EXT_W_D3 ((uint16_t)(0x4880u | 3u))
 #define OPCODE_EXT_L_D3 ((uint16_t)(0x48C0u | 3u))
 
@@ -279,29 +284,35 @@ static void test_swap_repeated_n_times_is_reproducible(void)
 static void test_swap_does_not_misdecode_ext_opcodes(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_swap_does_not_misdecode_ext_opcodes\n");
+
+    /* D3 = 0x12345678: SWAP would produce 0x56781234; EXT.W (real
+     * opcode, as of R0007) must instead produce EXT.W's own effect
+     * (0x12340078 - low byte 0x78 sign-extends to 0x0078, upper word
+     * untouched), proving SWAP's mask does not swallow EXT.W's opcode. */
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000000C0u, OPCODE_EXT_W_D3);
     cpu.pc = 0x000000C0u;
-    before = cpu;
+    cpu.d[3] = 0x12345678u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "EXT.W's opcode (adjacent, currently undecoded) is rejected, not misdecoded as SWAP");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[3] == 0x12340078u,
+          "EXT.W's opcode produces EXT.W's effect, not SWAP's - SWAP's mask does not over-match it");
 
+    /* Same check for EXT.L (real opcode, as of R0007): must produce
+     * EXT.L's own effect (0x00005678), not SWAP's (0x56781234). */
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000000D0u, OPCODE_EXT_L_D3);
     cpu.pc = 0x000000D0u;
-    before = cpu;
+    cpu.d[3] = 0x12345678u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "EXT.L's opcode (adjacent, currently undecoded) is rejected, not misdecoded as SWAP");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[3] == 0x00005678u,
+          "EXT.L's opcode produces EXT.L's effect, not SWAP's - SWAP's mask does not over-match it");
 }
 
 int main(void)

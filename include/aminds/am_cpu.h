@@ -105,6 +105,28 @@
 #define AM_CPU_OPCODE_SWAP_MATCH  ((uint16_t)0x4840u)
 
 /*
+ * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
+ * selects the sign-extension width and rrr (bits 2-0) selects the
+ * register - same tightest-possible-wildcard mask shape as
+ * CLR.L/NOT.L/SWAP. SWAP's own opcode (0x4840) shares this top byte
+ * (0x48), discriminated by these same 2 opmode bits: SWAP=01,
+ * EXT.W=10, EXT.L=11 - see test_cpu_swap.c's and test_cpu_ext.c's
+ * misdecode regressions.
+ *
+ *   EXT.W Dn:  0100 1000 10 000 rrr  (byte -> word sign extension)
+ *   EXT.L Dn:  0100 1000 11 000 rrr  (word -> long sign extension)
+ *
+ * No EXTB.L (byte -> long, opmode 111): MC68020+ only, architecturally
+ * absent from the MC68000 this project targets - not a deferral. See
+ * releases/R0007_CPU_Sign_Extension/specs/ext_semantics.md.
+ */
+#define AM_CPU_OPCODE_EXT_W_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EXT_W_MATCH ((uint16_t)0x4880u)
+#define AM_CPU_OPCODE_EXT_L_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EXT_L_MATCH ((uint16_t)0x48C0u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -193,7 +215,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
- * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP).
+ * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -202,8 +224,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Release must not silently redefine it. am_machine.c/am_machine.h are
  * not modified by this Release (verified: empty git diff).
  *
- * Only NOP, MOVEQ, CLR.L, NOT.L and SWAP are currently decoded. Any
- * other opcode is fetched, recognized as unimplemented, and rejected via
+ * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W and EXT.L are currently
+ * decoded. Any other opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not

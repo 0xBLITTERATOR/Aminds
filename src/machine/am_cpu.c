@@ -209,9 +209,79 @@ static am_status_t handle_swap(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 }
 
 /*
+ * EXT.W handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): sign-extends the LOW BYTE of the destination data register
+ * (bits 7-0) into a 16-bit word, and overwrites ONLY the low word
+ * (bits 15-0) of that register - bits 31-16 are real MC68000 behavior
+ * left exactly as they were (EXT.W does not sign-extend into the
+ * upper word; that is EXT.L's job, on a different source width).
+ *
+ * N/Z must reflect the 16-bit WORD result, not cpu->d[reg] after the
+ * store below - the register's upper 16 bits are stale, unrelated
+ * prior data and must not leak into either test. Widening
+ * word_result to int32_t sign-extends bit 15 through bits 16-31, so
+ * set_nz_flags' existing bit-31/zero test correctly evaluates the
+ * WORD's own sign and zero-ness - the same widen-then-reuse idiom
+ * handle_moveq already applies to its own narrower (8-bit) immediate.
+ * See releases/R0007_CPU_Sign_Extension/specs/ext_semantics.md.
+ *
+ * V and C unconditionally cleared, X and every other register
+ * untouched. No extension words: pc advances by exactly 2.
+ */
+static am_status_t handle_ext_w(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    int16_t word_result;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    /* Source: the LOW BYTE of Dn only (bits 7-0). */
+    word_result = (int16_t)(int8_t)(cpu->d[reg] & 0x000000FFu);
+
+    /* Store: overwrite ONLY the low word; bits 31-16 survive untouched. */
+    cpu->d[reg] = (cpu->d[reg] & 0xFFFF0000u) | (uint16_t)word_result;
+
+    /* Flags: from the word value itself, NOT from cpu->d[reg] above. */
+    set_nz_flags(cpu, (uint32_t)(int32_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; EXT.W has no extension words */
+    return AM_OK;
+}
+
+/*
+ * EXT.L handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): sign-extends the LOW WORD of the destination data register
+ * (bits 15-0) into a 32-bit value and overwrites the ENTIRE register.
+ * N/Z set from the resulting full 32-bit value - ordinary
+ * set_nz_flags usage, identical in shape to CLR.L/NOT.L/SWAP, with no
+ * stale-bits subtlety (unlike EXT.W, above). V and C unconditionally
+ * cleared, X and every other register untouched. No extension words:
+ * pc advances by exactly 2. See
+ * releases/R0007_CPU_Sign_Extension/specs/ext_semantics.md.
+ */
+static am_status_t handle_ext_l(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    int32_t result;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    /* Source: the LOW WORD of Dn only (bits 15-0). */
+    result = (int32_t)(int16_t)(cpu->d[reg] & 0x0000FFFFu);
+
+    cpu->d[reg] = (uint32_t)result; /* overwrites the entire register */
+    set_nz_flags(cpu, (uint32_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; EXT.L has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - five entries do not justify a heavier mechanism (Manifest
+ * scanned - seven entries do not justify a heavier mechanism (Manifest
  * Sec 4.6); revisit only if table size or a new decode dimension
  * makes linear scan a genuine constraint.
  */
@@ -231,6 +301,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CLR_L_MASK, AM_CPU_OPCODE_CLR_L_MATCH, handle_clr_l },
     { AM_CPU_OPCODE_NOT_L_MASK, AM_CPU_OPCODE_NOT_L_MATCH, handle_not_l },
     { AM_CPU_OPCODE_SWAP_MASK,  AM_CPU_OPCODE_SWAP_MATCH,  handle_swap  },
+    { AM_CPU_OPCODE_EXT_W_MASK, AM_CPU_OPCODE_EXT_W_MATCH, handle_ext_w },
+    { AM_CPU_OPCODE_EXT_L_MASK, AM_CPU_OPCODE_EXT_L_MATCH, handle_ext_l },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
