@@ -28,15 +28,22 @@
  * which would violate this project's determinism/reproducibility
  * requirement (Manifest Sec 4.4) on a preservation project.
  *
- * CCR (X N Z V C) bit masks are deliberately not yet defined: no
- * instruction in this Release sets them (Manifest Sec 4.6 - avoid
- * speculative constants ahead of need). They are added when the
- * Release that decodes instructions needs them.
+ * CCR bit masks below cover only N/Z/V/C: X is deliberately still not
+ * defined. No instruction in this Release touches bit 4 (X) - the
+ * same "no instruction sets or reads it" precedent already applied to
+ * the whole CCR in R0003/R0004 is applied to X alone now that
+ * R0005 gives N/Z/V/C real code (Manifest Sec 4.6 - avoid speculative
+ * constants ahead of need). X is added by the Release that decodes an
+ * instruction that actually reads or writes it (e.g. ADDX/SUBX/NEGX).
  */
 #define AM_CPU_SR_TRACE      ((uint16_t)0x8000u)
 #define AM_CPU_SR_SUPERVISOR ((uint16_t)0x2000u)
 #define AM_CPU_SR_IPL_MASK   ((uint16_t)0x0700u)
 #define AM_CPU_SR_IPL_SHIFT  8
+#define AM_CPU_SR_N ((uint16_t)0x0008u)
+#define AM_CPU_SR_Z ((uint16_t)0x0004u)
+#define AM_CPU_SR_V ((uint16_t)0x0002u)
+#define AM_CPU_SR_C ((uint16_t)0x0001u)
 
 /*
  * Opcode encoding for the No Operation instruction (Motorola MC68000
@@ -47,6 +54,26 @@
  * a second opcode has a visible naming convention to follow.
  */
 #define AM_CPU_OPCODE_NOP ((uint16_t)0x4E71u)
+
+/*
+ * MOVEQ (Move Quick) mask/match pair (Motorola MC68000 Family
+ * Programmer's Reference Manual): encoding 0111 rrr0 dddddddd, where
+ * rrr (bits 11-9) selects the destination data register and
+ * dddddddd (bits 7-0) is an 8-bit two's-complement immediate,
+ * sign-extended to 32 bits and written to that register. Bit 8 must
+ * be 0 for a valid MOVEQ - within the 0111 top-nibble opcode space,
+ * bit8=1 forms are reserved/undefined on real MC68000 hardware, so
+ * AM_CPU_OPCODE_MOVEQ_MASK deliberately includes bit 8: an opcode with
+ * bit8=1 must NOT match here (see specs/moveq_semantics.md under
+ * releases/R0005_CPU_Instruction_Decoding/ and the dedicated
+ * regression test in tests/machine/test_cpu_moveq.c).
+ *
+ * Register number and immediate are not given their own named
+ * constants: both are single-use, extracted inline where MOVEQ is
+ * decoded, and self-documented by a comment citing this encoding.
+ */
+#define AM_CPU_OPCODE_MOVEQ_MASK  ((uint16_t)0xF100u)
+#define AM_CPU_OPCODE_MOVEQ_MATCH ((uint16_t)0x7000u)
 
 /*
  * MC68000 register file.
@@ -131,22 +158,24 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
 /*
  * Executes exactly one MC68000 instruction: fetches the 16-bit opcode
  * word at cpu->pc (via am_memory_read16 - ADR-0005's CPU<->Memory
- * direct-call scope, unchanged, still exactly one caller), decodes it,
+ * direct-call scope, unchanged, still exactly one caller), decodes it
+ * against a private opcode dispatch table (see ADR-0007;
+ * releases/R0005_CPU_Instruction_Decoding/specs/cpu_dispatch_table.md),
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
- * instruction consumes - none, for the only instruction this Release
- * decodes: AM_CPU_OPCODE_NOP).
+ * instruction consumes - none, for either instruction this Release
+ * decodes: AM_CPU_OPCODE_NOP and MOVEQ, AM_CPU_OPCODE_MOVEQ_MASK/MATCH).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
  * deferred to the Machine Timing milestone (see am_machine.h,
  * releases/R0002_Machine_Skeleton/specs/execution_lifecycle.md); this
  * Release must not silently redefine it. am_machine.c/am_machine.h are
- * not modified by this Release.
+ * not modified by this Release (verified: empty git diff).
  *
- * Only opcode 0x4E71 (AM_CPU_OPCODE_NOP) is currently decoded. Any
- * other opcode is fetched, recognized as unimplemented, and rejected
- * via AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
+ * Only NOP and MOVEQ are currently decoded. Any other opcode is
+ * fetched, recognized as unimplemented, and rejected via
+ * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
  * architecturally illegal ones (Manifest Sec 20.2, Sec 4.2). On
@@ -163,13 +192,13 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  *
  * Params: cpu - must be initialized. Its pc selects the opcode fetched.
  *         memory - the Memory subsystem the opcode is fetched from.
- *                  const: NOP performs no memory write; this changes
- *                  when a real memory-writing instruction is added.
- *                  Must already be initialized.
+ *                  const: neither NOP nor MOVEQ performs a memory
+ *                  write; this changes when a real memory-writing
+ *                  instruction is added. Must already be initialized.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT / AM_ERROR_NOT_INITIALIZED
  *          (propagated from the opcode fetch - see am_memory_read16),
- *          or AM_ERROR_OPCODE_NOT_IMPLEMENTED for any opcode other
- *          than AM_CPU_OPCODE_NOP.
+ *          or AM_ERROR_OPCODE_NOT_IMPLEMENTED for any opcode matching
+ *          neither table entry.
  */
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory);
 

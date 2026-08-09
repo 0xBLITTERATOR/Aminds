@@ -49,11 +49,19 @@ target_link_libraries(test_cpu_reset PRIVATE aminds_machine)
 add_executable(test_cpu_instruction_cycle tests/machine/test_cpu_instruction_cycle.c)
 target_link_libraries(test_cpu_instruction_cycle PRIVATE aminds_machine)
 
+# --- R0005 CPU Instruction Decoding --------------------------------------------
+# Second decoded instruction (MOVEQ), the {mask, match, handler} opcode dispatch
+# table (ADR-0007), and the first live CCR (N/Z/V/C) effects. See
+# releases/R0005_CPU_Instruction_Decoding/specs/.
+add_executable(test_cpu_moveq tests/machine/test_cpu_moveq.c)
+target_link_libraries(test_cpu_moveq PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
 add_test(NAME cpu_reset COMMAND test_cpu_reset)
 add_test(NAME cpu_instruction_cycle COMMAND test_cpu_instruction_cycle)
+add_test(NAME cpu_moveq COMMAND test_cpu_moveq)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -64,9 +72,11 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_reset>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Instruction Cycle test suite..."
     COMMAND $<TARGET_FILE:test_cpu_instruction_cycle>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002/R0003/R0004 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Instruction Decoding - MOVEQ - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_moveq>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002/R0003/R0004/R0005 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 acceptance checks"
-    DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 acceptance checks"
+    DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle test_cpu_moveq
 )
