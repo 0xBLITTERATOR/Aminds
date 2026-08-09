@@ -2,7 +2,7 @@
 ## CPU Instruction Cycle
 
 **Release ID:** R0004
-**Status:** PLANNED
+**Status:** FROZEN (2026-08-09 — Host-Side validation confirmed on Debian ARM64/UTM)
 **Milestone:** CPU Architecture
 **Manifest Version:** 1.3
 **Roadmap Version:** 1.3
