@@ -2,7 +2,7 @@
 ## Project Foundation
 
 **Release ID:** R0001
-**Status:** FROZEN (2026-08-XX — Host-Side validation confermata su Debian ARM64/UTM)
+**Status:** FROZEN (2026-08-09 — Host-Side validation confirmed on Debian ARM64/UTM)
 **Milestone:** Machine Foundation
 **Manifest Version:** 1.1
 **Roadmap Version:** 1.1
@@ -11,7 +11,7 @@
 
 # 1. Purpose
 
-R0001 establishes the engineering foundation of AMinds.
+R0001 establishes the engineering foundation of Aminds.
 
 No emulation functionality is implemented during this release.
 
@@ -37,7 +37,7 @@ Every subsequent Release depends on R0001.
 
 # 3. Engineering Goal
 
-Produce a fully operational development environment capable of building, testing and documenting AMinds in a deterministic manner.
+Produce a fully operational development environment capable of building, testing and documenting Aminds in a deterministic manner.
 
 This Release is also where the working process described in the Roadmap (§3, Engineering Philosophy and Team Composition) is exercised for the first time: the AI Engineering Partner proposes and implements the infrastructure; the project owner reviews, approves and runs it hands-on before it is considered accepted.
 
@@ -81,8 +81,8 @@ None. This is the first engineering Release.
 
 # 6. Inputs
 
-- AMinds Development Manifest v1.1
-- AMinds Strategic Roadmap v1.1
+- Aminds Development Manifest v1.1
+- Aminds Strategic Roadmap v1.1
 
 ---
 
@@ -196,7 +196,7 @@ R0002 — Platform Abstraction Foundation (still within the Machine Foundation m
 
 # 16. Release Directory Structure and Specifications
 
-This Release, like every AMinds Release, follows the Standard Release Directory Structure defined in the Manifest, §30.2:
+This Release, like every Aminds Release, follows the Standard Release Directory Structure defined in the Manifest, §30.2:
 
 ```
 releases/

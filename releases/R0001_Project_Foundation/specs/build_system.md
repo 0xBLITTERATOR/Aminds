@@ -2,7 +2,7 @@
 Release: R0001_Project_Foundation
 
 ## Objective
-Define how AMinds is built on the development host today, and how the
+Define how Aminds is built on the development host today, and how the
 system is structured so ARM64 bare-metal cross-compilation (introduced
 in R0002) can be added without restructuring the build.
 

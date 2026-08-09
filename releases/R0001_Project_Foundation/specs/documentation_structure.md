@@ -35,7 +35,7 @@ inside the Release folder — it is easier to promote it to `docs/` later
 than to find and fix scattered outdated copies.
 
 ## Relationship to the Manifest and Roadmap
-This specification defines *where documentation about AMinds
+This specification defines *where documentation about Aminds
 implementation lives*. It does not redefine what the Manifest and
 Roadmap already define about themselves — those remain at the repository
 root, outside `docs/`, as the project's top-level normative and

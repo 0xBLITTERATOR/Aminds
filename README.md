@@ -1,14 +1,16 @@
-# AMinds
+# Aminds
 
 A virtual Amiga platform for the ARM64 bare-metal platform family, with
-Raspberry Pi 5 as the reference implementation. See the
-[Development Manifest](./AMinds_Development_Manifest_v1.1.md) for the
+Raspberry Pi 4 as the reference implementation. See the
+[Development Manifest](./Aminds_Development_Manifest_v1.3.md) for the
 project's guiding principles and the
-[Strategic Roadmap](./AMinds_Strategic_Roadmap_v1.1.md) for where the
+[Strategic Roadmap](./Aminds_Strategic_Roadmap_v1.3.md) for where the
 project is going.
 
-**Current Release:** [R0001 — Project Foundation](./releases/R0001_Project_Foundation/R0001_Project_Foundation.md)
+**Current Release:** [R0002 — Machine Skeleton](./releases/R0002_Machine_Skeleton/R0002_Machine_Skeleton.md)
 (Status: PLANNED — see that document for Gate tracking)
+
+**Previous Release:** [R0001 — Project Foundation](./releases/R0001_Project_Foundation/R0001_Project_Foundation.md) (FROZEN)
 
 ## Quick start
 
@@ -30,6 +32,6 @@ for the full, authoritative layout and the reasoning behind it.
 
 Not yet defined. See the Manifest, §1.9.1, and [docs/adr](./docs/adr) for
 how this decision will be recorded once made. This does not affect the
-legal boundary already fixed by the Manifest: AMinds will never
+legal boundary already fixed by the Manifest: Aminds will never
 distribute copyrighted Amiga system software, regardless of which
 license is eventually chosen for its own code.

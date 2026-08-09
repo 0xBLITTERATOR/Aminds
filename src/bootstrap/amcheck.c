@@ -14,7 +14,7 @@
 
 int main(void)
 {
-    printf("AMinds - Virtual Amiga Platform\n");
+    printf("Aminds - Virtual Amiga Platform\n");
     printf("Build check OK - Release: %s\n", AMINDS_RELEASE);
     return 0;
 }

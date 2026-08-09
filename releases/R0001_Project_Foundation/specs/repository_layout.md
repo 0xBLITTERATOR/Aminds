@@ -2,7 +2,7 @@
 Release: R0001_Project_Foundation
 
 ## Objective
-Define the top-level directory structure of the AMinds repository, and
+Define the top-level directory structure of the Aminds repository, and
 the responsibility of each directory, so every future Release has an
 unambiguous place to put its artifacts.
 

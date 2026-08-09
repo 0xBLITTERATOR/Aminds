@@ -33,7 +33,7 @@ weaker built-in cross-compilation toolchain-file support and (for
 Makefiles) worse error messages for a non-expert to interpret.
 
 ## Decision
-AMinds is implemented in **C17**, built with **CMake** (minimum version
+Aminds is implemented in **C17**, built with **CMake** (minimum version
 3.20).
 
 C was chosen because it has the most mature documentation and tutorial

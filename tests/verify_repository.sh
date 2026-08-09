@@ -17,7 +17,7 @@ FAIL=0
 pass() { echo "  [PASS] $1"; }
 fail() { echo "  [FAIL] $1"; FAIL=1; }
 
-echo "=== AMinds R0001 verification ==="
+echo "=== Aminds R0001 verification ==="
 echo ""
 echo "1. Repository structure"
 

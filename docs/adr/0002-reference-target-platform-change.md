@@ -1,12 +1,12 @@
 # ADR-0002: Change of Reference Target Platform (Raspberry Pi 5 → Raspberry Pi 4)
 
-**Status:** Proposed — pending Manifest revision (see Consequences)
+**Status:** Accepted (incorporated into Manifest v1.2)
 **Release:** Pre-R0002 (Research phase)
 **Date:** 2026-08-07
 
 ## Context
 
-The Manifest (v1.1) names Raspberry Pi 5 (BCM2712) as AMinds' reference
+The Manifest (v1.1) names Raspberry Pi 5 (BCM2712) as Aminds' reference
 ARM64 bare-metal platform. Two facts, discovered while researching
 R0002, change the risk profile of that choice enough to warrant
 revisiting it:
@@ -69,7 +69,7 @@ human-scale increment.
 
 ## Decision
 
-AMinds' reference ARM64 bare-metal platform changes from **Raspberry Pi
+Aminds' reference ARM64 bare-metal platform changes from **Raspberry Pi
 5** to **Raspberry Pi 4 Model B (BCM2711, quad-core Cortex-A72)**.
 
 Raspberry Pi 5 is not removed from the project's architectural scope.
@@ -99,7 +99,7 @@ one.
 
 ## Future Implications
 
-When AMinds' HAL is mature enough to attempt a second ARM64 platform
+When Aminds' HAL is mature enough to attempt a second ARM64 platform
 (per Manifest §13.6), Raspberry Pi 5 is the natural first candidate to
 revisit — at that point its PCIe-attached I/O becomes a HAL
 implementation problem for one specific platform, isolated from the

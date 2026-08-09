@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
-project(AMinds
+project(Aminds
     VERSION 0.1.0
-    DESCRIPTION "AMinds - Virtual Amiga Platform (R0001: Project Foundation)"
+    DESCRIPTION "Aminds - Virtual Amiga Platform (R0001: Project Foundation)"
     LANGUAGES C
 )
 
@@ -16,17 +16,37 @@ endif()
 add_compile_options(-Wall -Wextra -Werror)
 
 # --- R0001 placeholder target ----------------------------------------------
-# This is intentionally the only build target in R0001. Its only job is to
-# prove the toolchain and build system work end-to-end. Real emulator
-# source code begins in R0002 (see releases/R0001_Project_Foundation/specs/
-# repository_layout.md for the reasoning).
+# Proves the toolchain and build system work end-to-end.
 add_executable(amcheck src/bootstrap/amcheck.c)
+
+# --- R0002 Machine Skeleton --------------------------------------------------
+# Architectural placeholder subsystems (CPU, Memory, Timing, Chipset) plus
+# the am_machine_t coordinator. No historical Amiga behavior. See
+# releases/R0002_Machine_Skeleton/specs/machine_skeleton_architecture.md.
+add_library(aminds_machine STATIC
+    src/machine/am_cpu.c
+    src/machine/am_memory.c
+    src/machine/am_timing.c
+    src/machine/am_chipset.c
+    src/machine/am_machine.c
+)
+target_include_directories(aminds_machine PUBLIC include)
+
+add_executable(test_machine_skeleton tests/machine/test_machine_skeleton.c)
+target_link_libraries(test_machine_skeleton PRIVATE aminds_machine)
 
 # --- Verification -----------------------------------------------------------
 enable_testing()
+add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
+
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/verify_repository.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Skeleton test suite..."
+    COMMAND $<TARGET_FILE:test_machine_skeleton>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002 static architecture check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 acceptance check: deterministic build + repository integrity"
+    COMMENT "R0001 + R0002 acceptance checks"
+    DEPENDS test_machine_skeleton
 )

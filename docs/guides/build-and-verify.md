@@ -1,4 +1,4 @@
-# How to Build and Verify AMinds (R0001)
+# How to Build and Verify Aminds (R0001)
 
 This guide assumes no prior experience with C, CMake, or the command
 line beyond opening a terminal and typing commands into it. If any step
@@ -24,7 +24,7 @@ To check either is installed, run:
 
 If both print a version number (not "command not found"), you're ready.
 
-## Building AMinds
+## Building Aminds
 
 From the root of the repository (the folder containing `README.md`),
 run:
@@ -42,7 +42,7 @@ the code. If both finish without printing anything containing the word
 
 You should see:
 
-    AMinds - Virtual Amiga Platform
+    Aminds - Virtual Amiga Platform
     Build check OK - Release: R0001_Project_Foundation
 
 This program doesn't do anything else yet — proving it runs is the

@@ -2,7 +2,7 @@
 Release: R0001_Project_Foundation
 
 ## Objective
-Define how AMinds C code is written, so that code produced by the AI
+Define how Aminds C code is written, so that code produced by the AI
 Engineering Partner across many sessions — and reviewed by a human owner
 without a professional programming background — stays consistent and
 readable.
