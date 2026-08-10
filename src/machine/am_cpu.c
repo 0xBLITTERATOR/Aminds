@@ -566,9 +566,69 @@ static am_status_t handle_sub_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * CMP.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): computes DESTINATION - SOURCE purely to set N/Z/V/C - this
+ * is the project's first instruction that computes a result and NEVER
+ * STORES it anywhere. Every prior handler (back to handle_moveq,
+ * R0005) wrote to at least one register; handle_cmp_l_dn_dn writes to
+ * none. Both operand registers are only ever read.
+ *
+ * V/C formulas are reused verbatim from handle_sub_l_dn_dn's (the
+ * same underlying subtraction, "as if the source operand were
+ * subtracted from the destination"): C is a plain unsigned comparison
+ * (a < b, borrow), V is (a^b) & (a^result) & 0x80000000 (no "~", the
+ * subtraction-overflow shape). Re-verified independently this
+ * Release rather than trusted by inheritance from SUB.L - a
+ * copy-paste sign error would be a real, easy, silent mistake here.
+ *
+ * X is explicitly NOT affected - the defining difference from
+ * handle_sub_l_dn_dn, which sets X identically to C. This handler
+ * deliberately does not touch AM_CPU_SR_X at all, the same
+ * leave-alone shape handle_move_l_dn_dn/handle_move_b_dn_dn/
+ * handle_move_w_dn_dn use for X, not SUB.L's active-computation shape.
+ *
+ * N/Z follow the standard set_nz_flags shape, from the computed (but
+ * discarded) result. No extension words: pc advances by exactly 2.
+ * See releases/R0012_CPU_Cmp_Long/specs/cmp_semantics.md.
+ */
+static am_status_t handle_cmp_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = cpu->d[reg_dst];
+    b = cpu->d[reg_src];
+    result = a - b; /* computed for flags only - never stored */
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; CMP.L Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - twelve entries do not justify a heavier mechanism
+ * scanned - thirteen entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -595,6 +655,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_SUB_L_DN_DN_MASK,   AM_CPU_OPCODE_SUB_L_DN_DN_MATCH,   handle_sub_l_dn_dn  },
+    { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

@@ -249,6 +249,46 @@
 #define AM_CPU_OPCODE_SUB_L_DN_DN_MATCH ((uint16_t)0x9080u)
 
 /*
+ * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
+ * same structural family as SUB.L above - top nibble 1011 instead of
+ * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
+ * address fixed at mode 000 (Dn direct). Same tightest-wildcard mask
+ * shape.
+ *
+ *   CMP.L Dn,Dn: 1011 DDD 010 000 SSS
+ *
+ * Verified: CMP.L D0,D1 = 0xB280 (0xB280 & 0xF1F8 == 0xB080).
+ *
+ * Unlike ADD.L/SUB.L, which each needed only one "no adjacency hazard"
+ * argument, CMP needs two distinct ones: CMPA (address-register
+ * destination, different mnemonic) lives at opmode 011/111, same
+ * argument as ADDA/SUBA. CMPM (memory-to-memory compare) is NOT a
+ * "reversed-direction" form the way ADD/SUB's opmode 100-110 are -
+ * CMPM has no general reversed form at all, and REQUIRES both operands
+ * to use address-register-indirect-with-postincrement addressing
+ * (mode 001), never mode 000. Since this match fixes <ea> mode at
+ * 000, CMPM's real encoding can never collide here regardless of
+ * which opmode value it occupies - a stronger non-hazard argument
+ * than ADD/SUB needed. Confirmed by dedicated regression tests in
+ * tests/machine/test_cpu_cmp.c. See
+ * releases/R0012_CPU_Cmp_Long/specs/cmp_semantics.md.
+ *
+ * This is the project's first instruction that computes a result
+ * purely to set flags and NEVER STORES it anywhere - every prior
+ * instruction (back to MOVEQ, R0005) wrote to at least one register.
+ * V/C formulas are reused verbatim from SUB.L's (same underlying
+ * subtraction: (a^b)&(a^result)&0x80000000 for V, a<b for C) -
+ * re-verified independently this Release rather than trusted by
+ * inheritance. X is explicitly NOT affected - unlike SUB.L, which
+ * sets X identically to C. Confirmed via the same direct-source fetch
+ * used during R0011 planning: "Except for the Extend flag, the flags
+ * are set as if the source operand were subtracted from the
+ * destination."
+ */
+#define AM_CPU_OPCODE_CMP_L_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_L_DN_DN_MATCH ((uint16_t)0xB080u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -338,7 +378,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
- * Dn,Dn, ADD.L Dn,Dn, SUB.L Dn,Dn).
+ * Dn,Dn, ADD.L Dn,Dn, SUB.L Dn,Dn, CMP.L Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -348,8 +388,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * not modified by this Release (verified: empty git diff).
  *
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
- * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn and SUB.L Dn,Dn are
- * currently decoded. Any other opcode is fetched, recognized as
+ * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, SUB.L Dn,Dn and CMP.L Dn,Dn
+ * are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
