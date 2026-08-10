@@ -959,9 +959,74 @@ static am_status_t handle_cmp_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * AND.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): first Logical-family instruction. ANDs the SOURCE data
+ * register (bits 2-0) into the DESTINATION data register (bits 11-9),
+ * storing the result back into the destination - same forward-form
+ * register roles as ADD.L/SUB.L/CMP.L. If reg_src == reg_dst (e.g.
+ * AND.L D3,D3), the value is numerically unchanged (Dn & Dn == Dn) -
+ * a "value no-op," but NOT a "flags no-op": N/Z are still freshly
+ * computed from that unchanged value, the same framing as MOVE.L's
+ * own same-register case (R0008).
+ *
+ * N/Z set from the result, V and C unconditionally cleared, X and
+ * every other register untouched - identical CCR shape to
+ * handle_clr_l/handle_not_l/handle_swap (R0006), now on a two-operand
+ * instruction; no boundary-matrix testing needed since V/C are fixed,
+ * not data-dependent. No extension words: pc advances by exactly 2.
+ * See
+ * releases/R0016_CPU_Logical_And_Or_Long/specs/logical_semantics.md.
+ */
+static am_status_t handle_and_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    result = cpu->d[reg_dst] & cpu->d[reg_src];
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; AND.L Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * OR.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): identical shape to handle_and_l_dn_dn, bitwise OR instead
+ * of AND. Same forward-form register roles, same "value no-op, not a
+ * flags no-op" same-register case, same fixed V/C-clear CCR shape. No
+ * extension words: pc advances by exactly 2. See
+ * releases/R0016_CPU_Logical_And_Or_Long/specs/logical_semantics.md.
+ */
+static am_status_t handle_or_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    result = cpu->d[reg_dst] | cpu->d[reg_src];
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; OR.L Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nineteen entries do not justify a heavier mechanism
+ * scanned - twenty-one entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -995,6 +1060,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
     { AM_CPU_OPCODE_CMP_B_DN_DN_MASK,   AM_CPU_OPCODE_CMP_B_DN_DN_MATCH,   handle_cmp_b_dn_dn  },
     { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },
+    { AM_CPU_OPCODE_AND_L_DN_DN_MASK,   AM_CPU_OPCODE_AND_L_DN_DN_MATCH,   handle_and_l_dn_dn  },
+    { AM_CPU_OPCODE_OR_L_DN_DN_MASK,    AM_CPU_OPCODE_OR_L_DN_DN_MATCH,    handle_or_l_dn_dn   },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

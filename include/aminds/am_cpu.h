@@ -413,6 +413,49 @@
 #define AM_CPU_OPCODE_CMP_W_DN_DN_MATCH ((uint16_t)0xB040u)
 
 /*
+ * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): first Logical-family instructions. Same
+ * tightest-wildcard mask shape and forward-form register roles as
+ * ADD.L/SUB.L/CMP.L (destination in bits 11-9, source in bits 2-0,
+ * confirmed directly from a ground-truth decode table rather than
+ * assumed) - opmode 010 (bits 8-6) selects "long size, <ea> op Dn ->
+ * Dn", effective address fixed at mode 000 (Dn direct).
+ *
+ *   AND.L Dn,Dn: 1100 DDD 010 000 SSS   (top nibble 1100)
+ *   OR.L  Dn,Dn: 1000 DDD 010 000 SSS   (top nibble 1000)
+ *
+ * Verified: AND.L D0,D1 = 0xC280 (0xC280 & 0xF1F8 == 0xC080).
+ * OR.L D0,D1 = 0x8280 (0x8280 & 0xF1F8 == 0x8080).
+ *
+ * No adjacency hazard, but for a different reason than ADDA/SUBA/
+ * CMPA's: opmode 011/111 in both AND's and OR's top nibbles belong to
+ * MULU/MULS and DIVU/DIVS - multiply/divide share these opcode
+ * spaces. There is no ANDA/ORA at all (address registers do not
+ * support bitwise ops).
+ *
+ * CCR: X not affected, N/Z data-dependent from the result,
+ * V/C unconditionally cleared - identical shape to
+ * handle_clr_l/handle_not_l/handle_swap (R0006), now on a two-operand
+ * instruction. No boundary-matrix testing needed (unlike ADD/SUB/CMP)
+ * since V/C are fixed, not data-dependent.
+ *
+ * EOR was evaluated and deliberately DEFERRED, not forgotten: EOR has
+ * no forward form at all (unlike AND/OR) - "EOR Dn,<ea>" is its only
+ * form, living at opmode 100/101/110 with <ea> mode fixed at 000 for
+ * the Dn,Dn case, and its register roles are REVERSED (bits 11-9 is
+ * the SOURCE, the <ea> field is the DESTINATION that gets written) -
+ * the opposite of every two-operand instruction so far. This is a
+ * genuinely new mechanism, isolated to its own future Release the
+ * same way ADD.L/SUB.L/CMP.L were each isolated for their own new
+ * mechanism. See
+ * releases/R0016_CPU_Logical_And_Or_Long/specs/logical_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_DN_DN_MATCH ((uint16_t)0xC080u)
+#define AM_CPU_OPCODE_OR_L_DN_DN_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_L_DN_DN_MATCH  ((uint16_t)0x8080u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -502,7 +545,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
- * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L/B/W Dn,Dn).
+ * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L/B/W Dn,Dn,
+ * AND.L Dn,Dn, OR.L Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -513,9 +557,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  *
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
  * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
- * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn and
- * CMP.W Dn,Dn are currently decoded. Any other opcode is fetched,
- * recognized as unimplemented, and rejected via
+ * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn,
+ * CMP.W Dn,Dn, AND.L Dn,Dn and OR.L Dn,Dn are currently decoded. Any
+ * other opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
