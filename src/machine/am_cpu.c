@@ -685,6 +685,115 @@ static am_status_t handle_sub_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * SUB.B Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): subtracts the low BYTE of the SOURCE data register from the
+ * low BYTE of the DESTINATION data register, storing the difference
+ * back into the destination's low byte. Combines the same three
+ * idioms handle_add_b_dn_dn combines (R0013): two-sided partial-width
+ * read/write, widen-for-flags-only N/Z, and real V/C/X computation -
+ * but using SUB.L's borrow/overflow formulas (plain comparison for
+ * borrow, no "~" in the overflow trick), not ADD's.
+ *
+ * If reg_src == reg_dst (e.g. SUB.B D0,D0), the low byte is always
+ * exactly zero regardless of D0's value - the same fact SUB.L D3,D3
+ * established (R0011), unlike ADD.B's same-register case, which
+ * doubles the value (R0013).
+ *
+ * Hand-verified boundary values (see
+ * releases/R0014_CPU_Sub_Byte_Word/specs/sub_semantics_bw.md):
+ * 0x7F-0xFF=0x80 (V=1,C=1); 0x80-0x01=0x7F (V=1,C=0); 3-5=0xFE
+ * (V=0,C=1); ordinary differences have V=0,C=0.
+ *
+ * X is set identically to C (borrow). No extension words: pc advances
+ * by exactly 2. See
+ * releases/R0014_CPU_Sub_Byte_Word/specs/sub_semantics_bw.md.
+ */
+static am_status_t handle_sub_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    byte_result = (uint8_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ byte_result) & 0x80u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; SUB.B Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * SUB.W Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): identical shape to handle_sub_b_dn_dn, one size class
+ * wider. All arithmetic is computed at WORD width (sign bit 0x8000,
+ * width 0xFFFF).
+ *
+ * Hand-verified boundary values (see
+ * releases/R0014_CPU_Sub_Byte_Word/specs/sub_semantics_bw.md):
+ * 0x7FFF-0xFFFF=0x8000 (V=1,C=1); 0x8000-0x0001=0x7FFF (V=1,C=0);
+ * 3-5=0xFFFE (V=0,C=1); ordinary differences have V=0,C=0.
+ *
+ * X is set identically to C. No extension words: pc advances by
+ * exactly 2. See
+ * releases/R0014_CPU_Sub_Byte_Word/specs/sub_semantics_bw.md.
+ */
+static am_status_t handle_sub_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    word_result = (uint16_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ word_result) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; SUB.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * CMP.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): computes DESTINATION - SOURCE purely to set N/Z/V/C - this
  * is the project's first instruction that computes a result and NEVER
@@ -747,7 +856,7 @@ static am_status_t handle_cmp_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - fifteen entries do not justify a heavier mechanism
+ * scanned - seventeen entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -776,6 +885,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },
     { AM_CPU_OPCODE_SUB_L_DN_DN_MASK,   AM_CPU_OPCODE_SUB_L_DN_DN_MATCH,   handle_sub_l_dn_dn  },
+    { AM_CPU_OPCODE_SUB_B_DN_DN_MASK,   AM_CPU_OPCODE_SUB_B_DN_DN_MATCH,   handle_sub_b_dn_dn  },
+    { AM_CPU_OPCODE_SUB_W_DN_DN_MASK,   AM_CPU_OPCODE_SUB_W_DN_DN_MATCH,   handle_sub_w_dn_dn  },
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
 };
 
