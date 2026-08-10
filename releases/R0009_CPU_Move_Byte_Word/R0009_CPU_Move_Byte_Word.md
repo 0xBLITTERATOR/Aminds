@@ -2,7 +2,7 @@
 ## CPU Move Byte/Word
 
 **Release ID:** R0009
-**Status:** PLANNED
+**Status:** FROZEN (2026-08-10 — Host-Side validation confirmed on Debian ARM64/UTM)
 **Milestone:** CPU Architecture
 **Manifest Version:** 1.3
 **Roadmap Version:** 1.3
