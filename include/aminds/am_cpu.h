@@ -217,6 +217,38 @@
 #define AM_CPU_OPCODE_ADD_L_DN_DN_MATCH ((uint16_t)0xD080u)
 
 /*
+ * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
+ * same structural family as ADD.L above - top nibble 1001 instead of
+ * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
+ * effective address fixed at mode 000 (Dn direct). Same tightest-
+ * wildcard mask shape.
+ *
+ *   SUB.L Dn,Dn: 1001 DDD 010 000 SSS
+ *
+ * Verified: SUB.L D0,D1 = 0x9280 (0x9280 & 0xF1F8 == 0x9080).
+ *
+ * Same "no adjacency hazard" structural argument as ADD.L: SUBA.L
+ * lives at opmode 111, a different value entirely, not reachable
+ * through this match. Confirmed by a dedicated regression test in
+ * tests/machine/test_cpu_sub.c. See
+ * releases/R0011_CPU_Sub_Long/specs/sub_semantics.md.
+ *
+ * CCR formulas are genuinely different from ADD.L's, not a copy: C is
+ * a plain unsigned comparison (a < b, no 64-bit widening needed for a
+ * borrow the way addition's carry needs it); V's bit-trick omits the
+ * "~" ADD.L's has ((a^b) & (a^result) & 0x80000000, vs ADD.L's
+ * ~(a^b) & (a^result) & 0x80000000) - subtraction overflows on
+ * different-sign operands, addition on same-sign operands. X is set
+ * identically to C (borrow), same convention as ADD.L. An initial web
+ * search claiming SUB does not affect X was checked and discarded -
+ * that is CMP's behavior, not SUB's (see sub_semantics.md).
+ * SUB.L Dn,Dn with reg_src == reg_dst always yields exactly zero -
+ * unlike ADD.L's same-register case, which doubles the value.
+ */
+#define AM_CPU_OPCODE_SUB_L_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_DN_DN_MATCH ((uint16_t)0x9080u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -306,7 +338,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
- * Dn,Dn, ADD.L Dn,Dn).
+ * Dn,Dn, ADD.L Dn,Dn, SUB.L Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -316,8 +348,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * not modified by this Release (verified: empty git diff).
  *
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
- * MOVE.B Dn,Dn, MOVE.W Dn,Dn and ADD.L Dn,Dn are currently decoded.
- * Any other opcode is fetched, recognized as unimplemented, and rejected via
+ * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn and SUB.L Dn,Dn are
+ * currently decoded. Any other opcode is fetched, recognized as
+ * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not

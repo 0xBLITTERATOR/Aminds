@@ -485,9 +485,90 @@ static am_status_t handle_add_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * SUB.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): subtracts the SOURCE data register (bits 2-0) from the
+ * DESTINATION data register (bits 11-9), storing the difference back
+ * into the destination (Dn - <ea> -> Dn, the same "Dn is the real
+ * accumulator" shape as handle_add_l_dn_dn). The source register is
+ * left unchanged. If reg_src == reg_dst (e.g. SUB.L D3,D3), the
+ * result is ALWAYS exactly zero (Dn - Dn = 0 for any value) -
+ * deterministic, unlike ADD.L's same-register case, which doubles the
+ * value and is data-dependent.
+ *
+ * V/C/X computation is genuinely different from handle_add_l_dn_dn's,
+ * not a copy with signs flipped:
+ *
+ *   - C (borrow): set when the destination is unsigned-less-than the
+ *     source - a i.e. `a < b` on the plain uint32_t operands. Simpler
+ *     than ADD.L's 64-bit-widening carry trick: a subtraction borrow
+ *     doesn't need widening the way an addition carry does. Verified
+ *     by hand: 3 - 5 -> borrow (3 < 5); 10 - 3 -> no borrow.
+ *
+ *   - V (signed overflow): (a^b) & (a^result) & 0x80000000 - note the
+ *     missing "~" compared to ADD.L's formula. Subtraction overflows
+ *     when the operands have DIFFERENT signs and the result's sign
+ *     differs from the minuend's (a's); addition overflows when they
+ *     share a sign. Verified by hand: 0x7FFFFFFF - 0xFFFFFFFF (i.e.
+ *     0x7FFFFFFF - (-1)) = 0x80000000 -> overflow (positive minus
+ *     negative wrapped to negative); 0x80000000 - 1 = 0x7FFFFFFF ->
+ *     overflow (very negative minus positive wrapped to positive);
+ *     3 - 5 = -2 -> no overflow (fits, despite the borrow); 10 - 3 = 7
+ *     -> no overflow. All four V/C combinations occur, at different
+ *     operand patterns than ADD.L's own matrix.
+ *
+ * V and C are computed independently, same rationale as
+ * handle_add_l_dn_dn for not sharing a helper: the two formulas
+ * differ enough (widening vs. plain comparison; negated vs.
+ * non-negated XOR term) that a shared helper would need a branch
+ * parameter, no cleaner than two short, independent straight-line
+ * blocks - see releases/R0011_CPU_Sub_Long/docs/README.md.
+ *
+ * X is set identically to C (borrow) - an initial web search claiming
+ * SUB does not affect X was checked and discarded during this
+ * Release's planning: that is CMP's behavior (which explicitly
+ * excludes X), not SUB's. N/Z follow the standard set_nz_flags shape,
+ * from the full 32-bit result. No extension words: pc advances by
+ * exactly 2. See releases/R0011_CPU_Sub_Long/specs/sub_semantics.md.
+ */
+static am_status_t handle_sub_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = cpu->d[reg_dst];
+    b = cpu->d[reg_src];
+    result = a - b;
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; SUB.L Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - eleven entries do not justify a heavier mechanism
+ * scanned - twelve entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -513,6 +594,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_B_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH,  handle_move_b_dn_dn },
     { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
+    { AM_CPU_OPCODE_SUB_L_DN_DN_MASK,   AM_CPU_OPCODE_SUB_L_DN_DN_MATCH,   handle_sub_l_dn_dn  },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
