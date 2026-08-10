@@ -1024,9 +1024,57 @@ static am_status_t handle_or_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, u
 }
 
 /*
+ * EOR.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): the mnemonic R0016 deliberately deferred.
+ *
+ * *** REGISTER ROLES ARE REVERSED FROM EVERY OTHER TWO-OPERAND
+ * HANDLER IN THIS FILE. *** EOR has no forward form - "EOR Dn,<ea>"
+ * is its only syntax: Dn (bits 11-9) is the SOURCE, <ea> (bits 2-0,
+ * Dn-direct for this Release's scope) is the DESTINATION that
+ * receives the write - confirmed directly: "Source XOR Destination
+ * -> Destination." handle_move_l_dn_dn/handle_add_l_dn_dn/
+ * handle_sub_l_dn_dn/handle_cmp_l_dn_dn/handle_and_l_dn_dn/
+ * handle_or_l_dn_dn all have bits 11-9 as the DESTINATION - do not
+ * copy that shape here. reg_src/reg_dst are named and commented
+ * explicitly below to make this unmissable in the diff.
+ *
+ * If the Dn field and <ea> field select the SAME register (e.g.
+ * "EOR D3,D3"), the result is D3 XOR D3, always exactly zero for any
+ * value - the same surface fact as handle_sub_l_dn_dn's own
+ * always-zero same-register case (R0011), but for a genuinely
+ * different reason (XOR-with-self is definitionally zero;
+ * subtraction-from-self is arithmetically zero).
+ *
+ * N/Z set from the result, V and C unconditionally cleared, X and
+ * every other register untouched - identical CCR shape to
+ * handle_and_l_dn_dn/handle_or_l_dn_dn (R0016). No extension words:
+ * pc advances by exactly 2. See
+ * releases/R0017_CPU_Logical_Eor_Long/specs/logical_eor_semantics.md.
+ */
+static am_status_t handle_eor_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src; /* Dn field, bits 11-9 - SOURCE for EOR (reversed
+                       * from every other two-operand handler) */
+    uint8_t reg_dst; /* <ea> field, bits 2-0 - DESTINATION for EOR */
+    uint32_t result;
+
+    (void)memory;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    result = cpu->d[reg_dst] ^ cpu->d[reg_src];
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; EOR.L Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - twenty-one entries do not justify a heavier mechanism
+ * scanned - twenty-two entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1062,6 +1110,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },
     { AM_CPU_OPCODE_AND_L_DN_DN_MASK,   AM_CPU_OPCODE_AND_L_DN_DN_MATCH,   handle_and_l_dn_dn  },
     { AM_CPU_OPCODE_OR_L_DN_DN_MASK,    AM_CPU_OPCODE_OR_L_DN_DN_MATCH,    handle_or_l_dn_dn   },
+    { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

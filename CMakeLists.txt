@@ -127,6 +127,16 @@ target_link_libraries(test_cpu_and PRIVATE aminds_machine)
 add_executable(test_cpu_or tests/machine/test_cpu_or.c)
 target_link_libraries(test_cpu_or PRIVATE aminds_machine)
 
+# --- R0017 CPU Logical (EOR.L Dn,Dn) --------------------------------------------
+# The mnemonic R0016 deliberately deferred: EOR has no forward form and reverses
+# the source/destination register roles relative to every other two-operand
+# instruction (Dn field is the SOURCE, <ea> field is the DESTINATION) - a
+# genuinely new mechanism, isolated here the same way ADD.L/SUB.L/CMP.L were each
+# isolated for their own new mechanism. New mnemonic, new file. See
+# releases/R0017_CPU_Logical_Eor_Long/specs/.
+add_executable(test_cpu_eor tests/machine/test_cpu_eor.c)
+target_link_libraries(test_cpu_eor PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
@@ -143,6 +153,7 @@ add_test(NAME cpu_sub COMMAND test_cpu_sub)
 add_test(NAME cpu_cmp COMMAND test_cpu_cmp)
 add_test(NAME cpu_and COMMAND test_cpu_and)
 add_test(NAME cpu_or COMMAND test_cpu_or)
+add_test(NAME cpu_eor COMMAND test_cpu_eor)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -175,12 +186,14 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_and>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Logical - OR.L - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_or>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0016 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Logical - EOR.L - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_eor>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0017 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
-            test_cpu_or
+            test_cpu_or test_cpu_eor
 )

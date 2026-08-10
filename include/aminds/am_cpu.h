@@ -456,6 +456,53 @@
 #define AM_CPU_OPCODE_OR_L_DN_DN_MATCH  ((uint16_t)0x8080u)
 
 /*
+ * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the mnemonic R0016 deliberately deferred, evaluated and
+ * implemented now that it can be isolated on its own.
+ *
+ *   EOR.L Dn,Dn: 1011 DDD 110 000 SSS   (top nibble 1011, same as CMP)
+ *
+ * *** REGISTER ROLES ARE REVERSED FROM EVERY OTHER TWO-OPERAND
+ * INSTRUCTION IN THIS PROJECT. *** EOR has no forward form at all -
+ * "EOR Dn,<ea>" is its only assembler syntax, confirmed directly:
+ * "Source XOR Destination -> Destination," with Dn named the source.
+ * DDD (bits 11-9) is therefore the SOURCE, and SSS (bits 2-0, <ea>
+ * fixed to Dn-direct mode 000 for this Release's scope) is the
+ * DESTINATION that receives the write. MOVE/ADD/SUB/CMP/AND/OR all
+ * have bits 11-9 as the destination - do not copy that role
+ * assignment here.
+ *
+ * Verified: EOR Dn,<ea> with Dn=D0 (source), <ea>=D1 (destination) =
+ * 0xB181 (0xB181 & 0xF1F8 == 0xB180).
+ *
+ * No adjacency hazard: CMPA.L lives at opmode 111 (0xB1C0), a
+ * different opmode value entirely. CMPM.L lives within this same
+ * opmode (110) but requires <ea> mode = 001 (a fixed marker pattern,
+ * e.g. 0xB188) - this match's fixed mode 000 excludes it, the same
+ * structural argument R0012 already established for CMP.L, reused
+ * directly rather than re-derived.
+ *
+ * CCR: identical shape to AND.L/OR.L (R0016) - X not affected, N/Z
+ * data-dependent, V/C unconditionally cleared.
+ *
+ * EOR.L Dn,Dn with the Dn field and <ea> field selecting the SAME
+ * register (e.g. "EOR D3,D3") computes D3 XOR D3, always exactly
+ * zero for any value - the same surface fact as SUB.L D3,D3's own
+ * always-zero case (R0011), but for a genuinely different reason
+ * (XOR-with-self is definitionally zero; subtraction-from-self is
+ * arithmetically zero).
+ *
+ * This Release covers EOR.L only. tests/machine/test_cpu_cmp.c is
+ * NOT touched: its opcode 0xB100 regression corresponds to opmode
+ * 100 (byte) - EOR.B's own future territory, not EOR.L's (opmode
+ * 110) - that correction remains deferred to whichever future
+ * Release implements EOR.B specifically. See
+ * releases/R0017_CPU_Logical_Eor_Long/specs/logical_eor_semantics.md.
+ */
+#define AM_CPU_OPCODE_EOR_L_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_L_DN_DN_MATCH ((uint16_t)0xB180u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -546,7 +593,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
  * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L/B/W Dn,Dn,
- * AND.L Dn,Dn, OR.L Dn,Dn).
+ * AND.L Dn,Dn, OR.L Dn,Dn, EOR.L Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -558,8 +605,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
  * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
  * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn,
- * CMP.W Dn,Dn, AND.L Dn,Dn and OR.L Dn,Dn are currently decoded. Any
- * other opcode is fetched, recognized as unimplemented, and rejected via
+ * CMP.W Dn,Dn, AND.L Dn,Dn, OR.L Dn,Dn and EOR.L Dn,Dn are currently
+ * decoded. Any other opcode is fetched, recognized as unimplemented,
+ * and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
