@@ -1,9 +1,18 @@
 /*
  * test_cpu_move.c
  *
- * Host-Side Automated Validation for R0008 - CPU Register-To-Register
- * Move (MOVE.L Dn,Dn). Same tiny dependency-free [PASS]/[FAIL] style
- * as test_cpu_ext.c. NULL/uninitialized-argument handling is
+ * Host-Side Automated Validation for the MOVE Dn,Dn mnemonic family:
+ * R0008 (CPU Register-To-Register Move, MOVE.L Dn,Dn) and R0009 (CPU
+ * Move Byte/Word, MOVE.B/W Dn,Dn) both contribute test functions to
+ * this single file - one file per mnemonic, not per opcode, matching
+ * the precedent test_cpu_ext.c set for EXT.W/EXT.L (R0007). This is a
+ * planned, Gate-0-anticipated ADDITION of R0009's own opcodes to this
+ * mnemonic's continuation file, not a correction of an outdated
+ * assumption - a different category from R0007's mid-file update to
+ * test_cpu_swap.c. See
+ * releases/R0009_CPU_Move_Byte_Word/R0009_CPU_Move_Byte_Word.md,
+ * Section 9. Same tiny dependency-free [PASS]/[FAIL] style as
+ * test_cpu_ext.c. NULL/uninitialized-argument handling is
  * opcode-independent and already fully covered by
  * test_cpu_instruction_cycle.c - not duplicated here.
  */
@@ -31,6 +40,22 @@ static int g_failures = 0;
  * Dn,Dn-only MOVE.L. */
 #define OPCODE_MOVEA_L_D0_A0 ((uint16_t)0x2040u)
 
+/* MOVEA.W D0,A0 shape (0x3040): destination mode 001 with the .W size
+ * field. Like .L above, this IS a legitimate different instruction
+ * (MOVEA.W, no CCR effect) - R0009. */
+#define OPCODE_MOVEA_W_D0_A0 ((uint16_t)0x3040u)
+
+/* Destination-mode-001 with the .B size field (0x1040): unlike .W/.L,
+ * there is NO MOVEA.B on real MC68000 hardware - address registers
+ * cannot hold byte quantities. This is a RESERVED/ILLEGAL opcode
+ * pattern (would trap as Illegal Instruction on real silicon), not a
+ * valid different instruction - a distinct fact from the .W/.L
+ * MOVEA adjacency, per
+ * releases/R0009_CPU_Move_Byte_Word/specs/move_semantics_bw.md. Both
+ * still correctly fall through to AM_ERROR_OPCODE_NOT_IMPLEMENTED
+ * here, for different underlying reasons. */
+#define OPCODE_MOVE_B_RESERVED_D0_A0 ((uint16_t)0x1040u)
+
 static void poison_registers(am_cpu_t *cpu)
 {
     int i;
@@ -44,9 +69,24 @@ static void poison_registers(am_cpu_t *cpu)
     cpu->ssp = 0xF00DF00Du;
 }
 
-static uint16_t move_opcode(unsigned dst, unsigned src)
+static uint16_t move_opcode(uint16_t match, unsigned dst, unsigned src)
 {
-    return (uint16_t)(AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH | (dst << 9) | src);
+    return (uint16_t)(match | (dst << 9) | src);
+}
+
+static uint16_t move_l_opcode(unsigned dst, unsigned src)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH, dst, src);
+}
+
+static uint16_t move_b_opcode(unsigned dst, unsigned src)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH, dst, src);
+}
+
+static uint16_t move_w_opcode(unsigned dst, unsigned src)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH, dst, src);
 }
 
 static void test_move_returns_ok_and_advances_pc(void)
@@ -57,7 +97,7 @@ static void test_move_returns_ok_and_advances_pc(void)
     printf("test_move_returns_ok_and_advances_pc\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000010u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000010u, move_l_opcode(1, 0));
     cpu.pc = 0x00000010u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L D0,D1 returns AM_OK");
@@ -72,7 +112,7 @@ static void test_move_copies_source_value_to_destination(void)
     printf("test_move_copies_source_value_to_destination\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000020u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000020u, move_l_opcode(1, 0));
     cpu.pc = 0x00000020u;
     cpu.d[0] = 0x12345678u;
 
@@ -89,7 +129,7 @@ static void test_move_leaves_source_register_unchanged(void)
     printf("test_move_leaves_source_register_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000030u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000030u, move_l_opcode(1, 0));
     cpu.pc = 0x00000030u;
     cpu.d[0] = 0x12345678u;
 
@@ -106,7 +146,7 @@ static void test_move_sets_n_for_negative_source_value(void)
     printf("test_move_sets_n_for_negative_source_value\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000040u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000040u, move_l_opcode(1, 0));
     cpu.pc = 0x00000040u;
     cpu.d[0] = 0x80000000u;
 
@@ -124,7 +164,7 @@ static void test_move_sets_z_for_zero_source_value(void)
     printf("test_move_sets_z_for_zero_source_value\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000050u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000050u, move_l_opcode(1, 0));
     cpu.pc = 0x00000050u;
     cpu.d[0] = 0x00000000u;
 
@@ -142,7 +182,7 @@ static void test_move_clears_v_and_c_unconditionally(void)
     printf("test_move_clears_v_and_c_unconditionally\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000060u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000060u, move_l_opcode(1, 0));
     cpu.pc = 0x00000060u;
     cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
 
@@ -161,7 +201,7 @@ static void test_move_leaves_x_unaffected_when_set(void)
     printf("test_move_leaves_x_unaffected_when_set\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000070u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000070u, move_l_opcode(1, 0));
     cpu.pc = 0x00000070u;
     cpu.sr = bit_x;
 
@@ -179,7 +219,7 @@ static void test_move_leaves_x_unaffected_when_clear(void)
     printf("test_move_leaves_x_unaffected_when_clear\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000080u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000080u, move_l_opcode(1, 0));
     cpu.pc = 0x00000080u;
     cpu.sr = 0u;
 
@@ -197,7 +237,7 @@ static void test_move_leaves_system_byte_unaffected(void)
     printf("test_move_leaves_system_byte_unaffected\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000090u, move_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000090u, move_l_opcode(1, 0));
     cpu.pc = 0x00000090u;
     cpu.sr = system_bits;
 
@@ -215,7 +255,7 @@ static void test_move_extracts_register_fields_without_mixing_low(void)
     printf("test_move_extracts_register_fields_without_mixing_low\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000A0u, move_opcode(7, 0));
+    am_memory_write16(&memory, 0x000000A0u, move_l_opcode(7, 0));
     cpu.pc = 0x000000A0u;
     cpu.d[0] = 0xAAAAAAAAu;
     cpu.d[7] = 0x11111111u;
@@ -234,7 +274,7 @@ static void test_move_extracts_register_fields_without_mixing_high(void)
     printf("test_move_extracts_register_fields_without_mixing_high\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000B0u, move_opcode(0, 7));
+    am_memory_write16(&memory, 0x000000B0u, move_l_opcode(0, 7));
     cpu.pc = 0x000000B0u;
     cpu.d[7] = 0x55555555u;
     cpu.d[0] = 0x22222222u;
@@ -253,7 +293,7 @@ static void test_move_targets_correct_registers_only(void)
     printf("test_move_targets_correct_registers_only\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000C0u, move_opcode(2, 5));
+    am_memory_write16(&memory, 0x000000C0u, move_l_opcode(2, 5));
     cpu.pc = 0x000000C0u;
     poison_registers(&cpu);
 
@@ -277,7 +317,7 @@ static void test_move_same_register_source_and_destination_is_legal_no_op(void)
     printf("test_move_same_register_source_and_destination_is_legal_no_op\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000D0u, move_opcode(3, 3)); /* MOVE.L D3,D3 */
+    am_memory_write16(&memory, 0x000000D0u, move_l_opcode(3, 3)); /* MOVE.L D3,D3 */
     cpu.pc = 0x000000D0u;
     cpu.d[3] = 0x9ABCDEF0u;
 
@@ -319,8 +359,8 @@ static void test_move_is_deterministic_across_instances(void)
     am_cpu_init(&cpu_b);
     am_memory_init(&memory_a);
     am_memory_init(&memory_b);
-    am_memory_write16(&memory_a, 0x000000F0u, move_opcode(4, 2));
-    am_memory_write16(&memory_b, 0x000000F0u, move_opcode(4, 2));
+    am_memory_write16(&memory_a, 0x000000F0u, move_l_opcode(4, 2));
+    am_memory_write16(&memory_b, 0x000000F0u, move_l_opcode(4, 2));
     cpu_a.pc = 0x000000F0u;
     cpu_b.pc = 0x000000F0u;
     cpu_a.d[2] = 0x13579BDFu;
@@ -348,7 +388,7 @@ static void test_move_repeated_n_times_is_reproducible(void)
     am_memory_init(&memory_a);
     am_memory_init(&memory_b);
     for (i = 0; i < 4; i++) {
-        uint16_t op = move_opcode((unsigned)((i + 1) % 8), (unsigned)i);
+        uint16_t op = move_l_opcode((unsigned)((i + 1) % 8), (unsigned)i);
         am_memory_write16(&memory_a, 0x00000100u + (uint32_t)(i * 2), op);
         am_memory_write16(&memory_b, 0x00000100u + (uint32_t)(i * 2), op);
     }
@@ -365,10 +405,805 @@ static void test_move_repeated_n_times_is_reproducible(void)
           "repeating the same N-instruction MOVE.L sequence twice is reproducible");
 }
 
+/* ===================== MOVE.B (R0009) ===================== */
+
+static void test_move_b_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000110u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.B D0,D1 returns AM_OK");
+    CHECK(cpu.pc == 0x00000112u, "pc advances by exactly 2");
+}
+
+static void test_move_b_copies_low_byte_to_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_copies_low_byte_to_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000120u;
+    cpu.d[0] = 0x000000ABu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x000000ABu, "D1's low byte receives D0's low byte");
+}
+
+static void test_move_b_leaves_source_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_leaves_source_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000130u;
+    cpu.d[0] = 0x12345678u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x12345678u, "D0 (source) is completely unchanged");
+}
+
+static void test_move_b_source_stale_upper_bits_do_not_leak(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_source_stale_upper_bits_do_not_leak\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000140u;
+    cpu.d[0] = 0xFFFFFF01u; /* upper 24 bits "look negative", low byte is a small positive value */
+    cpu.d[1] = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x00000001u,
+          "only the source's low byte (0x01) is copied - its stale upper bits never leak in");
+}
+
+static void test_move_b_preserves_destination_upper_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_preserves_destination_upper_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000150u;
+    cpu.d[0] = 0x000000CDu;
+    cpu.d[1] = 0xBEEFBE00u; /* distinctive poison in the upper 24 bits */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xBEEFBECDu,
+          "the destination's upper 24 bits survive byte-for-byte; only the low byte changes");
+}
+
+static void test_move_b_n_reflects_byte_not_full_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_n_reflects_byte_not_full_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000160u;
+    cpu.d[0] = 0x00000080u; /* low byte negative (bit 7 set); rest is 0 ("positive-looking") */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u,
+          "N is set from the byte's own sign bit, even though the full register looked positive");
+}
+
+static void test_move_b_n_clear_despite_negative_looking_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_n_clear_despite_negative_looking_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 0xFFFFFF7Fu; /* low byte positive (bit 7 clear); rest of register "looks negative" */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u,
+          "N is clear from the byte's own sign bit, even though the full register looked negative");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero byte");
+}
+
+static void test_move_b_sets_z_for_zero_byte(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_sets_z_for_zero_byte\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 0xFFFFFF00u; /* low byte zero; rest of register non-zero (must not affect Z) */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "Z is set from the byte's own zero-ness, not the full register");
+}
+
+static void test_move_b_clears_v_and_c_unconditionally(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_clears_v_and_c_unconditionally\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000190u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is cleared");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is cleared");
+}
+
+static void test_move_b_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = 0x0010u;
+
+    printf("test_move_b_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, move_b_opcode(1, 0));
+    cpu.pc = 0x000001A0u;
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set when it started set");
+}
+
+static void test_move_b_leaves_x_unaffected_when_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = 0x0010u;
+
+    printf("test_move_b_leaves_x_unaffected_when_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, move_b_opcode(1, 0));
+    cpu.pc = 0x000001B0u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) == 0u, "X stays clear when it started clear");
+}
+
+static void test_move_b_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_move_b_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001C0u, move_b_opcode(1, 0));
+    cpu.pc = 0x000001C0u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by MOVE.B");
+}
+
+static void test_move_b_extracts_register_fields_without_mixing_low(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_extracts_register_fields_without_mixing_low\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001D0u, move_b_opcode(7, 0));
+    cpu.pc = 0x000001D0u;
+    cpu.d[0] = 0x000000AAu;
+    cpu.d[7] = 0x00000011u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[7] == 0x000000AAu, "dst=7,src=0: D7's low byte receives D0's low byte");
+}
+
+static void test_move_b_extracts_register_fields_without_mixing_high(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_extracts_register_fields_without_mixing_high\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001E0u, move_b_opcode(0, 7));
+    cpu.pc = 0x000001E0u;
+    cpu.d[7] = 0x00000055u;
+    cpu.d[0] = 0x00000022u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00000055u, "dst=0,src=7: D0's low byte receives D7's low byte");
+}
+
+static void test_move_b_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001F0u, move_b_opcode(2, 5));
+    cpu.pc = 0x000001F0u;
+    poison_registers(&cpu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[2] == 0xDEAD0005u,
+          "D2's low byte receives D5's low byte (0x05); upper 24 bits preserved");
+    CHECK(cpu.d[5] == 0xDEAD0005u, "D5 (source) is unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u
+              && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "A0-A6 are unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_move_b_same_register_source_and_destination_is_legal_no_op(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_b_same_register_source_and_destination_is_legal_no_op\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, move_b_opcode(3, 3)); /* MOVE.B D3,D3 */
+    cpu.pc = 0x00000200u;
+    cpu.d[3] = 0x9ABCDE80u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.B D3,D3 (src==dst) is a legal encoding, returns AM_OK");
+    CHECK(cpu.d[3] == 0x9ABCDE80u, "the value is unchanged by the self-copy");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "flags are still correctly computed from the byte (N set)");
+    CHECK(cpu.pc == 0x00000202u, "pc still advances by exactly 2");
+}
+
+static void test_move_b_does_not_misdecode_reserved_destination_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_b_does_not_misdecode_reserved_destination_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, OPCODE_MOVE_B_RESERVED_D0_A0);
+    cpu.pc = 0x00000210u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "a reserved/illegal opcode pattern (byte size, destination mode 001 - no MOVEA.B exists) "
+          "is rejected, not misdecoded as MOVE.B Dn,Dn");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_move_b_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_move_b_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000220u, move_b_opcode(4, 2));
+    am_memory_write16(&memory_b, 0x00000220u, move_b_opcode(4, 2));
+    cpu_a.pc = 0x00000220u;
+    cpu_b.pc = 0x00000220u;
+    cpu_a.d[2] = 0x1357u;
+    cpu_b.d[2] = 0x1357u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed MOVE.B with identical starting state "
+          "are byte-for-byte identical");
+}
+
+static void test_move_b_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    int i;
+
+    printf("test_move_b_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    for (i = 0; i < 4; i++) {
+        uint16_t op = move_b_opcode((unsigned)((i + 1) % 8), (unsigned)i);
+        am_memory_write16(&memory_a, 0x00000230u + (uint32_t)(i * 2), op);
+        am_memory_write16(&memory_b, 0x00000230u + (uint32_t)(i * 2), op);
+    }
+    cpu_a.pc = 0x00000230u;
+    cpu_b.pc = 0x00000230u;
+
+    for (i = 0; i < 4; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    CHECK(cpu_a.pc == 0x00000230u + 8u, "pc advances by exactly 2*N after N MOVE.B instructions");
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "repeating the same N-instruction MOVE.B sequence twice is reproducible");
+}
+
+/* ===================== MOVE.W (R0009) ===================== */
+
+static void test_move_w_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, move_w_opcode(1, 0));
+    cpu.pc = 0x00000240u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.W D0,D1 returns AM_OK");
+    CHECK(cpu.pc == 0x00000242u, "pc advances by exactly 2");
+}
+
+static void test_move_w_copies_low_word_to_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_copies_low_word_to_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, move_w_opcode(1, 0));
+    cpu.pc = 0x00000250u;
+    cpu.d[0] = 0x0000ABCDu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x0000ABCDu, "D1's low word receives D0's low word");
+}
+
+static void test_move_w_leaves_source_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_leaves_source_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, move_w_opcode(1, 0));
+    cpu.pc = 0x00000260u;
+    cpu.d[0] = 0x12345678u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x12345678u, "D0 (source) is completely unchanged");
+}
+
+static void test_move_w_source_stale_upper_bits_do_not_leak(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_source_stale_upper_bits_do_not_leak\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000270u, move_w_opcode(1, 0));
+    cpu.pc = 0x00000270u;
+    cpu.d[0] = 0xFFFF0001u; /* upper 16 bits "look negative", low word is a small positive value */
+    cpu.d[1] = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x00000001u,
+          "only the source's low word (0x0001) is copied - its stale upper bits never leak in");
+}
+
+static void test_move_w_preserves_destination_upper_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_preserves_destination_upper_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000280u, move_w_opcode(1, 0));
+    cpu.pc = 0x00000280u;
+    cpu.d[0] = 0x0000CDEFu;
+    cpu.d[1] = 0xBEEF0000u; /* distinctive poison in the upper 16 bits */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xBEEFCDEFu,
+          "the destination's upper 16 bits survive byte-for-byte; only the low word changes");
+}
+
+static void test_move_w_n_reflects_word_not_full_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_n_reflects_word_not_full_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, move_w_opcode(1, 0));
+    cpu.pc = 0x00000290u;
+    cpu.d[0] = 0x00008000u; /* low word negative (bit 15 set); rest is 0 ("positive-looking") */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u,
+          "N is set from the word's own sign bit, even though the full register looked positive");
+}
+
+static void test_move_w_n_clear_despite_negative_looking_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_n_clear_despite_negative_looking_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, move_w_opcode(1, 0));
+    cpu.pc = 0x000002A0u;
+    cpu.d[0] = 0xFFFF7FFFu; /* low word positive (bit 15 clear); rest "looks negative" */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u,
+          "N is clear from the word's own sign bit, even though the full register looked negative");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero word");
+}
+
+static void test_move_w_sets_z_for_zero_word(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_sets_z_for_zero_word\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002B0u, move_w_opcode(1, 0));
+    cpu.pc = 0x000002B0u;
+    cpu.d[0] = 0xFFFF0000u; /* low word zero; rest of register non-zero (must not affect Z) */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "Z is set from the word's own zero-ness, not the full register");
+}
+
+static void test_move_w_clears_v_and_c_unconditionally(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_clears_v_and_c_unconditionally\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, move_w_opcode(1, 0));
+    cpu.pc = 0x000002C0u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is cleared");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is cleared");
+}
+
+static void test_move_w_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = 0x0010u;
+
+    printf("test_move_w_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002D0u, move_w_opcode(1, 0));
+    cpu.pc = 0x000002D0u;
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set when it started set");
+}
+
+static void test_move_w_leaves_x_unaffected_when_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = 0x0010u;
+
+    printf("test_move_w_leaves_x_unaffected_when_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, move_w_opcode(1, 0));
+    cpu.pc = 0x000002E0u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) == 0u, "X stays clear when it started clear");
+}
+
+static void test_move_w_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_move_w_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002F0u, move_w_opcode(1, 0));
+    cpu.pc = 0x000002F0u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by MOVE.W");
+}
+
+static void test_move_w_extracts_register_fields_without_mixing_low(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_extracts_register_fields_without_mixing_low\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000300u, move_w_opcode(7, 0));
+    cpu.pc = 0x00000300u;
+    cpu.d[0] = 0x0000AAAAu;
+    cpu.d[7] = 0x00001111u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[7] == 0x0000AAAAu, "dst=7,src=0: D7's low word receives D0's low word");
+}
+
+static void test_move_w_extracts_register_fields_without_mixing_high(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_extracts_register_fields_without_mixing_high\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000310u, move_w_opcode(0, 7));
+    cpu.pc = 0x00000310u;
+    cpu.d[7] = 0x00005555u;
+    cpu.d[0] = 0x00002222u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00005555u, "dst=0,src=7: D0's low word receives D7's low word");
+}
+
+static void test_move_w_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000320u, move_w_opcode(2, 5));
+    cpu.pc = 0x00000320u;
+    poison_registers(&cpu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[2] == 0xDEAD0005u,
+          "D2's low word receives D5's low word (0x0005); upper bits preserved");
+    CHECK(cpu.d[5] == 0xDEAD0005u, "D5 (source) is unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u
+              && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "A0-A6 are unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_move_w_same_register_source_and_destination_is_legal_no_op(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_w_same_register_source_and_destination_is_legal_no_op\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000330u, move_w_opcode(3, 3)); /* MOVE.W D3,D3 */
+    cpu.pc = 0x00000330u;
+    cpu.d[3] = 0x9ABC8000u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.W D3,D3 (src==dst) is a legal encoding, returns AM_OK");
+    CHECK(cpu.d[3] == 0x9ABC8000u, "the value is unchanged by the self-copy");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "flags are still correctly computed from the word (N set)");
+    CHECK(cpu.pc == 0x00000332u, "pc still advances by exactly 2");
+}
+
+static void test_move_w_does_not_misdecode_movea_destination_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_w_does_not_misdecode_movea_destination_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000340u, OPCODE_MOVEA_W_D0_A0);
+    cpu.pc = 0x00000340u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "a MOVEA-shaped opcode (destination mode 001, legitimate MOVEA.W) is rejected, "
+          "not misdecoded as MOVE.W Dn,Dn");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_move_w_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_move_w_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000350u, move_w_opcode(4, 2));
+    am_memory_write16(&memory_b, 0x00000350u, move_w_opcode(4, 2));
+    cpu_a.pc = 0x00000350u;
+    cpu_b.pc = 0x00000350u;
+    cpu_a.d[2] = 0x13579BDFu;
+    cpu_b.d[2] = 0x13579BDFu;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed MOVE.W with identical starting state "
+          "are byte-for-byte identical");
+}
+
+static void test_move_w_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    int i;
+
+    printf("test_move_w_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    for (i = 0; i < 4; i++) {
+        uint16_t op = move_w_opcode((unsigned)((i + 1) % 8), (unsigned)i);
+        am_memory_write16(&memory_a, 0x00000360u + (uint32_t)(i * 2), op);
+        am_memory_write16(&memory_b, 0x00000360u + (uint32_t)(i * 2), op);
+    }
+    cpu_a.pc = 0x00000360u;
+    cpu_b.pc = 0x00000360u;
+
+    for (i = 0; i < 4; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    CHECK(cpu_a.pc == 0x00000360u + 8u, "pc advances by exactly 2*N after N MOVE.W instructions");
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "repeating the same N-instruction MOVE.W sequence twice is reproducible");
+}
+
+/* ===================== Cross-size (R0009) ===================== */
+
+static void test_move_size_field_discriminates_b_w_l(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_size_field_discriminates_b_w_l\n");
+
+    /* Same seed value, dispatched via .B's real opcode: only the low
+     * byte of the destination should change. */
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000370u, move_b_opcode(1, 0));
+    cpu.pc = 0x00000370u;
+    cpu.d[0] = 0x12345678u;
+    cpu.d[1] = 0x00000000u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[1] == 0x00000078u,
+          ".B dispatches to handle_move_b_dn_dn: only the low byte changes");
+
+    /* .W's real opcode: only the low word should change. */
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000380u, move_w_opcode(1, 0));
+    cpu.pc = 0x00000380u;
+    cpu.d[0] = 0x12345678u;
+    cpu.d[1] = 0x00000000u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[1] == 0x00005678u,
+          ".W dispatches to handle_move_w_dn_dn: only the low word changes");
+
+    /* .L's real opcode: the entire register should change. */
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000390u, move_l_opcode(1, 0));
+    cpu.pc = 0x00000390u;
+    cpu.d[0] = 0x12345678u;
+    cpu.d[1] = 0x00000000u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[1] == 0x12345678u,
+          ".L dispatches to handle_move_l_dn_dn: the entire register changes - "
+          "the three sibling 0xF1F8-shaped masks never cross-dispatch");
+}
+
 int main(void)
 {
-    printf("=== Aminds R0008 CPU Register-To-Register Move (MOVE.L Dn,Dn) verification ===\n\n");
+    printf("=== Aminds CPU Move Dn,Dn verification "
+           "(R0008: MOVE.L, R0009: MOVE.B/W) ===\n\n");
 
+    /* MOVE.L (R0008) */
     test_move_returns_ok_and_advances_pc();
     test_move_copies_source_value_to_destination();
     test_move_leaves_source_register_unchanged();
@@ -385,6 +1220,51 @@ int main(void)
     test_move_does_not_misdecode_movea_destination_mode();
     test_move_is_deterministic_across_instances();
     test_move_repeated_n_times_is_reproducible();
+
+    /* MOVE.B (R0009) */
+    test_move_b_returns_ok_and_advances_pc();
+    test_move_b_copies_low_byte_to_destination();
+    test_move_b_leaves_source_register_unchanged();
+    test_move_b_source_stale_upper_bits_do_not_leak();
+    test_move_b_preserves_destination_upper_bits();
+    test_move_b_n_reflects_byte_not_full_register();
+    test_move_b_n_clear_despite_negative_looking_register();
+    test_move_b_sets_z_for_zero_byte();
+    test_move_b_clears_v_and_c_unconditionally();
+    test_move_b_leaves_x_unaffected_when_set();
+    test_move_b_leaves_x_unaffected_when_clear();
+    test_move_b_leaves_system_byte_unaffected();
+    test_move_b_extracts_register_fields_without_mixing_low();
+    test_move_b_extracts_register_fields_without_mixing_high();
+    test_move_b_targets_correct_registers_only();
+    test_move_b_same_register_source_and_destination_is_legal_no_op();
+    test_move_b_does_not_misdecode_reserved_destination_mode();
+    test_move_b_is_deterministic_across_instances();
+    test_move_b_repeated_n_times_is_reproducible();
+
+    /* MOVE.W (R0009) */
+    test_move_w_returns_ok_and_advances_pc();
+    test_move_w_copies_low_word_to_destination();
+    test_move_w_leaves_source_register_unchanged();
+    test_move_w_source_stale_upper_bits_do_not_leak();
+    test_move_w_preserves_destination_upper_bits();
+    test_move_w_n_reflects_word_not_full_register();
+    test_move_w_n_clear_despite_negative_looking_register();
+    test_move_w_sets_z_for_zero_word();
+    test_move_w_clears_v_and_c_unconditionally();
+    test_move_w_leaves_x_unaffected_when_set();
+    test_move_w_leaves_x_unaffected_when_clear();
+    test_move_w_leaves_system_byte_unaffected();
+    test_move_w_extracts_register_fields_without_mixing_low();
+    test_move_w_extracts_register_fields_without_mixing_high();
+    test_move_w_targets_correct_registers_only();
+    test_move_w_same_register_source_and_destination_is_legal_no_op();
+    test_move_w_does_not_misdecode_movea_destination_mode();
+    test_move_w_is_deterministic_across_instances();
+    test_move_w_repeated_n_times_is_reproducible();
+
+    /* Cross-size (R0009) */
+    test_move_size_field_discriminates_b_w_l();
 
     printf("\n");
     if (g_failures == 0) {

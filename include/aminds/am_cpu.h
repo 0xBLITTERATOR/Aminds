@@ -147,6 +147,39 @@
 #define AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH ((uint16_t)0x2000u)
 
 /*
+ * MOVE.B Dn,Dn, MOVE.W Dn,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): same general MOVE encoding as MOVE.L above -
+ * only the size field (bits 13-12) differs: 01=byte, 11=word
+ * (10=long, already used by MOVE_L). Both fix destination/source mode
+ * at 000 (Dn direct both sides), identical mask shape to MOVE.L's.
+ *
+ *   MOVE.B Dn,Dn: 00 01 DDD 000 000 SSS
+ *   MOVE.W Dn,Dn: 00 11 DDD 000 000 SSS
+ *
+ * Verified: MOVE.B D0,D1 = 0x1200 (0x1200 & 0xF1F8 == 0x1000).
+ * MOVE.W D0,D1 = 0x3200 (0x3200 & 0xF1F8 == 0x3000).
+ *
+ * Destination-mode-001 adjacency is a DIFFERENT real-hardware fact per
+ * size (Manifest Sec 4.2/20.2 - do not conflate):
+ *   - .W: destination mode 001 is legitimate MOVEA.W (different
+ *     mnemonic, no CCR effect) - same fact as MOVE.L's MOVEA.L
+ *     adjacency above.
+ *   - .B: destination mode 001 is a RESERVED/ILLEGAL opcode pattern -
+ *     no MOVEA.B exists on real MC68000 hardware (address registers
+ *     cannot hold byte quantities); real silicon traps as Illegal
+ *     Instruction. This project doesn't yet generate that exception
+ *     (deferred, unchanged posture) - both cases surface identically
+ *     as AM_ERROR_OPCODE_NOT_IMPLEMENTED here, but the underlying
+ *     fact differs and is documented precisely in
+ *     releases/R0009_CPU_Move_Byte_Word/specs/move_semantics_bw.md.
+ * Both correctly excluded by these masks (dest mode fixed at 000).
+ */
+#define AM_CPU_OPCODE_MOVE_B_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH ((uint16_t)0x1000u)
+#define AM_CPU_OPCODE_MOVE_W_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH ((uint16_t)0x3000u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -235,7 +268,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
- * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn).
+ * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -244,8 +277,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Release must not silently redefine it. am_machine.c/am_machine.h are
  * not modified by this Release (verified: empty git diff).
  *
- * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L and MOVE.L Dn,Dn
- * are currently decoded. Any other opcode is fetched, recognized as unimplemented, and rejected via
+ * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
+ * MOVE.B Dn,Dn and MOVE.W Dn,Dn are currently decoded. Any other
+ * opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not

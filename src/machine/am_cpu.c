@@ -315,9 +315,101 @@ static am_status_t handle_move_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory,
 }
 
 /*
+ * MOVE.B Dn,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): copies the LOW BYTE (bits 7-0) of the SOURCE
+ * data register into the LOW BYTE of the DESTINATION data register.
+ * Bits 31-8 of the destination survive completely untouched - real
+ * MC68000 behavior; MOVE.B never sign- or zero-extends its stored
+ * result, unlike EXT (R0007). The source register's own upper 24 bits
+ * are stale, unrelated data and must not leak into the copied value
+ * or into N/Z.
+ *
+ * N/Z must reflect the 8-bit BYTE value actually moved - not
+ * cpu->d[reg_dst] after the store (whose upper 24 bits are the
+ * destination's own stale data). Widening the byte to int32_t for the
+ * set_nz_flags call only mirrors the byte's own sign/zero-ness onto
+ * bit 31 / "== 0" - the same widen-for-flags-only idiom handle_ext_w
+ * already applies (R0007). The value actually STORED below is the
+ * plain, unmodified byte - never sign-extended: only the FLAG
+ * computation borrows EXT's trick, the stored result does not.
+ *
+ * V and C unconditionally cleared, X and every other register
+ * untouched. No extension words: pc advances by exactly 2. See
+ * releases/R0009_CPU_Move_Byte_Word/specs/move_semantics_bw.md.
+ */
+static am_status_t handle_move_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t byte_result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    /* Source: the LOW BYTE of the source Dn only (bits 7-0). */
+    byte_result = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    /* Store: overwrite ONLY the low byte of the destination; bits
+     * 31-8 survive untouched (masked-preserve idiom, EXT.W's shape). */
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+
+    /* Flags: from the byte's own sign/zero-ness (widen-for-flags-only
+     * idiom) - NOT from the stored cpu->d[reg_dst], and the stored
+     * value above is NOT sign-extended. */
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.B Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * MOVE.W Dn,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): identical shape to handle_move_b_dn_dn, one size
+ * class wider - copies the LOW WORD (bits 15-0) of the SOURCE data
+ * register into the LOW WORD of the DESTINATION data register. Bits
+ * 31-16 of the destination survive untouched; the source's own upper
+ * 16 bits never leak into the copied value or N/Z. As with MOVE.B,
+ * flags reflect the WORD value via the widen-for-flags-only idiom,
+ * but the value actually stored is the plain unmodified word, never
+ * sign-extended (unlike EXT.L, which sign-extends the low word into
+ * the FULL register - MOVE.W only ever touches its own 16 bits).
+ *
+ * V and C unconditionally cleared, X and every other register
+ * untouched. No extension words: pc advances by exactly 2. See
+ * releases/R0009_CPU_Move_Byte_Word/specs/move_semantics_bw.md.
+ */
+static am_status_t handle_move_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t word_result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    /* Source: the LOW WORD of the source Dn only (bits 15-0). */
+    word_result = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    /* Store: overwrite ONLY the low word of the destination; bits
+     * 31-16 survive untouched. */
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+
+    /* Flags: from the word's own sign/zero-ness - the stored value
+     * above is NOT sign-extended. */
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - eight entries do not justify a heavier mechanism (Manifest
+ * scanned - ten entries do not justify a heavier mechanism (Manifest
  * Sec 4.6); revisit only if table size or a new decode dimension
  * makes linear scan a genuine constraint.
  */
@@ -332,14 +424,16 @@ typedef struct am_cpu_opcode_entry {
 } am_cpu_opcode_entry_t;
 
 static const am_cpu_opcode_entry_t k_opcode_table[] = {
-    { 0xFFFFu,                        AM_CPU_OPCODE_NOP,               handle_nop          },
-    { AM_CPU_OPCODE_MOVEQ_MASK,       AM_CPU_OPCODE_MOVEQ_MATCH,       handle_moveq        },
-    { AM_CPU_OPCODE_CLR_L_MASK,       AM_CPU_OPCODE_CLR_L_MATCH,       handle_clr_l        },
-    { AM_CPU_OPCODE_NOT_L_MASK,       AM_CPU_OPCODE_NOT_L_MATCH,       handle_not_l        },
-    { AM_CPU_OPCODE_SWAP_MASK,        AM_CPU_OPCODE_SWAP_MATCH,        handle_swap         },
-    { AM_CPU_OPCODE_EXT_W_MASK,       AM_CPU_OPCODE_EXT_W_MATCH,       handle_ext_w        },
-    { AM_CPU_OPCODE_EXT_L_MASK,       AM_CPU_OPCODE_EXT_L_MATCH,       handle_ext_l        },
-    { AM_CPU_OPCODE_MOVE_L_DN_DN_MASK, AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH, handle_move_l_dn_dn },
+    { 0xFFFFu,                          AM_CPU_OPCODE_NOP,                 handle_nop          },
+    { AM_CPU_OPCODE_MOVEQ_MASK,         AM_CPU_OPCODE_MOVEQ_MATCH,         handle_moveq        },
+    { AM_CPU_OPCODE_CLR_L_MASK,         AM_CPU_OPCODE_CLR_L_MATCH,         handle_clr_l        },
+    { AM_CPU_OPCODE_NOT_L_MASK,         AM_CPU_OPCODE_NOT_L_MATCH,         handle_not_l        },
+    { AM_CPU_OPCODE_SWAP_MASK,          AM_CPU_OPCODE_SWAP_MATCH,          handle_swap         },
+    { AM_CPU_OPCODE_EXT_W_MASK,         AM_CPU_OPCODE_EXT_W_MATCH,         handle_ext_w        },
+    { AM_CPU_OPCODE_EXT_L_MASK,         AM_CPU_OPCODE_EXT_L_MATCH,         handle_ext_l        },
+    { AM_CPU_OPCODE_MOVE_L_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH,  handle_move_l_dn_dn },
+    { AM_CPU_OPCODE_MOVE_B_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH,  handle_move_b_dn_dn },
+    { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
