@@ -1072,9 +1072,89 @@ static am_status_t handle_eor_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * EOR.B Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): the deferred "second wave" R0017 itself named. Combines,
+ * for the first time, two previously-separate idioms: EOR.L's own
+ * reversed roles (Dn field, bits 11-9, is the SOURCE; <ea> field,
+ * bits 2-0, is the DESTINATION - R0017) and the two-sided
+ * partial-width idiom MOVE.B/W (R0009) established and ADD.B/W
+ * (R0013)/SUB.B/W (R0014) reused: the SOURCE's stale upper 24 bits
+ * are discarded on read, the DESTINATION's stale upper 24 bits are
+ * preserved on write - applied to the swapped fields, not the usual
+ * ones.
+ *
+ * If the Dn field and <ea> field select the SAME register (e.g.
+ * "EOR.B D3,D3"), the low byte is always exactly zero regardless of
+ * value - the same fact handle_eor_l_dn_dn's own same-register case
+ * established (R0017), now at byte width. Notably, opcode 0xB100
+ * (Dn=D0,<ea>=D0) is the exact opcode
+ * tests/machine/test_cpu_cmp.c's own regression test predicted would
+ * need correcting once this handler existed - see that file's
+ * updated test_cmp_does_not_misdecode_opmode_100_shaped_opcode.
+ *
+ * N/Z set from the byte result, V and C unconditionally cleared, X
+ * untouched. No extension words: pc advances by exactly 2. See
+ * releases/R0018_CPU_Logical_Eor_Byte_Word/specs/logical_eor_semantics_bw.md.
+ */
+static am_status_t handle_eor_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src; /* Dn field, bits 11-9 - SOURCE for EOR */
+    uint8_t reg_dst; /* <ea> field, bits 2-0 - DESTINATION for EOR */
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+
+    (void)memory;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    byte_result = (uint8_t)(a ^ b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; EOR.B Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * EOR.W Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): identical shape to handle_eor_b_dn_dn, one size class
+ * wider. All arithmetic is computed at WORD width. No extension
+ * words: pc advances by exactly 2. See
+ * releases/R0018_CPU_Logical_Eor_Byte_Word/specs/logical_eor_semantics_bw.md.
+ */
+static am_status_t handle_eor_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src; /* Dn field, bits 11-9 - SOURCE for EOR */
+    uint8_t reg_dst; /* <ea> field, bits 2-0 - DESTINATION for EOR */
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+
+    (void)memory;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    word_result = (uint16_t)(a ^ b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; EOR.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - twenty-two entries do not justify a heavier mechanism
+ * scanned - twenty-four entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1111,6 +1191,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_AND_L_DN_DN_MASK,   AM_CPU_OPCODE_AND_L_DN_DN_MATCH,   handle_and_l_dn_dn  },
     { AM_CPU_OPCODE_OR_L_DN_DN_MASK,    AM_CPU_OPCODE_OR_L_DN_DN_MATCH,    handle_or_l_dn_dn   },
     { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
+    { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
+    { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

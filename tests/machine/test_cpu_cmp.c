@@ -32,6 +32,19 @@
  * subtraction) but re-verified independently here, not assumed
  * correct by inheritance - see
  * releases/R0012_CPU_Cmp_Long/specs/cmp_semantics.md.
+ *
+ * R0018 note: test_cmp_does_not_misdecode_opmode_100_shaped_opcode
+ * (constant OPCODE_CMP_OPMODE_100_SHAPE = 0xB100) is UPDATED this
+ * Release too, but unlike every prior occurrence of this pattern
+ * (R0013/R0014/R0015, all within a mnemonic's own file), this is the
+ * first CROSS-MNEMONIC case: 0xB100 becomes real not because CMP
+ * implements anything new, but because EOR.B Dn,Dn (a different
+ * mnemonic, sharing only the top nibble 0xB) does. Same treatment:
+ * name kept, purpose kept, assertion updated from
+ * AM_ERROR_OPCODE_NOT_IMPLEMENTED to the real EOR.B self-XOR-to-zero
+ * effect - see
+ * releases/R0018_CPU_Logical_Eor_Byte_Word/R0018_CPU_Logical_Eor_Byte_Word.md,
+ * Section 2.
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
@@ -61,14 +74,21 @@ static int g_failures = 0;
  * regression. CMP.B has no equivalent: CMPA.B does not exist. */
 #define OPCODE_CMPA_W_SHAPE ((uint16_t)0xB0C0u)
 
-/* Opmode 100 (dst=D0,src=D0, mode=000): 0xB100. CMPM's territory -
- * CMPM is not a "reversed-direction" form the way ADD/SUB's opmode
- * 100-110 are; it requires postincrement addressing (mode 001) on
- * both operands, never mode 000. This opcode proves our mask/match
- * rejects this opmode value regardless, without needing a
- * real-hardware-legal CMPM encoding. Established once for CMP.L
- * (R0012); the same mask shape covers every size, so not re-tested
- * per size here. */
+/* Opmode 100 (dst=D0,src=D0, mode=000): 0xB100. R0016/R0017 both
+ * flagged this constant's original "CMPM's territory" framing as
+ * imprecise and deferred the fix to whichever Release actually
+ * implements EOR.B - R0018. The precise fact: this is EOR.B Dn,Dn's
+ * own real opcode (EOR D0,D0 at byte size) - top nibble 0xB is shared
+ * by CMP/CMPA/CMPM/EOR, and opmode 100 at mode-000 belongs to EOR.B,
+ * not to CMP.L or to any legal CMPM encoding (CMPM requires
+ * postincrement addressing, mode 001, never mode 000). This file's
+ * own test below now asserts EOR.B's real self-XOR-to-zero effect
+ * instead of AM_ERROR_OPCODE_NOT_IMPLEMENTED - the session's first
+ * "own regression opcode now real" correction that crosses mnemonics
+ * (this is CMP's file; EOR is a different mnemonic entirely). See
+ * releases/R0018_CPU_Logical_Eor_Byte_Word/R0018_CPU_Logical_Eor_Byte_Word.md,
+ * Section 2. The same mask shape covers every CMP size, so this is
+ * still only tested once here regardless of CMP.B/W/L. */
 #define OPCODE_CMP_OPMODE_100_SHAPE ((uint16_t)0xB100u)
 
 static void poison_registers(am_cpu_t *cpu)
@@ -453,7 +473,6 @@ static void test_cmp_does_not_misdecode_cmp_w_shaped_opcode(void)
 static void test_cmp_does_not_misdecode_opmode_100_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_cmp_does_not_misdecode_opmode_100_shaped_opcode\n");
@@ -461,12 +480,18 @@ static void test_cmp_does_not_misdecode_opmode_100_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000120u, OPCODE_CMP_OPMODE_100_SHAPE);
     cpu.pc = 0x00000120u;
-    before = cpu;
+    cpu.d[0] = 0x000000ABu; /* poison value - EOR D0,D0 at byte width is always exactly zero */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opmode-100-shaped opcode (CMPM's territory, not a reversed-direction CMP "
-          "the way ADD/SUB's opmode 100-110 are) is rejected, not misdecoded as CMP.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    /* R0018 correction: 0xB100 is not rejected - it is EOR.B Dn,Dn's own
+     * real opcode (EOR D0,D0), not a CMP.L misdecode risk at all. See
+     * this file's OPCODE_CMP_OPMODE_100_SHAPE comment above. */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "0xB100 is EOR.B Dn,Dn's own real opcode (EOR D0,D0), not rejected - "
+          "confirmed from CMP's own side too, not just test_cpu_eor.c's");
+    CHECK(cpu.d[0] == 0x00000000u,
+          "D0's low byte is exactly zero - self-XOR at byte width, the same fact "
+          "test_eor_b_same_register_source_and_destination_always_zeroes proves");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for the guaranteed zero result");
 }
 
 static void test_cmp_is_deterministic_across_instances(void)

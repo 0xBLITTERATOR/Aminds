@@ -503,6 +503,45 @@
 #define AM_CPU_OPCODE_EOR_L_DN_DN_MATCH ((uint16_t)0xB180u)
 
 /*
+ * EOR.B Dn,Dn, EOR.W Dn,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): the deferred "second wave" R0017 itself named -
+ * same EOR encoding family as EOR.L above, only the opmode field
+ * (bits 8-6) differs: 100=byte, 101=word (110=long, already used by
+ * EOR_L). Same reversed-role assignment as EOR.L: DDD (bits 11-9,
+ * Dn) is the SOURCE, SSS (bits 2-0, <ea>, fixed to Dn-direct mode
+ * 000) is the DESTINATION that receives the write.
+ *
+ *   EOR.B Dn,Dn: 1011 DDD 100 000 SSS
+ *   EOR.W Dn,Dn: 1011 DDD 101 000 SSS
+ *
+ * Verified: EOR Dn,<ea> with Dn=D0 (source), <ea>=D1 (destination) at
+ * byte size = 0xB101 (0xB101 & 0xF1F8 == 0xB100); at word size =
+ * 0xB141 (0xB141 & 0xF1F8 == 0xB140).
+ *
+ * No adjacency hazard from CMPA (no byte form exists; its word form
+ * lives at opmode 011, not 100/101). CMPM.B/CMPM.W live within EOR's
+ * own opmode range here but require the same fixed <ea>-mode marker
+ * (= 001) CMPM.L already used (R0017) - this match's fixed mode 000
+ * excludes them, the same structural argument reused a third time.
+ *
+ * IMPORTANT: 0xB100 (dst=src=D0 in CMP's own naming) is the EXACT
+ * opcode tests/machine/test_cpu_cmp.c's own regression test
+ * (test_cmp_does_not_misdecode_opmode_100_shaped_opcode) used to
+ * assert AM_ERROR_OPCODE_NOT_IMPLEMENTED, predicted by R0016/R0017 to
+ * need correction once EOR.B became real. This Release makes that
+ * correction: EOR D0,D0 at byte width is always exactly zero (the
+ * same self-XOR fact EOR.L D3,D3 established, R0017) - the FIRST
+ * "own-regression-opcode-now-real" correction in this project that
+ * crosses mnemonics (test_cpu_cmp.c belongs to CMP, not EOR; the two
+ * only collide because they share top nibble 1011). See
+ * releases/R0018_CPU_Logical_Eor_Byte_Word/specs/logical_eor_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_EOR_B_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_B_DN_DN_MATCH ((uint16_t)0xB100u)
+#define AM_CPU_OPCODE_EOR_W_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_W_DN_DN_MATCH ((uint16_t)0xB140u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -593,7 +632,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
  * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L/B/W Dn,Dn,
- * AND.L Dn,Dn, OR.L Dn,Dn, EOR.L Dn,Dn).
+ * AND.L Dn,Dn, OR.L Dn,Dn, EOR.L/B/W Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -605,9 +644,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
  * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
  * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn,
- * CMP.W Dn,Dn, AND.L Dn,Dn, OR.L Dn,Dn and EOR.L Dn,Dn are currently
- * decoded. Any other opcode is fetched, recognized as unimplemented,
- * and rejected via
+ * CMP.W Dn,Dn, AND.L Dn,Dn, OR.L Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn and
+ * EOR.W Dn,Dn are currently decoded. Any other opcode is fetched,
+ * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
