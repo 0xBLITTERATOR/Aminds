@@ -854,9 +854,114 @@ static am_status_t handle_cmp_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * CMP.B Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): computes low-BYTE(DESTINATION) - low-BYTE(SOURCE) purely
+ * to set N/Z/V/C at byte width - never stored anywhere, same
+ * "compute but never store" shape as handle_cmp_l_dn_dn. Combines the
+ * simplest form of the two-sided idiom: only a partial-width READ is
+ * needed (no masked-preserve store, since nothing is ever written),
+ * widen-for-flags-only N/Z, and real byte-width V/C computation using
+ * handle_sub_b_dn_dn's own formulas (R0014).
+ *
+ * X is explicitly NOT touched - same convention as handle_cmp_l_dn_dn,
+ * unlike handle_sub_b_dn_dn's X-mirrors-C. If reg_src == reg_dst
+ * (e.g. CMP.B D0,D0), the low bytes are always equal - Z is always
+ * set, and nothing is modified at all (not even to a computed zero
+ * the way SUB.B D0,D0 still writes).
+ *
+ * Hand-verified boundary values (reused from
+ * releases/R0014_CPU_Sub_Byte_Word/specs/sub_semantics_bw.md, same
+ * underlying subtraction): 0x7F-0xFF=0x80 (V=1,C=1); 0x80-0x01=0x7F
+ * (V=1,C=0); 3-5=0xFE (V=0,C=1); ordinary differences have V=0,C=0.
+ *
+ * No extension words: pc advances by exactly 2. See
+ * releases/R0015_CPU_Cmp_Byte_Word/specs/cmp_semantics_bw.md.
+ */
+static am_status_t handle_cmp_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    byte_result = (uint8_t)(a - b); /* computed for flags only - never stored */
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ byte_result) & 0x80u) != 0u;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; CMP.B Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * CMP.W Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): identical shape to handle_cmp_b_dn_dn, one size class
+ * wider. All arithmetic is computed at WORD width (sign bit 0x8000,
+ * width 0xFFFF), using handle_sub_w_dn_dn's own formulas (R0014).
+ *
+ * Hand-verified boundary values (reused from sub_semantics_bw.md):
+ * 0x7FFF-0xFFFF=0x8000 (V=1,C=1); 0x8000-0x0001=0x7FFF (V=1,C=0);
+ * 3-5=0xFFFE (V=0,C=1); ordinary differences have V=0,C=0.
+ *
+ * No extension words: pc advances by exactly 2. See
+ * releases/R0015_CPU_Cmp_Byte_Word/specs/cmp_semantics_bw.md.
+ */
+static am_status_t handle_cmp_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    word_result = (uint16_t)(a - b); /* computed for flags only - never stored */
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ word_result) & 0x8000u) != 0u;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; CMP.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seventeen entries do not justify a heavier mechanism
+ * scanned - nineteen entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -888,6 +993,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUB_B_DN_DN_MASK,   AM_CPU_OPCODE_SUB_B_DN_DN_MATCH,   handle_sub_b_dn_dn  },
     { AM_CPU_OPCODE_SUB_W_DN_DN_MASK,   AM_CPU_OPCODE_SUB_W_DN_DN_MATCH,   handle_sub_w_dn_dn  },
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
+    { AM_CPU_OPCODE_CMP_B_DN_DN_MASK,   AM_CPU_OPCODE_CMP_B_DN_DN_MATCH,   handle_cmp_b_dn_dn  },
+    { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

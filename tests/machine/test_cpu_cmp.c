@@ -1,15 +1,32 @@
 /*
  * test_cpu_cmp.c
  *
- * Host-Side Automated Validation for CMP.L Dn,Dn (R0012 - CPU
- * Arithmetic). New file, new mnemonic. Structure mirrors
- * test_cpu_sub.c's, but the defining new property - a handler that
- * computes a result and NEVER STORES it anywhere - gets its own
- * dedicated, prominent tests. Same tiny dependency-free
- * [PASS]/[FAIL] style as every prior test_cpu_*.c file.
- * NULL/uninitialized-argument handling is opcode-independent and
- * already fully covered by test_cpu_instruction_cycle.c - not
- * duplicated here.
+ * Host-Side Automated Validation for the CMP Dn,Dn mnemonic family:
+ * R0012 (CPU Arithmetic, CMP.L Dn,Dn) and R0015 (CPU Arithmetic,
+ * CMP.B/W Dn,Dn) both contribute test functions to this single file -
+ * one file per mnemonic, matching the precedent test_cpu_add.c and
+ * test_cpu_sub.c set for ADD.L/B/W (R0010/R0013) and SUB.L/B/W
+ * (R0011/R0014). Same tiny dependency-free [PASS]/[FAIL] style as
+ * every prior test_cpu_*.c file. NULL/uninitialized-argument handling
+ * is opcode-independent and already fully covered by
+ * test_cpu_instruction_cycle.c - not duplicated here.
+ *
+ * R0015 note: two R0012 tests - test_cmp_does_not_misdecode_cmp_b_shaped_opcode
+ * and test_cmp_does_not_misdecode_cmp_w_shaped_opcode - are UPDATED
+ * (not deleted) this Release: their opcodes (0xB000/0xB040) were
+ * R0012's own "not yet implemented" misdecode-regression opcodes and
+ * are now real, legal CMP.B D0,D0 / CMP.W D0,D0 encodings. This is
+ * the sharpest version of the pattern seen three times now
+ * (R0013/ADD.B-W, R0014/SUB.B-W): D0 compared to itself is always
+ * equal (Z set) and - CMP's own defining property (R0012) - NOTHING
+ * is ever modified, not even to a computed value the way SUB.B/W's
+ * always-zero case still involved a write. Both tests keep their
+ * original names and purpose but now assert the opcode produces its
+ * OWN real effect rather than AM_ERROR_OPCODE_NOT_IMPLEMENTED -
+ * planned, Gate-0-anticipated correction, not an unplanned Gate-4
+ * discovery - see
+ * releases/R0015_CPU_Cmp_Byte_Word/R0015_CPU_Cmp_Byte_Word.md,
+ * Section 2.
  *
  * V/C formulas are reused verbatim from SUB.L's (same underlying
  * subtraction) but re-verified independently here, not assumed
@@ -39,20 +56,19 @@ static int g_failures = 0;
  * value entirely - must not be misdecoded as CMP.L Dn,Dn. */
 #define OPCODE_CMPA_L_SHAPE ((uint16_t)0xB1C0u)
 
-/* CMP.B Dn,Dn-shaped opcode (opmode 000, dst=D0,src=D0): 0xB000. Not
- * yet decoded by this project. */
-#define OPCODE_CMP_B_SHAPE ((uint16_t)0xB000u)
-
-/* CMP.W Dn,Dn-shaped opcode (opmode 001, dst=D0,src=D0): 0xB040. Same
- * rationale as OPCODE_CMP_B_SHAPE, one size class up. */
-#define OPCODE_CMP_W_SHAPE ((uint16_t)0xB040u)
+/* CMPA.W-shaped opcode (opmode 011, dst=A0, src=D0 direct): 0xB0C0.
+ * CMP.W's own adjacency check - R0015's analogue to R0012's CMPA.L
+ * regression. CMP.B has no equivalent: CMPA.B does not exist. */
+#define OPCODE_CMPA_W_SHAPE ((uint16_t)0xB0C0u)
 
 /* Opmode 100 (dst=D0,src=D0, mode=000): 0xB100. CMPM's territory -
  * CMPM is not a "reversed-direction" form the way ADD/SUB's opmode
  * 100-110 are; it requires postincrement addressing (mode 001) on
  * both operands, never mode 000. This opcode proves our mask/match
  * rejects this opmode value regardless, without needing a
- * real-hardware-legal CMPM encoding. */
+ * real-hardware-legal CMPM encoding. Established once for CMP.L
+ * (R0012); the same mask shape covers every size, so not re-tested
+ * per size here. */
 #define OPCODE_CMP_OPMODE_100_SHAPE ((uint16_t)0xB100u)
 
 static void poison_registers(am_cpu_t *cpu)
@@ -68,9 +84,24 @@ static void poison_registers(am_cpu_t *cpu)
     cpu->ssp = 0xF00DF00Du;
 }
 
-static uint16_t cmp_opcode(unsigned dst, unsigned src)
+static uint16_t cmp_opcode(uint16_t match, unsigned dst, unsigned src)
 {
-    return (uint16_t)(AM_CPU_OPCODE_CMP_L_DN_DN_MATCH | (dst << 9) | src);
+    return (uint16_t)(match | (dst << 9) | src);
+}
+
+static uint16_t cmp_l_opcode(unsigned dst, unsigned src)
+{
+    return cmp_opcode(AM_CPU_OPCODE_CMP_L_DN_DN_MATCH, dst, src);
+}
+
+static uint16_t cmp_b_opcode(unsigned dst, unsigned src)
+{
+    return cmp_opcode(AM_CPU_OPCODE_CMP_B_DN_DN_MATCH, dst, src);
+}
+
+static uint16_t cmp_w_opcode(unsigned dst, unsigned src)
+{
+    return cmp_opcode(AM_CPU_OPCODE_CMP_W_DN_DN_MATCH, dst, src);
 }
 
 static void test_cmp_returns_ok_and_advances_pc(void)
@@ -81,7 +112,7 @@ static void test_cmp_returns_ok_and_advances_pc(void)
     printf("test_cmp_returns_ok_and_advances_pc\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000010u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000010u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000010u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "CMP.L D0,D1 returns AM_OK");
@@ -96,7 +127,7 @@ static void test_cmp_does_not_modify_destination_register(void)
     printf("test_cmp_does_not_modify_destination_register\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000020u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000020u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000020u;
     cpu.d[1] = 10u;
     cpu.d[0] = 3u;
@@ -117,7 +148,7 @@ static void test_cmp_does_not_modify_source_register(void)
     printf("test_cmp_does_not_modify_source_register\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000030u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000030u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000030u;
     cpu.d[1] = 10u;
     cpu.d[0] = 3u;
@@ -135,7 +166,7 @@ static void test_cmp_leaves_every_register_completely_unchanged(void)
     printf("test_cmp_leaves_every_register_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000040u, cmp_opcode(2, 5));
+    am_memory_write16(&memory, 0x00000040u, cmp_l_opcode(2, 5));
     cpu.pc = 0x00000040u;
     poison_registers(&cpu);
 
@@ -158,7 +189,7 @@ static void test_cmp_sets_n_for_negative_comparison(void)
     printf("test_cmp_sets_n_for_negative_comparison\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000050u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000050u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000050u;
     cpu.d[1] = 3u;
     cpu.d[0] = 5u; /* 3 - 5 = -2, computed for flags only */
@@ -178,7 +209,7 @@ static void test_cmp_sets_z_for_equal_values(void)
     printf("test_cmp_sets_z_for_equal_values\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000060u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000060u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000060u;
     cpu.d[1] = 5u;
     cpu.d[0] = 5u; /* different registers, equal values */
@@ -198,7 +229,7 @@ static void test_cmp_v_set_c_set_positive_minus_negative_overflow(void)
     printf("test_cmp_v_set_c_set_positive_minus_negative_overflow\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000070u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000070u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000070u;
     cpu.d[1] = 0x7FFFFFFFu;
     cpu.d[0] = 0xFFFFFFFFu; /* -1 */
@@ -221,7 +252,7 @@ static void test_cmp_v_set_c_clear_negative_minus_positive_overflow(void)
     printf("test_cmp_v_set_c_clear_negative_minus_positive_overflow\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000080u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000080u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000080u;
     cpu.d[1] = 0x80000000u;
     cpu.d[0] = 0x00000001u;
@@ -240,7 +271,7 @@ static void test_cmp_v_clear_c_set_ordinary_borrow(void)
     printf("test_cmp_v_clear_c_set_ordinary_borrow\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000090u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000090u, cmp_l_opcode(1, 0));
     cpu.pc = 0x00000090u;
     cpu.d[1] = 3u;
     cpu.d[0] = 5u;
@@ -260,7 +291,7 @@ static void test_cmp_v_clear_c_clear_normal_case(void)
     printf("test_cmp_v_clear_c_clear_normal_case\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000A0u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x000000A0u, cmp_l_opcode(1, 0));
     cpu.pc = 0x000000A0u;
     cpu.d[1] = 10u;
     cpu.d[0] = 3u;
@@ -280,7 +311,7 @@ static void test_cmp_leaves_x_unaffected_when_set(void)
     printf("test_cmp_leaves_x_unaffected_when_set\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000B0u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x000000B0u, cmp_l_opcode(1, 0));
     cpu.pc = 0x000000B0u;
     cpu.d[1] = 3u;
     cpu.d[0] = 5u; /* would set C/borrow if this were SUB.L */
@@ -303,7 +334,7 @@ static void test_cmp_leaves_x_unaffected_when_clear(void)
     printf("test_cmp_leaves_x_unaffected_when_clear\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000C0u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x000000C0u, cmp_l_opcode(1, 0));
     cpu.pc = 0x000000C0u;
     cpu.d[1] = 10u;
     cpu.d[0] = 3u;
@@ -323,7 +354,7 @@ static void test_cmp_leaves_system_byte_unaffected(void)
     printf("test_cmp_leaves_system_byte_unaffected\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000D0u, cmp_opcode(1, 0));
+    am_memory_write16(&memory, 0x000000D0u, cmp_l_opcode(1, 0));
     cpu.pc = 0x000000D0u;
     cpu.d[1] = 5u;
     cpu.d[0] = 1u;
@@ -343,7 +374,7 @@ static void test_cmp_same_register_source_and_destination_sets_z_and_modifies_no
     printf("test_cmp_same_register_source_and_destination_sets_z_and_modifies_nothing\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000000E0u, cmp_opcode(3, 3)); /* CMP.L D3,D3 */
+    am_memory_write16(&memory, 0x000000E0u, cmp_l_opcode(3, 3)); /* CMP.L D3,D3 */
     cpu.pc = 0x000000E0u;
     cpu.d[3] = 0x9ABCDEF0u; /* any value */
 
@@ -377,39 +408,46 @@ static void test_cmp_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_cmp_does_not_misdecode_cmp_b_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_cmp_does_not_misdecode_cmp_b_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000100u, OPCODE_CMP_B_SHAPE);
+    am_memory_write16(&memory, 0x00000100u, cmp_b_opcode(0, 0)); /* CMP.B D0,D0 = 0xB000 */
     cpu.pc = 0x00000100u;
-    before = cpu;
+    cpu.d[0] = 0x000000ABu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMP.B-shaped opcode (opmode 000, not yet decoded) is rejected, "
-          "not misdecoded as CMP.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMP.B-shaped opcode (0xB000, opmode 000) is decoded as CMP.B Dn,Dn's own "
+          "real effect - not misdecoded as CMP.L Dn,Dn, and no longer "
+          "AM_ERROR_OPCODE_NOT_IMPLEMENTED as it was through R0012-R0014 "
+          "(see this file's header comment)");
+    CHECK(cpu.d[0] == 0x000000ABu,
+          "D0 is completely unchanged - CMP.B D0,D0 compares D0 against itself and "
+          "modifies nothing at all, not even a computed value");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: D0's low byte compared to itself is equal");
 }
 
 static void test_cmp_does_not_misdecode_cmp_w_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_cmp_does_not_misdecode_cmp_w_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000110u, OPCODE_CMP_W_SHAPE);
+    am_memory_write16(&memory, 0x00000110u, cmp_w_opcode(0, 0)); /* CMP.W D0,D0 = 0xB040 */
     cpu.pc = 0x00000110u;
-    before = cpu;
+    cpu.d[0] = 0x0000ABCDu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMP.W-shaped opcode (opmode 001, not yet decoded) is rejected, "
-          "not misdecoded as CMP.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMP.W-shaped opcode (0xB040, opmode 001) is decoded as CMP.W Dn,Dn's own "
+          "real effect - not misdecoded as CMP.L Dn,Dn, and no longer "
+          "AM_ERROR_OPCODE_NOT_IMPLEMENTED as it was through R0012-R0014");
+    CHECK(cpu.d[0] == 0x0000ABCDu,
+          "D0 is completely unchanged - CMP.W D0,D0 compares D0 against itself and "
+          "modifies nothing at all");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: D0's low word compared to itself is equal");
 }
 
 static void test_cmp_does_not_misdecode_opmode_100_shaped_opcode(void)
@@ -443,8 +481,8 @@ static void test_cmp_is_deterministic_across_instances(void)
     am_cpu_init(&cpu_b);
     am_memory_init(&memory_a);
     am_memory_init(&memory_b);
-    am_memory_write16(&memory_a, 0x00000130u, cmp_opcode(4, 2));
-    am_memory_write16(&memory_b, 0x00000130u, cmp_opcode(4, 2));
+    am_memory_write16(&memory_a, 0x00000130u, cmp_l_opcode(4, 2));
+    am_memory_write16(&memory_b, 0x00000130u, cmp_l_opcode(4, 2));
     cpu_a.pc = 0x00000130u;
     cpu_b.pc = 0x00000130u;
     cpu_a.d[2] = 0x13579BDFu;
@@ -474,7 +512,7 @@ static void test_cmp_repeated_n_times_is_reproducible(void)
     am_memory_init(&memory_a);
     am_memory_init(&memory_b);
     for (i = 0; i < 4; i++) {
-        uint16_t op = cmp_opcode((unsigned)((i + 1) % 8), (unsigned)i);
+        uint16_t op = cmp_l_opcode((unsigned)((i + 1) % 8), (unsigned)i);
         am_memory_write16(&memory_a, 0x00000140u + (uint32_t)(i * 2), op);
         am_memory_write16(&memory_b, 0x00000140u + (uint32_t)(i * 2), op);
     }
@@ -491,10 +529,826 @@ static void test_cmp_repeated_n_times_is_reproducible(void)
           "repeating the same N-instruction CMP.L sequence twice is reproducible");
 }
 
+/* ===================== CMP.B (R0015) ===================== */
+
+static void test_cmp_b_does_not_modify_destination_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_does_not_modify_destination_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x00000150u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 10u, "D1 (destination) is completely unchanged - CMP.B never stores");
+}
+
+static void test_cmp_b_does_not_modify_source_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_does_not_modify_source_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x00000160u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 3u, "D0 (source) is unchanged");
+}
+
+static void test_cmp_b_leaves_every_register_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_leaves_every_register_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, cmp_b_opcode(2, 5));
+    cpu.pc = 0x00000170u;
+    poison_registers(&cpu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[2] == 0xDEAD0002u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u && cpu.d[5] == 0xDEAD0005u
+              && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "EVERY D register is unchanged, including D2 (the 'destination' field) - "
+          "the source's/destination's stale upper bits are never at risk since nothing "
+          "is ever written");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "A0-A6 are unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_cmp_b_extracts_register_fields_without_mixing_low(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_extracts_register_fields_without_mixing_low\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, cmp_b_opcode(7, 0));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 5u;
+    cpu.d[7] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "dst=7,src=0: D7's low byte compares equal to D0's (fields not mixed)");
+    CHECK(cpu.d[7] == 5u && cpu.d[0] == 5u, "neither register is modified");
+}
+
+static void test_cmp_b_extracts_register_fields_without_mixing_high(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_extracts_register_fields_without_mixing_high\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, cmp_b_opcode(0, 7));
+    cpu.pc = 0x00000190u;
+    cpu.d[7] = 5u;
+    cpu.d[0] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "dst=0,src=7: D0's low byte compares equal to D7's (mirrored endpoint)");
+}
+
+static void test_cmp_b_source_stale_upper_bits_do_not_affect_comparison(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_source_stale_upper_bits_do_not_affect_comparison\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x000001A0u;
+    cpu.d[1] = 0x0000000Au;
+    cpu.d[0] = 0xFFFFFF0Au; /* upper 24 bits "look negative", low byte matches D1's */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "Z is set: only the source's low byte (0x0A) participates - its stale upper "
+          "bits never affect the comparison");
+    CHECK(cpu.d[0] == 0xFFFFFF0Au && cpu.d[1] == 0x0000000Au, "neither register is modified");
+}
+
+static void test_cmp_b_sets_n_for_negative_comparison(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_sets_n_for_negative_comparison\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x000001B0u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 5u; /* 3 - 5 = -2 at byte width, computed for flags only */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set: the discarded byte comparison result is negative");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero comparison");
+}
+
+static void test_cmp_b_sets_z_for_equal_values(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_sets_z_for_equal_values\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001C0u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x000001C0u;
+    cpu.d[1] = 5u;
+    cpu.d[0] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: equal byte values compare as zero difference");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear");
+}
+
+static void test_cmp_b_v_set_c_set_positive_minus_negative_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_v_set_c_set_positive_minus_negative_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001D0u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x000001D0u;
+    cpu.d[1] = 0x0000007Fu;
+    cpu.d[0] = 0x000000FFu; /* -1 as a byte */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: positive - negative would overflow into a negative byte");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 0x7F is unsigned-less-than 0xFF, a borrow would occur");
+    CHECK(cpu.d[1] == 0x0000007Fu, "D1 unchanged despite the overflow/borrow computation");
+}
+
+static void test_cmp_b_v_set_c_clear_negative_minus_positive_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_v_set_c_clear_negative_minus_positive_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001E0u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x000001E0u;
+    cpu.d[1] = 0x00000080u;
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: negative - positive would overflow positive");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear: 0x80 is not unsigned-less-than 1");
+}
+
+static void test_cmp_b_v_clear_c_set_ordinary_borrow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_v_clear_c_set_ordinary_borrow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001F0u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x000001F0u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear: 3 - 5 = -2 is correct signed arithmetic");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 3 is unsigned-less-than 5 - V/C stay independent");
+}
+
+static void test_cmp_b_v_clear_c_clear_normal_case(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_v_clear_c_clear_normal_case\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x00000200u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear for an ordinary byte comparison");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear for an ordinary byte comparison");
+}
+
+static void test_cmp_b_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_cmp_b_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x00000210u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 5u; /* would set C/borrow */
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C IS set by this comparison (borrow)");
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set - CMP.B does not mirror C into X");
+}
+
+static void test_cmp_b_leaves_x_unaffected_when_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_cmp_b_leaves_x_unaffected_when_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x00000220u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) == 0u, "X stays clear when it started clear");
+}
+
+static void test_cmp_b_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_cmp_b_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x00000230u;
+    cpu.d[1] = 5u;
+    cpu.d[0] = 1u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by CMP.B");
+}
+
+static void test_cmp_b_same_register_source_and_destination_sets_z_and_modifies_nothing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_b_same_register_source_and_destination_sets_z_and_modifies_nothing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, cmp_b_opcode(3, 3)); /* CMP.B D3,D3 */
+    cpu.pc = 0x00000240u;
+    cpu.d[3] = 0x9ABCDEF0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "CMP.B D3,D3 (src==dst) is a legal encoding, returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: any byte compared to itself is equal");
+    CHECK(cpu.d[3] == 0x9ABCDEF0u, "D3 is completely unchanged");
+    CHECK(cpu.pc == 0x00000242u, "pc still advances by exactly 2");
+}
+
+static void test_cmp_b_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_cmp_b_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000250u, cmp_b_opcode(4, 2));
+    am_memory_write16(&memory_b, 0x00000250u, cmp_b_opcode(4, 2));
+    cpu_a.pc = 0x00000250u;
+    cpu_b.pc = 0x00000250u;
+    cpu_a.d[2] = 0x13579BDFu;
+    cpu_b.d[2] = 0x13579BDFu;
+    cpu_a.d[4] = 0x02468ACEu;
+    cpu_b.d[4] = 0x02468ACEu;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed CMP.B with identical starting state "
+          "are byte-for-byte identical");
+}
+
+static void test_cmp_b_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    int i;
+
+    printf("test_cmp_b_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    for (i = 0; i < 4; i++) {
+        uint16_t op = cmp_b_opcode((unsigned)((i + 1) % 8), (unsigned)i);
+        am_memory_write16(&memory_a, 0x00000260u + (uint32_t)(i * 2), op);
+        am_memory_write16(&memory_b, 0x00000260u + (uint32_t)(i * 2), op);
+    }
+    cpu_a.pc = 0x00000260u;
+    cpu_b.pc = 0x00000260u;
+
+    for (i = 0; i < 4; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    CHECK(cpu_a.pc == 0x00000260u + 8u, "pc advances by exactly 2*N after N CMP.B instructions");
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "repeating the same N-instruction CMP.B sequence twice is reproducible");
+}
+
+/* ===================== CMP.W (R0015) ===================== */
+
+static void test_cmp_w_does_not_modify_destination_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_does_not_modify_destination_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000270u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000270u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 10u, "D1 (destination) is completely unchanged - CMP.W never stores");
+}
+
+static void test_cmp_w_does_not_modify_source_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_does_not_modify_source_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000280u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000280u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 3u, "D0 (source) is unchanged");
+}
+
+static void test_cmp_w_leaves_every_register_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_leaves_every_register_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, cmp_w_opcode(2, 5));
+    cpu.pc = 0x00000290u;
+    poison_registers(&cpu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[2] == 0xDEAD0002u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u && cpu.d[5] == 0xDEAD0005u
+              && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "EVERY D register is unchanged, including D2 (the 'destination' field)");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "A0-A6 are unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_cmp_w_extracts_register_fields_without_mixing_low(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_extracts_register_fields_without_mixing_low\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, cmp_w_opcode(7, 0));
+    cpu.pc = 0x000002A0u;
+    cpu.d[0] = 5u;
+    cpu.d[7] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "dst=7,src=0: D7's low word compares equal to D0's (fields not mixed)");
+    CHECK(cpu.d[7] == 5u && cpu.d[0] == 5u, "neither register is modified");
+}
+
+static void test_cmp_w_extracts_register_fields_without_mixing_high(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_extracts_register_fields_without_mixing_high\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002B0u, cmp_w_opcode(0, 7));
+    cpu.pc = 0x000002B0u;
+    cpu.d[7] = 5u;
+    cpu.d[0] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "dst=0,src=7: D0's low word compares equal to D7's (mirrored endpoint)");
+}
+
+static void test_cmp_w_source_stale_upper_bits_do_not_affect_comparison(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_source_stale_upper_bits_do_not_affect_comparison\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 0x0000000Au;
+    cpu.d[0] = 0xFFFF000Au; /* upper 16 bits "look negative", low word matches D1's */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "Z is set: only the source's low word (0x000A) participates - its stale upper "
+          "bits never affect the comparison");
+    CHECK(cpu.d[0] == 0xFFFF000Au && cpu.d[1] == 0x0000000Au, "neither register is modified");
+}
+
+static void test_cmp_w_sets_n_for_negative_comparison(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_sets_n_for_negative_comparison\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002D0u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x000002D0u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set: the discarded word comparison result is negative");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero comparison");
+}
+
+static void test_cmp_w_sets_z_for_equal_values(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_sets_z_for_equal_values\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x000002E0u;
+    cpu.d[1] = 5u;
+    cpu.d[0] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: equal word values compare as zero difference");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear");
+}
+
+static void test_cmp_w_v_set_c_set_positive_minus_negative_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_v_set_c_set_positive_minus_negative_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002F0u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x000002F0u;
+    cpu.d[1] = 0x00007FFFu;
+    cpu.d[0] = 0x0000FFFFu; /* -1 as a word */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: positive - negative would overflow into a negative word");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 0x7FFF is unsigned-less-than 0xFFFF, a borrow would occur");
+    CHECK(cpu.d[1] == 0x00007FFFu, "D1 unchanged despite the overflow/borrow computation");
+}
+
+static void test_cmp_w_v_set_c_clear_negative_minus_positive_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_v_set_c_clear_negative_minus_positive_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000300u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000300u;
+    cpu.d[1] = 0x00008000u;
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: negative - positive would overflow positive");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear: 0x8000 is not unsigned-less-than 1");
+}
+
+static void test_cmp_w_v_clear_c_set_ordinary_borrow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_v_clear_c_set_ordinary_borrow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000310u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000310u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear: 3 - 5 = -2 is correct signed arithmetic");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 3 is unsigned-less-than 5 - V/C stay independent");
+}
+
+static void test_cmp_w_v_clear_c_clear_normal_case(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_v_clear_c_clear_normal_case\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000320u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000320u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear for an ordinary word comparison");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear for an ordinary word comparison");
+}
+
+static void test_cmp_w_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_cmp_w_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000330u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000330u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 5u;
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C IS set by this comparison (borrow)");
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set - CMP.W does not mirror C into X");
+}
+
+static void test_cmp_w_leaves_x_unaffected_when_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_cmp_w_leaves_x_unaffected_when_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000340u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000340u;
+    cpu.d[1] = 10u;
+    cpu.d[0] = 3u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) == 0u, "X stays clear when it started clear");
+}
+
+static void test_cmp_w_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_cmp_w_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000350u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x00000350u;
+    cpu.d[1] = 5u;
+    cpu.d[0] = 1u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by CMP.W");
+}
+
+static void test_cmp_w_same_register_source_and_destination_sets_z_and_modifies_nothing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_same_register_source_and_destination_sets_z_and_modifies_nothing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000360u, cmp_w_opcode(3, 3)); /* CMP.W D3,D3 */
+    cpu.pc = 0x00000360u;
+    cpu.d[3] = 0x9ABCDEF0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "CMP.W D3,D3 (src==dst) is a legal encoding, returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: any word compared to itself is equal");
+    CHECK(cpu.d[3] == 0x9ABCDEF0u, "D3 is completely unchanged");
+    CHECK(cpu.pc == 0x00000362u, "pc still advances by exactly 2");
+}
+
+static void test_cmp_w_does_not_misdecode_cmpa_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_cmp_w_does_not_misdecode_cmpa_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000370u, OPCODE_CMPA_W_SHAPE);
+    cpu.pc = 0x00000370u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "a CMPA.W-shaped opcode (opmode 011) is rejected, not misdecoded as CMP.W Dn,Dn");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_cmp_w_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_cmp_w_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000380u, cmp_w_opcode(4, 2));
+    am_memory_write16(&memory_b, 0x00000380u, cmp_w_opcode(4, 2));
+    cpu_a.pc = 0x00000380u;
+    cpu_b.pc = 0x00000380u;
+    cpu_a.d[2] = 0x13579BDFu;
+    cpu_b.d[2] = 0x13579BDFu;
+    cpu_a.d[4] = 0x02468ACEu;
+    cpu_b.d[4] = 0x02468ACEu;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed CMP.W with identical starting state "
+          "are byte-for-byte identical");
+}
+
+static void test_cmp_w_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    int i;
+
+    printf("test_cmp_w_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    for (i = 0; i < 4; i++) {
+        uint16_t op = cmp_w_opcode((unsigned)((i + 1) % 8), (unsigned)i);
+        am_memory_write16(&memory_a, 0x00000390u + (uint32_t)(i * 2), op);
+        am_memory_write16(&memory_b, 0x00000390u + (uint32_t)(i * 2), op);
+    }
+    cpu_a.pc = 0x00000390u;
+    cpu_b.pc = 0x00000390u;
+
+    for (i = 0; i < 4; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    CHECK(cpu_a.pc == 0x00000390u + 8u, "pc advances by exactly 2*N after N CMP.W instructions");
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "repeating the same N-instruction CMP.W sequence twice is reproducible");
+}
+
+/* ===================== Cross-size (R0015) ===================== */
+
+static void test_cmp_size_field_discriminates_b_w_l(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmp_size_field_discriminates_b_w_l\n");
+
+    /* Since CMP never stores, cross-size discrimination is proven via
+     * flags rather than a stored value: seed D1/D0 so only the .B
+     * comparison is equal (low byte matches, rest differs), only the
+     * .W comparison is equal (low word matches, rest differs), and
+     * only the .L comparison is equal (full 32 bits match). */
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003A0u, cmp_b_opcode(1, 0));
+    cpu.pc = 0x000003A0u;
+    cpu.d[1] = 0x11110078u;
+    cpu.d[0] = 0x22220078u; /* low bytes match (0x78); rest differs */
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          ".B dispatches to handle_cmp_b_dn_dn: only the low byte is compared, and it matches");
+
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003B0u, cmp_w_opcode(1, 0));
+    cpu.pc = 0x000003B0u;
+    cpu.d[1] = 0x11115678u;
+    cpu.d[0] = 0x22225678u; /* low words match (0x5678); rest differs */
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          ".W dispatches to handle_cmp_w_dn_dn: only the low word is compared, and it matches");
+
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003C0u, cmp_l_opcode(1, 0));
+    cpu.pc = 0x000003C0u;
+    cpu.d[1] = 0x12345678u;
+    cpu.d[0] = 0x12345678u; /* full match */
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          ".L dispatches to handle_cmp_l_dn_dn: the entire register is compared, and it "
+          "matches - the three sibling 0xF1F8-shaped CMP masks never cross-dispatch");
+}
+
 int main(void)
 {
-    printf("=== Aminds CPU Arithmetic verification (R0012: CMP.L Dn,Dn) ===\n\n");
+    printf("=== Aminds CPU Arithmetic verification "
+           "(R0012: CMP.L, R0015: CMP.B/W) ===\n\n");
 
+    /* CMP.L (R0012) */
     test_cmp_returns_ok_and_advances_pc();
     test_cmp_does_not_modify_destination_register();
     test_cmp_does_not_modify_source_register();
@@ -515,6 +1369,50 @@ int main(void)
     test_cmp_does_not_misdecode_opmode_100_shaped_opcode();
     test_cmp_is_deterministic_across_instances();
     test_cmp_repeated_n_times_is_reproducible();
+
+    /* CMP.B (R0015) */
+    test_cmp_b_does_not_modify_destination_register();
+    test_cmp_b_does_not_modify_source_register();
+    test_cmp_b_leaves_every_register_completely_unchanged();
+    test_cmp_b_extracts_register_fields_without_mixing_low();
+    test_cmp_b_extracts_register_fields_without_mixing_high();
+    test_cmp_b_source_stale_upper_bits_do_not_affect_comparison();
+    test_cmp_b_sets_n_for_negative_comparison();
+    test_cmp_b_sets_z_for_equal_values();
+    test_cmp_b_v_set_c_set_positive_minus_negative_overflow();
+    test_cmp_b_v_set_c_clear_negative_minus_positive_overflow();
+    test_cmp_b_v_clear_c_set_ordinary_borrow();
+    test_cmp_b_v_clear_c_clear_normal_case();
+    test_cmp_b_leaves_x_unaffected_when_set();
+    test_cmp_b_leaves_x_unaffected_when_clear();
+    test_cmp_b_leaves_system_byte_unaffected();
+    test_cmp_b_same_register_source_and_destination_sets_z_and_modifies_nothing();
+    test_cmp_b_is_deterministic_across_instances();
+    test_cmp_b_repeated_n_times_is_reproducible();
+
+    /* CMP.W (R0015) */
+    test_cmp_w_does_not_modify_destination_register();
+    test_cmp_w_does_not_modify_source_register();
+    test_cmp_w_leaves_every_register_completely_unchanged();
+    test_cmp_w_extracts_register_fields_without_mixing_low();
+    test_cmp_w_extracts_register_fields_without_mixing_high();
+    test_cmp_w_source_stale_upper_bits_do_not_affect_comparison();
+    test_cmp_w_sets_n_for_negative_comparison();
+    test_cmp_w_sets_z_for_equal_values();
+    test_cmp_w_v_set_c_set_positive_minus_negative_overflow();
+    test_cmp_w_v_set_c_clear_negative_minus_positive_overflow();
+    test_cmp_w_v_clear_c_set_ordinary_borrow();
+    test_cmp_w_v_clear_c_clear_normal_case();
+    test_cmp_w_leaves_x_unaffected_when_set();
+    test_cmp_w_leaves_x_unaffected_when_clear();
+    test_cmp_w_leaves_system_byte_unaffected();
+    test_cmp_w_same_register_source_and_destination_sets_z_and_modifies_nothing();
+    test_cmp_w_does_not_misdecode_cmpa_shaped_opcode();
+    test_cmp_w_is_deterministic_across_instances();
+    test_cmp_w_repeated_n_times_is_reproducible();
+
+    /* Cross-size (R0015) */
+    test_cmp_size_field_discriminates_b_w_l();
 
     printf("\n");
     if (g_failures == 0) {

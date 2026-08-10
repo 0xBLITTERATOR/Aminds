@@ -371,6 +371,48 @@
 #define AM_CPU_OPCODE_CMP_L_DN_DN_MATCH ((uint16_t)0xB080u)
 
 /*
+ * CMP.B Dn,Dn, CMP.W Dn,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): same CMP encoding family as CMP.L above - only
+ * the opmode field (bits 8-6) differs: 000=byte, 001=word (010=long,
+ * already used by CMP_L). Both fix the effective-address field at
+ * mode 000 (Dn direct), identical mask shape to CMP.L's.
+ *
+ *   CMP.B Dn,Dn: 1011 DDD 000 000 SSS
+ *   CMP.W Dn,Dn: 1011 DDD 001 000 SSS
+ *
+ * Verified: CMP.B D0,D1 = 0xB200 (0xB200 & 0xF1F8 == 0xB000).
+ * CMP.W D0,D1 = 0xB240 (0xB240 & 0xF1F8 == 0xB040).
+ *
+ * No adjacency hazard from CMPA: no byte form exists at all (address
+ * registers cannot hold bytes); its word form lives at opmode 011,
+ * not 000/001. No adjacency hazard from CMPM either - same structural
+ * argument CMP.L already established (CMPM requires postincrement
+ * addressing, mode 001, never reachable through this match regardless
+ * of size), reused directly rather than re-derived.
+ *
+ * These exact opcodes (0xB000/0xB040, dst=src=D0) were R0012's own
+ * "not yet implemented" misdecode-regression opcodes in
+ * tests/machine/test_cpu_cmp.c - now real, legal CMP.B D0,D0 / CMP.W
+ * D0,D0 encodings. The sharpest version of this pattern yet (also
+ * seen in R0013/ADD.B-W and R0014/SUB.B-W): D0 compared to itself is
+ * always equal (Z set) and - CMP's own defining property (R0012) -
+ * NOTHING is ever modified, not even to a computed value the way
+ * SUB.B/W's always-zero case still involved a write.
+ *
+ * Combines four idioms: partial-width READ of both operands (no write
+ * at all, since CMP never stores - simpler than ADD/SUB's read-AND-
+ * write shape), widen-for-flags-only N/Z, real narrow-width V/C
+ * computation (SUB.B/W's formulas, R0014), and the never-stores/
+ * X-unaffected properties CMP.L established (R0012) - re-verified at
+ * narrow width here, not assumed to carry over automatically. See
+ * releases/R0015_CPU_Cmp_Byte_Word/specs/cmp_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_B_DN_DN_MATCH ((uint16_t)0xB000u)
+#define AM_CPU_OPCODE_CMP_W_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_W_DN_DN_MATCH ((uint16_t)0xB040u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -460,7 +502,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
- * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L Dn,Dn).
+ * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L/B/W Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -471,9 +513,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  *
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
  * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
- * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn and CMP.L Dn,Dn are currently
- * decoded. Any other opcode is fetched, recognized as unimplemented,
- * and rejected via
+ * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn and
+ * CMP.W Dn,Dn are currently decoded. Any other opcode is fetched,
+ * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
