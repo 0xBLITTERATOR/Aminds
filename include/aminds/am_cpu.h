@@ -28,18 +28,21 @@
  * which would violate this project's determinism/reproducibility
  * requirement (Manifest Sec 4.4) on a preservation project.
  *
- * CCR bit masks below cover only N/Z/V/C: X is deliberately still not
- * defined. No instruction in this Release touches bit 4 (X) - the
- * same "no instruction sets or reads it" precedent already applied to
- * the whole CCR in R0003/R0004 is applied to X alone now that
- * R0005 gives N/Z/V/C real code (Manifest Sec 4.6 - avoid speculative
- * constants ahead of need). X is added by the Release that decodes an
- * instruction that actually reads or writes it (e.g. ADDX/SUBX/NEGX).
+ * CCR bit masks below cover N/Z/V/C/X. X (bit 4) was deliberately left
+ * undefined through R0003-R0009 (Manifest Sec 4.6 - avoid speculative
+ * constants ahead of need): no instruction decoded in those Releases
+ * read or wrote it. R0010 - CPU Arithmetic is the Release that finally
+ * does: ADD.L Dn,Dn is the project's first instruction with real,
+ * data-dependent carry-out, and the MC68000 defines X as set/cleared
+ * identically to C on every ADD (Motorola MC68000 Family Programmer's
+ * Reference Manual). See
+ * releases/R0010_CPU_Add_Long/specs/add_semantics.md.
  */
 #define AM_CPU_SR_TRACE      ((uint16_t)0x8000u)
 #define AM_CPU_SR_SUPERVISOR ((uint16_t)0x2000u)
 #define AM_CPU_SR_IPL_MASK   ((uint16_t)0x0700u)
 #define AM_CPU_SR_IPL_SHIFT  8
+#define AM_CPU_SR_X ((uint16_t)0x0010u)
 #define AM_CPU_SR_N ((uint16_t)0x0008u)
 #define AM_CPU_SR_Z ((uint16_t)0x0004u)
 #define AM_CPU_SR_V ((uint16_t)0x0002u)
@@ -180,6 +183,40 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH ((uint16_t)0x3000u)
 
 /*
+ * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
+ * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
+ * destination data register, opmode 010 (bits 8-6) selects "long size,
+ * <ea> + Dn -> Dn", and the effective address field (bits 5-0) is
+ * fixed at mode 000 (Dn direct), register SSS (bits 2-0) selecting the
+ * source. Same tightest-wildcard mask shape as MOVE.L/B/W.
+ *
+ *   ADD.L Dn,Dn: 1101 DDD 010 000 SSS
+ *
+ * Verified: ADD.L D0,D1 = 0xD280 (0xD280 & 0xF1F8 == 0xD080).
+ *
+ * Unlike MOVE's destination-mode field, this opcode carries no
+ * MOVEA-style adjacency hazard: opmode is a 3-bit field distinct from
+ * the effective-address mode field, and opmode 010 unambiguously means
+ * "long, <ea>+Dn->Dn" with DDD always a data register. ADDA.L (add to
+ * an address register) lives at an entirely different opmode value
+ * (111), not at any bit pattern this mask/match can match - there is
+ * no reserved or different-mnemonic form hiding inside this specific
+ * match the way MOVEA.L/MOVEA.W/the reserved MOVE.B-destination-001
+ * pattern did (R0008/R0009). Confirmed by a dedicated regression test
+ * in tests/machine/test_cpu_add.c rather than left as an unstated
+ * assumption. See
+ * releases/R0010_CPU_Add_Long/specs/add_semantics.md.
+ *
+ * This is the project's first instruction with real, data-dependent
+ * V (signed overflow) and C (unsigned carry) computation - every
+ * prior handler unconditionally cleared both. X is set identically to
+ * C (see AM_CPU_SR_X above) - the first instruction to touch X at
+ * all.
+ */
+#define AM_CPU_OPCODE_ADD_L_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_DN_DN_MATCH ((uint16_t)0xD080u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -268,7 +305,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
- * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B Dn,Dn).
+ * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
+ * Dn,Dn, ADD.L Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -278,8 +316,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * not modified by this Release (verified: empty git diff).
  *
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
- * MOVE.B Dn,Dn and MOVE.W Dn,Dn are currently decoded. Any other
- * opcode is fetched, recognized as unimplemented, and rejected via
+ * MOVE.B Dn,Dn, MOVE.W Dn,Dn and ADD.L Dn,Dn are currently decoded.
+ * Any other opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not

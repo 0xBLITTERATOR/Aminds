@@ -85,6 +85,14 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
+# --- R0010 CPU Arithmetic (ADD.L Dn,Dn) ----------------------------------------
+# ADD.L Dn,Dn: this project's first instruction with genuine, data-dependent
+# V (signed overflow) and C (unsigned carry) computation, and the first to
+# touch X at all (set identically to C). New mnemonic, new file. See
+# releases/R0010_CPU_Add_Long/specs/.
+add_executable(test_cpu_add tests/machine/test_cpu_add.c)
+target_link_libraries(test_cpu_add PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
@@ -96,6 +104,7 @@ add_test(NAME cpu_not COMMAND test_cpu_not)
 add_test(NAME cpu_swap COMMAND test_cpu_swap)
 add_test(NAME cpu_ext COMMAND test_cpu_ext)
 add_test(NAME cpu_move COMMAND test_cpu_move)
+add_test(NAME cpu_add COMMAND test_cpu_add)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -118,11 +127,13 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_ext>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Move Dn,Dn - MOVE.L/B/W - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_move>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0009 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Arithmetic - ADD.L - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_add>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0010 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
-            test_cpu_move
+            test_cpu_move test_cpu_add
 )

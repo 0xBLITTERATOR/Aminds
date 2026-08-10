@@ -407,11 +407,89 @@ static am_status_t handle_move_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory,
 }
 
 /*
+ * ADD.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): adds the SOURCE data register (bits 2-0) to the
+ * DESTINATION data register (bits 11-9), storing the sum back into
+ * the destination. The source register is left unchanged - a real
+ * two-operand read, same shape as MOVE.L's, but this is the first
+ * handler where the destination is also a genuine input (result
+ * depends on both registers' prior values, not just a copy/transform
+ * of one). If reg_src == reg_dst (e.g. ADD.L D3,D3), this is legal
+ * real hardware behavior - doubling the register - and is NOT a
+ * no-op, unlike MOVE's same-register case.
+ *
+ * This is the project's first instruction with genuine, data-dependent
+ * V and C computation - every prior handler unconditionally cleared
+ * both:
+ *
+ *   - C (unsigned carry out of bit 31): computed by widening both
+ *     operands to 64 bits and checking whether the sum exceeds 32
+ *     bits. Verified by hand: 0xFFFFFFFF + 1 -> carry (wraps past
+ *     2^32); 0x7FFFFFFF + 1 -> no carry (fits in 32 bits unsigned).
+ *
+ *   - V (signed overflow): the standard bit-trick for addition
+ *     overflow - overflow occurs exactly when both operands share a
+ *     sign and the result's sign differs from theirs:
+ *     (~(a^b) & (a^result) & 0x80000000) != 0. Verified by hand:
+ *     0x7FFFFFFF + 1 = 0x80000000 -> overflow (positive+positive
+ *     yields a negative-looking result); 0xFFFFFFFF + 1 = 0 -> no
+ *     overflow (-1 + 1 = 0 is correct signed arithmetic, despite
+ *     unsigned carry occurring in the same case - V and C are
+ *     independent, not derived from one another).
+ *
+ * V and C are computed independently and are NOT factored into a
+ * shared helper (unlike set_nz_flags): with only this one caller so
+ * far, a shared helper would be speculative surface ahead of need
+ * (Manifest Sec 4.6) - see
+ * releases/R0010_CPU_Add_Long/docs/README.md.
+ *
+ * X is set identically to C - the first handler to touch X at all
+ * (AM_CPU_SR_X, defined for the first time this Release). N/Z follow
+ * the standard set_nz_flags shape, from the full 32-bit result. No
+ * extension words: pc advances by exactly 2. See
+ * releases/R0010_CPU_Add_Long/specs/add_semantics.md.
+ */
+static am_status_t handle_add_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = cpu->d[reg_dst];
+    b = cpu->d[reg_src];
+    result = a + b;
+
+    is_carry = (((uint64_t)a + (uint64_t)b) >> 32) != 0u;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; ADD.L Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - ten entries do not justify a heavier mechanism (Manifest
- * Sec 4.6); revisit only if table size or a new decode dimension
- * makes linear scan a genuine constraint.
+ * scanned - eleven entries do not justify a heavier mechanism
+ * (Manifest Sec 4.6); revisit only if table size or a new decode
+ * dimension makes linear scan a genuine constraint.
  */
 typedef am_status_t (*am_cpu_opcode_handler_t)(am_cpu_t *cpu,
                                                 const am_memory_t *memory,
@@ -434,6 +512,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_L_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH,  handle_move_l_dn_dn },
     { AM_CPU_OPCODE_MOVE_B_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH,  handle_move_b_dn_dn },
     { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
+    { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
