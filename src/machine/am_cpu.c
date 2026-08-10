@@ -485,6 +485,125 @@ static am_status_t handle_add_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * ADD.B Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): adds the low BYTE of the SOURCE data register to the low
+ * BYTE of the DESTINATION data register, storing the sum back into
+ * the destination's low byte. Combines, for the first time in one
+ * handler, three previously separate idioms: two-sided partial-width
+ * read/write (source's stale upper 24 bits discarded, destination's
+ * stale upper 24 bits preserved - handle_move_b_dn_dn's shape, R0009),
+ * widen-for-flags-only for N/Z (handle_ext_w's shape, R0007), and
+ * real V/C/X computation (handle_add_l_dn_dn's shape, R0010) - but
+ * computed AT BYTE WIDTH itself, not derived from a 32-bit
+ * computation: `a`/`b`/`byte_result` are all uint8_t, and the
+ * overflow/carry bit-tricks use the byte's own sign bit (0x80) and
+ * width (0xFF), not the long's (0x80000000/could-overflow-32-bits).
+ *
+ * Hand-verified boundary values (see
+ * releases/R0013_CPU_Add_Byte_Word/specs/add_semantics_bw.md):
+ * 0x7F+0x01=0x80 (V=1,C=0); 0x80+0x81=0x01 (V=1,C=1); 0xFF+0x01=0x00
+ * (V=0,C=1); ordinary sums have V=0,C=0.
+ *
+ * If reg_src == reg_dst (e.g. ADD.B D0,D0), this doubles the low byte
+ * - legal, real hardware behavior, same shape as ADD.L D3,D3.
+ *
+ * X is set identically to C. No extension words: pc advances by
+ * exactly 2. See
+ * releases/R0013_CPU_Add_Byte_Word/specs/add_semantics_bw.md.
+ */
+static am_status_t handle_add_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    sum = (uint32_t)a + (uint32_t)b;
+    byte_result = (uint8_t)sum;
+
+    is_carry = sum > 0xFFu;
+    is_overflow = ((~(a ^ b) & (a ^ byte_result)) & 0x80u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; ADD.B Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * ADD.W Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): identical shape to handle_add_b_dn_dn, one size class
+ * wider - adds the low WORD of the SOURCE to the low WORD of the
+ * DESTINATION, storing the sum back into the destination's low word.
+ * All arithmetic (sum, overflow, carry) is computed at WORD width
+ * (sign bit 0x8000, width 0xFFFF), not derived from a 32-bit
+ * computation.
+ *
+ * Hand-verified boundary values (see
+ * releases/R0013_CPU_Add_Byte_Word/specs/add_semantics_bw.md):
+ * 0x7FFF+1=0x8000 (V=1,C=0); 0x8000+0x8001=0x0001 (V=1,C=1);
+ * 0xFFFF+1=0x0000 (V=0,C=1); ordinary sums have V=0,C=0.
+ *
+ * X is set identically to C. No extension words: pc advances by
+ * exactly 2. See
+ * releases/R0013_CPU_Add_Byte_Word/specs/add_semantics_bw.md.
+ */
+static am_status_t handle_add_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    sum = (uint32_t)a + (uint32_t)b;
+    word_result = (uint16_t)sum;
+
+    is_carry = sum > 0xFFFFu;
+    is_overflow = ((~(a ^ b) & (a ^ word_result)) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; ADD.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * SUB.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): subtracts the SOURCE data register (bits 2-0) from the
  * DESTINATION data register (bits 11-9), storing the difference back
@@ -628,7 +747,7 @@ static am_status_t handle_cmp_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - thirteen entries do not justify a heavier mechanism
+ * scanned - fifteen entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -654,6 +773,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_B_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH,  handle_move_b_dn_dn },
     { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
+    { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
+    { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },
     { AM_CPU_OPCODE_SUB_L_DN_DN_MASK,   AM_CPU_OPCODE_SUB_L_DN_DN_MATCH,   handle_sub_l_dn_dn  },
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
 };

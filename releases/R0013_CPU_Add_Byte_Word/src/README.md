@@ -1,0 +1,20 @@
+# R0013 — Source Contribution
+
+R0013 extends one existing module at the repository root:
+
+- `include/aminds/am_cpu.h` / `src/machine/am_cpu.c` — adds
+  `AM_CPU_OPCODE_ADD_B_DN_DN_MASK`/`MATCH`,
+  `AM_CPU_OPCODE_ADD_W_DN_DN_MASK`/`MATCH`, two new private handlers
+  (`handle_add_b_dn_dn`, `handle_add_w_dn_dn`), and two new rows in
+  the existing opcode dispatch table. See
+  `../specs/add_semantics_bw.md`.
+
+`src/machine/am_machine.c`, `include/aminds/am_machine.h`,
+`include/aminds/am_status.h`, and `include/aminds/am_memory.h` /
+`src/machine/am_memory.c` are **not** modified by this Release —
+neither ADD.B nor ADD.W touches memory or introduces a new failure
+mode.
+
+No memory-addressing form, no ADDA.B (doesn't exist)/ADDA.W, no ADDX,
+and no Raspberry Pi-specific code is introduced — see the Release
+Document, Section 4 ("Excluded").

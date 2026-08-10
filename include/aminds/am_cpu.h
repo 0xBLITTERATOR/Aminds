@@ -217,6 +217,47 @@
 #define AM_CPU_OPCODE_ADD_L_DN_DN_MATCH ((uint16_t)0xD080u)
 
 /*
+ * ADD.B Dn,Dn, ADD.W Dn,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): same ADD encoding family as ADD.L above - only
+ * the opmode field (bits 8-6) differs: 000=byte, 001=word (010=long,
+ * already used by ADD_L). Both fix the effective-address field at
+ * mode 000 (Dn direct), identical mask shape to ADD.L's.
+ *
+ *   ADD.B Dn,Dn: 1101 DDD 000 000 SSS
+ *   ADD.W Dn,Dn: 1101 DDD 001 000 SSS
+ *
+ * Verified: ADD.B D0,D1 = 0xD200 (0xD200 & 0xF1F8 == 0xD000).
+ * ADD.W D0,D1 = 0xD240 (0xD240 & 0xF1F8 == 0xD040).
+ *
+ * No adjacency hazard: ADDA has no byte form at all (address
+ * registers cannot hold bytes - same fact as MOVEA.B's non-existence,
+ * R0009); its word form lives at opmode 011, not 000/001. See
+ * add_semantics.md's opmode table (R0010).
+ *
+ * These exact opcodes (0xD000/0xD040, dst=src=D0) were R0010's own
+ * "not yet implemented" misdecode-regression opcodes in
+ * tests/machine/test_cpu_add.c - now real, legal ADD.B D0,D0 / ADD.W
+ * D0,D0 encodings (self-doubling, like ADD.L D3,D3's existing case).
+ * Those two tests are UPDATED (not deleted) this Release, the same
+ * pattern tests/machine/test_cpu_swap.c used when EXT.W/EXT.L became
+ * real in R0007: reframed from "is rejected" to "produces its own
+ * real effect, not ADD.L's."
+ *
+ * Combines, for the first time in one handler, three previously
+ * separate idioms: two-sided partial-width read/write (MOVE.B/W,
+ * R0009), widen-for-flags-only for N/Z (EXT.W, R0007), and real V/C/X
+ * computation (ADD.L, R0010) - but now computed AT THE NARROWER WIDTH
+ * itself (byte/word arithmetic), not derived from a 32-bit
+ * computation. No prior Release computed carry/overflow narrower than
+ * 32 bits. See
+ * releases/R0013_CPU_Add_Byte_Word/specs/add_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_B_DN_DN_MATCH ((uint16_t)0xD000u)
+#define AM_CPU_OPCODE_ADD_W_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_DN_DN_MATCH ((uint16_t)0xD040u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -378,7 +419,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
- * Dn,Dn, ADD.L Dn,Dn, SUB.L Dn,Dn, CMP.L Dn,Dn).
+ * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L Dn,Dn, CMP.L Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -388,9 +429,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * not modified by this Release (verified: empty git diff).
  *
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
- * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, SUB.L Dn,Dn and CMP.L Dn,Dn
- * are currently decoded. Any other opcode is fetched, recognized as
- * unimplemented, and rejected via
+ * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
+ * SUB.L Dn,Dn and CMP.L Dn,Dn are currently decoded. Any other opcode
+ * is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
