@@ -235,6 +235,57 @@
 #define AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH ((uint16_t)0x2010u)
 
 /*
+ * MOVE.L Dn,(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the reverse direction of R0025's own MOVE.L (An),Dn - the
+ * first instruction whose DESTINATION is Memory rather than a
+ * register, and the first MOVE handler to itself call
+ * am_memory_write32 (R0022's BSR was the project's own first
+ * handler-initiated Memory write; this is MOVE's own first).
+ *
+ *   MOVE.L Dn,(An): 0010 AAA 010 000 SSS
+ *
+ * Same general MOVE field layout as always (R0008): here the
+ * DESTINATION's own register field (bits 11-9) selects An (since the
+ * destination mode, bits 8-6, is 010 = Address Register Indirect
+ * instead of 000 = Dn direct), and the SOURCE mode/register (bits
+ * 5-3/2-0) remain fixed at 000 = Dn direct, exactly mirroring
+ * R0025's own match with destination and source roles swapped.
+ * `AM_CPU_OPCODE_MOVE_L_DN_AI_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_DN_AI_MATCH = 0x2080`. Verified:
+ * MOVE.L D0,(A1) = 0x2280 (0x2280 & 0xF1F8 == 0x2080).
+ *
+ * A7 aliasing (see AM_CPU_OPCODE_MOVE_L_AI_DN_MASK's own doc comment
+ * above) applies identically here, now on the DESTINATION'S own
+ * register field - handle_move_l_dn_ai reuses read_address_register
+ * unchanged, the same helper deliberately built for exactly this kind
+ * of reuse.
+ *
+ * The write is attempted BEFORE any cpu field is touched (value and
+ * address are both computed into local variables first) - the same
+ * non-partial-update discipline every prior handler-initiated write
+ * has honored (R0022's BSR). am_memory_write32 itself checks bounds
+ * before writing any byte, so a failed write never partially modifies
+ * Memory either - confirmed by reading its own implementation, not
+ * assumed.
+ *
+ * No adjacency hazard: destination-mode-001 (MOVEA, "MOVE.L Dn,An")
+ * is a different, already-excluded value (R0008's own fact, reused
+ * directly - this match's own destination mode is fixed at 010, not
+ * 001). Source-mode-010 (a memory-to-memory "MOVE.L (An),(An)" form)
+ * is also excluded - this match's own source mode remains fixed at
+ * 000, unaffected by which destination mode is used.
+ *
+ * CCR: identical shape to MOVE.L Dn,Dn and MOVE.L (An),Dn - N/Z
+ * data-dependent from the MOVED value (computed from the source
+ * register, same as always), V/C unconditionally cleared, X
+ * unaffected - the destination being Memory instead of a register
+ * does not change which value the flags are computed from. See
+ * releases/R0026_CPU_Move_To_Address_Register_Indirect/specs/move_dn_ai_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_DN_AI_MATCH ((uint16_t)0x2080u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1201,7 +1252,12 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * pc still advances by a fixed +2 like every register-only
  * instruction, since the Memory access replaces reading a register's
  * own value, not an extension word (see
- * AM_CPU_OPCODE_MOVE_L_AI_DN_MASK's own doc comment above).
+ * AM_CPU_OPCODE_MOVE_L_AI_DN_MASK's own doc comment above). MOVE.L
+ * Dn,(An) (R0026) is the reverse: it WRITES a 32-bit value to Memory
+ * at the address held in An (A7 resolved the same way) - the first
+ * MOVE handler to itself call am_memory_write32, reusing
+ * read_address_register unchanged on the destination side this time
+ * (see AM_CPU_OPCODE_MOVE_L_DN_AI_MASK's own doc comment above).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -1218,8 +1274,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT, BLE,
  * BSR, RTS, ST, SF, SHI, SLS, SCC, SCS, SNE, SEQ, SVC, SVS, SPL, SMI,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
- * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE and MOVE.L (An),Dn
- * are currently decoded. Any other opcode is fetched,
+ * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn and
+ * MOVE.L Dn,(An) are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
@@ -1238,9 +1294,17 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  *
  * Params: cpu - must be initialized. Its pc selects the opcode fetched.
  *         memory - the Memory subsystem the opcode is fetched from.
- *                  const: neither NOP nor MOVEQ performs a memory
- *                  write; this changes when a real memory-writing
- *                  instruction is added. Must already be initialized.
+ *                  const: this signature stays const even though
+ *                  individual handlers (BSR since R0022; MOVE.L
+ *                  Dn,(An) since R0026) DO write to Memory - each such
+ *                  handler discards const locally to reach
+ *                  am_memory_write32/16, a narrow, explained exception
+ *                  scoped to the one function that needs it (see
+ *                  handle_bsr's and handle_move_l_dn_ai's own doc
+ *                  comments), preserving the "this handler only reads"
+ *                  guarantee in the type system for every OTHER
+ *                  handler rather than weakening it for everyone. Must
+ *                  already be initialized.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT / AM_ERROR_NOT_INITIALIZED
  *          (propagated from the opcode fetch - see am_memory_read16),
  *          or AM_ERROR_OPCODE_NOT_IMPLEMENTED for any opcode matching

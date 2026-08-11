@@ -500,6 +500,61 @@ static am_status_t handle_move_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory,
 }
 
 /*
+ * MOVE.L Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the reverse of handle_move_l_ai_dn above - the
+ * first MOVE handler whose destination is Memory, and the first MOVE
+ * handler to itself call am_memory_write32 (R0022's BSR was the
+ * project's own first handler-initiated Memory write; this is MOVE's
+ * own first). Reuses read_address_register unchanged, now resolving
+ * the DESTINATION'S own address register (A7 aliasing applies
+ * identically regardless of which role - source or destination - the
+ * register plays).
+ *
+ * Value and address are both computed into local variables before the
+ * write is attempted; cpu is touched only after the write succeeds -
+ * the same non-partial-update discipline handle_bsr's own push
+ * already established. am_memory_write32 itself checks bounds before
+ * writing any byte (confirmed by reading its own implementation), so
+ * a failed write never partially modifies Memory either.
+ *
+ * CCR: N/Z from the MOVED value (computed from the source register,
+ * same as always), V/C unconditionally cleared, X unaffected -
+ * identical shape to every other MOVE handler; the destination being
+ * Memory instead of a register doesn't change which value the flags
+ * reflect. See
+ * releases/R0026_CPU_Move_To_Address_Register_Indirect/specs/move_dn_ai_semantics.md.
+ */
+static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    value = cpu->d[reg_src];
+    address = read_address_register(cpu, reg_dst_an);
+
+    /* am_cpu_opcode_handler_t's shared signature takes `const
+     * am_memory_t *` - see am_cpu_execute_instruction's own doc
+     * comment in am_cpu.h for why this handler discards const locally
+     * (the object behind `memory` is genuinely non-const) rather than
+     * weakening the shared handler signature for every other handler. */
+    status = am_memory_write32((am_memory_t *)memory, address, value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the write failed before any state change */
+    }
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.L Dn,(An) has no extension words */
+    return AM_OK;
+}
+
+/*
  * ADD.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): adds the SOURCE data register (bits 2-0) to the
  * DESTINATION data register (bits 11-9), storing the sum back into
@@ -1988,7 +2043,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seventy-eight entries do not justify a heavier mechanism
+ * scanned - seventy-nine entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -2014,6 +2069,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_B_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH,  handle_move_b_dn_dn },
     { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
     { AM_CPU_OPCODE_MOVE_L_AI_DN_MASK,  AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH,  handle_move_l_ai_dn },
+    { AM_CPU_OPCODE_MOVE_L_DN_AI_MASK,  AM_CPU_OPCODE_MOVE_L_DN_AI_MATCH,  handle_move_l_dn_ai },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },
