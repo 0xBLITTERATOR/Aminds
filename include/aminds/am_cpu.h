@@ -593,6 +593,80 @@
 #define AM_CPU_OPCODE_MOVE_L_DN_PI_MATCH ((uint16_t)0x20C0u)
 
 /*
+ * MOVE.B (An)+,Dn / MOVE.W (An)+,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0029's own byte/word "second wave"
+ * - completes Postincrement addressing's own read side at every MOVE
+ * size, mirroring how R0027 completed plain indirect's own read side
+ * after R0025's long-only start.
+ *
+ *   MOVE.B (An)+,Dn: 0001 DDD 000 011 AAA
+ *   MOVE.W (An)+,Dn: 0011 DDD 000 011 AAA
+ *
+ * Derived by substituting the byte/word size markers into R0029's own
+ * already-verified `.L` formula - the same algebra R0027 used for
+ * plain indirect. `AM_CPU_OPCODE_MOVE_B_PI_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_B_PI_DN_MATCH = 0x1018`. Verified: MOVE.B
+ * (A0)+,D1 = 0x1218 (0x1218 & 0xF1F8 == 0x1018).
+ * `AM_CPU_OPCODE_MOVE_W_PI_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_W_PI_DN_MATCH = 0x3018`. Verified: MOVE.W
+ * (A0)+,D1 = 0x3218 (0x3218 & 0xF1F8 == 0x3018).
+ *
+ * Ground-truth note: like R0029's own `.L` direction, neither size has
+ * a specifically-named Musashi row - both live inside the general
+ * `move 8 d .`/`move 16 d .` catch-all rows, whose own legend
+ * (`A+-DXWLdxI`) lists `+` as a legal source addressing choice.
+ *
+ * *** THE REAL MC68000 A7 BYTE-SIZE POSTINCREMENT EXCEPTION,
+ * IMPLEMENTED HERE FOR THE FIRST TIME (deferred explicitly in R0029's
+ * and R0030's own docs, three times now - this is where it is finally
+ * closed, not deferred a fourth time): on real hardware, A7 must
+ * always remain even (word-aligned) - byte-sized postincrement of A7
+ * increments by 2, not 1, so the stack pointer never becomes odd.
+ * Every other register (A0-A6) always increments by exactly 1 for a
+ * byte operand, with no exception. WORD size needs NO exception at
+ * all: its own increment (2) is already even regardless of register,
+ * identical to what A7's own byte-size exception produces - the
+ * exception is specific to BYTE, not "any narrow width." A new
+ * private helper, `postincrement_byte_amount(reg)`, returns 2 for
+ * `reg == 7` and 1 otherwise; handle_move_w_pi_dn does not need it and
+ * hardcodes its own flat +2, matching R0029's/R0030's own established
+ * style of not abstracting a computation that has no actual
+ * conditional in it.
+ *
+ * A7 aliasing (see AM_CPU_OPCODE_MOVE_L_AI_DN_MASK's own doc comment)
+ * applies on both the read AND write-back side, exactly as R0029's
+ * own `.L` form already established - both handlers reuse
+ * read_address_register and write_address_register unchanged.
+ *
+ * Order of operations, reapplied from R0029: the address used for the
+ * Memory read is An's value BEFORE any increment; the register is
+ * incremented ONLY AFTER a successful read. On a failed read, cpu is
+ * completely unmodified - the address register is NOT incremented.
+ *
+ * Two-sided partial-width write on the destination side (R0009's own
+ * idiom, reused as R0027 already did): the fetched byte/word value is
+ * written into only the destination Dn's own low bits; the stale
+ * upper bits survive untouched.
+ *
+ * No adjacency hazard: source-mode-011 is distinct from mode-010
+ * (R0027's own already-real MOVE.B/W (An),Dn) and mode-001 (still-
+ * excluded MOVE.B/W An,Dn) at both sizes - MASK=0xF1F8 fixes the
+ * complete 3-bit source-mode field. Dedicated regression tests at
+ * both sizes confirm R0027's own real opcodes remain unaffected by
+ * this Release's own new rows, mirroring R0029's own non-collision
+ * proof.
+ *
+ * CCR: identical shape to MOVE.B/W (An),Dn (R0027) and MOVE.L
+ * (An)+,Dn (R0029) - N/Z reflect the fetched value at its own narrow
+ * width, V/C unconditionally cleared, X unaffected. See
+ * releases/R0031_CPU_Move_Postincrement_Byte_Word/specs/move_pi_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_B_PI_DN_MATCH ((uint16_t)0x1018u)
+#define AM_CPU_OPCODE_MOVE_W_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_W_PI_DN_MATCH ((uint16_t)0x3018u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1583,8 +1657,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
  * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn,
  * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An),
- * MOVE.W Dn,(An), MOVE.L (An)+,Dn and MOVE.L Dn,(An)+ are currently
- * decoded. Any other opcode is fetched,
+ * MOVE.W Dn,(An), MOVE.L (An)+,Dn, MOVE.L Dn,(An)+, MOVE.B (An)+,Dn
+ * and MOVE.W (An)+,Dn are currently decoded. Any other opcode is
+ * fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
