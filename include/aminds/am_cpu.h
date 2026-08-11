@@ -1081,6 +1081,69 @@
 #define AM_CPU_OPCODE_MOVE_L_DI_DN_MATCH ((uint16_t)0x2028u)
 
 /*
+ * MOVE.L Dn,(d16,An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the reverse direction of R0037's own MOVE.L (d16,An),Dn -
+ * the destination is Memory (at An+displacement) instead of a
+ * register, mirroring R0025->R0026's own "read direction first, write
+ * direction second" pattern for every prior addressing-mode mechanism.
+ *
+ *   MOVE.L Dn,(d16,An): 0010 AAA 101 000 SSS, followed by a second
+ *   16-bit extension word holding a SIGNED displacement.
+ *
+ * Derived two ways: (1) substituting DESTINATION mode 101 for R0034's
+ * own already-verified destination mode 100 (0x2100) - a dest-mode
+ * step is worth (2^6)=0x40 per unit (NOT 0x8, which is only correct
+ * for the SOURCE-mode field R0037's own formula used - this distinction
+ * matters and was re-derived carefully, not pattern-matched blindly):
+ * 0x2100 + (0b101-0b100)*0x40 = 0x2140. (2) directly decoding
+ * Musashi's own raw opcode-table row `move 32 di d`
+ * (`0010...101000...`, fetched directly per R0037's own established
+ * discipline) - per R0027's own column-order finding, `di d` names
+ * col1=DESTINATION(di=displacement), col2=SOURCE(d=Dn direct), i.e.
+ * EXACTLY this direction, genuinely explicitly named this time (unlike
+ * R0037's own unnamed read direction) - decoding its bits with a
+ * concrete register example reproduces 0x2140 exactly, confirming (1)
+ * independently. `AM_CPU_OPCODE_MOVE_L_DN_DI_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_DN_DI_MATCH = 0x2140`. Verified: MOVE.L
+ * D0,(4,A1) = 0x2340 (0x2340 & 0xF1F8 == 0x2140).
+ *
+ * No new mechanism: a pure combination of R0026's own handler-
+ * initiated write-path discipline (value/address computed into
+ * locals, write attempted, cpu touched only on success) and R0037's
+ * own extension-word-read-then-sign-extend-then-add computation, now
+ * applied to compute the DESTINATION address instead of the source -
+ * confirmed explicitly during Gate 0, the same "first vs mirror"
+ * finding R0026/R0030/R0034 each already reached for their own
+ * mechanism's write-direction release.
+ *
+ * Two sequential fallible Memory operations, reapplied with the
+ * SECOND one now a WRITE instead of a read: the extension-word read
+ * (at pc+2) and the effective-address WRITE (am_memory_write32) are
+ * each independently fallible. On EITHER failure, cpu AND memory are
+ * both left completely unmodified - pc is NOT advanced even if the
+ * extension word was already read, since nothing commits until BOTH
+ * operations succeed.
+ *
+ * An is only READ (read_address_register, reused unchanged) to
+ * compute the destination address - never written back, exactly as
+ * R0037's own read direction already established for Displacement
+ * addressing's own lack of an auto-modifying side effect.
+ *
+ * No adjacency hazard, and a three-sibling non-collision proof:
+ * destination-mode-101 is distinct from mode-010 (R0026's own
+ * already-real MOVE.L Dn,(An)), mode-011 (R0030's own already-real
+ * MOVE.L Dn,(An)+), and mode-100 (R0034's own already-real
+ * MOVE.L Dn,-(An)) - the second three-sibling check in this project,
+ * after R0037's own read-direction one.
+ *
+ * CCR: identical shape to MOVE.L Dn,(An) (R0026) - N/Z data-dependent
+ * from the moved value, V/C unconditionally cleared, X unaffected. See
+ * releases/R0038_CPU_Move_Displacement_Write/specs/move_dn_di_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_DN_DI_MATCH ((uint16_t)0x2140u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2074,7 +2137,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.W Dn,(An), MOVE.L (An)+,Dn, MOVE.L Dn,(An)+, MOVE.B (An)+,Dn,
  * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+, MOVE.W Dn,(An)+, MOVE.L -(An),Dn,
  * MOVE.L Dn,-(An), MOVE.B -(An),Dn, MOVE.W -(An),Dn, MOVE.B Dn,-(An),
- * MOVE.W Dn,-(An) and MOVE.L (d16,An),Dn are currently decoded. Any
+ * MOVE.W Dn,-(An), MOVE.L (d16,An),Dn and MOVE.L Dn,(d16,An) are
+ * currently decoded. Any
  * other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
