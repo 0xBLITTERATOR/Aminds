@@ -1274,9 +1274,49 @@ static am_status_t handle_eor_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the first Program Control instruction, and the
+ * first handler whose new cpu->pc is a computed branch target rather
+ * than pc plus a fixed constant. base is always (opcode address) + 2,
+ * regardless of which displacement form is used. If the opcode's own
+ * low byte is nonzero, it IS the signed 8-bit displacement (no
+ * extension word read at all). If it is exactly 0x00, a 16-bit signed
+ * extension word at base is read and used as the displacement
+ * instead - base itself does not shift to account for the extension
+ * word's own 2 bytes, since BRA is unconditional and never falls
+ * through to whatever instruction would otherwise follow it. See
+ * releases/R0020_CPU_Program_Control_Bra/specs/bra_semantics.md.
+ */
+static am_status_t handle_bra(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t disp_byte;
+    uint32_t base;
+    int32_t displacement;
+
+    disp_byte = (uint8_t)(opcode & 0x00FFu);
+    base = cpu->pc + 2u;
+
+    if (disp_byte != 0u) {
+        displacement = (int32_t)(int8_t)disp_byte;
+    } else {
+        am_status_t status;
+        uint16_t ext_word;
+
+        status = am_memory_read16(memory, base, &ext_word);
+        if (status != AM_OK) {
+            return status; /* cpu->pc untouched: the read failed before any state change */
+        }
+        displacement = (int32_t)(int16_t)ext_word;
+    }
+
+    cpu->pc = (uint32_t)((int64_t)base + (int64_t)displacement);
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - twenty-eight entries do not justify a heavier mechanism
+ * scanned - twenty-nine entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1319,6 +1359,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },
+    { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

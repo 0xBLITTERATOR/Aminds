@@ -603,6 +603,80 @@
 #define AM_CPU_OPCODE_EOR_W_DN_DN_MATCH ((uint16_t)0xB140u)
 
 /*
+ * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the CPU Architecture milestone's first Program Control
+ * instruction, and the first genuinely new *mechanism* since EOR's
+ * own role reversal (R0017) - PC-relative branching. Every prior
+ * instruction (R0004-R0019) advances pc by exactly a fixed 2 (the
+ * opcode word's own width, no extension words). BRA is the first
+ * instruction whose post-execution pc value is NOT "pc + a
+ * compile-time-known constant": it is always taken, and its target is
+ * computed from a signed displacement added to a base address.
+ *
+ *   BRA: 0110 0000 dddddddd   (top byte 0x60, "cccc" field = 0000 = T)
+ *
+ * Confirmed via direct fetch (Motorola/NXP-derived instruction-set
+ * references, cross-checked against a second independent source):
+ * "If the 8-bit displacement field in the instruction word is zero, a
+ * 16-bit displacement (the word immediately following the instruction
+ * word) is used ... The value of the program counter used in the
+ * calculation is the address of the instruction word plus two -
+ * regardless of whether the displacement is byte- or word-sized."
+ *
+ * So: base = (address of the BRA opcode word) + 2 - always, whether
+ * the displacement comes from the opcode's own low byte (nonzero) or
+ * from a 16-bit extension word (when the low byte is exactly 0x00).
+ * Target pc = base + sign_extend(displacement). Because BRA is
+ * unconditional, this is also simply the new pc - there is no
+ * "fall-through" case that would need base+2 (skipping the extension
+ * word) the way a *conditional* Bcc that doesn't branch will need
+ * (deferred to a future Release - see below).
+ *
+ * A displacement byte of exactly 0x00 can therefore never be used as
+ * a literal "branch to base+0" byte displacement - it always signals
+ * "read the word extension instead." This is a real, testable
+ * consequence, not an edge case to gloss over: byte-form displacements
+ * only cover -128..-1 and +1..+127; a true zero-or-word-range target
+ * always goes through the word form.
+ *
+ * MASK/MATCH deliberately pin only the top byte (0x60), leaving the
+ * low byte fully wildcarded - this single table row therefore matches
+ * all 256 opcodes 0x6000-0x60FF, both the byte-displacement and
+ * word-extension sub-forms of the one BRA mnemonic, decoded inside
+ * handle_bra itself (the mask/match pair narrows candidates; the
+ * handler owns the full opcode's decode, per ADR-0007 - reading the
+ * BRA-specific extension word is that same ownership extended
+ * naturally to the bytes an instruction's own encoding requires, not
+ * a new architectural facet - see docs/README.md for why this is not
+ * a new ADR).
+ *
+ * No adjacency hazard: BSR lives at a structurally different top byte
+ * (0x61, cccc=0001=F) and the fourteen real Bcc conditions live at
+ * 0x62-0x6F - all three are excluded purely by BRA's own MASK fixing
+ * the top byte to 0x60, with no shared opmode-style ambiguity the way
+ * ADD/SUB/CMP/AND/OR/EOR's <ea>-field adjacency puzzles required.
+ * BSR.B/BSR.W (0x6100-0x61FF) and the fourteen conditional Bcc forms
+ * (0x6200-0x6FFF) are this Release's own deliberately-created
+ * "future regression opcodes now real" targets for a later Release
+ * (R0021/R0022), the same proactive-regression-test pattern CMP.L
+ * (R0012) used for CMPA/CMPM before those mnemonics existed.
+ *
+ * CCR: entirely unaffected. Branch instructions do not read or write
+ * any condition code bit - confirmed directly, no boundary-matrix
+ * testing needed (the same "no CCR effect at all" shape NOP and
+ * am_cpu_reset already established, just for a different reason: NOP
+ * does nothing at all, BRA does something real but not to the CCR).
+ *
+ * No odd-address (target) checking is performed - the same
+ * deliberately deferred gap the opcode-fetch path itself already
+ * carries (R0004), now also reached via a computed rather than
+ * merely incremented pc. See
+ * releases/R0020_CPU_Program_Control_Bra/specs/bra_semantics.md.
+ */
+#define AM_CPU_OPCODE_BRA_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BRA_MATCH ((uint16_t)0x6000u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -685,15 +759,27 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
 /*
  * Executes exactly one MC68000 instruction: fetches the 16-bit opcode
  * word at cpu->pc (via am_memory_read16 - ADR-0005's CPU<->Memory
- * direct-call scope, unchanged, still exactly one caller), decodes it
+ * direct-call scope, unchanged: CPU still calls Memory directly, never
+ * through a Machine Bus. As of R0020, handle_bra also calls
+ * am_memory_read16 directly for its own conditional extension-word
+ * read - a second CALL SITE within the CPU subsystem, but not a second
+ * CALLER in ADR-0005's sense: the ADR's "one caller" is about which
+ * SUBSYSTEM talks to Memory (CPU, not a bus), not a literal count of
+ * call sites inside CPU's own code - see docs/README.md,
+ * releases/R0020_CPU_Program_Control_Bra/), decodes it
  * against a private opcode dispatch table (see ADR-0007;
  * releases/R0005_CPU_Instruction_Decoding/specs/cpu_dispatch_table.md),
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
- * instruction consumes - none, for any instruction this Release
- * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
- * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L/B/W Dn,Dn,
- * AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn).
+ * instruction consumes - none, for every register-direct Dn,Dn
+ * instruction this Release decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP,
+ * EXT.W, EXT.L, MOVE.L/W/B Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn,
+ * CMP.L/B/W Dn,Dn, AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn -
+ * except BRA (R0020), the first Program Control instruction: it
+ * conditionally reads one 16-bit extension word (when its own
+ * displacement byte is 0x00) and always sets cpu->pc to a computed
+ * branch target rather than merely incrementing it by a fixed amount
+ * - see AM_CPU_OPCODE_BRA_MASK's own doc comment above).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -706,8 +792,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
  * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn,
  * CMP.W Dn,Dn, AND.L Dn,Dn, AND.B Dn,Dn, AND.W Dn,Dn, OR.L Dn,Dn,
- * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn and EOR.W Dn,Dn
- * are currently decoded. Any other opcode is fetched,
+ * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn, EOR.W Dn,Dn and
+ * BRA are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
