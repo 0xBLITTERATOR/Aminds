@@ -186,6 +186,29 @@ static uint32_t postincrement_byte_amount(uint8_t reg)
 }
 
 /*
+ * Returns the correct predecrement amount for a BYTE-sized operand,
+ * resolving the real MC68000 A7 exception on the DECREMENT side: A7
+ * must always remain even, so a byte-sized predecrement of A7
+ * decrements by 2, not 1 - every other register decrements by exactly
+ * 1. Introduced by R0035 - CPU Move Predecrement Byte/Word.
+ *
+ * Deliberately a SEPARATE function from postincrement_byte_amount
+ * above, even though the two compute an identical magnitude (2 for
+ * reg==7, 1 otherwise) - per R0033's own explicit reasoning (see
+ * AM_CPU_OPCODE_MOVE_L_PD_DN_MASK's own doc comment in am_cpu.h),
+ * calling a function named for the opposite mechanism from a
+ * predecrement handler would read as a copy-paste error at the call
+ * site, even where the value happens to be correct. WORD size needs
+ * no equivalent helper, the same reasoning postincrement_byte_amount's
+ * own doc comment already gives. File-local: exercised immediately by
+ * handle_move_b_pd_dn below.
+ */
+static uint32_t predecrement_byte_amount(uint8_t reg)
+{
+    return (reg == 7u) ? 2u : 1u;
+}
+
+/*
  * NOP handler. Byte-identical to R0004's original inline logic - a
  * pure refactor into the dispatch table (ADR-0007), not a behavior
  * change. memory and opcode are unused by NOP.
@@ -1078,6 +1101,80 @@ static am_status_t handle_move_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory,
     set_nz_flags(cpu, value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; MOVE.L Dn,-(An) has no extension words */
+    return AM_OK;
+}
+
+/*
+ * MOVE.B -(An),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0033's own handle_move_l_pd_dn, narrowed to a
+ * single byte, combined with MOVE.B (An),Dn's own (handle_move_b_ai_dn,
+ * R0027) two-sided partial-width write idiom. THE FIRST HANDLER TO
+ * IMPLEMENT THE REAL A7 BYTE-SIZE PREDECREMENT EXCEPTION: the
+ * decrement amount comes from predecrement_byte_amount (a FRESH
+ * helper, deliberately not a reuse of postincrement_byte_amount - see
+ * predecrement_byte_amount's own doc comment above), so A7 correctly
+ * decrements by 2 while every other register decrements by 1.
+ *
+ * On a failed read, cpu is completely unmodified - the address
+ * register is NOT decremented. See
+ * releases/R0035_CPU_Move_Predecrement_Byte_Word/specs/move_pd_dn_semantics_bw.md.
+ */
+static am_status_t handle_move_b_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t new_address;
+    uint8_t byte_result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_src_an) - predecrement_byte_amount(reg_src_an);
+
+    status = am_memory_read8(memory, new_address, &byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT decremented */
+    }
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    write_address_register(cpu, reg_src_an, new_address);
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.B -(An),Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * MOVE.W -(An),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): identical shape to handle_move_b_pd_dn, one size
+ * class wider. WORD size needs no A7 exception - hardcodes a flat -2,
+ * matching handle_move_w_pi_dn's own established style. See
+ * releases/R0035_CPU_Move_Predecrement_Byte_Word/specs/move_pd_dn_semantics_bw.md.
+ */
+static am_status_t handle_move_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t new_address;
+    uint16_t word_result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_src_an) - 2u;
+
+    status = am_memory_read16(memory, new_address, &word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT decremented */
+    }
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    write_address_register(cpu, reg_src_an, new_address);
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.W -(An),Dn has no extension words */
     return AM_OK;
 }
 
@@ -2570,7 +2667,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - ninety-one entries do not justify a heavier mechanism
+ * scanned - ninety-three entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -2609,6 +2706,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_W_DN_PI_MASK,  AM_CPU_OPCODE_MOVE_W_DN_PI_MATCH,  handle_move_w_dn_pi },
     { AM_CPU_OPCODE_MOVE_L_PD_DN_MASK,  AM_CPU_OPCODE_MOVE_L_PD_DN_MATCH,  handle_move_l_pd_dn },
     { AM_CPU_OPCODE_MOVE_L_DN_PD_MASK,  AM_CPU_OPCODE_MOVE_L_DN_PD_MATCH,  handle_move_l_dn_pd },
+    { AM_CPU_OPCODE_MOVE_B_PD_DN_MASK,  AM_CPU_OPCODE_MOVE_B_PD_DN_MATCH,  handle_move_b_pd_dn },
+    { AM_CPU_OPCODE_MOVE_W_PD_DN_MASK,  AM_CPU_OPCODE_MOVE_W_PD_DN_MATCH,  handle_move_w_pd_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },
