@@ -2,7 +2,7 @@
 ## CPU Move: To Address Register Indirect
 
 **Release ID:** R0026
-**Status:** PLANNED
+**Status:** FROZEN (2026-08-11 — Host-Side validation confirmed on Debian ARM64)
 **Milestone:** CPU Architecture
 **Manifest Version:** 1.3
 **Roadmap Version:** 1.3
