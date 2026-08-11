@@ -144,6 +144,28 @@ static uint32_t read_address_register(const am_cpu_t *cpu, uint8_t reg)
 }
 
 /*
+ * Writes a new value into an address register, resolving the A7 alias
+ * correctly (R0022's am_cpu_set_a7) - the write-side mirror of
+ * read_address_register above. Introduced by R0029 - CPU Move
+ * Postincrement: MOVE.L (An)+,Dn is the first instruction that must
+ * WRITE BACK a new value into whichever An the opcode's own register
+ * field selects (a naive cpu->a[reg] = value would be an out-of-bounds
+ * array write when reg==7). Every future addressing mode that modifies
+ * its own An (predecrement, and any future auto-indexing form) reuses
+ * this helper rather than re-deriving the A7 write-back case each
+ * time. File-local: exercised immediately by handle_move_l_pi_dn
+ * below.
+ */
+static void write_address_register(am_cpu_t *cpu, uint8_t reg, uint32_t value)
+{
+    if (reg == 7u) {
+        (void)am_cpu_set_a7(cpu, value); /* cannot fail: cpu already validated by the caller's own caller */
+        return;
+    }
+    cpu->a[reg] = value;
+}
+
+/*
  * NOP handler. Byte-identical to R0004's original inline logic - a
  * pure refactor into the dispatch table (ADR-0007), not a behavior
  * change. memory and opcode are unused by NOP.
@@ -706,6 +728,50 @@ static am_status_t handle_move_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; MOVE.W Dn,(An) has no extension words */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L (An)+,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the project's first Address Register Indirect
+ * with Postincrement instruction. Resolves the source address
+ * register's own CURRENT value (read_address_register, A7-aware),
+ * fetches a 32-bit value from Memory at that address, and - only on a
+ * successful read - stores the value into the destination Dn AND
+ * increments the source address register by 4 (the operand's own
+ * size in bytes) via write_address_register (also A7-aware). The
+ * increment uses the address computed BEFORE the read, never a value
+ * that could have been mutated by the read itself.
+ *
+ * On a failed Memory read, cpu is left completely unmodified - the
+ * address register is explicitly NOT incremented, the same non-
+ * partial-update discipline every prior handler-initiated Memory
+ * access has honored (R0025's own MOVE.L (An),Dn among them). See
+ * releases/R0029_CPU_Move_Postincrement/specs/move_pi_dn_semantics.md.
+ */
+static am_status_t handle_move_l_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src_an);
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT incremented */
+    }
+
+    cpu->d[reg_dst] = value;
+    write_address_register(cpu, reg_src_an, address + 4u);
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.L (An)+,Dn has no extension words */
     return AM_OK;
 }
 
@@ -2198,7 +2264,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - eighty-three entries do not justify a heavier mechanism
+ * scanned - eighty-four entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -2229,6 +2295,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_W_AI_DN_MASK,  AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH,  handle_move_w_ai_dn },
     { AM_CPU_OPCODE_MOVE_B_DN_AI_MASK,  AM_CPU_OPCODE_MOVE_B_DN_AI_MATCH,  handle_move_b_dn_ai },
     { AM_CPU_OPCODE_MOVE_W_DN_AI_MASK,  AM_CPU_OPCODE_MOVE_W_DN_AI_MATCH,  handle_move_w_dn_ai },
+    { AM_CPU_OPCODE_MOVE_L_PI_DN_MASK,  AM_CPU_OPCODE_MOVE_L_PI_DN_MATCH,  handle_move_l_pi_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },

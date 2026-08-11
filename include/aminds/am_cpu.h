@@ -441,6 +441,102 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_AI_MATCH ((uint16_t)0x3080u)
 
 /*
+ * MOVE.L (An)+,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the CPU Architecture milestone's first Address Register
+ * Indirect with Postincrement instruction - a genuinely new addressing
+ * mode, not another size/direction of the plain-indirect mechanism
+ * R0025-R0028 already completed. Deliberately scoped to `.L` only,
+ * read direction only, mirroring R0025's own "long first" pattern for
+ * a brand-new mechanism.
+ *
+ *   MOVE.L (An)+,Dn: 0010 DDD 000 011 AAA
+ *
+ * Same general MOVE field layout as always (R0008), same destination-
+ * Dn role as R0025's own MOVE.L (An),Dn - only the source mode value
+ * changes, from 010 (plain indirect) to 011 (indirect with
+ * postincrement). `AM_CPU_OPCODE_MOVE_L_PI_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_PI_DN_MATCH = 0x2018` - derived by
+ * incrementing R0025's own already-verified match (0x2010) by exactly
+ * 0x0008, the raw bit-value of flipping the source mode field's own
+ * low bit from 010 to 011 (bits 5-3, so a one-step mode increment adds
+ * 2^3 = 8 to the 16-bit value) - not a fresh derivation, the same
+ * bit-position algebra R0026/R0027/R0028 each reused from R0025's own
+ * formula. Verified: MOVE.L (A0)+,D1 = 0x2218 (0x2218 & 0xF1F8 ==
+ * 0x2018).
+ *
+ * Ground-truth note: Musashi's own opcode-table generator names a
+ * "pi d" row explicitly, but - per R0027's own established citation
+ * discipline (col1 = DESTINATION class, col2 = SOURCE restriction) -
+ * that row names "MOVE.L Dn,(An)+" (postincrement DESTINATION, a
+ * future write-side Release's own territory), not this instruction.
+ * `MOVE.L (An)+,Dn` (postincrement as SOURCE, destination fixed at Dn
+ * direct) has no specifically-named row, exactly like R0025's own
+ * `MOVE.L (An),Dn` - it lives inside the general `move 32 d .` row,
+ * whose own legend (`A+-DXWLdxI`) explicitly lists `+` as a legal
+ * source addressing choice when the destination is Dn direct,
+ * confirming postincrement is a legal instance of that row's own
+ * wildcarded source-mode field.
+ *
+ * *** THE FIRST INSTRUCTION THAT WRITES BACK TO AN OPCODE-SELECTED
+ * ADDRESS REGISTER. Every prior addressing-mode instruction
+ * (R0025-R0028) only ever READ an An register's own value via
+ * read_address_register; none of them ever needed to WRITE a new
+ * value back into whichever An the opcode's own register field
+ * selects (BSR/RTS, R0022, always wrote specifically to A7 via
+ * am_cpu_set_a7 directly - never to an opcode-decoded register). A
+ * naive `cpu->a[reg] = new_value` write would be an out-of-bounds
+ * array write when reg==7, the write-side mirror of R0025's own
+ * read-side risk. A new private helper, write_address_register
+ * (am_cpu.c), resolves this the same way read_address_register
+ * resolves reads: reg==7 goes through am_cpu_set_a7, otherwise
+ * cpu->a[reg] is written directly. Deliberately built now, the
+ * concrete first instance of a certain future need - every future
+ * addressing mode that modifies its own An (predecrement, and any
+ * future auto-indexing form) will reuse this helper rather than
+ * re-deriving the A7 write-back case each time.
+ *
+ * *** ORDER OF OPERATIONS, THE DEFINING FACT OF THIS INSTRUCTION:
+ * the address used for the Memory read is An's value BEFORE any
+ * increment - the register is incremented by 4 (the operand's own
+ * size in bytes, for `.L`) ONLY AFTER a successful read, mirroring
+ * this project's own established non-partial-update discipline: value
+ * and address are both computed into locals, the read is attempted,
+ * and ONLY on success are cpu->d[] and the address register (via
+ * write_address_register) both updated. On a failed read, cpu is
+ * completely unmodified - the address register is explicitly NOT
+ * incremented, even though real 68000 hardware's own exact fault-time
+ * register state is a deeper question this project's Functional
+ * Accuracy classification (not Cycle-Accurate) does not model.
+ *
+ * *** DEFERRED TO A FUTURE `.B` RELEASE: on real MC68000 hardware,
+ * when the address register being postincremented is A7 AND the
+ * operand size is BYTE, the increment is 2 instead of 1 (keeping the
+ * stack pointer word-aligned - a well-known, real hardware quirk).
+ * This Release is `.L`-only, where the increment is uniformly 4
+ * regardless of which register is used (A7 included) - the byte-size
+ * A7 exception does not yet apply and must be handled explicitly when
+ * `MOVE.B (An)+,Dn` is eventually implemented, not silently
+ * generalized from this Release's own uniform-4 shape.
+ *
+ * No adjacency hazard: source-mode-011 is structurally distinct from
+ * mode-010 (R0025's own already-real MOVE.L (An),Dn) and mode-001
+ * (still-excluded MOVE.L An,Dn) - MASK=0xF1F8 fixes the complete
+ * 3-bit source-mode field, so no re-derivation is needed, only
+ * re-statement. A dedicated regression test confirms R0025's own real
+ * opcode (mode 010) is unaffected by this Release's own new row - the
+ * project's own first "two sibling addressing-mode rows coexist
+ * correctly" proof, not merely "a not-yet-implemented shape is still
+ * rejected."
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025) - N/Z data-dependent
+ * from the fetched value, V/C unconditionally cleared, X unaffected.
+ * See
+ * releases/R0029_CPU_Move_Postincrement/specs/move_pi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_PI_DN_MATCH ((uint16_t)0x2018u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1430,8 +1526,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * BSR, RTS, ST, SF, SHI, SLS, SCC, SCS, SNE, SEQ, SVC, SVS, SPL, SMI,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
  * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn,
- * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An) and
- * MOVE.W Dn,(An) are currently decoded. Any other opcode is fetched,
+ * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An),
+ * MOVE.W Dn,(An) and MOVE.L (An)+,Dn are currently decoded. Any other
+ * opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
