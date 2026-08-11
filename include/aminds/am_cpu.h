@@ -996,6 +996,91 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_PD_MATCH ((uint16_t)0x3100u)
 
 /*
+ * MOVE.L (d16,An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the project's FIRST Address Register Indirect with
+ * Displacement instruction - a genuinely new addressing-mode
+ * mechanism, distinct from plain indirect/postincrement/predecrement
+ * (R0025-R0036), all of which fully complete their own read/write x
+ * byte/word/long matrices via An alone with no extension word.
+ *
+ *   MOVE.L (d16,An),Dn: 0010 DDD 000 101 AAA, followed by a second
+ *   16-bit extension word holding a SIGNED displacement.
+ *
+ * Derived by substituting source mode 101 for R0025's own already-
+ * verified source mode 010 (0x2010) - the same "increment source mode
+ * by (new-old)*8" algebra R0029 (mode 011) and R0033 (mode 100) each
+ * already used. `AM_CPU_OPCODE_MOVE_L_DI_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_DI_DN_MATCH = 0x2028`. Verified TWO
+ * independent ways: (1) algebraically, 0x2010 + (0b101-0b010)*8 =
+ * 0x2010 + 0x18 = 0x2028; (2) by directly decoding Musashi's own
+ * opcode-table source (`m68k_in.c`), confirming the row `move 32 di d`
+ * (`0010...101000...`) - per R0027's own established naming-
+ * convention finding, this row's own column order is
+ * col1=DESTINATION addressing class, col2=SOURCE restriction, so `di
+ * d` actually names MOVE.L Dn,(d16,An) (a FUTURE write-direction
+ * release's own territory, mirroring R0033's own read-direction
+ * situation relative to R0034's named write row) - NOT this Release's
+ * own read direction. This Release's own direction has no
+ * specifically-named row; it lives inside the general `move 32 d .`
+ * catch-all row (`0010...000......`, legend `A+-DXWLdxI`), whose own
+ * lowercase `d` legend letter confirms displacement addressing is a
+ * legal SOURCE choice at this size - the same catch-all-row situation
+ * R0025/R0029/R0033 each already found for their own read directions.
+ *
+ * PC ADVANCEMENT: unlike every prior addressing-mode instruction so
+ * far (opcode word only, pc+=2), this instruction consumes a SECOND
+ * word - the displacement - so pc+=4. The extension-word-reading
+ * mechanism itself is NOT new: it reuses the exact am_memory_read16-
+ * at-pc-plus-2 primitive and non-partial-update-on-failure discipline
+ * BRA (R0020), Bcc (R0021), and DBcc (R0024) already established -
+ * only the DOWNSTREAM USE of the fetched word is new (an address-
+ * computation addend, not a branch-target offset).
+ *
+ * SIGN-EXTENSION: the displacement is a genuinely new arithmetic fact
+ * for an addressing-mode handler - postincrement/predecrement's own
+ * deltas (R0031/R0035) are small FIXED unsigned constants (1/2/4),
+ * never a signed, data-dependent 16-bit field. handle_move_l_di_dn
+ * sign-extends the raw extension word to int32_t (matching handle_
+ * bra's own int8_t/int16_t sign-extension idiom) before widening
+ * through int64_t to add to An's own 32-bit value and truncating back
+ * to uint32_t - the same wraparound-safe widen-add-truncate idiom
+ * handle_bra already established, avoiding signed-overflow UB.
+ *
+ * TWO SEQUENTIAL FALLIBLE MEMORY READS, for the first time in one
+ * handler: the extension-word read (at pc+2) and the effective-
+ * address read (at An+displacement) are each independently fallible.
+ * On EITHER failure, cpu is left completely unmodified - pc is NOT
+ * advanced even if the extension word was already successfully read,
+ * since nothing is committed to cpu until BOTH reads succeed. Two
+ * distinct failure tests are required (one per failure point),
+ * extending the established non-partial-update discipline to a
+ * two-step fallible operation for the first time.
+ *
+ * A7 ALIASING: An is only READ (via read_address_register, reused
+ * unchanged), never written back - Displacement addressing has NO
+ * auto-modifying side effect, so there is no new A7-specific
+ * exception to implement (unlike postincrement/predecrement's own
+ * byte-size -2/+2 exceptions). read_address_register's own existing
+ * usp/ssp aliasing is the only A7 fact that applies here.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5, not assumed.
+ * ADR-0005 (CPU-Memory interaction) is unaffected - both Memory reads
+ * go through the same am_memory_read16/read32 primitives every prior
+ * Release already uses. ADR-0007 (opcode dispatch table) is
+ * unaffected - one more MASK/MATCH row, one handler. The extension-
+ * word-as-address-computation-input pattern is a new DATA-FLOW role
+ * for an already-proven mechanism (extension-word reading), not a new
+ * subsystem relationship or dispatch shape - the 32nd consecutive
+ * Release reaching a "no new ADR" determination.
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025) - N/Z data-dependent
+ * from the fetched value, V/C unconditionally cleared, X unaffected.
+ * See releases/R0037_CPU_Move_Displacement/specs/move_di_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_DI_DN_MATCH ((uint16_t)0x2028u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1988,9 +2073,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An),
  * MOVE.W Dn,(An), MOVE.L (An)+,Dn, MOVE.L Dn,(An)+, MOVE.B (An)+,Dn,
  * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+, MOVE.W Dn,(An)+, MOVE.L -(An),Dn,
- * MOVE.L Dn,-(An), MOVE.B -(An),Dn, MOVE.W -(An),Dn, MOVE.B Dn,-(An)
- * and MOVE.W Dn,-(An) are currently decoded. Any other opcode is
- * fetched,
+ * MOVE.L Dn,-(An), MOVE.B -(An),Dn, MOVE.W -(An),Dn, MOVE.B Dn,-(An),
+ * MOVE.W Dn,-(An) and MOVE.L (d16,An),Dn are currently decoded. Any
+ * other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

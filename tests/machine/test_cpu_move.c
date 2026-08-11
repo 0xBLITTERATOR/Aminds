@@ -216,6 +216,11 @@ static uint16_t move_w_dn_pd_opcode(unsigned dst_an, unsigned src)
     return move_opcode(AM_CPU_OPCODE_MOVE_W_DN_PD_MATCH, dst_an, src);
 }
 
+static uint16_t move_l_di_opcode(unsigned dst, unsigned src_an)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_L_DI_DN_MATCH, dst, src_an);
+}
+
 static void test_move_returns_ok_and_advances_pc(void)
 {
     am_cpu_t cpu = {0};
@@ -8389,6 +8394,550 @@ static void test_move_w_dn_pd_repeated_n_times_walks_backward_through_memory(voi
     }
 }
 
+/* ===================== MOVE.L (d16,An),Dn (R0037) ===================== */
+
+static void test_move_l_di_dn_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0000u); /* displacement = 0 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0x00000000u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L (0,A0),D1 returns AM_OK");
+    CHECK(cpu.pc == 0x00000014u,
+          "pc advances by exactly 4 - the opcode word PLUS the displacement extension word, "
+          "the first MOVE addressing-mode instruction to need a second word");
+}
+
+static void test_move_l_di_dn_fetches_value_from_effective_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_fetches_value_from_effective_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0008u); /* displacement = +8 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000108u, 0x12345678u); /* A0 + 8 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x12345678u,
+          "D1 receives the 32-bit value stored at A0's own value PLUS the displacement, "
+          "not at A0 alone");
+}
+
+static void test_move_l_di_dn_adds_positive_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_adds_positive_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0140u); /* displacement = +320, top bit clear */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x000000C0u;
+    am_memory_write32(&memory, 0x000000C0u + 0x0140u, 0xAAAAAAAAu); /* A0 + 320 = 0x200, in bounds */
+    am_memory_write32(&memory, 0x000000C0u, 0x55555555u); /* poison at A0 alone: must NOT be read */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xAAAAAAAAu,
+          "a positive displacement whose top bit is clear (0x0140 = +320) is added "
+          "correctly, not confused with a negative/sign-extended value");
+}
+
+static void test_move_l_di_dn_adds_negative_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_adds_negative_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0xFFFCu); /* displacement = -4 (sign-extended) */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000200u;
+    am_memory_write32(&memory, 0x000001FCu, 0x99999999u); /* A0 - 4 */
+    am_memory_write32(&memory, 0x00000200u, 0x11111111u); /* poison at A0 alone: must NOT be read */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x99999999u,
+          "*** SIGN-EXTENSION: a negative displacement (0xFFFC = -4) is sign-extended to "
+          "32 bits BEFORE being added to A0, correctly SUBTRACTING from A0's own value - "
+          "the first data-dependent SIGNED addressing-mode arithmetic in this project "
+          "(postincrement/predecrement's own deltas, R0031/R0035, are small fixed unsigned "
+          "constants, never a signed 16-bit field)");
+}
+
+static void test_move_l_di_dn_zero_displacement_behaves_like_plain_indirect(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_zero_displacement_behaves_like_plain_indirect\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0000u); /* displacement = 0 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0xCAFEBEEFu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xCAFEBEEFu,
+          "a zero displacement fetches from A0's own value alone, the same address R0025's "
+          "own plain indirect MOVE.L (An),Dn would use - a genuinely different mechanism "
+          "(a second word IS always fetched, unlike R0025's own instruction) that happens "
+          "to compute an identical effective address at this particular displacement value");
+}
+
+static void test_move_l_di_dn_leaves_address_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_leaves_address_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0008u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000108u, 0x12345678u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[0] == 0x00000100u,
+          "A0 (the base address register) is completely unchanged - Displacement addressing "
+          "has NO auto-modifying side effect, unlike postincrement/predecrement");
+}
+
+static void test_move_l_di_dn_sets_n_for_negative_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_sets_n_for_negative_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000104u, 0x80000000u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x80000000u, "D1 receives the fetched value");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a negative fetched value");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero fetched value");
+}
+
+static void test_move_l_di_dn_sets_z_for_zero_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_sets_z_for_zero_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000104u, 0x00000000u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for a zero fetched value");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear for a zero fetched value");
+}
+
+static void test_move_l_di_dn_clears_v_and_c_unconditionally(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_clears_v_and_c_unconditionally\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000104u, 0xFFFFFFFFu);
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is cleared, not data-dependent");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is cleared, not data-dependent");
+}
+
+static void test_move_l_di_dn_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_move_l_di_dn_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000104u, 0x00000001u);
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set when it started set");
+}
+
+static void test_move_l_di_dn_leaves_x_unaffected_when_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_move_l_di_dn_leaves_x_unaffected_when_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000104u, 0x00000001u);
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) == 0u, "X stays clear when it started clear");
+}
+
+static void test_move_l_di_dn_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_move_l_di_dn_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000104u, 0x00000001u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by MOVE.L (d16,An),Dn");
+}
+
+static void test_move_l_di_dn_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(5, 2)); /* dst=D5, src=A2 */
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    poison_registers(&cpu);
+    cpu.a[2] = 0x00000100u; /* override poison_registers' own out-of-range A2 so the read succeeds */
+    am_memory_write32(&memory, 0x00000104u, 0xCAFEF00Du);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[5] == 0xCAFEF00Du, "D5 receives the fetched value");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[2] == 0xDEAD0002u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u
+              && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u && cpu.a[3] == 0xBEEF0003u
+              && cpu.a[4] == 0xBEEF0004u && cpu.a[5] == 0xBEEF0005u && cpu.a[6] == 0xBEEF0006u,
+          "every other A register is unchanged");
+    CHECK(cpu.a[2] == 0x00000100u, "A2 itself (the base address register used) is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_move_l_di_dn_uses_usp_for_a7_in_user_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_uses_usp_for_a7_in_user_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(0, 7)); /* dst=D0, src=A7 */
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u; /* user mode: A7 = usp */
+    cpu.usp = 0x00000100u;
+    am_memory_write32(&memory, 0x00000104u, 0xABCD1234u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xABCD1234u,
+          "MOVE.L (4,A7),D0 in user mode fetches from usp+displacement - A7 is not a "
+          "physical cpu->a[] entry, resolved via read_address_register unchanged");
+}
+
+static void test_move_l_di_dn_uses_ssp_for_a7_in_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_uses_ssp_for_a7_in_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(0, 7)); /* dst=D0, src=A7 */
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000200u;
+    cpu.usp = 0xDEADBEEFu; /* poison marker: must not be used */
+    am_memory_write32(&memory, 0x00000204u, 0x11223344u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x11223344u,
+          "MOVE.L (4,A7),D0 in supervisor mode fetches from ssp+displacement instead");
+}
+
+static void test_move_l_di_dn_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, move_l_di_opcode(1, 0)); /* opcode ends at 0x400: reading pc+2 (0x400) is in range, but the failure below is engineered via A0 instead */
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** FIRST FALLIBLE READ: the extension-word read itself (at pc+2) fails when "
+          "pc+2 is out of Memory's own range - no extension word was ever written past the "
+          "opcode, so am_memory_read16(pc+2) fails its own bounds check");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - neither D1 nor pc was touched before the "
+          "first read even completed");
+}
+
+static void test_move_l_di_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_effective_address_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, 0x0000u); /* displacement = 0: extension word read SUCCEEDS */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x000003FEu; /* effective address = 0x3FE; +4 = 1026 > AM_MEMORY_INTERIM_SIZE (1024): out of range */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** SECOND FALLIBLE READ: the extension-word read SUCCEEDS but the subsequent "
+          "effective-address read fails - the first two-sequential-fallible-read handler "
+          "in this project");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - pc is NOT advanced even though the "
+          "extension word was already successfully read; nothing commits until BOTH "
+          "reads succeed");
+}
+
+static void test_move_l_di_dn_does_not_misdecode_an_direct_source_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_does_not_misdecode_an_direct_source_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
+    cpu.pc = 0x00000010u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
+          "Release's own mode-101 displacement fetch");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_move_l_di_dn_does_not_misdecode_plain_indirect_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_does_not_misdecode_plain_indirect_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_ai_opcode(1, 0)); /* R0025's own real MOVE.L (A0),D1 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0x11223344u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x11223344u,
+          "R0025's own MOVE.L (An),Dn (source mode 010) still decodes to its own real "
+          "effect, unaffected by this Release's own new mode-101 table row");
+    CHECK(cpu.pc == 0x00000012u,
+          "R0025's own instruction still advances pc by exactly 2 - no extension word, "
+          "unaffected by this Release's own two-word instruction");
+}
+
+static void test_move_l_di_dn_does_not_misdecode_postincrement_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_does_not_misdecode_postincrement_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_pi_opcode(1, 0)); /* R0029's own real MOVE.L (A0)+,D1 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0x99887766u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x99887766u,
+          "R0029's own MOVE.L (An)+,Dn (source mode 011) still decodes to its own real "
+          "effect, unaffected by this Release's own new mode-101 table row");
+    CHECK(cpu.a[0] == 0x00000104u,
+          "A0 is incremented by exactly 4 - postincrement's own real effect (R0029), "
+          "unaffected by this Release's own displacement addressing having no side effect");
+}
+
+static void test_move_l_di_dn_does_not_misdecode_predecrement_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_dn_does_not_misdecode_predecrement_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_pd_opcode(1, 0)); /* R0033's own real MOVE.L -(A0),D1 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000104u;
+    am_memory_write32(&memory, 0x00000100u, 0x55667788u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x55667788u,
+          "R0033's own MOVE.L -(An),Dn (source mode 100) still decodes to its own real "
+          "effect, unaffected by this Release's own new mode-101 table row");
+    CHECK(cpu.a[0] == 0x00000100u,
+          "A0 is decremented by exactly 4 - predecrement's own real effect (R0033), "
+          "the third sibling checked, the first Release in this project needing a "
+          "THREE-sibling non-collision proof (plain indirect + postincrement + "
+          "predecrement, all coexisting correctly alongside this Release's own new row)");
+}
+
+static void test_move_l_di_dn_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_move_l_di_dn_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000010u, move_l_di_opcode(3, 2));
+    am_memory_write16(&memory_b, 0x00000010u, move_l_di_opcode(3, 2));
+    am_memory_write16(&memory_a, 0x00000012u, 0x0004u);
+    am_memory_write16(&memory_b, 0x00000012u, 0x0004u);
+    cpu_a.pc = 0x00000010u;
+    cpu_b.pc = 0x00000010u;
+    cpu_a.a[2] = 0x00000100u;
+    cpu_b.a[2] = 0x00000100u;
+    am_memory_write32(&memory_a, 0x00000104u, 0x13579BDFu);
+    am_memory_write32(&memory_b, 0x00000104u, 0x13579BDFu);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed MOVE.L (d16,An),Dn with identical starting state "
+          "are byte-for-byte identical");
+}
+
+static void test_move_l_di_dn_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    int i;
+
+    printf("test_move_l_di_dn_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    cpu_a.a[0] = 0x00000100u;
+    cpu_b.a[0] = 0x00000100u;
+    am_memory_write32(&memory_a, 0x00000104u, 0x0000002Au);
+    am_memory_write32(&memory_b, 0x00000104u, 0x0000002Au);
+    for (i = 0; i < 4; i++) {
+        uint16_t op = move_l_di_opcode((unsigned)i, 0);
+        am_memory_write16(&memory_a, 0x00000200u + (uint32_t)(i * 4), op);
+        am_memory_write16(&memory_b, 0x00000200u + (uint32_t)(i * 4), op);
+        am_memory_write16(&memory_a, 0x00000202u + (uint32_t)(i * 4), 0x0004u);
+        am_memory_write16(&memory_b, 0x00000202u + (uint32_t)(i * 4), 0x0004u);
+    }
+    cpu_a.pc = 0x00000200u;
+    cpu_b.pc = 0x00000200u;
+
+    for (i = 0; i < 4; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
+              && memcmp(memory_a.data, memory_b.data, sizeof(memory_a.data)) == 0,
+          "four repeated MOVE.L (d16,An),Dn instructions (pc advancing by 4 each time) "
+          "produce byte-for-byte identical results across two independent instances");
+    CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
+    CHECK(cpu_a.d[0] == 0x0000002Au && cpu_a.d[1] == 0x0000002Au && cpu_a.d[2] == 0x0000002Au
+              && cpu_a.d[3] == 0x0000002Au,
+          "each of the four instructions fetched the same value from the same effective "
+          "address (A0 never changes - displacement addressing has no side effect)");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Move verification "
@@ -8397,7 +8946,8 @@ int main(void)
            "R0029: MOVE.L (An)+,Dn, R0030: MOVE.L Dn,(An)+, "
            "R0031: MOVE.B/W (An)+,Dn, R0032: MOVE.B/W Dn,(An)+, "
            "R0033: MOVE.L -(An),Dn, R0034: MOVE.L Dn,-(An), "
-           "R0035: MOVE.B/W -(An),Dn, R0036: MOVE.B/W Dn,-(An)) ===\n\n");
+           "R0035: MOVE.B/W -(An),Dn, R0036: MOVE.B/W Dn,-(An), "
+           "R0037: MOVE.L (d16,An),Dn) ===\n\n");
 
     /* MOVE.L (R0008) */
     test_move_returns_ok_and_advances_pc();
@@ -8809,6 +9359,31 @@ int main(void)
     test_move_w_dn_pd_does_not_misdecode_postincrement_shape();
     test_move_w_dn_pd_is_deterministic_across_instances();
     test_move_w_dn_pd_repeated_n_times_walks_backward_through_memory();
+
+    /* MOVE.L (d16,An),Dn (R0037) */
+    test_move_l_di_dn_returns_ok_and_advances_pc();
+    test_move_l_di_dn_fetches_value_from_effective_address();
+    test_move_l_di_dn_adds_positive_displacement();
+    test_move_l_di_dn_adds_negative_displacement();
+    test_move_l_di_dn_zero_displacement_behaves_like_plain_indirect();
+    test_move_l_di_dn_leaves_address_register_unchanged();
+    test_move_l_di_dn_sets_n_for_negative_result();
+    test_move_l_di_dn_sets_z_for_zero_result();
+    test_move_l_di_dn_clears_v_and_c_unconditionally();
+    test_move_l_di_dn_leaves_x_unaffected_when_set();
+    test_move_l_di_dn_leaves_x_unaffected_when_clear();
+    test_move_l_di_dn_leaves_system_byte_unaffected();
+    test_move_l_di_dn_targets_correct_registers_only();
+    test_move_l_di_dn_uses_usp_for_a7_in_user_mode();
+    test_move_l_di_dn_uses_ssp_for_a7_in_supervisor_mode();
+    test_move_l_di_dn_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_move_l_di_dn_effective_address_read_failure_leaves_cpu_completely_unchanged();
+    test_move_l_di_dn_does_not_misdecode_an_direct_source_shape();
+    test_move_l_di_dn_does_not_misdecode_plain_indirect_shape();
+    test_move_l_di_dn_does_not_misdecode_postincrement_shape();
+    test_move_l_di_dn_does_not_misdecode_predecrement_shape();
+    test_move_l_di_dn_is_deterministic_across_instances();
+    test_move_l_di_dn_repeated_n_times_is_reproducible();
 
     printf("\n");
     if (g_failures == 0) {
