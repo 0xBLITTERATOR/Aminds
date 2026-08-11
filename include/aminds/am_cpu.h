@@ -537,6 +537,62 @@
 #define AM_CPU_OPCODE_MOVE_L_PI_DN_MATCH ((uint16_t)0x2018u)
 
 /*
+ * MOVE.L Dn,(An)+ (Motorola MC68000 Family Programmer's Reference
+ * Manual): the reverse direction of R0029's own MOVE.L (An)+,Dn - the
+ * destination is Memory (via An, postincremented after the write)
+ * rather than a register. Combines R0026's own write-path discipline
+ * (handler-initiated Memory write, non-partial-update on failure)
+ * with R0029's own write_address_register helper, reused unchanged -
+ * a pure combination of two already-proven pieces, introducing no new
+ * mechanism of its own, the same "no new mechanism" shape R0028
+ * already demonstrated for the plain-indirect matrix's own final
+ * combination.
+ *
+ *   MOVE.L Dn,(An)+: 0010 AAA 011 000 SSS
+ *
+ * Same general MOVE field layout as always (R0008): destination mode
+ * `011` (postincrement) replaces R0026's own `010` (plain indirect) -
+ * the mirror-image substitution of R0029's own read-side change.
+ * `AM_CPU_OPCODE_MOVE_L_DN_PI_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_DN_PI_MATCH = 0x20C0`. Verified: MOVE.L
+ * D0,(A1)+ = 0x22C0 (0x22C0 & 0xF1F8 == 0x20C0).
+ *
+ * Ground-truth note: unlike R0029's own read-direction match (which
+ * had no specifically-named Musashi row - see
+ * AM_CPU_OPCODE_MOVE_L_PI_DN_MASK's own doc comment above), this
+ * write direction genuinely IS named explicitly: `move 32 pi d
+ * 0010...011000...` decodes, with wildcards zeroed, to exactly
+ * `0x20C0` - directly confirming this Release's own encoding, the
+ * same correctly-named-row situation R0028 already found for the
+ * plain-indirect write direction relative to R0027's own read
+ * direction.
+ *
+ * Order of operations, reapplied from R0026's own write-path
+ * discipline: value and address (An's CURRENT value, via
+ * read_address_register) are both computed into locals BEFORE the
+ * write is attempted; only on a successful write is the address
+ * register incremented by 4 (via write_address_register, A7-aware).
+ * On a failed write, cpu is left completely unmodified - the address
+ * register is explicitly NOT incremented, matching R0029's own
+ * failure posture on the read side.
+ *
+ * No adjacency hazard: destination-mode-011 is structurally distinct
+ * from mode-010 (R0026's own already-real MOVE.L Dn,(An)) and
+ * mode-001 (MOVEA, already excluded) - MASK=0xF1F8 fixes the complete
+ * 3-bit destination-mode field. A dedicated regression test confirms
+ * R0026's own real opcode continues to decode correctly, unaffected
+ * by this Release's own new row - the write-side mirror of R0029's
+ * own non-collision proof.
+ *
+ * CCR: identical shape to MOVE.L Dn,(An) (R0026) and MOVE.L (An)+,Dn
+ * (R0029) - N/Z data-dependent from the moved value, V/C
+ * unconditionally cleared, X unaffected. See
+ * releases/R0030_CPU_Move_Postincrement_Write/specs/move_dn_pi_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_DN_PI_MATCH ((uint16_t)0x20C0u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1527,8 +1583,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
  * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn,
  * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An),
- * MOVE.W Dn,(An) and MOVE.L (An)+,Dn are currently decoded. Any other
- * opcode is fetched,
+ * MOVE.W Dn,(An), MOVE.L (An)+,Dn and MOVE.L Dn,(An)+ are currently
+ * decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
