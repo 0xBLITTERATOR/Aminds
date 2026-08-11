@@ -110,4 +110,35 @@ am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
 am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
                                uint16_t value);
 
+/*
+ * Reads an 8-bit value at address. Introduced in R0027 - CPU Move
+ * (MOVE.B (An),Dn): the project's first byte-granular memory access -
+ * every prior instruction touching Memory (opcode/extension-word
+ * fetch, MOVE.L (An),Dn/Dn,(An)) only ever read or wrote 16 or 32 bits
+ * at a time. A single byte has no endianness of its own, so unlike
+ * am_memory_read16/read32 there is no byte-order composition to
+ * perform - this is a direct array read behind the bounds check.
+ *
+ * Params: memory - must be initialized.
+ *         address - byte offset; must not exceed
+ *                   AM_MEMORY_INTERIM_SIZE - 1.
+ *         out_value - receives the value on AM_OK. Unmodified otherwise.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer, or address
+ *          out of range), AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
+                             uint8_t *out_value);
+
+/*
+ * Writes an 8-bit value at address. Exists purely for test-seeding
+ * symmetry with am_memory_read8 (State Ownership, Manifest Sec 15.6),
+ * mirroring why am_memory_write16 and am_memory_write32 exist. Not
+ * called by any CPU handler - R0027 only reads a byte from Memory,
+ * it does not write one.
+ *
+ * Same address-range behavior as am_memory_read8.
+ */
+am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
+                              uint8_t value);
+
 #endif /* AMINDS_AM_MEMORY_H */

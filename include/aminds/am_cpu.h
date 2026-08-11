@@ -286,6 +286,87 @@
 #define AM_CPU_OPCODE_MOVE_L_DN_AI_MATCH ((uint16_t)0x2080u)
 
 /*
+ * MOVE.B (An),Dn / MOVE.W (An),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0025's own byte/word "second wave"
+ * - completes plain Address Register Indirect's own read side at
+ * every MOVE size, the same .L-first/.B-W-second pattern MOVE Dn,Dn
+ * (R0008/R0009) and every arithmetic mnemonic (ADD/SUB/CMP) already
+ * established.
+ *
+ *   MOVE.B (An),Dn: 0001 DDD 000 010 AAA
+ *   MOVE.W (An),Dn: 0011 DDD 000 010 AAA
+ *
+ * Same general MOVE field layout as always (R0008), same destination-
+ * Dn/source-An-indirect role assignment as R0025's own MOVE.L (An),Dn,
+ * only the size nibble (bits 15-12) changes, exactly mirroring how
+ * MOVE.B/W Dn,Dn (R0009) related to MOVE.L Dn,Dn (R0008). Derived by
+ * substituting the byte (0001) and word (0011) size markers into
+ * R0025's own already-verified formula - the same bit-layout algebra
+ * R0025 used, not a fresh derivation from scratch.
+ *
+ * Ground-truth note: Musashi's own opcode-table generator groups MOVE
+ * rows by DESTINATION addressing class first; when the destination is
+ * Dn direct (matching this instruction), it only names two specific
+ * source-restricted rows ("d d" = Dn,Dn, our own R0009; "d a" = An
+ * direct source, our own excluded "MOVE.L An,Dn" case) and folds every
+ * OTHER source addressing mode - including Address Register Indirect
+ * - into one general "d ." catch-all handler that decodes the actual
+ * source mode at runtime. There is no separately-named Musashi row for
+ * "(An),Dn" specifically at any size; this project's own per-opcode
+ * dispatch table (ADR-0007) is deliberately more granular than
+ * Musashi's own handler-generation grouping, choosing one row per
+ * exact opcode pattern rather than one row per handler-generation
+ * family. The `010` source-mode value used here is confirmed to be a
+ * legal instance living inside that general "d ." row's own wildcarded
+ * source-mode field, cross-checked against R0025's own already-frozen
+ * MOVE.L (An),Dn encoding (0x2010) and R0026's own already-frozen
+ * MOVE.L Dn,(An) encoding (0x2080, which Musashi DOES name explicitly
+ * as "ai d" - dest=Address-Register-Indirect, src=Dn direct - the
+ * mirror-image direction of this Release's own instruction).
+ *
+ * `AM_CPU_OPCODE_MOVE_B_AI_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_B_AI_DN_MATCH = 0x1010`. Verified: MOVE.B
+ * (A0),D1 = 0x1210 (0x1210 & 0xF1F8 == 0x1010).
+ * `AM_CPU_OPCODE_MOVE_W_AI_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH = 0x3010`. Verified: MOVE.W
+ * (A0),D1 = 0x3210 (0x3210 & 0xF1F8 == 0x3010).
+ *
+ * A7 aliasing (see AM_CPU_OPCODE_MOVE_L_AI_DN_MASK's own doc comment)
+ * applies identically here - both handlers reuse read_address_register
+ * unchanged, exactly as R0025's own MOVE.L (An),Dn already does.
+ *
+ * The project's FIRST byte-granular Memory read: am_memory_read8 is a
+ * new primitive (added this Release, mirroring am_memory_read16/32's
+ * own shape) - MOVE.W (An),Dn reuses the already-existing
+ * am_memory_read16 unchanged.
+ *
+ * Two-sided partial-width write, the same idiom MOVE.B/W Dn,Dn (R0009)
+ * established: the fetched byte/word value is written into the
+ * destination Dn's own low bits only, its stale upper bits preserved
+ * untouched - the reverse of R0025's own MOVE.L (An),Dn, which always
+ * overwrites the full 32-bit register since there are no "upper bits"
+ * left over at that width.
+ *
+ * No adjacency hazard: MOVE's own destination-mode-001 (MOVEA)
+ * exclusion (R0008) is unaffected - this match only changes the SOURCE
+ * mode field, destination mode remains fixed at 000. Source-mode-001
+ * (Address Register Direct, "MOVE.B/W An,Dn") is a different,
+ * still-excluded value, proven by dedicated regression tests at both
+ * sizes, the same non-hazard R0025's own MOVE.L (An),Dn already
+ * established at long size.
+ *
+ * CCR: identical shape to MOVE.B/W Dn,Dn (R0009) and MOVE.L (An),Dn
+ * (R0025) - N/Z reflect the fetched value at its own narrow width
+ * (never the full 32-bit register), V/C unconditionally cleared, X
+ * unaffected. See
+ * releases/R0027_CPU_Move_Address_Register_Indirect_Byte_Word/specs/move_ai_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_B_AI_DN_MATCH ((uint16_t)0x1010u)
+#define AM_CPU_OPCODE_MOVE_W_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH ((uint16_t)0x3010u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1274,8 +1355,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT, BLE,
  * BSR, RTS, ST, SF, SHI, SLS, SCC, SCS, SNE, SEQ, SVC, SVS, SPL, SMI,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
- * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn and
- * MOVE.L Dn,(An) are currently decoded. Any other opcode is fetched,
+ * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn,
+ * MOVE.L Dn,(An), MOVE.B (An),Dn and MOVE.W (An),Dn are currently
+ * decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

@@ -555,6 +555,81 @@ static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
 }
 
 /*
+ * MOVE.B (An),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0025's own handle_move_l_ai_dn, narrowed to a
+ * single byte, combined with MOVE.B Dn,Dn's own (handle_move_b_dn_dn,
+ * R0009) two-sided partial-width write idiom. Reads the source address
+ * register's own current value (read_address_register, A7-aware),
+ * fetches a single byte from Memory at that address via the project's
+ * first byte-granular Memory primitive (am_memory_read8), and writes
+ * it into ONLY the destination Dn's own low byte - bits 31-8 survive
+ * untouched, the reverse of MOVE.L (An),Dn's full-register overwrite.
+ *
+ * On a failed Memory read, cpu is left completely unmodified - the
+ * same non-partial-update discipline every prior handler-initiated
+ * Memory access has honored. See
+ * releases/R0027_CPU_Move_Address_Register_Indirect_Byte_Word/specs/move_ai_dn_semantics_bw.md.
+ */
+static am_status_t handle_move_b_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint8_t byte_result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read8(memory, address, &byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.B (An),Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * MOVE.W (An),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): identical shape to handle_move_b_ai_dn, one size
+ * class wider - fetches a 16-bit value from Memory via the
+ * already-existing am_memory_read16 (no new Memory primitive needed
+ * for this size, unlike the byte form) and writes it into only the
+ * destination Dn's own low word; bits 31-16 survive untouched. See
+ * releases/R0027_CPU_Move_Address_Register_Indirect_Byte_Word/specs/move_ai_dn_semantics_bw.md.
+ */
+static am_status_t handle_move_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t word_result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.W (An),Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * ADD.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): adds the SOURCE data register (bits 2-0) to the
  * DESTINATION data register (bits 11-9), storing the sum back into
@@ -2043,7 +2118,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seventy-nine entries do not justify a heavier mechanism
+ * scanned - eighty-one entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -2070,6 +2145,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
     { AM_CPU_OPCODE_MOVE_L_AI_DN_MASK,  AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH,  handle_move_l_ai_dn },
     { AM_CPU_OPCODE_MOVE_L_DN_AI_MASK,  AM_CPU_OPCODE_MOVE_L_DN_AI_MATCH,  handle_move_l_dn_ai },
+    { AM_CPU_OPCODE_MOVE_B_AI_DN_MASK,  AM_CPU_OPCODE_MOVE_B_AI_DN_MATCH,  handle_move_b_ai_dn },
+    { AM_CPU_OPCODE_MOVE_W_AI_DN_MASK,  AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH,  handle_move_w_ai_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },
