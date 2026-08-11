@@ -17,19 +17,19 @@ reached, or on a genuinely insurmountable blocker.
 
 ## Active Release
 
-**R0033** — not yet started. Gate 0 (Planning) about to begin.
+**R0034** — not yet started. Gate 0 (Planning) about to begin.
 
-Last frozen release: **R0032_CPU_Move_Postincrement_Write_Byte_Word**
-(2026-08-11, commits `20c22ca` feature + `38971d9` freeze).
+Last frozen release: **R0033_CPU_Move_Predecrement**
+(2026-08-11, commits `90e0af9` feature + `443730b` freeze).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0032)
+## Host-Side / Target-Side Validation (as of last freeze, R0033)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 2355 total checks (509 in
+  + static allocation check. 2390 total checks (544 in
   `test_cpu_move`, 1846 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0032) — hardware not yet available. Every
+  Release so far (R0001-R0033) — hardware not yet available. Every
   Release's own `target/NOT_APPLICABLE.md` records this. Target
   validation resumes once the Pi 4 arrives and Raspberry Pi 4 Platform
   Bring-Up work begins (a distinct, not-yet-scheduled body of work,
@@ -50,8 +50,8 @@ Last frozen release: **R0032_CPU_Move_Postincrement_Write_Byte_Word**
 - ADR-0007 — Opcode Dispatch Table (one handler per exact opcode
   pattern, no shared/branching handlers deciding dispatch)
 
-No new ADR has been required since R0006 (27 consecutive Releases,
-R0006 through R0032, each reasoned fresh against Manifest Sec 7.5's
+No new ADR has been required since R0006 (28 consecutive Releases,
+R0006 through R0033, each reasoned fresh against Manifest Sec 7.5's
 bar and found not to cross an existing boundary). This streak is
 tracked, not assumed — every future Release re-evaluates the question
 on its own facts.
@@ -83,14 +83,22 @@ Inherited, unchanged since their own origin Release, still open:
   yet available; explicitly out of the CPU Architecture milestone's
   own scope regardless.
 
-Addressing-mode / instruction-set gaps, current as of R0032:
+Addressing-mode / instruction-set gaps, current as of R0033:
 
-- **Predecrement addressing (`-(An)`)** — not yet implemented at any
-  size, for any mnemonic. Its own A7 exception (decrement by 2 for a
-  byte operand, symmetric in spirit to postincrement's own `+2`
-  exception but a DIFFERENT, not-yet-derived computation) is not yet
-  implemented either — do not assume `postincrement_byte_amount`
-  generalizes; predecrement needs its own helper, derived fresh.
+- **MOVE.L Dn,-(An)** (predecrement WRITE direction) — not yet
+  implemented. Natural next release, mirroring R0025→R0026's own
+  pattern (long read R0033 → long write next).
+- **MOVE.B/W -(An),Dn and MOVE.B/W Dn,-(An)** (predecrement's own
+  byte/word second wave, both directions) — not yet implemented. THE
+  A7 BYTE-SIZE DECREMENT EXCEPTION (A7 decrements by 2, not 1, for a
+  byte operand) is NOT YET IMPLEMENTED for predecrement - R0033 is
+  `.L`-only and explicitly deferred it. When implemented, it needs a
+  FRESH, distinctly-named helper (e.g. `predecrement_byte_amount`) -
+  explicitly do NOT reuse R0031's own `postincrement_byte_amount`
+  despite an identical magnitude; see R0033's own
+  `specs/move_pd_dn_semantics.md` for the full reasoning (a
+  same-mechanism-named helper called from the opposite mechanism would
+  read as a copy-paste error at the call site, even where correct).
 - **Displacement, indexed, absolute short/long, PC-relative, and
   immediate addressing modes** — not yet implemented at all, for any
   mnemonic.
@@ -115,24 +123,29 @@ Addressing-mode / instruction-set gaps, current as of R0032:
   instruction not explicitly named above** — not started.
 
 Byte-size A7 alignment exception, resolved so far for postincrement
-only:
+only (both directions):
 
 - `postincrement_byte_amount(reg)` (introduced R0031, reused R0032)
-  correctly returns 2 for `reg==7`, 1 otherwise, and is proven correct
-  on BOTH the read-side and write-back-side call sites. Predecrement's
-  own equivalent (decrement by 2 for A7 at byte size) is a fresh,
-  separate implementation task — explicitly NOT assumed to fall out of
-  reusing this same helper.
+  correctly returns 2 for `reg==7`, 1 otherwise, proven correct on
+  BOTH the read-side and write-back-side call sites.
+- Predecrement's own equivalent exception is NOT yet implemented (see
+  above) - do not assume it falls out of reusing the postincrement
+  helper; it needs its own fresh, distinctly-named derivation.
 
 ## Precedent Library (established patterns to reuse, not re-derive)
 
 - `read_address_register(cpu, reg)` / `write_address_register(cpu,
   reg, value)` (R0025/R0029) — A7-aware address-register read/write,
-  reusable by any future addressing mode touching an An field.
+  reusable by any future addressing mode touching an An field. Now
+  proven across FOUR addressing-mode mechanisms (plain indirect,
+  postincrement, predecrement, and both directions of each) without
+  modification.
 - `postincrement_byte_amount(reg)` (R0031) — the postincrement-
   specific A7 byte exception; NOT reusable as-is for predecrement
-  (different arithmetic direction), but is the reference shape for
-  deriving predecrement's own equivalent.
+  (different arithmetic direction AND, per R0033's own explicit
+  reasoning, not reusable even by name-only convenience) - is the
+  reference SHAPE for deriving predecrement's own equivalent, not the
+  function itself.
 - Two-sided partial-width write idiom (R0009, reused throughout) —
   narrow-width writes preserve the destination's stale upper bits;
   narrow-width reads use "widen-for-flags-only" for N/Z.
@@ -153,6 +166,24 @@ only:
   is source vs destination — decode the bit pattern and cross-check
   the resulting MATCH value against an independently-known-correct
   anchor before citing it.
+- Order-of-operations proof idiom (R0029/R0033): when an addressing
+  mode's own defining fact is WHEN a side effect happens relative to
+  the Memory access, prove it with a single test using DISTINCT poison
+  values at the two candidate addresses - not two separate weaker
+  checks that could each individually pass under a reversed-order bug.
+- Non-collision-against-siblings idiom (R0026/R0028/R0029/R0030/R0033):
+  whenever a new addressing-mode row is added alongside N already-real
+  sibling rows for the same destination-mode/mnemonic pairing, test
+  that EVERY existing sibling's own real opcode still decodes to its
+  own real effect, unaffected by the new row - not just that the new
+  row itself works and that still-unimplemented shapes are rejected.
+- Naming-clarity-over-value-reuse precedent (R0033): do not reuse a
+  helper across two mechanisms just because their computed VALUES
+  happen to coincide for some case - reuse is justified by matching
+  SEMANTIC ROLE (like `read_address_register`'s role being identical
+  regardless of caller), not by numeric coincidence. A misleadingly-
+  named call site is itself a correctness risk under the Manifest's
+  "no magic" principle, even when the value returned is correct.
 - Two-commit freeze pattern: `feat(machine): RXXXX ...` (Status:
   PLANNED) then `docs(release): freeze RXXXX ...` (Status: FROZEN,
   real host validation report filled in). `compile_commands.json`
@@ -160,13 +191,22 @@ only:
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0033**: research and plan Predecrement addressing,
-starting with `MOVE.L -(An),Dn` (mirroring R0025's own "long read
-first, new mechanism in isolation" pattern for a brand-new addressing
-mode). Derive the encoding (source mode `100`), determine whether a
-new `predecrement_byte_amount`-shaped helper is needed for the A7
-byte-size exception on the DECREMENT side, confirm no new ADR is
-required (reasoned fresh, not assumed), then proceed through Gate 1-5
-exactly as R0025-R0032 each did. Update this file's "Active Release"
-and "Known Architectural Gaps Registry" sections immediately after
-R0033 freezes, before opening R0034.
+Open Gate 0 for **R0034**: research and plan `MOVE.L Dn,-(An)` (the
+write direction of Predecrement addressing, mirroring R0025→R0026's
+own read-then-write pattern). Derive the encoding by substituting
+destination mode `100` into MOVE's own general field layout (cross-
+check against Musashi's own explicitly-named `pd d` family, which -
+unlike R0033's own read-direction row - genuinely does name this exact
+write direction, per the citation-precision discipline already
+established). Confirm whether any new mechanism is needed (expect
+"no" - likely a pure combination of R0026's own write-path discipline
+and R0033's own decrement-before-access ordering, reusing
+`read_address_register`/`write_address_register` unchanged, mirroring
+R0030's own "no new mechanism" finding for postincrement's own write
+side). Confirm no new ADR is required (reasoned fresh). Proceed
+through Gate 1-5 exactly as R0025-R0033 each did, including dedicated
+non-collision tests against R0026's own already-real `MOVE.L Dn,(An)`
+(mode `010`) sibling row. Update this file's "Active Release" and
+"Known Architectural Gaps Registry" sections immediately after R0034
+freezes, before opening R0035. Continue this loop without stopping to
+report until the entire CPU Architecture milestone is complete.
