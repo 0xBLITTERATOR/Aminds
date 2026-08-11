@@ -667,6 +667,60 @@
 #define AM_CPU_OPCODE_MOVE_W_PI_DN_MATCH ((uint16_t)0x3018u)
 
 /*
+ * MOVE.B Dn,(An)+ / MOVE.W Dn,(An)+ (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0030's own byte/word "second wave"
+ * - completes the FULL read/write x byte/word/long matrix for
+ * Postincrement addressing (R0029 .L read, R0030 .L write, R0031
+ * .B/.W read, this Release .B/.W write).
+ *
+ *   MOVE.B Dn,(An)+: 0001 AAA 011 000 SSS
+ *   MOVE.W Dn,(An)+: 0011 AAA 011 000 SSS
+ *
+ * Derived by substituting the byte/word size markers into R0030's own
+ * already-verified `.L` formula (0x20C0) - the same algebra R0031
+ * used for the read direction. `AM_CPU_OPCODE_MOVE_B_DN_PI_MASK =
+ * 0xF1F8`, `AM_CPU_OPCODE_MOVE_B_DN_PI_MATCH = 0x10C0`. Verified:
+ * MOVE.B D0,(A1)+ = 0x12C0 (0x12C0 & 0xF1F8 == 0x10C0).
+ * `AM_CPU_OPCODE_MOVE_W_DN_PI_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_W_DN_PI_MATCH = 0x30C0`. Verified: MOVE.W
+ * D0,(A1)+ = 0x32C0 (0x32C0 & 0xF1F8 == 0x30C0).
+ *
+ * Ground-truth note: like R0030's own `.L` direction, both sizes
+ * genuinely ARE explicitly named by Musashi's own generator: `move 8
+ * pi d 0001...011000...` and `move 16 pi d 0011...011000...` decode,
+ * with wildcards zeroed, to exactly these values.
+ *
+ * *** THE A7 BYTE-SIZE EXCEPTION, REAPPLIED ON THE WRITE-BACK SIDE:
+ * handle_move_b_dn_pi reuses R0031's own postincrement_byte_amount
+ * unchanged, now on the DESTINATION register - the first REUSE (not
+ * re-derivation) of that helper, confirming it was built generally
+ * enough. handle_move_w_dn_pi hardcodes its own flat +2, exactly as
+ * handle_move_w_pi_dn (R0031) already does - word needs no exception
+ * at all, regardless of which side (read or write) the postincrement
+ * happens on.
+ *
+ * This Release introduces no new mechanism of its own: a pure
+ * combination of R0030's own write-path discipline, R0028's own
+ * source-side narrowing (extract Dn's own low byte/word), and R0031's
+ * own postincrement_byte_amount, all reused unchanged - the same "no
+ * new mechanism" shape R0028 and R0030 each already demonstrated for
+ * their own matrix-completing combinations.
+ *
+ * No adjacency hazard: destination-mode-011 is distinct from
+ * mode-010 (R0028's own already-real MOVE.B/W Dn,(An)) and mode-001
+ * (MOVEA, already excluded) at both sizes.
+ *
+ * CCR: identical shape to MOVE.B/W Dn,(An) (R0028) and MOVE.L
+ * Dn,(An)+ (R0030) - N/Z data-dependent from the moved value at its
+ * own narrow width, V/C unconditionally cleared, X unaffected. See
+ * releases/R0032_CPU_Move_Postincrement_Write_Byte_Word/specs/move_dn_pi_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_B_DN_PI_MATCH ((uint16_t)0x10C0u)
+#define AM_CPU_OPCODE_MOVE_W_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_W_DN_PI_MATCH ((uint16_t)0x30C0u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1657,9 +1711,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
  * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn,
  * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An),
- * MOVE.W Dn,(An), MOVE.L (An)+,Dn, MOVE.L Dn,(An)+, MOVE.B (An)+,Dn
- * and MOVE.W (An)+,Dn are currently decoded. Any other opcode is
- * fetched,
+ * MOVE.W Dn,(An), MOVE.L (An)+,Dn, MOVE.L Dn,(An)+, MOVE.B (An)+,Dn,
+ * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+ and MOVE.W Dn,(An)+ are currently
+ * decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
