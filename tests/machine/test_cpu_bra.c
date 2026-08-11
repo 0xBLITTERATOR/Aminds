@@ -15,6 +15,18 @@
  * word-extension read past the end of memory) after the opcode fetch
  * already succeeded - see
  * releases/R0020_CPU_Program_Control_Bra/specs/bra_semantics.md.
+ *
+ * R0021 note: this file's own two misdecode-regression tests
+ * (test_bra_does_not_misdecode_bcc_lowest_shaped_opcode,
+ * ..._highest_shaped_opcode) were UPDATED (not deleted) that Release:
+ * their opcodes (0x6200, 0x6F00) were this file's own "not yet
+ * implemented" misdecode-regression opcodes, predicted by this file's
+ * own comments to become real once the fourteen conditional Bcc
+ * mnemonics existed - now BHI's and BLE's own real opcodes. Same
+ * planned-correction category R0013/R0014/R0015/R0018 each
+ * established: same test names, same constant names, new assertions
+ * proving the real effect. See
+ * releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md.
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
@@ -41,14 +53,27 @@ static int g_failures = 0;
  * (R0012) used for CMPA/CMPM before those mnemonics existed. */
 #define OPCODE_BSR_SHAPE ((uint16_t)0x6100u)
 
-/* Lowest Bcc-shaped opcode (top byte 0x62, cccc=0010=HI): 0x6200. The
- * fourteen real conditional branches occupy 0x6200-0x6FFF - this is
- * their first opcode. Must not be misdecoded as BRA. */
+/* Lowest Bcc-shaped opcode (top byte 0x62, cccc=0010=HI): 0x6200. R0020
+ * predicted this would need correcting once the fourteen real
+ * conditional branches were implemented (R0021) - this is BHI's own
+ * real opcode (disp byte 0x00, word-extension form) now. With a fresh
+ * am_cpu_init'd cpu (sr=0, so C=0 and Z=0) and a fresh am_memory_init'd
+ * memory (extension word defaults to 0x0000), BHI's condition
+ * (!C && !Z) holds and its displacement is 0 - the branch is taken to
+ * exactly base (no net displacement). Must not be misdecoded as BRA
+ * (which would also compute the same target here, since BRA's own
+ * disp_byte=0x00 form reads the same zero-valued extension word - the
+ * two are only distinguishable by testing a NON-zero-flag state,
+ * which test_cpu_bcc.c's own truth tables do exhaustively; this test's
+ * job is only to confirm 0x6200 dispatches to a real handler at all,
+ * not specifically which one). */
 #define OPCODE_BCC_LOWEST_SHAPE ((uint16_t)0x6200u)
 
-/* Highest Bcc-shaped opcode (top byte 0x6F, cccc=1111=LE): 0x6F00.
- * The last opcode in the fourteen-condition Bcc range. Must not be
- * misdecoded as BRA. */
+/* Highest Bcc-shaped opcode (top byte 0x6F, cccc=1111=LE): 0x6F00. Same
+ * R0020-predicted correction as OPCODE_BCC_LOWEST_SHAPE above - this
+ * is BLE's own real opcode now. With sr=0 (Z=0, N=0, V=0), BLE's
+ * condition (Z || (N!=V)) is false - the branch is NOT taken, so pc
+ * advances past the full word-extension-form instruction (base+2). */
 #define OPCODE_BCC_HIGHEST_SHAPE ((uint16_t)0x6F00u)
 
 static void poison_registers(am_cpu_t *cpu)
@@ -321,37 +346,41 @@ static void test_bra_does_not_misdecode_bsr_shaped_opcode(void)
 static void test_bra_does_not_misdecode_bcc_lowest_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_bra_does_not_misdecode_bcc_lowest_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000020u, OPCODE_BCC_LOWEST_SHAPE);
-    cpu.pc = 0x00000020u;
-    before = cpu;
+    cpu.pc = 0x00000020u; /* sr=0 (C=0,Z=0): BHI's condition holds */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a Bcc-shaped opcode at the lowest conditional value (0x6200, HI) is rejected, not misdecoded as BRA");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    /* R0021 correction: 0x6200 is BHI's own real opcode now, not a
+     * rejected shape - confirmed from BRA's own test file too, not
+     * just test_cpu_bcc.c's own exhaustive truth table. */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "0x6200 is BHI Dn,Dn's own real opcode (word-extension form), not rejected");
+    CHECK(cpu.pc == 0x00000022u,
+          "with sr=0, BHI's condition (!C && !Z) holds and the zero-valued extension word "
+          "gives a zero displacement: pc = base(0x22) + 0 = 0x22");
 }
 
 static void test_bra_does_not_misdecode_bcc_highest_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_bra_does_not_misdecode_bcc_highest_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000030u, OPCODE_BCC_HIGHEST_SHAPE);
-    cpu.pc = 0x00000030u;
-    before = cpu;
+    cpu.pc = 0x00000030u; /* sr=0 (Z=0,N=0,V=0): BLE's condition does not hold */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a Bcc-shaped opcode at the highest conditional value (0x6F00, LE) is rejected, not misdecoded as BRA");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    /* R0021 correction: 0x6F00 is BLE's own real opcode now. */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "0x6F00 is BLE Dn,Dn's own real opcode (word-extension form), not rejected");
+    CHECK(cpu.pc == 0x00000034u,
+          "with sr=0, BLE's condition (Z || N!=V) does not hold: pc = base(0x32) + 2 = 0x34, "
+          "skipping the full word-extension-form instruction rather than branching");
 }
 
 static void test_bra_is_deterministic_across_instances(void)

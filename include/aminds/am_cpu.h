@@ -677,6 +677,93 @@
 #define AM_CPU_OPCODE_BRA_MATCH ((uint16_t)0x6000u)
 
 /*
+ * Bcc - the fourteen real conditional branches (Motorola MC68000
+ * Family Programmer's Reference Manual): BRA's own "second wave,"
+ * reusing R0020's PC-relative mechanism (same base = opcode address +
+ * 2 rule, same byte-vs-word-extension displacement rule) and adding
+ * the one thing BRA never needed - reading the CCR and deciding
+ * whether to branch at all.
+ *
+ *   Bcc: 0110 cccc dddddddd   (top nibble 0110, same as BRA/BSR)
+ *
+ * cccc = 0000 is BRA (R0020, already implemented) and cccc = 0001 is
+ * BSR (a distinct mnemonic - subroutine call, not a conditional
+ * branch - deferred to its own future Release). The remaining
+ * fourteen values, cccc = 0010 through 1111, are true Bcc conditions,
+ * each a fully-pinned top byte (0x62-0x6F) - confirmed via direct
+ * fetch, cross-checked against a second independent source:
+ *
+ *   0010 HI  !C & !Z        0x6200   1000 VC  !V             0x6800
+ *   0011 LS   C | Z         0x6300   1001 VS   V             0x6900
+ *   0100 CC  !C             0x6400   1010 PL  !N             0x6A00
+ *   0101 CS   C             0x6500   1011 MI   N             0x6B00
+ *   0110 NE  !Z             0x6600   1100 GE  (N==V)          0x6C00
+ *   0111 EQ   Z             0x6700   1101 LT  (N!=V)          0x6D00
+ *                                    1110 GT  (N==V) & !Z     0x6E00
+ *                                    1111 LE   Z | (N!=V)     0x6F00
+ *
+ * All fourteen use MASK 0xFF00, matching R0020's BRA/BSR family shape
+ * exactly (top byte fully pinned, low byte the wildcarded displacement
+ * field) - one table row and one handler per condition, per ADR-0007
+ * ("no shared/branching handlers": which handler runs is decided
+ * purely by mask/match, never by a handler reading the opcode's own
+ * condition field at runtime). The branch/no-branch pc computation
+ * itself - genuinely identical across all fourteen, and largely
+ * identical to R0020's own handle_bra - is factored into one private
+ * helper (resolve_conditional_branch, am_cpu.c), the same
+ * "extract a shared non-branching helper once N>=2 callers exist"
+ * idiom set_nz_flags already established (R0005) - each of the
+ * fourteen handlers supplies only its own one-line condition test.
+ *
+ * The BRANCH-NOT-TAKEN case is the one genuinely new fact BRA never
+ * needed: pc must still advance past the FULL instruction, including
+ * any extension word - base (byte form) or base+2 (word form) - never
+ * the computed target. And even when the branch will NOT be taken,
+ * a word-form instruction's own extension word is still READ (its
+ * value simply goes unused) - matching real hardware's own
+ * unconditional instruction-fetch behavior: a bus fault reading that
+ * word occurs regardless of whether the CCR condition holds.
+ *
+ * CCR: Bcc READS N/Z/V/C but writes none of them, and does not touch
+ * X either - sr is byte-identical before and after, the same "no CCR
+ * effect at all" shape BRA itself has (R0020), now on an instruction
+ * whose behavior genuinely depends on the CCR's own contents.
+ *
+ * No adjacency hazard: BRA (cccc=0000) and BSR (cccc=0001) are both
+ * excluded purely because their own top bytes (0x60, 0x61) fall
+ * outside this block's own MASK/MATCH range (0x62-0x6F). See
+ * releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md.
+ */
+#define AM_CPU_OPCODE_BHI_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BHI_MATCH ((uint16_t)0x6200u)
+#define AM_CPU_OPCODE_BLS_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BLS_MATCH ((uint16_t)0x6300u)
+#define AM_CPU_OPCODE_BCC_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BCC_MATCH ((uint16_t)0x6400u)
+#define AM_CPU_OPCODE_BCS_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BCS_MATCH ((uint16_t)0x6500u)
+#define AM_CPU_OPCODE_BNE_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BNE_MATCH ((uint16_t)0x6600u)
+#define AM_CPU_OPCODE_BEQ_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BEQ_MATCH ((uint16_t)0x6700u)
+#define AM_CPU_OPCODE_BVC_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BVC_MATCH ((uint16_t)0x6800u)
+#define AM_CPU_OPCODE_BVS_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BVS_MATCH ((uint16_t)0x6900u)
+#define AM_CPU_OPCODE_BPL_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BPL_MATCH ((uint16_t)0x6A00u)
+#define AM_CPU_OPCODE_BMI_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BMI_MATCH ((uint16_t)0x6B00u)
+#define AM_CPU_OPCODE_BGE_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BGE_MATCH ((uint16_t)0x6C00u)
+#define AM_CPU_OPCODE_BLT_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BLT_MATCH ((uint16_t)0x6D00u)
+#define AM_CPU_OPCODE_BGT_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BGT_MATCH ((uint16_t)0x6E00u)
+#define AM_CPU_OPCODE_BLE_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BLE_MATCH ((uint16_t)0x6F00u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -775,11 +862,16 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * instruction this Release decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP,
  * EXT.W, EXT.L, MOVE.L/W/B Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn,
  * CMP.L/B/W Dn,Dn, AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn -
- * except BRA (R0020), the first Program Control instruction: it
- * conditionally reads one 16-bit extension word (when its own
- * displacement byte is 0x00) and always sets cpu->pc to a computed
- * branch target rather than merely incrementing it by a fixed amount
- * - see AM_CPU_OPCODE_BRA_MASK's own doc comment above).
+ * except BRA (R0020) and the fourteen Bcc conditions (R0021), the
+ * Program Control instructions: each conditionally reads one 16-bit
+ * extension word (when its own displacement byte is 0x00) and sets
+ * cpu->pc to a computed value - always the branch target for BRA;
+ * for Bcc, the branch target if its own condition holds, or the
+ * address just past the full instruction (including any extension
+ * word) otherwise - never merely a fixed +2 the way every
+ * register-direct Dn,Dn instruction advances. See
+ * AM_CPU_OPCODE_BRA_MASK's and AM_CPU_OPCODE_BHI_MASK's own doc
+ * comments above).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -792,8 +884,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
  * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn,
  * CMP.W Dn,Dn, AND.L Dn,Dn, AND.B Dn,Dn, AND.W Dn,Dn, OR.L Dn,Dn,
- * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn, EOR.W Dn,Dn and
- * BRA are currently decoded. Any other opcode is fetched,
+ * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn, EOR.W Dn,Dn, BRA,
+ * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT and
+ * BLE are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

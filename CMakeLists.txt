@@ -158,6 +158,17 @@ target_link_libraries(test_cpu_eor PRIVATE aminds_machine)
 add_executable(test_cpu_bra tests/machine/test_cpu_bra.c)
 target_link_libraries(test_cpu_bra PRIVATE aminds_machine)
 
+# --- R0021 CPU Program Control (Bcc: 14 conditional branches) ------------------
+# BRA's own "second wave": BHI/BLS/BCC/BCS/BNE/BEQ/BVC/BVS/BPL/BMI/BGE/BLT/BGT/BLE,
+# reusing R0020's PC-relative mechanism (shared via resolve_conditional_branch,
+# not duplicated fourteen times) and adding CCR condition evaluation plus a
+# not-taken pc-advance rule BRA never needed. Fourteen mnemonics bundled in one
+# release the same way R0016 bundled AND.L+OR.L - one shared mechanism, each
+# contributing only its own one-line condition test. New file, exhaustively
+# truth-table-tested per condition. See releases/R0021_CPU_Program_Control_Bcc/specs/.
+add_executable(test_cpu_bcc tests/machine/test_cpu_bcc.c)
+target_link_libraries(test_cpu_bcc PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
@@ -176,6 +187,7 @@ add_test(NAME cpu_and COMMAND test_cpu_and)
 add_test(NAME cpu_or COMMAND test_cpu_or)
 add_test(NAME cpu_eor COMMAND test_cpu_eor)
 add_test(NAME cpu_bra COMMAND test_cpu_bra)
+add_test(NAME cpu_bcc COMMAND test_cpu_bcc)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -212,12 +224,14 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_eor>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - BRA - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_bra>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0020 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - Bcc, 14 conditions - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_bcc>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0021 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
-            test_cpu_or test_cpu_eor test_cpu_bra
+            test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc
 )

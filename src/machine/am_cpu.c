@@ -1314,9 +1314,170 @@ static am_status_t handle_bra(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
 }
 
 /*
+ * Shared branch/no-branch pc computation for the fourteen real Bcc
+ * conditions (Motorola MC68000 Family Programmer's Reference Manual):
+ * the same base-address and displacement-form rules handle_bra
+ * already established (R0020), plus the one fact BRA never needed -
+ * a NOT-taken path, which must still advance pc past the FULL
+ * instruction (including any extension word), never leave it at the
+ * opcode's own address.
+ *
+ * The extension word (when disp_byte == 0) is always read, whether or
+ * not the branch will end up taken - matching real hardware's own
+ * unconditional instruction-word fetch: a bus fault reading that word
+ * would occur regardless of the CCR condition's outcome. Its VALUE is
+ * only used when condition_true.
+ *
+ * This is the "extract a shared helper once N>=2 callers exist" idiom
+ * set_nz_flags already established (R0005), applied here to a
+ * non-CCR-computation helper for the first time - deliberately NOT
+ * shared with handle_bra itself (R0020's own frozen code is left
+ * untouched; a few duplicated lines here are preferred over modifying
+ * an already-frozen Release's handler). See
+ * releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md.
+ */
+static am_status_t resolve_conditional_branch(am_cpu_t *cpu, const am_memory_t *memory,
+                                               uint16_t opcode, int condition_true)
+{
+    uint8_t disp_byte;
+    uint32_t base;
+    int32_t displacement = 0;
+    int word_form;
+
+    disp_byte = (uint8_t)(opcode & 0x00FFu);
+    base = cpu->pc + 2u;
+    word_form = (disp_byte == 0u);
+
+    if (word_form) {
+        am_status_t status;
+        uint16_t ext_word;
+
+        status = am_memory_read16(memory, base, &ext_word);
+        if (status != AM_OK) {
+            return status; /* cpu->pc untouched: the read failed before any state change */
+        }
+        displacement = (int32_t)(int16_t)ext_word;
+    } else {
+        displacement = (int32_t)(int8_t)disp_byte;
+    }
+
+    if (condition_true) {
+        cpu->pc = (uint32_t)((int64_t)base + (int64_t)displacement);
+    } else {
+        cpu->pc = word_form ? (base + 2u) : base;
+    }
+    return AM_OK;
+}
+
+/*
+ * The fourteen Bcc condition handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual). Each supplies only its own
+ * one-line boolean condition test, read from the CCR bits already
+ * defined (AM_CPU_SR_N/Z/V/C) - no handler branches on the opcode's
+ * own condition field at runtime (ADR-0007's "no shared/branching
+ * handlers" - which of these fourteen functions runs is decided
+ * purely by the dispatch table's own mask/match, never by this code).
+ * See releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md
+ * for each formula's own direct-fetch verification.
+ */
+static am_status_t handle_bhi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u) && ((cpu->sr & AM_CPU_SR_Z) == 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bls(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u) || ((cpu->sr & AM_CPU_SR_Z) != 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bcc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bcs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bne(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_Z) == 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_beq(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_Z) != 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bvc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_V) == 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bvs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_V) != 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bpl(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_N) == 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bmi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_N) != 0u);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int condition_true = (n == v);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_blt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int condition_true = (n != v);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_bgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
+    int condition_true = (n == v) && !z;
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_ble(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
+    int condition_true = z || (n != v);
+    return resolve_conditional_branch(cpu, memory, opcode, condition_true);
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - twenty-nine entries do not justify a heavier mechanism
+ * scanned - forty-three entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1360,6 +1521,20 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
+    { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
+    { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
+    { AM_CPU_OPCODE_BCC_MASK,           AM_CPU_OPCODE_BCC_MATCH,           handle_bcc          },
+    { AM_CPU_OPCODE_BCS_MASK,           AM_CPU_OPCODE_BCS_MATCH,           handle_bcs          },
+    { AM_CPU_OPCODE_BNE_MASK,           AM_CPU_OPCODE_BNE_MATCH,           handle_bne          },
+    { AM_CPU_OPCODE_BEQ_MASK,           AM_CPU_OPCODE_BEQ_MATCH,           handle_beq          },
+    { AM_CPU_OPCODE_BVC_MASK,           AM_CPU_OPCODE_BVC_MATCH,           handle_bvc          },
+    { AM_CPU_OPCODE_BVS_MASK,           AM_CPU_OPCODE_BVS_MATCH,           handle_bvs          },
+    { AM_CPU_OPCODE_BPL_MASK,           AM_CPU_OPCODE_BPL_MATCH,           handle_bpl          },
+    { AM_CPU_OPCODE_BMI_MASK,           AM_CPU_OPCODE_BMI_MATCH,           handle_bmi          },
+    { AM_CPU_OPCODE_BGE_MASK,           AM_CPU_OPCODE_BGE_MATCH,           handle_bge          },
+    { AM_CPU_OPCODE_BLT_MASK,           AM_CPU_OPCODE_BLT_MATCH,           handle_blt          },
+    { AM_CPU_OPCODE_BGT_MASK,           AM_CPU_OPCODE_BGT_MATCH,           handle_bgt          },
+    { AM_CPU_OPCODE_BLE_MASK,           AM_CPU_OPCODE_BLE_MATCH,           handle_ble          },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
