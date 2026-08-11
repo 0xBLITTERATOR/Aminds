@@ -122,6 +122,28 @@ static void set_nz_flags(am_cpu_t *cpu, uint32_t result)
 }
 
 /*
+ * Reads an address register's own current value, resolving the A7
+ * alias correctly (R0022's am_cpu_get_a7): cpu->a[] holds only A0-A6
+ * (7 entries) - indexing it directly with reg==7 would be an
+ * out-of-bounds array access, not merely a semantic error. This is
+ * the first private helper any memory-addressing-mode instruction
+ * using an An register field must go through, starting with
+ * MOVE.L (An),Dn (R0025) - every future addressing mode reusing An
+ * (postincrement, predecrement, displacement, indexed) reuses this
+ * same helper rather than re-deriving the A7 special case each time.
+ * File-local: exercised immediately by handle_move_l_ai_dn below.
+ */
+static uint32_t read_address_register(const am_cpu_t *cpu, uint8_t reg)
+{
+    if (reg == 7u) {
+        uint32_t value = 0u;
+        (void)am_cpu_get_a7(cpu, &value); /* cannot fail: cpu already validated by the caller's own caller */
+        return value;
+    }
+    return cpu->a[reg];
+}
+
+/*
  * NOP handler. Byte-identical to R0004's original inline logic - a
  * pure refactor into the dispatch table (ADR-0007), not a behavior
  * change. memory and opcode are unused by NOP.
@@ -431,6 +453,49 @@ static am_status_t handle_move_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory,
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; MOVE.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L (An),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the CPU Architecture milestone's first memory-
+ * addressing-mode instruction. Reads the source address register's
+ * own current value (via read_address_register, correctly resolving
+ * A7's own usp/ssp alias rather than indexing cpu->a[] directly), then
+ * fetches a 32-bit value from Memory at that address and stores it
+ * into the destination Dn - otherwise identical to handle_move_l_dn_dn's
+ * own N/Z/V/C shape (R0008). The address register itself is NEVER
+ * modified (no side effect on An - that is postincrement/predecrement
+ * addressing's own distinct future behavior, not plain indirect's).
+ *
+ * On a failed Memory read (address out of range), cpu is left
+ * completely unmodified and the failure status is propagated - the
+ * same non-partial-update discipline every prior handler-initiated
+ * Memory access has honored (R0020's BRA, R0022's BSR/RTS). See
+ * releases/R0025_CPU_Move_Address_Register_Indirect/specs/move_ai_semantics.md.
+ */
+static am_status_t handle_move_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    cpu->d[reg_dst] = value;
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.L (An),Dn has no extension words */
     return AM_OK;
 }
 
@@ -1923,7 +1988,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seventy-seven entries do not justify a heavier mechanism
+ * scanned - seventy-eight entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1948,6 +2013,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_L_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH,  handle_move_l_dn_dn },
     { AM_CPU_OPCODE_MOVE_B_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_B_DN_DN_MATCH,  handle_move_b_dn_dn },
     { AM_CPU_OPCODE_MOVE_W_DN_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH,  handle_move_w_dn_dn },
+    { AM_CPU_OPCODE_MOVE_L_AI_DN_MASK,  AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH,  handle_move_l_ai_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },

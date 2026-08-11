@@ -183,6 +183,58 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_DN_MATCH ((uint16_t)0x3000u)
 
 /*
+ * MOVE.L (An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the CPU Architecture milestone's FIRST memory-addressing-
+ * mode instruction - every instruction decoded before this Release
+ * (R0008-R0024) operated purely on registers. Reuses MOVE's own
+ * dest-reg/dest-mode/src-mode/src-reg field layout (R0008) exactly:
+ * only the SOURCE mode field now varies (010 = Address Register
+ * Indirect, instead of 000 = Data Register Direct) - the destination
+ * remains Dn-direct-only, this project's own consistent scope choice.
+ *
+ *   MOVE.L (An),Dn: 0010 DDD 000 010 AAA
+ *
+ * Ground-truth-verified (Musashi 68000 core's own opcode table,
+ * `move 8 ai d 0001...010000...`, the source mode field's own `010`
+ * value cross-checked against the source register's own adjacent
+ * position) and independently confirmed against a well-known concrete
+ * opcode: `MOVE.L #imm,D0 = 0x203C` decodes under this exact same
+ * field layout as dest_reg=000, dest_mode=000, src_mode=111 (the
+ * immediate marker), src_reg=100 - matching the documented value
+ * precisely. `AM_CPU_OPCODE_MOVE_L_AI_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH = 0x2010` (source mode 010 at
+ * bits 5-3). Verified: MOVE.L (A0),D1 = 0x2210 (0x2210 & 0xF1F8 ==
+ * 0x2010).
+ *
+ * *** A7 IS NOT A PHYSICAL ENTRY IN cpu->a[] (see am_cpu_get_a7 above,
+ * R0022) - it is aliased to usp/ssp. This is the FIRST instruction
+ * whose own source register field (bits 2-0) can select A7 as an
+ * address register for indirect addressing, and a naive `cpu->a[reg]`
+ * read would be an out-of-bounds array access when reg==7 (cpu->a[]
+ * only holds 7 entries, A0-A6). handle_move_l_ai_dn therefore reads
+ * the source address through a small private helper
+ * (read_address_register, am_cpu.c) that resolves A7 via
+ * am_cpu_get_a7 instead of indexing cpu->a[] directly - the same
+ * aliasing every future addressing-mode instruction using an An
+ * register field will also need to apply. See
+ * releases/R0025_CPU_Move_Address_Register_Indirect/specs/move_ai_semantics.md.
+ *
+ * No adjacency hazard: MOVE's own destination-mode-001 (MOVEA)
+ * exclusion (R0008) is unaffected - this match only changes the
+ * SOURCE mode field, destination mode remains fixed at 000. CMPM's
+ * own fixed-mode-001 marker lives in a completely different top
+ * nibble (1011, CMP/EOR's own) - no relationship to MOVE's own
+ * opcode space (top nibble 0010 for .L) at all.
+ *
+ * CCR: identical shape to MOVE.L Dn,Dn (R0008) - N/Z data-dependent
+ * from the fetched value, V/C unconditionally cleared, X unaffected.
+ * The VALUE now comes from Memory instead of directly from a
+ * register, but the flag-setting rule itself is unchanged.
+ */
+#define AM_CPU_OPCODE_MOVE_L_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH ((uint16_t)0x2010u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1121,7 +1173,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * and if recognized, performs its documented effect and advances
  * cpu->pc past the opcode word (and any extension words that specific
  * instruction consumes - none, for every register-direct Dn,Dn
- * instruction this Release decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP,
+ * instruction this Release decodes, and none for MOVE.L (An),Dn
+ * either (R0025) - its own Memory access is a data fetch via an
+ * already-held address, not an extension word): NOP, MOVEQ, CLR.L, NOT.L, SWAP,
  * EXT.W, EXT.L, MOVE.L/W/B Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn,
  * CMP.L/B/W Dn,Dn, AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn -
  * except BRA (R0020), the fourteen Bcc conditions (R0021), BSR/RTS
@@ -1140,7 +1194,14 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (regardless of outcome), and either decrements a Dn's own low word
  * and conditionally branches, or leaves the register untouched and
  * advances pc past the extension word (see AM_CPU_OPCODE_DBT_MASK's
- * own doc comment above).
+ * own doc comment above). MOVE.L (An),Dn (R0025) reads a 32-bit value
+ * from Memory at the address held in An (A7 resolved via
+ * am_cpu_get_a7, never indexed directly) - the CPU Architecture
+ * milestone's first memory-addressing-mode instruction, but its own
+ * pc still advances by a fixed +2 like every register-only
+ * instruction, since the Memory access replaces reading a register's
+ * own value, not an extension word (see
+ * AM_CPU_OPCODE_MOVE_L_AI_DN_MASK's own doc comment above).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -1157,8 +1218,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT, BLE,
  * BSR, RTS, ST, SF, SHI, SLS, SCC, SCS, SNE, SEQ, SVC, SVS, SPL, SMI,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
- * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT and DBLE are currently
- * decoded. Any other opcode is fetched,
+ * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE and MOVE.L (An),Dn
+ * are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
