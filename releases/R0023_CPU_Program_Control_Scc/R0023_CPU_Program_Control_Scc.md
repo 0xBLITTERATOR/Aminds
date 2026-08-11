@@ -2,7 +2,7 @@
 ## CPU Program Control: Scc (16 conditions)
 
 **Release ID:** R0023
-**Status:** PLANNED
+**Status:** FROZEN (2026-08-11 — Host-Side validation confirmed on Debian ARM64/UTM)
 **Milestone:** CPU Architecture
 **Manifest Version:** 1.3
 **Roadmap Version:** 1.3
