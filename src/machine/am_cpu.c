@@ -1428,6 +1428,85 @@ static am_status_t handle_move_w_di_dn(am_cpu_t *cpu, const am_memory_t *memory,
 }
 
 /*
+ * MOVE.B Dn,(d16,An) / MOVE.W Dn,(d16,An) handlers (Motorola MC68000
+ * Family Programmer's Reference Manual): R0038's own byte/word second
+ * wave - combine R0038's own extension-word-read-then-sign-extend-
+ * then-add computation (applied to the destination address) with
+ * R0028's own source-side narrowing idiom. See
+ * AM_CPU_OPCODE_MOVE_B_DN_DI_MASK's own doc comment in am_cpu.h for
+ * the full derivation and rationale.
+ */
+static am_status_t handle_move_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t byte_value;
+    am_status_t status;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_dst_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+    byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_move_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t word_value;
+    am_status_t status;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_dst_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+    word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+/*
  * ADD.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): adds the SOURCE data register (bits 2-0) to the
  * DESTINATION data register (bits 11-9), storing the sum back into
@@ -2916,8 +2995,8 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - ninety-nine entries do not justify a heavier mechanism
- * (Manifest Sec 4.6); revisit only if table size or a new decode
+ * scanned - one hundred and one entries do not justify a heavier
+ * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
 typedef am_status_t (*am_cpu_opcode_handler_t)(am_cpu_t *cpu,
@@ -2963,6 +3042,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_L_DN_DI_MASK,  AM_CPU_OPCODE_MOVE_L_DN_DI_MATCH,  handle_move_l_dn_di },
     { AM_CPU_OPCODE_MOVE_B_DI_DN_MASK,  AM_CPU_OPCODE_MOVE_B_DI_DN_MATCH,  handle_move_b_di_dn },
     { AM_CPU_OPCODE_MOVE_W_DI_DN_MASK,  AM_CPU_OPCODE_MOVE_W_DI_DN_MATCH,  handle_move_w_di_dn },
+    { AM_CPU_OPCODE_MOVE_B_DN_DI_MASK,  AM_CPU_OPCODE_MOVE_B_DN_DI_MATCH,  handle_move_b_dn_di },
+    { AM_CPU_OPCODE_MOVE_W_DN_DI_MASK,  AM_CPU_OPCODE_MOVE_W_DN_DI_MATCH,  handle_move_w_dn_di },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },

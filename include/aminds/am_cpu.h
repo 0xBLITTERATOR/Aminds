@@ -1213,6 +1213,71 @@
 #define AM_CPU_OPCODE_MOVE_W_DI_DN_MATCH ((uint16_t)0x3028u)
 
 /*
+ * MOVE.B Dn,(d16,An) / MOVE.W Dn,(d16,An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0038's own byte/word "second wave"
+ * - Displacement addressing's own write direction at narrow widths.
+ * Completes the FULL read/write x byte/word/long matrix for
+ * Displacement addressing (R0037 .L read, R0038 .L write, R0039 .B/.W
+ * read, this Release .B/.W write) - the FOURTH addressing-mode
+ * mechanism to reach this state, after plain indirect, postincrement,
+ * and predecrement.
+ *
+ *   MOVE.B Dn,(d16,An): 0001 AAA 101 000 SSS
+ *   MOVE.W Dn,(d16,An): 0011 AAA 101 000 SSS
+ * each followed by a second 16-bit displacement extension word.
+ *
+ * Derived by substituting the byte/word size markers into R0038's own
+ * already-verified `.L` write formula (0x2140) - the same algebra
+ * R0028/R0032/R0036 each used for their own mechanism's write-
+ * direction byte/word waves. `AM_CPU_OPCODE_MOVE_B_DN_DI_MASK =
+ * 0xF1F8`, `AM_CPU_OPCODE_MOVE_B_DN_DI_MATCH = 0x1140`. Verified:
+ * MOVE.B D0,(4,A1) = 0x1340 (0x1340 & 0xF1F8 == 0x1140).
+ * `AM_CPU_OPCODE_MOVE_W_DN_DI_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_W_DN_DI_MATCH = 0x3140`. Verified: MOVE.W
+ * D0,(4,A1) = 0x3340 (0x3340 & 0xF1F8 == 0x3140).
+ *
+ * Ground-truth note: like R0038's own `.L` direction, both sizes
+ * genuinely ARE explicitly named by Musashi's own generator (fetched
+ * directly during R0039's own Gate 0 research): `move 8 di d
+ * 0001...101000...` and `move 16 di d 0011...101000...` decode, with
+ * wildcards zeroed, to exactly these values.
+ *
+ * No new mechanism: a three-way combination, confirmed explicitly -
+ * R0038's own extension-word-read-then-sign-extend-then-add
+ * computation applied to the destination address (reused unchanged),
+ * `am_memory_write8`/`write16` (R0028/R0004, reused unchanged, no new
+ * Memory primitive), and R0028's own source-side narrowing idiom (the
+ * source Dn's own low byte/word is written, full register otherwise
+ * untouched). The same "does this byte-sized wave need new machinery"
+ * question R0039 already answered NO for the read direction applies
+ * identically here: no A7 exception exists for Displacement addressing
+ * at any width or direction (confirmed R0037/R0038/R0039), and
+ * `am_memory_write8` already exists since R0028 - reasoned through
+ * explicitly, not assumed from R0039's own recent finding alone.
+ *
+ * Two sequential fallible Memory operations, the second now a WRITE:
+ * the extension-word read (at pc+2) and the effective-address WRITE
+ * are each independently fallible, reapplying R0038's own discipline
+ * at narrower widths.
+ *
+ * No adjacency hazard, and a three-sibling non-collision proof at
+ * each size: destination-mode-101 is distinct from mode-010 (R0028's
+ * own already-real MOVE.B/W Dn,(An)), mode-011 (R0032's own already-
+ * real MOVE.B/W Dn,(An)+), and mode-100 (R0036's own already-real
+ * MOVE.B/W Dn,-(An)) - the fifth and sixth three-sibling checks in
+ * this project.
+ *
+ * CCR: identical shape to MOVE.B/W Dn,(An) (R0028) and MOVE.L
+ * Dn,(d16,An) (R0038) - N/Z data-dependent from the moved value at
+ * its own narrow width, V/C unconditionally cleared, X unaffected.
+ * See releases/R0040_CPU_Move_Displacement_Write_Byte_Word/specs/move_dn_di_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_B_DN_DI_MATCH ((uint16_t)0x1140u)
+#define AM_CPU_OPCODE_MOVE_W_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_W_DN_DI_MATCH ((uint16_t)0x3140u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2207,8 +2272,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+, MOVE.W Dn,(An)+, MOVE.L -(An),Dn,
  * MOVE.L Dn,-(An), MOVE.B -(An),Dn, MOVE.W -(An),Dn, MOVE.B Dn,-(An),
  * MOVE.W Dn,-(An), MOVE.L (d16,An),Dn, MOVE.L Dn,(d16,An), MOVE.B
- * (d16,An),Dn and MOVE.W (d16,An),Dn are currently decoded. Any
- * other opcode is fetched,
+ * (d16,An),Dn, MOVE.W (d16,An),Dn, MOVE.B Dn,(d16,An) and MOVE.W
+ * Dn,(d16,An) are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
