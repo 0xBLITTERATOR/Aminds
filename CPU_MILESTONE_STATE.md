@@ -17,19 +17,19 @@ reached, or on a genuinely insurmountable blocker.
 
 ## Active Release
 
-**R0040** — not yet started. Gate 0 (Planning) about to begin.
+**R0041** — not yet started. Gate 0 (Planning) about to begin.
 
-Last frozen release: **R0039_CPU_Move_Displacement_Byte_Word**
-(2026-08-12, commits `64a53a3` feature + `c9f05b5` freeze).
+Last frozen release: **R0040_CPU_Move_Displacement_Write_Byte_Word**
+(2026-08-12, commits `fa16f52` feature + `5b8ee7b` freeze).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0039)
+## Host-Side / Target-Side Validation (as of last freeze, R0040)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 2740 total checks (894 in
+  + static allocation check. 2828 total checks (982 in
   `test_cpu_move`, 1846 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0039) — hardware not yet available. Every
+  Release so far (R0001-R0040) — hardware not yet available. Every
   Release's own `target/NOT_APPLICABLE.md` records this. Target
   validation resumes once the Pi 4 arrives and Raspberry Pi 4 Platform
   Bring-Up work begins (a distinct, not-yet-scheduled body of work,
@@ -50,8 +50,8 @@ Last frozen release: **R0039_CPU_Move_Displacement_Byte_Word**
 - ADR-0007 — Opcode Dispatch Table (one handler per exact opcode
   pattern, no shared/branching handlers deciding dispatch)
 
-No new ADR has been required since R0006 (34 consecutive Releases,
-R0006 through R0039, each reasoned fresh against Manifest Sec 7.5's
+No new ADR has been required since R0006 (35 consecutive Releases,
+R0006 through R0040, each reasoned fresh against Manifest Sec 7.5's
 bar and found not to cross an existing boundary). This streak is
 tracked, not assumed — every future Release re-evaluates the question
 on its own facts.
@@ -61,191 +61,205 @@ Sec 5.3 Scope Discipline)
 
 Inherited, unchanged since their own origin Release, still open:
 
-- **Odd-address (Address Error) checking** — no `pc`/operand-address
-  alignment check anywhere in the CPU core. Deferred since R0003/R0004
-  ("Known Architectural Gaps", re-affirmed after Francesco proposed
-  adding it during R0004 planning and the proposal was declined: a
-  generic rejection would conflate an Aminds-gap with the real
+- **Odd-address (Address Error) checking** — deferred since R0003/
+  R0004, re-affirmed after Francesco's own proposal during R0004
+  planning was declined (would conflate an Aminds-gap with the real
   MC68000 Address Error exception).
 - **Interrupts, DMA, bus arbitration/contention, cycle-accurate
-  timing** — out of scope for every Release so far; belongs to a
-  future Machine Timing milestone (explicitly NOT to be started under
-  this grant).
+  timing** — belongs to a future Machine Timing milestone (explicitly
+  NOT to be started under this grant).
 - **The historical Amiga Chip RAM / full memory map** — the CPU core
   uses an interim 1024-byte flat backing store
-  (`AM_MEMORY_INTERIM_SIZE`, matching the real MC68000 exception
-  vector table size, not the Amiga's own map). Belongs to a future
-  Memory System milestone.
+  (`AM_MEMORY_INTERIM_SIZE`). Belongs to a future Memory System
+  milestone.
 - **A Machine Bus abstraction** (ADR-0004) — CPU still calls Memory
-  directly (ADR-0005); no arbitration layer exists yet, none needed
-  while CPU remains Memory's only caller.
+  directly (ADR-0005); no arbitration layer exists yet.
 - **Raspberry Pi 4 bare-metal target work of any kind** — hardware not
   yet available; explicitly out of the CPU Architecture milestone's
   own scope regardless.
 
-Addressing-mode / instruction-set gaps, current as of R0039:
+Addressing-mode / instruction-set gaps, current as of R0040:
 
-- **Plain Address Register Indirect, Postincrement, and Predecrement
-  addressing for MOVE are all FULLY COMPLETE** (R0025-R0036, full
-  read/write x byte/word/long matrices, twelve cells total).
-- **Displacement addressing `(d16,An)`, MC68000 mode 101 — the READ
-  direction is now COMPLETE at every size** (R0037 `.L`, R0039
-  `.B`/`.W`). The WRITE direction's own byte/word second wave
-  (`MOVE.B/W Dn,(d16,An)`) is NOT yet implemented — only `.L` write
-  exists (R0038). Natural next release (R0040):
-  `MOVE.B/W Dn,(d16,An)`, mirroring R0026→R0028's own pattern (the
-  write-direction mechanism's own byte/word second wave). Completing
-  this would close the FULL read/write x byte/word/long matrix for
-  Displacement addressing — the FOURTH mechanism to reach this state,
-  after plain indirect, postincrement, and predecrement.
+- **FOUR addressing-mode mechanisms are now FULLY COMPLETE for MOVE**:
+  plain Address Register Indirect (R0025-R0028), Postincrement
+  (R0029-R0032), Predecrement (R0033-R0036), and Displacement
+  (R0037-R0040) — each with its own full read/write × byte/word/long
+  matrix (twelve cells each for the first three; Displacement's own
+  matrix has the same twelve cells: `.L`/`.B`/`.W` × read/write).
 - **Indexed addressing `(d8,An,Xn)`, MC68000 mode 110** — not yet
-  implemented; needs Displacement's own extension-word-decoding
-  machinery plus a second register field (Xn, itself sized/signed by
-  its own extension-word bits) - a further new mechanism.
+  implemented. Natural next release (R0041): `MOVE.L (d8,An,Xn),Dn`
+  (the read direction, establishing the mechanism first, mirroring
+  every prior mechanism's own "establish at `.L` first" pattern -
+  R0025/R0029/R0033/R0037 each did this). This is a GENUINELY NEW
+  mechanism, more complex than Displacement: the extension word's own
+  bit layout is `Xn-register(4 bits: 1 mode bit + 3 register bits) :
+  size(1 bit, W or L) : 000 : displacement(8 bits, signed)` per the
+  brief-extension-word format (the only format the real MC68000 -
+  pre-68020 - supports; the full-extension-word format is a 68020+
+  feature explicitly out of scope for this project's own A500/68000
+  target). The effective address is
+  `An + Xn(sign-or-zero-extended per its own size bit) + sign-extended
+  d8`. This needs: (1) decoding the Xn field itself (which register,
+  Dn or An, and which size to read it at); (2) an SECOND register
+  read beyond An (the index register's own value); (3) narrower 8-bit
+  (not 16-bit) displacement math nested inside the same 16-bit
+  extension word as the Xn field. Expect this to require genuinely new
+  helper logic (extension-word field decoding for Xn), unlike
+  R0039/R0040's own "no new machinery" findings for Displacement's
+  byte/word waves - reason this fresh during R0041's own Gate 0,
+  cross-checking the exact bit layout against BOTH the Motorola PRM
+  AND Musashi's own opcode-table source before implementing (per the
+  now-established discipline of never trusting a single source, and
+  fetching raw Musashi source directly via curl rather than trusting
+  AI-mediated table transcription).
 - **Absolute short/long addressing — mode 111, register field
-  000/001** — not yet implemented; simpler than Displacement/Indexed
-  (no An involved at all) but still a new mechanism.
+  000/001** — not yet implemented; simpler than Indexed (no An or Xn
+  involved at all - the extension word(s) directly ARE the address)
+  but still a new mechanism (no base register read at all, a genuine
+  structural difference from every mechanism built so far). A
+  plausible alternative next release to Indexed addressing if Indexed
+  proves to need more Gate 0 research time than expected.
 - **PC-relative addressing — mode 111, register field 010/011** — not
   yet implemented; combines Displacement's own extension-word
   arithmetic with `pc` instead of `An` as the base.
 - **Immediate addressing — mode 111, register field 100** — not yet
   implemented; the source operand IS the extension word(s) themselves.
 - **MOVE.L/B/W (An),(An) and (An)+/-,(An)+/- (memory-to-memory
-  addressing, any combination)** — explicitly excluded by every
-  plain-indirect/postincrement/predecrement Release's own mask; proven
-  by dedicated regression tests but not implemented.
+  addressing)** — explicitly excluded by every mask so far; proven by
+  regression tests but not implemented.
 - **MOVE.L/B/W Dn,An / An,Dn (Address Register Direct as the OTHER
-  operand)** — MOVEA (Dn/An-source into An-direct) is implemented for
-  all three sizes as part of the original Dn,Dn family (R0008/R0009);
-  the reverse (An-direct as SOURCE) is not.
+  operand)** — MOVEA implemented (R0008/R0009); the reverse
+  (An-direct as SOURCE) is not.
 - **Every non-MOVE instruction family's own addressing-mode support**
-  (ADD/SUB/CMP/AND/OR/EOR `<ea>,Dn` and `Dn,<ea>` forms beyond plain
-  Dn,Dn; Scc/DBcc/Bcc's own `<ea>` forms where applicable) — MOVE is
-  the only mnemonic with any memory-addressing-mode coverage so far.
-  This is expected to be the single largest remaining body of work in
-  the milestone.
-- **JMP, JSR** — need a general effective-address mechanism beyond
-  what MOVE's own addressing-mode work has built so far; not started.
-- **MOVEM, MOVEP, LEA, PEA, and every other addressing-mode-consuming
-  instruction not explicitly named above** — not started.
+  — MOVE is the only mnemonic with any memory-addressing-mode coverage
+  so far. This is expected to be the single largest remaining body of
+  work in the milestone, and may be worth prioritizing over completing
+  every remaining MOVE addressing mode first (Indexed/absolute/PC-
+  relative/immediate) — a scope-sequencing judgment call for a future
+  Gate 0 to make explicitly, not yet decided.
+- **JMP, JSR, MOVEM, MOVEP, LEA, PEA** — not started.
 
 Byte-size A7 alignment exception, resolved so far:
 
-- `postincrement_byte_amount(reg)` (R0031, reused R0032) — correctly
-  returns 2 for `reg==7`, 1 otherwise, proven correct on BOTH read and
-  write-back sides for POSTINCREMENT.
-- `predecrement_byte_amount(reg)` (R0035, reused R0036) — correctly
-  returns 2 for `reg==7`, 1 otherwise, proven correct on BOTH read and
-  write-back sides for PREDECREMENT.
+- `postincrement_byte_amount(reg)` / `predecrement_byte_amount(reg)`
+  (R0031/R0035) — correct on both read and write-back sides for their
+  own mechanisms.
 - Displacement addressing has NO A7 byte-size exception at all, at any
-  size, on either direction (An is only ever READ, never written back)
-  — confirmed explicitly across R0037/R0038/R0039.
+  size, on either direction — confirmed across R0037-R0040.
+- Indexed addressing's own A7 involvement (R0041) is UNKNOWN and must
+  be researched fresh — An is read (same as Displacement, likely no
+  exception on the An side), but the INDEX register (Xn) could in
+  principle be A7 too (An index registers are legal) - whether THAT
+  read has any special-casing needs its own explicit check, not
+  assumed from Displacement's own precedent.
 
 ## Precedent Library (established patterns to reuse, not re-derive)
 
 - `read_address_register(cpu, reg)` / `write_address_register(cpu,
-  reg, value)` (R0025/R0029) — A7-aware address-register read/write.
-  `read_address_register` reused UNCHANGED across four addressing-mode
-  mechanisms and all three Displacement Releases so far;
-  `write_address_register` across the three auto-modifying mechanisms
-  only.
+  reg, value)` (R0025/R0029) — reused UNCHANGED across all four
+  addressing-mode mechanisms so far. Expected to be reused again for
+  Indexed addressing's own base register AND its own index register
+  read (if the index register can also be A7 - confirm fresh).
 - `postincrement_byte_amount(reg)` / `predecrement_byte_amount(reg)`
-  (R0031/R0035) — deliberately SEPARATE, same-shaped helpers, each
-  REUSED UNCHANGED across its own mechanism's read and write sides.
-  Displacement addressing needs neither, confirmed at all three sizes
-  now (R0037/R0038/R0039).
+  (R0031/R0035) — each reused unchanged across its own mechanism's
+  read/write sides. Not applicable to Displacement (confirmed) or
+  presumably Indexed (An is still only read) - confirm fresh.
 - The extension-word-read-at-pc-plus-2 primitive (`am_memory_read16`,
-  BRA/R0020) now has THREE distinct downstream data-flow roles: branch
-  target, source-address computation, destination-address computation
-  - all reusing the identical primitive and failure discipline.
-  R0037's own `int64_t`-widen-then-truncate signed-arithmetic idiom
-  reapplies unchanged at every width tried so far (.L/.B/.W).
-- Two-sided partial-width write idiom (R0009) — now combined with the
-  extension-word/sign-extension mechanism for the first time (R0039),
-  confirmed to combine cleanly with no interaction effects.
-- Handler-initiated Memory write discipline (R0022) — compute
-  address/value into locals, attempt the access, commit to
-  `cpu`/`memory` only on success.
-- Two-step fallible-operation discipline (R0037, reapplied R0038/R0039
-  at narrower widths and with a write as the second step) — when a
-  handler has MORE THAN ONE fallible Memory access, each failure point
-  must be tested SEPARATELY with a full `memcmp`.
-- MATCH/MASK-derivation discipline, sharpened in R0038: different
-  opcode FIELDS have different PLACE VALUES (source mode: bits 5-3,
-  step=`0x8`; destination mode: bits 8-6, step=`0x40`) - a step size
-  correct for one field must NEVER be reused for a different field
-  without re-deriving from that field's own actual bit position.
+  BRA/R0020) — now reused for THREE distinct downstream roles (branch
+  target, source-address computation, destination-address
+  computation). Indexed addressing will be a FOURTH variant: the
+  extension word's own BITS must be decoded into sub-fields (Xn
+  register+mode+size, displacement) rather than treated as one atomic
+  signed value the way Displacement's own extension word is - this is
+  a genuinely new parsing shape, not just a new use of the same value.
+- Two-sided partial-width write/narrowing idiom (R0009/R0028) — reused
+  throughout for byte/word MOVE forms.
+- Handler-initiated Memory write discipline (R0022).
+- Two-step (and now potentially three-step, for Indexed's own base+
+  index+displacement composition) fallible-operation discipline
+  (R0037) — each failure point tested separately with full `memcmp`.
+- MATCH/MASK-derivation discipline, sharpened R0038: different opcode
+  FIELDS have different PLACE VALUES - a step size correct for one
+  field must never be reused for a different field without re-deriving
+  from that field's own actual bit position.
 - "One dispatch-table row per exact opcode pattern" (ADR-0007).
 - Ground-truth citation discipline (R0027, extended R0037): decode
   bits and cross-check against an independently-known-correct anchor;
-  when a web-mediated fetch of a fixed-width table produces an
-  internally-inconsistent bit-string, suspect a TRANSCRIPTION artifact
-  first and escalate to fetching the raw source directly.
-- Order-of-operations proof idiom (R0029/R0033).
-- Non-collision-against-siblings idiom, now up to FOUR three-sibling
-  checks (R0037 `.L` read, R0038 `.L` write, R0039 `.B`/`.W` read x2)
-  — expect this count to keep growing as more addressing modes
-  accumulate for MOVE.
-- Naming-clarity-over-value-reuse precedent (R0033, honored
-  throughout): don't reuse a helper across DIFFERENT mechanisms just
-  because values coincide; DO reuse across the read/write sides of the
-  SAME mechanism.
-- Two-commit freeze pattern: `feat(machine): RXXXX ...` (Status:
-  PLANNED) then `docs(release): freeze RXXXX ...` (Status: FROZEN,
-  real host validation report filled in). `compile_commands.json`
+  fetch raw Musashi source directly (`curl` + `grep`) rather than
+  trust AI-mediated table transcription, especially for a genuinely
+  NEW, more complex bit-layout like Indexed addressing's own.
+- Non-collision-against-siblings idiom — now SIX three-sibling checks
+  across this project (R0037 read .L, R0038 write .L, R0039 read
+  .B/.W x2, R0040 write .B/.W x2). R0041 (Indexed) will need a
+  FOUR-sibling check once implemented (against all four already-real
+  mode-010/011/100/101 siblings) - the first four-way check.
+- Naming-clarity-over-value-reuse precedent (R0033) — don't reuse a
+  helper across DIFFERENT mechanisms just because values coincide; DO
+  reuse across the read/write sides of the SAME mechanism.
+- Two-commit freeze pattern: `feat(machine): RXXXX ...` (PLANNED) then
+  `docs(release): freeze RXXXX ...` (FROZEN). `compile_commands.json`
   regenerated after every freeze (gitignored, not committed).
-- "First vs. mirror" pattern, WITH the important R0039 refinement: the
-  determining factor for whether a Release introduces new machinery is
-  never "which numbered slot in the sequence" (first/mirror/byte-word-
-  wave) - it's whether THIS SPECIFIC mechanism has an ACTUAL UNMET
-  NEED at THIS SPECIFIC width/direction, checked fresh every time.
-  R0027/R0031 needed new machinery at byte size (new Memory primitive,
-  real A7 exception); R0039 didn't, because Displacement addressing
-  had no equivalent unmet need. Never assume from the shape of the
-  precedent alone.
+- "First vs. mirror" pattern, WITH R0039's own refinement: the
+  determining factor for new machinery is never the numbered slot in
+  the sequence - it's whether THIS SPECIFIC mechanism has an ACTUAL
+  UNMET NEED at THIS SPECIFIC width/direction, checked fresh every
+  time. R0041, as Indexed addressing's own FIRST instruction, is
+  expected (per the general "first" pattern) to introduce genuinely
+  new machinery (Xn-field decoding) - but confirm this specifically,
+  don't just invoke the general pattern without checking the actual
+  bit layout.
 - Test-authoring self-check (R0037): always confirm a test's own
-  target address stays within `AM_MEMORY_INTERIM_SIZE` (1024 bytes)
-  when using a large data-dependent offset.
+  target address stays within `AM_MEMORY_INTERIM_SIZE` (1024 bytes).
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0040**: research and plan `MOVE.B Dn,(d16,An)` and
-`MOVE.W Dn,(d16,An)` — Displacement addressing's own write-direction
-byte/word second wave, mirroring R0026→R0028's own pattern (the write
-mechanism's own byte/word extension). Derive the encoding by
-substituting the byte/word size markers into R0038's own already-
-verified `.L` write formula (`0x2140`) — the same algebra R0028/R0032/
-R0036 each used for their own mechanism's write-direction byte/word
-waves. Cross-check against Musashi's own raw table source: the
-`move 8 di d`/`move 16 di d` rows were ALREADY fetched and confirmed
-explicitly named during R0039's own Gate 0 research (see
-`releases/R0039_CPU_Move_Displacement_Byte_Word/specs/
-move_di_dn_semantics_bw.md`) — reuse that finding rather than
-re-fetching, but still independently verify the concrete MATCH values
-against it.
+Open Gate 0 for **R0041**: research and plan `MOVE.L (d8,An,Xn),Dn` —
+the project's FIFTH addressing-mode mechanism, Indexed addressing
+(MC68000 mode 110), establishing the mechanism first at `.L` size
+(mirroring R0025/R0029/R0033/R0037's own "establish at `.L` first"
+pattern for every prior mechanism).
 
-Key research question Gate 0 must resolve explicitly: does this
-Release (a byte/word second wave for the WRITE direction of a
-mechanism whose READ-direction byte/word wave, R0039, needed no new
-machinery) also need nothing new? Reasoned in advance from what's
-already proven: `am_memory_write8` exists since R0028, no A7 exception
-applies to Displacement addressing at any width/direction (confirmed
-R0037/R0038/R0039) - so the expected answer is "no new mechanism," a
-three-way combination of R0038's own write-path-plus-extension-word
-mechanism, `am_memory_write8`/`write16` (both already existing), and
-R0028's own two-sided partial-width write idiom (source-side
-narrowing). Confirm this explicitly during R0040's own Gate 0 rather
-than skip the check because the answer seems obvious - the same
-"reason the facts, don't assume from precedent shape" discipline R0039
-established.
+Key research questions Gate 0 must resolve, not assume:
 
-Completing R0040 closes the FULL read/write x byte/word/long matrix
-for Displacement addressing - the fourth addressing-mode mechanism to
-reach this state. Proceed through Gate 1-5 exactly as R0025-R0039 each
-did, including non-collision tests against R0028's/R0032's/R0036's own
-already-real `MOVE.B/W Dn,(An)` / `Dn,(An)+` / `Dn,-(An)` sibling rows
-at each size (the fifth and sixth three-sibling checks in this
-project). Update this file's "Active Release" and "Known Architectural
-Gaps Registry" sections immediately after R0040 freezes, before
-opening R0041. Continue this loop without stopping to report until the
-entire CPU Architecture milestone is complete.
+1. **Extension word bit layout**: the brief format (this project's own
+   68000/A500 target does NOT support the 68020+ full-extension-word
+   format) is `Xn-register(bit15-12, 1 bit for D/A + 3 bits for
+   register number) : W/L size bit(bit11) : 000(bits10-8, always zero
+   in brief format) : displacement(bits7-0, signed 8-bit)`. Verify
+   this precisely against BOTH the Motorola PRM AND Musashi's own
+   opcode-table source (fetch directly via `curl`, per the now-
+   established discipline) before implementing - do not trust from
+   memory alone given this is more complex than any prior extension
+   word this project has decoded.
+2. **Effective address formula**: `An + (Xn, sign-extended if W-sized
+   or used as-is if L-sized) + sign-extend(d8)`. Confirm the EXACT
+   order/rounding (real hardware always computes this as a single
+   32-bit sum, same `int64_t`-widen-then-truncate idiom already
+   established) and confirm the d8's own range (-128..+127, much
+   narrower than Displacement's own d16).
+3. **A7 involvement on the index register side**: An (the base) is
+   read via `read_address_register`, presumably with no exception,
+   mirroring Displacement. But can Xn (the index register) ALSO be A7?
+   If so, does `read_address_register` handle that correctly already
+   (it should, being register-number-agnostic) - confirm explicitly
+   with a dedicated test, don't assume.
+4. **New ADR needed?** Reason fresh. This is more architecturally
+   novel than Displacement (a THREE-term address computation instead
+   of two, and the first time an extension word's own BITS are
+   decoded into multiple sub-fields rather than read as one atomic
+   value) - genuinely evaluate whether this crosses ADR-0005/ADR-0007
+   or needs a new one, rather than assuming the recent "no new ADR"
+   streak continues automatically.
+
+If Indexed addressing's own Gate 0 research reveals it needs
+substantially more design work than a single release can absorb
+cleanly, consider Absolute short/long addressing (mode 111, reg
+000/001) as an alternative next release instead - simpler (no base
+register at all), and explicitly named as a viable alternative in
+R0040's own Section 15. Make this choice explicitly during R0041's own
+Gate 0, with reasoning recorded, not silently.
+
+Update this file's "Active Release" and "Known Architectural Gaps
+Registry" sections immediately after R0041 freezes, before opening
+R0042. Continue this loop without stopping to report until the entire
+CPU Architecture milestone is complete.
