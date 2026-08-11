@@ -14,6 +14,34 @@ am_status_t am_cpu_init(am_cpu_t *cpu)
     return AM_OK;
 }
 
+am_status_t am_cpu_get_a7(const am_cpu_t *cpu, uint32_t *out_value)
+{
+    if (cpu == NULL || out_value == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cpu->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    *out_value = ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) ? cpu->ssp : cpu->usp;
+    return AM_OK;
+}
+
+am_status_t am_cpu_set_a7(am_cpu_t *cpu, uint32_t value)
+{
+    if (cpu == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cpu->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) {
+        cpu->ssp = value;
+    } else {
+        cpu->usp = value;
+    }
+    return AM_OK;
+}
+
 am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory)
 {
     am_status_t status;
@@ -1475,9 +1503,120 @@ static am_status_t handle_ble(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
 }
 
 /*
+ * BSR (Branch to Subroutine) handler (Motorola MC68000 Family
+ * Programmer's Reference Manual): reuses BRA's own PC-relative
+ * mechanism (base = opcode address + 2, byte-vs-word-extension
+ * displacement rule) - deliberately duplicated here rather than
+ * shared with handle_bra or resolve_conditional_branch, the same
+ * "prefer a few duplicated lines over coupling unrelated mnemonics'
+ * futures together" judgment R0021 already applied to handle_bra
+ * itself. The return address (the address of whatever instruction
+ * follows this one - base for byte form, base+2 for word form,
+ * identical to resolve_conditional_branch's own not-taken formula) is
+ * pushed onto the CURRENT stack (A7) as a 32-bit value, A7 is
+ * pre-decremented by 4 first, and pc is set to the branch target.
+ *
+ * The push is attempted BEFORE any cpu field is touched: if it fails
+ * (out-of-range Memory access), cpu is left completely unmodified and
+ * the failure status is propagated - the same non-partial-update
+ * discipline every prior failure path has honored, applied here to
+ * the project's first handler-initiated Memory WRITE. See
+ * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
+ */
+static am_status_t handle_bsr(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t disp_byte;
+    uint32_t base;
+    uint32_t return_address;
+    uint32_t branch_target;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    int32_t displacement;
+    am_status_t status;
+
+    disp_byte = (uint8_t)(opcode & 0x00FFu);
+    base = cpu->pc + 2u;
+
+    if (disp_byte != 0u) {
+        displacement = (int32_t)(int8_t)disp_byte;
+        return_address = base;
+    } else {
+        uint16_t ext_word;
+
+        status = am_memory_read16(memory, base, &ext_word);
+        if (status != AM_OK) {
+            return status; /* cpu untouched: the extension-word read failed first */
+        }
+        displacement = (int32_t)(int16_t)ext_word;
+        return_address = base + 2u;
+    }
+    branch_target = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    /* am_cpu_opcode_handler_t's shared signature takes `const
+     * am_memory_t *` - preserving the "this handler only reads
+     * Memory" invariant in the type system for every OTHER handler in
+     * the table. handle_bsr is the sole exception: the object behind
+     * `memory` is genuinely non-const (every caller owns a plain,
+     * mutable am_memory_t), so discarding const here to reach
+     * am_memory_write32 is well-defined, not undefined behavior -
+     * narrowly scoped to the one function that actually needs to
+     * write, rather than weakening the shared handler signature (and
+     * therefore every other handler's own read-only guarantee) for
+     * everyone. */
+    status = am_memory_write32((am_memory_t *)memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7); /* cannot fail: cpu already validated above */
+    cpu->pc = branch_target;
+    return AM_OK;
+}
+
+/*
+ * RTS (Return from Subroutine) handler (Motorola MC68000 Family
+ * Programmer's Reference Manual): pops a 32-bit return address from
+ * the current stack (A7) into pc, post-incrementing A7 by 4 -
+ * undoing exactly one BSR's own pre-decrement. Fixed single-word
+ * opcode (0x4E75, mask 0xFFFF, the same "exact match, no operand
+ * fields" shape NOP already established, R0004) - no displacement, no
+ * extension word. On a failed pop, cpu is left completely unmodified,
+ * the same discipline handle_bsr's own failure path honors. See
+ * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
+ */
+static am_status_t handle_rts(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t old_a7;
+    uint32_t return_address;
+    am_status_t status;
+
+    (void)opcode; /* RTS has no operand fields at all */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read32(memory, old_a7, &return_address);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the pop failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, old_a7 + 4u); /* cannot fail: cpu already validated above */
+    cpu->pc = return_address;
+    return AM_OK;
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - forty-three entries do not justify a heavier mechanism
+ * scanned - forty-five entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1535,6 +1674,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BLT_MASK,           AM_CPU_OPCODE_BLT_MATCH,           handle_blt          },
     { AM_CPU_OPCODE_BGT_MASK,           AM_CPU_OPCODE_BGT_MATCH,           handle_bgt          },
     { AM_CPU_OPCODE_BLE_MASK,           AM_CPU_OPCODE_BLE_MATCH,           handle_ble          },
+    { AM_CPU_OPCODE_BSR_MASK,           AM_CPU_OPCODE_BSR_MATCH,           handle_bsr          },
+    { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts          },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

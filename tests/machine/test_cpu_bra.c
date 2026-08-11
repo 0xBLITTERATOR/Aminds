@@ -27,6 +27,10 @@
  * established: same test names, same constant names, new assertions
  * proving the real effect. See
  * releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md.
+ *
+ * R0022 note: same treatment for test_bra_does_not_misdecode_bsr_shaped_opcode
+ * - OPCODE_BSR_SHAPE (0x6100) is BSR's own real opcode now. See
+ * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
@@ -45,12 +49,13 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* BSR-shaped opcode (top byte 0x61, cccc=0001=F's slot): 0x6100. A
- * different mnemonic (Branch to Subroutine, pushes a return address)
- * living at a structurally different top byte - must not be
- * misdecoded as BRA. Deliberately created now, before BSR is
- * implemented, the same proactive-regression-opcode pattern CMP.L
- * (R0012) used for CMPA/CMPM before those mnemonics existed. */
+/* BSR-shaped opcode (top byte 0x61, cccc=0001=F's slot): 0x6100. R0020
+ * predicted this would need correcting once BSR was implemented -
+ * this is now BSR's own real opcode (word-extension form, disp byte
+ * 0x00). A different mnemonic (Branch to Subroutine, pushes a return
+ * address) living at a structurally different top byte than BRA - the
+ * corrected test below confirms it is decoded as BSR's own real
+ * effect, not misdecoded as BRA (R0022). */
 #define OPCODE_BSR_SHAPE ((uint16_t)0x6100u)
 
 /* Lowest Bcc-shaped opcode (top byte 0x62, cccc=0010=HI): 0x6200. R0020
@@ -328,19 +333,28 @@ static void test_bra_does_not_modify_sr_at_all(void)
 static void test_bra_does_not_misdecode_bsr_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
+    uint32_t pushed_value = 0;
 
     printf("test_bra_does_not_misdecode_bsr_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_BSR_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.usp = 0x00000100u; /* valid stack address; sr=0 (user mode) selects usp as A7 */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a BSR-shaped opcode (top byte 0x61) is rejected, not misdecoded as BRA");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    /* R0022 correction: 0x6100 is BSR's own real opcode now, not a
+     * rejected shape - confirmed from BRA's own test file too, not
+     * just test_cpu_bsr_rts.c's own dedicated suite. Word-extension
+     * form (disp byte 0x00): base=0x12, zero-valued extension word
+     * gives a zero branch displacement (target=0x12) and a return
+     * address of base+2=0x14, pushed at usp-4=0xFC. */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "0x6100 is BSR's own real opcode (word-extension form), not rejected");
+    CHECK(cpu.pc == 0x00000012u, "pc = base(0x12) + 0 = 0x12: BSR's own branch target, not BRA's usual +2 skip");
+    CHECK(cpu.usp == 0x000000FCu, "usp decremented by 4 (0x100 -> 0xFC): BSR pushed onto the user stack");
+    am_memory_read32(&memory, 0x000000FCu, &pushed_value);
+    CHECK(pushed_value == 0x00000014u, "the pushed return address is base+2=0x14 (the word-extension form's own full length)");
 }
 
 static void test_bra_does_not_misdecode_bcc_lowest_shaped_opcode(void)

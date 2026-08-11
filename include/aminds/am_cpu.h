@@ -764,17 +764,76 @@
 #define AM_CPU_OPCODE_BLE_MATCH ((uint16_t)0x6F00u)
 
 /*
+ * BSR (Branch to Subroutine), RTS (Return from Subroutine) (Motorola
+ * MC68000 Family Programmer's Reference Manual): the project's first
+ * real use of the stack pointer, and the first handler-initiated
+ * Memory WRITE (every prior Memory access from a handler - R0020's
+ * BRA, R0021's fourteen Bcc conditions - was a read).
+ *
+ *   BSR: 0110 0001 dddddddd   (top byte 0x61, cccc=0001)
+ *   RTS: 0100 1110 0111 0101  (fixed single-word opcode, 0x4E75)
+ *
+ * BSR reuses BRA's own PC-relative mechanism exactly (R0020: base =
+ * opcode address + 2, same byte-vs-word-extension displacement rule)
+ * - confirmed via direct fetch: "the address of the opcode following
+ * the BSR is saved on the stack," the SAME address Bcc's own
+ * not-taken path already computes (R0021: base for byte form, base+2
+ * for word form) - reusing that exact formula, not re-derived. BSR
+ * then pushes that return address onto the CURRENT stack (A7, whichever
+ * of usp/ssp the Supervisor bit selects - see am_cpu_get_a7 above) as
+ * a 32-bit value via am_memory_write32 (the project's first
+ * handler-initiated Memory write; am_memory_write32's own doc comment
+ * already anticipated exactly this: "callers outside this module
+ * (tests, and LATER REAL STORE INSTRUCTIONS)"), decrementing A7 by 4
+ * first (pre-decrement, per the standard 68000 stack-grows-downward
+ * convention), and finally sets pc to the branch target - unlike Bcc,
+ * BSR is unconditional (always "taken"), the same shape BRA has, plus
+ * the push.
+ *
+ * RTS pops a 32-bit return address from the current stack (A7) back
+ * into pc, incrementing A7 by 4 afterward (post-increment, undoing
+ * BSR's own pre-decrement) - confirmed directly: "the return address
+ * is removed from the stack and restored to the program counter."
+ *
+ * Full 32 bits (not the 24-bit external address bus real silicon
+ * exposes) are pushed/popped, consistent with every other register in
+ * this project already being represented as a full uint32_t with no
+ * 24-bit masking anywhere - not a new gap, the same choice already
+ * made throughout.
+ *
+ * BOTH handlers, on a failed Memory access (push or pop), leave cpu
+ * COMPLETELY unmodified and propagate the failure status - the same
+ * non-partial-update discipline every prior rejection/failure path
+ * has honored (R0020's own extension-word-read failure was the first
+ * handler-level failure case; this is the first one involving a
+ * WRITE, where an even earlier bail-out is required: the write is
+ * attempted before ANY cpu field is touched, so a failed push never
+ * leaves A7 decremented without a completed push, or pc updated
+ * without a completed push).
+ *
+ * No new ADR: this is still CPU calling Memory's own public accessor
+ * directly (ADR-0005's boundary unchanged - one caller subsystem, now
+ * exercised for both read and write, exactly as am_memory_write32's
+ * own doc comment already anticipated when written in R0003). See
+ * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
+ */
+#define AM_CPU_OPCODE_BSR_MASK  ((uint16_t)0xFF00u)
+#define AM_CPU_OPCODE_BSR_MATCH ((uint16_t)0x6100u)
+#define AM_CPU_OPCODE_RTS_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_RTS_MATCH ((uint16_t)0x4E75u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
  * the MC68000, it is an alias for either `usp` or `ssp` below,
- * selected by the Supervisor bit (AM_CPU_SR_SUPERVISOR) in `sr`. No
- * am_cpu_get_a7()/am_cpu_set_a7() accessor exists yet: nothing in this
- * Release addresses A7 logically (the RESET sequence never touches
- * it - see reset_exception_sequence.md), so accessors now would be
- * unexercised, speculative surface (Manifest Sec 4.6, Roadmap Sec 10
- * "one architectural concept per Release"). They are added by the
- * Release that decodes instructions and genuinely needs them.
+ * selected by the Supervisor bit (AM_CPU_SR_SUPERVISOR) in `sr`. As of
+ * R0022, am_cpu_get_a7()/am_cpu_set_a7() (declared below) resolve this
+ * alias - added by the Release that first genuinely needs it (BSR/RTS,
+ * the project's first real stack-pointer-based instructions), exactly
+ * as anticipated when they were deliberately deferred (R0004 through
+ * R0021: "unexercised, speculative surface... added by the Release
+ * that decodes instructions and genuinely needs them").
  */
 typedef struct am_cpu {
     int initialized;
@@ -795,6 +854,37 @@ typedef struct am_cpu {
  * reaches it.
  */
 am_status_t am_cpu_init(am_cpu_t *cpu);
+
+/*
+ * Resolves the A7 alias (Motorola MC68000 Family Programmer's
+ * Reference Manual): A7 is `ssp` when the Supervisor bit
+ * (AM_CPU_SR_SUPERVISOR) is set in `cpu->sr`, `usp` otherwise -
+ * confirmed directly, the standard MC68000 dual-stack-pointer model.
+ * Public (not a private am_cpu.c helper like set_nz_flags) because
+ * it resolves a register-file *aliasing* fact intrinsic to the
+ * public am_cpu_t model itself, the same category of fact
+ * am_cpu_dump_state already exposes for the rest of the register
+ * file - not merely an internal computation convenience.
+ *
+ * Params: cpu - must be initialized.
+ *         out_value - receives the resolved A7 value on AM_OK.
+ *                     Unmodified otherwise.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL cpu or out_value),
+ *          AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_cpu_get_a7(const am_cpu_t *cpu, uint32_t *out_value);
+
+/*
+ * Writes through the A7 alias (see am_cpu_get_a7 above): updates
+ * whichever of `ssp`/`usp` the Supervisor bit currently selects,
+ * leaving the other one untouched.
+ *
+ * Params: cpu - must be initialized.
+ *         value - the new A7 value.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL cpu),
+ *          AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_cpu_set_a7(am_cpu_t *cpu, uint32_t value);
 
 /*
  * Executes the documented MC68000 RESET exception sequence (Motorola
@@ -862,16 +952,16 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * instruction this Release decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP,
  * EXT.W, EXT.L, MOVE.L/W/B Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn,
  * CMP.L/B/W Dn,Dn, AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn -
- * except BRA (R0020) and the fourteen Bcc conditions (R0021), the
- * Program Control instructions: each conditionally reads one 16-bit
- * extension word (when its own displacement byte is 0x00) and sets
- * cpu->pc to a computed value - always the branch target for BRA;
- * for Bcc, the branch target if its own condition holds, or the
- * address just past the full instruction (including any extension
- * word) otherwise - never merely a fixed +2 the way every
- * register-direct Dn,Dn instruction advances. See
- * AM_CPU_OPCODE_BRA_MASK's and AM_CPU_OPCODE_BHI_MASK's own doc
- * comments above).
+ * except BRA (R0020), the fourteen Bcc conditions (R0021), and BSR/
+ * RTS (R0022) - the Program Control instructions. BRA/Bcc each
+ * conditionally read one 16-bit extension word and set cpu->pc to a
+ * computed value rather than a fixed +2 (see AM_CPU_OPCODE_BRA_MASK's
+ * and AM_CPU_OPCODE_BHI_MASK's own doc comments above). BSR does the
+ * same PC-relative computation as BRA, plus pushes a 32-bit return
+ * address onto the current stack (A7) via am_memory_write32 - the
+ * project's first handler-initiated Memory WRITE; RTS pops that
+ * address back into pc via am_memory_read32 (see
+ * AM_CPU_OPCODE_BSR_MASK's own doc comment above).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -885,8 +975,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn,
  * CMP.W Dn,Dn, AND.L Dn,Dn, AND.B Dn,Dn, AND.W Dn,Dn, OR.L Dn,Dn,
  * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn, EOR.W Dn,Dn, BRA,
- * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT and
- * BLE are currently decoded. Any other opcode is fetched,
+ * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT, BLE,
+ * BSR and RTS are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

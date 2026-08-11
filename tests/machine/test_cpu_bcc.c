@@ -23,6 +23,13 @@
  * result computed independently in this file (deliberately phrased
  * differently from am_cpu.c's own boolean expressions, not copied),
  * per releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md.
+ *
+ * R0022 note: test_bcc_does_not_misdecode_bsr_shaped_opcode was
+ * UPDATED (not deleted) that Release: 0x6100 was this file's own "not
+ * yet implemented" misdecode-regression opcode, now BSR's own real
+ * opcode. Same planned-correction category as every prior occurrence
+ * this session. See
+ * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
@@ -47,9 +54,10 @@ static int g_failures = 0;
  * this file proves it once more from Bcc's side). */
 #define OPCODE_BRA_SHAPE ((uint16_t)0x6000u)
 
-/* BSR-shaped opcode (cccc=0001): 0x6100. A distinct mnemonic
- * (subroutine call) living at a structurally different top byte -
- * must not be misdecoded as any conditional Bcc. */
+/* BSR-shaped opcode (cccc=0001): 0x6100. R0022 made this real - a
+ * distinct mnemonic (subroutine call) living at a structurally
+ * different top byte than any Bcc, confirmed not misdecoded as any
+ * conditional Bcc below. */
 #define OPCODE_BSR_SHAPE ((uint16_t)0x6100u)
 
 static void poison_registers(am_cpu_t *cpu)
@@ -283,19 +291,29 @@ static void test_bcc_does_not_misdecode_bra_shaped_opcode(void)
 static void test_bcc_does_not_misdecode_bsr_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
+    uint32_t pushed_value = 0;
 
     printf("test_bcc_does_not_misdecode_bsr_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_BSR_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.usp = 0x00000100u; /* valid stack address; sr=0 (user mode) selects usp as A7 */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a BSR-shaped opcode (top byte 0x61) is rejected, not misdecoded as any Bcc");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    /* R0022 correction: 0x6100 is BSR's own real opcode now, not a
+     * rejected shape - confirmed from Bcc's own test file too, not
+     * just test_cpu_bra.c's own corrected test or test_cpu_bsr_rts.c's
+     * own dedicated suite. Bcc's own condition evaluation is entirely
+     * irrelevant here since BSR is unconditional, like BRA - proving
+     * 0x6100 dispatches to BSR's own handler regardless of sr's
+     * N/Z/V/C bits. */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "0x6100 is BSR's own real opcode (word-extension form), not rejected");
+    CHECK(cpu.pc == 0x00000012u, "pc = base(0x12) + 0 = 0x12: BSR's own branch target");
+    CHECK(cpu.usp == 0x000000FCu, "usp decremented by 4 (0x100 -> 0xFC): BSR pushed onto the user stack");
+    am_memory_read32(&memory, 0x000000FCu, &pushed_value);
+    CHECK(pushed_value == 0x00000014u, "the pushed return address is base+2=0x14 (the word-extension form's own full length)");
 }
 
 static void test_bcc_is_deterministic_across_instances(void)
