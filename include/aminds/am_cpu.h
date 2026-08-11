@@ -913,6 +913,88 @@
 #define AM_CPU_OPCODE_SLE_MATCH ((uint16_t)0x5FC0u)
 
 /*
+ * DBcc (Test Condition, Decrement and Branch) (Motorola MC68000
+ * Family Programmer's Reference Manual): the last of the three
+ * condition-code-consuming Program Control families (after Bcc,
+ * R0021, and Scc, R0023) - reuses the same sixteen condition values,
+ * all sixteen real here too (DBT, cccc=0000, "always terminate" -
+ * never branches; DBRA/DBF, cccc=0001, "never terminate" - the
+ * extremely common unconditional decrement-loop form).
+ *
+ *   DBcc: 0101 cccc 11001 rrr
+ *
+ * Ground-truth-verified (Musashi 68000 core's own opcode table, the
+ * same source that resolved R0023's own mask-derivation bug):
+ * `dbcc 16 . . 0101....11001...` - the `11001` marker one bit over
+ * from Scc's own `11000` (see AM_CPU_OPCODE_ST_MASK's own doc comment
+ * above). `AM_CPU_OPCODE_DB<cc>_MASK = 0xFFF8`,
+ * `AM_CPU_OPCODE_DB<cc>_MATCH = 0x50C8 | (cccc << 8)` - sixteen
+ * SEPARATE table rows, one per condition, using R0023's own
+ * corrected mask shape directly (fix the ENTIRE condition field for
+ * each row, wildcard only the 3-bit register field) - NOT
+ * re-deriving from scratch or copying a different instruction's own
+ * shape, precisely the mistake R0023 made and fixed for Scc.
+ *
+ * Effect, confirmed via direct fetch and cross-checked against the
+ * Musashi core's own implementation: an extension word (always word-
+ * sized - "No short 8 bit form is available") immediately follows the
+ * opcode and is ALWAYS read, regardless of outcome - the same
+ * unconditional-instruction-fetch discipline Bcc's own word-extension
+ * form established (R0021). If the condition holds, nothing else
+ * happens: pc advances past the extension word (base+2), the
+ * specified Dn is untouched. If the condition does NOT hold: the
+ * specified Dn's own LOW WORD is decremented by 1 (masked-preserve,
+ * upper word untouched - the same partial-width idiom EXT.W/MOVE.W
+ * established); if the new low word is NOT 0xFFFF, branch to
+ * base+displacement (the same PC-relative rule BRA/Bcc/BSR all use);
+ * if it IS 0xFFFF (the counter expired), fall through to base+2
+ * instead. The register is decremented in both the branch and
+ * fall-through sub-cases - only whether pc branches differs.
+ *
+ * CCR: entirely unaffected - the same "no CCR effect at all" shape
+ * every Program Control instruction so far has (BRA, Bcc, BSR, RTS,
+ * Scc).
+ *
+ * No adjacency hazard: Scc's own `11000` marker is a fully disjoint
+ * bit pattern from DBcc's own `11001`, proven by a dedicated
+ * regression test from DBcc's own side (mirroring the one R0023
+ * already added from Scc's side). See
+ * releases/R0024_CPU_Program_Control_Dbcc/specs/dbcc_semantics.md.
+ */
+#define AM_CPU_OPCODE_DBT_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBT_MATCH ((uint16_t)0x50C8u)
+#define AM_CPU_OPCODE_DBRA_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBRA_MATCH ((uint16_t)0x51C8u)
+#define AM_CPU_OPCODE_DBHI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBHI_MATCH ((uint16_t)0x52C8u)
+#define AM_CPU_OPCODE_DBLS_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBLS_MATCH ((uint16_t)0x53C8u)
+#define AM_CPU_OPCODE_DBCC_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBCC_MATCH ((uint16_t)0x54C8u)
+#define AM_CPU_OPCODE_DBCS_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBCS_MATCH ((uint16_t)0x55C8u)
+#define AM_CPU_OPCODE_DBNE_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBNE_MATCH ((uint16_t)0x56C8u)
+#define AM_CPU_OPCODE_DBEQ_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBEQ_MATCH ((uint16_t)0x57C8u)
+#define AM_CPU_OPCODE_DBVC_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBVC_MATCH ((uint16_t)0x58C8u)
+#define AM_CPU_OPCODE_DBVS_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBVS_MATCH ((uint16_t)0x59C8u)
+#define AM_CPU_OPCODE_DBPL_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBPL_MATCH ((uint16_t)0x5AC8u)
+#define AM_CPU_OPCODE_DBMI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBMI_MATCH ((uint16_t)0x5BC8u)
+#define AM_CPU_OPCODE_DBGE_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBGE_MATCH ((uint16_t)0x5CC8u)
+#define AM_CPU_OPCODE_DBLT_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBLT_MATCH ((uint16_t)0x5DC8u)
+#define AM_CPU_OPCODE_DBGT_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBGT_MATCH ((uint16_t)0x5EC8u)
+#define AM_CPU_OPCODE_DBLE_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_DBLE_MATCH ((uint16_t)0x5FC8u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -1043,10 +1125,10 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * EXT.W, EXT.L, MOVE.L/W/B Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn,
  * CMP.L/B/W Dn,Dn, AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn -
  * except BRA (R0020), the fourteen Bcc conditions (R0021), BSR/RTS
- * (R0022), and Scc (R0023) - the Program Control instructions.
- * BRA/Bcc each conditionally read one 16-bit extension word and set
- * cpu->pc to a computed value rather than a fixed +2 (see
- * AM_CPU_OPCODE_BRA_MASK's and AM_CPU_OPCODE_BHI_MASK's own doc
+ * (R0022), Scc (R0023), and DBcc (R0024) - the Program Control
+ * instructions. BRA/Bcc each conditionally read one 16-bit extension
+ * word and set cpu->pc to a computed value rather than a fixed +2
+ * (see AM_CPU_OPCODE_BRA_MASK's and AM_CPU_OPCODE_BHI_MASK's own doc
  * comments above). BSR does the same PC-relative computation as BRA,
  * plus pushes a 32-bit return address onto the current stack (A7) via
  * am_memory_write32 - the project's first handler-initiated Memory
@@ -1054,6 +1136,10 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * AM_CPU_OPCODE_BSR_MASK's own doc comment above). Scc reads no
  * Memory at all and never touches pc beyond the usual +2 - it only
  * writes a data register's own low byte (see AM_CPU_OPCODE_ST_MASK's
+ * own doc comment above). DBcc always reads a 16-bit extension word
+ * (regardless of outcome), and either decrements a Dn's own low word
+ * and conditionally branches, or leaves the register untouched and
+ * advances pc past the extension word (see AM_CPU_OPCODE_DBT_MASK's
  * own doc comment above).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
@@ -1070,7 +1156,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn, EOR.W Dn,Dn, BRA,
  * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT, BLE,
  * BSR, RTS, ST, SF, SHI, SLS, SCC, SCS, SNE, SEQ, SVC, SVS, SPL, SMI,
- * SGE, SLT, SGT and SLE are currently decoded. Any other opcode is fetched,
+ * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
+ * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT and DBLE are currently
+ * decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

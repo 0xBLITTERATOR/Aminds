@@ -24,6 +24,13 @@
  * slots in Bcc's opcode space).
  *
  * See releases/R0023_CPU_Program_Control_Scc/specs/scc_semantics.md.
+ *
+ * R0024 note: test_scc_does_not_misdecode_dbt_shaped_opcode was
+ * UPDATED (not deleted) that Release: 0x50C8 was this file's own "not
+ * yet implemented" misdecode-regression opcode, now DBT's own real
+ * opcode. Same planned-correction category as every prior occurrence
+ * this session. See
+ * releases/R0024_CPU_Program_Control_Dbcc/specs/dbcc_semantics.md.
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
@@ -42,12 +49,12 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* DBT-shaped opcode (cccc=0000, reg=0): 0x50C8. DBcc's own opmode-11
- * slot (bits7-3=11001) differs from Scc's own (bits7-3=11000) by
- * exactly one bit (bit3) - must not be misdecoded as ST. Deliberately
- * created now, before DBcc is implemented, the same proactive-
- * regression-opcode pattern CMP.L (R0012) used for CMPA/CMPM before
- * those mnemonics existed. */
+/* DBT-shaped opcode (cccc=0000, reg=0): 0x50C8. R0023 predicted this
+ * would need correcting once DBcc was implemented (R0024) - this is
+ * now DBT's own real opcode. DBcc's own opmode-11 slot (bits7-3=11001)
+ * differs from Scc's own (bits7-3=11000) by exactly one bit (bit3) -
+ * the corrected test below confirms it is decoded as DBT's own real
+ * effect, not misdecoded as ST. */
 #define OPCODE_DBT_SHAPE ((uint16_t)0x50C8u)
 
 static void poison_registers(am_cpu_t *cpu)
@@ -221,7 +228,6 @@ static void test_sf_always_clears_regardless_of_sr(void)
 static void test_scc_does_not_misdecode_dbt_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_scc_does_not_misdecode_dbt_shaped_opcode\n");
@@ -229,11 +235,17 @@ static void test_scc_does_not_misdecode_dbt_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_DBT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 0x12345678u; /* DBT never decrements - D0 must survive completely untouched */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a DBT-shaped opcode (bits7-3=11001, DBcc's own marker) is rejected, not misdecoded as ST");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    /* R0024 correction: 0x50C8 is DBT's own real opcode now, not a
+     * rejected shape - confirmed from Scc's own test file too, not
+     * just test_cpu_dbcc.c's own dedicated suite. DBT (cccc=0000, T)
+     * always terminates: it never branches and never decrements,
+     * regardless of the (here, zero-valued default) extension word. */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "0x50C8 is DBT's own real opcode (bits7-3=11001, DBcc's own marker), not rejected");
+    CHECK(cpu.pc == 0x00000014u, "pc = base(0x12) + 2 = 0x14: DBT always falls through, never branches");
+    CHECK(cpu.d[0] == 0x12345678u, "D0 is completely unchanged - DBT's condition (T) always holds, so it never decrements");
 }
 
 static void test_scc_is_deterministic_across_instances(void)

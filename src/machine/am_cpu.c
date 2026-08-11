@@ -1760,9 +1760,170 @@ static am_status_t handle_sle(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
 }
 
 /*
+ * Shared test/decrement/branch computation for DBcc (Motorola MC68000
+ * Family Programmer's Reference Manual): the extension word is always
+ * read first, regardless of condition_true or the eventual decrement
+ * outcome - matching real hardware's own unconditional instruction
+ * fetch, the same discipline resolve_conditional_branch's own
+ * word-extension form established (R0021). Only after that read
+ * succeeds does this helper touch cpu->d[reg] or cpu->pc.
+ *
+ * If condition_true: the register is left untouched, pc advances past
+ * the extension word (base+2). Otherwise: the register's own low word
+ * is decremented (masked-preserve, upper word untouched) UNCONDITIONALLY
+ * - even on the exiting iteration - and pc either branches (low word
+ * != 0xFFFF) or falls through to base+2 (low word == 0xFFFF).
+ *
+ * The same "extract a shared non-branching helper once N>=2 callers
+ * exist" idiom set_nz_flags, resolve_conditional_branch, and
+ * resolve_scc all already established - each of the sixteen dispatch-
+ * table-facing handlers below supplies only its own one-line
+ * condition test, per ADR-0007. See
+ * releases/R0024_CPU_Program_Control_Dbcc/specs/dbcc_semantics.md.
+ */
+static am_status_t resolve_dbcc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode, int condition_true)
+{
+    uint8_t reg;
+    uint32_t base;
+    uint16_t ext_word;
+    am_status_t status;
+
+    base = cpu->pc + 2u;
+
+    status = am_memory_read16(memory, base, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    if (condition_true) {
+        cpu->pc = base + 2u;
+        return AM_OK;
+    }
+
+    reg = (uint8_t)(opcode & 0x07u);
+    {
+        uint16_t low = (uint16_t)(cpu->d[reg] & 0x0000FFFFu);
+        uint16_t new_low = (uint16_t)(low - 1u);
+
+        cpu->d[reg] = (cpu->d[reg] & 0xFFFF0000u) | new_low;
+        if (new_low != 0xFFFFu) {
+            int32_t displacement = (int32_t)(int16_t)ext_word;
+            cpu->pc = (uint32_t)((int64_t)base + (int64_t)displacement);
+        } else {
+            cpu->pc = base + 2u;
+        }
+    }
+    return AM_OK;
+}
+
+static am_status_t handle_dbt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    return resolve_dbcc(cpu, memory, opcode, 1);
+}
+
+static am_status_t handle_dbra(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    return resolve_dbcc(cpu, memory, opcode, 0);
+}
+
+static am_status_t handle_dbhi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u) && ((cpu->sr & AM_CPU_SR_Z) == 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbls(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u) || ((cpu->sr & AM_CPU_SR_Z) != 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbcc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbcs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbne(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_Z) == 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbeq(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_Z) != 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbvc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_V) == 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbvs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_V) != 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbpl(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_N) == 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbmi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_N) != 0u);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int condition_true = (n == v);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dblt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int condition_true = (n != v);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dbgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
+    int condition_true = (n == v) && !z;
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
+    int condition_true = z || (n != v);
+    return resolve_dbcc(cpu, memory, opcode, condition_true);
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - sixty-one entries do not justify a heavier mechanism
+ * scanned - seventy-seven entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1838,6 +1999,22 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SLT_MASK,           AM_CPU_OPCODE_SLT_MATCH,           handle_slt          },
     { AM_CPU_OPCODE_SGT_MASK,           AM_CPU_OPCODE_SGT_MATCH,           handle_sgt          },
     { AM_CPU_OPCODE_SLE_MASK,           AM_CPU_OPCODE_SLE_MATCH,           handle_sle          },
+    { AM_CPU_OPCODE_DBT_MASK,           AM_CPU_OPCODE_DBT_MATCH,           handle_dbt          },
+    { AM_CPU_OPCODE_DBRA_MASK,          AM_CPU_OPCODE_DBRA_MATCH,          handle_dbra         },
+    { AM_CPU_OPCODE_DBHI_MASK,          AM_CPU_OPCODE_DBHI_MATCH,          handle_dbhi         },
+    { AM_CPU_OPCODE_DBLS_MASK,          AM_CPU_OPCODE_DBLS_MATCH,          handle_dbls         },
+    { AM_CPU_OPCODE_DBCC_MASK,          AM_CPU_OPCODE_DBCC_MATCH,          handle_dbcc         },
+    { AM_CPU_OPCODE_DBCS_MASK,          AM_CPU_OPCODE_DBCS_MATCH,          handle_dbcs         },
+    { AM_CPU_OPCODE_DBNE_MASK,          AM_CPU_OPCODE_DBNE_MATCH,          handle_dbne         },
+    { AM_CPU_OPCODE_DBEQ_MASK,          AM_CPU_OPCODE_DBEQ_MATCH,          handle_dbeq         },
+    { AM_CPU_OPCODE_DBVC_MASK,          AM_CPU_OPCODE_DBVC_MATCH,          handle_dbvc         },
+    { AM_CPU_OPCODE_DBVS_MASK,          AM_CPU_OPCODE_DBVS_MATCH,          handle_dbvs         },
+    { AM_CPU_OPCODE_DBPL_MASK,          AM_CPU_OPCODE_DBPL_MATCH,          handle_dbpl         },
+    { AM_CPU_OPCODE_DBMI_MASK,          AM_CPU_OPCODE_DBMI_MATCH,          handle_dbmi         },
+    { AM_CPU_OPCODE_DBGE_MASK,          AM_CPU_OPCODE_DBGE_MATCH,          handle_dbge         },
+    { AM_CPU_OPCODE_DBLT_MASK,          AM_CPU_OPCODE_DBLT_MATCH,          handle_dblt         },
+    { AM_CPU_OPCODE_DBGT_MASK,          AM_CPU_OPCODE_DBGT_MATCH,          handle_dbgt         },
+    { AM_CPU_OPCODE_DBLE_MASK,          AM_CPU_OPCODE_DBLE_MATCH,          handle_dble         },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
