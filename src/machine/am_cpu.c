@@ -1614,9 +1614,155 @@ static am_status_t handle_rts(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
 }
 
 /*
+ * Shared byte-set computation for Scc (Motorola MC68000 Family
+ * Programmer's Reference Manual): sets the destination Dn's own low
+ * byte to 0xFF (condition_true) or 0x00 (otherwise), preserving the
+ * upper three bytes - the same masked-preserve partial-width idiom
+ * MOVE.B/EXT.W established (R0007/R0009). No Memory access at all
+ * (Dn-direct only, single fixed-length instruction), so unlike
+ * resolve_conditional_branch this helper cannot fail. The same
+ * "extract a shared non-branching helper once N>=2 callers exist"
+ * idiom set_nz_flags and resolve_conditional_branch both already
+ * established - each of the sixteen dispatch-table-facing handlers
+ * below supplies only its own one-line condition test, per ADR-0007.
+ * See releases/R0023_CPU_Program_Control_Scc/specs/scc_semantics.md.
+ */
+static am_status_t resolve_scc(am_cpu_t *cpu, uint16_t opcode, int condition_true)
+{
+    uint8_t reg;
+    uint8_t byte_result;
+
+    reg = (uint8_t)(opcode & 0x07u);
+    byte_result = condition_true ? 0xFFu : 0x00u;
+    cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | byte_result;
+    cpu->pc += 2u; /* opcode word only; Scc Dn has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_st(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    (void)memory;
+    return resolve_scc(cpu, opcode, 1);
+}
+
+static am_status_t handle_sf(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    (void)memory;
+    return resolve_scc(cpu, opcode, 0);
+}
+
+static am_status_t handle_shi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u) && ((cpu->sr & AM_CPU_SR_Z) == 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_sls(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u) || ((cpu->sr & AM_CPU_SR_Z) != 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_scc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_scs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_sne(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_Z) == 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_seq(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_Z) != 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_svc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_V) == 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_svs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_V) != 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_spl(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_N) == 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_smi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int condition_true = ((cpu->sr & AM_CPU_SR_N) != 0u);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_sge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int condition_true = (n == v);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_slt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int condition_true = (n != v);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_sgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
+    int condition_true = (n == v) && !z;
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+static am_status_t handle_sle(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    int n = (cpu->sr & AM_CPU_SR_N) != 0u;
+    int v = (cpu->sr & AM_CPU_SR_V) != 0u;
+    int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
+    int condition_true = z || (n != v);
+    (void)memory;
+    return resolve_scc(cpu, opcode, condition_true);
+}
+
+/*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - forty-five entries do not justify a heavier mechanism
+ * scanned - sixty-one entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1676,6 +1822,22 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BLE_MASK,           AM_CPU_OPCODE_BLE_MATCH,           handle_ble          },
     { AM_CPU_OPCODE_BSR_MASK,           AM_CPU_OPCODE_BSR_MATCH,           handle_bsr          },
     { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts          },
+    { AM_CPU_OPCODE_ST_MASK,            AM_CPU_OPCODE_ST_MATCH,            handle_st           },
+    { AM_CPU_OPCODE_SF_MASK,            AM_CPU_OPCODE_SF_MATCH,            handle_sf           },
+    { AM_CPU_OPCODE_SHI_MASK,           AM_CPU_OPCODE_SHI_MATCH,           handle_shi          },
+    { AM_CPU_OPCODE_SLS_MASK,           AM_CPU_OPCODE_SLS_MATCH,           handle_sls          },
+    { AM_CPU_OPCODE_SCC_MASK,           AM_CPU_OPCODE_SCC_MATCH,           handle_scc          },
+    { AM_CPU_OPCODE_SCS_MASK,           AM_CPU_OPCODE_SCS_MATCH,           handle_scs          },
+    { AM_CPU_OPCODE_SNE_MASK,           AM_CPU_OPCODE_SNE_MATCH,           handle_sne          },
+    { AM_CPU_OPCODE_SEQ_MASK,           AM_CPU_OPCODE_SEQ_MATCH,           handle_seq          },
+    { AM_CPU_OPCODE_SVC_MASK,           AM_CPU_OPCODE_SVC_MATCH,           handle_svc          },
+    { AM_CPU_OPCODE_SVS_MASK,           AM_CPU_OPCODE_SVS_MATCH,           handle_svs          },
+    { AM_CPU_OPCODE_SPL_MASK,           AM_CPU_OPCODE_SPL_MATCH,           handle_spl          },
+    { AM_CPU_OPCODE_SMI_MASK,           AM_CPU_OPCODE_SMI_MATCH,           handle_smi          },
+    { AM_CPU_OPCODE_SGE_MASK,           AM_CPU_OPCODE_SGE_MATCH,           handle_sge          },
+    { AM_CPU_OPCODE_SLT_MASK,           AM_CPU_OPCODE_SLT_MATCH,           handle_slt          },
+    { AM_CPU_OPCODE_SGT_MASK,           AM_CPU_OPCODE_SGT_MATCH,           handle_sgt          },
+    { AM_CPU_OPCODE_SLE_MASK,           AM_CPU_OPCODE_SLE_MATCH,           handle_sle          },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)

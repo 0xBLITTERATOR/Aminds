@@ -823,6 +823,96 @@
 #define AM_CPU_OPCODE_RTS_MATCH ((uint16_t)0x4E75u)
 
 /*
+ * Scc Dn (Set according to Condition) (Motorola MC68000 Family
+ * Programmer's Reference Manual): reuses the same sixteen condition
+ * values Bcc's own cccc field uses (R0021), but ALL sixteen are real
+ * here - including cccc=0000 (T, "ST": always sets) and cccc=0001
+ * (F, "SF": always clears), which are BRA/BSR's own reserved slots in
+ * Bcc's opcode space, not Scc's. Sets the destination Dn's own LOW
+ * BYTE to 0xFF if the condition holds, 0x00 otherwise - the upper
+ * three bytes are preserved untouched (the same masked-preserve
+ * partial-width idiom MOVE.B/EXT.W established, R0007/R0009). No
+ * branching, no extension word, no CCR effect at all (Scc only
+ * READS the CCR) - the simplest instruction shape this family has.
+ *
+ *   Scc Dn: 0101 cccc 11000 rrr
+ *
+ * Ground-truth-verified (Musashi 68000 core's own opcode table,
+ * cross-checked the same way R0016's own EOR ambiguity was resolved):
+ * `scc 8 . d 0101....11000...` confirms the fixed bit pattern
+ * `11000` at bits 7-3, distinguishing Scc's Dn-direct form from
+ * DBcc's own `11001` marker one bit over (DBcc: `0101 cccc 11001
+ * rrr` - a related mnemonic sharing Scc's own top nibble and
+ * opmode-11 slot, correctly excluded here, deferred to its own
+ * future Release) - the same "one instruction reuses a sibling's
+ * otherwise-reserved mode slot" adjacency shape CMPM already
+ * established relative to CMP/EOR's own opmode ranges (R0012, R0017).
+ *
+ * `AM_CPU_OPCODE_S<cc>_MASK = 0xFFF8`,
+ * `AM_CPU_OPCODE_S<cc>_MATCH = 0x50C0 | (cccc << 8)`.
+ *
+ * Sixteen SEPARATE table rows, one per condition - the same "one row
+ * per condition, with the condition value baked into that row's own
+ * MATCH" shape Bcc's own fourteen rows already established (R0021),
+ * NOT a single shared row that decodes cccc at runtime (ADR-0007's
+ * "no shared/branching handlers" - which of the sixteen handlers runs
+ * is decided purely by the dispatch table's own mask/match, never by
+ * a handler reading the opcode's own condition field). Consequently
+ * the MASK must FIX the entire condition field (bits 11-8) for each
+ * row, wildcarding only the 3-bit register field (bits 2-0) - the
+ * same role bits 2-0 play in Bcc's own displacement byte being the
+ * only wildcarded field. A wrong mask (first `0xF1F8`, copied from the
+ * two-operand Dn,Dn instructions' own shape without re-deriving it for
+ * this genuinely different field layout; then `0xF0F8`, which
+ * wildcards the condition field entirely - appropriate only for a
+ * single-shared-row design this Release does NOT use) both caused
+ * later conditions' own opcodes to be silently intercepted by an
+ * earlier condition's own overly-loose row. Caught by this Release's
+ * own exhaustive truth-table testing, not assumed correct from either
+ * mask's shape "looking similar enough" to a prior pattern - see
+ * releases/R0023_CPU_Program_Control_Scc/specs/scc_semantics.md.
+ *
+ * No adjacency hazard: the full-EA (non-Dn-direct) form of Scc
+ * (`Scc <ea>` for memory destinations) shares this same `cccc 11`
+ * prefix but with `mode != 000` - out of scope (Dn-direct only, this
+ * project's own consistent posture since R0008); DBcc's own `11001`
+ * marker is a fully disjoint bit pattern from Scc's own `11000`,
+ * proven by a dedicated regression test.
+ */
+#define AM_CPU_OPCODE_ST_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ST_MATCH ((uint16_t)0x50C0u)
+#define AM_CPU_OPCODE_SF_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SF_MATCH ((uint16_t)0x51C0u)
+#define AM_CPU_OPCODE_SHI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SHI_MATCH ((uint16_t)0x52C0u)
+#define AM_CPU_OPCODE_SLS_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SLS_MATCH ((uint16_t)0x53C0u)
+#define AM_CPU_OPCODE_SCC_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SCC_MATCH ((uint16_t)0x54C0u)
+#define AM_CPU_OPCODE_SCS_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SCS_MATCH ((uint16_t)0x55C0u)
+#define AM_CPU_OPCODE_SNE_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SNE_MATCH ((uint16_t)0x56C0u)
+#define AM_CPU_OPCODE_SEQ_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SEQ_MATCH ((uint16_t)0x57C0u)
+#define AM_CPU_OPCODE_SVC_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SVC_MATCH ((uint16_t)0x58C0u)
+#define AM_CPU_OPCODE_SVS_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SVS_MATCH ((uint16_t)0x59C0u)
+#define AM_CPU_OPCODE_SPL_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SPL_MATCH ((uint16_t)0x5AC0u)
+#define AM_CPU_OPCODE_SMI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SMI_MATCH ((uint16_t)0x5BC0u)
+#define AM_CPU_OPCODE_SGE_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SGE_MATCH ((uint16_t)0x5CC0u)
+#define AM_CPU_OPCODE_SLT_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SLT_MATCH ((uint16_t)0x5DC0u)
+#define AM_CPU_OPCODE_SGT_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SGT_MATCH ((uint16_t)0x5EC0u)
+#define AM_CPU_OPCODE_SLE_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SLE_MATCH ((uint16_t)0x5FC0u)
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -952,16 +1042,19 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * instruction this Release decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP,
  * EXT.W, EXT.L, MOVE.L/W/B Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn,
  * CMP.L/B/W Dn,Dn, AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn -
- * except BRA (R0020), the fourteen Bcc conditions (R0021), and BSR/
- * RTS (R0022) - the Program Control instructions. BRA/Bcc each
- * conditionally read one 16-bit extension word and set cpu->pc to a
- * computed value rather than a fixed +2 (see AM_CPU_OPCODE_BRA_MASK's
- * and AM_CPU_OPCODE_BHI_MASK's own doc comments above). BSR does the
- * same PC-relative computation as BRA, plus pushes a 32-bit return
- * address onto the current stack (A7) via am_memory_write32 - the
- * project's first handler-initiated Memory WRITE; RTS pops that
- * address back into pc via am_memory_read32 (see
- * AM_CPU_OPCODE_BSR_MASK's own doc comment above).
+ * except BRA (R0020), the fourteen Bcc conditions (R0021), BSR/RTS
+ * (R0022), and Scc (R0023) - the Program Control instructions.
+ * BRA/Bcc each conditionally read one 16-bit extension word and set
+ * cpu->pc to a computed value rather than a fixed +2 (see
+ * AM_CPU_OPCODE_BRA_MASK's and AM_CPU_OPCODE_BHI_MASK's own doc
+ * comments above). BSR does the same PC-relative computation as BRA,
+ * plus pushes a 32-bit return address onto the current stack (A7) via
+ * am_memory_write32 - the project's first handler-initiated Memory
+ * WRITE; RTS pops that address back into pc via am_memory_read32 (see
+ * AM_CPU_OPCODE_BSR_MASK's own doc comment above). Scc reads no
+ * Memory at all and never touches pc beyond the usual +2 - it only
+ * writes a data register's own low byte (see AM_CPU_OPCODE_ST_MASK's
+ * own doc comment above).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -976,7 +1069,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * CMP.W Dn,Dn, AND.L Dn,Dn, AND.B Dn,Dn, AND.W Dn,Dn, OR.L Dn,Dn,
  * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn, EOR.W Dn,Dn, BRA,
  * BHI, BLS, BCC, BCS, BNE, BEQ, BVC, BVS, BPL, BMI, BGE, BLT, BGT, BLE,
- * BSR and RTS are currently decoded. Any other opcode is fetched,
+ * BSR, RTS, ST, SF, SHI, SLS, SCC, SCS, SNE, SEQ, SVC, SVS, SPL, SMI,
+ * SGE, SLT, SGT and SLE are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

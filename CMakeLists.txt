@@ -181,6 +181,18 @@ target_link_libraries(test_cpu_bcc PRIVATE aminds_machine)
 add_executable(test_cpu_bsr_rts tests/machine/test_cpu_bsr_rts.c)
 target_link_libraries(test_cpu_bsr_rts PRIVATE aminds_machine)
 
+# --- R0023 CPU Program Control (Scc: 16 conditions) -----------------------------
+# Set byte on condition, Dn-direct only. Reuses the same sixteen condition values
+# Bcc's own cccc field uses (R0021), but all sixteen are real here (including T
+# and F, BRA/BSR's own reserved slots in Bcc's opcode space). Ground-truth
+# verified (Musashi 68000 core) that Scc's own "11000" mode marker is one bit
+# distinct from DBcc's own "11001" marker - the same reserved-mode-slot
+# adjacency shape CMPM already established. Sixteen mnemonics bundled in one
+# release, one shared mechanism (resolve_scc), the same pattern R0021's Bcc
+# used. See releases/R0023_CPU_Program_Control_Scc/specs/.
+add_executable(test_cpu_scc tests/machine/test_cpu_scc.c)
+target_link_libraries(test_cpu_scc PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
@@ -201,6 +213,7 @@ add_test(NAME cpu_eor COMMAND test_cpu_eor)
 add_test(NAME cpu_bra COMMAND test_cpu_bra)
 add_test(NAME cpu_bcc COMMAND test_cpu_bcc)
 add_test(NAME cpu_bsr_rts COMMAND test_cpu_bsr_rts)
+add_test(NAME cpu_scc COMMAND test_cpu_scc)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -241,12 +254,15 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_bcc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - BSR, RTS - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_bsr_rts>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0022 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - Scc, 16 conditions - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_scc>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0023 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts
+            test_cpu_scc
 )
