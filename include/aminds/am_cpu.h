@@ -367,6 +367,80 @@
 #define AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH ((uint16_t)0x3010u)
 
 /*
+ * MOVE.B Dn,(An) / MOVE.W Dn,(An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0026's own byte/word "second wave"
+ * - completes the full read/write x byte/word/long matrix for plain
+ * Address Register Indirect MOVE (R0025 .L read, R0026 .L write, R0027
+ * .B/.W read, this Release .B/.W write).
+ *
+ *   MOVE.B Dn,(An): 0001 AAA 010 000 SSS
+ *   MOVE.W Dn,(An): 0011 AAA 010 000 SSS
+ *
+ * Same general MOVE field layout as always (R0008), same destination-
+ * An-indirect/source-Dn role assignment as R0026's own MOVE.L Dn,(An),
+ * only the size nibble changes - derived by substituting the byte
+ * (0001) and word (0011) size markers into R0026's own already-
+ * verified formula, the same algebra R0027 used for the read
+ * direction.
+ *
+ * Ground-truth note: unlike R0027's own (An),Dn direction (which has
+ * no specifically-named Musashi row - see
+ * AM_CPU_OPCODE_MOVE_B_AI_DN_MASK's own doc comment above for the full
+ * account of that research finding), this Dn,(An) direction genuinely
+ * IS named explicitly in Musashi's own opcode-table generator: rows
+ * `move 8 ai d 0001...010000...` and `move 16 ai d 0011...010000...`
+ * (dest class "ai" = Address Register Indirect, source restricted to
+ * "d" = Data Register Direct) decode, with wildcards zeroed, to
+ * exactly the values below - directly confirming both the encoding
+ * and, retroactively, R0026's own already-frozen MOVE.L Dn,(An)
+ * encoding (0x2080) at the row's long-size sibling.
+ *
+ * `AM_CPU_OPCODE_MOVE_B_DN_AI_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_B_DN_AI_MATCH = 0x1080`. Verified: MOVE.B
+ * D0,(A1) = 0x1280 (0x1280 & 0xF1F8 == 0x1080).
+ * `AM_CPU_OPCODE_MOVE_W_DN_AI_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_W_DN_AI_MATCH = 0x3080`. Verified: MOVE.W
+ * D0,(A1) = 0x3280 (0x3280 & 0xF1F8 == 0x3080).
+ *
+ * A7 aliasing (see AM_CPU_OPCODE_MOVE_L_AI_DN_MASK's own doc comment)
+ * applies identically here, on the DESTINATION'S own register field -
+ * both handlers reuse read_address_register unchanged, exactly as
+ * R0026's own MOVE.L Dn,(An) already does.
+ *
+ * Both handlers extract only the source Dn's own low byte/word (the
+ * "widen-for-flags-only" idiom's read side, MOVE.B/W Dn,Dn's own,
+ * R0009) and write EXACTLY that many bytes to Memory via the already-
+ * existing am_memory_write8 (R0027)/am_memory_write16 (R0004) - no new
+ * Memory primitive is needed this Release, unlike R0027's own read
+ * side. Unlike the destination-register case (R0027), Memory has no
+ * "stale bits" to preserve: the byte/word write fully determines every
+ * byte it touches, so there is no two-sided partial-width idiom here,
+ * only the source-side narrowing.
+ *
+ * The write is attempted BEFORE any cpu field is touched (value and
+ * address are both computed into local variables first) - the same
+ * non-partial-update discipline every prior handler-initiated write
+ * has honored (R0022's BSR, R0026's own MOVE.L Dn,(An)).
+ *
+ * No adjacency hazard: destination-mode-001 (MOVEA) is a different,
+ * already-excluded value (R0008's own fact) - this match's own
+ * destination mode is fixed at 010, not 001. Source-mode-010 (memory-
+ * to-memory) is also excluded - source mode remains fixed at 000,
+ * unaffected by destination mode. MOVEA.B does not exist on real
+ * hardware at all (R0009's own finding) - irrelevant here regardless,
+ * since destination is Memory via indirect addressing, not An itself.
+ *
+ * CCR: identical shape to MOVE.B/W Dn,Dn (R0009) and MOVE.L Dn,(An)
+ * (R0026) - N/Z data-dependent from the MOVED value at its own narrow
+ * width, V/C unconditionally cleared, X unaffected. See
+ * releases/R0028_CPU_Move_To_Address_Register_Indirect_Byte_Word/specs/move_dn_ai_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_B_DN_AI_MATCH ((uint16_t)0x1080u)
+#define AM_CPU_OPCODE_MOVE_W_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_W_DN_AI_MATCH ((uint16_t)0x3080u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1356,8 +1430,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * BSR, RTS, ST, SF, SHI, SLS, SCC, SCS, SNE, SEQ, SVC, SVS, SPL, SMI,
  * SGE, SLT, SGT, SLE, DBT, DBRA, DBHI, DBLS, DBCC, DBCS, DBNE, DBEQ,
  * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn,
- * MOVE.L Dn,(An), MOVE.B (An),Dn and MOVE.W (An),Dn are currently
- * decoded. Any other opcode is fetched,
+ * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An) and
+ * MOVE.W Dn,(An) are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
