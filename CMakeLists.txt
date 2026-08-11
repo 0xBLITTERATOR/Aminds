@@ -114,14 +114,19 @@ target_link_libraries(test_cpu_sub PRIVATE aminds_machine)
 add_executable(test_cpu_cmp tests/machine/test_cpu_cmp.c)
 target_link_libraries(test_cpu_cmp PRIVATE aminds_machine)
 
-# --- R0016 CPU Logical (AND.L Dn,Dn / OR.L Dn,Dn) ------------------------------
-# First Logical-family instructions. Bundled the same way R0006 bundled
-# CLR.L/NOT.L/SWAP: different mnemonics, zero new mechanism (two-operand shape
-# from MOVE/ADD/SUB/CMP; fixed V/C-clear CCR shape from CLR.L/NOT.L/SWAP). EOR
-# was evaluated and deliberately deferred - it has no forward form and reverses
-# the source/destination register roles, a genuinely new mechanism earning its
-# own future Release. One file per mnemonic. See
-# releases/R0016_CPU_Logical_And_Or_Long/specs/.
+# --- R0016/R0019 CPU Logical (AND.L/B/W Dn,Dn / OR.L/B/W Dn,Dn) ----------------
+# R0016: first Logical-family instructions (AND.L/OR.L). Bundled the same way
+# R0006 bundled CLR.L/NOT.L/SWAP: different mnemonics, zero new mechanism
+# (two-operand shape from MOVE/ADD/SUB/CMP; fixed V/C-clear CCR shape from
+# CLR.L/NOT.L/SWAP). EOR was evaluated and deliberately deferred - it has no
+# forward form and reverses the source/destination register roles, a genuinely
+# new mechanism earning its own future Release (R0017/R0018). R0019: AND.B/W
+# and OR.B/W, each mnemonic's own deferred "second wave," bundled together the
+# same way R0016 bundled the two mnemonics' own .L forms - a pure addition,
+# no cross-mnemonic correction needed this time (unlike R0018's EOR.B). One
+# file per mnemonic, extended in place for R0019. See
+# releases/R0016_CPU_Logical_And_Or_Long/specs/ and
+# releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/.
 add_executable(test_cpu_and tests/machine/test_cpu_and.c)
 target_link_libraries(test_cpu_and PRIVATE aminds_machine)
 add_executable(test_cpu_or tests/machine/test_cpu_or.c)
@@ -187,16 +192,16 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_sub>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Arithmetic - CMP.L/B/W - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_cmp>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Logical - AND.L - test suite..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Logical - AND.L/B/W - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_and>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Logical - OR.L - test suite..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Logical - OR.L/B/W - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_or>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Logical - EOR.L/B/W - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_eor>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0018 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0019 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and

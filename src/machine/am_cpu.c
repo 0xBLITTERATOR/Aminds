@@ -1024,6 +1024,128 @@ static am_status_t handle_or_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, u
 }
 
 /*
+ * AND.B Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): identical shape to handle_and_l_dn_dn, restricted to the
+ * low BYTE of both operands - combines the two-sided partial-width
+ * idiom (ADD.B/W's own shape, R0013) with AND's own forward roles and
+ * fixed V/C-clear CCR (its own .L shape, R0016). Source's stale upper
+ * bits are discarded on read; destination's stale upper bits are
+ * preserved on write. No extension words: pc advances by exactly 2.
+ * See
+ * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
+ */
+static am_status_t handle_and_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    byte_result = (uint8_t)(a & b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; AND.B Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * AND.W Dn,Dn handler: identical shape to handle_and_b_dn_dn, one
+ * size class wider (low WORD of both operands). See
+ * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
+ */
+static am_status_t handle_and_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    word_result = (uint16_t)(a & b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; AND.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * OR.B Dn,Dn handler: identical shape to handle_and_b_dn_dn, bitwise
+ * OR instead of AND. See
+ * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
+ */
+static am_status_t handle_or_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    byte_result = (uint8_t)(a | b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; OR.B Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * OR.W Dn,Dn handler: identical shape to handle_or_b_dn_dn, one size
+ * class wider (low WORD of both operands). See
+ * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
+ */
+static am_status_t handle_or_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    word_result = (uint16_t)(a | b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; OR.W Dn,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * EOR.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred.
  *
@@ -1154,7 +1276,7 @@ static am_status_t handle_eor_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - twenty-four entries do not justify a heavier mechanism
+ * scanned - twenty-eight entries do not justify a heavier mechanism
  * (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -1189,7 +1311,11 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMP_B_DN_DN_MASK,   AM_CPU_OPCODE_CMP_B_DN_DN_MATCH,   handle_cmp_b_dn_dn  },
     { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },
     { AM_CPU_OPCODE_AND_L_DN_DN_MASK,   AM_CPU_OPCODE_AND_L_DN_DN_MATCH,   handle_and_l_dn_dn  },
+    { AM_CPU_OPCODE_AND_B_DN_DN_MASK,   AM_CPU_OPCODE_AND_B_DN_DN_MATCH,   handle_and_b_dn_dn  },
+    { AM_CPU_OPCODE_AND_W_DN_DN_MASK,   AM_CPU_OPCODE_AND_W_DN_DN_MATCH,   handle_and_w_dn_dn  },
     { AM_CPU_OPCODE_OR_L_DN_DN_MASK,    AM_CPU_OPCODE_OR_L_DN_DN_MATCH,    handle_or_l_dn_dn   },
+    { AM_CPU_OPCODE_OR_B_DN_DN_MASK,    AM_CPU_OPCODE_OR_B_DN_DN_MATCH,    handle_or_b_dn_dn   },
+    { AM_CPU_OPCODE_OR_W_DN_DN_MASK,    AM_CPU_OPCODE_OR_W_DN_DN_MATCH,    handle_or_w_dn_dn   },
     { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },

@@ -456,6 +456,67 @@
 #define AM_CPU_OPCODE_OR_L_DN_DN_MATCH  ((uint16_t)0x8080u)
 
 /*
+ * AND.B Dn,Dn, AND.W Dn,Dn, OR.B Dn,Dn, OR.W Dn,Dn (Motorola MC68000
+ * Family Programmer's Reference Manual): the "second wave" R0016
+ * itself named - AND.L/OR.L's own deferred byte/word forms, bundled
+ * together the same way R0016 bundled AND.L+OR.L (two mnemonics, zero
+ * new mechanism between them). Same forward-form register roles as
+ * the .L forms above (destination in bits 11-9, source in bits 2-0) -
+ * AND/OR were never reversed-role the way EOR is. Only the opmode
+ * field (bits 8-6) differs from the .L forms: 000=byte, 001=word
+ * (010=long, already AND_L/OR_L above).
+ *
+ *   AND.B Dn,Dn: 1100 DDD 000 000 SSS
+ *   AND.W Dn,Dn: 1100 DDD 001 000 SSS
+ *   OR.B  Dn,Dn: 1000 DDD 000 000 SSS
+ *   OR.W  Dn,Dn: 1000 DDD 001 000 SSS
+ *
+ * Verified by substituting opmode 000/001 for the known-correct .L
+ * matches' own opmode 010: AND.L D0,D1 = 0xC280 (& 0xF1F8 == 0xC080);
+ * AND.B D0,D1 = 0xC200 (& 0xF1F8 == 0xC000); AND.W D0,D1 = 0xC240
+ * (& 0xF1F8 == 0xC040). OR.L D0,D1 = 0x8280 (& 0xF1F8 == 0x8080);
+ * OR.B D0,D1 = 0x8200 (& 0xF1F8 == 0x8000); OR.W D0,D1 = 0x8240
+ * (& 0xF1F8 == 0x8040).
+ *
+ * No adjacency hazard, same non-hazard shape AND.L/OR.L's own already
+ * established: MULU.W lives at opmode 011 in AND's own top nibble
+ * (1100), MULS.W at opmode 111 - both already excluded by
+ * tests/machine/test_cpu_and.c's own OPCODE_AND_OPMODE_011_SHAPE
+ * regression (0xC0C0), a different opmode value than this Release's
+ * 000/001 regardless of size. DIVU.W (opmode 011) and DIVS.W (opmode
+ * 111) are OR's own equivalent, already excluded by
+ * OPCODE_OR_OPMODE_011_SHAPE (0x80C0). There is no ANDA/ORA at all
+ * (address registers do not support bitwise ops), so no *A-family
+ * exclusion is needed the way ADD/SUB/CMP each required one.
+ *
+ * CCR: identical fixed shape to AND.L/OR.L: X not affected, N/Z
+ * data-dependent, V/C unconditionally cleared. No boundary-matrix
+ * testing needed.
+ *
+ * Same-register case (e.g. AND.B D3,D3): a "value no-op" at the
+ * narrow width (Dn & Dn == Dn, restricted to the low byte/word), NOT
+ * a "flags no-op" - N/Z are still freshly computed from the unchanged
+ * value, V/C freshly cleared even if they started poisoned. Same
+ * framing AND.L/OR.L's own same-register tests established (R0016),
+ * restated here at narrow width.
+ *
+ * Checked directly: no cross-mnemonic regression-opcode collision
+ * exists for 0xC000/0xC040/0x8000/0x8040 in any other test file
+ * (unlike R0018's EOR.B, which collided with test_cpu_cmp.c's own
+ * 0xB100) - this Release is a clean, pure addition to each mnemonic's
+ * own file. See
+ * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_DN_DN_MATCH ((uint16_t)0xC000u)
+#define AM_CPU_OPCODE_AND_W_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_DN_DN_MATCH ((uint16_t)0xC040u)
+#define AM_CPU_OPCODE_OR_B_DN_DN_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_B_DN_DN_MATCH  ((uint16_t)0x8000u)
+#define AM_CPU_OPCODE_OR_W_DN_DN_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_W_DN_DN_MATCH  ((uint16_t)0x8040u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
@@ -632,7 +693,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * instruction consumes - none, for any instruction this Release
  * decodes: NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L/W/B
  * Dn,Dn, ADD.L/B/W Dn,Dn, SUB.L/B/W Dn,Dn, CMP.L/B/W Dn,Dn,
- * AND.L Dn,Dn, OR.L Dn,Dn, EOR.L/B/W Dn,Dn).
+ * AND.L/B/W Dn,Dn, OR.L/B/W Dn,Dn, EOR.L/B/W Dn,Dn).
  *
  * This is a CPU-subsystem-local primitive, deliberately NOT wired into
  * am_machine_step - see ADR-0006. am_machine_step's meaning is still
@@ -644,8 +705,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Only NOP, MOVEQ, CLR.L, NOT.L, SWAP, EXT.W, EXT.L, MOVE.L Dn,Dn,
  * MOVE.B Dn,Dn, MOVE.W Dn,Dn, ADD.L Dn,Dn, ADD.B Dn,Dn, ADD.W Dn,Dn,
  * SUB.L Dn,Dn, SUB.B Dn,Dn, SUB.W Dn,Dn, CMP.L Dn,Dn, CMP.B Dn,Dn,
- * CMP.W Dn,Dn, AND.L Dn,Dn, OR.L Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn and
- * EOR.W Dn,Dn are currently decoded. Any other opcode is fetched,
+ * CMP.W Dn,Dn, AND.L Dn,Dn, AND.B Dn,Dn, AND.W Dn,Dn, OR.L Dn,Dn,
+ * OR.B Dn,Dn, OR.W Dn,Dn, EOR.L Dn,Dn, EOR.B Dn,Dn and EOR.W Dn,Dn
+ * are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
