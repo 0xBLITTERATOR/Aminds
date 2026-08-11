@@ -721,6 +721,93 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_PI_MATCH ((uint16_t)0x30C0u)
 
 /*
+ * MOVE.L -(An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the CPU Architecture milestone's first Address Register
+ * Indirect with Predecrement instruction - a genuinely new addressing
+ * mode, distinct from Postincrement (R0029-R0032) despite sharing the
+ * same underlying helpers. Deliberately scoped to `.L` only, read
+ * direction only, mirroring R0025's and R0029's own "long first, new
+ * mechanism in isolation" pattern.
+ *
+ *   MOVE.L -(An),Dn: 0010 DDD 000 100 AAA
+ *
+ * Same general MOVE field layout as always (R0008), same destination-
+ * Dn role as R0025's own MOVE.L (An),Dn - only the source mode value
+ * changes, to `100` (Address Register Indirect with Predecrement).
+ * `AM_CPU_OPCODE_MOVE_L_PD_DN_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_PD_DN_MATCH = 0x2020`. Verified: MOVE.L
+ * -(A0),D1 = 0x2220 (0x2220 & 0xF1F8 == 0x2020).
+ *
+ * Ground-truth note: like postincrement's own read direction (R0029),
+ * this has no specifically-named Musashi row - it lives inside the
+ * general `move 32 d .` catch-all row, whose own legend
+ * (`A+-DXWLdxI`) lists `-` as a legal source addressing choice. The
+ * mode value `100` itself is independently confirmed via Musashi's
+ * own explicitly-named `pd` family (`move 8/16/32 pd d/a/.`, all
+ * consistently using mode `100`), which names the OPPOSITE direction
+ * (`MOVE.L Dn,-(An)`, a future write-side Release's own territory) -
+ * the same citation-precision discipline R0027 and R0029 each already
+ * established.
+ *
+ * *** DECREMENT-BEFORE-ACCESS: THE DEFINING FACT OF PREDECREMENT,
+ * THE MIRROR IMAGE OF POSTINCREMENT'S OWN ACCESS-BEFORE-INCREMENT
+ * (R0029). Real MC68000 semantics compute the effective address by
+ * subtracting the operand's own size from An FIRST, then use that NEW
+ * (already-decremented) value as the address for the actual Memory
+ * access - the opposite order from postincrement, which always reads
+ * at An's own CURRENT value and only updates An afterward. Getting
+ * this order backwards (using the OLD address, then decrementing) is
+ * an easy, believable mistake precisely because it looks like a
+ * trivial variant of postincrement's own already-frozen shape -
+ * verified with a dedicated test using DISTINCT poison values at the
+ * ORIGINAL and NEW (decremented) addresses, the same discipline
+ * R0029's own order-of-operations test already established for the
+ * opposite direction.
+ *
+ * `read_address_register`/`write_address_register` (R0025/R0029) are
+ * both reused unchanged: `read_address_register` resolves An's own
+ * CURRENT value first; the new (decremented) address is computed into
+ * a local; the Memory read is attempted AT THE NEW ADDRESS; only on
+ * success are both `cpu->d[]` and the address register (via
+ * `write_address_register`, now holding the DECREMENTED value)
+ * committed. On a failed read, cpu is completely unmodified - the
+ * address register is NOT decremented, matching the same non-partial-
+ * update discipline every prior handler-initiated Memory access has
+ * honored, even though real hardware's own decrement conceptually
+ * precedes the access.
+ *
+ * *** DEFERRED TO A FUTURE `.B` RELEASE, NOT ASSUMED TO REUSE R0031's
+ * OWN HELPER: the real MC68000 A7 byte-size exception applies to
+ * predecrement too (A7 decrements by 2, not 1, for a byte operand,
+ * staying word-aligned) - but this is `.L`-only, where the decrement
+ * is uniformly 4 regardless of register, so the exception does not
+ * yet apply. When implemented, it will need a FRESH, distinctly-named
+ * helper (NOT a reuse of R0031's own `postincrement_byte_amount`,
+ * even though the two functions would compute an identical magnitude)
+ * - calling a function named for the opposite mechanism from a
+ * predecrement handler would read as a copy-paste error at the call
+ * site, undermining the "no magic, explainable behavior" principle
+ * (Manifest Sec 4.2) even where the value happens to be correct.
+ *
+ * No adjacency hazard: source-mode-100 is structurally distinct from
+ * mode-010 (R0025's own already-real MOVE.L (An),Dn), mode-011
+ * (R0029's own already-real MOVE.L (An)+,Dn), and mode-001 (still-
+ * excluded MOVE.L An,Dn) - MASK=0xF1F8 fixes the complete 3-bit
+ * source-mode field. Dedicated regression tests confirm BOTH prior
+ * sibling opcodes (R0025's and R0029's own) remain unaffected by this
+ * Release's own new row - the first time this project checks
+ * non-collision against TWO already-real sibling rows at once, not
+ * just one.
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025) and MOVE.L (An)+,Dn
+ * (R0029) - N/Z data-dependent from the fetched value, V/C
+ * unconditionally cleared, X unaffected. See
+ * releases/R0033_CPU_Move_Predecrement/specs/move_pd_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_PD_DN_MATCH ((uint16_t)0x2020u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1712,8 +1799,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * DBVC, DBVS, DBPL, DBMI, DBGE, DBLT, DBGT, DBLE, MOVE.L (An),Dn,
  * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An),
  * MOVE.W Dn,(An), MOVE.L (An)+,Dn, MOVE.L Dn,(An)+, MOVE.B (An)+,Dn,
- * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+ and MOVE.W Dn,(An)+ are currently
- * decoded. Any other opcode is fetched,
+ * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+, MOVE.W Dn,(An)+ and MOVE.L
+ * -(An),Dn are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
