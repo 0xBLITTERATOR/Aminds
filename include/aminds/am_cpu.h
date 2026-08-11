@@ -938,6 +938,64 @@
 #define AM_CPU_OPCODE_MOVE_W_PD_DN_MATCH ((uint16_t)0x3020u)
 
 /*
+ * MOVE.B Dn,-(An) / MOVE.W Dn,-(An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0034's own byte/word "second wave"
+ * - completes the FULL read/write x byte/word/long matrix for
+ * Predecrement addressing (R0033 .L read, R0034 .L write, R0035
+ * .B/.W read, this Release .B/.W write) - and, combined with the
+ * already-complete plain-indirect (R0025-R0028) and postincrement
+ * (R0029-R0032) matrices, completes the full matrix for EVERY
+ * addressing-mode mechanism this project has built so far.
+ *
+ *   MOVE.B Dn,-(An): 0001 AAA 100 000 SSS
+ *   MOVE.W Dn,-(An): 0011 AAA 100 000 SSS
+ *
+ * Derived by substituting the byte/word size markers into R0034's own
+ * already-verified `.L` formula (0x2100) - the same algebra R0035
+ * used for the read direction. `AM_CPU_OPCODE_MOVE_B_DN_PD_MASK =
+ * 0xF1F8`, `AM_CPU_OPCODE_MOVE_B_DN_PD_MATCH = 0x1100`. Verified:
+ * MOVE.B D0,-(A1) = 0x1300 (0x1300 & 0xF1F8 == 0x1100).
+ * `AM_CPU_OPCODE_MOVE_W_DN_PD_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_W_DN_PD_MATCH = 0x3100`. Verified: MOVE.W
+ * D0,-(A1) = 0x3300 (0x3300 & 0xF1F8 == 0x3100).
+ *
+ * Ground-truth note: unlike R0035's own read direction, both sizes
+ * genuinely ARE explicitly named by Musashi's own generator: `move 8
+ * pd d 0001...100000...` and `move 16 pd d 0011...100000...` decode,
+ * with wildcards zeroed, to exactly these values.
+ *
+ * *** THE A7 BYTE-SIZE EXCEPTION, REAPPLIED ON THE WRITE-BACK SIDE:
+ * handle_move_b_dn_pd reuses R0035's own predecrement_byte_amount
+ * unchanged, now on the DESTINATION register - the write-side reuse,
+ * mirroring R0032's own reuse of postincrement_byte_amount.
+ * handle_move_w_dn_pd hardcodes its own flat -2, exactly as
+ * handle_move_w_pd_dn (R0035) already does.
+ *
+ * This Release introduces no new mechanism of its own: a pure
+ * combination of R0034's own write-path discipline, R0028's own
+ * source-side narrowing, and R0035's own predecrement_byte_amount,
+ * all reused unchanged - the same "no new mechanism" shape R0028,
+ * R0030, R0032, and R0034 each already demonstrated for their own
+ * matrix-completing combinations.
+ *
+ * No adjacency hazard: destination-mode-100 is distinct from
+ * mode-010 (R0028's own already-real MOVE.B/W Dn,(An)) and mode-011
+ * (R0032's own already-real MOVE.B/W Dn,(An)+) and mode-001 (MOVEA/
+ * reserved, already excluded) at both sizes. Dedicated regression
+ * tests confirm BOTH prior sibling opcodes remain unaffected by this
+ * Release's own new rows.
+ *
+ * CCR: identical shape to MOVE.B/W Dn,(An) (R0028) and MOVE.L
+ * Dn,-(An) (R0034) - N/Z data-dependent from the moved value at its
+ * own narrow width, V/C unconditionally cleared, X unaffected. See
+ * releases/R0036_CPU_Move_Predecrement_Write_Byte_Word/specs/move_dn_pd_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_B_DN_PD_MATCH ((uint16_t)0x1100u)
+#define AM_CPU_OPCODE_MOVE_W_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_W_DN_PD_MATCH ((uint16_t)0x3100u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -1930,8 +1988,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.L Dn,(An), MOVE.B (An),Dn, MOVE.W (An),Dn, MOVE.B Dn,(An),
  * MOVE.W Dn,(An), MOVE.L (An)+,Dn, MOVE.L Dn,(An)+, MOVE.B (An)+,Dn,
  * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+, MOVE.W Dn,(An)+, MOVE.L -(An),Dn,
- * MOVE.L Dn,-(An), MOVE.B -(An),Dn and MOVE.W -(An),Dn are currently
- * decoded. Any other opcode is fetched,
+ * MOVE.L Dn,-(An), MOVE.B -(An),Dn, MOVE.W -(An),Dn, MOVE.B Dn,-(An)
+ * and MOVE.W Dn,-(An) are currently decoded. Any other opcode is
+ * fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
