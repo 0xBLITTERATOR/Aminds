@@ -1774,6 +1774,66 @@
 #define AM_CPU_OPCODE_MOVE_W_AW_DN_MATCH ((uint16_t)0x3038u)
 
 /*
+ * MOVE.B Dn,(xxx).W / MOVE.W Dn,(xxx).W (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0046's own byte/word second wave
+ * for the WRITE direction (mirrors R0026->R0028/R0038->R0040/
+ * R0042->R0044's own analogous patterns). Closes the FULL read/write
+ * x byte/word/long matrix for Absolute Short addressing - the SIXTH
+ * mechanism to reach that state (after plain indirect, postincrement,
+ * predecrement, displacement, indexed). Same MASK shape as R0046
+ * (`0xFFF8`, both destination fields entirely fixed, only the source
+ * register wildcarded) - the SIZE field substitution (top nibble
+ * only) is the ONLY thing that changes, reapplying the established
+ * size-marker substitution kind. `AM_CPU_OPCODE_MOVE_B_DN_AW_MATCH =
+ * 0x11C0`, `AM_CPU_OPCODE_MOVE_W_DN_AW_MATCH = 0x31C0` (from R0046's
+ * own `0x21C0`, changing only bits 13-12: 10=long -> 01=byte / 11=
+ * word).
+ *
+ * RE-CONFIRMED, NOT ASSUMED, per the standing "reason the facts, don't
+ * assume from a same-shaped precedent" discipline (R0039, reapplied
+ * R0043, R0047): does this direction/width combination introduce new
+ * machinery? Checked the actual facts rather than pattern-matching
+ * R0040's/R0044's own conclusions (each reached for a DIFFERENT
+ * mechanism): `am_memory_write8` already exists (R0028); Absolute
+ * Short has NO A7 exception at any width, on EITHER direction, because
+ * it has no register operand at all (confirmed R0045-R0047) - neither
+ * prior precedent's own underlying NEED is present here either, so
+ * this Release introduces NOTHING new: a three-way combination of
+ * R0046's own sign-extend-as-write-address computation, already-
+ * existing `am_memory_write8`/`write16`, and the narrow-value-
+ * extraction half of R0009's own two-sided partial-width idiom,
+ * jointly exercised for the first time on this mechanism's own write
+ * side at narrow widths but none individually new.
+ *
+ * PC advancement: pc += 4, identical to R0045-R0047.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as R0045-
+ * R0047.
+ *
+ * Two sequential fallible Memory operations, second now a WRITE:
+ * reapplies R0038's/R0046's own established shape.
+ *
+ * No adjacency hazard, and the project's FIRST FIVE-sibling
+ * non-collision proof against the byte/word-WRITE sibling set:
+ * destination-mode-111/register-000 is distinct from mode-010
+ * (R0028), mode-011 (R0032), mode-100 (R0036), mode-101 (R0040), and
+ * mode-110 (R0044) - a DIFFERENT sibling set than R0046's own
+ * `.L`-write set and R0047's own byte/word-READ set.
+ *
+ * CCR: identical shape to MOVE.B/W Dn,(An) (R0028) - N/Z data-
+ * dependent from the moved (narrow, then sign-extended for N) value,
+ * V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 43rd
+ * consecutive Release reaching this determination. See
+ * releases/R0048_CPU_Move_Absolute_Short_Write_Byte_Word/specs/move_dn_aw_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_DN_AW_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_B_DN_AW_MATCH ((uint16_t)0x11C0u)
+#define AM_CPU_OPCODE_MOVE_W_DN_AW_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_W_DN_AW_MATCH ((uint16_t)0x31C0u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2772,8 +2832,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(d16,An), MOVE.L (d8,An,Xn),Dn, MOVE.L Dn,(d8,An,Xn), MOVE.B
  * (d8,An,Xn),Dn, MOVE.W (d8,An,Xn),Dn, MOVE.B Dn,(d8,An,Xn), MOVE.W
  * Dn,(d8,An,Xn), MOVE.L (xxx).W,Dn, MOVE.L Dn,(xxx).W, MOVE.B
- * (xxx).W,Dn and MOVE.W (xxx).W,Dn are currently decoded. Any other
- * opcode is fetched,
+ * (xxx).W,Dn, MOVE.W (xxx).W,Dn, MOVE.B Dn,(xxx).W and MOVE.W
+ * Dn,(xxx).W are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
