@@ -1383,6 +1383,59 @@
 #define AM_CPU_OPCODE_MOVE_L_IX_DN_MATCH ((uint16_t)0x2030u)
 
 /*
+ * MOVE.L Dn,(d8,An,Xn) (Motorola MC68000 Family Programmer's
+ * Reference Manual): the reverse of R0041's own MOVE.L (d8,An,Xn),Dn
+ * - the destination is Memory (at An+Xn+d8) instead of a register,
+ * mirroring R0025->R0026's own "read direction first, write direction
+ * second" pattern, now applied to Indexed addressing.
+ *
+ *   MOVE.L Dn,(d8,An,Xn): 0010 AAA 110 000 SSS, followed by the same
+ *   brief-format extension word R0041 already established.
+ *
+ * Derived two ways: (1) substituting DESTINATION mode 110 for R0038's
+ * own already-verified destination mode 101 (0x2140) - a dest-mode
+ * step is worth 0x40 per unit (R0038's own corrected step size):
+ * 0x2140 + (0b110-0b101)*0x40 = 0x2180. (2) directly decoding
+ * Musashi's own raw opcode-table row `move 32 ix d`
+ * (`0010...110000...`) - per R0027's own column-order finding, `ix d`
+ * names col1=DESTINATION(ix=indexed), col2=SOURCE(d=Dn direct), i.e.
+ * EXACTLY this direction, genuinely explicitly named (this
+ * cross-check was already performed during R0041's own Gate 0
+ * research and is reused here, re-verified rather than re-derived
+ * from scratch). `AM_CPU_OPCODE_MOVE_L_DN_IX_MASK = 0xF1F8`,
+ * `AM_CPU_OPCODE_MOVE_L_DN_IX_MATCH = 0x2180`. Verified: MOVE.L
+ * D0,(4,A1,D2.L) = 0x2380 (0x2380 & 0xF1F8 == 0x2180).
+ *
+ * No new mechanism: a pure combination of R0026's own handler-
+ * initiated write-path discipline and R0041's own brief-extension-
+ * word-decode-plus-three-term-sum computation, now applied to compute
+ * the DESTINATION address instead of the source - confirmed
+ * explicitly during Gate 0, the same "first vs mirror" finding
+ * R0026/R0030/R0034/R0038/R0040 each already reached for their own
+ * mechanism's write-direction release, now a sixth time.
+ *
+ * Two sequential fallible Memory operations, the second now a WRITE:
+ * the extension-word read (at pc+2) and the effective-address WRITE
+ * (am_memory_write32) are each independently fallible - cpu AND
+ * memory both left completely unmodified on either failure.
+ *
+ * The base register (An) and index register (Xn) are both only READ
+ * (read_address_register, reused unchanged for both roles exactly as
+ * R0041 already established) - neither is written back.
+ *
+ * No adjacency hazard, and a non-collision proof against FOUR already-
+ * real destination-mode siblings: mode-010 (R0026), mode-011 (R0030),
+ * mode-100 (R0034), and mode-101 (R0038) - the write-direction mirror
+ * of R0041's own four-sibling read-direction proof.
+ *
+ * CCR: identical shape to MOVE.L Dn,(An) (R0026) - N/Z data-dependent
+ * from the moved value, V/C unconditionally cleared, X unaffected.
+ * See releases/R0042_CPU_Move_Indexed_Write/specs/move_dn_ix_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_DN_IX_MATCH ((uint16_t)0x2180u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2378,8 +2431,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.L Dn,-(An), MOVE.B -(An),Dn, MOVE.W -(An),Dn, MOVE.B Dn,-(An),
  * MOVE.W Dn,-(An), MOVE.L (d16,An),Dn, MOVE.L Dn,(d16,An), MOVE.B
  * (d16,An),Dn, MOVE.W (d16,An),Dn, MOVE.B Dn,(d16,An), MOVE.W
- * Dn,(d16,An) and MOVE.L (d8,An,Xn),Dn are currently decoded. Any
- * other opcode is fetched,
+ * Dn,(d16,An), MOVE.L (d8,An,Xn),Dn and MOVE.L Dn,(d8,An,Xn) are
+ * currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
