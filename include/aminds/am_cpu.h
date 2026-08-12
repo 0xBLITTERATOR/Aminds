@@ -1917,6 +1917,64 @@
 #define AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH ((uint16_t)0x2039u)
 
 /*
+ * MOVE.L Dn,(xxx).L (Motorola MC68000 Family Programmer's Reference
+ * Manual): the reverse direction of MOVE.L (xxx).L,Dn (R0049) -
+ * completes the `.L`-size read/write pair for Absolute Long
+ * addressing, mirroring R0025->R0026/.../R0045->R0046's own exact
+ * "first vs mirror" pattern.
+ *
+ * Same MASK shape as R0046 (`0xFFF8`, both destination fields entirely
+ * fixed, only the source register wildcarded) - only the destination
+ * sub-mode field changes from `000` (Absolute Short) to `001`
+ * (Absolute Long). `AM_CPU_OPCODE_MOVE_L_DN_AL_MATCH = 0x23C0`.
+ * Verified TWO ways: (1) direct bit construction (size=10, dest
+ * "register"/sub-mode field=001 fixed, dest mode=111 fixed, source
+ * mode=000 [Dn direct] fixed, source register=000 baseline/
+ * wildcarded) = `0010 0011 1100 0000` = `0x23C0`; (2) this exact value
+ * was ALREADY independently decoded as a byproduct of R0049's own
+ * Gate 0 research (Musashi's own explicitly-named `move 32 al d` row)
+ * - reused here per the "reuse findings, but re-verify before
+ * trusting" discipline, re-confirmed against the bit layout fresh
+ * rather than blindly copied.
+ *
+ * Effective address = the 32-bit value read directly via a single
+ * `am_memory_read32` call at `pc+2` (R0049's own already-established
+ * fact: that primitive's own big-endian byte order already matches
+ * the real MC68000's own instruction-stream word order) - reused
+ * unchanged for the WRITE address this time. No sign-extension, no
+ * `read_address_register`/`write_address_register` call at all, on
+ * EITHER side of this instruction.
+ *
+ * PC advancement: pc += 6, identical to R0049.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as R0049 -
+ * no register operand contributes to the address at all.
+ *
+ * Two sequential fallible Memory operations, second now a WRITE
+ * (R0038's/R0046's own established shape): the address-word read (at
+ * `pc+2`, four bytes) and the effective-address WRITE
+ * (`am_memory_write32`) are each independently fallible. On EITHER
+ * failure, `cpu` AND `memory` are both left completely unmodified.
+ *
+ * No adjacency hazard, and the project's FIRST SIX-sibling non-
+ * collision proof on the WRITE side: destination-mode-111/register-
+ * 001 is distinct from mode-010 (R0026), mode-011 (R0030), mode-100
+ * (R0034), mode-101 (R0038), mode-110 (R0042), AND mode-111/
+ * register-000 (R0046, Absolute Short's own write row - now a real
+ * implemented sibling).
+ *
+ * CCR: identical shape to MOVE.L Dn,(An) (R0026) - N/Z data-dependent
+ * from the moved value, V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5, the same
+ * argument R0049 already established applies identically here - the
+ * 45th consecutive Release reaching a "no new ADR" determination. See
+ * releases/R0050_CPU_Move_Absolute_Long_Write/specs/move_dn_al_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DN_AL_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_L_DN_AL_MATCH ((uint16_t)0x23C0u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2916,8 +2974,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d8,An,Xn),Dn, MOVE.W (d8,An,Xn),Dn, MOVE.B Dn,(d8,An,Xn), MOVE.W
  * Dn,(d8,An,Xn), MOVE.L (xxx).W,Dn, MOVE.L Dn,(xxx).W, MOVE.B
  * (xxx).W,Dn, MOVE.W (xxx).W,Dn, MOVE.B Dn,(xxx).W, MOVE.W
- * Dn,(xxx).W and MOVE.L (xxx).L,Dn are currently decoded. Any other
- * opcode is fetched,
+ * Dn,(xxx).W, MOVE.L (xxx).L,Dn and MOVE.L Dn,(xxx).L are currently
+ * decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
