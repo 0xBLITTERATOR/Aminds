@@ -1834,6 +1834,89 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_AW_MATCH ((uint16_t)0x31C0u)
 
 /*
+ * MOVE.L (xxx).L,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the project's SEVENTH addressing-mode mechanism - Absolute
+ * Long, MC68000 mode 111 with register-field sub-selector 001 (fixed,
+ * distinct from Absolute Short's own 000). Establishes the mechanism
+ * first at `.L` size, read direction, mirroring every prior
+ * mechanism's own "establish first" pattern (R0025/R0029/R0033/R0037/
+ * R0041/R0045).
+ *
+ * Same MASK shape as R0045 (`0xF1FF`, destination register still
+ * wildcarded, source's own full 6-bit field fixed) - only the MATCH's
+ * own low 3 bits change from `000` to `001`.
+ * `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`. Verified TWO ways: (1)
+ * direct bit construction (size=10, dest register wildcard, dest
+ * mode=000, source mode=111, source sub-mode=001) = `0x2039`; (2)
+ * decoding Musashi's own raw opcode-table row `move 32 al d`
+ * (`0010001111000...`, fetched directly), which per R0027's own
+ * column-order finding names the WRITE direction (dest=al=absolute-
+ * long, source=d=Dn direct) - decoding it (source register
+ * wildcarded, zeroed) gives `0x23C0`, and its own field positions
+ * (dest sub-mode field=001 fixed, dest mode=111 fixed, source
+ * mode=000 fixed) directly confirm this Release's own read-direction
+ * field-position derivation is correct - only the roles of source/
+ * dest are swapped, exactly as R0045's own cross-check against
+ * `move 32 aw d` established. The general read-direction catch-all
+ * row (`move 32 d .`, legend `A+-DXWLdxI`) confirms Absolute Long
+ * ('L') as a legal source class for this row shape, the same
+ * unnamed-read-direction situation R0037/R0041/R0045 each already
+ * found for their own mechanism's first read-direction Release.
+ *
+ * *** A GENUINELY NEW FACT, discovered during Gate 0 and worth
+ * recording precisely: the 32-bit absolute address is read with a
+ * SINGLE `am_memory_read32` call at `pc+2`, NOT two separate 16-bit
+ * reads combined by hand. `am_memory_read32` already reads its own
+ * four bytes MOST-SIGNIFICANT-BYTE-FIRST (see its own definition in
+ * am_memory.c) - which is EXACTLY the real MC68000's own big-endian
+ * instruction-stream convention for a 32-bit immediate/absolute
+ * value spanning two consecutive extension words (high word at the
+ * lower address). Because Memory is byte-addressable and the two
+ * extension words are stored contiguously, one 32-bit big-endian read
+ * already reconstructs the correct address - no separate word-order
+ * assembly step is needed, and none is written. This means Absolute
+ * Long's own handler has only TWO fallible Memory operations (the
+ * address-word read, then the effective-address read), not three -
+ * correcting an initial speculation in this Release's own Gate 0
+ * planning notes that assumed two separate 16-bit reads would be
+ * needed.
+ *
+ * NO SIGN-EXTENSION: unlike every Absolute Short handler (R0045-
+ * R0048), the 32-bit value read directly IS the address - there is
+ * nothing to sign-extend, since the value is already full-width.
+ *
+ * PC advancement: pc += 6 (opcode word + FOUR bytes forming the
+ * 32-bit absolute address) - a NEW advancement amount, never used
+ * before in this project (every prior addressing mode used only
+ * pc += 2 or pc += 4).
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as
+ * Absolute Short (R0045-R0048) - no register operand at all.
+ *
+ * No adjacency hazard, and the project's FIRST SIX-sibling non-
+ * collision proof: source-mode-111/register-001 is distinct from
+ * mode-010 (R0025), mode-011 (R0029), mode-100 (R0033), mode-101
+ * (R0037), mode-110 (R0041), AND mode-111/register-000 (R0045,
+ * Absolute Short - now a real implemented sibling, not just a
+ * theoretical future one).
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025) - N/Z data-dependent
+ * from the fetched value, V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5. ADR-0005 is
+ * unaffected - the same am_memory_read32 primitive, already existing.
+ * ADR-0007 is unaffected - one more row, decoded exactly like every
+ * other row; the handler's own two-sequential-fallible-operation
+ * shape is instruction-level data flow, not a new dispatch mechanism
+ * (the same argument R0037/R0041 already established for their own
+ * multi-step handlers). The 44th consecutive Release reaching a "no
+ * new ADR" determination. See
+ * releases/R0049_CPU_Move_Absolute_Long/specs/move_al_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH ((uint16_t)0x2039u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2832,8 +2915,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(d16,An), MOVE.L (d8,An,Xn),Dn, MOVE.L Dn,(d8,An,Xn), MOVE.B
  * (d8,An,Xn),Dn, MOVE.W (d8,An,Xn),Dn, MOVE.B Dn,(d8,An,Xn), MOVE.W
  * Dn,(d8,An,Xn), MOVE.L (xxx).W,Dn, MOVE.L Dn,(xxx).W, MOVE.B
- * (xxx).W,Dn, MOVE.W (xxx).W,Dn, MOVE.B Dn,(xxx).W and MOVE.W
- * Dn,(xxx).W are currently decoded. Any other opcode is fetched,
+ * (xxx).W,Dn, MOVE.W (xxx).W,Dn, MOVE.B Dn,(xxx).W, MOVE.W
+ * Dn,(xxx).W and MOVE.L (xxx).L,Dn are currently decoded. Any other
+ * opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
