@@ -17,19 +17,19 @@ reached, or on a genuinely insurmountable blocker.
 
 ## Active Release
 
-**R0050** — not yet started. Gate 0 (Planning) about to begin.
+**R0051** — not yet started. Gate 0 (Planning) about to begin.
 
-Last frozen release: **R0049_CPU_Move_Absolute_Long**
-(2026-08-12, commits `99a38a4` feature + `71e2588` freeze).
+Last frozen release: **R0050_CPU_Move_Absolute_Long_Write**
+(2026-08-12, commits `9f36627` feature + `f237947` freeze).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0049)
+## Host-Side / Target-Side Validation (as of last freeze, R0050)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 3434 total checks (1588 in
+  + static allocation check. 3477 total checks (1631 in
   `test_cpu_move`, 1846 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0049) — hardware not yet available.
+  Release so far (R0001-R0050) — hardware not yet available.
 
 ## Active ADRs
 
@@ -41,8 +41,8 @@ Last frozen release: **R0049_CPU_Move_Absolute_Long**
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (44 consecutive Releases,
-R0006 through R0049).
+No new ADR has been required since R0006 (45 consecutive Releases,
+R0006 through R0050).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -61,50 +61,45 @@ Inherited, unchanged since their own origin Release, still open:
 - **Raspberry Pi 4 bare-metal target work of any kind** — hardware not
   yet available.
 
-Addressing-mode / instruction-set gaps, current as of R0049:
+Addressing-mode / instruction-set gaps, current as of R0050:
 
 - **Absolute Long addressing — mode 111, register field 001 — now
-  STARTED**: `MOVE.L (xxx).L,Dn` implemented (R0049), establishing the
-  mechanism at `.L` size, read direction. This is the project's
-  SEVENTH addressing-mode mechanism. A single `am_memory_read32` call
-  correctly forms the 32-bit address (its own existing byte order
-  matches the real MC68000's own instruction-stream word order) - no
-  sign-extension, only two fallible Memory operations. New `pc += 6`
-  advancement amount, the first in this project to use it. The MOVE
-  instruction's own addressing-mode coverage is now: Dn direct, An
-  direct (MOVEA forward-only), plain indirect, postincrement,
-  predecrement, displacement, indexed, absolute short (all complete),
-  absolute long (`.L`/read only). Remaining for MOVE: Absolute Long's
-  own write/byte/word waves; PC-relative displacement (mode 111/010);
-  PC-relative indexed (mode 111/011); immediate (mode 111/100).
+  COMPLETE at `.L` size, BOTH directions**: `MOVE.L (xxx).L,Dn`
+  (R0049, read) and `MOVE.L Dn,(xxx).L` (R0050, write) both
+  implemented. The MOVE instruction's own addressing-mode coverage is
+  now: Dn direct, An direct (MOVEA forward-only), plain indirect,
+  postincrement, predecrement, displacement, indexed, absolute short
+  (all complete), absolute long (`.L`, both directions). Remaining for
+  MOVE: Absolute Long's own byte/word waves (both directions);
+  PC-relative displacement (mode 111/010); PC-relative indexed (mode
+  111/011); immediate (mode 111/100).
 
-- **EXPLICIT SEQUENCING DECISION (reaffirmed at R0045-R0049's own
+- **EXPLICIT SEQUENCING DECISION (reaffirmed at R0045-R0050's own
   freezes, per the open question flagged at R0043's own freeze)**:
   continue completing MOVE's own remaining addressing modes (absolute
-  long's own write/byte/word waves, PC-relative, immediate) BEFORE
-  starting any non-MOVE instruction family's own `<ea>` support.
-  Rationale unchanged: (1) MOVE's own remaining addressing-mode
-  surface is now small (Absolute Long's own remaining matrix cells,
-  plus PC-relative and immediate); (2) completing MOVE's own
-  addressing-mode coverage FIRST means every subsequent non-MOVE
-  instruction family's own `<ea>` support work can reuse ALREADY-
-  PROVEN address-computation logic for every mode; (3) MOVE is this
-  project's own most heavily-tested instruction (1588 checks in
-  `test_cpu_move.c` alone) precisely because every addressing mode's
-  own correctness has been established here first. Working default,
-  revisitable, not a permanent commitment.
+  long's own byte/word waves, PC-relative, immediate) BEFORE starting
+  any non-MOVE instruction family's own `<ea>` support. Rationale
+  unchanged: (1) MOVE's own remaining addressing-mode surface is now
+  small; (2) completing MOVE's own addressing-mode coverage FIRST
+  means every subsequent non-MOVE instruction family's own `<ea>`
+  support work can reuse ALREADY-PROVEN address-computation logic for
+  every mode; (3) MOVE is this project's own most heavily-tested
+  instruction (1631 checks in `test_cpu_move.c` alone) precisely
+  because every addressing mode's own correctness has been established
+  here first. Working default, revisitable, not a permanent
+  commitment.
 
-- **Absolute Long — write direction (`MOVE.L Dn,(xxx).L`) and byte/
-  word waves (both directions)** — not yet implemented. Natural next
-  release (R0050): `MOVE.L Dn,(xxx).L`, mirroring the established
-  read-then-write pattern (R0025→R0026, ..., R0045→R0046). Expect this
-  to combine R0049's own single-32-bit-read address computation with
-  the destination side of the write-path discipline, and a MASK shape
-  analogous to R0046's own `0xFFF8` (both destination fields fixed,
-  source register wildcarded) - re-derive fresh, but the Musashi row
-  `move 32 al d` (already decoded during R0049's own Gate 0 as a
-  byproduct - `0x23C0`) can be reused per "reuse findings, but
-  re-verify before trusting."
+- **Absolute Long — byte/word waves (both directions,
+  `MOVE.B/W (xxx).L,Dn` / `MOVE.B/W Dn,(xxx).L`)** — not yet
+  implemented. Natural next release (R0051): `MOVE.B/W (xxx).L,Dn`
+  (the read-direction byte/word wave), mirroring R0025->R0027's own
+  pattern (and R0045->R0047's own analogous pattern for Absolute
+  Short). Expect this to reuse R0049's own single-32-bit-read address
+  computation combined with `am_memory_read8`/`read16` (already
+  existing) and R0009's own two-sided partial-width write idiom - but
+  RE-CONFIRM rather than assume "no new mechanism," per the standing
+  "reason the facts, don't assume from a same-shaped precedent"
+  discipline, checked fresh for Absolute Long specifically.
 - **PC-relative addressing — mode 111, register field 010 (`(d16,PC)`)
   and 011 (`(d8,PC,Xn)`)** — not yet implemented; each reuses already-
   proven machinery (R0037's own Displacement arithmetic / R0041's own
@@ -142,9 +137,9 @@ Byte-size A7 alignment exception, resolved so far:
 - Displacement and Indexed addressing have NO A7 byte-size exception
   at all, at any size/direction/register-role — confirmed across
   R0037-R0044.
-- Absolute Short (R0045-R0048) and Absolute Long (R0049) both have NO
-  register at all (base or index) — A7 aliasing is NOT APPLICABLE to
-  either mechanism, confirmed by construction.
+- Absolute Short (R0045-R0048) and Absolute Long (R0049-R0050) both
+  have NO register at all (base or index) — A7 aliasing is NOT
+  APPLICABLE to either mechanism, confirmed by construction.
 
 ## Precedent Library (established patterns to reuse, not re-derive)
 
@@ -156,50 +151,46 @@ Byte-size A7 alignment exception, resolved so far:
   byte-first) - confirmed (R0049) to exactly match the real MC68000's
   own instruction-stream word order for a 32-bit value spanning two
   extension words, meaning a SINGLE call correctly forms a multi-word
-  absolute address with no manual word-order assembly. Worth
-  remembering for Absolute Long's own remaining Releases (write,
-  byte/word) and for Immediate addressing's own `.L` form.
+  absolute address with no manual word-order assembly. R0050 reused
+  this unchanged for the WRITE address too.
 - The extension-word-read-at-pc-plus-2 primitive and the `int64_t`-
-  widen-then-truncate signed-arithmetic idiom — both proven to
-  generalize across every width and term-count tried so far. NOT
-  applicable to Absolute Long (no sign-extension, no register-add
-  term at all - just a direct 32-bit read).
+  widen-then-truncate signed-arithmetic idiom — NOT applicable to
+  Absolute Long (no sign-extension, no register-add term at all).
 - Two-sided partial-width write/narrowing idiom (R0009/R0028) -
-  expected to be needed again for Absolute Long's own byte/word waves.
+  expected to be needed again for Absolute Long's own byte/word waves
+  (R0051+).
 - MATCH/MASK-derivation discipline: THREE DISTINCT substitution kinds.
-  R0049 confirmed the "(c) FIXED low-bit sub-mode selector" kind
-  generalizes to a SECOND mode-111 sub-form (register=001 for Absolute
-  Long) using the EXACT SAME `0xF1FF` MASK shape R0045 established for
-  register=000 (Absolute Short) - only the MATCH's own low 3 bits
-  differ. This confirms the MASK shape is tied to "read direction,
-  mode-111 sub-form" as a category, not to the specific sub-form
-  itself.
+  R0050 confirmed the "(c) FIXED low-bit sub-mode selector, write
+  variant" (R0046's own `0xFFF8` shape) generalizes to a SECOND
+  mode-111 sub-form (register=001 for Absolute Long) exactly as R0049
+  already confirmed for the read-direction `0xF1FF` shape - only the
+  MATCH's own low 3 bits differ, on both directions now.
 - "One dispatch-table row per exact opcode pattern" (ADR-0007).
 - Ground-truth citation discipline - cross-check against TWO
   independent sources for any genuinely novel bit-field layout.
 - Directed-failure contrast test idiom (R0041) - NOT applicable to
-  Absolute Long's own address formation (no sign-extension to prove/
-  disprove) - R0049 instead used a POSITIVE confirmation test (a
-  high-bit-set 32-bit value used as-is, landing at an in-range address
-  chosen to succeed) to prove the ABSENCE of sign-extension, a new
-  variant of the idiom worth naming: "confirm a negative property via
-  a value that would fail differently if the property were present."
-- Non-collision-against-siblings idiom - per-size, per-direction
-  sibling SETS, always confirm which set applies before writing tests.
-  R0049 completed the project's first SIX-sibling non-collision proof
-  (the five `.L`-read mode-010-through-110 siblings PLUS Absolute
-  Short's own real mode-111/register-000 row) - the first time a
-  non-collision proof included another mode-111 sub-form as a real
-  sibling.
-- "Reuse findings, but re-verify before trusting" - R0049 reused
-  Musashi's own `move 32 al d` row decode (`0x23C0`) as a byproduct
-  finding for the FUTURE write-direction Release (R0050) - worth
-  looking up and reusing when R0050 opens.
+  Absolute Long (no sign-extension). R0049/R0050 both used a POSITIVE
+  confirmation test instead (a high-bit-set 32-bit value used as-is,
+  landing at an in-range address chosen to succeed) to prove the
+  ABSENCE of sign-extension - reapplied on the write side (R0050)
+  exactly as the read side (R0049) established, not merely assumed to
+  transfer.
+- Non-collision-against-siblings idiom - R0049 completed the project's
+  first SIX-sibling non-collision proof on the READ side. R0050
+  completed the analogous SIX-sibling proof on the WRITE side (five
+  `.L`-write mode-010-through-110 siblings plus Absolute Short's own
+  real mode-111/register-000 write row, R0046) - confirming the
+  six-sibling pattern generalizes to both directions.
+- "Reuse findings, but re-verify before trusting" - R0050 reused
+  Musashi's own `move 32 al d` row decode (`0x23C0`), already found
+  during R0049's own Gate 0, re-verified fresh before use.
 - Direction-vs-mechanism distinction - new machinery tracks the
-  MECHANISM, never the DIRECTION alone.
+  MECHANISM, never the DIRECTION alone. Confirmed again at R0050 - the
+  write direction needed zero new machinery beyond field-role swap.
 - "Re-confirm, don't assume, per-mechanism" discipline (R0039's own
-  lesson) - to be reapplied at R0050 (write direction) and beyond
-  (byte/word waves) for Absolute Long specifically.
+  lesson) - to be reapplied at R0051 (Absolute Long's own first byte-
+  sized Release) rather than assumed from R0047's own Absolute-Short
+  conclusion.
 - Test-authoring self-check, THREE distinct lessons on record: (1,
   R0037) confirm test addresses stay within `AM_MEMORY_INTERIM_SIZE`
   (1024 bytes); (2, R0046) use DISTINCT registers for an index role
@@ -210,29 +201,35 @@ Byte-size A7 alignment exception, resolved so far:
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0050**: research and plan `MOVE.L Dn,(xxx).L` — the
-write-direction mirror of R0049, reusing Absolute Long's own now-
-proven single-32-bit-read address computation with the destination
-side of the write-path discipline.
+Open Gate 0 for **R0051**: research and plan `MOVE.B/W (xxx).L,Dn` —
+Absolute Long's own byte/word read wave, mirroring R0025->R0027's own
+pattern (and R0045->R0047's own analogous pattern for Absolute Short).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Encoding**: apply the dest-fields-fully-fixed MASK shape (R0046's
-   own `0xFFF8`) to Absolute Long's own sub-mode selector (`001`
-   instead of `000`) - re-derive from the actual bit layout. Cross-
-   check against Musashi's own `move 32 al d` row (already decoded
-   during R0049's own Gate 0 as a byproduct - `0x23C0`) - reuse per
-   the "reuse findings, but re-verify before trusting" discipline.
-2. **PC advancement**: `pc += 6`, same shape as R0049.
-3. **New ADR needed?** Reason fresh, as always.
-4. **Non-collision**: check against the `.L`-write SIX-sibling set
-   (R0026/R0030/R0034/R0038/R0042, plus R0046's own real Absolute
-   Short write row) - the write-direction analog of R0049's own
-   six-sibling proof.
-5. **A7 aliasing**: expected NOT APPLICABLE, confirm fresh.
+1. **Encoding**: apply the established size-marker top-nibble
+   substitution to R0049's own `0x2039` MATCH (long) to get the byte/
+   word forms - re-derive and cross-check against Musashi's own raw
+   table rather than assume the substitution is purely mechanical.
+2. **New mechanism or not?** Re-confirm the facts for Absolute Long
+   specifically (am_memory_read8/read16 already exist; no A7 exception
+   since there's no register operand at all) rather than assuming
+   R0047's own "no new mechanism" conclusion (reached for Absolute
+   SHORT, a different mechanism) transfers automatically.
+3. **PC advancement**: `pc += 6`, same shape as R0049/R0050 - the
+   32-bit ADDRESS is always read in full regardless of the FETCHED
+   VALUE's own width, unlike some other addressing modes where size
+   affects extension-word count.
+4. **New ADR needed?** Reason fresh, as always.
+5. **Non-collision**: check against the byte/word-READ sibling set
+   (R0027/R0031/R0035/R0039/R0043), PLUS Absolute Short's own real
+   mode-111/register-000 byte/word-read rows (R0047) - a SEVEN-sibling
+   proof, one more than R0049's own six-sibling proof, since Absolute
+   Long must now also avoid colliding with Absolute Short's own
+   already-real byte/word rows in addition to the original five.
 
-Proceed through Gate 1-5 exactly as R0025-R0049 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0050 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
-sections immediately after R0050 freezes, before opening R0051.
+sections immediately after R0051 freezes, before opening R0052.
 Continue this loop without stopping to report until the entire CPU
 Architecture milestone is complete.
