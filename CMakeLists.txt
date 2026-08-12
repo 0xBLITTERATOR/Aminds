@@ -75,8 +75,8 @@ target_link_libraries(test_cpu_swap PRIVATE aminds_machine)
 add_executable(test_cpu_ext tests/machine/test_cpu_ext.c)
 target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 
-# --- R0008/R0009/R0025-R0044 CPU Move (Dn,Dn; (An),Dn; Dn,(An); (An)+/-,Dn;
-# (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn; Dn,(d8,An,Xn)) -
+# --- R0008/R0009/R0025-R0045 CPU Move (Dn,Dn; (An),Dn; Dn,(An); (An)+/-,Dn;
+# (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn; Dn,(d8,An,Xn); (xxx).W,Dn) -
 # R0008: MOVE.L Dn,Dn, this project's first two-operand instruction (reads a
 # source register, writes a different destination register). R0009: MOVE.B/W
 # Dn,Dn, the same mnemonic's two-sided partial-width forms. R0025: MOVE.L
@@ -168,8 +168,14 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 # byte/word/long matrix for Indexed addressing - the FIFTH mechanism to
 # reach this state. No new mechanism (R0028's own source-narrowing idiom +
 # R0042's own extension-word/three-term-sum mechanism). No new ADR (39th
-# consecutive). All twenty-two extend this same test_cpu_move.c file (one
-# file per mnemonic). See releases/R0008_CPU_Register_To_Register_Move/specs/,
+# consecutive). R0045: MOVE.L (xxx).W,Dn, the project's SIXTH addressing-
+# mode mechanism - Absolute Short. The first with NO base or index
+# register at all: the extension word's own sign-extended value directly
+# IS the effective address. First MASK shape with the low 3 bits FIXED
+# (0xF1FF, not 0xF1F8) since there's no register operand to wildcard. No
+# new ADR (40th consecutive). All twenty-three extend this same
+# test_cpu_move.c file (one file per mnemonic). See
+# releases/R0008_CPU_Register_To_Register_Move/specs/,
 # releases/R0009_CPU_Move_Byte_Word/specs/,
 # releases/R0025_CPU_Move_Address_Register_Indirect/specs/,
 # releases/R0026_CPU_Move_To_Address_Register_Indirect/specs/,
@@ -190,7 +196,8 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 # releases/R0041_CPU_Move_Indexed/specs/, and
 # releases/R0042_CPU_Move_Indexed_Write/specs/, and
 # releases/R0043_CPU_Move_Indexed_Byte_Word/specs/, and
-# releases/R0044_CPU_Move_Indexed_Write_Byte_Word/specs/.
+# releases/R0044_CPU_Move_Indexed_Write_Byte_Word/specs/, and
+# releases/R0045_CPU_Move_Absolute_Short/specs/.
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
@@ -380,10 +387,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_scc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - DBcc, 16 conditions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dbcc>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0044 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0045 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and

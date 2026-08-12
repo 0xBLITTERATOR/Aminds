@@ -1567,6 +1567,86 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_IX_MATCH ((uint16_t)0x3180u)
 
 /*
+ * MOVE.L (xxx).W,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the project's SIXTH addressing-mode mechanism - Absolute
+ * Short, MC68000 mode 111 with register-field sub-selector 000.
+ * Establishes the mechanism first at `.L` size, read direction
+ * (mirroring every prior mechanism's own "establish first" pattern).
+ * The FIRST addressing mode with NO base or index register at all -
+ * the 16-bit extension word's own sign-extended value directly IS the
+ * effective address.
+ *
+ *   MOVE.L (xxx).W,Dn: 0010 DDD 000 111 000, followed by a single
+ *   16-bit extension word holding the SIGNED absolute address.
+ *
+ * *** A NEW MASK SHAPE: unlike every prior addressing-mode row (mode
+ * 010 through 110), whose own low 3 bits (the An/Xn register field)
+ * were always WILDCARDED, this mode's own low 3 bits are a SUB-MODE
+ * SELECTOR (000 = absolute short, 001 = absolute long, 010/011 =
+ * PC-relative forms, 100 = immediate) - a FIXED part of the pattern,
+ * not a variable register. `AM_CPU_OPCODE_MOVE_L_AW_DN_MASK = 0xF1FF`
+ * (not `0xF1F8` - the low 3 bits are now FIXED, distinguishing this
+ * sub-form from absolute long/PC-relative/immediate, all of which
+ * share the same mode-111 top bits), `AM_CPU_OPCODE_MOVE_L_AW_DN_MATCH
+ * = 0x2038`. Verified TWO ways: (1) direct bit construction from the
+ * field layout above; (2) decoding Musashi's own raw opcode-table row
+ * `move 32 aw d` (`0010000111000...`, fetched directly), which per
+ * R0027's own column-order finding names the WRITE direction
+ * (dest=aw=absolute-word, source=d=Dn direct) - decoding it (with the
+ * wildcarded source REGISTER field zeroed) gives `0x21C0`, confirming
+ * this Release's own read-direction derivation's field positions are
+ * correct (source mode=111 and its own register/sub-mode field=000
+ * both fully fixed, only the OTHER operand's own register varies).
+ *
+ * Effective address = sign-extend(16-bit extension word) to 32 bits -
+ * a real MC68000 hardware fact, not a project simplification: real
+ * absolute short addressing reaches the bottom AND top 32KB of the
+ * 24-bit physical address space via sign extension (an address with
+ * the extension word's own top bit set becomes a HIGH, not a low,
+ * 32-bit address once sign-extended - e.g. extension word 0x8000
+ * becomes 0xFFFF8000, not 0x00008000). No `read_address_register`
+ * call at all - the first addressing-mode handler with zero register
+ * reads for its own address computation.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit extension word),
+ * the same one-extension-word shape as Displacement's own `.L` form
+ * (R0037), reapplied here with no register-addend term.
+ *
+ * A7 ALIASING: NOT APPLICABLE. This is the first addressing mode
+ * where this is true by construction (no register operand at all),
+ * not merely a "confirmed absent" finding the way Displacement's own
+ * (R0037) and Indexed's own (R0041) A7-exception absence needed to be
+ * checked and proven.
+ *
+ * Two sequential fallible Memory reads (extension word, then
+ * effective address), reapplying R0037's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * No adjacency hazard, and the project's FIRST FIVE-sibling non-
+ * collision proof: source-mode-111/register-000 is distinct from
+ * mode-010 (R0025), mode-011 (R0029), mode-100 (R0033), mode-101
+ * (R0037), and mode-110 (R0041) - all five already-real sibling rows.
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025) - N/Z data-dependent
+ * from the fetched value, V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5. ADR-0005
+ * (CPU-Memory interaction) is unaffected - the same am_memory_read16/
+ * read32 primitives. ADR-0007 (opcode dispatch table) is unaffected -
+ * one more row with its own MASK/MATCH pair; ADR-0007 governs "one
+ * handler per exact opcode pattern," not any specific MASK shape - a
+ * mode whose own low 3 bits happen to be fixed rather than wildcarded
+ * is still exactly one row, decoded exactly like every other row.
+ * The absence of a register-based address term is instruction
+ * semantics (this addressing mode has no register operand), not an
+ * architectural boundary change - the 40th consecutive Release
+ * reaching a "no new ADR" determination. See
+ * releases/R0045_CPU_Move_Absolute_Short/specs/move_aw_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_L_AW_DN_MATCH ((uint16_t)0x2038u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2563,8 +2643,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.W Dn,-(An), MOVE.L (d16,An),Dn, MOVE.L Dn,(d16,An), MOVE.B
  * (d16,An),Dn, MOVE.W (d16,An),Dn, MOVE.B Dn,(d16,An), MOVE.W
  * Dn,(d16,An), MOVE.L (d8,An,Xn),Dn, MOVE.L Dn,(d8,An,Xn), MOVE.B
- * (d8,An,Xn),Dn, MOVE.W (d8,An,Xn),Dn, MOVE.B Dn,(d8,An,Xn) and MOVE.W
- * Dn,(d8,An,Xn) are currently decoded. Any other opcode is fetched,
+ * (d8,An,Xn),Dn, MOVE.W (d8,An,Xn),Dn, MOVE.B Dn,(d8,An,Xn), MOVE.W
+ * Dn,(d8,An,Xn) and MOVE.L (xxx).W,Dn are currently decoded. Any
+ * other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
