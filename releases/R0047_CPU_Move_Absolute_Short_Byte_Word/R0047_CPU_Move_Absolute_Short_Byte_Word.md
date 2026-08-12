@@ -2,7 +2,7 @@
 ## CPU Move: Absolute Short Byte/Word
 
 **Release ID:** R0047
-**Status:** PLANNED
+**Status:** FROZEN (2026-08-12 — Host-Side validation confirmed on Debian ARM64)
 **Milestone:** CPU Architecture
 **Manifest Version:** 1.3
 **Roadmap Version:** 1.3
