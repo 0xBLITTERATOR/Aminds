@@ -1647,6 +1647,73 @@
 #define AM_CPU_OPCODE_MOVE_L_AW_DN_MATCH ((uint16_t)0x2038u)
 
 /*
+ * MOVE.L Dn,(xxx).W (Motorola MC68000 Family Programmer's Reference
+ * Manual): the reverse direction of MOVE.L (xxx).W,Dn (R0045) -
+ * completes the `.L`-size read/write pair for Absolute Short
+ * addressing, mirroring R0025->R0026/R0029->R0030/R0033->R0034/
+ * R0037->R0038/R0041->R0042's own exact "first vs mirror" pattern.
+ *
+ * *** ANOTHER NEW MASK SHAPE, distinct from BOTH prior shapes: unlike
+ * every other write-direction row so far (`0xF1F8`, wildcarding a
+ * 3-bit destination REGISTER field), Absolute Short as a DESTINATION
+ * has no register field to wildcard at all - both its own "register"
+ * bits (11-9) AND its own mode bits (8-6) are entirely FIXED (`000`
+ * and `111` respectively), since there is no An/Dn number to vary,
+ * only the SOURCE Dn register (bits 2-0) varies. This gives
+ * `AM_CPU_OPCODE_MOVE_L_DN_AW_MASK = 0xFFF8` - the widest fixed mask
+ * in the project so far, wildcarding only 3 bits total instead of the
+ * usual 6. `AM_CPU_OPCODE_MOVE_L_DN_AW_MATCH = 0x21C0`. Verified TWO
+ * ways: (1) direct bit construction (size=10, dest "register"
+ * field=000 fixed, dest mode=111 fixed, source mode=000 [Dn direct]
+ * fixed, source register=000 baseline/wildcarded) =
+ * `0010 0000 1100 0000` wait -> `0010 0001 1100 0000` = `0x21C0`;
+ * (2) this exact value was ALREADY independently decoded as a
+ * byproduct of R0045's own Gate 0 research (Musashi's own explicitly-
+ * named `move 32 aw d` row) - reused here per the "reuse findings, but
+ * re-verify before trusting" discipline, re-confirmed against the bit
+ * layout fresh rather than blindly copied.
+ *
+ * Effective address = sign-extend(16-bit extension word) to 32 bits -
+ * identical computation to R0045's own read direction, reused
+ * unchanged for the WRITE address this time. No `read_address_register`
+ * call at all, on EITHER side of this instruction - the first write-
+ * direction handler in the project with zero register reads for its
+ * own address computation.
+ *
+ * PC advancement: pc += 4, identical to R0045.
+ *
+ * A7 ALIASING: NOT APPLICABLE, for the same by-construction reason
+ * R0045 established - no register operand contributes to the address
+ * at all.
+ *
+ * Two sequential fallible Memory operations, reapplied with the
+ * SECOND one now a WRITE instead of a read (R0038's own established
+ * shape): the extension-word read (at pc+2) and the effective-address
+ * WRITE (am_memory_write32) are each independently fallible. On EITHER
+ * failure, cpu AND memory are both left completely unmodified - pc is
+ * NOT advanced even if the extension word was already read.
+ *
+ * No adjacency hazard, and the project's FIRST FIVE-sibling non-
+ * collision proof on the WRITE side: destination-mode-111/register-000
+ * is distinct from mode-010 (R0026), mode-011 (R0030), mode-100
+ * (R0034), mode-101 (R0038), and mode-110 (R0042) - all five
+ * already-real write-direction sibling rows.
+ *
+ * CCR: identical shape to MOVE.L Dn,(An) (R0026) - N/Z data-dependent
+ * from the moved value, V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5, the same
+ * argument R0045 already established for the new MASK-shape question
+ * (a new numeric MASK value is a new instance of ADR-0007's own
+ * existing parameter space, not a new dispatch mechanism) applies
+ * identically here - the 41st consecutive Release reaching a "no new
+ * ADR" determination. See
+ * releases/R0046_CPU_Move_Absolute_Short_Write/specs/move_dn_aw_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_DN_AW_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_L_DN_AW_MATCH ((uint16_t)0x21C0u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2644,8 +2711,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d16,An),Dn, MOVE.W (d16,An),Dn, MOVE.B Dn,(d16,An), MOVE.W
  * Dn,(d16,An), MOVE.L (d8,An,Xn),Dn, MOVE.L Dn,(d8,An,Xn), MOVE.B
  * (d8,An,Xn),Dn, MOVE.W (d8,An,Xn),Dn, MOVE.B Dn,(d8,An,Xn), MOVE.W
- * Dn,(d8,An,Xn) and MOVE.L (xxx).W,Dn are currently decoded. Any
- * other opcode is fetched,
+ * Dn,(d8,An,Xn), MOVE.L (xxx).W,Dn and MOVE.L Dn,(xxx).W are currently
+ * decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
