@@ -1278,6 +1278,111 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_DI_MATCH ((uint16_t)0x3140u)
 
 /*
+ * MOVE.L (d8,An,Xn),Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): the project's FIFTH addressing-mode mechanism -
+ * Address Register Indirect with Index (8-Bit Displacement), MC68000
+ * mode 110. Establishes the mechanism first at `.L` size, read
+ * direction (mirroring R0025/R0029/R0033/R0037's own "establish the
+ * mechanism first" pattern for every prior mechanism).
+ *
+ *   MOVE.L (d8,An,Xn),Dn: 0010 DDD 000 110 AAA, followed by a second
+ *   16-bit "brief format" extension word.
+ *
+ * Derived by substituting source mode 110 for R0037's own already-
+ * verified source mode 101 (0x2028) - the same "increment source mode
+ * by (new-old)*8" algebra R0029/R0033/R0037 each already used:
+ * 0x2028 + (0b110-0b101)*8 = 0x2030. `AM_CPU_OPCODE_MOVE_L_IX_DN_MASK
+ * = 0xF1F8`, `AM_CPU_OPCODE_MOVE_L_IX_DN_MATCH = 0x2030`. Verified
+ * TWO independent ways: (1) the algebra above; (2) directly decoding
+ * Musashi's own raw opcode-table row `move 32 ix a`/`move 32 ix .`
+ * (source mode wildcarded via the general `move 32 d .` catch-all's
+ * own legend, whose lowercase `x` letter - immediately following the
+ * `d` letter Displacement addressing already confirmed, R0025-R0037 -
+ * confirms Indexed addressing as a legal source at this size); the
+ * genuinely EXPLICITLY-named row at this mode, `move 32 ix d
+ * 0010...110000...`, names the WRITE direction (a future Release's
+ * own territory), decoding - per R0027's own column-order finding -
+ * to 0x2180, independently confirming the dest-mode-step arithmetic
+ * (0x2140 + 0x40 = 0x2180, R0038's own corrected step size for the
+ * destination-mode field) rather than this Release's own read
+ * direction.
+ *
+ * *** THE BRIEF EXTENSION WORD - GENUINELY NEW MACHINERY, unlike
+ * every prior addressing-mode Release's own extension word: this is
+ * the FIRST extension word whose own BITS must be decoded into
+ * multiple sub-fields, rather than read as one atomic signed value
+ * (Displacement's own d16 extension word, R0037-R0040, is always a
+ * single 16-bit signed quantity). Verified against BOTH the Motorola
+ * PRM's own prose description AND Musashi's own `m68ki_get_ea_ix`
+ * decode function (`m68kcpu.h`, the `CPU_TYPE_IS_010_LESS` branch -
+ * the one applicable to this project's own real-hardware MC68000/A500
+ * target, NOT the 68020+ full-extension-format branches, which this
+ * project deliberately does not implement):
+ *
+ *   bit 15:    index register type (0 = Dn, 1 = An)
+ *   bits 14-12: index register number (0-7)
+ *   bit 11:    index size (0 = sign-extend the register's own low
+ *              16 bits to 32; 1 = use the register's own full 32-bit
+ *              value unchanged)
+ *   bits 10-8: unused/reserved on real MC68000 (these become a
+ *              SCALE field on 68020+ only - explicitly out of scope,
+ *              matching Musashi's own 010-or-less branch, which does
+ *              not even inspect these bits)
+ *   bits 7-0:  signed 8-bit displacement
+ *
+ * Effective address = An (the base, via read_address_register,
+ * unchanged) + Xn (the index register's own value, sign-extended per
+ * its own size bit, via read_address_register when index_is_an, or a
+ * direct cpu->d[] read otherwise) + sign-extend(d8). All three terms
+ * are summed via the same int64_t-widen-then-truncate idiom
+ * handle_bra (R0020) and handle_move_l_di_dn (R0037) already
+ * established, extended here to a THREE-term sum instead of two.
+ *
+ * A7 ALIASING ON BOTH REGISTER ROLES: the base register (An) is read
+ * via read_address_register exactly as every prior addressing-mode
+ * Release's own base register is - A7 resolves to usp/ssp, verified.
+ * NEW THIS RELEASE: the INDEX register can ALSO be A7 (Xn is not
+ * restricted to A0-A6) - read_address_register is reused UNCHANGED
+ * for this role too (it is already register-number-agnostic, proven
+ * by construction, not by coincidence), and this is verified with its
+ * own dedicated test distinct from the base-register A7 tests -
+ * real 68000 hardware has no special stack-alignment concern for an
+ * address register used as a plain INDEX value (unlike auto-
+ * modifying postincrement/predecrement's own write-back), confirmed
+ * by the absence of any such handling in Musashi's own decode logic
+ * above.
+ *
+ * Two sequential fallible Memory reads (extension word, then
+ * effective address), reapplying R0037's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * No adjacency hazard, and the project's FIRST FOUR-sibling non-
+ * collision proof: source-mode-110 is distinct from mode-010 (R0025),
+ * mode-011 (R0029), mode-100 (R0033), and mode-101 (R0037) - all four
+ * already-real sibling rows, plus mode-001 (still-excluded An direct).
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025) and MOVE.L
+ * (d16,An),Dn (R0037) - N/Z data-dependent from the fetched value,
+ * V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5. ADR-0005
+ * (CPU-Memory interaction) is unaffected - the same am_memory_read16/
+ * read32 primitives. ADR-0007 (opcode dispatch table) is unaffected -
+ * one more row, one non-branching-on-DISPATCH handler (the internal
+ * index_is_an/index_is_long conditionals are ordinary instruction
+ * DATA FLOW, not opcode SELECTION - the same category of internal
+ * branching resolve_conditional_branch/resolve_dbcc already exercise
+ * without violating ADR-0007, which governs how handlers are SELECTED,
+ * not what a selected handler's own body may compute). The extension-
+ * word-sub-field-decoding pattern is new INSTRUCTION SEMANTICS
+ * complexity, not a new architectural boundary - the 36th consecutive
+ * Release reaching a "no new ADR" determination. See
+ * releases/R0041_CPU_Move_Indexed/specs/move_ix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_IX_DN_MATCH ((uint16_t)0x2030u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2272,8 +2377,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * MOVE.W (An)+,Dn, MOVE.B Dn,(An)+, MOVE.W Dn,(An)+, MOVE.L -(An),Dn,
  * MOVE.L Dn,-(An), MOVE.B -(An),Dn, MOVE.W -(An),Dn, MOVE.B Dn,-(An),
  * MOVE.W Dn,-(An), MOVE.L (d16,An),Dn, MOVE.L Dn,(d16,An), MOVE.B
- * (d16,An),Dn, MOVE.W (d16,An),Dn, MOVE.B Dn,(d16,An) and MOVE.W
- * Dn,(d16,An) are currently decoded. Any other opcode is fetched,
+ * (d16,An),Dn, MOVE.W (d16,An),Dn, MOVE.B Dn,(d16,An), MOVE.W
+ * Dn,(d16,An) and MOVE.L (d8,An,Xn),Dn are currently decoded. Any
+ * other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
