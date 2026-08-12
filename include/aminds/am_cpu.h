@@ -1714,6 +1714,66 @@
 #define AM_CPU_OPCODE_MOVE_L_DN_AW_MATCH ((uint16_t)0x21C0u)
 
 /*
+ * MOVE.B (xxx).W,Dn / MOVE.W (xxx).W,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0045's own byte/word second wave
+ * for the READ direction (mirrors R0025->R0027/R0037->R0039/
+ * R0041->R0043's own analogous patterns). Same MASK shape as R0045
+ * (`0xF1FF`, only the destination register wildcarded, the source's
+ * own sub-mode field fixed at 000) - the SIZE field substitution
+ * (top nibble only) is the ONLY thing that changes, reapplying the
+ * established size-marker substitution kind exactly as every prior
+ * byte/word second wave has. `AM_CPU_OPCODE_MOVE_B_AW_DN_MATCH =
+ * 0x1038`, `AM_CPU_OPCODE_MOVE_W_AW_DN_MATCH = 0x3038` (from R0045's
+ * own `0x2038`, changing only bits 13-12: 10=long -> 01=byte / 11=
+ * word). Cross-checked against Musashi's own general "move 8/16 d ."
+ * catch-all rows (the same unnamed-read-direction situation R0037/
+ * R0045 both already found for their own `.L` reads - `x`/legend
+ * confirms absolute-short as a legal source letter at both sizes).
+ *
+ * RE-CONFIRMED, NOT ASSUMED, per R0039's own standing discipline: does
+ * this mechanism's own first byte-sized Release introduce new
+ * machinery? Checked the actual facts for Absolute Short specifically
+ * rather than pattern-matching R0039's/R0043's own conclusions (each
+ * reached for a DIFFERENT mechanism): am_memory_read8 already exists
+ * (R0027); Absolute Short has NO A7 exception at any width, on EITHER
+ * direction, because it has no register operand at all (confirmed
+ * R0045/R0046) - neither prior precedent's own underlying NEED is
+ * present here either, so this Release introduces NOTHING new: a
+ * three-way combination of R0045's own sign-extend-as-address
+ * computation, already-existing am_memory_read8/read16, and R0009's
+ * own two-sided partial-width write idiom, jointly exercised for the
+ * first time on this mechanism but none individually new.
+ *
+ * PC advancement: pc += 4, identical to R0045 (one extension word,
+ * regardless of the fetched value's own width).
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as R0045.
+ *
+ * Two sequential fallible Memory reads, reapplying R0037's/R0045's own
+ * two-step-fallible-read discipline unchanged.
+ *
+ * No adjacency hazard, and the project's FIRST FIVE-sibling
+ * non-collision proof against the byte/word-READ sibling set: source-
+ * mode-111/register-000 is distinct from mode-010 (R0027), mode-011
+ * (R0031), mode-100 (R0035), mode-101 (R0039), and mode-110 (R0043) -
+ * a DIFFERENT sibling set than R0045's own `.L`-read five-sibling
+ * proof, per the standing "sibling sets are per-size, not universal"
+ * discipline (R0043's own lesson).
+ *
+ * CCR: identical shape to MOVE.B/W (An),Dn (R0027) - N/Z data-dependent
+ * from the fetched (narrow, then sign-extended for N) value, V/C
+ * unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 42nd
+ * consecutive Release reaching this determination. See
+ * releases/R0047_CPU_Move_Absolute_Short_Byte_Word/specs/move_aw_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_B_AW_DN_MATCH ((uint16_t)0x1038u)
+#define AM_CPU_OPCODE_MOVE_W_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_W_AW_DN_MATCH ((uint16_t)0x3038u)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -2711,8 +2771,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d16,An),Dn, MOVE.W (d16,An),Dn, MOVE.B Dn,(d16,An), MOVE.W
  * Dn,(d16,An), MOVE.L (d8,An,Xn),Dn, MOVE.L Dn,(d8,An,Xn), MOVE.B
  * (d8,An,Xn),Dn, MOVE.W (d8,An,Xn),Dn, MOVE.B Dn,(d8,An,Xn), MOVE.W
- * Dn,(d8,An,Xn), MOVE.L (xxx).W,Dn and MOVE.L Dn,(xxx).W are currently
- * decoded. Any other opcode is fetched,
+ * Dn,(d8,An,Xn), MOVE.L (xxx).W,Dn, MOVE.L Dn,(xxx).W, MOVE.B
+ * (xxx).W,Dn and MOVE.W (xxx).W,Dn are currently decoded. Any other
+ * opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
