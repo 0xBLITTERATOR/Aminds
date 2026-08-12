@@ -75,7 +75,7 @@ target_link_libraries(test_cpu_swap PRIVATE aminds_machine)
 add_executable(test_cpu_ext tests/machine/test_cpu_ext.c)
 target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 
-# --- R0008/R0009/R0025-R0050 CPU Move (Dn,Dn; (An),Dn; Dn,(An); (An)+/-,Dn;
+# --- R0008/R0009/R0025-R0051 CPU Move (Dn,Dn; (An),Dn; Dn,(An); (An)+/-,Dn;
 # (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn; Dn,(d8,An,Xn); (xxx).W,Dn; Dn,(xxx).W;
 # (xxx).L,Dn; Dn,(xxx).L) -
 # R0008: MOVE.L Dn,Dn, this project's first two-operand instruction (reads a
@@ -207,8 +207,13 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 # direction of R0049 (mirrors R0025->R0026's own pattern) - no register read
 # on EITHER side of this instruction, reusing R0046's own 0xFFF8 MASK shape
 # with the sub-mode field changed to 001. The project's first SIX-sibling
-# non-collision proof on the WRITE side. No new ADR (45th consecutive). All
-# twenty-eight extend this same
+# non-collision proof on the WRITE side. No new ADR (45th consecutive). R0051:
+# MOVE.B/W (xxx).L,Dn, Absolute Long's own byte/word read wave (mirrors
+# R0025->R0027/R0045->R0047's own analogous patterns) - re-confirmed, not
+# assumed, that this introduces no new mechanism. The project's first
+# SEVEN-sibling non-collision proof (five byte/word-read siblings plus
+# Absolute Short's own real byte/word-read rows). No new ADR (46th
+# consecutive). All twenty-nine extend this same
 # test_cpu_move.c file (one file per mnemonic). See
 # releases/R0008_CPU_Register_To_Register_Move/specs/,
 # releases/R0009_CPU_Move_Byte_Word/specs/,
@@ -237,7 +242,8 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 # releases/R0047_CPU_Move_Absolute_Short_Byte_Word/specs/, and
 # releases/R0048_CPU_Move_Absolute_Short_Write_Byte_Word/specs/, and
 # releases/R0049_CPU_Move_Absolute_Long/specs/, and
-# releases/R0050_CPU_Move_Absolute_Long_Write/specs/.
+# releases/R0050_CPU_Move_Absolute_Long_Write/specs/, and
+# releases/R0051_CPU_Move_Absolute_Long_Byte_Word/specs/.
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
@@ -427,10 +433,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_scc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - DBcc, 16 conditions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dbcc>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0050 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0051 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
