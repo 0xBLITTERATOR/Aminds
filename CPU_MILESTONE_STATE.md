@@ -166,19 +166,23 @@ Key research questions Gate 0 must resolve, not assume:
    legend `-` for predecrement) before committing to code, mirroring
    MOVE's own R0033 derivation exactly.
 2. **Predecrement ordering**: MOVE's own R0033/R0034 established that
-   predecrement DECREMENTS FIRST, then reads/writes at the NEW
-   (already-decremented) address - the OPPOSITE ordering from
-   postincrement (which reads/writes at the CURRENT address, then
-   increments). Re-confirm this fresh for ADD via Musashi's own C
-   decode logic (`M68KMAKE_GET_EA_AY_32` for the `-` ea-mode case)
-   rather than assuming it transfers unchanged from MOVE, though it is
-   expected to.
-3. **Failure handling**: MOVE's own R0033 found that even on a FAILED
-   read, the address register is STILL decremented (since the
-   decrement happens before the fallible Memory operation, unlike
-   postincrement's own "only on success" rule) - this is a
-   structurally DIFFERENT failure-invariant from every postincrement
-   handler so far and must be re-derived fresh for ADD, not assumed.
+   predecrement computes the NEW (decremented) address FIRST, and the
+   Memory operation is performed AT that new address - the OPPOSITE of
+   postincrement's own "access at the CURRENT address, then increment"
+   ordering. Re-confirm this fresh for ADD via Musashi's own C decode
+   logic (`M68KMAKE_GET_EA_AY_32` for the `-` ea-mode case) rather than
+   assuming it transfers unchanged from MOVE, though it is expected to.
+3. **Failure handling, VERIFIED BY DIRECT INSPECTION OF
+   `handle_move_l_pd_dn`/`handle_move_l_dn_pd` (correcting an earlier,
+   WRONG assumption recorded in this file's own prior revision)**: the
+   decremented address is computed into a LOCAL variable first, but
+   `write_address_register` is only called AFTER the Memory operation
+   succeeds - so on a FAILED read (or write), the address register is
+   NOT decremented, the SAME "cpu completely untouched on any failure"
+   invariant postincrement already follows, not a different one. Any
+   prior note claiming predecrement has a structurally different
+   failure invariant was incorrect and must not be propagated into
+   R0066's own design.
 4. **CCR**: identical formula to R0059's own plain-indirect finding,
    re-confirmed via a four-quadrant matrix.
 5. **A7 byte-size PREdecrement exception**: MOVE's own R0035 found
