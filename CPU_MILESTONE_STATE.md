@@ -16,28 +16,30 @@ reached, or on a genuinely insurmountable blocker.
 ---
 
 ## MILESTONE MARKER: MOVE's own addressing-mode surface is 100%
-complete (R0025-R0058); ADD's own FIRST FOUR addressing-mode
-mechanisms are ALL 100% complete at every size, both directions
-(R0059-R0071); ADD's own Indexed mechanism is ESTABLISHED at `.L`
-size, read direction only (R0072)
+complete (R0025-R0058); ADD's own FIRST FIVE addressing-mode
+mechanisms (plain Address Register Indirect, Postincrement,
+Predecrement, Displacement, Indexed) are ALL 100% complete at `.L`
+size, both directions (R0059-R0073) — FIVE of ADD's own ten mechanisms
+now fully closed at `.L` size (HALFWAY through ADD's own addressing-
+mode surface)
 
 ---
 
 ## Active Release
 
-**R0073** — not yet started. Gate 0 (Planning) about to begin.
+**R0074** — not yet started. Gate 0 (Planning) about to begin.
 
-Last frozen release: **R0072_CPU_Add_Indexed**
-(2026-08-13, commits `4a910b3` feature + `94fc629` freeze).
+Last frozen release: **R0073_CPU_Add_Indexed_Write**
+(2026-08-13, commits `4d36217` feature + `4c651b7` freeze).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0072)
+## Host-Side / Target-Side Validation (as of last freeze, R0073)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 5242 total checks (1316 in
+  + static allocation check. 5292 total checks (1366 in
   `test_cpu_add`, 3926 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0072) — hardware not yet available.
+  Release so far (R0001-R0073) — hardware not yet available.
 
 ## Active ADRs
 
@@ -49,8 +51,8 @@ Last frozen release: **R0072_CPU_Add_Indexed**
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (70 consecutive Releases,
-R0006 through R0072).
+No new ADR has been required since R0006 (71 consecutive Releases,
+R0006 through R0073).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -71,15 +73,14 @@ Inherited, unchanged since their own origin Release, still open:
 
 **MOVE's own addressing-mode surface: COMPLETE (R0025-R0058).**
 
-**ADD's own addressing-mode surface — IN PROGRESS:**
+**ADD's own addressing-mode surface — HALFWAY DONE:**
 - Plain Address Register Indirect: COMPLETE all sizes both directions
   (R0059-R0062).
 - Postincrement: COMPLETE all sizes both directions (R0063-R0065).
 - Predecrement: COMPLETE all sizes both directions (R0066-R0068).
 - Displacement: COMPLETE all sizes both directions (R0069-R0071).
-- Indexed: ESTABLISHED at `.L` size, read direction only (R0072).
-  Write direction and byte/word waves NOT YET IMPLEMENTED — next
-  candidate (R0073+).
+- Indexed: COMPLETE at `.L` size, both directions (R0072-R0073). Byte/
+  word waves NOT YET IMPLEMENTED — next candidate (R0074+).
 - Remaining, in the same order MOVE itself established each
   mechanism: absolute short; absolute long; PC-relative displacement/
   indexed (read-only, per real hardware); immediate (read-only,
@@ -101,10 +102,8 @@ fresh per mnemonic against Musashi's own C decode logic when reached
 addressing-mode Release)
 
 - **Read-modify-write, not plain overwrite**: ADD's own write
-  direction is always `<ea> = <ea> + Dn`, confirmed at all four
-  mechanisms completed so far. Indexed's own write direction (R0073)
-  is EXPECTED to follow the same pattern but must be re-verified
-  fresh, not assumed.
+  direction is always `<ea> = <ea> + Dn`, confirmed at all five
+  mechanisms completed so far.
 - **Byte/word forms use genuine narrow reads/writes**, confirmed via
   Musashi's own C decode logic repeatedly.
 - **CCR formula is fully general** — reused unchanged at every ADD
@@ -112,78 +111,72 @@ addressing-mode Release)
 - **`read_address_register`/`write_address_register`/
   `postincrement_byte_amount`/`predecrement_byte_amount`** — ALL FOUR
   confirmed reusable across BOTH the MOVE-to-ADD mnemonic boundary AND
-  across every addressing mode reached so far. R0072 additionally
-  confirmed `read_address_register` is reusable at a SECOND distinct
-  register role (index, not just base) within the same handler.
-- **THE A7 BYTE-SIZE EXCEPTIONS ARE TIED TO AUTO-MODIFY, NOT TO A7
-  USAGE IN GENERAL**: postincrement/predecrement (R0065/R0068) both
-  transfer the exception; Displacement/Indexed (R0071/R0072) both
-  confirm NEITHER exception applies where there is no auto-modify
-  arithmetic - A7-as-base or A7-as-index with no modification is
-  always exception-free.
+  across every addressing mode reached so far, AND (R0072/R0073)
+  reusable at a SECOND distinct register role (index, not just base)
+  within the same handler, in both directions.
+- **A7 byte-size exceptions are tied to auto-modify arithmetic, not to
+  A7 usage in general**: postincrement/predecrement transfer the
+  exception; displacement/indexed (no auto-modify at all) trigger
+  neither, confirmed for both the base AND index register roles.
 - **Extension-word shape**: a mechanism with an extension word fetches
   it FIRST (at `pc+2`), and on ANY subsequent fallible operation
   failing, `cpu` is left completely unmodified and `pc` is NOT
   advanced. `pc` advances by 4 (not 2) only on full success. TWO
-  DISTINCT extension-word FORMATS now exist: Displacement's own simple
-  16-bit signed field (R0069), and Indexed's own brief format (index
-  type/number/size + 8-bit displacement, R0072) - confirmed genuinely
-  different, not interchangeable, by direct inspection before reuse.
+  DISTINCT extension-word FORMATS confirmed genuinely different:
+  Displacement's own simple 16-bit signed field, and Indexed's own
+  brief format (index type/number/size + 8-bit displacement).
 - **MATCH/MASK derivation for ADD**: opmode field (bits 8-6) selects
   size+direction; ea-mode field (bits 5-3) selects the addressing
-  mode; both register fields always wildcarded; MASK always `0xF1F8`.
-  The ea-mode field's own raw contribution is `mode_value * 8`: plain
-  indirect (mode 2) = `0x10`, postincrement (mode 3) = `0x18`,
-  predecrement (mode 4) = `0x20`, displacement (mode 5) = `0x28`,
-  indexed (mode 6) = `0x30` (confirmed at R0072:
-  `ADD_L_IX_DN_MATCH = 0xD0B0` from `0xD090` + `0x20`). Mode 7 (the
+  mode (modes 2-6 only - plain indirect through indexed); both
+  register fields always wildcarded; MASK always `0xF1F8`. The
+  ea-mode field's own raw contribution is `mode_value * 8`: mode 2 =
+  `0x10` through mode 6 = `0x30`, confirmed at every mechanism, both
+  directions, for the FULL mode-2-through-6 span. Mode 7 (the
   "extended" mode-111 space - absolute short/long, PC-relative,
   immediate) uses a DIFFERENT sub-selector scheme (the register field
   selects the sub-form, not a size), per MOVE's own R0045+ findings -
-  to be re-derived fresh when reached, not assumed to follow the
-  simple `mode_value * 8` rule.
+  to be re-derived fresh when reached, NOT assumed to follow the
+  simple `mode_value * 8` rule that governed every mechanism so far.
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0073**: research and plan `ADD.L Dn,(d8,An,Xn)` —
-the write-direction mirror of R0072, mirroring MOVE's own R0041->R0042
-pattern IN STRUCTURE ONLY (like every prior write-direction Release,
-this is expected to be a read-modify-write - re-confirm, don't assume).
+Open Gate 0 for **R0074**: research and plan `ADD.B/W (d8,An,Xn),Dn`
+and `ADD.B/W Dn,(d8,An,Xn)` — the byte/word indexed waves, mirroring
+MOVE's own R0043->R0044 pattern (like R0061/R0065/R0068/R0071 did for
+the prior mechanisms).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Encoding**: derive `AM_CPU_OPCODE_ADD_L_DN_IX_MATCH` from R0060's
-   own write-direction plain-indirect match (`0xD190`) by the same
-   `+0x20` ea-mode step R0072 already used (`010`→`110`), giving an
-   expected `0xD1B0` - confirm against the cached Musashi opcode-table
-   row (general `add 32 re .` catch-all, legend `X` for `(d8,An,Xn)`
-   as a legal destination) before committing to code.
-2. **Read-modify-write PLUS brief extension word, ordering**: confirm
-   via the cached Musashi source that the read-modify-write happens at
-   the three-term-sum effective address, with the extension-word read
-   attempted FIRST - THREE fallible Memory operations total (extension
-   word, destination read, destination write), mirroring R0070's own
-   Displacement-write finding.
-3. **CCR**: identical formula to R0060's own finding, re-confirmed via
-   a four-quadrant matrix.
-4. **Failure handling**: mirroring R0070's own three-scenario
-   structure - extension-word read fails; destination read fails;
-   destination write fails (document "read implies write" success in
-   this project's own flat Memory model, mirroring R0060's/R0064's/
-   R0067's/R0070's own equivalent finding).
-5. **Non-collision**: against ADD.L (d8,An,Xn),Dn (R0072, different
-   opmode), ADD.L Dn,(An) (R0060, different ea-mode), ADDA (different
-   opmode), ADD.L Dn,Dn (different ea-mode).
+1. **Encoding**: derive byte/word MATCH values by opmode substitution
+   from R0072's own `.L` read match (`0xD0B0`) and R0073's own `.L`
+   write match (`0xD1B0`), the same way R0061/R0065/R0068/R0071
+   derived byte/word from their own `.L` matches. Confirm against the
+   cached Musashi opcode-table source before committing to code.
+2. **No A7 exception**: re-confirm (trivially, since Indexed has no
+   auto-modify at all) that neither byte-size exception applies here,
+   for either the base or index register, for completeness of the
+   record.
+3. **Read-modify-write shape for the write direction**: re-confirm
+   that `ADD.B/W Dn,(d8,An,Xn)` follows R0073's own three-fallible-
+   operation shape at narrow width.
+4. **CCR**: identical narrow-width formula already proven, re-
+   confirmed via boundary matrices at the new addressing mode.
+5. **Non-collision**: against R0072's/R0073's own `.L` indexed rows,
+   other byte/word rows at other mechanisms, and MOVE's own byte/word
+   indexed rows (different top nibble).
 6. **New ADR needed?** Reason fresh - expected "no."
 
-After R0073 closes ADD's own Indexed mechanism at `.L` size (both
-directions), continue with the byte/word waves, then absolute
-short/long, PC-relative (read-only), immediate (read-only) — each
-Release re-confirming "no new mechanism" or identifying what IS new,
-exactly as MOVE's own 34 Releases each did.
+After R0074 closes ADD's own Indexed matrix at all three sizes, both
+directions — completing ADD's own FIRST FIVE mechanisms fully, at
+every size — continue with absolute short/long, PC-relative
+(read-only), immediate (read-only). Absolute short/long/PC-relative/
+immediate all live in mode-111's own DIFFERENT sub-selector scheme
+(register field selects sub-form, not size) — re-derive fresh from
+MOVE's own R0045+ findings, do not assume the simple `mode_value * 8`
+rule transfers.
 
-Proceed through Gate 1-5 exactly as R0025-R0072 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0073 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
-sections immediately after R0073 freezes, before opening R0074.
+sections immediately after R0074 freezes, before opening R0075.
 Continue this loop without stopping to report until the entire CPU
 Architecture milestone is complete.
