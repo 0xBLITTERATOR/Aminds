@@ -2395,6 +2395,83 @@
 #define AM_CPU_OPCODE_MOVE_L_PCIX_DN_MATCH ((uint16_t)0x203Bu)
 
 /*
+ * MOVE.B (d8,PC,Xn),Dn / MOVE.W (d8,PC,Xn),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0055's own byte/word second wave
+ * for the (only) read direction. Since PC-relative Indexed addressing
+ * has no write direction at all (confirmed R0055, re-confirmed here at
+ * these narrower sizes too), completing this Release closes PC-
+ * relative Indexed's own ENTIRE addressing-mode coverage - all three
+ * MOVE sizes, permanently read-only. Same MASK shape as R0055
+ * (`0xF1FF`, only the destination register wildcarded, the source's
+ * own sub-mode field fixed at 011) - the SIZE field substitution (top
+ * nibble only) is the ONLY thing that changes.
+ * `AM_CPU_OPCODE_MOVE_B_PCIX_DN_MATCH = 0x103B`,
+ * `AM_CPU_OPCODE_MOVE_W_PCIX_DN_MATCH = 0x303B` (from R0055's own
+ * `0x203B`). Cross-checked against Musashi's own general "move 8/16
+ * d ." catch-all rows (legend confirms lowercase `x`, PC-relative
+ * index, as a legal source letter at both sizes, in the same legend
+ * string already used to confirm `d`/pcdi at R0054) - the same
+ * unnamed-read-direction situation every prior mechanism's own first
+ * byte/word Release already found. Also re-confirmed (grepping
+ * `m68k_in.c` for every `pcix` occurrence, at every size) that no
+ * instruction anywhere uses `pcix` as a destination: only MOVEM
+ * references it, and only as its own source ("er" = effective address
+ * to register) - reinforcing R0055's own finding rather than merely
+ * assuming it transfers to these narrower sizes.
+ *
+ * RE-CONFIRMED, NOT ASSUMED, per the standing "reason the facts,
+ * don't assume from a same-shaped precedent" discipline (R0039,
+ * reapplied R0043/R0047/R0051/R0054): does this mechanism's own first
+ * byte-sized Release introduce new machinery? Checked the actual
+ * facts for PC-relative Indexed specifically rather than pattern-
+ * matching R0054's own conclusion (reached for a DIFFERENT mechanism,
+ * PC-relative Displacement, which has no index register at all):
+ * am_memory_read8/read16 already exist (R0027); the brief-extension-
+ * word decode and A7-as-index mixed case (R0055) are both entirely
+ * size-independent - the extension word's own bit layout and the
+ * index value's own sign-extension-per-W/L-bit logic never depend on
+ * the FETCHED value's own width - neither prior precedent's own
+ * underlying NEED is present here either, so this Release introduces
+ * NOTHING new: a combination of R0055's own extension-word-decode/
+ * three-term-sum computation, already-existing am_memory_read8/read16,
+ * and R0009's own two-sided partial-width write idiom.
+ *
+ * PC advancement: pc += 4, identical to R0055 - the brief extension
+ * word is always one 16-bit word regardless of the fetched value's
+ * own width.
+ *
+ * A7 ALIASING: the same MIXED case as R0055 - NOT APPLICABLE to the
+ * base (no base register at all), APPLICABLE to the index role
+ * (reused from R0041), re-confirmed at these narrower sizes rather
+ * than assumed to transfer merely because the SIZE changed.
+ *
+ * Two sequential fallible Memory reads, reapplying R0055's own
+ * two-step-fallible-read discipline unchanged.
+ *
+ * No adjacency hazard, and the project's FIRST NINE-sibling non-
+ * collision proof against the byte/word-READ sibling set: source-
+ * mode-111/register-011 is distinct from mode-010 (R0027), mode-011
+ * (R0031), mode-100 (R0035), mode-101 (R0039), mode-110 (R0043),
+ * mode-111/register-000 at BOTH byte and word size (R0047, Absolute
+ * Short), mode-111/register-001 at BOTH byte and word size (R0051,
+ * Absolute Long), AND mode-111/register-010 at BOTH byte and word size
+ * (R0054, PC-relative Displacement) - a DIFFERENT sibling set than
+ * R0055's own `.L`-read nine-sibling proof.
+ *
+ * CCR: identical shape to MOVE.B/W (d8,An,Xn),Dn (R0043): N/Z data-
+ * dependent from the fetched (narrow, then sign-extended for N) value,
+ * V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 51st
+ * consecutive Release reaching this determination. See
+ * releases/R0056_CPU_Move_PC_Relative_Indexed_Byte_Word/specs/move_pcix_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_B_PCIX_DN_MATCH ((uint16_t)0x103Bu)
+#define AM_CPU_OPCODE_MOVE_W_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_W_PCIX_DN_MATCH ((uint16_t)0x303Bu)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -3397,8 +3474,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(xxx).W, MOVE.L (xxx).L,Dn, MOVE.L Dn,(xxx).L, MOVE.B
  * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L, MOVE.W
  * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
- * (d16,PC),Dn and MOVE.L (d8,PC,Xn),Dn are currently decoded. Any other
- * opcode is fetched,
+ * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn and MOVE.W
+ * (d8,PC,Xn),Dn are currently decoded. Any other opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

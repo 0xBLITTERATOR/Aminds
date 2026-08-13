@@ -75,7 +75,7 @@ target_link_libraries(test_cpu_swap PRIVATE aminds_machine)
 add_executable(test_cpu_ext tests/machine/test_cpu_ext.c)
 target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 
-# --- R0008/R0009/R0025-R0055 CPU Move (Dn,Dn; (An),Dn; Dn,(An); (An)+/-,Dn;
+# --- R0008/R0009/R0025-R0056 CPU Move (Dn,Dn; (An),Dn; Dn,(An); (An)+/-,Dn;
 # (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn; Dn,(d8,An,Xn); (xxx).W,Dn; Dn,(xxx).W;
 # (xxx).L,Dn; Dn,(xxx).L; (d16,PC),Dn; (d8,PC,Xn),Dn) -
 # R0008: MOVE.L Dn,Dn, this project's first two-operand instruction (reads a
@@ -248,8 +248,17 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 # before its own extension-word read advances it). Confirmed via Musashi's
 # own opcode table that this mechanism ALSO has no write direction (checked
 # fresh, not assumed to transfer from R0053). The project's first NINE-
-# sibling non-collision proof. No new ADR (50th consecutive). All
-# thirty-three extend this same
+# sibling non-collision proof. No new ADR (50th consecutive). R0056: MOVE.B/W
+# (d8,PC,Xn),Dn, PC-relative Indexed's own byte/word read wave (mirrors
+# R0025->R0027/R0045->R0047/R0049->R0051/R0053->R0054's own analogous
+# patterns) - completes PC-relative Indexed's own ENTIRE addressing-mode
+# coverage (all three sizes, permanently read-only, since there is no write
+# direction to wait for - re-confirmed fresh at these sizes too). Same MASK
+# shape as R0055 (0xF1FF), only the size field substituted. Re-confirmed, not
+# assumed, that this introduces no new mechanism, including the mixed
+# A7-aliasing case (base not applicable, index still can be A7). The
+# project's first NINE-sibling non-collision proof against the byte/word-READ
+# sibling set. No new ADR (51st consecutive). All thirty-five extend this same
 # test_cpu_move.c file (one file per mnemonic). See
 # releases/R0008_CPU_Register_To_Register_Move/specs/,
 # releases/R0009_CPU_Move_Byte_Word/specs/,
@@ -283,7 +292,8 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 # releases/R0052_CPU_Move_Absolute_Long_Write_Byte_Word/specs/, and
 # releases/R0053_CPU_Move_PC_Relative_Displacement/specs/, and
 # releases/R0054_CPU_Move_PC_Relative_Displacement_Byte_Word/specs/, and
-# releases/R0055_CPU_Move_PC_Relative_Indexed/specs/.
+# releases/R0055_CPU_Move_PC_Relative_Indexed/specs/, and
+# releases/R0056_CPU_Move_PC_Relative_Indexed_Byte_Word/specs/.
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
@@ -473,10 +483,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_scc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - DBcc, 16 conditions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dbcc>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0055 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0056 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
