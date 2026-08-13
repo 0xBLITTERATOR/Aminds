@@ -2931,6 +2931,60 @@
 #define AM_CPU_OPCODE_ADD_W_AI_DN_MATCH ((uint16_t)0xD050u)
 
 /*
+ * ADD.B Dn,(An) / ADD.W Dn,(An) (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0060's own byte/word second wave for the write
+ * (read-modify-write) direction, mirroring R0026->R0028's own
+ * analogous pattern for MOVE. Closes ADD's own plain Address Register
+ * Indirect matrix completely - all three sizes, both directions - the
+ * FIRST ADD addressing-mode mechanism to reach that state.
+ *
+ * Same MASK shape (`0xF1F8`) - only the opmode field's own top nibble
+ * changes: `100`=byte, `101`=word (vs `110`=long, R0060).
+ * `AM_CPU_OPCODE_ADD_B_DN_AI_MATCH = 0xD110`,
+ * `AM_CPU_OPCODE_ADD_W_DN_AI_MATCH = 0xD150`. Verified via direct bit
+ * construction and cross-checked against Musashi's own opcode-table
+ * rows (`add 8 re .` / `add 16 re .`, bit patterns
+ * `1101...100......` / `1101...101......`, allowed-ea legend
+ * `A+-DXWL...` - no lowercase `d`/`x`/`I`, confirming PC-relative/
+ * immediate are NOT legal destinations at these sizes either).
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic
+ * (`M68KMAKE_OP(add, 8, re, .)` / `add, 16, re, .`) that BOTH forms
+ * are genuine READ-MODIFY-WRITE at their own narrow width - a direct
+ * `m68ki_read_8`/`write_8` (or `_16`) pair at the effective address,
+ * NOT a wider 32-bit read/write masked down. This confirms R0060's
+ * own `<ea> = <ea> + Dn` finding holds unchanged at narrower widths,
+ * re-verified fresh rather than assumed to transfer merely because
+ * the mechanism is the same.
+ *
+ * CCR: R0013's own byte/word ADD formula (computed AT the narrower
+ * width) reused unchanged, with the Memory-read value now playing the
+ * `dst` role (the opposite role from R0061's own `<ea>,Dn` direction)
+ * - re-confirmed via a full four-quadrant boundary matrix per size,
+ * mirroring R0060's own `.L`-size confirmation.
+ *
+ * TWO fallible Memory operations per size (destination read, then
+ * destination write) at the SAME address - identical shape to R0060's
+ * own finding, including the same "successful read implies successful
+ * write" documented behavior in this project's own flat Memory model.
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to every
+ * plain-indirect ADD handler so far.
+ *
+ * No adjacency hazard: ADDA has no byte form at all (R0010's own
+ * finding); its word form lives at opmode `011`, distinct from this
+ * Release's own `100`/`101`.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 57th
+ * consecutive Release. See
+ * releases/R0062_CPU_Add_Address_Register_Indirect_Write_Byte_Word/specs/add_dn_ai_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_B_DN_AI_MATCH ((uint16_t)0xD110u)
+#define AM_CPU_OPCODE_ADD_W_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_DN_AI_MATCH ((uint16_t)0xD150u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -3860,8 +3914,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
  * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
  * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn,
- * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn and ADD.W (An),Dn are
- * currently decoded. Any other opcode is fetched, recognized as
+ * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn, ADD.W (An),Dn, ADD.B
+ * Dn,(An) and ADD.W Dn,(An) are currently decoded. Any other opcode is
+ * fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

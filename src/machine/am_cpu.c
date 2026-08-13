@@ -3008,6 +3008,119 @@ static am_status_t handle_add_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * ADD.B Dn,(An) / ADD.W Dn,(An) handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0060's own byte/word second wave
+ * for the write (read-modify-write) direction - genuine narrow reads/
+ * writes at the destination address, mirroring handle_add_l_dn_ai's
+ * own shape exactly, one size class narrower. See
+ * AM_CPU_OPCODE_ADD_B_DN_AI_MASK's own doc comment in am_cpu.h for the
+ * full derivation and rationale.
+ */
+static am_status_t handle_add_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t address;
+    uint8_t src;
+    uint8_t dst;
+    uint8_t byte_result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_dst_an);
+    src = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    status = am_memory_read8(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    sum = (uint32_t)src + (uint32_t)dst;
+    byte_result = (uint8_t)sum;
+
+    is_carry = sum > 0xFFu;
+    is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
+
+    /* am_cpu_opcode_handler_t's shared signature takes `const
+     * am_memory_t *` - see am_cpu_execute_instruction's own doc
+     * comment in am_cpu.h for why this handler discards const locally
+     * (the object behind `memory` is genuinely non-const) rather than
+     * weakening the shared handler signature for every other handler. */
+    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_add_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t address;
+    uint16_t src;
+    uint16_t dst;
+    uint16_t word_result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_dst_an);
+    src = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    status = am_memory_read16(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    sum = (uint32_t)src + (uint32_t)dst;
+    word_result = (uint16_t)sum;
+
+    is_carry = sum > 0xFFFFu;
+    is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
+
+    /* am_cpu_opcode_handler_t's shared signature takes `const
+     * am_memory_t *` - see am_cpu_execute_instruction's own doc
+     * comment in am_cpu.h for why this handler discards const locally
+     * (the object behind `memory` is genuinely non-const) rather than
+     * weakening the shared handler signature for every other handler. */
+    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    return AM_OK;
+}
+
+/*
  * SUB.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): subtracts the SOURCE data register (bits 2-0) from the
  * DESTINATION data register (bits 11-9), storing the difference back
@@ -4299,7 +4412,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one hundred and thirty-two entries do not justify a heavier
+ * scanned - one hundred and thirty-four entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -4382,6 +4495,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ADD_L_DN_AI_MASK,   AM_CPU_OPCODE_ADD_L_DN_AI_MATCH,   handle_add_l_dn_ai  },
     { AM_CPU_OPCODE_ADD_B_AI_DN_MASK,   AM_CPU_OPCODE_ADD_B_AI_DN_MATCH,   handle_add_b_ai_dn  },
     { AM_CPU_OPCODE_ADD_W_AI_DN_MASK,   AM_CPU_OPCODE_ADD_W_AI_DN_MATCH,   handle_add_w_ai_dn  },
+    { AM_CPU_OPCODE_ADD_B_DN_AI_MASK,   AM_CPU_OPCODE_ADD_B_DN_AI_MATCH,   handle_add_b_dn_ai  },
+    { AM_CPU_OPCODE_ADD_W_DN_AI_MASK,   AM_CPU_OPCODE_ADD_W_DN_AI_MATCH,   handle_add_w_dn_ai  },
     { AM_CPU_OPCODE_SUB_L_DN_DN_MASK,   AM_CPU_OPCODE_SUB_L_DN_DN_MATCH,   handle_sub_l_dn_dn  },
     { AM_CPU_OPCODE_SUB_B_DN_DN_MASK,   AM_CPU_OPCODE_SUB_B_DN_DN_MATCH,   handle_sub_b_dn_dn  },
     { AM_CPU_OPCODE_SUB_W_DN_DN_MASK,   AM_CPU_OPCODE_SUB_W_DN_DN_MATCH,   handle_sub_w_dn_dn  },
