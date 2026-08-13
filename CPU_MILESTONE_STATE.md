@@ -16,31 +16,30 @@ reached, or on a genuinely insurmountable blocker.
 ---
 
 ## MILESTONE MARKER: MOVE's own addressing-mode surface is 100%
-complete (R0025-R0058); ADD's own addressing-mode surface has SEVEN of
-ten mechanisms fully complete at EVERY size (plain Address Register
-Indirect, Postincrement, Predecrement, Displacement, Indexed, Absolute
-Short, Absolute Long). Remaining THREE: PC-relative displacement
-(read-only), PC-relative indexed (read-only), Immediate (read-only) —
-all sharing the `0xF1FF` MASK scheme, all read-only per real MC68000
-hardware (no write-direction mirror exists for any of the three).
+complete (R0025-R0058); ADD's own addressing-mode surface has EIGHT of
+ten mechanisms established (seven fully complete at every size: plain
+Address Register Indirect, Postincrement, Predecrement, Displacement,
+Indexed, Absolute Short, Absolute Long; PC-relative Displacement
+established at `.L` size, read-only — its own only direction, R0081).
+Remaining TWO: PC-relative Indexed (read-only), Immediate (read-only).
 
 ---
 
 ## Active Release
 
-**R0081** — not yet started. Gate 0 (Planning) about to begin.
+**R0082** — not yet started. Gate 0 (Planning) about to begin.
 
-Last frozen release: **R0080_CPU_Add_Absolute_Long_Byte_Word**
-(2026-08-14, commits `761db5b` feature + `847b1d7` freeze).
+Last frozen release: **R0081_CPU_Add_PC_Relative_Displacement**
+(2026-08-14, commits `944e75f` feature + `96d5b13` freeze).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0080)
+## Host-Side / Target-Side Validation (as of last freeze, R0081)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 5747 total checks (1821 in
+  + static allocation check. 5783 total checks (1857 in
   `test_cpu_add`, 3926 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0080) — hardware not yet available.
+  Release so far (R0001-R0081) — hardware not yet available.
 
 ## Active ADRs
 
@@ -52,8 +51,8 @@ Last frozen release: **R0080_CPU_Add_Absolute_Long_Byte_Word**
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (79 consecutive Releases,
-R0006 through R0080).
+No new ADR has been required since R0006 (80 consecutive Releases,
+R0006 through R0081).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -74,8 +73,9 @@ Inherited, unchanged since their own origin Release, still open:
 
 **MOVE's own addressing-mode surface: COMPLETE (R0025-R0058).**
 
-**ADD's own addressing-mode surface — SEVEN of ten mechanisms fully
-complete at every size, THREE remaining, all read-only:**
+**ADD's own addressing-mode surface — SEVEN mechanisms fully complete
+at every size, ONE established read-only-final (PC-relative
+Displacement), TWO remaining:**
 - Plain Address Register Indirect: COMPLETE (R0059-R0062).
 - Postincrement: COMPLETE (R0063-R0065).
 - Predecrement: COMPLETE (R0066-R0068).
@@ -85,29 +85,27 @@ complete at every size, THREE remaining, all read-only:**
   (R0075-R0077).
 - Absolute Long: COMPLETE, all three sizes, both directions
   (R0078-R0080).
-- **PC-relative Displacement** (sub-mode `010`, NOT YET STARTED):
-  read-only per real MC68000 hardware — there is no `ADD.L Dn,(d16,PC)`
-  on real silicon (writing relative to PC makes no architectural
-  sense - PC-relative addressing exists specifically for
-  position-independent CODE/DATA reads). Expected to reuse
-  Displacement's own (R0069) extension-word-plus-signed-16-bit-offset
-  formula, but the BASE is `pc` (specifically `pc` AT THE EXTENSION
-  WORD's own address, i.e. `pc+2` at the time of the read - MOVE's own
-  precedent release should be located and its EXACT base-address
-  convention re-derived fresh, not assumed to be simply "cpu->pc").
+- **PC-relative Displacement: COMPLETE (R0081)** — `.L` size,
+  read-only, PERMANENTLY (no write direction exists on real hardware,
+  confirmed via Musashi's own opcode table). Byte/word waves
+  (`ADD.B/W (d16,PC),Dn`) are the ONLY remaining sub-wave for this
+  mechanism, since there is no write-direction byte/word wave either.
 - **PC-relative Indexed** (sub-mode `011`, NOT YET STARTED): read-only,
-  expected to combine PC-relative Displacement's own PC-as-base
-  formula with Indexed's own (R0072) brief-extension-word index
-  term - re-verify fresh via MOVE's own precedent.
+  expected to combine R0081's own PC-as-base formula (`pc+2` as base)
+  with Indexed's own (R0072) brief-extension-word index term. Verify
+  fresh via MOVE's own precedent (search for "PC-relative Indexed" or
+  "PCIX" in am_cpu.h) rather than assume the combination is trivial —
+  MOVE's own Gate 0 for its own PC-relative Indexed release should be
+  read directly, not re-derived from first principles.
 - **Immediate** (sub-mode `100`, NOT YET STARTED): read-only, `<ea>,Dn`
   form only - the operand data itself follows the opcode word directly
-  (1 extension word for byte/word forms per real hardware's own
-  padding convention - CONFIRM this via MOVE's own Immediate finding
-  rather than assume; 2 extension words for `.L`), no address
-  computation or Memory read for the SOURCE side at all (the source
-  bytes ARE the extension word(s) themselves) - genuinely different
-  from every mechanism so far, all of which read Memory at a computed
-  address.
+  (source bytes ARE the extension word(s) themselves - CONFIRM the
+  exact extension-word count per size via MOVE's own Immediate finding
+  rather than assume; expected 1 word for byte/word, 2 words for
+  `.L`), no address computation or Memory read for the SOURCE side at
+  all - genuinely different from every mechanism so far, all of which
+  read Memory at a COMPUTED address. This is expected to be the
+  SIMPLEST remaining ADD mechanism.
 
 **SUB/CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.**
 Deferred until ADD's own full matrix is complete. SUB/AND/OR's own
@@ -126,111 +124,120 @@ addressing-mode Release)
 
 - **Read-modify-write, not plain overwrite**: ADD's own write
   direction is always `<ea> = <ea> + Dn`, confirmed at all seven
-  complete mechanisms. NOTE: this finding is IRRELEVANT to all three
-  remaining mechanisms (PC-relative displacement/indexed, immediate),
-  since NONE of them have a write direction on real hardware.
+  mechanisms that HAVE a write direction. NOTE: PC-relative
+  Displacement (R0081) is the FIRST ADD mechanism confirmed to have NO
+  write direction at all, by real hardware construction — this
+  finding is simply inapplicable to it, not "not yet reached."
 - **Byte/word forms use genuine narrow reads/writes**, confirmed via
-  Musashi's own C decode logic repeatedly, including at THREE
-  structurally different ea-modes now (plain indirect R0061, Absolute
-  Short R0077, Absolute Long R0080) — the `0x40`-per-opmode-step MATCH
-  arithmetic confirmed identical at all three.
+  Musashi's own C decode logic repeatedly, at every ea-mode reached so
+  far except PC-relative Displacement's own byte/word wave (not yet
+  attempted).
 - **CCR formula is fully general** — reused unchanged at every ADD
-  Release so far, at every size, both directions.
+  Release so far, at every size, every mechanism, including PC-
+  relative Displacement's own program-counter-as-base variant.
 - **`read_address_register`/`write_address_register`/
   `postincrement_byte_amount`/`predecrement_byte_amount`** — NOT used
-  at all by either Absolute Short or Absolute Long, at any size or
-  direction. NOTE: PC-relative mechanisms will need `cpu->pc` itself as
-  a base (a genuinely NEW register role never used by ADD before -
-  `read_address_register` only ever handled A0-A7, never PC) - do not
-  assume `read_address_register` applies; PC is architecturally
-  distinct from the address-register file.
+  at all by Absolute Short, Absolute Long, or PC-relative Displacement.
+  PC-relative mechanisms use `cpu->pc` directly as an arithmetic base
+  instead — confirmed a genuinely NEW register role for ADD at R0081,
+  reused directly from MOVE's own R0053 finding rather than
+  re-derived.
 - **A7 byte-size exceptions are tied to auto-modify arithmetic, not to
   A7 usage in general**: postincrement/predecrement transfer the
   exception; displacement/indexed (no auto-modify at all) trigger
-  neither; Absolute Short/Long are A7-independent for a THIRD,
-  structurally different reason — no register operand whatsoever. PC-
-  relative mechanisms will be A7-independent for a FOURTH reason (PC
-  is not part of the A0-A7 file at all, so the question of "is An
-  really A7" never even arises).
-- **Extension-word shape — FOUR DISTINCT FORMATS confirmed** so far
-  (Displacement's simple 16-bit field; Indexed's brief format;
-  Absolute Short's single sign-extended 16-bit word AS the address;
-  Absolute Long's single 32-bit value AS the address). PC-relative
-  Displacement is expected to reuse Displacement's OWN extension-word
-  FORMAT (signed 16-bit) but with a DIFFERENT BASE (pc, not An) - the
-  format and the base-register choice are independent axes, confirm
-  this distinction explicitly when implementing.
+  neither; Absolute Short/Long are A7-independent for a THIRD reason
+  (no register operand whatsoever); PC-relative Displacement is A7-
+  independent for a FOURTH, distinct reason (the base is the program
+  counter, architecturally separate from the A0-A7 file entirely, not
+  merely "no register operand" the way Absolute Short/Long are).
+- **Extension-word shape — FOUR DISTINCT FORMATS now in active use for
+  ADD** (Displacement's simple 16-bit field reused unchanged as PC-
+  relative Displacement's own format too, just with a different base;
+  Indexed's brief format; Absolute Short's single sign-extended 16-bit
+  word AS the address; Absolute Long's single 32-bit value AS the
+  address). PC-relative Displacement's own extension-word FORMAT is
+  IDENTICAL to plain Displacement's (R0069) — the format and the
+  base-register-vs-pc choice are independent axes, confirmed
+  explicitly at R0081.
 - **MATCH/MASK derivation for ADD, modes 2-6 ONLY**: MASK always
   `0xF1F8`. Mode 111: MASK always `0xF1FF`. **Sub-mode values increment
-  by 1 in MATCH for each successive sub-form** (confirmed 000→001 at
-  both MOVE and ADD mnemonic boundaries) — expect 001→010 (Absolute
-  Long → PC-relative Displacement) to continue the SAME pattern, but
-  RE-VERIFY against MOVE's own precedent and the cached Musashi source
-  before committing to code, since PC-relative's own opmode set may be
-  narrower (read-only) than the mode-2-6/Absolute-Short/Long precedent
-  suggests - do not assume all six opmode values (byte/word/long ×
-  read/write) exist for PC-relative the way they did for Absolute
-  Short/Long.
-- **UNLIKE MOVE, ADD's own MASK shape does NOT change between read and
-  write direction, even at mode 111** — confirmed at BOTH mode-111
-  sub-forms with a write direction (Absolute Short, Absolute Long).
-  NOT APPLICABLE to the three remaining mechanisms (no write direction
-  exists to compare against).
-- **Test-authoring pitfall, confirmed on THREE separate releases
-  (R0077, R0078, proactively avoided at R0079/R0080): boundary address
-  literals must be re-derived exactly for the access width in play,
-  never approximated or copied from a different width's own literal.**
+  by 1 in MATCH for each successive sub-form** — now confirmed across
+  THREE successive steps at BOTH the MOVE (`0x2038`→`0x2039`→`0x203A`)
+  and ADD (`0xD0B8`→`0xD0B9`→`0xD0BA`) mnemonic boundaries. Expect
+  `0xD0BA`→`0xD0BB` for PC-relative Indexed (sub-mode `011`) to
+  continue this pattern, but RE-VERIFY against MOVE's own precedent
+  and the cached Musashi source before committing to code, per
+  standing practice.
+- **A "reuse across mnemonic boundary" pattern is now well-established
+  specifically for facts that are properties of the ADDRESSING MODE
+  ITSELF, not of any one mnemonic**: PC-relative Displacement's own
+  base formula (`pc+2`) and its own "no write direction" fact were
+  BOTH reused directly from MOVE's own R0053 finding without
+  re-deriving them from Musashi's own source a second time — this is
+  a DELIBERATE efficiency, justified explicitly (not silently
+  skipped), because these are facts about MC68000 PC-relative
+  addressing in general. Contrast with facts that DO need re-
+  verification per mnemonic (e.g. read-modify-write vs. plain
+  overwrite, fallible-operation counts on write directions) - the
+  distinguishing question is always "is this a property of the
+  addressing mode, or of what the specific instruction DOES with the
+  fetched value?"
+- **Test-authoring pitfall, confirmed on FOUR separate releases now
+  (R0077, R0078, R0081's own opcode-address-vs-cpu.pc mismatch — a
+  NEW variant): whenever a test uses a non-default `cpu.pc` value
+  (needed for R0081 to keep a negative-displacement target address
+  in-range), the opcode word's own placement address in Memory MUST be
+  updated to match `cpu.pc` — the file's usual `0x10` placement
+  convention is not automatic.**
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0081**: research and plan `ADD.L (d16,PC),Dn` — the
-EIGHTH ADD addressing-mode mechanism, PC-relative Displacement,
-mirroring MOVE's own establishment pattern (locate and cite the exact
-MOVE precedent release number during Gate 0 — search for "PC-relative"
-or "(d16,PC)" in am_cpu.h). Deliberately scoped to `.L` size, read
-direction only — this mechanism has NO write direction on real
-hardware, so there is no "R0081+1 write mirror" to plan for
-afterward, unlike every mechanism since R0059.
+Open Gate 0 for **R0082**: research and plan the NINTH ADD addressing-
+mode mechanism. Two candidates, per R0081's own "Next Release" section:
+(a) `ADD.B/W (d16,PC),Dn` (PC-relative Displacement's own byte/word
+wave — the mechanism's ONLY remaining wave, since it has no write
+direction to wave either); or (b) `ADD.L (d8,PC,Xn),Dn` (PC-relative
+Indexed, a genuinely new mechanism, sub-mode `011`). Either is a valid
+next step; resolve which to do first during R0082's own Gate 0 (the
+byte/word wave is likely the smaller, faster win, consistent with this
+project's own established practice of closing a mechanism's full
+matrix before opening the next one — recommend doing (a) first,
+matching the pattern every other `.L`-established mechanism has
+followed, but this is R0082's own Research and Release Planning
+decision to make explicitly, not pre-decided here).
 
-Key research questions Gate 0 must resolve, not assume:
+Key research questions Gate 0 must resolve, not assume (for whichever
+path is chosen):
 
-1. **Encoding**: mode-111 sub-mode `010`. Derive
-   `AM_CPU_OPCODE_ADD_L_PCDI_DN_MASK`/`MATCH` (or whatever name
-   convention MOVE's own precedent uses — check its own naming first)
-   by direct bit construction — expect MASK `0xF1FF` continuing the
-   established mode-111 pattern, confirm against the cached Musashi
-   opcode-table row and MOVE's own precedent before committing to
-   code.
-2. **Effective address base**: `pc`, NOT an address register — locate
-   MOVE's own handler and read EXACTLY which `pc` value it uses as the
-   base (the opcode word's own address? `pc+2`, the extension word's
-   own address, at the time of the read? re-derive precisely, don't
-   guess) plus the sign-extended 16-bit displacement.
-3. **No register operand from the A0-A7 file at all**: re-confirm A7
-   aliasing is NOT APPLICABLE for yet another distinct reason (PC is
-   architecturally separate from An).
-4. **CCR**: identical formula to R0059's own plain-indirect finding.
-5. **Fallible Memory operations and pc advancement**: re-derive fresh
-   via MOVE's own precedent — expect two fallible reads (extension
-   word, effective address) and `pc += 4`, mirroring Displacement's
-   own R0069 shape, but confirm rather than assume.
-6. **Read-only confirmed**: verify via the cached Musashi source that
-   NO write-direction encoding exists for PC-relative forms at all
-   (real 68000 hardware has no `ADD.L Dn,(d16,PC)`) — if confirmed,
-   explicitly document this as the reason no R0082-write-mirror will
-   ever be planned for this specific mechanism.
-7. **Non-collision**: against every prior ADD row and ADDA.
-8. **New ADR needed?** Reason fresh — expected "no" (80th consecutive
-   candidate).
+**If (a), byte/word wave:**
+1. Same MASK `0xF1FF`/ea-mode-111/sub-mode-010 shape, opmode
+   substituted for byte (`000`) and word (`001`) — derive MATCH values
+   by direct bit construction from R0081's own `0xD0BA`, cross-checked
+   against the cached Musashi source and MOVE's own byte/word
+   PC-relative-displacement precedent (search am_cpu.h for
+   `PCDI` byte/word constants).
+2. Base formula unchanged (`pc+2` + sign-extended displacement).
+3. CCR: R0013's own byte/word formula, one representative overflow
+   quadrant.
+4. Genuine narrow reads, confirmed via Musashi's own C decode logic.
+5. Boundary-address test literals: re-derive fresh per size.
 
-After R0081 (`.L` read, the ONLY direction this mechanism will ever
-have) closes ADD's own PC-relative Displacement mechanism, continue
-with its own byte/word wave (R0082?), then PC-relative Indexed
-(read-only), then Immediate (read-only) — each Release re-confirming
-"no new mechanism" or identifying what IS new.
+**If (b), PC-relative Indexed:**
+1. Sub-mode `011`. Locate MOVE's own PC-relative Indexed precedent
+   release in am_cpu.h and read its FULL doc comment before writing
+   any code — do not assume the Indexed (R0072) + PC-relative (R0081)
+   combination is a trivial splice; MOVE's own Gate 0 may have found
+   subtleties (e.g. exact base value, extension-word format
+   differences for PC-relative vs. An-based indexing).
+2. Confirm read-only (no write direction), same reasoning as R0081.
+3. CCR, PC advancement, fallible-operation count: re-derive fresh via
+   MOVE's own precedent.
 
-Proceed through Gate 1-5 exactly as R0025-R0080 each did. Update this
+**Both paths:** No new ADR needed? Reason fresh — expected "no" (81st
+consecutive candidate).
+
+Proceed through Gate 1-5 exactly as R0025-R0081 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
-sections immediately after R0081 freezes, before opening R0082.
+sections immediately after R0082 freezes, before opening R0083.
 Continue this loop without stopping to report until the entire CPU
 Architecture milestone is complete.
