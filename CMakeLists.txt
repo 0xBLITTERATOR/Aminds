@@ -323,7 +323,7 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
-# --- R0010/R0013/R0059-R0065 CPU Arithmetic (ADD.L/B/W Dn,Dn; (An),Dn; Dn,(An); (An)+,Dn; Dn,(An)+) --
+# --- R0010/R0013/R0059-R0066 CPU Arithmetic (ADD.L/B/W Dn,Dn; (An),Dn; Dn,(An); (An)+,Dn; Dn,(An)+; -(An),Dn) --
 # R0010: ADD.L Dn,Dn, this project's first instruction with genuine,
 # data-dependent V (signed overflow) and C (unsigned carry) computation, and
 # the first to touch X at all (set identically to C). R0013: ADD.B/W Dn,Dn,
@@ -368,7 +368,13 @@ target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 # postincrement exception (advance by 2, not 1) transfers to ADD, for both a
 # pure-read handler and, for the first time, a read-modify-write handler.
 # Closes ADD's own Postincrement mechanism completely - all three sizes, both
-# directions. No new ADR (60th/61st consecutive). See
+# directions. No new ADR (60th/61st consecutive). R0066: ADD.L -(An),Dn,
+# the THIRD ADD addressing-mode mechanism - Predecrement, mirroring MOVE's
+# own R0033. Decrement-before-access: the new (decremented) address is
+# computed first and is where the Memory read happens, the mirror image of
+# postincrement's own access-before-increment. read_address_register/
+# write_address_register (R0025/R0029) reused unchanged at a genuinely new
+# addressing mode. No new ADR (62nd consecutive). See
 # releases/R0010_CPU_Add_Long/specs/,
 # releases/R0013_CPU_Add_Byte_Word/specs/,
 # releases/R0059_CPU_Add_Address_Register_Indirect/specs/,
@@ -376,8 +382,9 @@ target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 # releases/R0061_CPU_Add_Address_Register_Indirect_Byte_Word/specs/,
 # releases/R0062_CPU_Add_Address_Register_Indirect_Write_Byte_Word/specs/,
 # releases/R0063_CPU_Add_Postincrement/specs/,
-# releases/R0064_CPU_Add_Postincrement_Write/specs/, and
-# releases/R0065_CPU_Add_Postincrement_Byte_Word/specs/.
+# releases/R0064_CPU_Add_Postincrement_Write/specs/,
+# releases/R0065_CPU_Add_Postincrement_Byte_Word/specs/, and
+# releases/R0066_CPU_Add_Predecrement/specs/.
 add_executable(test_cpu_add tests/machine/test_cpu_add.c)
 target_link_libraries(test_cpu_add PRIVATE aminds_machine)
 
@@ -557,10 +564,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_scc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - DBcc, 16 conditions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dbcc>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0065 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0066 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and

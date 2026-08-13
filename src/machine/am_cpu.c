@@ -3450,6 +3450,60 @@ static am_status_t handle_add_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * ADD.L -(An),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the THIRD ADD addressing-mode mechanism -
+ * Predecrement. Decrement-before-access: the NEW (already-decremented)
+ * address is computed first and is the address the Memory read is
+ * performed at - never the OLD address. Only on a successful read are
+ * both cpu->d[] and the address register (via write_address_register,
+ * now holding the decremented value) committed. See
+ * AM_CPU_OPCODE_ADD_L_PD_DN_MASK's own doc comment in am_cpu.h for the
+ * full derivation and rationale.
+ */
+static am_status_t handle_add_l_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t new_address;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_src_an) - 4u;
+
+    status = am_memory_read32(memory, new_address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT decremented */
+    }
+
+    write_address_register(cpu, reg_src_an, new_address);
+
+    a = cpu->d[reg_dst];
+    result = a + b;
+
+    is_carry = (((uint64_t)a + (uint64_t)b) >> 32) != 0u;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+/*
  * SUB.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): subtracts the SOURCE data register (bits 2-0) from the
  * DESTINATION data register (bits 11-9), storing the difference back
@@ -4741,7 +4795,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one hundred and forty entries do not justify a heavier
+ * scanned - one hundred and forty-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -4832,6 +4886,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ADD_W_PI_DN_MASK,   AM_CPU_OPCODE_ADD_W_PI_DN_MATCH,   handle_add_w_pi_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_PI_MASK,   AM_CPU_OPCODE_ADD_B_DN_PI_MATCH,   handle_add_b_dn_pi  },
     { AM_CPU_OPCODE_ADD_W_DN_PI_MASK,   AM_CPU_OPCODE_ADD_W_DN_PI_MATCH,   handle_add_w_dn_pi  },
+    { AM_CPU_OPCODE_ADD_L_PD_DN_MASK,   AM_CPU_OPCODE_ADD_L_PD_DN_MATCH,   handle_add_l_pd_dn  },
     { AM_CPU_OPCODE_SUB_L_DN_DN_MASK,   AM_CPU_OPCODE_SUB_L_DN_DN_MATCH,   handle_sub_l_dn_dn  },
     { AM_CPU_OPCODE_SUB_B_DN_DN_MASK,   AM_CPU_OPCODE_SUB_B_DN_DN_MATCH,   handle_sub_b_dn_dn  },
     { AM_CPU_OPCODE_SUB_W_DN_DN_MASK,   AM_CPU_OPCODE_SUB_W_DN_DN_MATCH,   handle_sub_w_dn_dn  },

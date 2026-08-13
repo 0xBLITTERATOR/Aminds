@@ -3229,6 +3229,95 @@
 #define AM_CPU_OPCODE_ADD_W_DN_PI_MATCH ((uint16_t)0xD158u)
 
 /*
+ * ADD.L -(An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the THIRD ADD addressing-mode mechanism - Predecrement,
+ * mirroring MOVE's own R0033 establishment pattern (as R0059 did for
+ * plain indirect and R0063 did for postincrement). Deliberately scoped
+ * to `.L` only, read direction only, mirroring R0059's/R0063's own
+ * "long first, new mechanism in isolation" pattern.
+ *
+ * Same MASK shape (`0xF1F8`) as every ADD row so far - only the
+ * effective-address MODE field changes, from `010` (plain indirect,
+ * R0059) to `100` (predecrement). `AM_CPU_OPCODE_ADD_L_PD_DN_MATCH =
+ * 0xD0A0` (from `0xD090`, changing bits 5-3: `010` -> `100`, a `+0x10`
+ * step - the ea-mode field's own raw contribution is `mode_value * 8`,
+ * so moving from mode 2 to mode 4 adds `2*8 = 0x10`, distinct from
+ * postincrement's own `+0x08` step which moved from mode 2 to mode 3).
+ * Verified via direct bit construction and cross-checked against
+ * Musashi's own opcode-table row (the general `add 32 er .` catch-all,
+ * allowed-ea legend `A+-DXWLdxI` - the `-` letter confirms
+ * predecrement as a legal source class, no dedicated named row
+ * needed, the same unnamed-read-direction situation every prior
+ * mechanism's own first Release already found).
+ *
+ * *** DECREMENT-BEFORE-ACCESS: THE DEFINING FACT OF PREDECREMENT, THE
+ * MIRROR IMAGE OF POSTINCREMENT'S OWN ACCESS-BEFORE-INCREMENT (R0063).
+ * Real MC68000 semantics compute the effective address by subtracting
+ * the operand's own size from An FIRST, then use that NEW (already-
+ * decremented) value as the address for the actual Memory access - the
+ * opposite order from postincrement, which always reads at An's own
+ * CURRENT value and only updates An afterward. Reused UNCHANGED from
+ * MOVE's own R0033 finding, re-confirmed fresh (not assumed) via a
+ * dedicated test using DISTINCT poison values at the ORIGINAL and NEW
+ * (decremented) addresses, the same discipline R0063's own
+ * read-before-incrementing test already established for the opposite
+ * mechanism.
+ *
+ * FAILURE INVARIANT, VERIFIED BY DIRECT INSPECTION OF MOVE's OWN
+ * `handle_move_l_pd_dn` (not assumed from the general pattern - an
+ * earlier, unverified assumption about this was caught and corrected
+ * during this Release's own Gate 0, see CPU_MILESTONE_STATE.md's own
+ * commit history): the new (decremented) address is computed into a
+ * LOCAL variable first, but `write_address_register` is only called
+ * AFTER the Memory read succeeds - so on a FAILED read, the address
+ * register is NOT decremented, the SAME "cpu completely untouched on
+ * any failure" invariant postincrement already follows, not a
+ * different one.
+ *
+ * `read_address_register`/`write_address_register` (R0025/R0029,
+ * already confirmed reusable across the MOVE-to-ADD mnemonic boundary
+ * at R0059/R0063) are both reused unchanged again: `read_address_
+ * register` resolves An's own CURRENT value first; the new
+ * (decremented) address is computed into a local `uint32_t`; only on
+ * a successful read is `write_address_register` called with that new
+ * value.
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding -
+ * re-confirmed, not assumed, that fetching from the decremented
+ * address changes nothing about how the fetched value composes with
+ * ADD's own V/C/X computation.
+ *
+ * A7 byte-size PREdecrement exception: NOT YET RELEVANT at `.L` size
+ * (MOVE's own R0035 finding only applies to a byte-sized predecrement
+ * wave) - deferred explicitly to ADD's own eventual byte/word
+ * predecrement Release, to be re-confirmed there rather than assumed
+ * (mirroring R0063's own analogous deferral for postincrement's own
+ * A7 exception, which R0065 later confirmed transfers to ADD).
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to plain
+ * indirect and postincrement - predecrement has no extension word
+ * either.
+ *
+ * One fallible Memory operation (the source read) - if it fails, the
+ * address register is NOT decremented, identical in shape to MOVE's
+ * own R0033 finding and to postincrement's own "only on success" rule.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/Dn,Dn rows (different
+ * ea-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 62nd
+ * consecutive Release. `read_address_register`/`write_address_register`
+ * (R0025/R0029) are reused unchanged at a genuinely new (ADD's own,
+ * predecrement) call site - confirming these helpers' own design
+ * generalizes across addressing modes too, not just across the
+ * MOVE-to-ADD mnemonic boundary. See
+ * releases/R0066_CPU_Add_Predecrement/specs/add_pd_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_PD_DN_MATCH ((uint16_t)0xD0A0u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4160,8 +4249,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn,
  * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn, ADD.W (An),Dn, ADD.B
  * Dn,(An), ADD.W Dn,(An), ADD.L (An)+,Dn, ADD.L Dn,(An)+, ADD.B
- * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+ and ADD.W Dn,(An)+ are
- * currently decoded. Any other opcode is fetched, recognized as
+ * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+, ADD.W Dn,(An)+ and
+ * ADD.L -(An),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
