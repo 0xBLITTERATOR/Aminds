@@ -4215,6 +4215,69 @@
 #define AM_CPU_OPCODE_ADD_W_DN_AW_MATCH ((uint16_t)0xD178u)
 
 /*
+ * ADD.L (xxx).L,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the SEVENTH ADD addressing-mode mechanism - Absolute Long,
+ * MC68000 mode 111 with register-field sub-selector `001` (fixed,
+ * distinct from Absolute Short's own `000`). Establishes the
+ * mechanism first at `.L` size, read direction, mirroring MOVE's own
+ * R0049 establishment pattern.
+ *
+ * Same MASK shape as R0075 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change from `000` to `001`. `AM_CPU_OPCODE_ADD_L_AL_DN_MATCH =
+ * 0xD0B9` (from R0075's own `0xD0B8`, flipping bit 0 to select
+ * sub-mode `001` instead of `000`). Verified via direct bit
+ * construction and cross-checked against MOVE's own R0049 finding
+ * (`AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`, from its own
+ * `AM_CPU_OPCODE_MOVE_L_AW_DN_MATCH = 0x2038` by the identical
+ * bit-0 flip) and the cached Musashi opcode-table row (the general
+ * `add 32 er .` catch-all, allowed-ea legend `A+-DXWLdxI` - the `L`
+ * letter confirms absolute long as a legal source class).
+ *
+ * *** RE-VERIFIED, NOT ASSUMED: only TWO fallible Memory operations,
+ * not three ***. A GENUINE FACT reused directly from MOVE's own R0049
+ * finding: the 32-bit absolute address is read with a SINGLE
+ * `am_memory_read32` call at `pc+2`, NOT two separate 16-bit reads
+ * combined by hand - `am_memory_read32` already reads its own four
+ * bytes most-significant-byte-first, exactly the real MC68000's own
+ * big-endian instruction-stream convention for a 32-bit value spanning
+ * two consecutive extension words. No sign-extension either - the
+ * 32-bit value read directly IS the address, since it is already
+ * full-width (unlike Absolute Short's own 16-bit value). This means
+ * Absolute Long's own handler has only TWO fallible Memory operations
+ * (the address-word read, then the effective-address read) for the
+ * READ direction, the SAME count as every prior ADD read-direction
+ * mechanism with an extension word (R0069/R0072/R0075) - NOT three, an
+ * earlier speculation in this project's own Gate-0 planning notes
+ * (`CPU_MILESTONE_STATE.md`, written before this Release's own direct
+ * inspection of MOVE's own R0049 handler) is hereby corrected.
+ *
+ * PC advancement: pc += 6 (opcode word + FOUR bytes forming the 32-bit
+ * absolute address) - a NEW advancement amount for ADD, never used
+ * before in this project's own ADD family (every prior ADD addressing
+ * mode used only pc += 2 or pc += 4), but already established by
+ * MOVE's own R0049.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as Absolute
+ * Short (R0075-R0077) - no register operand at all.
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/Dn,Dn rows (different ea-mode,
+ * sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 77th
+ * consecutive Release. ADR-0005/ADR-0007 unaffected, same reasoning as
+ * R0075's own doc comment - the handler's own two-sequential-fallible-
+ * operation shape is instruction-level data flow, not a new dispatch
+ * mechanism. See
+ * releases/R0078_CPU_Add_Absolute_Long/specs/add_al_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_L_AL_DN_MATCH ((uint16_t)0xD0B9u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -5153,7 +5216,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(d16,An), ADD.L (d8,An,Xn),Dn, ADD.L Dn,(d8,An,Xn), ADD.B
  * (d8,An,Xn),Dn, ADD.W (d8,An,Xn),Dn, ADD.B Dn,(d8,An,Xn), ADD.W
  * Dn,(d8,An,Xn), ADD.L (xxx).W,Dn, ADD.L Dn,(xxx).W, ADD.B (xxx).W,Dn,
- * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W and ADD.W Dn,(xxx).W are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W, ADD.W Dn,(xxx).W and ADD.L (xxx).L,Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
