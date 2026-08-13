@@ -2888,6 +2888,49 @@
 #define AM_CPU_OPCODE_ADD_L_DN_AI_MATCH ((uint16_t)0xD190u)
 
 /*
+ * ADD.B (An),Dn / ADD.W (An),Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0059's own byte/word second wave for the read
+ * direction, mirroring R0025->R0027's own analogous pattern. Same
+ * MASK shape (`0xF1F8`) - only the opmode field's own top nibble
+ * changes: `000`=byte, `001`=word (vs `010`=long, R0059).
+ * `AM_CPU_OPCODE_ADD_B_AI_DN_MATCH = 0xD010`,
+ * `AM_CPU_OPCODE_ADD_W_AI_DN_MATCH = 0xD050`. Verified via direct bit
+ * construction and cross-checked against Musashi's own opcode-table
+ * rows (`add 8 er .` / `add 16 er .`, bit patterns
+ * `1101...000......` / `1101...001......`).
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic
+ * (`M68KMAKE_OP(add, 8, er, .)` / `add, 16, er, .`) that the fetched
+ * value is read via a genuine narrow read (`m68ki_read_8`/`_16`
+ * directly at the effective address) - NOT a wider read masked down
+ * the way R0058's own Immediate byte form needed. This mirrors
+ * R0027's own byte/word finding for MOVE exactly - no new mechanism.
+ *
+ * CCR: R0013's own ADD.B/W Dn,Dn formula (computed AT the narrower
+ * width, not derived from a 32-bit computation) reused unchanged,
+ * with the second operand now Memory-sourced instead of register-
+ * sourced - re-confirmed via a full four-quadrant boundary matrix per
+ * size, not assumed to transfer from R0059's own `.L`-size finding.
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to R0059.
+ *
+ * One fallible Memory operation per size (the source read) -
+ * identical shape to R0059's own `.L` finding.
+ *
+ * No adjacency hazard: ADDA has no byte form at all (R0010's own
+ * finding); its word form lives at opmode `011`, distinct from this
+ * Release's own `000`/`001`.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 56th
+ * consecutive Release. See
+ * releases/R0061_CPU_Add_Address_Register_Indirect_Byte_Word/specs/add_ai_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_B_AI_DN_MATCH ((uint16_t)0xD010u)
+#define AM_CPU_OPCODE_ADD_W_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_AI_DN_MATCH ((uint16_t)0xD050u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -3817,8 +3860,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
  * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
  * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn,
- * ADD.L (An),Dn and ADD.L Dn,(An) are currently decoded. Any other
- * opcode is fetched, recognized as unimplemented, and rejected via
+ * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn and ADD.W (An),Dn are
+ * currently decoded. Any other opcode is fetched, recognized as
+ * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
