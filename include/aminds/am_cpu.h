@@ -3318,6 +3318,66 @@
 #define AM_CPU_OPCODE_ADD_L_PD_DN_MATCH ((uint16_t)0xD0A0u)
 
 /*
+ * ADD.L Dn,-(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0066's own write-direction mirror - a read-modify-write
+ * (like R0060's own plain-indirect finding and R0064's own
+ * postincrement-write finding) PLUS a decrement-before-access side
+ * effect. Same MASK shape (`0xF1F8`), opmode `110` (long, `Dn,<ea>`,
+ * same as R0060/R0064) combined with ea-mode `100` (predecrement,
+ * same as R0066). `AM_CPU_OPCODE_ADD_L_DN_PD_MATCH = 0xD1A0` (from
+ * R0060's own `0xD190`, the identical `+0x10` ea-mode step R0066
+ * already used deriving `0xD0A0` from `0xD090`). Verified via direct
+ * bit construction and cross-checked against the cached Musashi
+ * opcode-table row (the general `add 32 re .` catch-all, allowed-ea
+ * legend `A+-DXWL...` - the `-` letter confirms predecrement as a
+ * legal destination class too).
+ *
+ * *** ORDERING: the new (decremented) address is computed FIRST -
+ * subtracting 4 from An's own current value - and BOTH the internal
+ * read and the final write happen AT that new address, mirroring
+ * R0064's own postincrement-write shape but with the auto-modify
+ * arithmetic computed before the access rather than after. The
+ * decremented address is held in a LOCAL variable and only committed
+ * via `write_address_register` AFTER the WRITE (the LAST of the two
+ * Memory operations) succeeds - the SAME "cpu completely untouched on
+ * any failure" invariant every prior auto-modify write handler
+ * follows (R0030/R0032/R0034/R0064), re-confirmed rather than assumed
+ * for this direction/mechanism combination specifically.
+ *
+ * THREE distinct outcomes, each with its own dedicated test, mirroring
+ * R0064's own set: (a) the destination READ (at the new address)
+ * fails - cpu and address register both untouched; (b) in this
+ * project's own flat Memory model, a genuinely separate "read
+ * succeeds, write fails" scenario does not exist (read and write
+ * share one bounds check at one address) - documented explicitly via
+ * a dedicated test that confirms the success path instead, mirroring
+ * R0060's/R0064's own equivalent finding; (c) success - Dn unchanged
+ * (pure source), Memory holds the sum at the new address, the address
+ * register is decremented by 4.
+ *
+ * CCR: identical formula to R0060's own finding, unaffected by the
+ * decrement - re-confirmed via a four-quadrant matrix.
+ *
+ * PC advancement: pc += 2 (opcode word only) - predecrement has no
+ * extension word either.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement-read/Dn,Dn
+ * rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 63rd
+ * consecutive Release. `write_address_register` (R0029/R0066) is
+ * reused unchanged, now combined with a read-modify-write AND a
+ * decrement-before-access ordering for the first time - a data-flow-
+ * level composition of two already-proven mechanisms (R0060's own
+ * read-modify-write shape, R0066's own decrement-before-access
+ * ordering), not a new subsystem relationship or dispatch shape. See
+ * releases/R0067_CPU_Add_Predecrement_Write/specs/add_dn_pd_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_DN_PD_MATCH ((uint16_t)0xD1A0u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4249,8 +4309,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn,
  * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn, ADD.W (An),Dn, ADD.B
  * Dn,(An), ADD.W Dn,(An), ADD.L (An)+,Dn, ADD.L Dn,(An)+, ADD.B
- * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+, ADD.W Dn,(An)+ and
- * ADD.L -(An),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+, ADD.W Dn,(An)+, ADD.L
+ * -(An),Dn and ADD.L Dn,-(An) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
