@@ -2567,6 +2567,58 @@ static am_status_t handle_move_l_imm_dn(am_cpu_t *cpu, const am_memory_t *memory
 }
 
 /*
+ * MOVE.B #imm,Dn / MOVE.W #imm,Dn handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0057's own byte/word second wave
+ * for the (only) read direction. The byte form reads a FULL 16-bit
+ * extension word (am_memory_read16) and masks to its own low byte -
+ * NOT am_memory_read8 - matching Musashi's own m68ki_read_imm_8
+ * (MASK_OUT_ABOVE_8(m68ki_read_imm_16())). See
+ * AM_CPU_OPCODE_MOVE_B_IMM_DN_MASK's own doc comment in am_cpu.h for
+ * the full derivation and rationale.
+ */
+static am_status_t handle_move_b_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t byte_value;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    byte_value = (uint8_t)(ext_word & 0x00FFu);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_value;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_move_w_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t word_value;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &word_value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_value;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+/*
  * ADD.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): adds the SOURCE data register (bits 2-0) to the
  * DESTINATION data register (bits 11-9), storing the sum back into
@@ -4055,7 +4107,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one hundred and twenty-six entries do not justify a heavier
+ * scanned - one hundred and twenty-eight entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -4129,6 +4181,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_B_PCIX_DN_MASK, AM_CPU_OPCODE_MOVE_B_PCIX_DN_MATCH, handle_move_b_pcix_dn },
     { AM_CPU_OPCODE_MOVE_W_PCIX_DN_MASK, AM_CPU_OPCODE_MOVE_W_PCIX_DN_MATCH, handle_move_w_pcix_dn },
     { AM_CPU_OPCODE_MOVE_L_IMM_DN_MASK,  AM_CPU_OPCODE_MOVE_L_IMM_DN_MATCH,  handle_move_l_imm_dn },
+    { AM_CPU_OPCODE_MOVE_B_IMM_DN_MASK,  AM_CPU_OPCODE_MOVE_B_IMM_DN_MATCH,  handle_move_b_imm_dn },
+    { AM_CPU_OPCODE_MOVE_W_IMM_DN_MASK,  AM_CPU_OPCODE_MOVE_W_IMM_DN_MATCH,  handle_move_w_imm_dn },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },

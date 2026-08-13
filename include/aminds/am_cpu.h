@@ -2574,6 +2574,95 @@
 #define AM_CPU_OPCODE_MOVE_L_IMM_DN_MATCH ((uint16_t)0x203Cu)
 
 /*
+ * MOVE.B #imm,Dn / MOVE.W #imm,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0057's own byte/word second wave
+ * for the (only) read direction. Since Immediate addressing has no
+ * write direction at all (confirmed R0057), completing this Release
+ * closes MOVE's own ENTIRE addressing-mode surface - all ten
+ * mechanisms, at every size they support.
+ *
+ * Same MASK shape as R0057 (`0xF1FF`) - only the SIZE field
+ * substitution (top nibble only) changes.
+ * `AM_CPU_OPCODE_MOVE_B_IMM_DN_MATCH = 0x103C`,
+ * `AM_CPU_OPCODE_MOVE_W_IMM_DN_MATCH = 0x303C` (from R0057's own
+ * `0x203C`). Cross-checked against Musashi's own general "move 8/16
+ * d ." catch-all rows (legend confirms uppercase `I`, immediate, as a
+ * legal source letter at both sizes) - the same unnamed-read-
+ * direction situation every prior mechanism's own first byte/word
+ * Release already found.
+ *
+ * *** THE KEY FACT, re-verified fresh against Musashi's own
+ * `m68ki_read_imm_8` (not merely assumed to carry over from R0057's
+ * own byproduct citation, per "reuse findings, but re-verify before
+ * trusting"): `m68ki_read_imm_8()` is defined as
+ * `MASK_OUT_ABOVE_8(m68ki_read_imm_16())` - a byte-sized immediate is
+ * read as a FULL 16-bit extension word, then masked to its own low
+ * byte. This is a genuine departure from every other byte-sized MOVE
+ * handler in this project (R0027/R0031/R0035/R0039/R0043/R0047/
+ * R0051/R0054/R0056), all of which call `am_memory_read8` directly at
+ * an EFFECTIVE ADDRESS - Immediate addressing has no effective
+ * address at all, and real MC68000 hardware always fetches extension
+ * words at full 16-bit width, never as a standalone byte. This
+ * Release's own byte handler therefore calls `am_memory_read16` (not
+ * `am_memory_read8`) and masks the result to its own low 8 bits -
+ * confirmed as the ONE genuinely new mechanism-specific fact this
+ * byte-sized wave introduces, breaking the "byte/word wave introduces
+ * nothing new" pattern every recent mode-111 sub-form's own byte wave
+ * has followed (R0047/R0051/R0054/R0056).
+ *
+ * The WORD form needs no such adjustment: `am_memory_read16` reads
+ * the full 16-bit value directly, exactly as R0057's own `.L` form
+ * reads its own 32-bit value directly - the extension word's own full
+ * value already IS the operand.
+ *
+ * PC advancement: pc += 4 for BOTH sizes (opcode word + one 16-bit
+ * immediate extension word) - re-confirmed fresh, not assumed from
+ * R0057's own `.L`-size `pc += 6` (two extension words).
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as R0057 -
+ * no register operand of any role whatsoever, re-confirmed at these
+ * narrower sizes.
+ *
+ * ONE fallible Memory operation only, at each size - re-confirmed
+ * fresh, not assumed: the "effective address read failure" test
+ * category still does not apply, since there is still no effective
+ * address at either size.
+ *
+ * No adjacency hazard, and the project's FINAL non-collision proof
+ * for MOVE's own addressing-mode surface, against the byte/word-READ
+ * sibling set: source-mode-111/register-100 is distinct from
+ * mode-010 (R0027), mode-011 (R0031), mode-100 (R0035), mode-101
+ * (R0039), mode-110 (R0043), mode-111/register-000 at BOTH byte and
+ * word size (R0047, Absolute Short), mode-111/register-001 at BOTH
+ * byte and word size (R0051, Absolute Long), mode-111/register-010 at
+ * BOTH byte and word size (R0054, PC-relative Displacement), AND
+ * mode-111/register-011 at BOTH byte and word size (R0056,
+ * PC-relative Indexed) - all NINE already-real sibling rows, the last
+ * non-collision proof MOVE's own addressing-mode surface will ever
+ * require.
+ *
+ * CCR: identical shape to MOVE.B/W (An),Dn (R0027): N/Z data-dependent
+ * from the fetched (narrow, then sign-extended for N) value, V/C
+ * unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5, despite the
+ * genuinely new byte-read-width fact - the 53rd consecutive Release
+ * reaching this determination. Reading a 16-bit word and masking it
+ * (rather than reading an 8-bit value directly) is instruction
+ * semantics specific to how real MC68000 hardware fetches extension
+ * words, not a new CPU-Memory interaction shape (ADR-0005, still just
+ * `am_memory_read16`) or dispatch mechanism (ADR-0007, still one more
+ * linearly-scanned row). WITH THIS RELEASE, MOVE'S OWN ADDRESSING-
+ * MODE SURFACE IS 100% COMPLETE - all ten mechanisms, every size each
+ * supports, for the first time in the milestone's history. See
+ * releases/R0058_CPU_Move_Immediate_Byte_Word/specs/move_imm_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_MOVE_B_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_B_IMM_DN_MATCH ((uint16_t)0x103Cu)
+#define AM_CPU_OPCODE_MOVE_W_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_W_IMM_DN_MATCH ((uint16_t)0x303Cu)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -3577,8 +3666,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L, MOVE.W
  * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
  * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
- * (d8,PC,Xn),Dn and MOVE.L #imm,Dn are currently decoded. Any other
- * opcode is fetched, recognized as unimplemented, and rejected via
+ * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn and MOVE.W #imm,Dn are
+ * currently decoded. Any other opcode is fetched, recognized as
+ * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
