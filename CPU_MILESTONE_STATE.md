@@ -19,25 +19,26 @@ reached, or on a genuinely insurmountable blocker.
 complete (R0025-R0058); ADD's own plain Address Register Indirect
 matrix is 100% complete (R0059-R0062); ADD's own Postincrement
 mechanism is 100% complete at ALL THREE SIZES, both directions
-(R0063-R0065)
+(R0063-R0065); ADD's own Predecrement mechanism is ESTABLISHED at
+`.L` size, read direction only (R0066)
 
 ---
 
 ## Active Release
 
-**R0066** — not yet started. Gate 0 (Planning) about to begin.
+**R0067** — not yet started. Gate 0 (Planning) about to begin.
 
-Last frozen release: **R0065_CPU_Add_Postincrement_Byte_Word**
-(2026-08-13, commits `9be78d1` feature + `ac8f0e9` freeze).
+Last frozen release: **R0066_CPU_Add_Predecrement**
+(2026-08-13, commits `19af11a` feature + `d37f0d3` freeze).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0065)
+## Host-Side / Target-Side Validation (as of last freeze, R0066)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 4619 total checks (693 in
+  + static allocation check. 4668 total checks (742 in
   `test_cpu_add`, 3926 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0065) — hardware not yet available.
+  Release so far (R0001-R0066) — hardware not yet available.
 
 ## Active ADRs
 
@@ -49,8 +50,8 @@ Last frozen release: **R0065_CPU_Add_Postincrement_Byte_Word**
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (61 consecutive Releases,
-R0006 through R0065).
+No new ADR has been required since R0006 (62 consecutive Releases,
+R0006 through R0066).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -77,10 +78,14 @@ Inherited, unchanged since their own origin Release, still open:
   (R0063-R0065). MOVE's own A7 byte-size postincrement exception
   (R0031/R0032) is CONFIRMED to transfer to ADD, for both the
   pure-read and the read-modify-write direction.
+- Predecrement: ESTABLISHED at `.L` size, read direction only
+  (R0066). Write direction and byte/word waves NOT YET IMPLEMENTED —
+  next candidate (R0067+). The A7 PREdecrement exception (MOVE's own
+  R0035 finding) has NOT yet been re-confirmed for ADD.
 - Remaining, in the same order MOVE itself established each
-  mechanism: predecrement (NEXT); displacement; indexed; absolute
-  short/long; PC-relative displacement/indexed (read-only, per real
-  hardware); immediate (read-only, `<ea>,Dn` form only).
+  mechanism: displacement; indexed; absolute short/long; PC-relative
+  displacement/indexed (read-only, per real hardware); immediate
+  (read-only, `<ea>,Dn` form only).
 
 **SUB/CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.**
 Deferred until ADD's own full matrix is complete. SUB/AND/OR's own
@@ -100,111 +105,106 @@ addressing-mode Release)
 - **Read-modify-write, not plain overwrite**: ADD's own write
   direction is always `<ea> = <ea> + Dn`, confirmed at plain indirect
   (`.L` R0060, `.B/.W` R0062) and postincrement (all three sizes,
-  R0064-R0065).
+  R0064-R0065). Predecrement's own write direction (R0067) is EXPECTED
+  to follow the same pattern but must be re-verified fresh, not
+  assumed.
 - **Byte/word forms use genuine narrow reads/writes**, confirmed via
   Musashi's own C decode logic at R0061/R0062 and re-confirmed at
   R0065.
 - **CCR formula is fully general** — reused unchanged at every ADD
   Release so far.
 - **`read_address_register`/`write_address_register`/
-  `postincrement_byte_amount`** — ALL THREE now confirmed reusable
-  across the MOVE-to-ADD mnemonic boundary (R0059/R0060 for the first
-  pair, R0065 for the third) - every auto-modify helper this project
-  has is now proven mnemonic-agnostic, not just addressing-mode-
-  agnostic.
+  `postincrement_byte_amount`** — ALL THREE confirmed reusable across
+  the MOVE-to-ADD mnemonic boundary. `read_address_register`/
+  `write_address_register` are ALSO now confirmed reusable across
+  addressing modes (R0066, predecrement) - not just across the
+  mnemonic boundary.
+- **Predecrement's own failure invariant matches postincrement's**:
+  VERIFIED BY DIRECT INSPECTION (correcting an earlier unverified
+  assumption caught during R0066's own Gate 0) - the decremented
+  address is computed into a LOCAL variable, and
+  `write_address_register` is only called AFTER the Memory operation
+  succeeds. So the address register is untouched on ANY failure,
+  identical to postincrement's own "only on success" rule - NOT a
+  structurally different invariant. LESSON: verify a claim about a
+  prior release's own handler by reading its actual code before
+  writing it into a NEXT release's own Gate-0 research notes, even
+  when the claim sounds plausible from the general pattern.
 - **THE A7 BYTE-SIZE POSTINCREMENT EXCEPTION TRANSFERS TO ADD**
-  (R0065): MOVE's own R0031/R0032 finding (a byte-sized postincrement
-  of A7 advances by 2, not 1, to keep the stack pointer word-aligned)
-  applies identically to ADD's own byte-sized postincrement, confirmed
-  in BOTH directions (including the read-modify-write direction, the
-  FIRST read-modify-write handler in this project's history to need
-  this exception) and both privilege modes. This confirms the
-  exception is a property of the A7 REGISTER ITSELF (aliased
-  identically regardless of which opcode manipulates it), not of any
-  particular mnemonic - expect this to transfer again, unverified per
-  mnemonic but with high confidence, to SUB/AND/OR's own eventual
-  postincrement forms, and to PREdecrement's own analogous exception
-  (MOVE's own R0035 finding, advance by -2 not -1) once ADD's own
-  predecrement wave is reached.
-- **Read-before-increment / write-before-increment ordering**: this
+  (R0065): confirmed in both directions and both privilege modes -
+  expect (not yet verified) the mirror A7 PREdecrement exception
+  (MOVE's own R0035 finding, -2 not -1) to transfer similarly once
+  ADD's own byte/word predecrement wave is reached.
+- **Read-before-increment / decrement-before-access ordering**: this
   project's own established CONVENTION (not necessarily identical to
-  Musashi's own internal C timing, where the postincrement/
-  predecrement side effect is bound to EA computation itself) is: the
-  Memory operation happens FIRST, and the address register is only
-  ever modified AFTER that operation succeeds - preserving the
-  project's own "cpu completely untouched on any failure" invariant
-  for the address register too, not just the data registers. This was
-  established at R0029/R0030 (MOVE), re-confirmed at R0063/R0064 (ADD,
-  `.L` size, both directions), and re-confirmed again at R0065 for the
-  byte/word read-modify-write case specifically, now combined with the
-  A7-aware increment amount. This ordering pattern now governs every
-  future auto-modify addressing-mode Release (predecrement, and
-  eventually SUB/AND/OR's own auto-modify forms).
+  Musashi's own internal C timing) is: the address register is only
+  ever modified AFTER the relevant Memory operation succeeds -
+  preserving the "cpu completely untouched on any failure" invariant.
+  Postincrement accesses at the CURRENT address then increments;
+  Predecrement computes the NEW (decremented) address FIRST and
+  accesses there, but STILL only commits the address register after
+  success. Established at R0029/R0030/R0033/R0034 (MOVE), re-confirmed
+  at R0063-R0066 (ADD). This ordering pattern now governs every future
+  auto-modify addressing-mode Release.
 - **MATCH/MASK derivation for ADD**: opmode field (bits 8-6) selects
   size+direction; ea-mode field (bits 5-3) selects the addressing
   mode; both register fields always wildcarded; MASK always `0xF1F8`.
-  The `+0x08` ea-mode-011 step (from the corresponding plain-indirect
-  ea-mode-010 MATCH) is now confirmed at all three sizes, both
-  directions (R0059→R0063, R0060→R0064, R0061→R0065's read pair,
-  R0062→R0065's write pair) - a fully general derivation rule for this
-  mechanism, ready to reapply to predecrement's own ea-mode `100`
-  field the same way MOVE's own R0033 first established it.
+  The ea-mode field's own raw contribution is `mode_value * 8`: plain
+  indirect (mode 2) contributes `0x10`, postincrement (mode 3)
+  contributes `0x18` (a `+0x08` step from plain indirect), predecrement
+  (mode 4) contributes `0x20` (a `+0x10` step from plain indirect).
+  Confirmed at R0066: `ADD_L_PD_DN_MATCH = 0xD0A0` (from R0059's own
+  `0xD090` + `0x10`).
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0066**: research and plan `ADD.L -(An),Dn` — the
-THIRD ADD addressing-mode mechanism, Predecrement, mirroring MOVE's
-own R0033 establishment pattern (like R0059 did for plain indirect and
-R0063 did for postincrement).
+Open Gate 0 for **R0067**: research and plan `ADD.L Dn,-(An)` — the
+write-direction mirror of R0066, mirroring MOVE's own R0033->R0034
+pattern IN STRUCTURE ONLY (like R0059->R0060 and R0063->R0064, this is
+expected to be a read-modify-write, not a plain write - re-confirm,
+don't assume, exactly as R0060/R0064 each did).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Encoding**: derive `AM_CPU_OPCODE_ADD_L_PD_DN_MATCH` from
-   R0059's own plain-indirect `.L` read match (`0xD090`) by the
-   ea-mode substitution `010`→`100` (predecrement) - confirm against
-   Musashi's own opcode-table row (general `add 32 er .` catch-all,
-   legend `-` for predecrement) before committing to code, mirroring
-   MOVE's own R0033 derivation exactly.
-2. **Predecrement ordering**: MOVE's own R0033/R0034 established that
-   predecrement computes the NEW (decremented) address FIRST, and the
-   Memory operation is performed AT that new address - the OPPOSITE of
-   postincrement's own "access at the CURRENT address, then increment"
-   ordering. Re-confirm this fresh for ADD via Musashi's own C decode
-   logic (`M68KMAKE_GET_EA_AY_32` for the `-` ea-mode case) rather than
-   assuming it transfers unchanged from MOVE, though it is expected to.
-3. **Failure handling, VERIFIED BY DIRECT INSPECTION OF
-   `handle_move_l_pd_dn`/`handle_move_l_dn_pd` (correcting an earlier,
-   WRONG assumption recorded in this file's own prior revision)**: the
-   decremented address is computed into a LOCAL variable first, but
-   `write_address_register` is only called AFTER the Memory operation
-   succeeds - so on a FAILED read (or write), the address register is
-   NOT decremented, the SAME "cpu completely untouched on any failure"
-   invariant postincrement already follows, not a different one. Any
-   prior note claiming predecrement has a structurally different
-   failure invariant was incorrect and must not be propagated into
-   R0066's own design.
-4. **CCR**: identical formula to R0059's own plain-indirect finding,
-   re-confirmed via a four-quadrant matrix.
-5. **A7 byte-size PREdecrement exception**: MOVE's own R0035 found
-   that a byte-sized predecrement of A7 decrements by 2, not 1 (the
-   mirror of R0031's own postincrement finding) - re-confirm for ADD
-   once the byte/word predecrement wave is reached (deferred past
-   R0066's own `.L`-size Release, mirroring the postincrement
-   sequencing R0063→R0065 already used).
-6. **Non-collision**: against ADD's own plain-indirect/postincrement/
-   Dn,Dn rows (different ea-mode) and ADDA (different opmode).
-7. **New ADR needed?** Reason fresh - expected "no."
+1. **Encoding**: derive `AM_CPU_OPCODE_ADD_L_DN_PD_MATCH` from R0060's
+   own write-direction plain-indirect match (`0xD190`) by the same
+   `+0x10` ea-mode step R0066 already used (`010`→`100`), giving an
+   expected `0xD1A0` - confirm against the cached Musashi opcode-table
+   row (general `add 32 re .` catch-all, legend `-` for predecrement
+   as a legal destination) before committing to code.
+2. **Read-modify-write PLUS decrement-before-access, ordering**:
+   confirm via the cached Musashi source (`/tmp/claude-1000/.../
+   scratchpad/m68k_in.c`, or re-derive from `M68KMAKE_OP(add, 32, re,
+   .)` combined with the `-` ea-mode's own EA computation) that the
+   read-modify-write happens at the NEW (decremented) address - then
+   apply this project's own established convention that the
+   decremented address is only committed to the address register
+   after the FINAL Memory operation (the write) succeeds, mirroring
+   R0064's own postincrement-write ordering exactly but with the
+   decrement computed first instead of the increment computed last.
+3. **CCR**: identical formula to R0060's own finding, re-confirmed via
+   a four-quadrant matrix.
+4. **Failure handling**: mirroring R0064's own three-scenario
+   structure: (a) the destination READ fails at the new address - cpu
+   and address register both untouched; (b) in this project's own flat
+   Memory model, read and write share one bounds check at one address,
+   so no genuinely separate write-only failure exists (document this,
+   don't fabricate a scenario); (c) success - Dn unchanged, Memory
+   updated at the new address, address register decremented by 4.
+5. **Non-collision**: against ADD.L -(An),Dn (R0066, different
+   opmode), ADD.L Dn,(An) (R0060, different ea-mode), ADDA (different
+   opmode), ADD.L Dn,Dn (different ea-mode).
+6. **New ADR needed?** Reason fresh - expected "no."
 
-After R0066 (`.L` read) and its own write-direction mirror close
-ADD's own Predecrement mechanism at `.L` size, continue with the
-byte/word waves (re-confirming the A7 PREdecrement exception), then
-displacement, indexed, absolute short/long, PC-relative (read-only),
-immediate (read-only) — each Release re-confirming "no new mechanism"
-or identifying what IS new, exactly as MOVE's own 34 Releases each
-did.
+After R0067 closes ADD's own Predecrement matrix at `.L` size (both
+directions), continue with the byte/word waves (re-confirming the A7
+PREdecrement exception for ADD, not yet tested), then displacement,
+indexed, absolute short/long, PC-relative (read-only), immediate
+(read-only) — each Release re-confirming "no new mechanism" or
+identifying what IS new, exactly as MOVE's own 34 Releases each did.
 
-Proceed through Gate 1-5 exactly as R0025-R0065 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0066 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
-sections immediately after R0066 freezes, before opening R0067.
+sections immediately after R0067 freezes, before opening R0068.
 Continue this loop without stopping to report until the entire CPU
 Architecture milestone is complete.
