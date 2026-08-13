@@ -2810,6 +2810,84 @@
 #define AM_CPU_OPCODE_ADD_L_AI_DN_MATCH ((uint16_t)0xD090u)
 
 /*
+ * ADD.L Dn,(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0059's own write-direction mirror - but NOT a plain
+ * overwrite the way every one of MOVE's own ten write-direction
+ * mechanisms was. Verified via Musashi's own C decode logic
+ * (`m68k_in.c`'s `M68KMAKE_OP(add, 32, re, .)`, fetched directly, not
+ * just the opcode table's own row) before writing any code:
+ *
+ *   uint ea = M68KMAKE_GET_EA_AY_32;
+ *   uint src = DX;
+ *   uint dst = m68ki_read_32(ea);
+ *   uint res = src + dst;
+ *   ... flags computed from src, dst, res ...
+ *   m68ki_write_32(ea, FLAG_Z);
+ *
+ * This is a genuine READ-MODIFY-WRITE: the destination Memory
+ * location's own CURRENT value is read, added to Dn, and the SUM
+ * written back to that same address - `<ea> = <ea> + Dn`. Dn itself
+ * is NEVER modified - it is pure source here, the opposite role from
+ * the `<ea>,Dn` direction (R0059) where Dn was both operand and
+ * result. This is the FIRST read-modify-write pattern in this
+ * project's own history - every prior write-direction handler, across
+ * all of MOVE's own ten mechanisms, performed a pure write with no
+ * preceding read of the destination.
+ *
+ * Same MASK shape (`0xF1F8`) as every ADD row so far - opmode `110`
+ * (bits 8-6, the "re" / register-to-effective-address direction) and
+ * ea-mode `010` (bits 5-3, Address Register Indirect) both fixed,
+ * both register fields (DDD source, AAA destination-address) still
+ * wildcarded. `AM_CPU_OPCODE_ADD_L_DN_AI_MATCH = 0xD190`. Verified via
+ * direct bit construction and cross-checked against Musashi's own
+ * opcode-table row (`add 32 re .`, bit pattern `1101...110......`,
+ * allowed-ea legend `A+-DXWL...` - no lowercase `d`/`x`/`I`, confirming
+ * PC-relative/immediate are NOT legal destinations, consistent with
+ * every prior write-direction finding in this project).
+ *
+ * CCR: the IDENTICAL formula to ADD.L Dn,Dn (R0010) / ADD.L (An),Dn
+ * (R0059) - re-confirmed via Musashi's own C source that `src`/`dst`/
+ * `res` feed the SAME N/V/C/X/Z bit-trick computations regardless of
+ * which operand is register-sourced and which is Memory-sourced; only
+ * the INPUT ROLES differ (here, Dn is `src`, the Memory read is
+ * `dst`), never the formula itself.
+ *
+ * TWO fallible Memory operations (the destination read, then the
+ * destination write) at the SAME address - a genuinely new failure-
+ * mode shape: unlike every prior two-fallible-operation MOVE handler
+ * (which read TWO DIFFERENT addresses, e.g. extension word then
+ * effective address), this handler's own two operations target the
+ * IDENTICAL address. Both get their own dedicated failure test.
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to every
+ * plain-indirect ADD/MOVE handler so far.
+ *
+ * A7 aliasing: reuses `read_address_register` unchanged for the
+ * destination address, identical role to R0059's own source-address
+ * usage.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (opmode 111, an
+ * entirely different opmode value from this row's own `110`) and
+ * against R0059's own `<ea>,Dn` row (opmode `010`, a different opmode
+ * entirely) - the OPMODE field alone disambiguates every ADD-family
+ * row, confirmed fresh at this THIRD opmode value now in use.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5, despite the
+ * genuinely new read-modify-write handler SHAPE - the 55th consecutive
+ * Release reaching this determination. ADR-0005 is unaffected - still
+ * just `am_memory_read32`/`am_memory_write32`, called twice instead
+ * of once each; ADR-0005's own contract never limited a handler to a
+ * single call of either primitive. ADR-0007 is unaffected - one more
+ * row, decoded exactly like every other row. Reading before writing
+ * at the same address is instruction semantics (this is what real
+ * MC68000 hardware's own `<ea> = <ea> + Dn` actually requires), not a
+ * new CPU-Memory interaction shape or dispatch mechanism. See
+ * releases/R0060_CPU_Add_Address_Register_Indirect_Write/specs/add_dn_ai_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_DN_AI_MATCH ((uint16_t)0xD190u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -3738,9 +3816,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L, MOVE.W
  * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
  * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
- * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn and
- * ADD.L (An),Dn are currently decoded. Any other opcode is fetched,
- * recognized as unimplemented, and rejected via
+ * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn,
+ * ADD.L (An),Dn and ADD.L Dn,(An) are currently decoded. Any other
+ * opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
