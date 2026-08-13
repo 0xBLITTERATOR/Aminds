@@ -19,29 +19,29 @@ reached, or on a genuinely insurmountable blocker.
 complete (R0025-R0058); ADD's own addressing-mode surface is 100%
 complete for its FIRST SIX mechanisms (plain Address Register
 Indirect, Postincrement, Predecrement, Displacement, Indexed, Absolute
-Short), every size each supports so far (Absolute Short still only at
-`.L` size), both directions (R0059-R0076) — SIX of TEN total ADD
-mechanisms now fully closed at `.L` size; Absolute Short's own
-byte/word wave is the next step before ADD's remaining FOUR mode-111
-sub-forms (absolute long, PC-relative displacement/indexed, immediate)
+Short), every size each supports, both directions (R0059-R0077) — SIX
+of TEN total ADD mechanisms now fully closed at EVERY size. Remaining:
+Absolute Long, PC-relative displacement/indexed (read-only), Immediate
+(read-only) — all four living in MC68000 addressing mode 111 alongside
+Absolute Short, sharing its `0xF1FF` MASK scheme.
 
 ---
 
 ## Active Release
 
-**R0077** — not yet started. Gate 0 (Planning) about to begin.
+**R0078** — not yet started. Gate 0 (Planning) about to begin.
 
-Last frozen release: **R0076_CPU_Add_Absolute_Short_Write**
-(2026-08-13, commits `682c3b8` feature + `bea5384` freeze).
+Last frozen release: **R0077_CPU_Add_Absolute_Short_Byte_Word**
+(2026-08-13, commits `b640b6a` feature + `35a79ce` freeze).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0076)
+## Host-Side / Target-Side Validation (as of last freeze, R0077)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 5498 total checks (1572 in
+  + static allocation check. 5584 total checks (1658 in
   `test_cpu_add`, 3926 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0076) — hardware not yet available.
+  Release so far (R0001-R0077) — hardware not yet available.
 
 ## Active ADRs
 
@@ -53,8 +53,8 @@ Last frozen release: **R0076_CPU_Add_Absolute_Short_Write**
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (75 consecutive Releases,
-R0006 through R0076).
+No new ADR has been required since R0006 (76 consecutive Releases,
+R0006 through R0077).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -75,26 +75,28 @@ Inherited, unchanged since their own origin Release, still open:
 
 **MOVE's own addressing-mode surface: COMPLETE (R0025-R0058).**
 
-**ADD's own addressing-mode surface — SIX of ten mechanisms open or
-complete:**
+**ADD's own addressing-mode surface — SIX of ten mechanisms fully
+complete at EVERY size, four remaining:**
 - Plain Address Register Indirect: COMPLETE (R0059-R0062).
 - Postincrement: COMPLETE (R0063-R0065).
 - Predecrement: COMPLETE (R0066-R0068).
 - Displacement: COMPLETE (R0069-R0071).
 - Indexed: COMPLETE (R0072-R0074).
-- Absolute Short: COMPLETE at `.L` size, both directions (R0075-R0076).
-  Still needed: `.B`/`.W` both directions (the byte/word wave, mirroring
-  R0061/R0062/R0065/R0068/R0071/R0074's own pattern for every prior
-  mechanism).
+- Absolute Short: COMPLETE, all three sizes, both directions
+  (R0075-R0077).
 - Remaining FOUR mechanisms, all living in MC68000 addressing mode 111
   alongside Absolute Short, each using the SAME fixed-sub-mode-
   selector MASK scheme (`0xF1FF`, register field selects the SUB-FORM,
   not a size), but each with its own distinct sub-mode value and own
   effective-address formula, to be re-derived fresh per sub-form:
-  absolute long (sub-mode `001`); PC-relative displacement (sub-mode
-  `010`, read-only, per real hardware); PC-relative indexed (sub-mode
-  `011`, read-only); immediate (sub-mode `100`, read-only, `<ea>,Dn`
-  form only, no write direction at all).
+  **absolute long** (sub-mode `001`, NEXT — expected to reuse Absolute
+  Short's own "no register read at all" shape but with a 32-bit
+  two-word extension instead of a 16-bit sign-extended one, per MOVE's
+  own Absolute Long finding, to be verified fresh not assumed);
+  **PC-relative displacement** (sub-mode `010`, read-only, per real
+  hardware); **PC-relative indexed** (sub-mode `011`, read-only);
+  **immediate** (sub-mode `100`, read-only, `<ea>,Dn` form only, no
+  write direction at all).
 
 **SUB/CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.**
 Deferred until ADD's own full matrix is complete. SUB/AND/OR's own
@@ -113,29 +115,27 @@ addressing-mode Release)
 
 - **Read-modify-write, not plain overwrite**: ADD's own write
   direction is always `<ea> = <ea> + Dn`, confirmed at all six
-  mechanisms completed so far (at every size each supports), including
-  Absolute Short (R0076) which combines this with a no-base-register
-  address formula.
+  mechanisms completed so far, every size each supports.
 - **Byte/word forms use genuine narrow reads/writes**, confirmed via
-  Musashi's own C decode logic repeatedly.
+  Musashi's own C decode logic repeatedly, including Absolute Short's
+  own byte/word wave (R0077).
 - **CCR formula is fully general** — reused unchanged at every ADD
-  Release so far, including both directions of R0075/R0076's own
-  mode-111 mechanism.
+  Release so far, at every size, both directions.
 - **`read_address_register`/`write_address_register`/
   `postincrement_byte_amount`/`predecrement_byte_amount`** — ALL FOUR
   confirmed reusable across BOTH the MOVE-to-ADD mnemonic boundary AND
   across every mode-2-through-6 addressing mode, AND at a SECOND
   distinct register role (index, not just base) within the same
-  handler. **NONE of the four are used at all by Absolute Short**, in
-  EITHER direction (R0075 read, R0076 write) — the only two ADD
-  addressing-mode handlers so far with zero register reads for their
-  own address computation.
+  handler. **NONE of the four are used at all by Absolute Short**, at
+  ANY size, in EITHER direction — the only ADD mechanism so far with
+  zero register reads for its own address computation, confirmed at
+  all three sizes.
 - **A7 byte-size exceptions are tied to auto-modify arithmetic, not to
   A7 usage in general**: postincrement/predecrement transfer the
   exception; displacement/indexed (no auto-modify at all) trigger
   neither; Absolute Short is A7-independent for a THIRD, structurally
-  different reason — no register operand whatsoever, not even as an
-  index or destination base, confirmed in BOTH directions.
+  different reason — no register operand whatsoever, confirmed
+  explicitly (not by silent omission) at every size, both directions.
 - **Extension-word shape**: a mechanism with an extension word fetches
   it FIRST (at `pc+2`), and on ANY subsequent fallible operation
   failing, `cpu` is left completely unmodified and `pc` is NOT
@@ -143,87 +143,99 @@ addressing-mode Release)
   different: Displacement's own simple 16-bit signed field; Indexed's
   own brief format (index type/number/size + 8-bit displacement); and
   Absolute Short's own: the extension word itself, sign-extended to 32
-  bits, directly IS the effective address — no base, no index, no
-  register read at all, in EITHER direction.
+  bits, directly IS the effective address.
 - **MATCH/MASK derivation for ADD, modes 2-6 ONLY**: opmode field
   (bits 8-6) selects size+direction; ea-mode field (bits 5-3) selects
   the addressing mode; both register fields always wildcarded; MASK
   always `0xF1F8`. The ea-mode field's own raw contribution is
-  `mode_value * 8`: mode 2 = `0x10` through mode 6 = `0x30`, confirmed
-  at every mechanism, both directions, for the FULL mode-2-through-6
-  span. *** THIS RULE DOES NOT EXTEND TO MODE 111 ***: absolute
-  short/long, PC-relative displacement/indexed, and immediate all
-  share ea-mode `111`, and are distinguished from EACH OTHER by the
-  REGISTER field (bits 2-0) instead - a completely different
-  sub-selector scheme, confirmed by MOVE's own R0045+ Releases AND now
-  independently re-confirmed by ADD's own R0075/R0076 in BOTH
-  directions. **MASK for every mode-111 sub-form is `0xF1FF`**
-  (register field narrowed to a fixed sub-form value, not wildcarded;
-  opmode and destination/source-register fields remain wildcarded) —
-  re-derive the MATCH's own sub-mode value and effective-address
-  formula fresh per sub-form, never assume they transfer from Absolute
-  Short's own finding.
+  `mode_value * 8`, confirmed at every mechanism, both directions, for
+  the FULL mode-2-through-6 span. *** THIS RULE DOES NOT EXTEND TO
+  MODE 111 ***: absolute short/long, PC-relative displacement/indexed,
+  and immediate all share ea-mode `111`, distinguished from EACH OTHER
+  by the REGISTER field (bits 2-0) instead - confirmed by MOVE's own
+  R0045+ Releases AND now fully re-confirmed by ADD's own R0075-R0077
+  at all three sizes, both directions. **MASK for every mode-111
+  sub-form is `0xF1FF`** — re-derive the MATCH's own sub-mode value and
+  effective-address formula fresh per sub-form, never assume they
+  transfer from Absolute Short's own finding.
+- **Opmode-to-MATCH arithmetic is uniform and composable**: the opmode
+  field occupies bits 8-6 (weight `0x40` per step: byte-read=`000`,
+  word-read=`001`, long-read=`010`, byte-write=`100`, word-write=`101`,
+  long-write=`110`). Confirmed to hold IDENTICALLY at TWO structurally
+  different ea-modes (plain indirect's own `0xF1F8` rows, R0059-R0062;
+  Absolute Short's own `0xF1FF` rows, R0075-R0077) - a property of the
+  opmode field itself, independent of which ea-mode/sub-mode it's
+  combined with.
 - **UNLIKE MOVE, ADD's own MASK shape does NOT change between read and
   write direction, even at mode 111**: MOVE's own write-direction
   Absolute Short needed a genuinely different mask (`0xFFF8`) from its
   own read direction (`0xF1FF`) because MOVE's own opcode format packs
-  TWO independent addressing fields (source AND destination) into one
-  word. ADD only ever has ONE `<ea>` field plus one Dn field, with
-  opmode alone selecting direction - confirmed once again at R0076
-  (mask stays `0xF1FF`, only the MATCH's opmode nibble changes), the
-  same pattern already established at every prior ADD write-direction
-  mechanism (R0060/R0067/R0070/R0073). This is a recurring MOVE-vs-ADD
-  distinction worth re-checking explicitly (not assuming either way)
-  whenever a new mode-111 sub-form's own write direction (if any) is
-  reached.
+  TWO independent addressing fields into one word. ADD only ever has
+  ONE `<ea>` field plus one Dn field, with opmode alone selecting
+  direction - confirmed at R0076 AND independently re-confirmed at
+  R0077's own byte/word wave (mask stays `0xF1FF` at every size, only
+  the MATCH's opmode nibble changes) - worth re-checking explicitly
+  (never assuming either way) whenever a new mode-111 sub-form's own
+  write direction (if any) is reached.
+- **Test-authoring pitfall to re-check per size, not copy from a wider
+  size**: an out-of-range Memory address literal chosen for a WIDER
+  access (e.g. a `.L`-size failure test) does not automatically stay
+  out-of-range when the SAME literal is reused for a NARROWER access
+  (byte/word) - R0077 caught this directly (`0x03FF` is a valid byte
+  offset in this project's own 1024-byte Memory, even though it's
+  out-of-range for a 4-byte access). Re-derive the boundary arithmetic
+  explicitly per size at every future byte/word wave.
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0077**: research and plan `ADD.B/W (xxx).W,Dn` /
-`ADD.B/W Dn,(xxx).W` — the byte/word second wave for Absolute Short,
-mirroring R0061/R0062 (plain indirect), R0065 (postincrement), R0068
-(predecrement), R0071 (displacement), and R0074 (indexed)'s own
-analogous byte/word waves for every prior mechanism.
+Open Gate 0 for **R0078**: research and plan `ADD.L (xxx).L,Dn` — the
+SEVENTH ADD addressing-mode mechanism, Absolute Long, mirroring MOVE's
+own establishment pattern for Absolute Long (find and cite the exact
+MOVE precedent release number during Gate 0, not assumed here).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Encoding**: same MASK `0xF1FF`/ea-mode-111/sub-mode-000 shape,
-   opmode substituted for byte (`000`) and word (`001`) at both
-   opmode-nibble positions already established (R0075's own `010`→
-   `000`/`001` for read, R0076's own `110`→`100`/`101` for write) -
-   derive all four MATCH values by direct bit construction from
-   R0075's/R0076's own `0xD0B8`/`0xD1B8`, cross-checked against the
-   cached Musashi opcode-table source.
-2. **No A7 exception, no A7 involvement at all**: re-confirm
-   explicitly (not assumed) that Absolute Short's own A7-independence
-   (no register operand whatsoever) holds identically at narrower
-   sizes too - expected trivially true, since there was never any
-   register to begin with, but state it explicitly per the project's
-   own established discipline of not silently omitting a check.
-3. **CCR**: R0013's own byte/word ADD formula reused unchanged,
-   re-confirmed via a full four-quadrant boundary matrix per size.
-4. **Genuine narrow reads/writes**: confirm via Musashi's own C decode
-   logic that both forms use genuine 8/16-bit Memory operations at the
-   effective address, not a wider operation masked down - the same
-   check already applied at every prior mechanism's own byte/word
-   wave.
-5. **Non-collision**: against every prior ADD row (all ea-modes, all
-   opmodes, both R0075's and R0076's own `.L`-sized mode-111 rows) and
-   ADDA.
-6. **New ADR needed?** Reason fresh — expected "no" (76th consecutive
-   candidate).
+1. **Encoding**: mode-111 sub-mode `001` (absolute long). Derive
+   `AM_CPU_OPCODE_ADD_L_AL_DN_MASK`/`MATCH` by direct bit construction
+   - expect the SAME `0xF1FF` mask shape (sub-mode fixed, not
+   wildcarded) already established at Absolute Short, with MATCH's
+   own low 3 bits becoming `001` instead of `000` - confirm against
+   the cached Musashi opcode-table row before committing to code.
+2. **Effective address**: Absolute Long uses a FULL 32-BIT (two-word)
+   extension, not Absolute Short's own single 16-bit sign-extended
+   word - re-verify this fresh via MOVE's own Absolute Long finding
+   (locate and cite the exact release), including how the two
+   extension words combine (high word first, at `pc+2`; low word
+   second, at `pc+4`, per real MC68000 byte order) and whether `pc`
+   advances by 6 instead of 4 as a result.
+3. **No register operand at all**: expected to hold, same as Absolute
+   Short, but confirm explicitly rather than assume it transfers
+   merely because both are mode-111 sub-forms with no base register in
+   MOVE's own finding.
+4. **CCR**: identical formula to R0059's own plain-indirect finding,
+   re-confirmed via a four-quadrant matrix.
+5. **Two or three fallible Memory operations**: TWO extension-word
+   reads plus the effective-address read (read direction) - a
+   genuinely NEW shape (three total fallible reads for the READ
+   direction alone, unlike every prior ADD mechanism's own read
+   direction which had at most two) - confirm the exact ordering and
+   the "cpu completely untouched on any failure" invariant across all
+   three.
+6. **Non-collision**: against every prior ADD row (all ea-modes, all
+   opmodes, Absolute Short's own six rows) and ADDA.
+7. **New ADR needed?** Reason fresh — expected "no" (77th consecutive
+   candidate), but the THREE-fallible-read shape for a READ direction
+   is worth explicit consideration.
 
-After R0077 closes ADD's own Absolute Short mechanism completely at
-all three sizes, both directions - the SIXTH ADD mechanism to reach
-that fully-complete state - continue with Absolute Long (sub-mode
-`001`), PC-relative displacement/indexed (read-only, sub-modes `010`/
-`011`), Immediate (read-only, `<ea>,Dn` only, sub-mode `100`) — each
-Release re-confirming "no new mechanism" or identifying what IS new,
-exactly as MOVE's own 34 Releases and ADD's own 18 Releases so far
-each did.
+After R0078 (`.L` read) and its own write-direction mirror close ADD's
+own Absolute Long mechanism at `.L` size, continue with the byte/word
+waves, then PC-relative displacement/indexed (read-only), Immediate
+(read-only) — each Release re-confirming "no new mechanism" or
+identifying what IS new, exactly as MOVE's own 34 Releases and ADD's
+own 19 Releases so far each did.
 
-Proceed through Gate 1-5 exactly as R0025-R0076 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0077 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
-sections immediately after R0077 freezes, before opening R0078.
+sections immediately after R0078 freezes, before opening R0079.
 Continue this loop without stopping to report until the entire CPU
 Architecture milestone is complete.
