@@ -2985,6 +2985,59 @@
 #define AM_CPU_OPCODE_ADD_W_DN_AI_MATCH ((uint16_t)0xD150u)
 
 /*
+ * ADD.L (An)+,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the SECOND ADD addressing-mode mechanism - Postincrement,
+ * mirroring MOVE's own R0029 establishment pattern. Reuses MOVE's own
+ * `read_address_register`/`write_address_register` pair completely
+ * unchanged: the value is read from the CURRENT address, THEN (only
+ * on a successful read) the address register is incremented by 4 -
+ * the identical ordering `handle_move_l_pi_dn` (R0029) already
+ * established, now confirmed to hold across a mnemonic boundary too.
+ *
+ * Same MASK shape (`0xF1F8`) as every ADD row so far - only the
+ * effective-address MODE field changes, from `010` (plain indirect,
+ * R0059) to `011` (postincrement). `AM_CPU_OPCODE_ADD_L_PI_DN_MATCH =
+ * 0xD098` (from `0xD090`, changing bits 5-3: `010` -> `011`, the
+ * identical `+0x08` step MOVE's own R0029 already used deriving
+ * `0x2018` from `0x2010`). Verified via direct bit construction and
+ * cross-checked against Musashi's own opcode-table row (the general
+ * `add 32 er .` catch-all, allowed-ea legend `A+-DXWLdxI` - the `+`
+ * letter confirms postincrement as a legal source class, no dedicated
+ * named row needed, the same unnamed-read-direction situation every
+ * prior mechanism's own first Release already found).
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding -
+ * re-confirmed, not assumed, that fetching from the PRE-increment
+ * address changes nothing about how the fetched value composes with
+ * ADD's own V/C/X computation.
+ *
+ * A7 byte-size exception: NOT YET RELEVANT at `.L` size (MOVE's own
+ * R0031 finding only applies to a byte-sized postincrement wave) -
+ * deferred explicitly to ADD's own eventual byte/word postincrement
+ * Release, to be re-confirmed there rather than assumed.
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to plain
+ * indirect - postincrement has no extension word either.
+ *
+ * One fallible Memory operation (the source read) - if it fails, the
+ * address register is NOT incremented, identical to MOVE's own R0029
+ * finding.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/Dn,Dn rows (different ea-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 58th
+ * consecutive Release. `write_address_register` (R0029) is reused
+ * unchanged at a genuinely new (ADD's own) call site - confirming
+ * this helper's own design is truly mnemonic-agnostic, the same
+ * confirmation `read_address_register` already received at R0059.
+ * See
+ * releases/R0063_CPU_Add_Postincrement/specs/add_pi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_PI_DN_MATCH ((uint16_t)0xD098u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -3915,8 +3968,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
  * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn,
  * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn, ADD.W (An),Dn, ADD.B
- * Dn,(An) and ADD.W Dn,(An) are currently decoded. Any other opcode is
- * fetched, recognized as
+ * Dn,(An), ADD.W Dn,(An) and ADD.L (An)+,Dn are currently decoded. Any
+ * other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
