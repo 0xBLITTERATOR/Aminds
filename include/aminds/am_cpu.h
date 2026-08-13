@@ -2738,6 +2738,78 @@
 #define AM_CPU_OPCODE_ADD_W_DN_DN_MATCH ((uint16_t)0xD040u)
 
 /*
+ * ADD.L (An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the CPU Architecture milestone's FIRST non-MOVE
+ * addressing-mode instruction - opens the milestone's next phase
+ * (Manifest Sec 5.3 gaps registry, reasoned explicitly in
+ * CPU_MILESTONE_STATE.md rather than defaulted). Reuses MOVE's own
+ * ENTIRE plain Address Register Indirect address-computation
+ * machinery (R0025's own `read_address_register` call and
+ * `am_memory_read32` call, byte-for-byte unchanged) as the SOURCE
+ * operand, then combines that fetched value with R0010's own already-
+ * proven ADD.L Dn,Dn CCR formula (genuine V/C computation, X mirroring
+ * C) unchanged - the destination register is BOTH the second operand
+ * AND the result, exactly as the `Dn,Dn` form already established.
+ *
+ * Same MASK shape as ADD.L Dn,Dn (`0xF1F8`) - the effective-address
+ * MODE field (bits 5-3) was ALREADY fixed by that form's own mask
+ * (fixed at `000`, Dn direct); this Release only changes WHAT it is
+ * fixed AT (`010`, Address Register Indirect), reusing the exact
+ * "opmode fixed, ea-mode fixed, both register fields wildcarded" mask
+ * SHAPE MOVE's own R0025 established for the identical reason.
+ * `AM_CPU_OPCODE_ADD_L_AI_DN_MATCH = 0xD090` (from `0xD080`, changing
+ * only bits 5-3: `000` -> `010`). Verified via direct bit construction
+ * and cross-checked against Musashi's own opcode-table row
+ * (`add 32 er .`, bit pattern `1101...010......`, allowed-ea legend
+ * `A+-DXWLdxI` - the same unnamed general-catch-all-row situation
+ * MOVE's own first Release of every mechanism already found; `A`
+ * confirms Address Register Indirect as a legal source class for this
+ * exact opmode).
+ *
+ * No adjacency hazard, re-confirmed at this new ea-mode value: ADDA.L
+ * lives at an entirely different opmode (111, per R0010's own
+ * already-established finding) - this Release changes only the
+ * EA-MODE field, never the OPMODE field, so ADDA's own exclusion
+ * (already proven for the `Dn,Dn` ea-mode-000 case) applies
+ * identically here, since it was never contingent on the ea-mode
+ * value in the first place.
+ *
+ * PC advancement: pc += 2 (opcode word only) - Address Register
+ * Indirect has no extension word at all, identical to MOVE's own
+ * R0025 finding.
+ *
+ * A7 ALIASING: reuses `read_address_register`'s own already-proven
+ * usp/ssp resolution unchanged, at a genuinely new call site (an ADD
+ * instruction's own source-address role) - confirming this helper's
+ * own design is truly mnemonic-agnostic, not just addressing-mode-
+ * agnostic as MOVE's own reuses across mechanisms already showed.
+ *
+ * One fallible Memory operation (the effective-address read) -
+ * identical shape to MOVE.L (An),Dn's own R0025 finding.
+ *
+ * CCR: IDENTICAL formula to ADD.L Dn,Dn (R0010) - re-confirmed, not
+ * assumed, that genuine V/C/X computation is unaffected by WHERE the
+ * source operand came from (a register vs. a Memory-fetched value).
+ * The arithmetic itself only ever sees two `uint32_t` values; it
+ * cannot distinguish their own origin.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 54th
+ * consecutive Release reaching this determination. ADR-0005 is
+ * unaffected - the same `am_memory_read32` primitive, called exactly
+ * as MOVE's own R0025 already calls it. ADR-0007 is unaffected - one
+ * more row, decoded exactly like every other row. A NEW MNEMONIC
+ * combined with an ALREADY-PROVEN addressing mechanism is a data-flow-
+ * level composition (MOVE's own address computation + ADD's own CCR
+ * formula), not a new subsystem relationship or dispatch shape - the
+ * same reasoning every MOVE "mirror release" already established,
+ * now confirmed to hold across a MNEMONIC boundary too, not just a
+ * direction/size boundary. See
+ * releases/R0059_CPU_Add_Address_Register_Indirect/specs/add_ai_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_AI_DN_MATCH ((uint16_t)0xD090u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -3666,9 +3738,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L, MOVE.W
  * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
  * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
- * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn and MOVE.W #imm,Dn are
- * currently decoded. Any other opcode is fetched, recognized as
- * unimplemented, and rejected via
+ * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn and
+ * ADD.L (An),Dn are currently decoded. Any other opcode is fetched,
+ * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
