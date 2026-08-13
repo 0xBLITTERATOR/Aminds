@@ -4038,6 +4038,67 @@
 #define AM_CPU_OPCODE_ADD_L_AW_DN_MATCH ((uint16_t)0xD0B8u)
 
 /*
+ * ADD.L Dn,(xxx).W (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of ADD.L (xxx).W,Dn (R0075)
+ * above - a read-modify-write, reapplying R0070's own displacement-
+ * write shape (extension word fetched FIRST, then a read-modify-write
+ * at the resulting effective address) but with R0075's own no-base-
+ * register address computation instead of R0070's own base-plus-
+ * displacement formula.
+ *
+ * *** SAME MASK SHAPE AS R0075, NOT MOVE's OWN WRITE-DIRECTION SHAPE
+ * ***: re-verified fresh rather than assumed - MOVE's own write
+ * direction (`AM_CPU_OPCODE_MOVE_L_DN_AW_MASK = 0xFFF8`) needed a
+ * COMPLETELY DIFFERENT mask because MOVE's own opcode format packs
+ * TWO independent addressing fields (source mode/register AND
+ * destination mode/register) into one opcode word, so Dn-as-source and
+ * absolute-short-as-destination occupy structurally different bit
+ * positions than MOVE's own read direction. ADD has no such second
+ * field: Dn always lives in bits 11-9 and `<ea>` always lives in bits
+ * 5-3/2-0, in EITHER direction - only the opmode field (bits 8-6)
+ * changes to select direction, exactly the same pattern R0060/R0067/
+ * R0070/R0073 already established for every prior ADD mechanism.
+ * `AM_CPU_OPCODE_ADD_L_DN_AW_MASK = 0xF1FF` (identical to R0075's own
+ * mask - unchanged). `AM_CPU_OPCODE_ADD_L_DN_AW_MATCH = 0xD1B8` (from
+ * R0075's own `0xD0B8`, the identical `+0x100` opmode step R0060 first
+ * used deriving `0xD190` from `0xD090` - opmode `010` to `110`).
+ * Verified via direct bit construction and cross-checked against the
+ * cached Musashi opcode-table row (the general `add 32 re .` catch-all,
+ * allowed-ea legend includes `W` for absolute short as a legal
+ * destination class).
+ *
+ * Effective address: identical formula to R0075's own read direction -
+ * `sign_extend(extension word)` IS the address, no base register read
+ * at all, reused unchanged.
+ *
+ * THREE fallible Memory operations (extension word, destination read,
+ * destination write), mirroring R0070's/R0073's own three-operation
+ * write-direction shape. On ANY failure, `cpu` (including Dn, which is
+ * never touched by this direction) is left completely unmodified and
+ * `pc` is NOT advanced.
+ *
+ * A7 aliasing: NOT APPLICABLE, same THIRD reason as R0075's own read
+ * direction - no register operand whatsoever, not even as a
+ * destination base.
+ *
+ * CCR: IDENTICAL formula to R0060's own read-modify-write finding.
+ *
+ * PC advancement: pc += 4, same as R0075's own read direction.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/Dn,Dn/R0075's-own-read-direction rows (different
+ * ea-mode, opmode, or both).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 75th
+ * consecutive Release. ADR-0005/ADR-0007 unaffected, same reasoning as
+ * R0075's own doc comment. See
+ * releases/R0076_CPU_Add_Absolute_Short_Write/specs/add_dn_aw_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_DN_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_L_DN_AW_MATCH ((uint16_t)0xD1B8u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4975,7 +5036,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.B (d16,An),Dn, ADD.W (d16,An),Dn, ADD.B Dn,(d16,An), ADD.W
  * Dn,(d16,An), ADD.L (d8,An,Xn),Dn, ADD.L Dn,(d8,An,Xn), ADD.B
  * (d8,An,Xn),Dn, ADD.W (d8,An,Xn),Dn, ADD.B Dn,(d8,An,Xn), ADD.W
- * Dn,(d8,An,Xn) and ADD.L (xxx).W,Dn are currently decoded. Any other opcode is fetched, recognized as
+ * Dn,(d8,An,Xn), ADD.L (xxx).W,Dn and ADD.L Dn,(xxx).W are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
