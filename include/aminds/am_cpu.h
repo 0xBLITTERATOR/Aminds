@@ -4278,6 +4278,66 @@
 #define AM_CPU_OPCODE_ADD_L_AL_DN_MATCH ((uint16_t)0xD0B9u)
 
 /*
+ * ADD.L Dn,(xxx).L (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of ADD.L (xxx).L,Dn (R0078)
+ * above - a read-modify-write, reapplying R0076's own extension-word-
+ * first, no-base-register write-direction shape (established for
+ * Absolute Short) with R0078's own single-32-bit-read Absolute Long
+ * address formula.
+ *
+ * Same MASK shape as R0078, opmode substitution only: `AM_CPU_OPCODE_
+ * ADD_L_DN_AL_MASK = 0xF1FF` (identical to R0078's own mask -
+ * unchanged, re-confirming the pattern R0076 already established for
+ * Absolute Short's own write direction: ADD's own single-`<ea>`-field
+ * opcode format means the mask never changes between read and write
+ * direction, UNLIKE MOVE's own Absolute Long write, whose own MASK
+ * (`AM_CPU_OPCODE_MOVE_L_DN_AL_MASK = 0xFFF8`) genuinely differs from
+ * its own read direction for the same two-independent-addressing-
+ * field reason already established at Absolute Short). `AM_CPU_
+ * OPCODE_ADD_L_DN_AL_MATCH = 0xD1B9` (from R0078's own `0xD0B9`, the
+ * identical `+0x100` opmode step R0076 already used deriving `0xD1B8`
+ * from `0xD0B8` - opmode `010` to `110`). Verified via direct bit
+ * construction and cross-checked against the cached Musashi
+ * opcode-table row (the general `add 32 re .` catch-all, allowed-ea
+ * legend includes `L` for absolute long as a legal destination class).
+ *
+ * Effective address: identical single-`am_memory_read32`-call formula
+ * to R0078's own read direction - no separate word-order assembly, no
+ * sign-extension, reused unchanged.
+ *
+ * *** RE-VERIFIED, NOT ASSUMED: THREE fallible Memory operations
+ * (address word, destination read, destination write) ***, the SAME
+ * count R0076's own Absolute-Short-write mechanism used - confirmed
+ * by direct inspection of MOVE's own `handle_move_l_dn_al` (R0050)
+ * plus this project's own already-established read-modify-write
+ * shape (R0060), not assumed to transfer merely because R0076 also
+ * had three. MOVE's own write direction has only TWO fallible
+ * operations (address word, then the plain write) because MOVE never
+ * reads the destination's own old value first - ADD's own
+ * read-modify-write semantic is what adds the third operation, a
+ * project-specific (not MOVE-inherited) fact.
+ *
+ * A7 aliasing: NOT APPLICABLE, same by-construction reason as R0078's
+ * own read direction - no register operand whatsoever.
+ *
+ * CCR: IDENTICAL formula to R0060's own read-modify-write finding.
+ *
+ * PC advancement: pc += 6, same as R0078's own read direction.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/absolute-long-read/Dn,Dn rows
+ * (different ea-mode, sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 78th
+ * consecutive Release. ADR-0005/ADR-0007 unaffected, same reasoning as
+ * R0078's own doc comment. See
+ * releases/R0079_CPU_Add_Absolute_Long_Write/specs/add_dn_al_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_L_DN_AL_MATCH ((uint16_t)0xD1B9u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -5216,7 +5276,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(d16,An), ADD.L (d8,An,Xn),Dn, ADD.L Dn,(d8,An,Xn), ADD.B
  * (d8,An,Xn),Dn, ADD.W (d8,An,Xn),Dn, ADD.B Dn,(d8,An,Xn), ADD.W
  * Dn,(d8,An,Xn), ADD.L (xxx).W,Dn, ADD.L Dn,(xxx).W, ADD.B (xxx).W,Dn,
- * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W, ADD.W Dn,(xxx).W and ADD.L (xxx).L,Dn are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W, ADD.W Dn,(xxx).W, ADD.L (xxx).L,Dn
+ * and ADD.L Dn,(xxx).L are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
