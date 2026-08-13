@@ -2472,6 +2472,108 @@
 #define AM_CPU_OPCODE_MOVE_W_PCIX_DN_MATCH ((uint16_t)0x303Bu)
 
 /*
+ * MOVE.L #imm,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the project's TENTH and FINAL MOVE addressing-mode
+ * mechanism - Immediate, MC68000 mode 111 with register-field
+ * sub-selector 100. Establishes the mechanism first (and, per real
+ * MC68000 hardware, ONLY - see below) at `.L` size, read direction.
+ *
+ * Same MASK shape as R0045/R0049/R0053/R0055 (`0xF1FF`) - only the
+ * MATCH's own low 3 bits change to `100`.
+ * `AM_CPU_OPCODE_MOVE_L_IMM_DN_MATCH = 0x203C` (from R0055's own
+ * `0x203B`, by the same one-per-step sequence 0x2038/0x2039/0x203A/
+ * 0x203B/0x203C already confirmed at every prior mode-111
+ * sub-selector). Verified via direct bit construction and cross-
+ * checked against Musashi's own opcode-table legend (`m68k_in.c`,
+ * fetched directly), which defines uppercase `I` as "immediate" in
+ * the general `move 32 d .` read-direction catch-all row's own legend
+ * string (`A+-DXWLdxI`) - the same unnamed-read-direction situation
+ * every prior mechanism's own first Release already found. Unlike
+ * every prior mode-111 sub-form, there is no dedicated named Musashi
+ * row for immediate at all (no `move ... i d` row exists) - the
+ * legend letter is the ONLY citation needed, since the general
+ * catch-all row already covers it.
+ *
+ * *** THE KEY NEW FACT, verified against Musashi's own C decode logic
+ * (`m68kcpu.h`) before writing any code: immediate operands are NOT
+ * fetched via any `m68ki_get_ea_*` function at all (unlike every
+ * other addressing mode in this project) - `OPER_I_32()` expands
+ * directly to `m68ki_read_imm_32()`, which reads a 32-bit value
+ * (two 16-bit words) directly. There is NO EFFECTIVE ADDRESS TO
+ * COMPUTE - the extension word(s) themselves ARE the operand's own
+ * value, not an address to dereference. This is the FIRST addressing-
+ * mode handler in the project with only ONE fallible Memory operation
+ * total (the value read itself), rather than the extension-word-read-
+ * then-effective-address-read shape (or two-extension-word shape)
+ * every prior mode-111 sub-form has required.
+ *
+ * Reuses `am_memory_read32`'s own already-verified big-endian byte
+ * order (R0049's own finding) - a single call at `cpu->pc + 2` reads
+ * the full 32-bit immediate value directly, no manual word-order
+ * assembly needed, mirroring Absolute Long's own R0049 shape exactly
+ * (though there the 32-bit value read was an ADDRESS to dereference;
+ * here it directly IS the value).
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY CONSTRUCTION - for a
+ * GENUINELY DIFFERENT REASON than either PC-relative mechanism
+ * (R0053/R0055), confirmed explicitly rather than assumed to transfer:
+ * an immediate value has no address at all to write back to - the
+ * concept of "MOVE.L Dn,#imm" is not merely forbidden by hardware
+ * convention (the way PC-relative destinations are), it is not even
+ * semantically well-formed (there is nothing to be an lvalue).
+ * Confirmed via Musashi's own opcode table: across every MOVE
+ * destination row (`ai`/`pi`/`pd`/`di`/`ix`/`aw`/`al`, and the plain
+ * `d`/`a` register-direct forms), the destination spec-ea column NEVER
+ * contains `i` - immediate is exclusively a source-side concept.
+ *
+ * PC advancement: pc += 6 (opcode word + two 16-bit immediate
+ * extension words), identical to Absolute Long's own R0049 advancement
+ * amount, for an unrelated reason (there the two words formed an
+ * address; here they form the value itself).
+ *
+ * A7 ALIASING: NOT APPLICABLE, for a genuinely THIRD distinct reason in
+ * this project's history (after Absolute's "no register operand of any
+ * kind" and PC-relative's "base is the program counter"): there is no
+ * register operand of ANY role whatsoever, not even an index - the
+ * extension words themselves ARE the value.
+ *
+ * ONE fallible Memory operation only (the 32-bit immediate read) - no
+ * "effective address read failure" test category applies here, a
+ * genuinely new test-suite shape distinct from every prior addressing
+ * mode's own two-plus-fallible-operation shape.
+ *
+ * No adjacency hazard, and the project's FIRST NINE-sibling non-
+ * collision proof: source-mode-111/register-100 is distinct from
+ * mode-010 (R0025), mode-011 (R0029), mode-100 (R0033), mode-101
+ * (R0037), mode-110 (R0041), mode-111/register-000 (R0045, Absolute
+ * Short), mode-111/register-001 (R0049, Absolute Long),
+ * mode-111/register-010 (R0053, PC-relative Displacement), AND
+ * mode-111/register-011 (R0055, PC-relative Indexed) - all NINE
+ * already-real sibling rows, the final and largest non-collision
+ * proof MOVE's own addressing-mode surface will ever require.
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025): N/Z data-dependent
+ * from the fetched value, V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5, despite the
+ * genuinely new single-fallible-operation handler shape. ADR-0005 is
+ * unaffected - `am_memory_read32` is reused entirely unchanged; ADR-
+ * 0005's own CPU-Memory interaction contract never mandated a minimum
+ * operation count per handler. ADR-0007 is unaffected - one more row,
+ * decoded exactly like every other row; a handler needing fewer
+ * Memory operations than its siblings is instruction semantics (this
+ * mechanism genuinely has no effective address), not a new dispatch
+ * shape or CPU-Memory interaction pattern. The 52nd consecutive
+ * Release reaching this determination. With this Release, MOVE's own
+ * addressing-mode coverage is complete at `.L` size for ALL TEN
+ * mechanisms - only the byte/word Immediate wave (R0058) remains
+ * before MOVE's own addressing-mode surface is 100% closed. See
+ * releases/R0057_CPU_Move_Immediate/specs/move_imm_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_L_IMM_DN_MATCH ((uint16_t)0x203Cu)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -3474,9 +3576,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(xxx).W, MOVE.L (xxx).L,Dn, MOVE.L Dn,(xxx).L, MOVE.B
  * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L, MOVE.W
  * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
- * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn and MOVE.W
- * (d8,PC,Xn),Dn are currently decoded. Any other opcode is fetched,
- * recognized as unimplemented, and rejected via
+ * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
+ * (d8,PC,Xn),Dn and MOVE.L #imm,Dn are currently decoded. Any other
+ * opcode is fetched, recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
  * defined 68000 instructions Aminds has simply not decoded yet, not
