@@ -3812,6 +3812,58 @@
 #define AM_CPU_OPCODE_ADD_L_IX_DN_MATCH ((uint16_t)0xD0B0u)
 
 /*
+ * ADD.L Dn,(d8,An,Xn) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0072's own write-direction mirror - a read-modify-write
+ * (like R0060's own plain-indirect finding) PLUS the brief-extension-
+ * word fetch R0072 already established. Same MASK shape (`0xF1F8`),
+ * opmode `110` (long, `Dn,<ea>`, same as R0060) combined with ea-mode
+ * `110` (indexed, same as R0072). `AM_CPU_OPCODE_ADD_L_DN_IX_MATCH =
+ * 0xD1B0` (from R0060's own `0xD190`, the identical `+0x20` ea-mode
+ * step R0072 already used deriving `0xD0B0` from `0xD090`). Verified
+ * via direct bit construction and cross-checked against the cached
+ * Musashi opcode-table row (the general `add 32 re .` catch-all,
+ * allowed-ea legend `A+-DXWL...` - the `X` letter confirms
+ * `(d8,An,Xn)` as a legal destination class too).
+ *
+ * *** THREE FALLIBLE MEMORY OPERATIONS, mirroring R0070's own
+ * Displacement-write finding structurally ***: the extension-word read
+ * (attempted FIRST, at `pc+2`), then the destination read (at the
+ * three-term-sum effective address), then the destination write (at
+ * that SAME address). On ANY of the three failing, `cpu` is left
+ * completely unmodified and `pc` is NOT advanced. In this project's
+ * own flat Memory model, the destination read and write share one
+ * bounds check at one address, so (mirroring R0060's/R0064's/R0067's/
+ * R0070's own equivalent finding) a genuinely separate "read succeeds,
+ * write fails" scenario does not exist.
+ *
+ * CCR: identical formula to R0060's own finding, unaffected by the
+ * indexed effective address - re-confirmed via a four-quadrant matrix.
+ *
+ * No A7 exception on the BASE register (no auto-modify in either
+ * direction); the INDEX register can independently be A7, re-confirmed
+ * via a dedicated test in both privilege modes, mirroring R0072's own
+ * read-direction finding.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit brief extension
+ * word), identical to R0072's own read-direction finding.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed-read/Dn,Dn rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 71st
+ * consecutive Release. `read_address_register` (R0025) is reused
+ * unchanged, now combined with a read-modify-write AND a brief-
+ * extension-word fetch for the first time - a data-flow-level
+ * composition of two already-proven mechanisms (R0060's own
+ * read-modify-write shape, R0072's own brief-extension-word-first
+ * ordering), not a new subsystem relationship or dispatch shape. See
+ * releases/R0073_CPU_Add_Indexed_Write/specs/add_dn_ix_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_DN_IX_MATCH ((uint16_t)0xD1B0u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4747,7 +4799,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * -(An),Dn, ADD.L Dn,-(An), ADD.B -(An),Dn, ADD.W -(An),Dn, ADD.B
  * Dn,-(An), ADD.W Dn,-(An), ADD.L (d16,An),Dn, ADD.L Dn,(d16,An),
  * ADD.B (d16,An),Dn, ADD.W (d16,An),Dn, ADD.B Dn,(d16,An), ADD.W
- * Dn,(d16,An) and ADD.L (d8,An,Xn),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * Dn,(d16,An), ADD.L (d8,An,Xn),Dn and ADD.L Dn,(d8,An,Xn) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
