@@ -210,6 +210,17 @@ static uint16_t add_w_dn_di_opcode(unsigned src, unsigned dst_an)
     return add_opcode(AM_CPU_OPCODE_ADD_W_DN_DI_MATCH, src, dst_an);
 }
 
+static uint16_t add_l_ix_opcode(unsigned dst, unsigned src_an)
+{
+    return add_opcode(AM_CPU_OPCODE_ADD_L_IX_DN_MATCH, dst, src_an);
+}
+
+static uint16_t ix_extension_word(unsigned index_is_an, unsigned index_reg, unsigned index_is_long, int8_t disp8)
+{
+    return (uint16_t)(((index_is_an & 0x01u) << 15) | ((index_reg & 0x07u) << 12)
+                       | ((index_is_long & 0x01u) << 11) | (uint16_t)(uint8_t)disp8);
+}
+
 static void test_add_returns_ok_and_advances_pc(void)
 {
     am_cpu_t cpu = {0};
@@ -8732,6 +8743,646 @@ static void test_add_w_dn_di_repeated_n_times_is_reproducible(void)
     CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "and so is Memory itself");
 }
 
+/* ===================== ADD.L (d8,An,Xn),Dn (R0072) ===================== */
+
+static void test_add_l_ix_dn_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0)); /* D0 index, L, disp=0 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADD.L (0,A0,D0.L),D1 returns AM_OK");
+    CHECK(cpu.pc == 0x00000014u, "pc advances by exactly 4 - opcode word plus the brief extension word");
+}
+
+static void test_add_l_ix_dn_computes_basic_sum(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_computes_basic_sum\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(2, 0)); /* dst=D2, base=A0 */
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 1, 1, 4)); /* D1 index, L, disp=+4 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0x00000008u; /* index value = 8 */
+    cpu.d[2] = 10u;
+    am_memory_write32(&memory, 0x0000010Cu, 20u); /* 0x100 + 8 + 4 = 0x10C */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[2] == 30u, "D2 = D2 + Memory[A0 + D1(index) + disp8] - the three-term sum");
+}
+
+static void test_add_l_ix_dn_uses_data_register_as_index_word_sized(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_uses_data_register_as_index_word_sized\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(2, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 1, 0, 0)); /* D1 index, W size */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000104u;
+    cpu.d[1] = 0x0001FFFCu; /* low word 0xFFFC = -4; upper garbage 0x0001 must be DISCARDED at W size */
+    cpu.d[2] = 1u;
+    am_memory_write32(&memory, 0x00000100u, 4u); /* 0x104 + (-4) + 0 = 0x100 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[2] == 5u,
+          "*** W-SIZED INDEX: only D1's own low 16 bits (0xFFFC = -4) are sign-extended and "
+          "used - the upper 16 bits (0x0001) are correctly discarded");
+}
+
+static void test_add_l_ix_dn_uses_data_register_as_index_long_sized(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_uses_data_register_as_index_long_sized\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(2, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 1, 1, 0)); /* SAME D1, but L size this time */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000104u;
+    cpu.d[1] = 0x0001FFFCu; /* same register value as the W-sized test above */
+    cpu.d[2] = 1u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** L-SIZED INDEX, DIRECT CONTRAST: the SAME D1 (0x0001FFFC), with only the "
+          "size bit flipped to L, uses the FULL 32-bit value instead of just the low word - "
+          "the resulting effective address is far out of Memory's own 1024-byte range, so "
+          "the read fails - proving the size bit is honored");
+}
+
+static void test_add_l_ix_dn_uses_address_register_as_index(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_uses_address_register_as_index\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(2, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(1, 3, 1, 0)); /* A3 index, L, disp=0 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.a[3] = 0x00000004u;
+    cpu.d[2] = 1u;
+    am_memory_write32(&memory, 0x00000104u, 4u); /* 0x100 + A3(4) + 0 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[2] == 5u, "*** ADDRESS REGISTER AS INDEX: A3 (not a data register) is correctly used as the index");
+}
+
+static void test_add_l_ix_dn_adds_negative_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_adds_negative_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, -4)); /* D0 index, L, disp=-4 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000200u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 1u;
+    am_memory_write32(&memory, 0x000001FCu, 4u); /* 0x200 + 0 + (-4) */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 5u, "*** SIGN-EXTENSION: an 8-bit negative displacement subtracts correctly from A0");
+}
+
+static void test_add_l_ix_dn_zero_index_and_displacement_behaves_like_plain_indirect(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_zero_index_and_displacement_behaves_like_plain_indirect\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0)); /* D0 index=0, L, disp=0 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 1u;
+    am_memory_write32(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 5u,
+          "a zero index and zero displacement fetch from A0's own value alone, the same "
+          "address R0059's own plain indirect ADD.L (An),Dn would use");
+}
+
+static void test_add_l_ix_dn_leaves_address_registers_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_leaves_address_registers_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(1, 3, 1, 4));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.a[3] = 0x00000004u;
+    cpu.d[1] = 1u;
+    am_memory_write32(&memory, 0x00000108u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[0] == 0x00000100u, "A0 (the base) is completely unchanged - Indexed has NO auto-modify side effect");
+    CHECK(cpu.a[3] == 0x00000004u, "A3 (the index) is completely unchanged");
+}
+
+static void test_add_l_ix_dn_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(5, 2)); /* dst=D5, base=A2 */
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 3, 1, 4)); /* index=D3, L, disp=+4 */
+    cpu.pc = 0x00000010u;
+    poison_registers(&cpu);
+    cpu.a[2] = 0x00000100u;
+    cpu.d[3] = 0x00000004u;
+    am_memory_write32(&memory, 0x00000108u, 4u); /* 0x100 + 4 + 4 = 0x108 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[5] == 0xDEAD0005u + 4u, "D5 receives its own poisoned value plus the fetched Memory value");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[2] == 0xDEAD0002u
+              && cpu.d[4] == 0xDEAD0004u && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "every OTHER D register is completely untouched");
+    CHECK(cpu.d[3] == 0x00000004u, "D3 (the index register) still holds the value we set it to");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u && cpu.a[3] == 0xBEEF0003u
+              && cpu.a[4] == 0xBEEF0004u && cpu.a[5] == 0xBEEF0005u && cpu.a[6] == 0xBEEF0006u,
+          "every OTHER A register is completely untouched");
+    CHECK(cpu.a[2] == 0x00000100u, "A2 itself (the base) is unaffected");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_add_l_ix_dn_sets_n_for_negative_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_sets_n_for_negative_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0x80000000u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x80000000u, "D1 receives the sum");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a negative result");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero result");
+}
+
+static void test_add_l_ix_dn_sets_z_for_exact_zero_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_sets_z_for_exact_zero_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 0x00000001u;
+    am_memory_write32(&memory, 0x00000100u, 0xFFFFFFFFu); /* -1 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for a zero result (-1 + 1 = 0)");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear for a zero result");
+}
+
+static void test_add_l_ix_dn_v_set_positive_plus_positive_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_v_set_positive_plus_positive_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 0x00000001u;
+    am_memory_write32(&memory, 0x00000100u, 0x7FFFFFFFu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x80000000u, "0x7FFFFFFF + 1 wraps into a negative-looking result");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: positive + positive yielded a negative result");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear: no unsigned carry");
+}
+
+static void test_add_l_ix_dn_v_set_negative_plus_negative_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_v_set_negative_plus_negative_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 0x80000001u;
+    am_memory_write32(&memory, 0x00000100u, 0x80000000u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x00000001u, "two very negative values wrap into a small positive result");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: negative + negative yielded a positive-looking result");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: unsigned sum exceeds 32 bits");
+}
+
+static void test_add_l_ix_dn_x_mirrors_c_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_x_mirrors_c_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 0x00000001u;
+    am_memory_write32(&memory, 0x00000100u, 0xFFFFFFFFu);
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set for this carry-producing sum");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X is set identically to C");
+}
+
+static void test_add_l_ix_dn_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_add_l_ix_dn_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 1u;
+    am_memory_write32(&memory, 0x00000100u, 1u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_add_l_ix_dn_uses_usp_for_a7_base_in_user_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_uses_usp_for_a7_base_in_user_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(0, 7)); /* dst=D0, base=A7 */
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 1, 1, 4)); /* index=D1, L, disp=+4 */
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u;
+    cpu.usp = 0x00000100u;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000104u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 4u, "ADD.L (4,A7,D1.L),D0 in user mode uses usp as the base register's own value");
+    CHECK(cpu.usp == 0x00000100u, "usp itself is unaffected - no auto-modify side effect");
+}
+
+static void test_add_l_ix_dn_uses_ssp_for_a7_base_in_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_uses_ssp_for_a7_base_in_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(0, 7));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 1, 1, 4));
+    cpu.pc = 0x00000010u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000200u;
+    cpu.usp = 0xDEADBEEFu;
+    cpu.d[0] = 0u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000204u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 4u, "ADD.L (4,A7,D1.L),D0 in supervisor mode uses ssp instead");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_add_l_ix_dn_uses_usp_for_a7_index_in_user_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_uses_usp_for_a7_index_in_user_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(0, 1)); /* dst=D0, base=A1 */
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(1, 7, 1, 0)); /* index=A7, L, disp=0 */
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u; /* user mode: A7 = usp, used here as the INDEX register */
+    cpu.usp = 0x00000004u;
+    cpu.a[1] = 0x00000100u;
+    cpu.d[0] = 1u;
+    am_memory_write32(&memory, 0x00000104u, 4u); /* 0x100 + usp(4) + 0 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 5u,
+          "*** NEW A7 ROLE: A7 used as the INDEX register (not the base) still correctly "
+          "aliases to usp in user mode - read_address_register is register-number-agnostic, "
+          "proven here at a genuinely new (ADD's own) call site");
+}
+
+static void test_add_l_ix_dn_uses_ssp_for_a7_index_in_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_uses_ssp_for_a7_index_in_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(0, 1));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(1, 7, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000008u;
+    cpu.usp = 0xDEADBEEFu;
+    cpu.a[1] = 0x00000100u;
+    cpu.d[0] = 1u;
+    am_memory_write32(&memory, 0x00000108u, 4u); /* 0x100 + ssp(8) + 0 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 5u, "A7 used as the INDEX register in supervisor mode correctly aliases to ssp instead");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_add_l_ix_dn_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, add_l_ix_opcode(1, 0));
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_add_l_ix_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_effective_address_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
+    am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0)); /* extension word read SUCCEEDS */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x000003FEu; /* effective address = 0x3FE; +4 = 1026 > Memory's own 1024-byte range */
+    cpu.d[0] = 0u;
+    cpu.d[1] = 1u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the extension word succeeds but the effective-address read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - pc is NOT advanced even though the "
+          "extension word was already read");
+}
+
+static void test_add_l_ix_dn_does_not_misdecode_ai_dn_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_does_not_misdecode_ai_dn_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_ai_opcode(1, 0)); /* R0059's own real ADD.L (A0),D1 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 3u;
+    am_memory_write32(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 7u,
+          "R0059's own ADD.L (An),Dn (ea-mode 010) still decodes to its own real effect, "
+          "unaffected by this Release's own new ea-mode-110 row");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by only 2, per R0059's own real effect (no extension word there)");
+}
+
+static void test_add_l_ix_dn_does_not_misdecode_di_dn_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_does_not_misdecode_di_dn_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_di_opcode(1, 0)); /* R0069's own real ADD.L (0,A0),D1 */
+    am_memory_write16(&memory, 0x00000012u, 0x0000u);
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 3u;
+    am_memory_write32(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 7u,
+          "R0069's own ADD.L (d16,An),Dn (ea-mode 101) still decodes to its own real "
+          "effect, unaffected by this Release's own new ea-mode-110 row");
+}
+
+static void test_add_l_ix_dn_does_not_misdecode_dn_dn_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_does_not_misdecode_dn_dn_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_opcode(AM_CPU_OPCODE_ADD_L_DN_DN_MATCH, 1, 0)); /* R0010's own real ADD.L D0,D1 */
+    cpu.pc = 0x00000010u;
+    cpu.d[0] = 4u;
+    cpu.d[1] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 7u,
+          "R0010's own ADD.L Dn,Dn (mode 000) still decodes to its own real effect, "
+          "unaffected by this Release's own new mode-110 row");
+}
+
+static void test_add_l_ix_dn_does_not_misdecode_adda_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_add_l_ix_dn_does_not_misdecode_adda_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, OPCODE_ADDA_L_SHAPE);
+    cpu.pc = 0x00000010u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "ADDA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
+          "own opmode-010/ea-mode-110 row");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_add_l_ix_dn_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_add_l_ix_dn_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000010u, add_l_ix_opcode(3, 0));
+    am_memory_write16(&memory_b, 0x00000010u, add_l_ix_opcode(3, 0));
+    am_memory_write16(&memory_a, 0x00000012u, ix_extension_word(0, 1, 1, 4));
+    am_memory_write16(&memory_b, 0x00000012u, ix_extension_word(0, 1, 1, 4));
+    cpu_a.pc = 0x00000010u;
+    cpu_b.pc = 0x00000010u;
+    cpu_a.a[0] = 0x00000100u;
+    cpu_b.a[0] = 0x00000100u;
+    cpu_a.d[1] = 0u;
+    cpu_b.d[1] = 0u;
+    cpu_a.d[3] = 5u;
+    cpu_b.d[3] = 5u;
+    am_memory_write32(&memory_a, 0x00000104u, 7u);
+    am_memory_write32(&memory_b, 0x00000104u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ADD.L (d8,An,Xn),Dn with identical starting state are "
+          "byte-for-byte identical");
+}
+
+static void test_add_l_ix_dn_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    int i;
+
+    printf("test_add_l_ix_dn_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write32(&memory_a, 0x00000100u, 1u);
+    am_memory_write32(&memory_b, 0x00000100u, 1u);
+    for (i = 0; i < 4; i++) {
+        uint16_t op = add_l_ix_opcode(0, 1); /* dst=D0 accumulates, base=A1 fixed, index=D2=0, disp=0 */
+        am_memory_write16(&memory_a, 0x00000200u + (uint32_t)(i * 4), op);
+        am_memory_write16(&memory_b, 0x00000200u + (uint32_t)(i * 4), op);
+        am_memory_write16(&memory_a, 0x00000202u + (uint32_t)(i * 4), ix_extension_word(0, 2, 1, 0));
+        am_memory_write16(&memory_b, 0x00000202u + (uint32_t)(i * 4), ix_extension_word(0, 2, 1, 0));
+    }
+    cpu_a.pc = 0x00000200u;
+    cpu_b.pc = 0x00000200u;
+    cpu_a.a[1] = 0x00000100u;
+    cpu_b.a[1] = 0x00000100u;
+    cpu_a.d[0] = 0u;
+    cpu_b.d[0] = 0u;
+    cpu_a.d[2] = 0u;
+    cpu_b.d[2] = 0u;
+
+    for (i = 0; i < 4; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
+    CHECK(cpu_a.a[1] == 0x00000100u, "A1 is unaffected - no auto-modify side effect");
+    CHECK(cpu_a.d[0] == 4u, "READ direction: the same unchanging value (1) is added four times to D0");
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "repeating the same N-instruction ADD.L (d8,An,Xn),Dn sequence twice is reproducible");
+}
+
 /* ===================== ADD.B -(An),Dn (R0068) ===================== */
 
 static void test_add_b_pd_dn_returns_ok_and_advances_pc(void)
@@ -13610,7 +14261,8 @@ int main(void)
            "R0066: ADD.L -(An),Dn, R0067: ADD.L Dn,-(An), "
            "R0068: ADD.B/W -(An),Dn / Dn,-(An), "
            "R0069: ADD.L (d16,An),Dn, R0070: ADD.L Dn,(d16,An), "
-           "R0071: ADD.B/W (d16,An),Dn / Dn,(d16,An)) ===\n\n");
+           "R0071: ADD.B/W (d16,An),Dn / Dn,(d16,An), "
+           "R0072: ADD.L (d8,An,Xn),Dn) ===\n\n");
 
     /* ADD.L (R0010) */
     test_add_returns_ok_and_advances_pc();
@@ -14014,6 +14666,35 @@ int main(void)
     test_add_w_dn_di_does_not_misdecode_dn_ai_shape();
     test_add_w_dn_di_is_deterministic_across_instances();
     test_add_w_dn_di_repeated_n_times_is_reproducible();
+
+    /* ADD.L (d8,An,Xn),Dn (R0072) */
+    test_add_l_ix_dn_returns_ok_and_advances_pc();
+    test_add_l_ix_dn_computes_basic_sum();
+    test_add_l_ix_dn_uses_data_register_as_index_word_sized();
+    test_add_l_ix_dn_uses_data_register_as_index_long_sized();
+    test_add_l_ix_dn_uses_address_register_as_index();
+    test_add_l_ix_dn_adds_negative_displacement();
+    test_add_l_ix_dn_zero_index_and_displacement_behaves_like_plain_indirect();
+    test_add_l_ix_dn_leaves_address_registers_unchanged();
+    test_add_l_ix_dn_targets_correct_registers_only();
+    test_add_l_ix_dn_sets_n_for_negative_result();
+    test_add_l_ix_dn_sets_z_for_exact_zero_result();
+    test_add_l_ix_dn_v_set_positive_plus_positive_overflow();
+    test_add_l_ix_dn_v_set_negative_plus_negative_overflow();
+    test_add_l_ix_dn_x_mirrors_c_when_set();
+    test_add_l_ix_dn_leaves_system_byte_unaffected();
+    test_add_l_ix_dn_uses_usp_for_a7_base_in_user_mode();
+    test_add_l_ix_dn_uses_ssp_for_a7_base_in_supervisor_mode();
+    test_add_l_ix_dn_uses_usp_for_a7_index_in_user_mode();
+    test_add_l_ix_dn_uses_ssp_for_a7_index_in_supervisor_mode();
+    test_add_l_ix_dn_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_add_l_ix_dn_effective_address_read_failure_leaves_cpu_completely_unchanged();
+    test_add_l_ix_dn_does_not_misdecode_ai_dn_shape();
+    test_add_l_ix_dn_does_not_misdecode_di_dn_shape();
+    test_add_l_ix_dn_does_not_misdecode_dn_dn_shape();
+    test_add_l_ix_dn_does_not_misdecode_adda_shaped_opcode();
+    test_add_l_ix_dn_is_deterministic_across_instances();
+    test_add_l_ix_dn_repeated_n_times_is_reproducible();
 
     /* ADD.B -(An),Dn (R0068) */
     test_add_b_pd_dn_returns_ok_and_advances_pc();

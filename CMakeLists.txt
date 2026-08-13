@@ -323,7 +323,7 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
-# --- R0010/R0013/R0059-R0071 CPU Arithmetic (ADD.L/B/W Dn,Dn; (An),Dn; Dn,(An); (An)+,Dn; Dn,(An)+; -(An),Dn; Dn,-(An); (d16,An),Dn; Dn,(d16,An)) --
+# --- R0010/R0013/R0059-R0072 CPU Arithmetic (ADD.L/B/W Dn,Dn; (An),Dn; Dn,(An); (An)+,Dn; Dn,(An)+; -(An),Dn; Dn,-(An); (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn) --
 # R0010: ADD.L Dn,Dn, this project's first instruction with genuine,
 # data-dependent V (signed overflow) and C (unsigned carry) computation, and
 # the first to touch X at all (set identically to C). R0013: ADD.B/W Dn,Dn,
@@ -400,7 +400,11 @@ target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 # or predecrement) applies to Displacement, since it has no auto-modify
 # side effect at all. Closes ADD's own Displacement mechanism completely
 # - all three sizes, both directions. No new ADR (68th/69th consecutive).
-# See
+# R0072: ADD.L (d8,An,Xn),Dn, the FIFTH ADD addressing-mode mechanism -
+# Indexed, mirroring MOVE's own R0041. Reuses the brief-extension-word
+# decode and three-term-sum formula unchanged; read_address_register
+# reused at a second register role (index, not just base) in the same
+# handler. No new ADR (70th consecutive). See
 # releases/R0010_CPU_Add_Long/specs/,
 # releases/R0013_CPU_Add_Byte_Word/specs/,
 # releases/R0059_CPU_Add_Address_Register_Indirect/specs/,
@@ -414,8 +418,9 @@ target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 # releases/R0067_CPU_Add_Predecrement_Write/specs/,
 # releases/R0068_CPU_Add_Predecrement_Byte_Word/specs/,
 # releases/R0069_CPU_Add_Displacement/specs/,
-# releases/R0070_CPU_Add_Displacement_Write/specs/, and
-# releases/R0071_CPU_Add_Displacement_Byte_Word/specs/.
+# releases/R0070_CPU_Add_Displacement_Write/specs/,
+# releases/R0071_CPU_Add_Displacement_Byte_Word/specs/, and
+# releases/R0072_CPU_Add_Indexed/specs/.
 add_executable(test_cpu_add tests/machine/test_cpu_add.c)
 target_link_libraries(test_cpu_add PRIVATE aminds_machine)
 
@@ -595,10 +600,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_scc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - DBcc, 16 conditions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dbcc>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0071 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0072 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and

@@ -3744,6 +3744,74 @@
 #define AM_CPU_OPCODE_ADD_W_DN_DI_MATCH ((uint16_t)0xD168u)
 
 /*
+ * ADD.L (d8,An,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the FIFTH ADD addressing-mode mechanism - Indexed,
+ * mirroring MOVE's own R0041 establishment pattern. Deliberately
+ * scoped to `.L` only, read direction only, mirroring R0059's/R0063's/
+ * R0066's/R0069's own "long first, new mechanism in isolation"
+ * pattern.
+ *
+ * Same MASK shape (`0xF1F8`) as every ADD row so far - only the
+ * effective-address MODE field changes, from `010` (plain indirect,
+ * R0059) to `110` (indexed). `AM_CPU_OPCODE_ADD_L_IX_DN_MATCH =
+ * 0xD0B0` (from `0xD090`, changing bits 5-3: `010` -> `110` - the
+ * ea-mode field's own raw contribution is `mode_value * 8`, so moving
+ * from mode 2 to mode 6 adds `4*8 = 0x20`). Verified via direct bit
+ * construction and cross-checked against the cached Musashi
+ * opcode-table row (the general `add 32 er .` catch-all, allowed-ea
+ * legend `A+-DXWLdxI` - the `X` letter confirms `(d8,An,Xn)` as a
+ * legal source class).
+ *
+ * *** THE BRIEF EXTENSION WORD FORMAT - REUSED UNCHANGED FROM MOVE'S
+ * OWN R0041 FINDING, RE-VERIFIED FRESH AGAINST THE CACHED MUSASHI
+ * SOURCE RATHER THAN ASSUMED TO TRANSFER MERELY BECAUSE BOTH ARE
+ * "EXTENSION-WORD MECHANISMS" ***: a genuinely DIFFERENT shape from
+ * Displacement's own simple 16-bit signed field (R0069). The 16-bit
+ * extension word (fetched at `pc+2`, same as Displacement) packs FOUR
+ * sub-fields: bit 15 = index register type (0=Dn, 1=An), bits 14-12 =
+ * index register number, bit 11 = index size (0=sign-extended word,
+ * 1=full long), bits 7-0 = an 8-bit signed displacement (bits 10-8 are
+ * always zero on the plain MC68000, no scale factor). The effective
+ * address is a THREE-TERM SUM: `An + Xn(sign-extended per its own size
+ * bit) + sign-extend(8-bit displacement)`.
+ *
+ * `read_address_register` (R0025) is reused unchanged for BOTH the
+ * base register AND (when the index type bit selects an address
+ * register) the index register itself - confirming this helper is
+ * reusable even when called twice in the same handler for two
+ * DIFFERENT register roles.
+ *
+ * TWO fallible Memory operations (the extension-word read AND the
+ * effective-address read) - identical failure shape to R0069's own
+ * Displacement finding: on EITHER failure, `cpu` is left completely
+ * unmodified and `pc` is NOT advanced.
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding.
+ *
+ * No A7 exception on the BASE register (no auto-modify at all, same
+ * as Displacement). The INDEX register CAN independently be A7 -
+ * `read_address_register`'s own existing A7-aliasing (usp/ssp) applies
+ * identically whether the register plays the base role or the index
+ * role, re-confirmed via a dedicated test.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit brief extension
+ * word), identical to Displacement's own finding.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/
+ * displacement/Dn,Dn rows (different ea-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 70th
+ * consecutive Release. `read_address_register` (R0025) and MOVE's own
+ * R0041 brief-extension-word decode are reused unchanged - a
+ * data-flow-level composition of already-proven pieces, not a new
+ * subsystem relationship or dispatch shape. See
+ * releases/R0072_CPU_Add_Indexed/specs/add_ix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_IX_DN_MATCH ((uint16_t)0xD0B0u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4678,8 +4746,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+, ADD.W Dn,(An)+, ADD.L
  * -(An),Dn, ADD.L Dn,-(An), ADD.B -(An),Dn, ADD.W -(An),Dn, ADD.B
  * Dn,-(An), ADD.W Dn,-(An), ADD.L (d16,An),Dn, ADD.L Dn,(d16,An),
- * ADD.B (d16,An),Dn, ADD.W (d16,An),Dn, ADD.B Dn,(d16,An) and ADD.W
- * Dn,(d16,An) are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.B (d16,An),Dn, ADD.W (d16,An),Dn, ADD.B Dn,(d16,An), ADD.W
+ * Dn,(d16,An) and ADD.L (d8,An,Xn),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
