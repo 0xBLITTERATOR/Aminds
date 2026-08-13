@@ -2104,6 +2104,99 @@
 #define AM_CPU_OPCODE_MOVE_W_DN_AL_MATCH ((uint16_t)0x33C0u)
 
 /*
+ * MOVE.L (d16,PC),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the project's EIGHTH addressing-mode mechanism - Program
+ * Counter Indirect with Displacement, MC68000 mode 111 with register-
+ * field sub-selector 010. Establishes the mechanism first (and, per
+ * real MC68000 hardware, ONLY - see below) at `.L` size, read
+ * direction.
+ *
+ * Same MASK shape as R0045/R0049 (`0xF1FF`, destination register
+ * wildcarded, source's own full 6-bit field fixed) - only the MATCH's
+ * own low 3 bits change to `010`. `AM_CPU_OPCODE_MOVE_L_PCDI_DN_MATCH
+ * = 0x203A`. Verified via direct bit construction (size=10, dest reg
+ * wildcard, dest mode=000, source mode=111, source sub-mode=010) and
+ * cross-checked against Musashi's own opcode-table legend (`m68k_in.c`,
+ * fetched directly), which explicitly defines lowercase `d` as
+ * "program counter indirect with displacement" and confirms it as a
+ * legal source letter in the general `move 32 d .` read-direction
+ * catch-all row - the same unnamed-read-direction situation every
+ * prior mechanism's own first Release already found.
+ *
+ * *** THE KEY NEW FACT, verified against Musashi's own C decode logic
+ * (`m68kcpu.h`'s `m68ki_get_ea_pcdi`) before writing any code, not
+ * assumed: the base value for PC-relative addressing is the address
+ * OF THE EXTENSION WORD ITSELF (`REG_PC` captured by Musashi's own
+ * code BEFORE its own extension-word read advances it) - NOT the
+ * address of the following instruction, and NOT the opcode word's own
+ * address either. In this project's own convention, where `cpu->pc`
+ * always holds the CURRENTLY EXECUTING opcode word's own address
+ * throughout a handler's body, this means the PC-relative base is
+ * `cpu->pc + 2` - the exact same address already used as the
+ * extension-word READ LOCATION by every prior addressing mode's own
+ * handler, now ALSO reused as the arithmetic BASE for this mechanism's
+ * own effective address. This equivalence was verified explicitly via
+ * Musashi's own source, not assumed merely because the numbers happen
+ * to coincide.
+ *
+ * Effective address = (cpu->pc + 2) + sign-extend(16-bit displacement
+ * read from that same address) - reapplying R0037's own extension-
+ * word-read-then-sign-extend-then-add idiom unchanged, with `pc + 2`
+ * substituted for `read_address_register(cpu, reg_an)`. No
+ * `read_address_register` call at all - the base is the program
+ * counter, not any entry in `cpu->d[]`/`cpu->a[]`.
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION - a genuinely new structural fact for this project,
+ * confirmed explicitly rather than silently assumed: the Motorola PRM
+ * does not permit PC-relative addressing modes as a destination `<ea>`
+ * for ANY instruction, and Musashi's own opcode table confirms this by
+ * omission - no `move ... pcdi d` (or equivalently-shaped) destination
+ * row exists anywhere in `m68k_in.c`; the only instruction referencing
+ * `pcdi` at all is MOVEM, and only as ITS OWN source ("er" = effective
+ * address to register). Every prior addressing-mode mechanism in this
+ * project (R0025-R0052) established a read-direction "first" Release
+ * that was later mirrored by a write-direction Release - this
+ * mechanism explicitly BREAKS that pattern, permanently, not merely
+ * "not yet implemented."
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit displacement
+ * extension word), identical to Displacement addressing's own `.L`
+ * form (R0037).
+ *
+ * A7 ALIASING: NOT APPLICABLE, for a different reason than Absolute
+ * Short/Long (R0045-R0052): there is no An/Dn register operand of any
+ * kind - the base is the program counter itself.
+ *
+ * Two sequential fallible Memory reads (extension word, then
+ * effective address), reapplying R0037's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * No adjacency hazard, and the project's FIRST EIGHT-sibling non-
+ * collision proof: source-mode-111/register-010 is distinct from
+ * mode-010 (R0025), mode-011 (R0029), mode-100 (R0033), mode-101
+ * (R0037), mode-110 (R0041), mode-111/register-000 (R0045, Absolute
+ * Short), AND mode-111/register-001 (R0049, Absolute Long) - all
+ * seven already-real sibling rows.
+ *
+ * CCR: identical shape to MOVE.L (An),Dn (R0025) - N/Z data-dependent
+ * from the fetched value, V/C unconditionally cleared, X unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5. ADR-0005 is
+ * unaffected - the same am_memory_read16/read32 primitives. ADR-0007
+ * is unaffected - one more row, decoded exactly like every other row;
+ * using `cpu->pc` itself as an address-computation input (rather than
+ * a `cpu->d[]`/`cpu->a[]` entry) is instruction semantics, not a new
+ * CPU-Memory interaction shape - `cpu->pc` was already being read by
+ * every prior handler for its own extension-word fetch, just never
+ * before used as an ARITHMETIC BASE. The 48th consecutive Release
+ * reaching a "no new ADR" determination. See
+ * releases/R0053_CPU_Move_PC_Relative_Displacement/specs/move_pcdi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_L_PCDI_DN_MATCH ((uint16_t)0x203Au)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -3104,8 +3197,9 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(d8,An,Xn), MOVE.L (xxx).W,Dn, MOVE.L Dn,(xxx).W, MOVE.B
  * (xxx).W,Dn, MOVE.W (xxx).W,Dn, MOVE.B Dn,(xxx).W, MOVE.W
  * Dn,(xxx).W, MOVE.L (xxx).L,Dn, MOVE.L Dn,(xxx).L, MOVE.B
- * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L and MOVE.W
- * Dn,(xxx).L are currently decoded. Any other opcode is fetched,
+ * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L, MOVE.W
+ * Dn,(xxx).L and MOVE.L (d16,PC),Dn are currently decoded. Any other
+ * opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
