@@ -2272,6 +2272,129 @@
 #define AM_CPU_OPCODE_MOVE_W_PCDI_DN_MATCH ((uint16_t)0x303Au)
 
 /*
+ * MOVE.L (d8,PC,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the project's NINTH addressing-mode mechanism - Program
+ * Counter Indirect with Index (8-Bit Displacement), MC68000 mode 111
+ * with register-field sub-selector 011. Establishes the mechanism
+ * first (and, per real MC68000 hardware, ONLY - see below) at `.L`
+ * size, read direction.
+ *
+ * Same MASK shape as R0053 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change to `011`. `AM_CPU_OPCODE_MOVE_L_PCIX_DN_MATCH = 0x203B`
+ * (from R0053's own `0x203A`, changing only bits 2-0: 010 -> 011).
+ * Verified via direct bit construction and cross-checked against
+ * Musashi's own opcode-table legend (`m68k_in.c`, fetched directly),
+ * which explicitly defines lowercase `x` as "program counter indirect
+ * with index" and confirms it as a legal source letter in the general
+ * `move 32 d .` read-direction catch-all row, in the SAME legend
+ * string (`A+-DXWLdxI`) already used to confirm `d` (pcdi) at R0053 -
+ * the same unnamed-read-direction situation every prior mechanism's
+ * own first Release already found.
+ *
+ * *** THE BASE VALUE, verified fresh against Musashi's own C decode
+ * logic (`m68kcpu.h`), not assumed to transfer from R0053's own
+ * `pcdi` finding merely because both are "PC-relative": `pcix`'s own
+ * effective-address function is `m68ki_get_ea_pcix(void)`, whose
+ * entire body is `m68ki_use_program_space(); return
+ * m68ki_get_ea_ix(REG_PC);` - it calls the SAME `m68ki_get_ea_ix`
+ * function R0041's own `.L` Indexed handler is already grounded in,
+ * passing `REG_PC` as the `An` parameter BY VALUE. Because C evaluates
+ * that argument BEFORE `m68ki_get_ea_ix`'s own body runs its
+ * extension-word read (`m68ki_read_imm_16()`, which is what actually
+ * advances `REG_PC`), the captured `An` value is `REG_PC` AS IT STOOD
+ * BEFORE the extension word was read - i.e. the extension word's own
+ * address, byte-for-byte the same quantity R0053's own `m68ki_get_ea_pcdi`
+ * captures as `old_pc` before ITS OWN extension-word read. So the base
+ * is `cpu->pc + 2`, reused unchanged from R0053 - the two mechanisms'
+ * own "base is captured before its own extension word is read" fact
+ * is now independently confirmed twice, from two separate Musashi
+ * functions, not merely assumed to hold for the second because it
+ * held for the first.
+ *
+ * *** THE INDEX DECODE, confirmed identical to R0041's own Indexed
+ * addressing (An-base) by direct inspection of `m68ki_get_ea_ix`'s own
+ * body (the shared function both mechanisms call): under
+ * `CPU_TYPE_IS_010_LESS` (the real-MC68000 branch, the same branch
+ * R0041's own Gate 0 already cited), the brief extension word's own
+ * sub-fields - index register type via bit15, index register number
+ * via bits14-12 (`REG_DA[extension>>12]`), W/L size via bit11
+ * (`BIT_B`), and a signed 8-bit displacement via bits7-0
+ * (`MAKE_INT_8`) - are decoded IDENTICALLY regardless of what the base
+ * itself is; the function's own signature takes the base as a plain
+ * `uint An` parameter that never influences the extension word's own
+ * bit-field layout. R0041's own decode logic (`index_is_an`,
+ * `index_reg`, `index_is_long`, `disp8`) is therefore reused verbatim,
+ * with no modification needed for the PC-relative base.
+ *
+ * Effective address = (cpu->pc + 2) + Xn(sign-extended per its own
+ * W/L bit) + sign-extend(8-bit displacement) - R0041's own three-term
+ * sum, reapplied unchanged, with `cpu->pc + 2` substituted for
+ * `read_address_register(cpu, reg_an)` as the base (R0053's own
+ * already-verified base value, reused not re-derived). No
+ * `read_address_register` call for the BASE - the base is the program
+ * counter - but `read_address_register`/`cpu->d[]` ARE still read for
+ * the INDEX role, exactly as R0041's own handler already does; this is
+ * the first mechanism in the project to combine "no register base"
+ * with "a real register index" in one handler.
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION - confirmed fresh, not assumed to transfer from R0053's
+ * own `pcdi` finding: grepped Musashi's own `m68k_in.c` for every row
+ * whose OWN DESTINATION spec-ea column (the second `spec ea` field) is
+ * `pcix`, and for every MOVE row's own destination "allowed ea" legend
+ * letter `x` - neither ever appears. Every MOVE destination row in the
+ * table uses only `ai/pi/pd/di/ix/aw/al` as its own spec-ea, the exact
+ * set of mechanisms this project has already given a write-direction
+ * Release to (R0026/R0030/R0034/R0038/R0042/R0046/R0050) - `pcdi` and
+ * `pcix` are both absent from that set, by construction, for the
+ * identical Motorola-PRM reason R0053's own docs already state: no
+ * PC-relative addressing mode is ever a legal destination `<ea>` on
+ * real MC68000 hardware.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit brief extension
+ * word), identical to R0041's own Indexed `.L` form and R0053's own
+ * PC-relative Displacement `.L` form.
+ *
+ * A7 ALIASING: NOT APPLICABLE to the BASE (there is no base register
+ * at all, same reason as R0053), but the INDEX register role - reused
+ * from R0041 - CAN be A7, exactly as R0041's own dedicated A7-as-index
+ * tests (in both privilege modes) already establish; this transfers
+ * unchanged because the index decode itself is unchanged (see above),
+ * confirmed by inspection rather than assumed merely because "it's
+ * still PC-relative."
+ *
+ * Two sequential fallible Memory reads (extension word, then effective
+ * address), reapplying R0041's/R0053's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * No adjacency hazard, and the project's FIRST NINE-sibling non-
+ * collision proof: source-mode-111/register-011 is distinct from
+ * mode-010 (R0025), mode-011 (R0029), mode-100 (R0033), mode-101
+ * (R0037), mode-110 (R0041), mode-111/register-000 (R0045, Absolute
+ * Short), mode-111/register-001 (R0049, Absolute Long), AND
+ * mode-111/register-010 (R0053, PC-relative Displacement) - all EIGHT
+ * already-real sibling rows, one more than R0053's own eight-sibling
+ * proof, since PC-relative Displacement's own `.L` row is now itself a
+ * real sibling to avoid colliding with.
+ *
+ * CCR: identical shape to MOVE.L (d8,An,Xn),Dn (R0041) - N/Z data-
+ * dependent from the fetched value, V/C unconditionally cleared, X
+ * unaffected.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5. ADR-0005 is
+ * unaffected - the same am_memory_read16/read32 primitives. ADR-0007
+ * is unaffected - one more row, decoded exactly like every other row;
+ * combining R0041's own index-decode machinery with R0053's own
+ * program-counter-as-base machinery is a data-flow-level composition
+ * of two ALREADY-PROVEN mechanisms, not a new subsystem relationship
+ * or dispatch shape. The 50th consecutive Release reaching a "no new
+ * ADR" determination. See
+ * releases/R0055_CPU_Move_PC_Relative_Indexed/specs/move_pcix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_MOVE_L_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_L_PCIX_DN_MATCH ((uint16_t)0x203Bu)
+
+/*
  * ADD.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * encoding 1101 DDD 010 000 SSS - DDD (bits 11-9) selects the
  * destination data register, opmode 010 (bits 8-6) selects "long size,
@@ -3273,8 +3396,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (xxx).W,Dn, MOVE.W (xxx).W,Dn, MOVE.B Dn,(xxx).W, MOVE.W
  * Dn,(xxx).W, MOVE.L (xxx).L,Dn, MOVE.L Dn,(xxx).L, MOVE.B
  * (xxx).L,Dn, MOVE.W (xxx).L,Dn, MOVE.B Dn,(xxx).L, MOVE.W
- * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn and MOVE.W
- * (d16,PC),Dn are currently decoded. Any other
+ * Dn,(xxx).L, MOVE.L (d16,PC),Dn, MOVE.B (d16,PC),Dn, MOVE.W
+ * (d16,PC),Dn and MOVE.L (d8,PC,Xn),Dn are currently decoded. Any other
  * opcode is fetched,
  * recognized as unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
