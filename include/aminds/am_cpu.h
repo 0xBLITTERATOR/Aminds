@@ -3094,6 +3094,141 @@
 #define AM_CPU_OPCODE_ADD_L_DN_PI_MATCH ((uint16_t)0xD198u)
 
 /*
+ * ADD.B (An)+,Dn / ADD.W (An)+,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0063's own byte/word second wave
+ * for the READ direction, mirroring R0061's own analogous byte/word
+ * wave for plain indirect and MOVE's own R0031 establishment pattern
+ * for the A7 exception.
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `000`=byte, `001`=word (vs `010`=long, R0063), ea-mode stays `011`
+ * (postincrement). `AM_CPU_OPCODE_ADD_B_PI_DN_MATCH = 0xD018` (from
+ * R0061's own `0xD010`, the identical `+0x08` ea-mode step R0063
+ * already used deriving `0xD098` from `0xD090`).
+ * `AM_CPU_OPCODE_ADD_W_PI_DN_MATCH = 0xD058` (from R0061's own
+ * `0xD050`, same `+0x08` step). Verified via direct bit construction
+ * and cross-checked against Musashi's own opcode-table row (the
+ * general `add 8/16 er .` catch-all rows, allowed-ea legend
+ * `A+-DXWLdxI` - the `+` letter confirms postincrement as a legal
+ * source class at these sizes too).
+ *
+ * *** THE A7 BYTE-SIZE POSTINCREMENT EXCEPTION, RE-CONFIRMED FOR ADD
+ * FOR THE FIRST TIME ***: MOVE's own R0031 established that a byte-
+ * sized postincrement of A7 specifically advances by 2, not 1 (real
+ * MC68000 hardware keeps the stack pointer word-aligned). This was
+ * explicitly deferred (not assumed) at R0063's own `.L`-size Gate 0.
+ * Re-derived fresh here: the SAME exception applies to ADD.B (An)+,Dn,
+ * for the SAME hardware reason (An is aliased to the SAME physical A7
+ * whether the opcode is MOVE or ADD) - reuses `postincrement_byte_amount`
+ * (R0031, file-local to am_cpu.c) completely unchanged, the same
+ * reusability already established for `read_address_register`/
+ * `write_address_register` across the MOVE-to-ADD mnemonic boundary.
+ * WORD size needs no equivalent handling - the increment (2) is
+ * already even for every register, identical to `handle_move_w_pi_dn`'s
+ * own reasoning.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that the
+ * fetched value is a genuine narrow read (`m68ki_read_8`/`_16` at the
+ * effective address), NOT a wider read masked down - mirroring R0061's
+ * own byte/word finding for plain indirect exactly.
+ *
+ * CCR: R0013's own ADD.B/W formula reused unchanged, re-confirmed via
+ * a four-quadrant boundary matrix per size, with the second operand
+ * Memory-sourced from the pre-increment address.
+ *
+ * PC advancement: pc += 2 (opcode word only) - postincrement has no
+ * extension word at any size.
+ *
+ * One fallible Memory operation per size (the source read); on
+ * failure, the address register is NOT incremented - identical shape
+ * to R0063's own `.L`-size finding.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect-byte/word/postincrement-long/Dn,Dn rows
+ * (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 60th
+ * consecutive Release. See
+ * releases/R0065_CPU_Add_Postincrement_Byte_Word/specs/add_pi_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_B_PI_DN_MATCH ((uint16_t)0xD018u)
+#define AM_CPU_OPCODE_ADD_W_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_PI_DN_MATCH ((uint16_t)0xD058u)
+
+/*
+ * ADD.B Dn,(An)+ / ADD.W Dn,(An)+ (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0064's own byte/word second wave
+ * for the WRITE (read-modify-write-plus-postincrement) direction,
+ * mirroring R0062's own analogous byte/word wave for plain indirect
+ * write and MOVE's own R0031/R0032 establishment pattern for the A7
+ * exception on the postincrement side effect.
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `100`=byte, `101`=word (vs `110`=long, R0064), ea-mode stays `011`
+ * (postincrement). `AM_CPU_OPCODE_ADD_B_DN_PI_MATCH = 0xD118` (from
+ * R0062's own `0xD110`, the identical `+0x08` ea-mode step R0064
+ * already used deriving `0xD198` from `0xD190`).
+ * `AM_CPU_OPCODE_ADD_W_DN_PI_MATCH = 0xD158` (from R0062's own
+ * `0xD150`, same `+0x08` step). Verified via direct bit construction
+ * and cross-checked against Musashi's own opcode-table row (the
+ * general `add 8/16 re .` catch-all rows, allowed-ea legend
+ * `A+-DXWL...` - the `+` letter confirms postincrement as a legal
+ * destination class too).
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that
+ * both forms are genuine READ-MODIFY-WRITE at their own narrow width -
+ * a direct `m68ki_read_8`/`write_8` (or `_16`) pair at the effective
+ * address, NOT a wider 32-bit read/write masked down - mirroring
+ * R0062's own byte/word finding for plain indirect write exactly.
+ *
+ * *** ORDERING, per this project's own established CONVENTION,
+ * unchanged from R0064's own `.L`-size finding: the read-modify-write
+ * happens at the address register's OWN CURRENT value - the SAME
+ * address for both the internal read and the final write - and the
+ * address register is incremented ONLY AFTER the WRITE (the LAST of
+ * the two Memory operations) succeeds.
+ *
+ * *** THE A7 BYTE-SIZE POSTINCREMENT EXCEPTION, RE-CONFIRMED FOR THE
+ * WRITE DIRECTION ***: `ADD.B Dn,(An)+` with An=A7 advances A7 by 2,
+ * not 1, the SAME hardware reason and the SAME `postincrement_byte_amount`
+ * helper (R0031) reused unchanged - now confirmed relevant to a
+ * read-modify-write handler for the first time (R0063's byte/word
+ * sibling above is a pure read). WORD size needs no equivalent
+ * handling, identical reasoning to `handle_move_w_dn_pi`.
+ *
+ * THREE distinct outcomes per size, each with its own dedicated test,
+ * mirroring R0064's own `.L`-size set: (a) the destination READ fails
+ * - cpu and address register both untouched; (b) the destination
+ * WRITE fails (read already succeeded) - cpu (including Dn, pure
+ * source) and address register both STILL untouched; (c) success - Dn
+ * unchanged, Memory holds the sum, the address register is
+ * incremented by the correct (A7-aware) amount.
+ *
+ * CCR: R0013's own byte/word ADD formula reused unchanged, re-confirmed
+ * via a four-quadrant boundary matrix per size, unaffected by the
+ * pending increment.
+ *
+ * PC advancement: pc += 2 (opcode word only) - postincrement has no
+ * extension word at any size.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect-byte/word-write/postincrement-long-
+ * write/Dn,Dn rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 61st
+ * consecutive Release. WITH THIS PAIR, ADD's own Postincrement
+ * mechanism is 100% COMPLETE at all three sizes, both directions - the
+ * SECOND ADD addressing-mode mechanism (after plain Address Register
+ * Indirect) to reach that state. See
+ * releases/R0065_CPU_Add_Postincrement_Byte_Word/specs/add_dn_pi_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_B_DN_PI_MATCH ((uint16_t)0xD118u)
+#define AM_CPU_OPCODE_ADD_W_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_DN_PI_MATCH ((uint16_t)0xD158u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4024,7 +4159,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d16,PC),Dn, MOVE.L (d8,PC,Xn),Dn, MOVE.B (d8,PC,Xn),Dn, MOVE.W
  * (d8,PC,Xn),Dn, MOVE.L #imm,Dn, MOVE.B #imm,Dn, MOVE.W #imm,Dn,
  * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn, ADD.W (An),Dn, ADD.B
- * Dn,(An), ADD.W Dn,(An), ADD.L (An)+,Dn and ADD.L Dn,(An)+ are
+ * Dn,(An), ADD.W Dn,(An), ADD.L (An)+,Dn, ADD.L Dn,(An)+, ADD.B
+ * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+ and ADD.W Dn,(An)+ are
  * currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
