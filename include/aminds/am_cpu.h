@@ -4448,6 +4448,82 @@
 #define AM_CPU_OPCODE_ADD_W_DN_AL_MATCH ((uint16_t)0xD179u)
 
 /*
+ * ADD.L (d16,PC),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the EIGHTH ADD addressing-mode mechanism - Program Counter
+ * Indirect with Displacement, MC68000 mode 111 with register-field
+ * sub-selector `010`. Mirrors MOVE's own R0053 establishment pattern.
+ * Established first (and, per real MC68000 hardware, ONLY - see
+ * below) at `.L` size, read direction.
+ *
+ * Same MASK shape as R0075/R0078 (`0xF1FF`) - only the MATCH's own low
+ * 3 bits change to `010`. `AM_CPU_OPCODE_ADD_L_PCDI_DN_MATCH = 0xD0BA`
+ * (from R0078's own `0xD0B9`, continuing the identical sub-mode-
+ * increments-by-1 arithmetic already confirmed at both the MOVE
+ * (`0x2038`->`0x2039`->`0x203A`) and ADD (`0xD0B8`->`0xD0B9`) mnemonic
+ * boundaries). Verified via direct bit construction and cross-checked
+ * against the cached Musashi opcode-table source (the general
+ * `add 32 er .` catch-all row, allowed-ea legend `A+-DXWLdxI` - the
+ * lowercase `d` letter confirms PC-relative displacement as a legal
+ * source class).
+ *
+ * *** THE KEY NEW FACT, reused directly from MOVE's own R0053 finding,
+ * verified there against Musashi's own C decode logic
+ * (`m68ki_get_ea_pcdi`) rather than assumed here: the base value is
+ * the address OF THE EXTENSION WORD ITSELF - `cpu->pc + 2`, the exact
+ * same address already used as the extension-word READ LOCATION, now
+ * ALSO reused as the arithmetic BASE. NOT the opcode word's own
+ * address, and NOT the address of the following instruction.
+ *
+ * Effective address = (cpu->pc + 2) + sign-extend(16-bit displacement
+ * read from that same address) - reapplying R0069's own extension-
+ * word-read-then-sign-extend-then-add idiom unchanged, with `pc + 2`
+ * substituted for `read_address_register(cpu, reg_an)`. No
+ * `read_address_register` call at all - the base is the program
+ * counter, not any entry in `cpu->d[]`/`cpu->a[]`, a genuinely NEW
+ * register role for ADD (every prior ADD mechanism's own base, when
+ * it had one, came from the A0-A7 file).
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION, reused directly from MOVE's own R0053 finding: the
+ * Motorola PRM does not permit PC-relative addressing modes as a
+ * destination `<ea>` for ANY instruction, and Musashi's own opcode
+ * table confirms this by omission - no `add ... pcdi d`-shaped
+ * destination row exists anywhere. Every ADD addressing-mode
+ * mechanism so far (R0059-R0080) established a read-direction Release
+ * later mirrored by a write-direction Release - this mechanism
+ * explicitly BREAKS that pattern, permanently, not merely "not yet
+ * implemented."
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit displacement
+ * extension word), identical to Displacement addressing's own `.L`
+ * form (R0069).
+ *
+ * A7 ALIASING: NOT APPLICABLE, for a different reason than Absolute
+ * Short/Long (R0075-R0080): there is no An/Dn register operand of any
+ * kind - the base is the program counter itself.
+ *
+ * Two sequential fallible Memory reads (extension word, then
+ * effective address), reapplying R0069's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/absolute-long/Dn,Dn rows
+ * (different ea-mode, sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 80th
+ * consecutive Release. ADR-0005/ADR-0007 unaffected - using `cpu->pc`
+ * itself as an address-computation input is instruction semantics,
+ * not a new CPU-Memory interaction shape, the same reasoning MOVE's
+ * own R0053 doc comment already established. See
+ * releases/R0081_CPU_Add_PC_Relative_Displacement/specs/add_pcdi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_L_PCDI_DN_MATCH ((uint16_t)0xD0BAu)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -5387,8 +5463,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d8,An,Xn),Dn, ADD.W (d8,An,Xn),Dn, ADD.B Dn,(d8,An,Xn), ADD.W
  * Dn,(d8,An,Xn), ADD.L (xxx).W,Dn, ADD.L Dn,(xxx).W, ADD.B (xxx).W,Dn,
  * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W, ADD.W Dn,(xxx).W, ADD.L (xxx).L,Dn,
- * ADD.L Dn,(xxx).L, ADD.B (xxx).L,Dn, ADD.W (xxx).L,Dn, ADD.B Dn,(xxx).L
- * and ADD.W Dn,(xxx).L are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.L Dn,(xxx).L, ADD.B (xxx).L,Dn, ADD.W (xxx).L,Dn, ADD.B Dn,(xxx).L,
+ * ADD.W Dn,(xxx).L and ADD.L (d16,PC),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
