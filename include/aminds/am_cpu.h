@@ -3507,6 +3507,78 @@
 #define AM_CPU_OPCODE_ADD_W_DN_PD_MATCH ((uint16_t)0xD160u)
 
 /*
+ * ADD.L (d16,An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the FOURTH ADD addressing-mode mechanism - Displacement,
+ * mirroring MOVE's own R0037 establishment pattern. Deliberately
+ * scoped to `.L` only, read direction only, mirroring R0059's/R0063's/
+ * R0066's own "long first, new mechanism in isolation" pattern.
+ *
+ * *** THE FIRST ADD MECHANISM WITH AN EXTENSION WORD ***: every ADD
+ * mechanism so far (plain indirect, postincrement, predecrement) has
+ * had NO extension word - the effective address was always computed
+ * directly from a register. Displacement introduces a 16-bit signed
+ * extension word (the displacement itself) fetched at `pc+2`,
+ * immediately following the opcode word - the first time `pc`
+ * advances by 4 (opcode word + one extension word) instead of 2 for
+ * any ADD Release.
+ *
+ * Same MASK shape (`0xF1F8`) as every ADD row so far - only the
+ * effective-address MODE field changes, from `010` (plain indirect,
+ * R0059) to `101` (displacement). `AM_CPU_OPCODE_ADD_L_DI_DN_MATCH =
+ * 0xD0A8` (from `0xD090`, changing bits 5-3: `010` -> `101` - the
+ * ea-mode field's own raw contribution is `mode_value * 8`, so moving
+ * from mode 2 to mode 5 adds `3*8 = 0x18`). Verified via direct bit
+ * construction and cross-checked against the cached Musashi
+ * opcode-table row (the general `add 32 er .` catch-all, allowed-ea
+ * legend `A+-DXWLdxI` - the `D` letter confirms `(d16,An)` as a legal
+ * source class, no dedicated named row needed).
+ *
+ * EFFECTIVE ADDRESS: reused UNCHANGED from MOVE's own R0037 formula -
+ * `read_address_register(cpu, reg_an) + sign_extend(displacement)`,
+ * where the displacement is fetched via `am_memory_read16` at
+ * `cpu->pc + 2` BEFORE the base is read (order does not affect the
+ * result here, since neither operation can modify the other's input,
+ * but the extension-word read is attempted first so its own failure
+ * is detected before any other work).
+ *
+ * TWO fallible Memory operations (the extension-word read AND the
+ * effective-address read) - a genuinely new failure shape for ADD:
+ * on EITHER failure, `cpu` is left completely unmodified and `pc` is
+ * NOT advanced, even if the extension word was already read
+ * successfully - nothing commits until BOTH reads succeed. Mirrors
+ * MOVE's own R0037 finding exactly.
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding -
+ * re-confirmed, not assumed, that an extension-word-derived effective
+ * address changes nothing about how the fetched value composes with
+ * ADD's own V/C/X computation.
+ *
+ * No A7 exception: Displacement addressing has NO auto-modify side
+ * effect at all - neither the postincrement (R0065) nor the
+ * predecrement (R0068) A7 exception applies here, confirmed explicitly
+ * rather than silently omitted.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit displacement
+ * extension word) - the FIRST ADD mechanism to advance by more than 2.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/Dn,Dn rows
+ * (different ea-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 66th
+ * consecutive Release. `read_address_register` (R0025) is reused
+ * unchanged; the extension-word-plus-effective-address computation
+ * shape is reused unchanged from MOVE's own R0037 - a data-flow-level
+ * composition of already-proven pieces (ADR-0005's own CPU-Memory
+ * interaction is unaffected by a handler calling `am_memory_read16`
+ * then `am_memory_read32`), not a new subsystem relationship or
+ * dispatch shape. See
+ * releases/R0069_CPU_Add_Displacement/specs/add_di_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_DI_DN_MATCH ((uint16_t)0xD0A8u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4440,7 +4512,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(An), ADD.W Dn,(An), ADD.L (An)+,Dn, ADD.L Dn,(An)+, ADD.B
  * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+, ADD.W Dn,(An)+, ADD.L
  * -(An),Dn, ADD.L Dn,-(An), ADD.B -(An),Dn, ADD.W -(An),Dn, ADD.B
- * Dn,-(An) and ADD.W Dn,-(An) are currently decoded. Any other opcode is fetched, recognized as
+ * Dn,-(An), ADD.W Dn,-(An) and ADD.L (d16,An),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
