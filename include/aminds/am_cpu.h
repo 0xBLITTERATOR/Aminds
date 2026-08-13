@@ -3378,6 +3378,135 @@
 #define AM_CPU_OPCODE_ADD_L_DN_PD_MATCH ((uint16_t)0xD1A0u)
 
 /*
+ * ADD.B -(An),Dn / ADD.W -(An),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0066's own byte/word second wave
+ * for the READ direction, mirroring R0065's own analogous byte/word
+ * wave for postincrement and MOVE's own R0035 establishment pattern
+ * for the A7 PREdecrement exception.
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `000`=byte, `001`=word (vs `010`=long, R0066), ea-mode stays `100`
+ * (predecrement). `AM_CPU_OPCODE_ADD_B_PD_DN_MATCH = 0xD020` (from
+ * R0061's own `0xD010`, the identical `+0x10` ea-mode step R0066
+ * already used deriving `0xD0A0` from `0xD090`).
+ * `AM_CPU_OPCODE_ADD_W_PD_DN_MATCH = 0xD060` (from R0061's own
+ * `0xD050`, same `+0x10` step). Verified via direct bit construction
+ * and cross-checked against the cached Musashi opcode-table source
+ * (the general `add 8/16 er .` catch-all rows, allowed-ea legend
+ * `A+-DXWLdxI` - the `-` letter confirms predecrement as a legal
+ * source class at these sizes too).
+ *
+ * *** THE A7 BYTE-SIZE PREDECREMENT EXCEPTION, RE-CONFIRMED FOR ADD
+ * FOR THE FIRST TIME ***: MOVE's own R0035 established that a byte-
+ * sized predecrement of A7 specifically decrements by 2, not 1 (real
+ * MC68000 hardware keeps the stack pointer word-aligned) - the mirror
+ * of R0031's own postincrement finding, already confirmed to transfer
+ * to ADD at R0065. Re-derived fresh here: the SAME exception applies
+ * to `ADD.B -(An),Dn`, for the SAME hardware reason (An is aliased to
+ * the SAME physical A7 whether the opcode is MOVE or ADD) - reuses
+ * `predecrement_byte_amount` (R0035, file-local to `am_cpu.c`)
+ * completely unchanged. WORD size needs no equivalent handling - the
+ * decrement (2) is already even for every register, identical to
+ * `handle_move_w_pd_dn`'s own reasoning.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that the
+ * fetched value is a genuine narrow read (`m68ki_read_8`/`_16` at the
+ * effective address), NOT a wider read masked down - mirroring R0061's
+ * own byte/word finding for plain indirect exactly.
+ *
+ * CCR: R0013's own ADD.B/W formula reused unchanged, re-confirmed via
+ * a four-quadrant boundary matrix per size, with the second operand
+ * Memory-sourced from the new (decremented) address.
+ *
+ * PC advancement: pc += 2 (opcode word only) - predecrement has no
+ * extension word at any size.
+ *
+ * One fallible Memory operation per size (the source read); on
+ * failure, the address register is NOT decremented - identical shape
+ * to R0066's own `.L`-size finding.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect-byte/word/postincrement-byte/word/
+ * predecrement-long/Dn,Dn rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 64th
+ * consecutive Release. See
+ * releases/R0068_CPU_Add_Predecrement_Byte_Word/specs/add_pd_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_B_PD_DN_MATCH ((uint16_t)0xD020u)
+#define AM_CPU_OPCODE_ADD_W_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_PD_DN_MATCH ((uint16_t)0xD060u)
+
+/*
+ * ADD.B Dn,-(An) / ADD.W Dn,-(An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0067's own byte/word second wave
+ * for the WRITE (read-modify-write-plus-decrement) direction,
+ * mirroring R0065's own analogous byte/word wave for postincrement
+ * write and MOVE's own R0035/R0036 establishment pattern for the A7
+ * exception on the predecrement side effect.
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `100`=byte, `101`=word (vs `110`=long, R0067), ea-mode stays `100`
+ * (predecrement). `AM_CPU_OPCODE_ADD_B_DN_PD_MATCH = 0xD120` (from
+ * R0062's own `0xD110`, the identical `+0x10` ea-mode step R0067
+ * already used deriving `0xD1A0` from `0xD190`).
+ * `AM_CPU_OPCODE_ADD_W_DN_PD_MATCH = 0xD160` (from R0062's own
+ * `0xD150`, same `+0x10` step). Verified via direct bit construction
+ * and cross-checked against the cached Musashi opcode-table source
+ * (the general `add 8/16 re .` catch-all rows, allowed-ea legend
+ * `A+-DXWL...` - the `-` letter confirms predecrement as a legal
+ * destination class too).
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that
+ * both forms are genuine READ-MODIFY-WRITE at their own narrow width -
+ * a direct `m68ki_read_8`/`write_8` (or `_16`) pair at the new
+ * (decremented) address, NOT a wider 32-bit read/write masked down -
+ * mirroring R0062's own byte/word finding for plain indirect write
+ * exactly.
+ *
+ * *** ORDERING, unchanged from R0067's own `.L`-size finding: the new
+ * (decremented) address is computed FIRST, and the read-modify-write
+ * happens at that SAME new address - the address register is
+ * committed ONLY AFTER the WRITE (the LAST of the two Memory
+ * operations) succeeds.
+ *
+ * *** THE A7 BYTE-SIZE PREDECREMENT EXCEPTION, RE-CONFIRMED FOR THE
+ * WRITE DIRECTION ***: `ADD.B Dn,-(A7)` decrements A7 by 2, not 1,
+ * the SAME hardware reason and the SAME `predecrement_byte_amount`
+ * helper (R0035) reused unchanged - now confirmed relevant to a
+ * read-modify-write handler for the first time (R0068's own byte/word
+ * read-direction sibling above is a pure read). WORD size needs no
+ * equivalent handling, identical reasoning to `handle_move_w_dn_pd`.
+ *
+ * THREE distinct outcomes per size, each with its own dedicated test,
+ * mirroring R0067's own `.L`-size set.
+ *
+ * CCR: R0013's own byte/word ADD formula reused unchanged, re-confirmed
+ * via a four-quadrant boundary matrix per size, unaffected by the
+ * pending decrement.
+ *
+ * PC advancement: pc += 2 (opcode word only) - predecrement has no
+ * extension word at any size.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect-byte/word-write/postincrement-byte/
+ * word-write/predecrement-long-write/Dn,Dn rows (different ea-mode or
+ * opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 65th
+ * consecutive Release. WITH THIS PAIR, ADD's own Predecrement
+ * mechanism is 100% COMPLETE at all three sizes, both directions - the
+ * THIRD ADD addressing-mode mechanism (after plain Address Register
+ * Indirect and Postincrement) to reach that state. See
+ * releases/R0068_CPU_Add_Predecrement_Byte_Word/specs/add_dn_pd_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_B_DN_PD_MATCH ((uint16_t)0xD120u)
+#define AM_CPU_OPCODE_ADD_W_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_DN_PD_MATCH ((uint16_t)0xD160u)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -4310,7 +4439,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.L (An),Dn, ADD.L Dn,(An), ADD.B (An),Dn, ADD.W (An),Dn, ADD.B
  * Dn,(An), ADD.W Dn,(An), ADD.L (An)+,Dn, ADD.L Dn,(An)+, ADD.B
  * (An)+,Dn, ADD.W (An)+,Dn, ADD.B Dn,(An)+, ADD.W Dn,(An)+, ADD.L
- * -(An),Dn and ADD.L Dn,-(An) are currently decoded. Any other opcode is fetched, recognized as
+ * -(An),Dn, ADD.L Dn,-(An), ADD.B -(An),Dn, ADD.W -(An),Dn, ADD.B
+ * Dn,-(An) and ADD.W Dn,-(An) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
