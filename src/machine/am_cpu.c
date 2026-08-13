@@ -2189,6 +2189,67 @@ static am_status_t handle_move_w_al_dn(am_cpu_t *cpu, const am_memory_t *memory,
 }
 
 /*
+ * MOVE.B Dn,(xxx).L / MOVE.W Dn,(xxx).L handlers (Motorola MC68000
+ * Family Programmer's Reference Manual): R0050's own byte/word second
+ * wave for the write direction - combine R0050's own single-32-bit-
+ * read write-address computation with the narrow-value-extraction
+ * half of R0009's own two-sided partial-width idiom. See
+ * AM_CPU_OPCODE_MOVE_B_DN_AL_MASK's own doc comment in am_cpu.h for
+ * the full derivation and rationale.
+ */
+static am_status_t handle_move_b_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint8_t byte_value;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+    byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_move_w_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t word_value;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+    word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+/*
  * ADD.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): adds the SOURCE data register (bits 2-0) to the
  * DESTINATION data register (bits 11-9), storing the sum back into
@@ -3677,7 +3738,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one hundred and seventeen entries do not justify a heavier
+ * scanned - one hundred and nineteen entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -3742,6 +3803,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_L_DN_AL_MASK,  AM_CPU_OPCODE_MOVE_L_DN_AL_MATCH,  handle_move_l_dn_al },
     { AM_CPU_OPCODE_MOVE_B_AL_DN_MASK,  AM_CPU_OPCODE_MOVE_B_AL_DN_MATCH,  handle_move_b_al_dn },
     { AM_CPU_OPCODE_MOVE_W_AL_DN_MASK,  AM_CPU_OPCODE_MOVE_W_AL_DN_MATCH,  handle_move_w_al_dn },
+    { AM_CPU_OPCODE_MOVE_B_DN_AL_MASK,  AM_CPU_OPCODE_MOVE_B_DN_AL_MATCH,  handle_move_b_dn_al },
+    { AM_CPU_OPCODE_MOVE_W_DN_AL_MASK,  AM_CPU_OPCODE_MOVE_W_DN_AL_MATCH,  handle_move_w_dn_al },
     { AM_CPU_OPCODE_ADD_L_DN_DN_MASK,   AM_CPU_OPCODE_ADD_L_DN_DN_MATCH,   handle_add_l_dn_dn  },
     { AM_CPU_OPCODE_ADD_B_DN_DN_MASK,   AM_CPU_OPCODE_ADD_B_DN_DN_MATCH,   handle_add_b_dn_dn  },
     { AM_CPU_OPCODE_ADD_W_DN_DN_MASK,   AM_CPU_OPCODE_ADD_W_DN_DN_MATCH,   handle_add_w_dn_dn  },
