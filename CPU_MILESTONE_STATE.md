@@ -108,15 +108,15 @@ R0069-R0071 milestone exactly.
 Per the 2026-08-14 architecture review's own recommendation, this is
 the natural pause point (Displacement fully closed, Indexed not yet
 begun) to slot in the two APPROVED, non-blocking items before
-continuing: the `const am_memory_t *` API cleanup and
-`CLR.B`/`.W`/`NOT.B`/`.W`. Claude, delegated this timing judgment by
-Francesco, is doing so now — see the two Releases immediately
-following R0102 in the commit history before R0103 (Indexed) begins.
+continuing: the `const am_memory_t *` API cleanup (R0103) and
+`CLR.B`/`.W`/`NOT.B`/`.W` (R0104). Claude, delegated this timing
+judgment by Francesco, is doing so now.
 
-**R0103 not yet started.** Gate 0 (Planning) about to begin, after the
-two opportunistic items land: the natural candidate is
-`SUB.L (d8,An,Xn),Dn` (Indexed, the FIFTH SUB mechanism, mirroring
-ADD's own R0072 establishment pattern).
+**R0103 (const correctness) and R0104 (CLR/NOT byte/word) not yet
+started.** Gate 0 (Planning) about to begin for R0103. Once both land,
+**R0105** opens: the natural candidate is `SUB.L (d8,An,Xn),Dn`
+(Indexed, the FIFTH SUB mechanism, mirroring ADD's own R0072
+establishment pattern).
 
 ## Host-Side / Target-Side Validation (as of last freeze, R0102)
 
@@ -326,7 +326,7 @@ Per the architecture review's own recommendation, open Gate 0 for two
 small, standalone, APPROVED opportunistic Releases BEFORE starting
 Indexed:
 
-1. **`const am_memory_t *` API cleanup** — change
+1. **R0103 — `const am_memory_t *` API cleanup** — change
    `am_cpu_opcode_handler_t`'s own `memory` parameter (and every
    handler's own signature) from `const am_memory_t *` to
    `am_memory_t *`, removing the ~50+ `(am_memory_t *)memory` casts
@@ -335,13 +335,13 @@ Indexed:
    criterion (identical pass/fail outcome before and after). No new
    ADR needed (mechanical API correctness fix, not an architectural
    decision).
-2. **`CLR.B`/`CLR.W`/`NOT.B`/`NOT.W`** — register-direct byte/word
-   forms of R0006's own `.L`-only `CLR`/`NOT`, using the same masking
-   pattern MOVE's own R0009 and ADD's own R0013 established for their
-   own byte/word Dn,Dn waves. No new ADR needed (ordinary ISA-breadth
-   extension of an already-proven pattern).
+2. **R0104 — `CLR.B`/`CLR.W`/`NOT.B`/`NOT.W`** — register-direct
+   byte/word forms of R0006's own `.L`-only `CLR`/`NOT`, using the same
+   masking pattern MOVE's own R0009 and ADD's own R0013 established for
+   their own byte/word Dn,Dn waves. No new ADR needed (ordinary
+   ISA-breadth extension of an already-proven pattern).
 
-Then open Gate 0 for **R0103**: the natural candidate is
+Then open Gate 0 for **R0105**: the natural candidate is
 `SUB.L (d8,An,Xn),Dn` (Indexed, the FIFTH of SUB's own ten
 addressing-mode mechanisms, mirroring ADD's own R0072 establishment
 pattern, itself mirroring MOVE's own R0041). This is a genuinely new
