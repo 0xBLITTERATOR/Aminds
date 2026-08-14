@@ -7681,6 +7681,108 @@ static am_status_t handle_sub_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * SUB.B (xxx).W,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0109's own byte second wave, combining R0109's
+ * own no-base-register address computation with R0089's own narrow
+ * read. See AM_CPU_OPCODE_SUB_B_AW_DN_MASK's own doc comment in
+ * am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_sub_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    byte_result = (uint8_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ byte_result)) & 0x80u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    return AM_OK;
+}
+
+/*
+ * SUB.W (xxx).W,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0109's own word second wave, combining R0109's
+ * own no-base-register address computation with R0089's own narrow
+ * read. See AM_CPU_OPCODE_SUB_W_AW_DN_MASK's own doc comment in
+ * am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_sub_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    word_result = (uint16_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ word_result) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    return AM_OK;
+}
+
+/*
  * CMP.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): computes DESTINATION - SOURCE purely to set N/Z/V/C - this
  * is the project's first instruction that computes a result and NEVER
@@ -8771,7 +8873,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - two hundred and fifteen entries do not justify a heavier
+ * scanned - two hundred and seventeen entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -8940,6 +9042,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUB_W_DN_IX_MASK,   AM_CPU_OPCODE_SUB_W_DN_IX_MATCH,   handle_sub_w_dn_ix  },
     { AM_CPU_OPCODE_SUB_L_AW_DN_MASK,   AM_CPU_OPCODE_SUB_L_AW_DN_MATCH,   handle_sub_l_aw_dn  },
     { AM_CPU_OPCODE_SUB_L_DN_AW_MASK,   AM_CPU_OPCODE_SUB_L_DN_AW_MATCH,   handle_sub_l_dn_aw  },
+    { AM_CPU_OPCODE_SUB_B_AW_DN_MASK,   AM_CPU_OPCODE_SUB_B_AW_DN_MATCH,   handle_sub_b_aw_dn  },
+    { AM_CPU_OPCODE_SUB_W_AW_DN_MASK,   AM_CPU_OPCODE_SUB_W_AW_DN_MATCH,   handle_sub_w_aw_dn  },
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
     { AM_CPU_OPCODE_CMP_B_DN_DN_MASK,   AM_CPU_OPCODE_CMP_B_DN_DN_MATCH,   handle_cmp_b_dn_dn  },
     { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },
