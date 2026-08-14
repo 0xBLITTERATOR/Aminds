@@ -68,18 +68,43 @@ Architectural Gaps Registry. Francesco confirmed: resume the SUB
 `<ea>` sequence as planned, fold in the approved items whenever
 opportune. R0100 proceeds unaffected.
 
-**R0101 not yet started.** Gate 0 (Planning) about to begin: the
-natural candidate is `SUB.B/W (d16,An),Dn` (Displacement's own
-byte/word read wave, mirroring ADD's own R0071).
+**R0101** — FROZEN (2026-08-14, commits `928e8fb` feature + `0fbda48`
+freeze). `SUB.B/W (d16,An),Dn` — Displacement's own byte/word
+read-direction wave, mirroring ADD's own R0071 establishment pattern.
+Same `0xF1F8` MASK shape; `MATCH = 0x9028` (byte, from R0089's own
+`0x9010`) and `MATCH = 0x9068` (word, from R0089's own `0x9050`), the
+established `+0x18` ea-mode step. Genuine narrow reads at the
+extension-word-derived effective address, re-confirmed via Musashi.
+CCR reuses SUB.B/W Dn,Dn's own R0014 formula. `pc += 4` at both sizes.
+Two fallible operations per size (extension-word read, source read).
+No A7 exception. 42 new tests / 84 new checks (1057 total in
+`test_cpu_sub`). ONE test-authoring bug found and fixed during Gate 4
+(destination/source operands swapped in the V/C overflow boundary
+tests for both sizes — see
+`releases/R0101_CPU_Sub_Displacement_Byte_Word/tests/README.md`). No
+new ADR (100th consecutive).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0100)
+**R0102 not yet started.** Gate 0 (Planning) about to begin: the
+natural candidate is `SUB.B/W Dn,(d16,An)` (Displacement's own
+byte/word write wave, closing this FOURTH SUB mechanism entirely,
+mirroring ADD's own R0071's write-direction counterpart).
+
+Also still pending, per the 2026-08-14 architecture review's own
+delegation of timing judgment to Claude: the two APPROVED items
+(`const am_memory_t *` API cleanup; `CLR.B`/`.W`/`NOT.B`/`.W`) remain
+unscheduled. Consider slotting one or both in once Displacement's own
+byte/word write wave (R0102) closes this mechanism, since that is a
+natural mechanism-boundary pause point before Indexed (the FIFTH SUB
+mechanism) begins.
+
+## Host-Side / Target-Side Validation (as of last freeze, R0101)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 6846 total checks (973 in
+  + static allocation check. 6930 total checks (1057 in
   `test_cpu_sub`, 5873 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0100) — hardware not yet available.
+  Release so far (R0001-R0101) — hardware not yet available.
 
 ## Active ADRs
 
@@ -91,8 +116,8 @@ byte/word read wave, mirroring ADD's own R0071).
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (99 consecutive Releases,
-R0006 through R0100).
+No new ADR has been required since R0006 (100 consecutive Releases,
+R0006 through R0101).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -133,13 +158,13 @@ mechanisms, every size, both directions where real hardware has one:
 **SUB's own addressing-mode surface — THREE of ten mechanisms 100%
 COMPLETE: plain Address Register Indirect (R0087-R0090), Postincrement
 (R0091-R0094), and Predecrement (R0095-R0098), all at all three sizes,
-both directions. Displacement now complete at `.L` size, both
-directions (R0099 read, R0100 write) — the FOURTH mechanism,
-`.L`-complete, byte/word wave still outstanding. FIVE further
-mechanisms/waves still remain (Displacement's own byte/word wave,
-Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
-PC-relative Indexed, Immediate) to reach the same full completion
-ADD's own surface has.**
+both directions. Displacement now complete at `.L` size both
+directions (R0099/R0100) PLUS byte/word READ direction complete
+(R0101) — only the byte/word WRITE wave remains to close this FOURTH
+mechanism entirely. SIX further mechanisms remain (Displacement's own
+byte/word write wave still needed too, plus Indexed, Absolute Short,
+Absolute Long, PC-relative Displacement, PC-relative Indexed,
+Immediate) to reach the same full completion ADD's own surface has.**
 
 **Architecture review items deferred with named triggers (2026-08-14,
 see `aminds_dev_process.md` for the full review):**
@@ -278,35 +303,40 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0101**: the natural candidate is
-`SUB.B/W (d16,An),Dn` (Displacement's own byte/word read wave,
-mirroring ADD's own R0071 pattern).
+Open Gate 0 for **R0102**: the natural candidate is
+`SUB.B/W Dn,(d16,An)` (Displacement's own byte/word write wave,
+closing this FOURTH SUB mechanism entirely, mirroring ADD's own
+R0071's write-direction counterpart).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: opmode `000`/`001` (byte/word read) at
+1. **Confirm the read-modify-write shape at narrow width** fresh via
+   the cached Musashi source (`M68KMAKE_OP(sub, 8/16, ., di)`) —
+   expected to combine R0100's own `.L`-size write-direction shape
+   (extension word first, then read-modify-write) with a genuine
+   narrow read/write pair, mirroring R0090's own byte/word
+   write-direction finding for plain indirect.
+2. **MATCH derivation**: opmode `100`/`101` (byte/word write) at
    ea-mode `101` (displacement) — expected via the established
-   `0x40`-per-opmode-step arithmetic from `0x90A8` (R0099's own
-   `.L`-read MATCH), re-derive via direct bit construction.
-2. **Byte/word narrow-read shape**: expected a genuine narrow
-   (1-byte/2-byte) Memory read at the extension-word-derived effective
-   address, mirroring every prior byte/word wave's own finding —
-   re-verify fresh per the R0087→R0088 documentation-correction lesson.
-3. **pc advancement**: expected `pc += 4` at both sizes (opcode word
-   plus one 16-bit extension word), identical to R0099's own `.L`
-   finding.
-4. **New ADR needed?** Reason fresh — expected "no" (100th consecutive
+   `0x40`-per-opmode-step arithmetic from R0101's own `0x9028`/`0x9068`,
+   re-derive via direct bit construction.
+3. **Fallible-operation count**: expected THREE per size (extension
+   word read, destination read, destination write), identical to
+   R0100's own `.L`-size finding — re-verify fresh per the
+   R0087→R0088 documentation-correction lesson.
+4. **New ADR needed?** Reason fresh — expected "no" (101st consecutive
    candidate).
 
-Also: whenever it is opportune (does not need to be R0101 specifically
-— see the "Architecture review items" note above), slot in the two
-APPROVED, non-blocking architecture-review items: the `const
-am_memory_t *` API cleanup (its own tiny standalone Release) and
-`CLR.B`/`.W`/`NOT.B`/`.W` (ordinary ISA breadth, its own Release).
-Neither blocks nor is blocked by the SUB `<ea>` sequence.
+Also: whenever it is opportune, slot in the two APPROVED, non-blocking
+architecture-review items: the `const am_memory_t *` API cleanup (its
+own tiny standalone Release) and `CLR.B`/`.W`/`NOT.B`/`.W` (ordinary
+ISA breadth, its own Release). Neither blocks nor is blocked by the
+SUB `<ea>` sequence — the natural pause point to consider one or both
+is right after R0102 closes Displacement entirely, before Indexed (the
+FIFTH SUB mechanism) begins.
 
 Continue through SUB's own remaining mechanisms/waves (Displacement's
-own byte/word wave, Indexed, Absolute Short, Absolute Long,
+own byte/word write wave, Indexed, Absolute Short, Absolute Long,
 PC-relative Displacement, PC-relative Indexed, Immediate) one at a
 time, each mirroring ADD's own R0069-R0086 sequence but with SUB's own
 CCR formula and (once independently confirmed rather than assumed)
@@ -319,7 +349,7 @@ is written, since it changes that mnemonic's entire addressing-mode
 matrix shape from the start, and — per the architecture review — this
 is also the natural point to revisit the deferred EA abstraction).
 
-Proceed through Gate 1-5 exactly as R0025-R0100 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0101 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
