@@ -5130,6 +5130,47 @@
 #define AM_CPU_OPCODE_SUB_L_DN_AI_MATCH ((uint16_t)0x9190u)
 
 /*
+ * SUB.B (An),Dn / SUB.W (An),Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0087's own byte/word second wave for the read
+ * direction, mirroring ADD's own R0061 pattern for this identical
+ * ea-mode. Same MASK shape (`0xF1F8`) - only the opmode field's own
+ * top nibble changes: `000`=byte, `001`=word (vs `010`=long, R0087).
+ * `AM_CPU_OPCODE_SUB_B_AI_DN_MATCH = 0x9010`,
+ * `AM_CPU_OPCODE_SUB_W_AI_DN_MATCH = 0x9050`. Verified via direct bit
+ * construction and cross-checked against the cached Musashi opcode-
+ * table source (`sub 8 er .` / `sub 16 er .`, bit patterns
+ * `1001...000......` / `1001...001......`).
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic
+ * (`M68KMAKE_OP(sub, 8, er, .)` / `sub, 16, er, .`) that the fetched
+ * value is read via a genuine narrow read (`M68KMAKE_GET_OPER_AY_8`/
+ * `_16`, resolving to a direct byte/word Memory read at the effective
+ * address) - NOT a wider read masked down.
+ *
+ * CCR: SUB.B/W Dn,Dn's own R0014 formula (computed AT the narrower
+ * width) reused unchanged, with the second operand now Memory-sourced
+ * instead of register-sourced - re-confirmed via a full four-quadrant
+ * boundary matrix per size, not assumed to transfer from R0087's own
+ * `.L`-size finding.
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to R0087.
+ *
+ * One fallible Memory operation per size (the source read) - identical
+ * shape to R0087's own `.L` finding.
+ *
+ * No adjacency hazard: SUBA has no byte form at all; its word form
+ * lives at opmode `011`, distinct from this Release's own `000`/`001`.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 88th
+ * consecutive Release. See
+ * releases/R0089_CPU_Sub_Address_Register_Indirect_Byte_Word/specs/sub_ai_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_B_AI_DN_MATCH ((uint16_t)0x9010u)
+#define AM_CPU_OPCODE_SUB_W_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_W_AI_DN_MATCH ((uint16_t)0x9050u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6000,7 +6041,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn,
  * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
- * SUB.L (An),Dn, SUB.L Dn,(An) are currently decoded. Any other opcode is fetched, recognized as
+ * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn are
+ * currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
