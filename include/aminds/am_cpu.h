@@ -6265,6 +6265,68 @@
 #define AM_CPU_OPCODE_SUB_L_AW_DN_MATCH ((uint16_t)0x90B8u)
 
 /*
+ * SUB.L Dn,(xxx).W (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of SUB.L (xxx).W,Dn (R0109)
+ * above - a read-modify-write, reapplying R0100's own displacement-
+ * write shape (extension word fetched FIRST, then a read-modify-write
+ * at the resulting effective address) but with R0109's own no-base-
+ * register address computation instead of R0100's own base-plus-
+ * displacement formula.
+ *
+ * *** SAME MASK SHAPE AS R0109, NOT MOVE's OWN WRITE-DIRECTION SHAPE
+ * ***: re-verified fresh rather than assumed, exactly as ADD's own
+ * R0075/R0076 pair already established for a sibling mnemonic. MOVE's
+ * own write direction needed a COMPLETELY DIFFERENT mask because
+ * MOVE's own opcode format packs TWO independent addressing fields
+ * into one opcode word; SUB has no such second field - only the
+ * opmode field (bits 8-6) changes to select direction, the same
+ * pattern R0088/R0093/R0096/R0100/R0106 already established for every
+ * prior SUB mechanism. `AM_CPU_OPCODE_SUB_L_DN_AW_MASK = 0xF1FF`
+ * (identical to R0109's own mask - unchanged). `AM_CPU_OPCODE_SUB_L_
+ * DN_AW_MATCH = 0x91B8` (from R0109's own `0x90B8`, the identical
+ * `+0x100` opmode step R0088 first used deriving `0x9190` from
+ * `0x9090` - opmode `010` to `110`). Verified via direct bit
+ * construction and cross-checked against the cached Musashi
+ * opcode-table row (the general `sub 32 re .` catch-all, allowed-ea
+ * legend includes `W` for absolute short as a legal destination
+ * class).
+ *
+ * Effective address: identical formula to R0109's own read direction
+ * - `sign_extend(extension word)` IS the address, no base register
+ * read at all, reused unchanged.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that
+ * this is a genuine READ-MODIFY-WRITE - a direct `m68ki_read_32`/
+ * `write_32` pair at the sign-extended effective address, NOT a
+ * plain overwrite.
+ *
+ * THREE fallible Memory operations (extension word, destination read,
+ * destination write), the same count R0100's own Displacement-write
+ * mechanism used - re-confirmed fresh via direct inspection rather
+ * than assumed to transfer merely because both are "write-direction
+ * mechanisms with an extension word."
+ *
+ * A7 ALIASING: NOT APPLICABLE, same reason as R0109's own read
+ * direction - no register operand at all.
+ *
+ * CCR: IDENTICAL formula to R0088's own plain-indirect write-direction
+ * finding.
+ *
+ * PC advancement: pc += 4, same as R0109's own read direction.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/Dn,Dn/R0109's-own-read-direction rows
+ * (different ea-mode, opmode, or sub-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 109th
+ * consecutive Release. See
+ * releases/R0110_CPU_Sub_Absolute_Short_Write/specs/sub_dn_aw_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_DN_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_L_DN_AW_MATCH ((uint16_t)0x91B8u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7143,7 +7205,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(d16,An), SUB.W Dn,(d16,An), CLR.B Dn, CLR.W Dn, NOT.B Dn, NOT.W Dn, SUB.L
  * (d8,An,Xn),Dn, SUB.L Dn,(d8,An,Xn), SUB.B (d8,An,Xn),Dn, SUB.W
  * (d8,An,Xn),Dn, SUB.B Dn,(d8,An,Xn), SUB.W Dn,(d8,An,Xn), SUB.L
- * (xxx).W,Dn are currently
+ * (xxx).W,Dn, SUB.L Dn,(xxx).W are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
