@@ -6035,6 +6035,58 @@
 #define AM_CPU_OPCODE_SUB_L_IX_DN_MATCH ((uint16_t)0x90B0u)
 
 /*
+ * SUB.L Dn,(d8,An,Xn) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0105's own write-direction mirror - a read-modify-write
+ * (like R0088's own plain-indirect finding) PLUS the brief-extension-
+ * word fetch R0105 already established. Same MASK shape (`0xF1F8`),
+ * opmode `110` (long, `Dn,<ea>`, same as R0088) combined with ea-mode
+ * `110` (indexed, same as R0105). `AM_CPU_OPCODE_SUB_L_DN_IX_MATCH =
+ * 0x91B0` (from R0088's own `0x9190`, the identical `+0x20` ea-mode
+ * step R0105 already used deriving `0x90B0` from `0x9090`). Verified
+ * via direct bit construction and cross-checked against the cached
+ * Musashi opcode-table row (the general `sub 32 re .` catch-all,
+ * allowed-ea legend `A+-DXWL...` - the `X` letter confirms
+ * `(d8,An,Xn)` as a legal destination class too).
+ *
+ * THREE FALLIBLE MEMORY OPERATIONS, mirroring R0100's own Displacement-
+ * write finding structurally: the extension-word read (attempted
+ * FIRST, at `pc+2`), then the destination read (at the three-term-sum
+ * effective address), then the destination write (at that SAME
+ * address). On ANY of the three failing, `cpu` is left completely
+ * unmodified and `pc` is NOT advanced. In this project's own flat
+ * Memory model, the destination read and write share one bounds check
+ * at one address, so a genuinely separate "read succeeds, write fails"
+ * scenario does not exist.
+ *
+ * CCR: identical formula to R0088's own finding, unaffected by the
+ * indexed effective address - re-confirmed via a four-quadrant matrix.
+ *
+ * No A7 exception on the BASE register (no auto-modify in either
+ * direction); the INDEX register can independently be A7, re-confirmed
+ * via a dedicated test in both privilege modes, mirroring R0105's own
+ * read-direction finding.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit brief extension
+ * word), identical to R0105's own read-direction finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed-read/Dn,Dn rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 105th
+ * consecutive Release. `read_address_register` (R0025) is reused
+ * unchanged, now combined with a read-modify-write AND a brief-
+ * extension-word fetch for the first time in SUB's own history - a
+ * data-flow-level composition of two already-proven mechanisms
+ * (R0088's own read-modify-write shape, R0105's own brief-extension-
+ * word-first ordering), not a new subsystem relationship or dispatch
+ * shape. See
+ * releases/R0106_CPU_Sub_Indexed_Write/specs/sub_dn_ix_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_DN_IX_MATCH ((uint16_t)0x91B0u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6911,7 +6963,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * -(An),Dn, SUB.L Dn,-(An), SUB.B -(An),Dn, SUB.W -(An),Dn, SUB.B Dn,-(An), SUB.W Dn,-(An),
  * SUB.L (d16,An),Dn, SUB.L Dn,(d16,An), SUB.B (d16,An),Dn, SUB.W (d16,An),Dn, SUB.B
  * Dn,(d16,An), SUB.W Dn,(d16,An), CLR.B Dn, CLR.W Dn, NOT.B Dn, NOT.W Dn, SUB.L
- * (d8,An,Xn),Dn are currently
+ * (d8,An,Xn),Dn, SUB.L Dn,(d8,An,Xn) are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
