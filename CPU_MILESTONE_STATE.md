@@ -32,32 +32,30 @@ milestone).
 
 ## Active Release
 
-**R0094** — FROZEN (2026-08-14, commits `a6b0c8c` feature + `3ea5015`
-freeze). `SUB.B/W Dn,(An)+` — R0093's own byte/word write-direction
-wave, mirroring ADD's own R0065 write-direction half. Same `0xF1F8`
-MASK shape; `MATCH = 0x9118` (byte) / `0x9158` (word), from `0x9198`
-via the established `0x40`-per-opmode-step arithmetic. Both forms
-genuine read-modify-write at their own narrow width. The A7 byte-size
-exception re-confirmed for SUB's own write direction too. **WITH THIS
-RELEASE, SUB's own Postincrement mechanism is 100% COMPLETE** — all
-three sizes, both directions — the SECOND of SUB's own ten mechanisms
-to reach that state, mirroring ADD's own R0063-R0065 milestone
-(minus the read/write bundling ADD's own R0065 used). 35 new tests /
-71 new checks (615 total in `test_cpu_sub`). Zero test-authoring bugs.
-No new ADR (93rd consecutive).
+**R0095** — FROZEN (2026-08-14, commits `dab3820` feature + `7f2a7c3`
+freeze). `SUB.L -(An),Dn` — the THIRD of SUB's own ten addressing-mode
+mechanisms (Predecrement), mirroring ADD's own R0066 establishment
+pattern. Reuses MOVE's own R0033 address-computation machinery
+unchanged (decrement-BEFORE-access ordering, the opposite of
+postincrement). Same `0xF1F8` MASK shape; `MATCH = 0x90A0` (from
+`0x9090`, a `+0x10` step). Reuses SUB.L (An),Dn's own R0087 CCR
+formula. One fallible Memory operation; on failure the address
+register is NOT decremented. 22 new tests / 46 new checks (661 total
+in `test_cpu_sub`). Zero test-authoring bugs. No new ADR (94th
+consecutive).
 
-**R0095 not yet started.** Gate 0 (Planning) about to begin: the
-natural candidate is `SUB.L -(An),Dn` (Predecrement, mirroring ADD's
-own R0066), the THIRD of SUB's own ten addressing-mode mechanisms.
+**R0096 not yet started.** Gate 0 (Planning) about to begin: the
+natural candidate is `SUB.L Dn,-(An)` (the write-direction mirror,
+mirroring ADD's own R0067).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0094)
+## Host-Side / Target-Side Validation (as of last freeze, R0095)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 6474 total checks (615 in
+  + static allocation check. 6520 total checks (661 in
   `test_cpu_sub`, 5859 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0094) — hardware not yet available.
+  Release so far (R0001-R0095) — hardware not yet available.
 
 ## Active ADRs
 
@@ -69,8 +67,8 @@ own R0066), the THIRD of SUB's own ten addressing-mode mechanisms.
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (93 consecutive Releases,
-R0006 through R0094).
+No new ADR has been required since R0006 (94 consecutive Releases,
+R0006 through R0095).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -111,10 +109,12 @@ mechanisms, every size, both directions where real hardware has one:
 **SUB's own addressing-mode surface — TWO of ten mechanisms 100%
 COMPLETE: plain Address Register Indirect (R0087-R0090) and
 Postincrement (R0091-R0094), both at all three sizes, both
-directions. EIGHT further mechanisms still remain (Predecrement,
-Displacement, Indexed, Absolute Short, Absolute Long, PC-relative
-Displacement, PC-relative Indexed, Immediate) to reach the same full
-completion ADD's own surface has.**
+directions. Predecrement ESTABLISHED at `.L` size, read direction
+(R0095) — the THIRD mechanism. SEVEN further mechanisms still remain
+(Predecrement's own write direction and byte/word wave, Displacement,
+Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
+PC-relative Indexed, Immediate) to reach the same full completion
+ADD's own surface has.**
 
 **CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.** Each
 currently supports Dn,Dn only (established earlier in this milestone,
@@ -207,41 +207,41 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0095**: the natural candidate is `SUB.L -(An),Dn`
-(Predecrement, mirroring ADD's own R0066 establishment pattern), the
-THIRD of SUB's own ten addressing-mode mechanisms.
+Open Gate 0 for **R0096**: the natural candidate is `SUB.L Dn,-(An)`
+(the write-direction mirror to R0095, mirroring ADD's own R0067
+establishment pattern).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Reuse MOVE's own Predecrement address-computation machinery**
-   (decrement-BEFORE-read ordering, the A7 byte-size exception
-   mirrored from postincrement but on the decrement side) directly,
-   per the "reuse across mnemonic boundary" pattern already confirmed
-   for Postincrement (MOVE→ADD at R0063, ADD→SUB at R0091).
-2. **MATCH derivation**: ea-mode `100` (Predecrement) at opmode `010`
-   (long read) — expected via the established `mode_value * 8`
-   arithmetic, re-derive via direct bit construction rather than
-   assume.
-3. **CCR**: SUB.L Dn,Dn's own R0011 formula, re-confirmed rather than
-   assumed to transfer unchanged to a Memory-sourced operand fetched
-   from a pre-decremented address.
-4. **New ADR needed?** Reason fresh — expected "no" (94th consecutive
+1. **Confirm the read-modify-write shape** fresh via the cached
+   Musashi source combined with predecrement's own addressing helper
+   — expected `<ea> = <ea> - Dn` with the decrement happening before
+   the read-modify-write pair, mirroring ADD's own R0067 finding, but
+   re-verify rather than assume.
+2. **MATCH derivation**: opmode `110` (long write) at ea-mode `100`
+   (predecrement) — expected via the established `+0x100`-opmode
+   arithmetic from `0x90A0` (R0095's own `.L`-read MATCH), re-derive
+   via direct bit construction.
+3. **Fallible-operation count and ordering**: re-verify fresh per the
+   R0087→R0088 documentation-correction lesson (always re-read the
+   actual cited handler, never pattern-match blindly).
+4. **New ADR needed?** Reason fresh — expected "no" (95th consecutive
    candidate).
 
-Continue through SUB's own remaining mechanisms (Predecrement,
-Displacement, Indexed, Absolute Short, Absolute Long, PC-relative
-Displacement, PC-relative Indexed, Immediate) one at a time, each
-mirroring ADD's own R0066-R0086 sequence but with SUB's own CCR
-formula and (once independently confirmed rather than assumed)
-write-direction shape. Once SUB's own entire addressing-mode surface
-reaches 100% completion, mirroring ADD's own R0086 milestone, move to
-the next mnemonic in this phase (CMP, AND, OR, or EOR — chosen fresh
-by that transition's own Gate 0, with CMP's own write-direction
-absence confirmed via Musashi's own table BEFORE any CMP `<ea>` code
-is written, since it changes that mnemonic's entire addressing-mode
-matrix shape from the start).
+Continue through SUB's own remaining mechanisms/waves (Predecrement's
+own write direction and byte/word wave, Displacement, Indexed,
+Absolute Short, Absolute Long, PC-relative Displacement, PC-relative
+Indexed, Immediate) one at a time, each mirroring ADD's own
+R0066-R0086 sequence but with SUB's own CCR formula and (once
+independently confirmed rather than assumed) write-direction shape.
+Once SUB's own entire addressing-mode surface reaches 100% completion,
+mirroring ADD's own R0086 milestone, move to the next mnemonic in this
+phase (CMP, AND, OR, or EOR — chosen fresh by that transition's own
+Gate 0, with CMP's own write-direction absence confirmed via Musashi's
+own table BEFORE any CMP `<ea>` code is written, since it changes that
+mnemonic's entire addressing-mode matrix shape from the start).
 
-Proceed through Gate 1-5 exactly as R0025-R0094 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0095 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
