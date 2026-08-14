@@ -5846,6 +5846,66 @@
 #define AM_CPU_OPCODE_SUB_W_DI_DN_MATCH ((uint16_t)0x9068u)
 
 /*
+ * SUB.B Dn,(d16,An) / SUB.W Dn,(d16,An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0101's own byte/word second wave
+ * for the WRITE (read-modify-write-plus-extension-word) direction,
+ * closing SUB's own Displacement mechanism entirely - the FOURTH SUB
+ * addressing-mode mechanism to reach full completion, mirroring ADD's
+ * own R0071 write-direction counterpart and R0100's own `.L`-size
+ * write-direction finding.
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `100`=byte, `101`=word (vs `110`=long, R0100), ea-mode stays `101`
+ * (displacement). `AM_CPU_OPCODE_SUB_B_DN_DI_MATCH = 0x9128` (from
+ * R0090's own `0x9110`, the established `+0x18` ea-mode step R0100
+ * already used deriving `0x91A8` from `0x9190`).
+ * `AM_CPU_OPCODE_SUB_W_DN_DI_MATCH = 0x9168` (from R0090's own
+ * `0x9150`, same `+0x18` step). Verified via direct bit construction
+ * and cross-checked against the cached Musashi opcode-table source
+ * (the general `sub 8/16 re .` catch-all rows, allowed-ea legend
+ * `A+-DXWL...` - the `D` letter confirms `(d16,An)` as a legal
+ * destination class at these sizes too).
+ *
+ * THREE FALLIBLE MEMORY OPERATIONS PER SIZE, identical count to R0100's
+ * own `.L`-size finding: the extension-word read (attempted FIRST, at
+ * `pc+2`), then the destination read (at the extension-word-derived
+ * effective address), then the destination write (at that SAME
+ * address). On ANY of the three failing, `cpu` is left completely
+ * unmodified and `pc` is NOT advanced. In this project's own flat
+ * Memory model, the destination read and write share one bounds check
+ * at one address, so a genuinely separate "read succeeds, write
+ * fails" scenario does not exist.
+ *
+ * READ-MODIFY-WRITE at narrow width, re-confirmed fresh via Musashi's
+ * own `M68KMAKE_OP(sub, 8/16, ., di)` - combines R0100's own `.L`-size
+ * write-direction ordering with R0090's own byte/word write-direction
+ * finding for plain indirect (genuine narrow `m68ki_read_8`/`_16` and
+ * `m68ki_write_8`/`_16` pair, NOT a wider read/write masked down).
+ *
+ * CCR: R0090's own byte/word write-direction formula reused unchanged.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit displacement
+ * extension word) at BOTH sizes, identical to R0101's own read-
+ * direction finding.
+ *
+ * No A7 exception: Displacement addressing has no auto-modify side
+ * effect in either direction.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own displacement-read/plain-indirect-write/postincrement-
+ * write/predecrement-write/displacement-long-both-directions/Dn,Dn
+ * rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 101st
+ * consecutive Release. See
+ * releases/R0102_CPU_Sub_Displacement_Write_Byte_Word/specs/sub_dn_di_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_B_DN_DI_MATCH ((uint16_t)0x9128u)
+#define AM_CPU_OPCODE_SUB_W_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_W_DN_DI_MATCH ((uint16_t)0x9168u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6720,8 +6780,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
  * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+, SUB.L
  * -(An),Dn, SUB.L Dn,-(An), SUB.B -(An),Dn, SUB.W -(An),Dn, SUB.B Dn,-(An), SUB.W Dn,-(An),
- * SUB.L (d16,An),Dn, SUB.L Dn,(d16,An), SUB.B (d16,An),Dn, SUB.W (d16,An),Dn are currently
- * decoded. Any other opcode is fetched, recognized as
+ * SUB.L (d16,An),Dn, SUB.L Dn,(d16,An), SUB.B (d16,An),Dn, SUB.W (d16,An),Dn, SUB.B
+ * Dn,(d16,An), SUB.W Dn,(d16,An) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
