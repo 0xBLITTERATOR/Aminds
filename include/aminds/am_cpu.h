@@ -6557,6 +6557,58 @@
 #define AM_CPU_OPCODE_SUB_L_DN_AL_MATCH ((uint16_t)0x91B9u)
 
 /*
+ * SUB.B (xxx).L,Dn / SUB.W (xxx).L,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0113's own byte/word second wave
+ * for the read direction, mirroring R0089's/R0092's/R0097's/R0101's/
+ * R0107's/R0111's own analogous byte/word waves for the prior six
+ * mechanisms. The cached Musashi opcode-table source's own `sub 8/16
+ * er .` catch-all rows' own allowed-ea legend (`A+-DXWLdxI`) lists `L`
+ * (absolute long) alongside `W` (absolute short) as separate legal
+ * source classes at both narrow sizes.
+ *
+ * Same MASK shape (`0xF1FF`) - opmode field's own top nibble changes:
+ * `000`=byte, `001`=word (vs `010`=long, R0113), ea-mode/sub-mode stay
+ * `111`/`001` (absolute long). `AM_CPU_OPCODE_SUB_B_AL_DN_MATCH =
+ * 0x9039` (from R0113's own `0x90B9`, subtracting the `010` opmode's
+ * own `0x80` contribution). `AM_CPU_OPCODE_SUB_W_AL_DN_MATCH = 0x9079`
+ * (word's own `001` contributes `0x40`). Verified via direct bit
+ * construction, cross-checked against R0114's own write-direction
+ * finding (`0x9039 + 6*0x40 = 0x91B9`, matching R0114's own MATCH
+ * exactly) and against the cached Musashi source.
+ *
+ * No register operand at all, no A7 involvement whatsoever, at either
+ * size - re-confirmed explicitly, the same by-construction reason as
+ * R0113's own `.L` finding.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that the
+ * fetched value is a genuine narrow read (`m68ki_read_8`/`_16` at the
+ * effective address), NOT a wider read masked down.
+ *
+ * CCR: R0014's own SUB.B/W formula reused unchanged, re-confirmed via
+ * a four-quadrant boundary matrix per size.
+ *
+ * PC advancement: pc += 6 (opcode word + four address bytes) at every
+ * size, identical to R0113's own `.L` finding.
+ *
+ * TWO fallible Memory operations per size (address word, then the
+ * effective-address read) - identical shape to R0113's own `.L`-size
+ * finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/absolute-long-`.L`/Dn,Dn rows
+ * (different ea-mode, sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 114th
+ * consecutive Release. See
+ * releases/R0115_CPU_Sub_Absolute_Long_Byte_Word/specs/sub_al_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_B_AL_DN_MATCH ((uint16_t)0x9039u)
+#define AM_CPU_OPCODE_SUB_W_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_W_AL_DN_MATCH ((uint16_t)0x9079u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7437,7 +7489,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d8,An,Xn),Dn, SUB.B Dn,(d8,An,Xn), SUB.W Dn,(d8,An,Xn), SUB.L
  * (xxx).W,Dn, SUB.L Dn,(xxx).W, SUB.B (xxx).W,Dn, SUB.W (xxx).W,Dn,
  * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W, SUB.L (xxx).L,Dn, SUB.L
- * Dn,(xxx).L are currently
+ * Dn,(xxx).L, SUB.B (xxx).L,Dn, SUB.W (xxx).L,Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
