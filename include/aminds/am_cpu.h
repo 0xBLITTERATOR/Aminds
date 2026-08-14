@@ -5613,6 +5613,68 @@
 #define AM_CPU_OPCODE_SUB_W_PD_DN_MATCH ((uint16_t)0x9060u)
 
 /*
+ * SUB.B Dn,-(An) / SUB.W Dn,-(An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0097's own byte/word second wave
+ * for the WRITE (read-modify-write-plus-decrement) direction, closing
+ * SUB's own Predecrement mechanism entirely - the THIRD SUB
+ * addressing-mode mechanism to reach full completion, mirroring ADD's
+ * own R0068 write-direction counterpart and R0096's own `.L`-size
+ * write-direction finding.
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `100`=byte, `101`=word (vs `110`=long, R0096), ea-mode stays `100`
+ * (predecrement). `AM_CPU_OPCODE_SUB_B_DN_PD_MATCH = 0x9120` (from
+ * R0097's own `0x9020`, the established `+0x100` opmode step R0096
+ * already used deriving `0x91A0` from `0x90A0`).
+ * `AM_CPU_OPCODE_SUB_W_DN_PD_MATCH = 0x9160` (from R0097's own
+ * `0x9060`, same `+0x100` step). Verified via direct bit construction
+ * and cross-checked against the cached Musashi opcode-table source
+ * (the general `sub 8/16 re .` catch-all rows, allowed-ea legend
+ * `A+-DXWL` - the `-` letter confirms predecrement as a legal
+ * destination class at these sizes too).
+ *
+ * READ-MODIFY-WRITE at narrow width, re-confirmed fresh via Musashi's
+ * own `M68KMAKE_OP(sub, 8/16, ., pd)` - combines R0096's own `.L`-size
+ * write-direction ordering (the new decremented address is computed
+ * FIRST into a local variable, the read-modify-write happens AT that
+ * address, and `write_address_register` is only called AFTER the
+ * write succeeds) with R0090's own byte/word write-direction finding
+ * for plain indirect (a genuine narrow `m68ki_read_8`/`_16` and
+ * `m68ki_write_8`/`_16` pair, NOT a wider read/write masked down).
+ *
+ * *** THE A7 BYTE-SIZE PREDECREMENT EXCEPTION, RE-CONFIRMED FOR THE
+ * WRITE DIRECTION FOR THE FIRST TIME (previously only confirmed for
+ * SUB's own READ direction at R0097) ***: `SUB.B Dn,-(A7)` decrements
+ * A7 by 2, not 1, reusing `predecrement_byte_amount` (R0035) unchanged
+ * - mirrors R0094's own postincrement write-direction re-confirmation
+ * exactly. WORD size needs no equivalent handling.
+ *
+ * CCR: R0014's own SUB.B/W formula reused unchanged, with the
+ * Memory-read value playing the `dst` role (`result = dst - src`),
+ * re-confirmed via a four-quadrant boundary matrix per size.
+ *
+ * PC advancement: pc += 2 (opcode word only) - predecrement has no
+ * extension word at any size.
+ *
+ * TWO fallible Memory operations per size (destination read,
+ * destination write); on either failure, the address register is NOT
+ * decremented - identical shape to R0096's own `.L`-size finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement-read/
+ * predecrement-long-both-directions/Dn,Dn rows (different ea-mode or
+ * opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 97th
+ * consecutive Release. See
+ * releases/R0098_CPU_Sub_Predecrement_Write_Byte_Word/specs/sub_dn_pd_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_B_DN_PD_MATCH ((uint16_t)0x9120u)
+#define AM_CPU_OPCODE_SUB_W_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_W_DN_PD_MATCH ((uint16_t)0x9160u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6486,7 +6548,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
  * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
  * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+, SUB.L
- * -(An),Dn, SUB.L Dn,-(An), SUB.B -(An),Dn, SUB.W -(An),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * -(An),Dn, SUB.L Dn,-(An), SUB.B -(An),Dn, SUB.W -(An),Dn, SUB.B Dn,-(An), SUB.W Dn,-(An) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

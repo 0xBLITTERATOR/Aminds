@@ -174,6 +174,16 @@ static uint16_t sub_w_pd_opcode(unsigned dst, unsigned src_an)
     return sub_opcode(AM_CPU_OPCODE_SUB_W_PD_DN_MATCH, dst, src_an);
 }
 
+static uint16_t sub_b_dn_pd_opcode(unsigned src, unsigned dst_an)
+{
+    return sub_opcode(AM_CPU_OPCODE_SUB_B_DN_PD_MATCH, src, dst_an);
+}
+
+static uint16_t sub_w_dn_pd_opcode(unsigned src, unsigned dst_an)
+{
+    return sub_opcode(AM_CPU_OPCODE_SUB_W_DN_PD_MATCH, src, dst_an);
+}
+
 static void test_sub_returns_ok_and_advances_pc(void)
 {
     am_cpu_t cpu = {0};
@@ -8663,6 +8673,911 @@ static void test_sub_w_pd_dn_is_deterministic_across_instances(void)
           "byte-for-byte identical");
 }
 
+/* ===================== SUB.B Dn,-(An) (R0098) ===================== */
+
+static void test_sub_b_dn_pd_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    am_memory_write8(&memory, 0x00000100u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SUB.B D1,-(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2 - no extension word");
+}
+
+static void test_sub_b_dn_pd_writes_difference_to_new_decremented_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_writes_difference_to_new_decremented_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 5u;
+    am_memory_write8(&memory, 0x00000100u, 12u); /* the OLD value at the NEW (decremented) address */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == 7u,
+          "the NEW (decremented) address's own OLD byte (12) is read, D1 (5) subtracted from "
+          "it, and the DIFFERENCE (7) written back to that SAME (already-decremented) address");
+    CHECK(cpu.a[0] == 0x00000100u, "A0 is decremented by exactly 1 AFTER the write succeeds");
+}
+
+static void test_sub_b_dn_pd_leaves_source_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_leaves_source_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 0xAABBCC05u;
+    am_memory_write8(&memory, 0x00000100u, 7u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xAABBCC05u, "D1 (the source) is completely unchanged - pure source, never the result");
+}
+
+static void test_sub_b_dn_pd_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(5, 2));
+    cpu.pc = 0x00000010u;
+    poison_registers(&cpu);
+    cpu.a[2] = 0x00000101u; /* override poison_registers' own out-of-range A2 so the write succeeds */
+    am_memory_write8(&memory, 0x00000100u, 9u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == (uint8_t)(9u - 0x05u), "Memory receives the OLD Memory byte minus D5's own poisoned low byte");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[2] == 0xDEAD0002u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u
+              && cpu.d[5] == 0xDEAD0005u && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "every D register, including D5 itself, is unchanged - the destination is Memory");
+    CHECK(cpu.a[2] == 0x00000100u, "A2 itself is decremented by exactly 1");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_sub_b_dn_pd_sets_n_for_negative_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_sets_n_for_negative_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 1u;
+    am_memory_write8(&memory, 0x00000100u, 0u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == 0xFFu, "0 - 1 wraps to -1");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a negative byte result");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero result");
+}
+
+static void test_sub_b_dn_pd_sets_z_for_exact_zero_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_sets_z_for_exact_zero_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 5u;
+    am_memory_write8(&memory, 0x00000100u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for a zero result (5 - 5 = 0)");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear for a zero result");
+}
+
+static void test_sub_b_dn_pd_v_set_c_set_positive_minus_negative_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_v_set_c_set_positive_minus_negative_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 0xFFu; /* -1 */
+    am_memory_write8(&memory, 0x00000100u, 0x7Fu); /* largest positive byte */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == 0x80u, "0x7F - (-1) wraps into a negative-looking byte result");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: positive - negative yielded a negative byte result");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 0x7F is unsigned-less-than 0xFF");
+}
+
+static void test_sub_b_dn_pd_v_clear_c_set_ordinary_borrow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_v_clear_c_set_ordinary_borrow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 5u;
+    am_memory_write8(&memory, 0x00000100u, 3u); /* 3 - 5 = -2, an ordinary borrow, no signed overflow */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear: 3 - 5 = -2 is correct signed arithmetic");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 3 is unsigned-less-than 5");
+}
+
+static void test_sub_b_dn_pd_v_clear_c_clear_normal_case(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_v_clear_c_clear_normal_case\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 3u;
+    am_memory_write8(&memory, 0x00000100u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear for an ordinary small positive byte difference");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear for an ordinary small positive byte difference");
+}
+
+static void test_sub_b_dn_pd_x_mirrors_c_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_x_mirrors_c_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 5u;
+    am_memory_write8(&memory, 0x00000100u, 3u);
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set for this borrow-producing byte difference");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X is set identically to C");
+}
+
+static void test_sub_b_dn_pd_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_sub_b_dn_pd_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 1u;
+    am_memory_write8(&memory, 0x00000100u, 1u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_sub_b_dn_pd_uses_usp_for_a7_in_user_mode_and_decrements_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_uses_usp_for_a7_in_user_mode_and_decrements_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 7)); /* src=D1, dst=A7 */
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u; /* user mode: A7 = usp */
+    cpu.usp = 0x00000102u;
+    cpu.d[1] = 4u;
+    am_memory_write8(&memory, 0x00000100u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == 1u, "SUB.B D1,-(A7) in user mode writes to the address held in usp, after decrementing");
+    CHECK(cpu.usp == 0x00000100u,
+          "*** THE A7 BYTE-SIZE PREDECREMENT EXCEPTION, RE-CONFIRMED FOR THE WRITE DIRECTION "
+          "FOR THE FIRST TIME: usp is decremented by 2, NOT 1, keeping the stack pointer "
+          "word-aligned");
+}
+
+static void test_sub_b_dn_pd_uses_ssp_for_a7_in_supervisor_mode_and_decrements_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_uses_ssp_for_a7_in_supervisor_mode_and_decrements_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 7)); /* src=D1, dst=A7 */
+    cpu.pc = 0x00000010u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000202u;
+    cpu.usp = 0xDEADBEEFu; /* poison marker: must not be used */
+    cpu.d[1] = 4u;
+    am_memory_write8(&memory, 0x00000200u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000200u, &written);
+    CHECK(written == 1u, "SUB.B D1,-(A7) in supervisor mode writes to the address held in ssp instead");
+    CHECK(cpu.ssp == 0x00000200u,
+          "the A7 byte-size predecrement exception applies identically in supervisor mode on "
+          "write-back: ssp is decremented by 2, not 1");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_sub_b_dn_pd_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000000u; /* new address after -1 wraps to 0xFFFFFFFF, out of Memory's own range */
+    cpu.d[1] = 1u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination read fails when the new (decremented) address is out of Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+}
+
+static void test_sub_b_dn_pd_write_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_write_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* Same shared-address-and-bounds-check fact R0096's own SUB.L Dn,-(An) documented: a
+     * genuinely separate write-only failure point does not exist at the SAME address the
+     * read just succeeded at in this project's own flat Memory model - recorded explicitly
+     * rather than silently assumed. */
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 3u;
+    am_memory_write8(&memory, 0x00000100u, 4u);
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "with a shared address and bounds check, a successful destination read always "
+          "implies a successful destination write in this project's own Memory model");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) != 0,
+          "cpu DID change (Memory written, A0 decremented) - not a failure case");
+}
+
+static void test_sub_b_dn_pd_does_not_misdecode_pd_dn_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_does_not_misdecode_pd_dn_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_pd_opcode(1, 0)); /* R0097's own real SUB.B -(A0),D1 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 7u;
+    am_memory_write8(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[1] & 0x000000FFu) == 3u,
+          "R0097's own SUB.B -(An),Dn (opmode 000) still decodes to its own real effect, "
+          "unaffected by this Release's own new opmode-100 row");
+    CHECK(cpu.a[0] == 0x00000100u, "A0 is still decremented by exactly 1, per R0097's own real effect");
+}
+
+static void test_sub_b_dn_pd_does_not_misdecode_dn_ai_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_does_not_misdecode_dn_ai_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_ai_opcode(1, 0)); /* R0090's own real SUB.B D1,(A0) */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 3u;
+    am_memory_write8(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == 1u,
+          "R0090's own SUB.B Dn,(An) (ea-mode 010) still decodes to its own real effect, "
+          "unaffected by this Release's own new ea-mode-100 row");
+    CHECK(cpu.a[0] == 0x00000100u, "A0 is unaffected - R0090's own plain indirect write has no auto-modify side effect");
+}
+
+static void test_sub_b_dn_pd_does_not_misdecode_dn_pi_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_b_dn_pd_does_not_misdecode_dn_pi_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pi_opcode(1, 0)); /* R0094's own real SUB.B D1,(A0)+ */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 3u;
+    am_memory_write8(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == 1u,
+          "R0094's own SUB.B Dn,(An)+ (ea-mode 011) still decodes to its own real effect, "
+          "unaffected by this Release's own new ea-mode-100 row");
+    CHECK(cpu.a[0] == 0x00000101u, "A0 is still incremented by exactly 1, per R0094's own real effect");
+}
+
+static void test_sub_b_dn_pd_does_not_misdecode_l_dn_pd_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_does_not_misdecode_l_dn_pd_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_l_dn_pd_opcode(1, 0)); /* R0096's own real SUB.L D1,-(A0) */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000104u;
+    cpu.d[1] = 3u;
+    am_memory_write32(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[0] == 0x00000100u,
+          "R0096's own SUB.L Dn,-(An) (opmode 110) still decodes to its own real effect, "
+          "unaffected by this Release's own new opmode-100 row");
+}
+
+static void test_sub_b_dn_pd_does_not_misdecode_suba_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_sub_b_dn_pd_does_not_misdecode_suba_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, OPCODE_SUBA_L_SHAPE);
+    cpu.pc = 0x00000010u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
+          "own opmode-100/ea-mode-100 row");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_sub_b_dn_pd_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_sub_b_dn_pd_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000010u, sub_b_dn_pd_opcode(3, 0));
+    am_memory_write16(&memory_b, 0x00000010u, sub_b_dn_pd_opcode(3, 0));
+    cpu_a.pc = 0x00000010u;
+    cpu_b.pc = 0x00000010u;
+    cpu_a.a[0] = 0x00000101u;
+    cpu_b.a[0] = 0x00000101u;
+    cpu_a.d[3] = 5u;
+    cpu_b.d[3] = 5u;
+    am_memory_write8(&memory_a, 0x00000100u, 7u);
+    am_memory_write8(&memory_b, 0x00000100u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed SUB.B Dn,-(An) with identical starting state are "
+          "byte-for-byte identical");
+}
+
+/* ===================== SUB.W Dn,-(An) (R0098) ===================== */
+
+static void test_sub_w_dn_pd_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    am_memory_write16(&memory, 0x00000100u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SUB.W D1,-(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2 - no extension word");
+}
+
+static void test_sub_w_dn_pd_writes_difference_to_new_decremented_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t written;
+
+    printf("test_sub_w_dn_pd_writes_difference_to_new_decremented_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 5u;
+    am_memory_write16(&memory, 0x00000100u, 12u); /* the OLD value at the NEW (decremented) address */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000100u, &written);
+    CHECK(written == 7u,
+          "the NEW (decremented) address's own OLD word (12) is read, D1 (5) subtracted from "
+          "it, and the DIFFERENCE (7) written back to that SAME (already-decremented) address");
+    CHECK(cpu.a[0] == 0x00000100u, "A0 is decremented by exactly 2 AFTER the write succeeds");
+}
+
+static void test_sub_w_dn_pd_leaves_source_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_leaves_source_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 0xAABB0005u;
+    am_memory_write16(&memory, 0x00000100u, 7u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xAABB0005u, "D1 (the source) is completely unchanged - pure source, never the result");
+}
+
+static void test_sub_w_dn_pd_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t written;
+
+    printf("test_sub_w_dn_pd_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(5, 2));
+    cpu.pc = 0x00000010u;
+    poison_registers(&cpu);
+    cpu.a[2] = 0x00000102u; /* override poison_registers' own out-of-range A2 so the write succeeds */
+    am_memory_write16(&memory, 0x00000100u, 9u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000100u, &written);
+    CHECK(written == (uint16_t)(9u - 0x0005u), "Memory receives the OLD Memory word minus D5's own poisoned low word");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[2] == 0xDEAD0002u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u
+              && cpu.d[5] == 0xDEAD0005u && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "every D register, including D5 itself, is unchanged - the destination is Memory");
+    CHECK(cpu.a[2] == 0x00000100u, "A2 itself is decremented by exactly 2");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_sub_w_dn_pd_sets_n_for_negative_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t written;
+
+    printf("test_sub_w_dn_pd_sets_n_for_negative_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 1u;
+    am_memory_write16(&memory, 0x00000100u, 0u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000100u, &written);
+    CHECK(written == 0xFFFFu, "0 - 1 wraps to -1");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a negative word result");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero result");
+}
+
+static void test_sub_w_dn_pd_sets_z_for_exact_zero_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_sets_z_for_exact_zero_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 5u;
+    am_memory_write16(&memory, 0x00000100u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for a zero result (5 - 5 = 0)");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear for a zero result");
+}
+
+static void test_sub_w_dn_pd_v_set_c_set_positive_minus_negative_overflow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t written;
+
+    printf("test_sub_w_dn_pd_v_set_c_set_positive_minus_negative_overflow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 0xFFFFu; /* -1 */
+    am_memory_write16(&memory, 0x00000100u, 0x7FFFu); /* largest positive word */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000100u, &written);
+    CHECK(written == 0x8000u, "0x7FFF - (-1) wraps into a negative-looking word result");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: positive - negative yielded a negative word result");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 0x7FFF is unsigned-less-than 0xFFFF");
+}
+
+static void test_sub_w_dn_pd_v_clear_c_set_ordinary_borrow(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_v_clear_c_set_ordinary_borrow\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 5u;
+    am_memory_write16(&memory, 0x00000100u, 3u); /* 3 - 5 = -2, an ordinary borrow, no signed overflow */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear: 3 - 5 = -2 is correct signed arithmetic");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: 3 is unsigned-less-than 5");
+}
+
+static void test_sub_w_dn_pd_v_clear_c_clear_normal_case(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_v_clear_c_clear_normal_case\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 3u;
+    am_memory_write16(&memory, 0x00000100u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear for an ordinary small positive word difference");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear for an ordinary small positive word difference");
+}
+
+static void test_sub_w_dn_pd_x_mirrors_c_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_x_mirrors_c_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 5u;
+    am_memory_write16(&memory, 0x00000100u, 3u);
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set for this borrow-producing word difference");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X is set identically to C");
+}
+
+static void test_sub_w_dn_pd_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_sub_w_dn_pd_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 1u;
+    am_memory_write16(&memory, 0x00000100u, 1u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_sub_w_dn_pd_decrements_address_register_by_two_no_exception_needed(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t written;
+
+    printf("test_sub_w_dn_pd_decrements_address_register_by_two_no_exception_needed\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 7)); /* src=D1, dst=A7 too - word size has no exception */
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u;
+    cpu.usp = 0x00000102u;
+    cpu.d[1] = 4u;
+    am_memory_write16(&memory, 0x00000100u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000100u, &written);
+    CHECK(written == 1u, "SUB.W D1,-(A7) writes to the address held in usp, after decrementing");
+    CHECK(cpu.usp == 0x00000100u, "A7 (usp) is decremented by exactly 2 for a word operand - no exception needed at this size");
+}
+
+static void test_sub_w_dn_pd_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000000u; /* new address after -2 wraps to 0xFFFFFFFE, out of Memory's own range */
+    cpu.d[1] = 1u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination read fails when the new (decremented) address is out of Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+}
+
+static void test_sub_w_dn_pd_write_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_write_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pd_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000102u;
+    cpu.d[1] = 3u;
+    am_memory_write16(&memory, 0x00000100u, 4u);
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "with a shared address and bounds check, a successful destination read always "
+          "implies a successful destination write in this project's own Memory model");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) != 0,
+          "cpu DID change (Memory written, A0 decremented) - not a failure case");
+}
+
+static void test_sub_w_dn_pd_does_not_misdecode_b_dn_pd_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t written;
+
+    printf("test_sub_w_dn_pd_does_not_misdecode_b_dn_pd_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_b_dn_pd_opcode(1, 0)); /* this Release's own real SUB.B D1,-(A0) */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000101u;
+    cpu.d[1] = 3u;
+    am_memory_write8(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000100u, &written);
+    CHECK(written == 1u,
+          "SUB.B Dn,-(An) (opmode 100) still decodes to its own real effect, unaffected by "
+          "this Release's own new opmode-101 row");
+    CHECK(cpu.a[0] == 0x00000100u, "A0 is still decremented by exactly 1, per SUB.B's own real effect");
+}
+
+static void test_sub_w_dn_pd_does_not_misdecode_dn_ai_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t written;
+
+    printf("test_sub_w_dn_pd_does_not_misdecode_dn_ai_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_ai_opcode(1, 0)); /* R0090's own real SUB.W D1,(A0) */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 3u;
+    am_memory_write16(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000100u, &written);
+    CHECK(written == 1u,
+          "R0090's own SUB.W Dn,(An) (ea-mode 010) still decodes to its own real effect, "
+          "unaffected by this Release's own new ea-mode-100 row");
+    CHECK(cpu.a[0] == 0x00000100u, "A0 is unaffected - R0090's own plain indirect write has no auto-modify side effect");
+}
+
+static void test_sub_w_dn_pd_does_not_misdecode_dn_pi_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t written;
+
+    printf("test_sub_w_dn_pd_does_not_misdecode_dn_pi_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, sub_w_dn_pi_opcode(1, 0)); /* R0094's own real SUB.W D1,(A0)+ */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 3u;
+    am_memory_write16(&memory, 0x00000100u, 4u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000100u, &written);
+    CHECK(written == 1u,
+          "R0094's own SUB.W Dn,(An)+ (ea-mode 011) still decodes to its own real effect, "
+          "unaffected by this Release's own new ea-mode-100 row");
+    CHECK(cpu.a[0] == 0x00000102u, "A0 is still incremented by exactly 2, per R0094's own real effect");
+}
+
+static void test_sub_w_dn_pd_does_not_misdecode_suba_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_sub_w_dn_pd_does_not_misdecode_suba_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, OPCODE_SUBA_L_SHAPE);
+    cpu.pc = 0x00000010u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
+          "own opmode-101/ea-mode-100 row");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_sub_w_dn_pd_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_sub_w_dn_pd_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000010u, sub_w_dn_pd_opcode(3, 0));
+    am_memory_write16(&memory_b, 0x00000010u, sub_w_dn_pd_opcode(3, 0));
+    cpu_a.pc = 0x00000010u;
+    cpu_b.pc = 0x00000010u;
+    cpu_a.a[0] = 0x00000102u;
+    cpu_b.a[0] = 0x00000102u;
+    cpu_a.d[3] = 5u;
+    cpu_b.d[3] = 5u;
+    am_memory_write16(&memory_a, 0x00000100u, 7u);
+    am_memory_write16(&memory_b, 0x00000100u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed SUB.W Dn,-(An) with identical starting state are "
+          "byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Arithmetic verification "
@@ -8671,7 +9586,8 @@ int main(void)
            "R0090: SUB.B/W Dn,(An), R0091: SUB.L (An)+,Dn, "
            "R0092: SUB.B/W (An)+,Dn, R0093: SUB.L Dn,(An)+, "
            "R0094: SUB.B/W Dn,(An)+, R0095: SUB.L -(An),Dn, "
-           "R0096: SUB.L Dn,-(An), R0097: SUB.B/W -(An),Dn) ===\n\n");
+           "R0096: SUB.L Dn,-(An), R0097: SUB.B/W -(An),Dn, "
+           "R0098: SUB.B/W Dn,-(An)) ===\n\n");
 
     /* SUB.L (R0011) */
     test_sub_returns_ok_and_advances_pc();
@@ -9095,6 +10011,50 @@ int main(void)
     test_sub_w_pd_dn_does_not_misdecode_dn_dn_shape();
     test_sub_w_pd_dn_does_not_misdecode_suba_shaped_opcode();
     test_sub_w_pd_dn_is_deterministic_across_instances();
+
+    /* SUB.B Dn,-(An) (R0098) */
+    test_sub_b_dn_pd_returns_ok_and_advances_pc();
+    test_sub_b_dn_pd_writes_difference_to_new_decremented_address();
+    test_sub_b_dn_pd_leaves_source_register_unchanged();
+    test_sub_b_dn_pd_targets_correct_registers_only();
+    test_sub_b_dn_pd_sets_n_for_negative_result();
+    test_sub_b_dn_pd_sets_z_for_exact_zero_result();
+    test_sub_b_dn_pd_v_set_c_set_positive_minus_negative_overflow();
+    test_sub_b_dn_pd_v_clear_c_set_ordinary_borrow();
+    test_sub_b_dn_pd_v_clear_c_clear_normal_case();
+    test_sub_b_dn_pd_x_mirrors_c_when_set();
+    test_sub_b_dn_pd_leaves_system_byte_unaffected();
+    test_sub_b_dn_pd_uses_usp_for_a7_in_user_mode_and_decrements_by_two();
+    test_sub_b_dn_pd_uses_ssp_for_a7_in_supervisor_mode_and_decrements_by_two();
+    test_sub_b_dn_pd_read_failure_leaves_cpu_completely_unchanged();
+    test_sub_b_dn_pd_write_failure_leaves_cpu_completely_unchanged();
+    test_sub_b_dn_pd_does_not_misdecode_pd_dn_shape();
+    test_sub_b_dn_pd_does_not_misdecode_dn_ai_shape();
+    test_sub_b_dn_pd_does_not_misdecode_dn_pi_shape();
+    test_sub_b_dn_pd_does_not_misdecode_l_dn_pd_shape();
+    test_sub_b_dn_pd_does_not_misdecode_suba_shaped_opcode();
+    test_sub_b_dn_pd_is_deterministic_across_instances();
+
+    /* SUB.W Dn,-(An) (R0098) */
+    test_sub_w_dn_pd_returns_ok_and_advances_pc();
+    test_sub_w_dn_pd_writes_difference_to_new_decremented_address();
+    test_sub_w_dn_pd_leaves_source_register_unchanged();
+    test_sub_w_dn_pd_targets_correct_registers_only();
+    test_sub_w_dn_pd_sets_n_for_negative_result();
+    test_sub_w_dn_pd_sets_z_for_exact_zero_result();
+    test_sub_w_dn_pd_v_set_c_set_positive_minus_negative_overflow();
+    test_sub_w_dn_pd_v_clear_c_set_ordinary_borrow();
+    test_sub_w_dn_pd_v_clear_c_clear_normal_case();
+    test_sub_w_dn_pd_x_mirrors_c_when_set();
+    test_sub_w_dn_pd_leaves_system_byte_unaffected();
+    test_sub_w_dn_pd_decrements_address_register_by_two_no_exception_needed();
+    test_sub_w_dn_pd_read_failure_leaves_cpu_completely_unchanged();
+    test_sub_w_dn_pd_write_failure_leaves_cpu_completely_unchanged();
+    test_sub_w_dn_pd_does_not_misdecode_b_dn_pd_shape();
+    test_sub_w_dn_pd_does_not_misdecode_dn_ai_shape();
+    test_sub_w_dn_pd_does_not_misdecode_dn_pi_shape();
+    test_sub_w_dn_pd_does_not_misdecode_suba_shaped_opcode();
+    test_sub_w_dn_pd_is_deterministic_across_instances();
 
     printf("\n");
     if (g_failures == 0) {

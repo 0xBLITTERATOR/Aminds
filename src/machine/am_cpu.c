@@ -6715,6 +6715,100 @@ static am_status_t handle_sub_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
+static am_status_t handle_sub_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t new_address;
+    uint8_t src;
+    uint8_t dst;
+    uint8_t byte_result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    src = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    status = am_memory_read8(memory, new_address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    byte_result = (uint8_t)(dst - src);
+
+    is_borrow = dst < src;
+    is_overflow = (((dst ^ src) & (dst ^ byte_result)) & 0x80u) != 0u;
+
+    status = am_memory_write8((am_memory_t *)memory, new_address, byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_sub_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t new_address;
+    uint16_t src;
+    uint16_t dst;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_dst_an) - 2u; /* WORD size: no A7 exception, the decrement is already even */
+    src = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    status = am_memory_read16(memory, new_address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    word_result = (uint16_t)(dst - src);
+
+    is_borrow = dst < src;
+    is_overflow = (((dst ^ src) & (dst ^ word_result)) & 0x8000u) != 0u;
+
+    status = am_memory_write16((am_memory_t *)memory, new_address, word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
 /*
  * CMP.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): computes DESTINATION - SOURCE purely to set N/Z/V/C - this
@@ -7817,7 +7911,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one hundred and ninety-five entries do not justify a heavier
+ * scanned - one hundred and ninety-seven entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -7966,6 +8060,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUB_L_DN_PD_MASK,   AM_CPU_OPCODE_SUB_L_DN_PD_MATCH,   handle_sub_l_dn_pd  },
     { AM_CPU_OPCODE_SUB_B_PD_DN_MASK,   AM_CPU_OPCODE_SUB_B_PD_DN_MATCH,   handle_sub_b_pd_dn  },
     { AM_CPU_OPCODE_SUB_W_PD_DN_MASK,   AM_CPU_OPCODE_SUB_W_PD_DN_MATCH,   handle_sub_w_pd_dn  },
+    { AM_CPU_OPCODE_SUB_B_DN_PD_MASK,   AM_CPU_OPCODE_SUB_B_DN_PD_MATCH,   handle_sub_b_dn_pd  },
+    { AM_CPU_OPCODE_SUB_W_DN_PD_MASK,   AM_CPU_OPCODE_SUB_W_DN_PD_MATCH,   handle_sub_w_dn_pd  },
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
     { AM_CPU_OPCODE_CMP_B_DN_DN_MASK,   AM_CPU_OPCODE_CMP_B_DN_DN_MATCH,   handle_cmp_b_dn_dn  },
     { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },
