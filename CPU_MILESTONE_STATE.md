@@ -32,34 +32,40 @@ milestone).
 
 ## Active Release
 
-**R0097** — FROZEN (2026-08-14, commits `d2bbde6` feature + `5bb3b56`
-freeze). `SUB.B/W -(An),Dn` — Predecrement's own byte/word read-
-direction wave, mirroring ADD's own R0068 establishment pattern. Same
-`0xF1F8` MASK shape; `MATCH = 0x9020` (byte, from R0089's own
-`0x9010`) and `MATCH = 0x9060` (word, from R0089's own `0x9050`), the
-established `+0x10` ea-mode step. Re-confirmed the A7 byte-size
-predecrement exception for SUB for the FIRST time (R0095/R0096 were
-`.L`-only, where it is not observable) — a byte-sized predecrement of
-A7 decrements by 2, not 1, reusing `predecrement_byte_amount` (MOVE's
-own R0035) unchanged. CCR reuses SUB.B/W Dn,Dn's own R0014 formula. 42
-new tests / 81 new checks (788 total in `test_cpu_sub`). ZERO
-test-authoring bugs — all 42 tests passed on the FIRST full build/test
-run. No new ADR (96th consecutive).
+**R0098** — FROZEN (2026-08-14, commits `bf3f9ba` feature + `5f885ad`
+freeze). `SUB.B/W Dn,-(An)` — Predecrement's own byte/word write-
+direction wave, mirroring ADD's own R0068 write-direction counterpart.
+Same `0xF1F8` MASK shape; `MATCH = 0x9120` (byte, from R0097's own
+`0x9020`) and `MATCH = 0x9160` (word, from R0097's own `0x9060`), the
+established `+0x100` opmode step. Combines R0096's own `.L`-size
+write-direction ordering (decrement-before-access,
+write-back-only-on-success) with R0090's own byte/word write-direction
+finding (genuine narrow read-modify-write). Re-confirmed the A7
+byte-size predecrement exception for the WRITE direction for the FIRST
+time (R0097 only confirmed the read direction), mirroring R0094's own
+postincrement write-direction re-confirmation. CCR reuses R0090's own
+byte/word write-direction formula. 42 new tests / 82 new checks (870
+total in `test_cpu_sub`). ZERO test-authoring bugs — all 42 tests
+passed on the FIRST full build/test run. No new ADR (97th
+consecutive).
 
-**R0098 not yet started.** Gate 0 (Planning) about to begin: the
-natural candidate is `SUB.B/W Dn,-(An)` (the byte/word write-direction
-wave, closing SUB's own Predecrement mechanism entirely — the THIRD
-SUB mechanism to reach full completion — mirroring ADD's own R0068's
-write-direction counterpart).
+**MILESTONE: with R0098's own freeze, SUB's own Predecrement mechanism
+is 100% COMPLETE — all three sizes, both directions — the THIRD of
+SUB's own ten mechanisms to reach that state**, mirroring ADD's own
+R0066-R0068 three-Release milestone exactly.
 
-## Host-Side / Target-Side Validation (as of last freeze, R0097)
+**R0099 not yet started.** Gate 0 (Planning) about to begin: the
+natural candidate is `SUB.L (d16,An),Dn` (Displacement, the FOURTH SUB
+mechanism, mirroring ADD's own R0069 establishment pattern).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0098)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 6661 total checks (788 in
+  + static allocation check. 6743 total checks (870 in
   `test_cpu_sub`, 5873 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0097) — hardware not yet available.
+  Release so far (R0001-R0098) — hardware not yet available.
 
 ## Active ADRs
 
@@ -71,8 +77,8 @@ write-direction counterpart).
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (96 consecutive Releases,
-R0006 through R0097).
+No new ADR has been required since R0006 (97 consecutive Releases,
+R0006 through R0098).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -110,16 +116,13 @@ mechanisms, every size, both directions where real hardware has one:
   (R0083-R0084).
 - Immediate: COMPLETE, its own only direction (R0085-R0086).
 
-**SUB's own addressing-mode surface — TWO of ten mechanisms 100%
-COMPLETE: plain Address Register Indirect (R0087-R0090) and
-Postincrement (R0091-R0094), both at all three sizes, both
-directions. Predecrement now complete at `.L` size both directions
-(R0095/R0096) PLUS byte/word READ direction complete (R0097) — only
-the byte/word WRITE wave remains to close this THIRD mechanism
-entirely. SIX further mechanisms/waves still remain (Predecrement's
-own byte/word write wave, Displacement, Indexed, Absolute Short,
-Absolute Long, PC-relative Displacement, PC-relative Indexed,
-Immediate) to reach the same full completion ADD's own surface has.**
+**SUB's own addressing-mode surface — THREE of ten mechanisms 100%
+COMPLETE: plain Address Register Indirect (R0087-R0090), Postincrement
+(R0091-R0094), and Predecrement (R0095-R0098), all at all three sizes,
+both directions. SEVEN further mechanisms still remain (Displacement,
+Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
+PC-relative Indexed, Immediate) to reach the same full completion
+ADD's own surface has.**
 
 **CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.** Each
 currently supports Dn,Dn only (established earlier in this milestone,
@@ -222,44 +225,51 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0098**: the natural candidate is `SUB.B/W Dn,-(An)`
-(Predecrement's own byte/word write wave, closing this THIRD SUB
-mechanism entirely, mirroring ADD's own R0068 write-direction
-counterpart).
+Open Gate 0 for **R0099**: the natural candidate is `SUB.L (d16,An),Dn`
+(Displacement, the FOURTH of SUB's own ten addressing-mode mechanisms,
+mirroring ADD's own R0069 establishment pattern, itself mirroring
+MOVE's own R0037). This is a genuinely new mechanism for SUB (not a
+byte/word or write-direction wave of an already-established one), so
+Gate 0 should re-derive its own facts from ADD's own R0069-R0071
+sequence and MOVE's own R0037-R0040 sequence rather than assume they
+transfer mechanically.
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Confirm the read-modify-write shape at narrow width** fresh via
-   the cached Musashi source (`M68KMAKE_OP(sub, 8/16, ., pd)`) —
-   expected to combine R0096's own `.L`-size write-direction shape
-   (decrement-before-access, write-back-only-on-success) with a
-   genuine narrow read/write pair, mirroring R0090's own byte/word
-   write-direction finding for plain indirect.
-2. **MATCH derivation**: opmode `100`/`101` (byte/word write) at
-   ea-mode `100` (predecrement) — expected via the established
-   `0x40`-per-opmode-step arithmetic from R0097's own `0x9020`/`0x9060`,
-   re-derive via direct bit construction.
-3. **Re-confirm the A7 byte-size predecrement exception applies to the
-   write direction too** — expected to transfer unchanged from R0097's
-   own read-direction finding, mirroring R0094's own postincrement
-   write-direction re-confirmation, but verify with a dedicated test.
-4. **New ADR needed?** Reason fresh — expected "no" (97th consecutive
-   candidate).
+1. **Displacement's own extension-word format**: expected a single
+   16-bit signed displacement extension word following the opcode
+   (`d16`), added to the base register's own value to form the
+   effective address — reused from MOVE's own R0037 finding, but
+   re-confirm the exact field layout via Musashi's own source rather
+   than assume.
+2. **MATCH derivation**: ea-mode `101` (Displacement) — expected
+   `mode_value * 8` continuing the established modes-2-6 arithmetic
+   from `0xF1F8`/`MATCH`, re-derive via direct bit construction from
+   SUB's own `.L` read-direction opmode (`010`).
+3. **pc advancement**: expected `pc += 4` (opcode word plus one 16-bit
+   extension word), re-confirm against MOVE's/ADD's own Displacement
+   finding.
+4. **Fallible-operation count**: expected ONE (the source read at the
+   computed effective address) for the read direction, re-verify fresh
+   per the R0087→R0088 documentation-correction lesson.
+5. **New ADR needed?** Reason fresh — expected "no" (98th consecutive
+   candidate), since Displacement's own dispatch/addressing shape was
+   already established by MOVE's own R0037 and reused by ADD's own
+   R0069.
 
-Continue through SUB's own remaining mechanisms/waves (Predecrement's
-own byte/word write wave, Displacement, Indexed, Absolute Short,
-Absolute Long, PC-relative Displacement, PC-relative Indexed,
-Immediate) one at a time, each mirroring ADD's own R0066-R0086
+Continue through SUB's own remaining mechanisms (Displacement, Indexed,
+Absolute Short, Absolute Long, PC-relative Displacement, PC-relative
+Indexed, Immediate) one at a time, each mirroring ADD's own R0069-R0086
 sequence but with SUB's own CCR formula and (once independently
 confirmed rather than assumed) write-direction shape. Once SUB's own
-entire addressing-mode surface reaches 100% completion,
-mirroring ADD's own R0086 milestone, move to the next mnemonic in this
-phase (CMP, AND, OR, or EOR — chosen fresh by that transition's own
-Gate 0, with CMP's own write-direction absence confirmed via Musashi's
-own table BEFORE any CMP `<ea>` code is written, since it changes that
+entire addressing-mode surface reaches 100% completion, mirroring
+ADD's own R0086 milestone, move to the next mnemonic in this phase
+(CMP, AND, OR, or EOR — chosen fresh by that transition's own Gate 0,
+with CMP's own write-direction absence confirmed via Musashi's own
+table BEFORE any CMP `<ea>` code is written, since it changes that
 mnemonic's entire addressing-mode matrix shape from the start).
 
-Proceed through Gate 1-5 exactly as R0025-R0095 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0098 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
