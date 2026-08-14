@@ -5514,6 +5514,42 @@
 #define AM_CPU_OPCODE_SUB_L_PD_DN_MATCH ((uint16_t)0x90A0u)
 
 /*
+ * SUB.L Dn,-(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0095's own write-direction mirror - a read-modify-write
+ * (like R0088's own plain-indirect finding) combined with the
+ * decrement-before-access ordering, mirroring ADD's own R0067
+ * establishment pattern. Same MASK shape (`0xF1F8`), opmode `110`
+ * (long, `Dn,<ea>`, same as R0088) combined with ea-mode `100`
+ * (predecrement, same as R0095). `AM_CPU_OPCODE_SUB_L_DN_PD_MATCH =
+ * 0x91A0` (from `0x90A0`, the identical `+0x100` opmode step R0088
+ * already used deriving `0x9190` from `0x9090`).
+ *
+ * ORDERING: the new (decremented) address is computed FIRST (into a
+ * local variable), the read-modify-write happens AT that new address,
+ * and `write_address_register` is only called AFTER the write
+ * succeeds - so on any failure the address register is untouched,
+ * reused unchanged from ADD's own R0067 finding.
+ *
+ * CCR: identical formula to R0088's own finding.
+ *
+ * A7 byte-size PREdecrement exception: NOT YET RELEVANT at `.L` size,
+ * deferred to SUB's own eventual byte/word predecrement write wave.
+ *
+ * PC advancement: pc += 2 (opcode word only) - predecrement has no
+ * extension word either.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement-read/Dn,Dn
+ * rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 95th
+ * consecutive Release. See
+ * releases/R0096_CPU_Sub_Predecrement_Write/specs/sub_dn_pd_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_DN_PD_MATCH ((uint16_t)0x91A0u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6387,7 +6423,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
  * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
  * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+, SUB.L
- * -(An),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * -(An),Dn, SUB.L Dn,-(An) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
