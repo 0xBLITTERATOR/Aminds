@@ -105,27 +105,42 @@ is 100% COMPLETE — all three sizes, both directions — the FOURTH of
 SUB's own ten mechanisms to reach that state**, mirroring ADD's own
 R0069-R0071 milestone exactly.
 
-Per the 2026-08-14 architecture review's own recommendation, this is
-the natural pause point (Displacement fully closed, Indexed not yet
-begun) to slot in the two APPROVED, non-blocking items before
-continuing: the `const am_memory_t *` API cleanup (R0103) and
-`CLR.B`/`.W`/`NOT.B`/`.W` (R0104). Claude, delegated this timing
-judgment by Francesco, is doing so now.
+**R0103** — FROZEN (2026-08-14, commits `3bb6b60` feature + `d45b3e2`
+freeze). CPU Memory API `const` Correctness — the first of the two
+APPROVED architecture-review items. Changed `am_cpu_execute_instruction`
+and every one of the 203 opcode handler signatures from
+`const am_memory_t *memory` to `am_memory_t *memory`, removing all ~55
+now-unnecessary `(am_memory_t *)memory` casts and their 27 accompanying
+stale explanatory comment blocks. `am_cpu_reset`, `resolve_conditional_
+branch`, and `resolve_dbcc` correctly kept `const` (verified by direct
+inspection — they genuinely only read Memory). Pure signature refactor,
+ZERO behavioral change: the full pre-existing test suite passed with
+an IDENTICAL total check count (7016) before and after, no test file
+modified — that unchanged count was itself the acceptance criterion.
+No new ADR (mechanical API correctness fix, not an architectural
+decision).
 
-**R0103 (const correctness) and R0104 (CLR/NOT byte/word) not yet
-started.** Gate 0 (Planning) about to begin for R0103. Once both land,
-**R0105** opens: the natural candidate is `SUB.L (d8,An,Xn),Dn`
-(Indexed, the FIFTH SUB mechanism, mirroring ADD's own R0072
-establishment pattern).
+**R0104 not yet started.** Gate 0 (Planning) about to begin: the
+second APPROVED opportunistic item, `CLR.B`/`CLR.W`/`NOT.B`/`NOT.W`
+(register-direct byte/word forms of R0006's own `.L`-only `CLR`/`NOT`,
+using the same masking pattern MOVE's own R0009 and ADD's own R0013
+established for their own byte/word Dn,Dn waves).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0102)
+Once R0104 lands, **R0105** opens: the natural candidate is
+`SUB.L (d8,An,Xn),Dn` (Indexed, the FIFTH SUB mechanism, mirroring
+ADD's own R0072 establishment pattern) — resuming the SUB `<ea>`
+sequence.
+
+## Host-Side / Target-Side Validation (as of last freeze, R0103)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 7016 total checks (1143 in
-  `test_cpu_sub`, 5873 across the other nineteen suites).
+  + static allocation check. 7016 total checks — IDENTICAL to R0102's
+  own count, confirming zero behavioral change (1143 in
+  `test_cpu_sub`, 5873 across the other nineteen suites, both
+  unchanged).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0102) — hardware not yet available.
+  Release so far (R0001-R0103) — hardware not yet available.
 
 ## Active ADRs
 
@@ -137,8 +152,8 @@ establishment pattern).
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (101 consecutive Releases,
-R0006 through R0102).
+No new ADR has been required since R0006 (102 consecutive Releases,
+R0006 through R0103).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -207,18 +222,15 @@ see `aminds_dev_process.md` for the full review):**
   Trigger: only if a real defect is ever traced to the existing
   per-call-site cast idiom (148 call sites currently, zero defects
   traced to this pattern in the project's own history as of R0100).
-- **`const am_memory_t *` API cleanup** — APPROVED, not yet scheduled.
-  Zero architectural risk, mechanical, fixes a genuine `52`-call-site
-  "No Magic" violation (ADR-0005's original `const` premise is stale
-  now that CPU writes are routine). Schedule as its own tiny,
-  single-purpose Release whenever convenient, without pausing the SUB
-  `<ea>` sequence.
-- **`CLR.B`/`CLR.W`/`NOT.B`/`NOT.W`** — APPROVED, not yet scheduled.
-  Reclassified: this is ordinary register-direct ISA breadth (CLR.L/
-  NOT.L are R0006's own `.L`-only forms; same pattern as MOVE's R0009
-  and ADD's R0013 byte/word waves), not architectural debt. No
-  urgency, no coupling to the other four items. Schedule whenever
-  CLR/NOT's own turn comes up.
+- **`const am_memory_t *` API cleanup** — **DONE (R0103, 2026-08-14).**
+  Zero behavioral change, confirmed by an identical total check count
+  (7016) before and after. See `releases/R0103_CPU_Memory_Const_Correctness/`.
+- **`CLR.B`/`CLR.W`/`NOT.B`/`NOT.W`** — APPROVED, not yet scheduled
+  (next atomic action, R0104). Reclassified: this is ordinary
+  register-direct ISA breadth (CLR.L/NOT.L are R0006's own `.L`-only
+  forms; same pattern as MOVE's R0009 and ADD's R0013 byte/word
+  waves), not architectural debt. No urgency, no coupling to the other
+  items.
 
 **CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.** Each
 currently supports Dn,Dn only (established earlier in this milestone,
@@ -321,25 +333,21 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-SUB's own Displacement mechanism is now 100% complete (R0099-R0102).
-Per the architecture review's own recommendation, open Gate 0 for two
-small, standalone, APPROVED opportunistic Releases BEFORE starting
-Indexed:
+SUB's own Displacement mechanism is 100% complete (R0099-R0102).
+R0103 (const correctness) is DONE. Per the architecture review's own
+recommendation, open Gate 0 for the second and final small, standalone,
+APPROVED opportunistic Release BEFORE starting Indexed:
 
-1. **R0103 — `const am_memory_t *` API cleanup** — change
-   `am_cpu_opcode_handler_t`'s own `memory` parameter (and every
-   handler's own signature) from `const am_memory_t *` to
-   `am_memory_t *`, removing the ~50+ `(am_memory_t *)memory` casts
-   scattered through `am_cpu.c`. Pure signature change, zero behavioral
-   difference — the existing full test suite is the acceptance
-   criterion (identical pass/fail outcome before and after). No new
-   ADR needed (mechanical API correctness fix, not an architectural
-   decision).
-2. **R0104 — `CLR.B`/`CLR.W`/`NOT.B`/`NOT.W`** — register-direct
+1. **R0104 — `CLR.B`/`CLR.W`/`NOT.B`/`NOT.W`** — register-direct
    byte/word forms of R0006's own `.L`-only `CLR`/`NOT`, using the same
    masking pattern MOVE's own R0009 and ADD's own R0013 established for
    their own byte/word Dn,Dn waves. No new ADR needed (ordinary
-   ISA-breadth extension of an already-proven pattern).
+   ISA-breadth extension of an already-proven pattern). Key research
+   questions Gate 0 must resolve: (a) MATCH derivation for the
+   byte/word opmode field, following the same `0x40`-per-opmode-step
+   arithmetic already proven at every other byte/word wave; (b)
+   confirm CLR/NOT's own CCR shape at narrow width (V/C unconditionally
+   cleared, same as `.L`) rather than assume it transfers unchanged.
 
 Then open Gate 0 for **R0105**: the natural candidate is
 `SUB.L (d8,An,Xn),Dn` (Indexed, the FIFTH of SUB's own ten
@@ -363,7 +371,7 @@ is written, since it changes that mnemonic's entire addressing-mode
 matrix shape from the start, and — per the architecture review — this
 is also the natural point to revisit the deferred EA abstraction).
 
-Proceed through Gate 1-5 exactly as R0025-R0102 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0103 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
