@@ -6873,6 +6873,74 @@ static am_status_t handle_sub_l_di_dn(am_cpu_t *cpu, const am_memory_t *memory, 
 }
 
 /*
+ * SUB.L Dn,(d16,An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0099's own write-direction mirror - a
+ * read-modify-write PLUS an extension-word fetch. Reads a 16-bit
+ * extension word at pc+2, sign-extends it, adds it to An's own value
+ * to form the effective address, reads the OLD 32-bit value there,
+ * subtracts Dn from it, and writes the result back to that SAME
+ * address. Three sequential fallible Memory operations: on ANY
+ * failure, cpu is left completely unmodified - pc is NOT advanced even
+ * if earlier operations already succeeded. See
+ * AM_CPU_OPCODE_SUB_L_DN_DI_MASK's own doc comment in am_cpu.h for the
+ * full derivation and rationale.
+ */
+static am_status_t handle_sub_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint32_t src;
+    uint32_t dst;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_dst_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+    src = cpu->d[reg_src];
+
+    status = am_memory_read32(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    result = dst - src;
+
+    is_borrow = dst < src;
+    is_overflow = (((dst ^ src) & (dst ^ result)) & 0x80000000u) != 0u;
+
+    status = am_memory_write32((am_memory_t *)memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
+    }
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+/*
  * CMP.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): computes DESTINATION - SOURCE purely to set N/Z/V/C - this
  * is the project's first instruction that computes a result and NEVER
@@ -7974,7 +8042,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one hundred and ninety-eight entries do not justify a heavier
+ * scanned - one hundred and ninety-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -8126,6 +8194,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUB_B_DN_PD_MASK,   AM_CPU_OPCODE_SUB_B_DN_PD_MATCH,   handle_sub_b_dn_pd  },
     { AM_CPU_OPCODE_SUB_W_DN_PD_MASK,   AM_CPU_OPCODE_SUB_W_DN_PD_MATCH,   handle_sub_w_dn_pd  },
     { AM_CPU_OPCODE_SUB_L_DI_DN_MASK,   AM_CPU_OPCODE_SUB_L_DI_DN_MATCH,   handle_sub_l_di_dn  },
+    { AM_CPU_OPCODE_SUB_L_DN_DI_MASK,   AM_CPU_OPCODE_SUB_L_DN_DI_MATCH,   handle_sub_l_dn_di  },
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
     { AM_CPU_OPCODE_CMP_B_DN_DN_MASK,   AM_CPU_OPCODE_CMP_B_DN_DN_MATCH,   handle_cmp_b_dn_dn  },
     { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },
