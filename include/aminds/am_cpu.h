@@ -5460,6 +5460,60 @@
 #define AM_CPU_OPCODE_SUB_W_DN_PI_MATCH ((uint16_t)0x9158u)
 
 /*
+ * SUB.L -(An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the THIRD of SUB's own ten addressing-mode mechanisms -
+ * Predecrement, mirroring ADD's own R0066 establishment pattern
+ * (itself mirroring MOVE's own R0033). Deliberately scoped to `.L`
+ * only, read direction only.
+ *
+ * Same MASK shape (`0xF1F8`) as every SUB row so far - only the
+ * effective-address MODE field changes, from `010` (plain indirect,
+ * R0087) to `100` (predecrement), a `+0x10` step (mode_value*8: mode
+ * 4 minus mode 2, times 8). `AM_CPU_OPCODE_SUB_L_PD_DN_MATCH = 0x90A0`
+ * (from `0x9090`). Verified via direct bit construction and cross-
+ * checked against the cached Musashi opcode-table source (the general
+ * `sub 32 er .` catch-all, allowed-ea legend `A+-DXWLdxI` - the `-`
+ * letter confirms predecrement as a legal source class).
+ *
+ * DECREMENT-BEFORE-ACCESS, reused unchanged from ADD's own R0066
+ * finding (itself reused from MOVE's own R0033): the effective address
+ * is computed by subtracting 4 from An FIRST, then that NEW
+ * (already-decremented) value is used as the address for the actual
+ * Memory access - the opposite order from postincrement. Re-confirmed
+ * fresh via a dedicated test using DISTINCT values at the ORIGINAL and
+ * NEW (decremented) addresses.
+ *
+ * FAILURE INVARIANT: the new (decremented) address is computed into a
+ * LOCAL variable first, but `write_address_register` is only called
+ * AFTER the Memory read succeeds - so on a FAILED read, the address
+ * register is NOT decremented, the same "cpu completely untouched on
+ * any failure" invariant postincrement already follows.
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding.
+ *
+ * A7 byte-size PREdecrement exception: NOT YET RELEVANT at `.L` size
+ * (MOVE's own R0035 finding only applies to a byte-sized predecrement
+ * wave) - deferred explicitly to SUB's own eventual byte/word
+ * predecrement Release.
+ *
+ * PC advancement: pc += 2 (opcode word only) - predecrement has no
+ * extension word either.
+ *
+ * One fallible Memory operation (the source read) - if it fails, the
+ * address register is NOT decremented.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/Dn,Dn rows (different
+ * ea-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 94th
+ * consecutive Release. See
+ * releases/R0095_CPU_Sub_Predecrement/specs/sub_pd_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_PD_DN_MATCH ((uint16_t)0x90A0u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6332,8 +6386,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
  * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
- * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+ are
- * currently decoded. Any other opcode is fetched, recognized as
+ * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+, SUB.L
+ * -(An),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
