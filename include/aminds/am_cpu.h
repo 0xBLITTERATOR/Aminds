@@ -4981,6 +4981,88 @@
 #define AM_CPU_OPCODE_SUB_W_DN_DN_MATCH ((uint16_t)0x9040u)
 
 /*
+ * SUB.L (An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the FIRST Release of the CPU Architecture milestone's own
+ * NEXT MAJOR PHASE, opened immediately after ADD's own entire
+ * addressing-mode surface reached 100% completion (R0086) - begins
+ * SUB's own `<ea>` support, beyond its own current Dn,Dn-only state
+ * (R0011/R0014). Deliberately scoped to `.L` size, read direction
+ * only, mirroring ADD's own R0059 establishment pattern - itself
+ * mirroring MOVE's own R0025 establishment pattern. Reuses MOVE's own
+ * ENTIRE plain Address Register Indirect address-computation machinery
+ * (`read_address_register` and `am_memory_read32`, byte-for-byte
+ * unchanged - already independently re-confirmed reusable across a
+ * mnemonic boundary once at ADD's own R0059) as the SOURCE operand,
+ * then combines that fetched value with R0011's own already-proven
+ * SUB.L Dn,Dn CCR formula (genuine borrow/overflow computation, X
+ * mirroring C) unchanged - the destination register is BOTH the
+ * second operand AND the result, exactly as the `Dn,Dn` form already
+ * established.
+ *
+ * Same MASK shape as SUB.L Dn,Dn (`0xF1F8`) - the effective-address
+ * MODE field (bits 5-3) was already fixed by that form's own mask
+ * (fixed at `000`, Dn direct); this Release only changes WHAT it is
+ * fixed AT (`010`, Address Register Indirect).
+ * `AM_CPU_OPCODE_SUB_L_AI_DN_MATCH = 0x9090` (from `0x9080`, changing
+ * only bits 5-3: `000` -> `010`) - the identical `+0x10` ea-mode step
+ * ADD's own R0059 used deriving `0xD090` from `0xD080`. Verified via
+ * direct bit construction and cross-checked against the cached
+ * Musashi opcode-table source (`sub 32 er .`, bit pattern
+ * `1001...010......`, allowed-ea legend `A+-DXWLdxI` - `A` confirms
+ * Address Register Indirect as a legal source class for this exact
+ * opmode; the opmode-to-direction assignment - `000`/`001`/`010` for
+ * byte/word/long read direction, `100`/`101`/`110` for the write
+ * direction - is IDENTICAL to ADD's own, re-confirmed via direct
+ * inspection rather than assumed merely because both are arithmetic
+ * mnemonics).
+ *
+ * No adjacency hazard: SUBA lives at opmode `011`/`111` (address-
+ * register-sized forms), never at `010` - the same opmode-value
+ * separation ADDA's own exclusion already relied on.
+ *
+ * PC advancement: pc += 2 (opcode word only) - Address Register
+ * Indirect has no extension word at all, identical to ADD's own R0059
+ * finding.
+ *
+ * A7 ALIASING: reuses `read_address_register`'s own already-proven
+ * usp/ssp resolution unchanged, at a genuinely new call site (a SUB
+ * instruction's own source-address role) - confirming this helper's
+ * own design is truly mnemonic-agnostic across a SECOND mnemonic
+ * boundary now (MOVE -> ADD at R0059, ADD -> SUB here).
+ *
+ * One fallible Memory operation (the effective-address read) -
+ * identical shape to ADD.L (An),Dn's own R0059 finding.
+ *
+ * *** RE-VERIFIED, NOT ASSUMED, via direct inspection of the cached
+ * Musashi source for SUB's own write-direction handler
+ * (`M68KMAKE_OP(sub, 32, re, .)`): SUB's own write direction is
+ * read-modify-write, `<ea> = <ea> - Dn` (`dst = m68ki_read_8(ea); res
+ * = dst - src; m68ki_write_8(ea, res)`), matching ADD's own shape -
+ * this confirms, rather than merely assumes by analogy, the write-
+ * direction Release for this mechanism (whenever it is scheduled)
+ * will need THREE fallible Memory operations, the same count as
+ * ADD.L Dn,(An)'s own R0060 finding.
+ *
+ * CCR: IDENTICAL formula to SUB.L Dn,Dn (R0011) - re-confirmed, not
+ * assumed, that genuine borrow/overflow computation is unaffected by
+ * WHERE the source operand came from.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 86th
+ * consecutive Release reaching this determination. ADR-0005 is
+ * unaffected - the same `am_memory_read32` primitive, called exactly
+ * as MOVE's own R0025 and ADD's own R0059 already call it. ADR-0007 is
+ * unaffected - one more row, decoded exactly like every other row. A
+ * NEW MNEMONIC combined with an ALREADY-PROVEN addressing mechanism is
+ * a data-flow-level composition, not a new subsystem relationship or
+ * dispatch shape - the same reasoning ADD's own R0059 already
+ * established, now confirmed to hold across a SECOND mnemonic
+ * boundary. See
+ * releases/R0087_CPU_Sub_Address_Register_Indirect/specs/sub_ai_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_AI_DN_MATCH ((uint16_t)0x9090u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -5850,7 +5932,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.L Dn,(xxx).L, ADD.B (xxx).L,Dn, ADD.W (xxx).L,Dn, ADD.B Dn,(xxx).L,
  * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn,
  * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn,
- * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn and ADD.W #imm,Dn are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
+ * SUB.L (An),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
