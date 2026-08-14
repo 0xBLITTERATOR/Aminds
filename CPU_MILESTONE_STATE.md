@@ -161,19 +161,42 @@ A7 exception on the base; the index CAN independently be A7. `pc +=
 test-authoring bugs — all 26 tests passed on the FIRST full build/test
 run. No new ADR (104th consecutive).
 
-**R0106 not yet started.** Gate 0 (Planning) about to begin: the
-natural candidate is `SUB.L Dn,(d8,An,Xn)` (Indexed's own write-
-direction mirror, mirroring ADD's own R0073).
+**R0106** — FROZEN (2026-08-14, commits `b831156` feature +
+`f5e55ea` freeze). `SUB.L Dn,(d8,An,Xn)` — Indexed's own write-
+direction mirror to R0105, mirroring ADD's own R0073 establishment
+pattern. Same `0xF1F8` MASK shape; `MATCH = 0x91B0` (from `0x9190`,
+R0088's own write-direction MATCH, via the established `+0x20`
+ea-mode step). Combines R0088's own read-modify-write shape with
+R0105's own brief-extension-word-first ordering — a data-flow-level
+composition of two already-proven mechanisms, not a new subsystem
+relationship. THREE fallible Memory operations (extension word,
+destination read, destination write), identical count to R0100's own
+`.L`-size write-direction finding; the shared-bounds-check "no
+genuinely separate write-only failure" finding re-confirmed. CCR
+reuses R0088's own write-direction formula. No A7 exception on the
+base; the index CAN independently be A7, re-confirmed for the write
+direction. `pc += 4`. 26 new tests / 57 new checks (1249 total in
+`test_cpu_sub`). ZERO test-authoring bugs — all 26 tests passed on the
+FIRST full build/test run. No new ADR (105th consecutive).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0105)
+**MILESTONE: with R0106's own freeze, SUB's own Indexed mechanism is
+100% COMPLETE at `.L` size, both directions — the FIFTH of SUB's own
+ten mechanisms to reach that state at `.L`. Byte/word wave still
+outstanding.**
+
+Open Gate 0 for **R0107**: the natural candidate is `SUB.B/W
+(d8,An,Xn),Dn` (Indexed's own byte/word read-direction wave, mirroring
+ADD's own R0074).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0106)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 7151 total checks (1192 in `test_cpu_sub`,
-  71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5815 across the other
+  + static allocation check. 7194 total checks (1249 in `test_cpu_sub`,
+  71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5801 across the other
   seventeen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0105) — hardware not yet available.
+  Release so far (R0001-R0106) — hardware not yet available.
 
 ## Active ADRs
 
@@ -185,8 +208,8 @@ direction mirror, mirroring ADD's own R0073).
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (104 consecutive Releases,
-R0006 through R0105).
+No new ADR has been required since R0006 (105 consecutive Releases,
+R0006 through R0106).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -227,12 +250,13 @@ mechanisms, every size, both directions where real hardware has one:
 **SUB's own addressing-mode surface — FOUR of ten mechanisms 100%
 COMPLETE: plain Address Register Indirect (R0087-R0090), Postincrement
 (R0091-R0094), Predecrement (R0095-R0098), and Displacement
-(R0099-R0102), all at all three sizes, both directions. Indexed
-ESTABLISHED at `.L` size, read direction (R0105) — the FIFTH
-mechanism. FIVE further mechanisms/waves remain (Indexed's own write
-direction and byte/word wave, Absolute Short, Absolute Long,
-PC-relative Displacement, PC-relative Indexed, Immediate) to reach the
-same full completion ADD's own surface has.**
+(R0099-R0102), all at all three sizes, both directions. Indexed now
+COMPLETE at `.L` size, both directions (R0105-R0106) — the FIFTH
+mechanism, `.L`-complete, byte/word wave still outstanding. FIVE
+further mechanisms/waves remain (Indexed's own byte/word wave,
+Absolute Short, Absolute Long, PC-relative Displacement, PC-relative
+Indexed, Immediate) to reach the same full completion ADD's own
+surface has.**
 
 **Architecture review items deferred with named triggers (2026-08-14,
 see `aminds_dev_process.md` for the full review):**
@@ -373,37 +397,34 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-SUB's own Indexed mechanism is established at `.L` size, read
-direction (R0105). Open Gate 0 for **R0106**: the natural candidate is
-`SUB.L Dn,(d8,An,Xn)` (Indexed's own write-direction mirror, mirroring
-ADD's own R0073 establishment pattern).
+SUB's own Indexed mechanism is now COMPLETE at `.L` size, both
+directions (R0105-R0106). Open Gate 0 for **R0107**: the natural
+candidate is `SUB.B/W (d8,An,Xn),Dn` (Indexed's own byte/word
+read-direction wave, mirroring ADD's own R0074 establishment pattern).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Confirm the read-modify-write shape** fresh via the cached
-   Musashi source (`M68KMAKE_OP(sub, 32, ., ix)`) — expected
-   `<ea> = <ea> - Dn` at the extension-word-derived effective address,
-   mirroring ADD's own R0073 finding and SUB's own R0088/R0100 write-
-   direction shape, but re-verify rather than assume.
-2. **MATCH derivation**: opmode `110` (long write) at ea-mode `110`
-   (indexed) — expected via the established `+0x100`-opmode arithmetic
-   from `0x90B0` (R0105's own `.L`-read MATCH), analogous to ADD's own
-   `0xD1B0` from `0xD0B0`, re-derive via direct bit construction.
-3. **Fallible-operation count and ordering**: R0105's own read
-   direction needed TWO fallible reads (extension word, effective
-   address); the write direction is expected to need THREE fallible
-   operations (extension word read, destination read, destination
-   write), identical to Displacement's own R0100 write-direction
-   finding — re-verify fresh per the R0087→R0088 documentation-
-   correction lesson.
-4. **New ADR needed?** Reason fresh — expected "no" (105th consecutive
+1. **Confirm genuine narrow reads** at the extension-word-derived
+   effective address, mirroring every prior byte/word read-direction
+   wave (R0089, R0092, R0097, R0101) and ADD's own R0074 finding — but
+   re-verify rather than assume.
+2. **MATCH derivation**: byte/word opmodes `000`/`001` at ea-mode `110`
+   (indexed) — expected `MATCH = 0x9030`/`0x9070` (byte/word), via the
+   established `+0x20` ea-mode step from R0089's own `0x9010`/`0x9050`,
+   re-derive via direct bit construction.
+3. **Fallible-operation count**: expected TWO fallible reads (extension
+   word, effective address), identical to R0105's own `.L`-size
+   finding and every prior byte/word read-direction wave.
+4. **CCR formula**: expected to reuse SUB.B/W Dn,Dn's own R0014 formula
+   unchanged, per every prior byte/word wave.
+5. **New ADR needed?** Reason fresh — expected "no" (106th consecutive
    candidate).
 
 Continue through SUB's own remaining mechanisms/waves (Indexed's own
-write direction and byte/word wave, Absolute Short, Absolute Long,
-PC-relative Displacement, PC-relative Indexed, Immediate) one at a
-time, each mirroring ADD's own R0069-R0086 sequence but with SUB's own
-CCR formula and (once independently confirmed rather than assumed)
+byte/word wave, Absolute Short, Absolute Long, PC-relative
+Displacement, PC-relative Indexed, Immediate) one at a time, each
+mirroring ADD's own R0069-R0086 sequence but with SUB's own CCR
+formula and (once independently confirmed rather than assumed)
 write-direction shape. Once SUB's own entire addressing-mode surface
 reaches 100% completion, mirroring ADD's own R0086 milestone, move to
 the next mnemonic in this phase (CMP, AND, OR, or EOR — chosen fresh
@@ -413,7 +434,7 @@ is written, since it changes that mnemonic's entire addressing-mode
 matrix shape from the start, and — per the architecture review — this
 is also the natural point to revisit the deferred EA abstraction).
 
-Proceed through Gate 1-5 exactly as R0025-R0105 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0106 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
