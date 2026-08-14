@@ -297,6 +297,86 @@ static am_status_t handle_not_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
 }
 
 /*
+ * CLR.B / CLR.W handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0006's own byte/word second wave. The result is
+ * a fixed literal zero at every width, so N/Z are computed identically
+ * to the `.L` form - no width-specific sign-extension is needed. Only
+ * the destination register's own low byte/word is cleared; the upper
+ * bits are preserved unchanged, the same two-sided partial-width idiom
+ * MOVE.B/W Dn,Dn (R0009) and ADD.B/W Dn,Dn (R0013) established. See
+ * AM_CPU_OPCODE_CLR_B_MASK's own doc comment in am_cpu.h for the full
+ * derivation and rationale.
+ */
+static am_status_t handle_clr_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    cpu->d[reg] = cpu->d[reg] & 0xFFFFFF00u;
+    set_nz_flags(cpu, 0u);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; CLR.B has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_clr_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    cpu->d[reg] = cpu->d[reg] & 0xFFFF0000u;
+    set_nz_flags(cpu, 0u);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; CLR.W has no extension words */
+    return AM_OK;
+}
+
+/*
+ * NOT.B / NOT.W handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0006's own byte/word second wave. Genuine narrow
+ * bitwise complement plus sign-extension for N, mirroring ADD.B/W
+ * Dn,Dn's own established idiom - the destination register's own
+ * upper bits are preserved unchanged. See
+ * AM_CPU_OPCODE_NOT_B_MASK's own doc comment in am_cpu.h for the full
+ * derivation and rationale.
+ */
+static am_status_t handle_not_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint8_t byte_result;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    byte_result = (uint8_t)(~(cpu->d[reg] & 0x000000FFu));
+    cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; NOT.B has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_not_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint16_t word_result;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    word_result = (uint16_t)(~(cpu->d[reg] & 0x0000FFFFu));
+    cpu->d[reg] = (cpu->d[reg] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; NOT.W has no extension words */
+    return AM_OK;
+}
+
+/*
  * SWAP handler (Motorola MC68000 Family Programmer's Reference
  * Manual): exchanges the two 16-bit halves of the destination data
  * register. N/Z set from the resulting 32-bit value, V and C
@@ -8113,7 +8193,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - two hundred and three entries do not justify a heavier
+ * scanned - two hundred and seven entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -8132,6 +8212,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVEQ_MASK,         AM_CPU_OPCODE_MOVEQ_MATCH,         handle_moveq        },
     { AM_CPU_OPCODE_CLR_L_MASK,         AM_CPU_OPCODE_CLR_L_MATCH,         handle_clr_l        },
     { AM_CPU_OPCODE_NOT_L_MASK,         AM_CPU_OPCODE_NOT_L_MATCH,         handle_not_l        },
+    { AM_CPU_OPCODE_CLR_B_MASK,         AM_CPU_OPCODE_CLR_B_MATCH,         handle_clr_b        },
+    { AM_CPU_OPCODE_CLR_W_MASK,         AM_CPU_OPCODE_CLR_W_MATCH,         handle_clr_w        },
+    { AM_CPU_OPCODE_NOT_B_MASK,         AM_CPU_OPCODE_NOT_B_MATCH,         handle_not_b        },
+    { AM_CPU_OPCODE_NOT_W_MASK,         AM_CPU_OPCODE_NOT_W_MATCH,         handle_not_w        },
     { AM_CPU_OPCODE_SWAP_MASK,          AM_CPU_OPCODE_SWAP_MATCH,          handle_swap         },
     { AM_CPU_OPCODE_EXT_W_MASK,         AM_CPU_OPCODE_EXT_W_MATCH,         handle_ext_w        },
     { AM_CPU_OPCODE_EXT_L_MASK,         AM_CPU_OPCODE_EXT_L_MATCH,         handle_ext_l        },

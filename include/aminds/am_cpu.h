@@ -108,6 +108,67 @@
 #define AM_CPU_OPCODE_SWAP_MATCH  ((uint16_t)0x4840u)
 
 /*
+ * CLR.B Dn, CLR.W Dn, NOT.B Dn, NOT.W Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0006's own byte/word second wave,
+ * register-direct only (memory-destination forms remain out of scope
+ * until CLR/NOT gain their own `<ea>` phase, mirroring the ADD/SUB
+ * mnemonic-by-mnemonic progression this milestone follows). Same
+ * tightest-wildcard MASK shape (`0xFFF8`) as R0006's own `.L` forms -
+ * only the size field (bits 7-6) changes: `00`=byte, `01`=word (vs
+ * `10`=long). `AM_CPU_OPCODE_CLR_B_MATCH = 0x4200`,
+ * `AM_CPU_OPCODE_CLR_W_MATCH = 0x4240` (both from R0006's own
+ * `0x4280`). `AM_CPU_OPCODE_NOT_B_MATCH = 0x4600`,
+ * `AM_CPU_OPCODE_NOT_W_MATCH = 0x4640` (both from R0006's own
+ * `0x4680`). Verified via direct bit construction against the
+ * Motorola CLR/NOT opcode map (`0100 0010 SS mmmrrr` / `0100 0110 SS
+ * mmmrrr`), the same `SS` size-field position MOVE's own R0009 and
+ * ADD's own R0013 already established the `+0x40`-per-step arithmetic
+ * for.
+ *
+ * Approved by the 2026-08-14 architecture review (see
+ * `aminds_dev_process.md`) as ordinary register-direct ISA breadth -
+ * reclassified from the review's own original "architectural debt"
+ * framing, since this simply completes CLR/NOT's own size coverage
+ * using the identical two-sided partial-width idiom MOVE.B/W Dn,Dn
+ * (R0009) and ADD.B/W Dn,Dn (R0013) already established: the
+ * destination register's own upper bits are preserved unchanged, only
+ * the low byte/word is computed and written back.
+ *
+ * CLR's own result is a fixed literal zero regardless of width, so
+ * N/Z are computed identically to the `.L` form at every size (a
+ * sign-extended zero is still zero) - no width-specific sign-extension
+ * logic is needed, unlike NOT.
+ *
+ * NOT's own byte/word forms need genuine narrow bitwise complement
+ * plus sign-extension for N, mirroring ADD.B/W Dn,Dn's own established
+ * idiom: `byte_result = (uint8_t)(~(Dn & 0xFF))`, then
+ * `set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result)`.
+ *
+ * CCR: V and C unconditionally cleared at every size (same as `.L`,
+ * R0006's own finding); X unaffected.
+ *
+ * PC advancement: pc += 2 at both sizes (opcode word only, same as
+ * `.L` - no extension words at any size for either mnemonic, since
+ * register-direct addressing needs none).
+ *
+ * No adjacency hazard: re-confirmed against CLR.L/NOT.L/SWAP (different
+ * size field) and each other (different top nibble, `0100 0010` vs
+ * `0100 0110`).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 103rd
+ * consecutive Release. See
+ * releases/R0104_CPU_Clr_Not_Byte_Word/specs/clr_not_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CLR_B_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_B_MATCH ((uint16_t)0x4200u)
+#define AM_CPU_OPCODE_CLR_W_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_W_MATCH ((uint16_t)0x4240u)
+#define AM_CPU_OPCODE_NOT_B_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_B_MATCH ((uint16_t)0x4600u)
+#define AM_CPU_OPCODE_NOT_W_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_W_MATCH ((uint16_t)0x4640u)
+
+/*
  * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
  * selects the sign-extension width and rrr (bits 2-0) selects the
@@ -6781,7 +6842,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+, SUB.L
  * -(An),Dn, SUB.L Dn,-(An), SUB.B -(An),Dn, SUB.W -(An),Dn, SUB.B Dn,-(An), SUB.W Dn,-(An),
  * SUB.L (d16,An),Dn, SUB.L Dn,(d16,An), SUB.B (d16,An),Dn, SUB.W (d16,An),Dn, SUB.B
- * Dn,(d16,An), SUB.W Dn,(d16,An) are currently decoded. Any other opcode is fetched, recognized as
+ * Dn,(d16,An), SUB.W Dn,(d16,An), CLR.B Dn, CLR.W Dn, NOT.B Dn, NOT.W Dn are currently
+ * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
