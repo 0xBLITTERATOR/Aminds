@@ -5675,6 +5675,72 @@
 #define AM_CPU_OPCODE_SUB_W_DN_PD_MATCH ((uint16_t)0x9160u)
 
 /*
+ * SUB.L (d16,An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the FOURTH of SUB's own ten addressing-mode mechanisms -
+ * Displacement, mirroring ADD's own R0069 establishment pattern
+ * (itself mirroring MOVE's own R0037). Deliberately scoped to `.L`
+ * only, read direction only, mirroring R0087's/R0091's/R0095's own
+ * "long first, new mechanism in isolation" pattern.
+ *
+ * *** THE FIRST SUB MECHANISM WITH AN EXTENSION WORD ***: every SUB
+ * mechanism so far (plain indirect, postincrement, predecrement) has
+ * had NO extension word. Displacement introduces a 16-bit signed
+ * extension word (the displacement itself) fetched at `pc+2`,
+ * immediately following the opcode word - the first time `pc`
+ * advances by 4 instead of 2 for any SUB Release.
+ *
+ * Same MASK shape (`0xF1F8`) as every SUB row so far - only the
+ * effective-address MODE field changes, from `010` (plain indirect,
+ * R0087) to `101` (displacement). `AM_CPU_OPCODE_SUB_L_DI_DN_MATCH =
+ * 0x90A8` (from `0x9090`, the identical `+0x18` ea-mode step ADD's own
+ * R0069 used deriving `0xD0A8` from `0xD090`). Verified via direct bit
+ * construction and cross-checked against the cached Musashi
+ * opcode-table row (the general `sub 32 er .` catch-all, allowed-ea
+ * legend `A+-DXWLdxI` - the `D` letter confirms `(d16,An)` as a legal
+ * source class, no dedicated named row needed).
+ *
+ * EFFECTIVE ADDRESS: reused UNCHANGED from MOVE's own R0037/ADD's own
+ * R0069 formula - `read_address_register(cpu, reg_an) +
+ * sign_extend(displacement)`, where the displacement is fetched via
+ * `am_memory_read16` at `cpu->pc + 2` BEFORE the base is read (the
+ * extension-word read is attempted first so its own failure is
+ * detected before any other work).
+ *
+ * TWO fallible Memory operations (the extension-word read AND the
+ * effective-address read) - a genuinely new failure shape for SUB: on
+ * EITHER failure, `cpu` is left completely unmodified and `pc` is NOT
+ * advanced, even if the extension word was already read successfully.
+ * Mirrors ADD's own R0069/MOVE's own R0037 finding exactly.
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding -
+ * re-confirmed, not assumed, that an extension-word-derived effective
+ * address changes nothing about how the fetched value composes with
+ * SUB's own borrow/overflow computation.
+ *
+ * No A7 exception: Displacement addressing has NO auto-modify side
+ * effect at all - neither the postincrement (R0094) nor the
+ * predecrement (R0098) A7 exception applies here, confirmed explicitly
+ * rather than silently omitted.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit displacement
+ * extension word) - the FIRST SUB mechanism to advance by more than 2.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/Dn,Dn rows
+ * (different ea-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 98th
+ * consecutive Release. `read_address_register` (R0025) is reused
+ * unchanged; the extension-word-plus-effective-address computation
+ * shape is reused unchanged from MOVE's own R0037/ADD's own R0069 - a
+ * data-flow-level composition of already-proven pieces, not a new
+ * subsystem relationship or dispatch shape. See
+ * releases/R0099_CPU_Sub_Displacement/specs/sub_di_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_DI_DN_MATCH ((uint16_t)0x90A8u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6548,7 +6614,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
  * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
  * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+, SUB.L
- * -(An),Dn, SUB.L Dn,-(An), SUB.B -(An),Dn, SUB.W -(An),Dn, SUB.B Dn,-(An), SUB.W Dn,-(An) are currently decoded. Any other opcode is fetched, recognized as
+ * -(An),Dn, SUB.L Dn,-(An), SUB.B -(An),Dn, SUB.W -(An),Dn, SUB.B Dn,-(An), SUB.W Dn,-(An),
+ * SUB.L (d16,An),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
