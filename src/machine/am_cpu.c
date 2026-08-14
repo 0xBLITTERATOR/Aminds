@@ -5456,6 +5456,83 @@ static am_status_t handle_add_w_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory
 }
 
 /*
+ * ADD.L (d8,PC,Xn),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the NINTH ADD addressing-mode mechanism - Program
+ * Counter Indirect with Index. Combines R0072's own index-decode
+ * machinery unchanged with R0081's own program-counter-as-base
+ * machinery (`cpu->pc + 2` substituted for
+ * `read_address_register(cpu, reg_an)` as the base term only - the
+ * index term still reads a real register via `read_address_register`/
+ * `cpu->d[]`). See AM_CPU_OPCODE_ADD_L_PCIX_DN_MASK's own doc comment
+ * in am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_add_l_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read32(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    a = cpu->d[reg_dst];
+    result = a + b;
+
+    is_carry = (((uint64_t)a + (uint64_t)b) >> 32) != 0u;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+/*
  * SUB.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): subtracts the SOURCE data register (bits 2-0) from the
  * DESTINATION data register (bits 11-9), storing the difference back
@@ -6747,7 +6824,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one hundred and seventy-three entries do not justify a heavier
+ * scanned - one hundred and seventy-four entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -6871,6 +6948,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ADD_L_PCDI_DN_MASK, AM_CPU_OPCODE_ADD_L_PCDI_DN_MATCH, handle_add_l_pcdi_dn },
     { AM_CPU_OPCODE_ADD_B_PCDI_DN_MASK, AM_CPU_OPCODE_ADD_B_PCDI_DN_MATCH, handle_add_b_pcdi_dn },
     { AM_CPU_OPCODE_ADD_W_PCDI_DN_MASK, AM_CPU_OPCODE_ADD_W_PCDI_DN_MATCH, handle_add_w_pcdi_dn },
+    { AM_CPU_OPCODE_ADD_L_PCIX_DN_MASK, AM_CPU_OPCODE_ADD_L_PCIX_DN_MATCH, handle_add_l_pcix_dn },
     { AM_CPU_OPCODE_SUB_L_DN_DN_MASK,   AM_CPU_OPCODE_SUB_L_DN_DN_MATCH,   handle_sub_l_dn_dn  },
     { AM_CPU_OPCODE_SUB_B_DN_DN_MASK,   AM_CPU_OPCODE_SUB_B_DN_DN_MATCH,   handle_sub_b_dn_dn  },
     { AM_CPU_OPCODE_SUB_W_DN_DN_MASK,   AM_CPU_OPCODE_SUB_W_DN_DN_MATCH,   handle_sub_w_dn_dn  },

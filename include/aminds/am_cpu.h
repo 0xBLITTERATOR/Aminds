@@ -4585,6 +4585,93 @@
 #define AM_CPU_OPCODE_ADD_W_PCDI_DN_MATCH ((uint16_t)0xD07Au)
 
 /*
+ * ADD.L (d8,PC,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the NINTH ADD addressing-mode mechanism - Program Counter
+ * Indirect with Index (8-Bit Displacement), MC68000 mode 111 with
+ * register-field sub-selector `011`. Mirrors MOVE's own R0055
+ * establishment pattern. Established first (and, per real MC68000
+ * hardware, ONLY - see below) at `.L` size, read direction.
+ *
+ * Same MASK shape as R0081 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change to `011`. `AM_CPU_OPCODE_ADD_L_PCIX_DN_MATCH = 0xD0BB`
+ * (from R0081's own `0xD0BA`, continuing the sub-mode-increments-by-1
+ * arithmetic already confirmed across four successive steps at both
+ * the MOVE (`0x2038`→`0x2039`→`0x203A`→`0x203B`) and ADD
+ * (`0xD0B8`→`0xD0B9`→`0xD0BA`) mnemonic boundaries). Verified via
+ * direct bit construction and cross-checked against the cached
+ * Musashi opcode-table source (the general `add 32 er .` catch-all
+ * row, allowed-ea legend `A+-DXWLdxI` - the lowercase `x` letter
+ * confirms PC-relative indexed as a legal source class).
+ *
+ * *** THE BASE VALUE, reused directly from MOVE's own R0055 finding
+ * (itself independently re-verified there against a SECOND Musashi
+ * function, `m68ki_get_ea_pcix`, which delegates to the SAME
+ * `m68ki_get_ea_ix` function R0041's own Indexed handler is grounded
+ * in, passing `REG_PC` as the base parameter BY VALUE before its own
+ * extension-word read advances it): the base is `cpu->pc + 2`, IDENTICAL
+ * to R0081's own PC-relative Displacement base. Reused unchanged here
+ * rather than re-derived, since this is a property of PC-relative
+ * addressing in general, not specific to Displacement vs. Indexed.
+ *
+ * *** THE INDEX DECODE, reused directly from R0072's own Indexed
+ * formula, confirmed at MOVE's own R0055 to be decoded IDENTICALLY
+ * regardless of what the base itself is (the brief extension word's
+ * own sub-fields - index register type, number, W/L size bit, and
+ * signed 8-bit displacement - never depend on the base parameter):
+ * effective address = (cpu->pc + 2) + Xn(sign-extended per its own
+ * W/L bit) + sign-extend(8-bit displacement) - R0072's own three-term
+ * sum, reapplied unchanged, with `cpu->pc + 2` substituted for
+ * `read_address_register(cpu, reg_an)` as the BASE. `read_address_register`
+ * is NOT called for the base (the base is the program counter), but
+ * IS still called for the INDEX role, exactly as R0072's own handler
+ * already does - the first ADD mechanism to combine "no register
+ * base" with "a real register index" in one handler.
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION, reused directly from MOVE's own R0055 finding (itself
+ * confirmed fresh there, not merely assumed to transfer from R0053's
+ * own `pcdi` finding, by grepping Musashi's own opcode table for the
+ * absence of any `pcix`-destination row): the Motorola PRM does not
+ * permit PC-relative addressing modes as a destination `<ea>` for ANY
+ * instruction. Every ADD addressing-mode mechanism reached so far
+ * except PC-relative Displacement (R0081) received a write-direction
+ * mirror Release; this mechanism is the SECOND to permanently break
+ * that pattern.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit brief extension
+ * word), identical to R0072's own Indexed `.L` form and R0081's own
+ * PC-relative Displacement `.L` form.
+ *
+ * A7 ALIASING: NOT APPLICABLE to the BASE (there is no base register
+ * at all, same reason as R0081), but the INDEX register role - reused
+ * from R0072 - CAN be A7, exactly as R0072's own dedicated A7-as-index
+ * tests already establish; this transfers unchanged because the index
+ * decode itself is unchanged.
+ *
+ * Two sequential fallible Memory reads (extension word, then effective
+ * address), reapplying R0072's/R0081's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding.
+ *
+ * No adjacency hazard, and ADD's own FIRST NINE-sibling non-collision
+ * proof: re-confirmed against ADDA (different opmode) and ADD's own
+ * plain-indirect/postincrement/predecrement/displacement/indexed/
+ * absolute-short/absolute-long/pcdi/Dn,Dn rows (different ea-mode,
+ * sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 82nd
+ * consecutive Release. ADR-0005/ADR-0007 unaffected - combining
+ * R0072's own index-decode machinery with R0081's own program-
+ * counter-as-base machinery is a data-flow-level composition of two
+ * ALREADY-PROVEN mechanisms, not a new subsystem relationship or
+ * dispatch shape. See
+ * releases/R0083_CPU_Add_PC_Relative_Indexed/specs/add_pcix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_L_PCIX_DN_MATCH ((uint16_t)0xD0BBu)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -5525,8 +5612,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(d8,An,Xn), ADD.L (xxx).W,Dn, ADD.L Dn,(xxx).W, ADD.B (xxx).W,Dn,
  * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W, ADD.W Dn,(xxx).W, ADD.L (xxx).L,Dn,
  * ADD.L Dn,(xxx).L, ADD.B (xxx).L,Dn, ADD.W (xxx).L,Dn, ADD.B Dn,(xxx).L,
- * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn and
- * ADD.W (d16,PC),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn,
+ * ADD.W (d16,PC),Dn and ADD.L (d8,PC,Xn),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
