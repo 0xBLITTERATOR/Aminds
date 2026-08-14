@@ -5171,6 +5171,61 @@
 #define AM_CPU_OPCODE_SUB_W_AI_DN_MATCH ((uint16_t)0x9050u)
 
 /*
+ * SUB.B Dn,(An) / SUB.W Dn,(An) (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0088's own byte/word second wave for the write
+ * (read-modify-write) direction, mirroring ADD's own R0062 pattern for
+ * this identical ea-mode. Closes SUB's own plain Address Register
+ * Indirect matrix completely - all three sizes, both directions - the
+ * FIRST of SUB's own ten mechanisms to reach that state, mirroring
+ * ADD's own R0059-R0062 milestone.
+ *
+ * Same MASK shape (`0xF1F8`) - only the opmode field's own top nibble
+ * changes: `100`=byte, `101`=word (vs `110`=long, R0088).
+ * `AM_CPU_OPCODE_SUB_B_DN_AI_MATCH = 0x9110`,
+ * `AM_CPU_OPCODE_SUB_W_DN_AI_MATCH = 0x9150`. Verified via direct bit
+ * construction and cross-checked against the cached Musashi opcode-
+ * table source (`sub 8 re .` / `sub 16 re .`, bit patterns
+ * `1001...100......` / `1001...101......`, allowed-ea legend
+ * `A+-DXWL...` - no lowercase `d`/`x`/`I`, confirming PC-relative/
+ * immediate are NOT legal destinations at these sizes either).
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic
+ * (`M68KMAKE_OP(sub, 8, re, .)` / `sub, 16, re, .`) that BOTH forms are
+ * genuine READ-MODIFY-WRITE at their own narrow width - a direct
+ * `m68ki_read_8`/`write_8` (or `_16`) pair at the effective address,
+ * NOT a wider 32-bit read/write masked down. This confirms R0088's own
+ * `<ea> = <ea> - Dn` finding holds unchanged at narrower widths.
+ *
+ * CCR: SUB.B/W Dn,Dn's own R0014 formula (computed AT the narrower
+ * width) reused unchanged, with the Memory-read value now playing the
+ * `dst` role (the opposite role from R0089's own `<ea>,Dn` direction)
+ * - re-confirmed via a full four-quadrant boundary matrix per size.
+ *
+ * TWO fallible Memory operations per size (destination read, then
+ * destination write) at the SAME address - identical shape to R0088's
+ * own finding for this ea-mode, re-verified fresh (not copied
+ * blindly) per the R0087->R0088 documentation-correction lesson:
+ * always re-read the actual cited handler's own implementation before
+ * stating an operation count.
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to every
+ * plain-indirect SUB handler so far.
+ *
+ * No adjacency hazard: SUBA has no byte form at all; its word form
+ * lives at opmode `011`, distinct from this Release's own `100`/`101`.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 89th
+ * consecutive Release. WITH THIS RELEASE, SUB's own plain Address
+ * Register Indirect mechanism is 100% COMPLETE - all three sizes, both
+ * directions. See
+ * releases/R0090_CPU_Sub_Address_Register_Indirect_Write_Byte_Word/specs/sub_dn_ai_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_B_DN_AI_MATCH ((uint16_t)0x9110u)
+#define AM_CPU_OPCODE_SUB_W_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_W_DN_AI_MATCH ((uint16_t)0x9150u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6041,8 +6096,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn,
  * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
- * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn are
- * currently decoded. Any other opcode is fetched, recognized as
+ * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
+ * Dn,(An), SUB.W Dn,(An) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
