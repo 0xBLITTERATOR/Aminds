@@ -385,22 +385,40 @@ mechanism reaches 100% COMPLETION at all three sizes, both directions
 mechanisms to reach that state, mirroring ADD's own R0078-R0080
 milestone.**
 
-Open Gate 0 for **R0117**: with Absolute Long now complete, the
-natural candidate is SUB's own EIGHTH mechanism — PC-relative
-Displacement (`SUB.L (d16,PC),Dn`), mirroring ADD's own R0081
-establishment pattern. This mechanism has NO write direction on real
-hardware, so this transition is also the point to confirm that fact
-fresh via the cached Musashi source before any code is written.
+**R0117** — FROZEN (2026-08-14, commits `57fa2bc` feature +
+`6dc4db4` freeze). `SUB.L (d16,PC),Dn` — the EIGHTH SUB addressing-
+mode mechanism, PC-relative Displacement, mirroring ADD's own R0081
+establishment pattern (itself mirroring MOVE's own R0053). Same
+`0xF1FF` MASK shape as Absolute Short/Long; `MATCH = 0x90BA` (sub-mode
+`010`). Base = `cpu->pc + 2` (the address of the extension word
+itself) — no `read_address_register` call at all, a genuinely new
+register role for SUB. **INDEPENDENTLY RE-CONFIRMED FOR SUB (not
+merely assumed from ADD/MOVE): NO WRITE DIRECTION exists** — direct
+inspection of the cached Musashi source's own `sub 32 re .` row shows
+allowed-ea legend `A+-DXWL...`, omitting the `d`/`x`/`I` letters
+present in the read-direction row's own legend. TWO fallible Memory
+operations (extension word, effective address). CCR reuses R0087's
+own plain-indirect formula. `pc += 4`. A7 aliasing NOT APPLICABLE (no
+An/Dn register operand at all). 20 new tests / 35 new checks (1890
+total in `test_cpu_sub`). ONE test-authoring bug found and fixed
+during Gate 4 (D1/Memory operand roles swapped in the
+`v_set_c_set_positive_minus_negative_overflow` test — caught by 2
+failing checks, fixed to match R0113's own precedent). No new ADR
+(116th consecutive).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0116)
+Open Gate 0 for **R0118**: the natural candidate is `SUB.B/W
+(d16,PC),Dn` (PC-relative Displacement's own byte/word wave, mirroring
+ADD's own R0082).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0117)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 7800 total checks (1855 in `test_cpu_sub`,
+  + static allocation check. 7835 total checks (1890 in `test_cpu_sub`,
   71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5801 across the other
   seventeen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0116) — hardware not yet available.
+  Release so far (R0001-R0117) — hardware not yet available.
 
 ## Active ADRs
 
@@ -412,8 +430,8 @@ fresh via the cached Musashi source before any code is written.
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (115 consecutive Releases,
-R0006 through R0116).
+No new ADR has been required since R0006 (116 consecutive Releases,
+R0006 through R0117).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -455,10 +473,11 @@ mechanisms, every size, both directions where real hardware has one:
 COMPLETE: plain Address Register Indirect (R0087-R0090), Postincrement
 (R0091-R0094), Predecrement (R0095-R0098), Displacement (R0099-R0102),
 Indexed (R0105-R0108), Absolute Short (R0109-R0112), and Absolute Long
-(R0113-R0116), all at all three sizes, both directions — SUB's own
-addressing-mode surface is now 70% complete. PC-relative Displacement,
-PC-relative Indexed, and Immediate all remain to reach the same full
-completion ADD's own surface has.**
+(R0113-R0116), all at all three sizes, both directions. PC-relative
+Displacement ESTABLISHED at `.L` size, its own only direction (R0117)
+— the EIGHTH mechanism, byte/word wave still outstanding. PC-relative
+Indexed and Immediate remain to reach the same full completion ADD's
+own surface has.**
 
 **Architecture review items deferred with named triggers (2026-08-14,
 see `aminds_dev_process.md` for the full review):**
@@ -599,69 +618,65 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-SUB's own Absolute Long mechanism is now 100% COMPLETE at all three
-sizes, both directions (R0113-R0116) — the SEVENTH of SUB's own ten
-mechanisms. Open Gate 0 for **R0117**: the natural candidate is
-`SUB.L (d16,PC),Dn` (PC-relative Displacement, `.L` only), mirroring
-ADD's own R0081 establishment pattern (itself mirroring MOVE's own
-R0053).
-
-**GENUINELY NEW MECHANISM CLASS**: this is SUB's own EIGHTH
-mechanism and the FIRST with the program counter itself as the
-addressing base (not any entry in `cpu->d[]`/`cpu->a[]`). Per ADD's
-own R0081 finding (itself reused from MOVE's own R0053, verified
-against Musashi's own `m68ki_get_ea_pcdi`): the base value is the
-address OF THE EXTENSION WORD ITSELF (`cpu->pc + 2`), not the opcode
-word's own address. **THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL
-HARDWARE CONSTRUCTION** — the Motorola PRM does not permit PC-relative
-addressing modes as a destination `<ea>` for ANY instruction. This
-must be re-confirmed fresh for SUB via the cached Musashi source
-before any code is written, not assumed merely because ADD/MOVE found
-this to be true.
+SUB's own PC-relative Displacement mechanism is now ESTABLISHED at
+`.L` size, its own only direction (R0117) — the EIGHTH of SUB's own
+ten mechanisms, with the "no write direction" fact independently
+re-confirmed fresh (via direct Musashi source grep, not assumed from
+ADD's own R0081/MOVE's own R0053 analogous finding). Open Gate 0 for
+**R0118**: the natural candidate is `SUB.B/W (d16,PC),Dn`
+(PC-relative Displacement's own byte/word wave), mirroring ADD's own
+R0082 establishment pattern.
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Confirm NO write direction exists** for SUB, fresh via the cached
-   Musashi source — expect no `sub ... pcdi d`-shaped destination row
-   to exist anywhere, mirroring ADD's own R0081/MOVE's own R0053
-   finding, but re-verify rather than assume.
-2. **MATCH derivation**: same `0xF1FF` MASK shape as Absolute Short/
-   Long; ea-mode `111` sub-mode `010` (PC-relative displacement) —
-   re-derive via direct bit construction rather than assuming a
-   numeric shortcut.
-3. **Confirm the address-computation formula** fresh: effective address
-   = `(cpu->pc + 2) + sign-extend(16-bit displacement read from that
-   same address)` — no `read_address_register` call at all, re-verify
-   against Musashi rather than assume it transfers from ADD's own
-   R0081 finding.
-4. **Fallible-operation count**: expected TWO fallible reads (extension
-   word, effective address), identical to every prior read-direction
-   mechanism with an extension word.
-5. **PC advancement**: expected `pc += 4`, identical to Displacement
-   addressing's own `.L` form (R0099).
-6. **CCR formula**: expected to reuse SUB.L Dn,Dn's own R0011 formula
-   unchanged (R0087's own plain-indirect finding).
-7. **A7 aliasing**: expected NOT APPLICABLE, for a different reason
-   than Absolute Short/Long — no An/Dn register operand of any kind,
-   the base is the program counter itself.
-8. **New ADR needed?** Reason fresh — expected "no" (116th consecutive
+1. **MATCH derivation**: same `0xF1FF` MASK shape, ea-mode `111`
+   sub-mode `010` (PC-relative displacement), opmode `000`/`001`
+   (byte/word) in place of R0117's own `010` (long) — re-derive via
+   direct opmode-weight arithmetic from R0117's own `0x90BA` rather
+   than assuming a numeric shortcut. Expect `0x9078` deducted by
+   `0x40`-per-step, so `0x9038`/`0x9078` for byte/word, matching the
+   Absolute Short/Long byte-word pattern already established
+   (R0111/R0115).
+2. **Confirm the address-computation formula is unchanged from R0117**:
+   effective address = `(cpu->pc + 2) + sign-extend(16-bit
+   displacement read from that same address)` — no
+   `read_address_register` call, identical base logic, only the
+   final read width (byte/word instead of long) changes.
+3. **Fallible-operation count**: expected TWO fallible reads (extension
+   word, effective address), identical to R0117's own shape.
+4. **PC advancement**: expected `pc += 4`, identical to R0117's own
+   `.L` form and to Displacement addressing's own byte/word wave
+   (R0100).
+5. **CCR formula**: expected to reuse SUB.B/W Dn,Dn's own R0014
+   formula unchanged, restated at PC-relative-displacement addressing.
+6. **A7 aliasing**: expected NOT APPLICABLE, same reasoning as R0117
+   — no An/Dn register operand of any kind, the base is the program
+   counter itself.
+7. **Release-granularity**: per SUB's own established splitting
+   convention (re-confirmed at R0107/R0108, R0115/R0116), expect
+   byte/word bundled together in ONE release (no write direction to
+   split against, unlike Indexed/Absolute Short/Absolute Long — this
+   mirrors Displacement addressing's own R0100, which also bundled
+   byte/word in one release since read-direction-only mechanisms have
+   no write-direction release to keep separate).
+8. **New ADR needed?** Reason fresh — expected "no" (117th consecutive
    candidate).
 
 Continue through SUB's own remaining mechanisms (PC-relative
-Displacement, PC-relative Indexed,
-Immediate) one at a time, each
-mirroring ADD's own R0069-R0086 sequence but with SUB's own CCR
-formula and (once independently confirmed rather than assumed)
-write-direction shape. Once SUB's own entire addressing-mode surface
-reaches 100% completion, mirroring ADD's own R0086 milestone, move to
-the next mnemonic in this phase (CMP, AND, OR, or EOR — chosen fresh
-by that transition's own Gate 0, with CMP's own write-direction
-absence confirmed via Musashi's own table BEFORE any CMP `<ea>` code
-is written, since it changes that mnemonic's entire addressing-mode
-matrix shape from the start, and — per the architecture review — this
-is also the natural point to revisit the deferred EA abstraction).
+Displacement's own byte/word wave, PC-relative Indexed, Immediate)
+one at a time, each mirroring ADD's own R0069-R0086 sequence but with
+SUB's own CCR formula and (once independently confirmed rather than
+assumed) write-direction shape. Once SUB's own entire addressing-mode
+surface reaches 100% completion, mirroring ADD's own R0086 milestone,
+move to the next mnemonic in this phase (CMP, AND, OR, or EOR —
+chosen fresh by that transition's own Gate 0, with CMP's own
+write-direction absence confirmed via Musashi's own table BEFORE any
+CMP `<ea>` code is written, since it changes that mnemonic's entire
+addressing-mode matrix shape from the start, and — per the
+architecture review — this is also the natural point to revisit the
+deferred EA abstraction).
 
-Proceed through Gate 1-5 exactly as R0025-R0116 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0117 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
