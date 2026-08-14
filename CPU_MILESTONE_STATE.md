@@ -32,32 +32,34 @@ milestone).
 
 ## Active Release
 
-**R0086** — FROZEN (2026-08-14, commits `a531c16` feature + `237e1c8`
-freeze). `ADD.B/W #imm,Dn`, Immediate's own byte/word wave — the LAST
-piece needed to close ADD's own entire addressing-mode surface. Reused
-MOVE's own R0058 byte-size quirk (a byte-sized immediate is read via a
-FULL 16-bit `am_memory_read16` and masked to its own low byte, not a
-direct `am_memory_read8`), re-verified fresh rather than assumed. Same
-`0xF1FF` MASK, `MATCH` values `0xD03C`/`0xD07C` via the established
-`0x40`-per-opmode-step arithmetic. `pc += 4` both sizes. Only one
-fallible Memory operation per size — no effective-address-read failure
-category exists. 24 new tests / 48 new checks (2065 total in
-`test_cpu_add`). Zero test-authoring bugs. No new ADR (85th
-consecutive).
+**R0087** — FROZEN (2026-08-14, commits `757ec6c` feature + `21154a7`
+freeze). `SUB.L (An),Dn` — the FIRST Release of the milestone's own
+next major phase, opening SUB's own `<ea>` support beyond Dn,Dn.
+Reuses MOVE's own R0025 plain Address Register Indirect address-
+computation machinery unchanged (via ADD's own R0059 precedent),
+combined with SUB.L Dn,Dn's own R0011 CCR formula. Same `0xF1F8` MASK
+shape as SUB.L Dn,Dn; `MATCH = 0x9090` (from `0x9080`, the identical
+`+0x10` ea-mode step ADD's own R0059 used). Re-verified via direct
+Musashi source inspection (`M68KMAKE_OP(sub, 32, re, .)`) that SUB's
+own write direction is read-modify-write, matching ADD's own shape —
+confirmed, not assumed by analogy. `pc += 2`. One fallible Memory
+operation. 20 new tests / 43 new checks (175 total in `test_cpu_sub`).
+Zero test-authoring bugs. No new ADR (86th consecutive).
 
-**R0087 not yet started.** Gate 0 (Planning) about to begin: the first
-Release of the NEXT major phase — SUB/CMP/AND/OR/EOR's own `<ea>`
-support. Candidate mnemonic and mechanism TBD by that Release's own
-Gate 0 research.
+**R0088 not yet started.** Gate 0 (Planning) about to begin: the
+natural candidate is `SUB.L Dn,(An)` (the write-direction mirror,
+mirroring ADD's own R0060), continuing SUB's own addressing-mode
+surface toward the same full ten-mechanism matrix ADD's own now
+completes.
 
-## Host-Side / Target-Side Validation (as of last freeze, R0086)
+## Host-Side / Target-Side Validation (as of last freeze, R0087)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 5991 total checks (2065 in
-  `test_cpu_add`, 3926 across the other nineteen suites).
+  + static allocation check. 6034 total checks (175 in
+  `test_cpu_sub`, 5859 across the other nineteen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0086) — hardware not yet available.
+  Release so far (R0001-R0087) — hardware not yet available.
 
 ## Active ADRs
 
@@ -69,8 +71,8 @@ Gate 0 research.
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (85 consecutive Releases,
-R0006 through R0086).
+No new ADR has been required since R0006 (86 consecutive Releases,
+R0006 through R0087).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -108,15 +110,23 @@ mechanisms, every size, both directions where real hardware has one:
   (R0083-R0084).
 - Immediate: COMPLETE, its own only direction (R0085-R0086).
 
-**SUB/CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.**
-This is now the CPU Architecture milestone's own NEXT MAJOR PHASE.
-Each currently supports Dn,Dn only (established earlier in this
-milestone, before the ADD `<ea>` phase began). Key facts to carry
-forward, all requiring per-mnemonic re-verification against Musashi's
-own C decode logic, never assumed from ADD's own finding alone:
-- SUB/AND/OR's own eventual write directions are flagged as LIKELY
-  also read-modify-write (`<ea> = <ea> OP Dn`), by analogy with ADD's
-  own finding.
+**SUB's own addressing-mode surface — STARTED (R0087): Address
+Register Indirect established at `.L` size, read direction only. NINE
+mechanisms/sizes/directions still remain to reach the same full
+completion ADD's own surface has.**
+
+**CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.** Each
+currently supports Dn,Dn only (established earlier in this milestone,
+before the ADD/SUB `<ea>` phases began). Key facts to carry forward,
+all requiring per-mnemonic re-verification against Musashi's own C
+decode logic, never assumed from ADD's own finding alone:
+- SUB's own write direction is CONFIRMED read-modify-write
+  (`<ea> = <ea> - Dn`), verified directly via the cached Musashi
+  source at R0087's own Gate 0 (`M68KMAKE_OP(sub, 32, re, .)`) - not
+  merely assumed by analogy with ADD. AND/OR's own eventual write
+  directions are still flagged as LIKELY also read-modify-write, by
+  analogy, but NOT YET independently confirmed - verify fresh via
+  Musashi's own source when either mnemonic's own `<ea>` work begins.
 - CMP has NO write direction at all on real hardware (it only sets
   flags) - this is a near-certainty worth confirming immediately at
   Gate 0 of whichever Release first addresses CMP's own `<ea>`
@@ -196,45 +206,46 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-Open Gate 0 for **R0087**: the FIRST Release of the CPU Architecture
-milestone's own NEXT MAJOR PHASE — SUB/CMP/AND/OR/EOR's own `<ea>`
-support, beyond each mnemonic's own current Dn,Dn-only state.
+Open Gate 0 for **R0088**: the natural candidate is `SUB.L Dn,(An)`
+(the write-direction mirror to R0087, mirroring ADD's own R0060
+establishment pattern), continuing SUB's own addressing-mode surface
+toward full completion one mechanism at a time, the same discipline
+ADD's own R0059-R0086 sequence followed throughout.
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Choose the starting mnemonic and mechanism.** Recommended
-   approach (not mandated): mirror ADD's own establishment order
-   (plain Address Register Indirect first), and pick ONE mnemonic to
-   carry all the way through its own full ten-mechanism matrix before
-   starting the next (the same "one mnemonic's full matrix before the
-   next" discipline this milestone has followed throughout), OR bundle
-   the read-direction, plain-Address-Register-Indirect establishment
-   across multiple mnemonics in one Release the way earlier Dn,Dn
-   waves sometimes bundled AND+OR — reason this fresh, don't assume
-   either approach without stating why.
-2. **Confirm CMP's own write-direction absence FIRST**, before writing
-   any CMP code at all, via direct inspection of the cached Musashi
-   opcode-table source — this changes CMP's own entire addressing-mode
-   matrix shape from the very first CMP `<ea>` Release onward (no
-   "write" Release needed at any mechanism, unlike ADD/SUB/AND/OR).
-3. **Confirm SUB/AND/OR's own read-modify-write shape** fresh via
-   Musashi's own C decode logic for whichever mnemonic is chosen
-   first — do not assume from ADD's own finding.
-4. **Re-derive each mnemonic's own opcode-class top nibble and opmode
-   assignment** from the Motorola PRM/Musashi source — SUB, CMP, AND,
-   OR, EOR each have their own distinct top-nibble bit pattern (SUB's
-   own Dn,Dn opcode class is already established in this codebase from
-   earlier in the milestone; reuse that top nibble, don't re-derive
-   from scratch, but DO re-derive the opmode-to-ea-mode MASK/MATCH
-   arithmetic fresh for the new `<ea>` mechanisms).
-5. **New ADR needed?** Reason fresh — expected "no" (86th consecutive
-   candidate), since this is the same dispatch-table-row-per-opcode
-   mechanism (ADR-0007) applied to a new mnemonic, not a new
-   architectural pattern.
+1. **Confirm the read-modify-write shape and fallible-operation
+   count** fresh via the cached Musashi source
+   (`M68KMAKE_OP(sub, 32, re, .)`, already located at R0087's own
+   Gate 0) — expected THREE fallible Memory operations (address
+   register read is not fallible; the effective-address read,
+   subtraction, and write are), the same count ADD's own R0060 found,
+   but re-verify rather than assume.
+2. **MATCH derivation**: opmode `110` (long write direction) at the
+   same ea-mode 010 — expected `0x9190` (from `0x9090` via the
+   `+0x100` opmode step R0060 first established for ADD), re-derive
+   via direct bit construction rather than copy ADD's own numeric
+   pattern blindly.
+3. **New ADR needed?** Reason fresh — expected "no" (87th consecutive
+   candidate).
 
-Proceed through Gate 1-5 exactly as R0025-R0086 each did. Update this
+After SUB's own plain Address Register Indirect mechanism is complete
+(read + write, mirroring R0059+R0060), continue through SUB's own
+remaining mechanisms (Postincrement, Predecrement, Displacement,
+Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
+PC-relative Indexed, Immediate) one at a time, each mirroring ADD's
+own R0063-R0086 sequence but with SUB's own CCR formula and (once
+independently confirmed rather than assumed) write-direction shape.
+Once SUB's own entire addressing-mode surface reaches 100% completion,
+mirroring ADD's own R0086 milestone, move to the next mnemonic in this
+phase (CMP, AND, OR, or EOR — chosen fresh by that transition's own
+Gate 0, with CMP's own write-direction absence confirmed via Musashi's
+own table BEFORE any CMP `<ea>` code is written, since it changes that
+mnemonic's entire addressing-mode matrix shape from the start).
+
+Proceed through Gate 1-5 exactly as R0025-R0087 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
-sections immediately after R0087 freezes. Continue this loop without
+sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
 complete, or an actual bare-metal Raspberry Pi 4 validation step is
 reached, or a genuinely insurmountable blocker occurs.
