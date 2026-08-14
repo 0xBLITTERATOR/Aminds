@@ -7943,6 +7943,59 @@ static am_status_t handle_sub_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * SUB.L Dn,(xxx).L handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the write-direction mirror of handle_sub_l_al_dn
+ * above - a read-modify-write with no base register at all, using
+ * R0113's own single-32-bit-read address formula. See
+ * AM_CPU_OPCODE_SUB_L_DN_AL_MASK's own doc comment in am_cpu.h for the
+ * full derivation and rationale.
+ */
+static am_status_t handle_sub_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+    b = cpu->d[reg_src];
+
+    status = am_memory_read32(memory, address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    result = a - b;
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
+    }
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+/*
  * CMP.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): computes DESTINATION - SOURCE purely to set N/Z/V/C - this
  * is the project's first instruction that computes a result and NEVER
@@ -9033,7 +9086,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - two hundred and twenty entries do not justify a heavier
+ * scanned - two hundred and twenty-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -9207,6 +9260,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUB_B_DN_AW_MASK,   AM_CPU_OPCODE_SUB_B_DN_AW_MATCH,   handle_sub_b_dn_aw  },
     { AM_CPU_OPCODE_SUB_W_DN_AW_MASK,   AM_CPU_OPCODE_SUB_W_DN_AW_MATCH,   handle_sub_w_dn_aw  },
     { AM_CPU_OPCODE_SUB_L_AL_DN_MASK,   AM_CPU_OPCODE_SUB_L_AL_DN_MATCH,   handle_sub_l_al_dn  },
+    { AM_CPU_OPCODE_SUB_L_DN_AL_MASK,   AM_CPU_OPCODE_SUB_L_DN_AL_MATCH,   handle_sub_l_dn_al  },
     { AM_CPU_OPCODE_CMP_L_DN_DN_MASK,   AM_CPU_OPCODE_CMP_L_DN_DN_MATCH,   handle_cmp_l_dn_dn  },
     { AM_CPU_OPCODE_CMP_B_DN_DN_MASK,   AM_CPU_OPCODE_CMP_B_DN_DN_MATCH,   handle_cmp_b_dn_dn  },
     { AM_CPU_OPCODE_CMP_W_DN_DN_MASK,   AM_CPU_OPCODE_CMP_W_DN_DN_MATCH,   handle_cmp_w_dn_dn  },

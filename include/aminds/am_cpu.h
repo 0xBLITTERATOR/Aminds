@@ -6502,6 +6502,61 @@
 #define AM_CPU_OPCODE_SUB_L_AL_DN_MATCH ((uint16_t)0x90B9u)
 
 /*
+ * SUB.L Dn,(xxx).L (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of SUB.L (xxx).L,Dn (R0113)
+ * above - a read-modify-write, reapplying R0110's own Absolute-Short-
+ * write shape (address word fetched FIRST, then a read-modify-write
+ * at the resulting effective address) but with R0113's own single-
+ * 32-bit-read address formula instead of R0109's own 16-bit
+ * sign-extended one.
+ *
+ * Same MASK shape as R0113 (`0xF1FF`). `AM_CPU_OPCODE_SUB_L_DN_AL_MASK
+ * = 0xF1FF` (identical to R0113's own mask - unchanged).
+ * `AM_CPU_OPCODE_SUB_L_DN_AL_MATCH = 0x91B9` (from R0113's own
+ * `0x90B9`, the identical `+0x100` opmode step R0088 first used
+ * deriving `0x9190` from `0x9090` - opmode `010` to `110`). Verified
+ * via direct bit construction and cross-checked against the cached
+ * Musashi opcode-table row (the general `sub 32 re .` catch-all,
+ * allowed-ea legend includes `L` for absolute long as a legal
+ * destination class too).
+ *
+ * Effective address: identical formula to R0113's own read direction
+ * - a single `am_memory_read32` call at `pc+2` gives the address
+ * directly, no sign-extension, no base register read at all, reused
+ * unchanged.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that
+ * this is a genuine READ-MODIFY-WRITE - a direct `m68ki_read_32`/
+ * `write_32` pair at the directly-read effective address, NOT a plain
+ * overwrite.
+ *
+ * THREE fallible Memory operations (address word, destination read,
+ * destination write), the SAME count R0110's own Absolute-Short-write
+ * mechanism used - re-confirmed fresh via direct inspection rather
+ * than assumed to transfer merely because both are "write-direction
+ * mechanisms with an address extension."
+ *
+ * A7 ALIASING: NOT APPLICABLE, same reason as R0113's own read
+ * direction - no register operand at all.
+ *
+ * CCR: IDENTICAL formula to R0088's own plain-indirect write-direction
+ * finding.
+ *
+ * PC advancement: pc += 6, same as R0113's own read direction.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/R0113's-own-read-direction rows
+ * (different ea-mode, sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 113th
+ * consecutive Release. See
+ * releases/R0114_CPU_Sub_Absolute_Long_Write/specs/sub_dn_al_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_L_DN_AL_MATCH ((uint16_t)0x91B9u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7381,7 +7436,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d8,An,Xn),Dn, SUB.L Dn,(d8,An,Xn), SUB.B (d8,An,Xn),Dn, SUB.W
  * (d8,An,Xn),Dn, SUB.B Dn,(d8,An,Xn), SUB.W Dn,(d8,An,Xn), SUB.L
  * (xxx).W,Dn, SUB.L Dn,(xxx).W, SUB.B (xxx).W,Dn, SUB.W (xxx).W,Dn,
- * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W, SUB.L (xxx).L,Dn are currently
+ * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W, SUB.L (xxx).L,Dn, SUB.L
+ * Dn,(xxx).L are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
