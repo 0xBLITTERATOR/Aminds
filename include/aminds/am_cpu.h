@@ -6819,6 +6819,88 @@
 #define AM_CPU_OPCODE_SUB_W_PCDI_DN_MATCH ((uint16_t)0x907Au)
 
 /*
+ * SUB.L (d8,PC,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the NINTH SUB addressing-mode mechanism - Program Counter
+ * Indirect with Index (8-Bit Displacement), MC68000 mode 111 with
+ * register-field sub-selector `011` (distinct from PC-relative
+ * Displacement's own `010`). Mirrors ADD's own R0083 establishment
+ * pattern (itself mirroring MOVE's own R0055). Established first (and,
+ * per real MC68000 hardware, ONLY - see below) at `.L` size, read
+ * direction.
+ *
+ * Same MASK shape as R0117 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change to `011`. `AM_CPU_OPCODE_SUB_L_PCIX_DN_MATCH = 0x90BB`
+ * (from R0117's own `0x90BA`, the same sub-mode-increments-by-1
+ * arithmetic already confirmed across the MOVE/ADD mnemonic
+ * boundaries and reused here at SUB's own). Verified via direct bit
+ * construction and cross-checked against the cached Musashi
+ * opcode-table source (the general `sub 32 er .` catch-all row,
+ * allowed-ea legend `A+-DXWLdxI` - the lowercase `x` letter confirms
+ * PC-relative indexed as a legal source class).
+ *
+ * *** THE BASE VALUE, reused directly from R0117's own finding
+ * (itself reused from ADD's own R0081/MOVE's own R0053): the base is
+ * `cpu->pc + 2`, IDENTICAL to R0117's own PC-relative Displacement
+ * base. Reused unchanged here rather than re-derived, since this is a
+ * property of PC-relative addressing in general, not specific to
+ * Displacement vs. Indexed.
+ *
+ * *** THE INDEX DECODE, reused directly from R0105's own Indexed
+ * formula: effective address = (cpu->pc + 2) + Xn(sign-extended per
+ * its own W/L bit) + sign-extend(8-bit displacement) - R0105's own
+ * three-term sum, reapplied unchanged, with `cpu->pc + 2` substituted
+ * for `read_address_register(cpu, reg_an)` as the BASE.
+ * `read_address_register` is NOT called for the base (the base is the
+ * program counter), but IS still called for the INDEX role, exactly
+ * as R0105's own handler already does - the first SUB mechanism to
+ * combine "no register base" with "a real register index" in one
+ * handler.
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION, INDEPENDENTLY RE-CONFIRMED FOR SUB (not merely assumed
+ * from ADD's own R0083/MOVE's own R0055 finding): direct inspection
+ * of the cached Musashi source's own `sub 32 re .` row shows allowed-ea
+ * legend `A+-DXWL...` - the lowercase `d`/`x`/`I` letters are ABSENT,
+ * confirming PC-relative indexed is NOT a legal destination class for
+ * SUB, exactly mirroring ADD's own R0083/R0117's own finding. Every
+ * SUB addressing-mode mechanism reached so far except PC-relative
+ * Displacement (R0117-R0118) received a write-direction mirror
+ * Release; this mechanism is the SECOND to permanently break that
+ * pattern.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit brief extension
+ * word), identical to R0105's own Indexed `.L` form and R0117's own
+ * PC-relative Displacement `.L` form.
+ *
+ * A7 ALIASING: NOT APPLICABLE to the BASE (there is no base register
+ * at all, same reason as R0117), but the INDEX register role - reused
+ * from R0105 - CAN be A7, exactly as R0105's own dedicated A7-as-index
+ * tests already establish; this transfers unchanged because the index
+ * decode itself is unchanged.
+ *
+ * Two sequential fallible Memory reads (extension word, then effective
+ * address), reapplying R0105's/R0117's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/absolute-long/pcdi/Dn,Dn rows
+ * (different ea-mode, sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 118th
+ * consecutive Release. ADR-0005/ADR-0007 unaffected - combining
+ * R0105's own index-decode machinery with R0117's own program-
+ * counter-as-base machinery is a data-flow-level composition of two
+ * ALREADY-PROVEN mechanisms, not a new subsystem relationship or
+ * dispatch shape. See
+ * releases/R0119_CPU_Sub_PC_Relative_Indexed/specs/sub_pcix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_L_PCIX_DN_MATCH ((uint16_t)0x90BBu)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7701,7 +7783,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W, SUB.L (xxx).L,Dn, SUB.L
  * Dn,(xxx).L, SUB.B (xxx).L,Dn, SUB.W (xxx).L,Dn, SUB.B Dn,(xxx).L,
  * SUB.W Dn,(xxx).L, SUB.L (d16,PC),Dn, SUB.B (d16,PC),Dn,
- * SUB.W (d16,PC),Dn are currently
+ * SUB.W (d16,PC),Dn, SUB.L (d8,PC,Xn),Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
