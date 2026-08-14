@@ -6799,23 +6799,25 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * "Known Architectural Gaps".
  *
  * Params: cpu - must be initialized. Its pc selects the opcode fetched.
- *         memory - the Memory subsystem the opcode is fetched from.
- *                  const: this signature stays const even though
- *                  individual handlers (BSR since R0022; MOVE.L
- *                  Dn,(An) since R0026) DO write to Memory - each such
- *                  handler discards const locally to reach
- *                  am_memory_write32/16, a narrow, explained exception
- *                  scoped to the one function that needs it (see
- *                  handle_bsr's and handle_move_l_dn_ai's own doc
- *                  comments), preserving the "this handler only reads"
- *                  guarantee in the type system for every OTHER
- *                  handler rather than weakening it for everyone. Must
- *                  already be initialized.
+ *         memory - the Memory subsystem the opcode is fetched from and,
+ *                  for write-direction handlers, written to. Non-const:
+ *                  as of R0103, a large and growing fraction of
+ *                  handlers (every MOVE/ADD/SUB write-direction form,
+ *                  BSR) genuinely mutate Memory - the object behind
+ *                  `memory` is never actually const at any real call
+ *                  site, so every handler now receives it as such
+ *                  directly, rather than each write-direction handler
+ *                  locally discarding a `const` that no longer
+ *                  describes reality (Manifest Sec 7.2, "No Magic":
+ *                  an always-false type-level claim, repeated at every
+ *                  write-direction call site via a cast, is exactly
+ *                  the kind of undocumented-reason workaround the
+ *                  principle flags). Must already be initialized.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT / AM_ERROR_NOT_INITIALIZED
  *          (propagated from the opcode fetch - see am_memory_read16),
  *          or AM_ERROR_OPCODE_NOT_IMPLEMENTED for any opcode matching
  *          neither table entry.
  */
-am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory);
+am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory);
 
 #endif /* AMINDS_AM_CPU_H */

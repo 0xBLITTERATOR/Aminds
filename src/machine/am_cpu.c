@@ -213,7 +213,7 @@ static uint32_t predecrement_byte_amount(uint8_t reg)
  * pure refactor into the dispatch table (ADR-0007), not a behavior
  * change. memory and opcode are unused by NOP.
  */
-static am_status_t handle_nop(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_nop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     (void)memory;
     (void)opcode;
@@ -229,7 +229,7 @@ static am_status_t handle_nop(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
  * register untouched. No extension words: pc advances by exactly 2.
  * See releases/R0005_CPU_Instruction_Decoding/specs/moveq_semantics.md.
  */
-static am_status_t handle_moveq(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_moveq(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg;
     int32_t value;
@@ -258,7 +258,7 @@ static am_status_t handle_moveq(am_cpu_t *cpu, const am_memory_t *memory, uint16
  * V and C unconditionally cleared, X and every other register
  * untouched. No extension words: pc advances by exactly 2.
  */
-static am_status_t handle_clr_l(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_clr_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg;
 
@@ -280,7 +280,7 @@ static am_status_t handle_clr_l(am_cpu_t *cpu, const am_memory_t *memory, uint16
  * pc advances by exactly 2. See
  * releases/R0006_CPU_Register_Direct_Instructions/specs/not_semantics.md.
  */
-static am_status_t handle_not_l(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_not_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg;
     uint32_t result;
@@ -305,7 +305,7 @@ static am_status_t handle_not_l(am_cpu_t *cpu, const am_memory_t *memory, uint16
  * words: pc advances by exactly 2. See
  * releases/R0006_CPU_Register_Direct_Instructions/specs/swap_semantics.md.
  */
-static am_status_t handle_swap(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_swap(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg;
     uint32_t value;
@@ -343,7 +343,7 @@ static am_status_t handle_swap(am_cpu_t *cpu, const am_memory_t *memory, uint16_
  * V and C unconditionally cleared, X and every other register
  * untouched. No extension words: pc advances by exactly 2.
  */
-static am_status_t handle_ext_w(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_ext_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg;
     int16_t word_result;
@@ -375,7 +375,7 @@ static am_status_t handle_ext_w(am_cpu_t *cpu, const am_memory_t *memory, uint16
  * pc advances by exactly 2. See
  * releases/R0007_CPU_Sign_Extension/specs/ext_semantics.md.
  */
-static am_status_t handle_ext_l(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_ext_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg;
     int32_t result;
@@ -410,7 +410,7 @@ static am_status_t handle_ext_l(am_cpu_t *cpu, const am_memory_t *memory, uint16
  * advances by exactly 2. See
  * releases/R0008_CPU_Register_To_Register_Move/specs/move_semantics.md.
  */
-static am_status_t handle_move_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -452,7 +452,7 @@ static am_status_t handle_move_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * untouched. No extension words: pc advances by exactly 2. See
  * releases/R0009_CPU_Move_Byte_Word/specs/move_semantics_bw.md.
  */
-static am_status_t handle_move_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -495,7 +495,7 @@ static am_status_t handle_move_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * untouched. No extension words: pc advances by exactly 2. See
  * releases/R0009_CPU_Move_Byte_Word/specs/move_semantics_bw.md.
  */
-static am_status_t handle_move_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -539,7 +539,7 @@ static am_status_t handle_move_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * Memory access has honored (R0020's BRA, R0022's BSR/RTS). See
  * releases/R0025_CPU_Move_Address_Register_Indirect/specs/move_ai_semantics.md.
  */
-static am_status_t handle_move_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -589,7 +589,7 @@ static am_status_t handle_move_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * reflect. See
  * releases/R0026_CPU_Move_To_Address_Register_Indirect/specs/move_dn_ai_semantics.md.
  */
-static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -603,12 +603,7 @@ static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
     value = cpu->d[reg_src];
     address = read_address_register(cpu, reg_dst_an);
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, value);
+    status = am_memory_write32(memory, address, value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change */
     }
@@ -635,7 +630,7 @@ static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
  * Memory access has honored. See
  * releases/R0027_CPU_Move_Address_Register_Indirect_Byte_Word/specs/move_ai_dn_semantics_bw.md.
  */
-static am_status_t handle_move_b_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -669,7 +664,7 @@ static am_status_t handle_move_b_ai_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * destination Dn's own low word; bits 31-16 survive untouched. See
  * releases/R0027_CPU_Move_Address_Register_Indirect_Byte_Word/specs/move_ai_dn_semantics_bw.md.
  */
-static am_status_t handle_move_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -712,7 +707,7 @@ static am_status_t handle_move_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * write already established. See
  * releases/R0028_CPU_Move_To_Address_Register_Indirect_Byte_Word/specs/move_dn_ai_semantics_bw.md.
  */
-static am_status_t handle_move_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -726,12 +721,7 @@ static am_status_t handle_move_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
     byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
     address = read_address_register(cpu, reg_dst_an);
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * rather than weakening the shared handler signature for every
-     * other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    status = am_memory_write8(memory, address, byte_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change */
     }
@@ -749,7 +739,7 @@ static am_status_t handle_move_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
  * to Memory via the already-existing am_memory_write16 (R0004). See
  * releases/R0028_CPU_Move_To_Address_Register_Indirect_Byte_Word/specs/move_dn_ai_semantics_bw.md.
  */
-static am_status_t handle_move_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -763,7 +753,7 @@ static am_status_t handle_move_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
     address = read_address_register(cpu, reg_dst_an);
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    status = am_memory_write16(memory, address, word_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change */
     }
@@ -792,7 +782,7 @@ static am_status_t handle_move_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory,
  * access has honored (R0025's own MOVE.L (An),Dn among them). See
  * releases/R0029_CPU_Move_Postincrement/specs/move_pi_dn_semantics.md.
  */
-static am_status_t handle_move_l_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -833,7 +823,7 @@ static am_status_t handle_move_l_pi_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * unmodified - the address register is NOT incremented. See
  * releases/R0030_CPU_Move_Postincrement_Write/specs/move_dn_pi_semantics.md.
  */
-static am_status_t handle_move_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -847,12 +837,7 @@ static am_status_t handle_move_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory,
     value = cpu->d[reg_src];
     address = read_address_register(cpu, reg_dst_an);
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * rather than weakening the shared handler signature for every
-     * other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, value);
+    status = am_memory_write32(memory, address, value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change - the address register is NOT incremented */
     }
@@ -878,7 +863,7 @@ static am_status_t handle_move_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory,
  * register is NOT incremented. See
  * releases/R0031_CPU_Move_Postincrement_Byte_Word/specs/move_pi_dn_semantics_bw.md.
  */
-static am_status_t handle_move_b_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -913,7 +898,7 @@ static am_status_t handle_move_b_pi_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * meaningful answer for a non-byte width). See
  * releases/R0031_CPU_Move_Postincrement_Byte_Word/specs/move_pi_dn_semantics_bw.md.
  */
-static am_status_t handle_move_w_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -952,7 +937,7 @@ static am_status_t handle_move_w_pi_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * register is NOT incremented. See
  * releases/R0032_CPU_Move_Postincrement_Write_Byte_Word/specs/move_dn_pi_semantics_bw.md.
  */
-static am_status_t handle_move_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -966,12 +951,7 @@ static am_status_t handle_move_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory,
     byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
     address = read_address_register(cpu, reg_dst_an);
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * rather than weakening the shared handler signature for every
-     * other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    status = am_memory_write8(memory, address, byte_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change - the address register is NOT incremented */
     }
@@ -990,7 +970,7 @@ static am_status_t handle_move_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory,
  * matching handle_move_w_pi_dn's own established style. See
  * releases/R0032_CPU_Move_Postincrement_Write_Byte_Word/specs/move_dn_pi_semantics_bw.md.
  */
-static am_status_t handle_move_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1004,7 +984,7 @@ static am_status_t handle_move_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory,
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
     address = read_address_register(cpu, reg_dst_an);
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    status = am_memory_write16(memory, address, word_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change - the address register is NOT incremented */
     }
@@ -1030,7 +1010,7 @@ static am_status_t handle_move_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory,
  * See
  * releases/R0033_CPU_Move_Predecrement/specs/move_pd_dn_semantics.md.
  */
-static am_status_t handle_move_l_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1073,7 +1053,7 @@ static am_status_t handle_move_l_pd_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * See
  * releases/R0034_CPU_Move_Predecrement_Write/specs/move_dn_pd_semantics.md.
  */
-static am_status_t handle_move_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1087,12 +1067,7 @@ static am_status_t handle_move_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory,
     value = cpu->d[reg_src];
     new_address = read_address_register(cpu, reg_dst_an) - 4u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * rather than weakening the shared handler signature for every
-     * other handler. */
-    status = am_memory_write32((am_memory_t *)memory, new_address, value);
+    status = am_memory_write32(memory, new_address, value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change - the address register is NOT decremented */
     }
@@ -1119,7 +1094,7 @@ static am_status_t handle_move_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory,
  * register is NOT decremented. See
  * releases/R0035_CPU_Move_Predecrement_Byte_Word/specs/move_pd_dn_semantics_bw.md.
  */
-static am_status_t handle_move_b_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1152,7 +1127,7 @@ static am_status_t handle_move_b_pd_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * matching handle_move_w_pi_dn's own established style. See
  * releases/R0035_CPU_Move_Predecrement_Byte_Word/specs/move_pd_dn_semantics_bw.md.
  */
-static am_status_t handle_move_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1190,7 +1165,7 @@ static am_status_t handle_move_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * unmodified - the address register is NOT decremented. See
  * releases/R0036_CPU_Move_Predecrement_Write_Byte_Word/specs/move_dn_pd_semantics_bw.md.
  */
-static am_status_t handle_move_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1204,12 +1179,7 @@ static am_status_t handle_move_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory,
     byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
     new_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * rather than weakening the shared handler signature for every
-     * other handler. */
-    status = am_memory_write8((am_memory_t *)memory, new_address, byte_value);
+    status = am_memory_write8(memory, new_address, byte_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change - the address register is NOT decremented */
     }
@@ -1228,7 +1198,7 @@ static am_status_t handle_move_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory,
  * matching handle_move_w_dn_pi's own established style. See
  * releases/R0036_CPU_Move_Predecrement_Write_Byte_Word/specs/move_dn_pd_semantics_bw.md.
  */
-static am_status_t handle_move_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1242,7 +1212,7 @@ static am_status_t handle_move_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory,
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
     new_address = read_address_register(cpu, reg_dst_an) - 2u;
 
-    status = am_memory_write16((am_memory_t *)memory, new_address, word_value);
+    status = am_memory_write16(memory, new_address, word_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change - the address register is NOT decremented */
     }
@@ -1267,7 +1237,7 @@ static am_status_t handle_move_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_L_DI_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_l_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1313,7 +1283,7 @@ static am_status_t handle_move_l_di_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_L_DN_DI_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1337,7 +1307,7 @@ static am_status_t handle_move_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
     value = cpu->d[reg_src];
 
-    status = am_memory_write32((am_memory_t *)memory, address, value);
+    status = am_memory_write32(memory, address, value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -1357,7 +1327,7 @@ static am_status_t handle_move_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_B_DI_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1392,7 +1362,7 @@ static am_status_t handle_move_b_di_dn(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1436,7 +1406,7 @@ static am_status_t handle_move_w_di_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_B_DN_DI_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1460,7 +1430,7 @@ static am_status_t handle_move_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
     byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
 
-    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    status = am_memory_write8(memory, address, byte_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -1471,7 +1441,7 @@ static am_status_t handle_move_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1495,7 +1465,7 @@ static am_status_t handle_move_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    status = am_memory_write16(memory, address, word_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -1516,7 +1486,7 @@ static am_status_t handle_move_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory,
  * the full derivation, the brief-extension-word bit layout, and the
  * Musashi cross-check.
  */
-static am_status_t handle_move_l_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1578,7 +1548,7 @@ static am_status_t handle_move_l_ix_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_L_DN_IX_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_l_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1619,7 +1589,7 @@ static am_status_t handle_move_l_dn_ix(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
     value = cpu->d[reg_src];
 
-    status = am_memory_write32((am_memory_t *)memory, address, value);
+    status = am_memory_write32(memory, address, value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -1638,7 +1608,7 @@ static am_status_t handle_move_l_dn_ix(am_cpu_t *cpu, const am_memory_t *memory,
  * partial-width write idiom. See AM_CPU_OPCODE_MOVE_B_IX_DN_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_move_b_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1690,7 +1660,7 @@ static am_status_t handle_move_b_ix_dn(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -1751,7 +1721,7 @@ static am_status_t handle_move_w_ix_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_B_DN_IX_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1792,7 +1762,7 @@ static am_status_t handle_move_b_dn_ix(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
     byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
 
-    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    status = am_memory_write8(memory, address, byte_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -1803,7 +1773,7 @@ static am_status_t handle_move_b_dn_ix(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst_an;
     uint8_t reg_src;
@@ -1844,7 +1814,7 @@ static am_status_t handle_move_w_dn_ix(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    status = am_memory_write16(memory, address, word_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -1863,7 +1833,7 @@ static am_status_t handle_move_w_dn_ix(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_L_AW_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_l_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -1899,7 +1869,7 @@ static am_status_t handle_move_l_aw_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * See AM_CPU_OPCODE_MOVE_L_DN_AW_MASK's own doc comment in am_cpu.h
  * for the full derivation and rationale.
  */
-static am_status_t handle_move_l_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint16_t ext_word;
@@ -1916,7 +1886,7 @@ static am_status_t handle_move_l_dn_aw(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)(int32_t)(int16_t)ext_word;
     value = cpu->d[reg_src];
 
-    status = am_memory_write32((am_memory_t *)memory, address, value);
+    status = am_memory_write32(memory, address, value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -1936,7 +1906,7 @@ static am_status_t handle_move_l_dn_aw(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_B_AW_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -1964,7 +1934,7 @@ static am_status_t handle_move_b_aw_dn(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2001,7 +1971,7 @@ static am_status_t handle_move_w_aw_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_B_DN_AW_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint16_t ext_word;
@@ -2018,7 +1988,7 @@ static am_status_t handle_move_b_dn_aw(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)(int32_t)(int16_t)ext_word;
     byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
 
-    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    status = am_memory_write8(memory, address, byte_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -2029,7 +1999,7 @@ static am_status_t handle_move_b_dn_aw(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint16_t ext_word;
@@ -2046,7 +2016,7 @@ static am_status_t handle_move_w_dn_aw(am_cpu_t *cpu, const am_memory_t *memory,
     address = (uint32_t)(int32_t)(int16_t)ext_word;
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    status = am_memory_write16(memory, address, word_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -2067,7 +2037,7 @@ static am_status_t handle_move_w_dn_aw(am_cpu_t *cpu, const am_memory_t *memory,
  * See AM_CPU_OPCODE_MOVE_L_AL_DN_MASK's own doc comment in am_cpu.h
  * for the full derivation and rationale.
  */
-static am_status_t handle_move_l_al_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t address;
@@ -2101,7 +2071,7 @@ static am_status_t handle_move_l_al_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * See AM_CPU_OPCODE_MOVE_L_DN_AL_MASK's own doc comment in am_cpu.h
  * for the full derivation and rationale.
  */
-static am_status_t handle_move_l_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint32_t address;
@@ -2116,7 +2086,7 @@ static am_status_t handle_move_l_dn_al(am_cpu_t *cpu, const am_memory_t *memory,
     }
     value = cpu->d[reg_src];
 
-    status = am_memory_write32((am_memory_t *)memory, address, value);
+    status = am_memory_write32(memory, address, value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
     }
@@ -2136,7 +2106,7 @@ static am_status_t handle_move_l_dn_al(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_B_AL_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_al_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t address;
@@ -2162,7 +2132,7 @@ static am_status_t handle_move_b_al_dn(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_al_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t address;
@@ -2197,7 +2167,7 @@ static am_status_t handle_move_w_al_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_B_DN_AL_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint32_t address;
@@ -2212,7 +2182,7 @@ static am_status_t handle_move_b_dn_al(am_cpu_t *cpu, const am_memory_t *memory,
     }
     byte_value = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
 
-    status = am_memory_write8((am_memory_t *)memory, address, byte_value);
+    status = am_memory_write8(memory, address, byte_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
     }
@@ -2223,7 +2193,7 @@ static am_status_t handle_move_b_dn_al(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_move_w_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint32_t address;
@@ -2238,7 +2208,7 @@ static am_status_t handle_move_w_dn_al(am_cpu_t *cpu, const am_memory_t *memory,
     }
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_value);
+    status = am_memory_write16(memory, address, word_value);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
     }
@@ -2260,7 +2230,7 @@ static am_status_t handle_move_w_dn_al(am_cpu_t *cpu, const am_memory_t *memory,
  * AM_CPU_OPCODE_MOVE_L_PCDI_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_l_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2302,7 +2272,7 @@ static am_status_t handle_move_l_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memor
  * preserved). See AM_CPU_OPCODE_MOVE_B_PCDI_DN_MASK's own doc comment
  * in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_move_b_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2335,7 +2305,7 @@ static am_status_t handle_move_b_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memor
     return AM_OK;
 }
 
-static am_status_t handle_move_w_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2379,7 +2349,7 @@ static am_status_t handle_move_w_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memor
  * read advances it). See AM_CPU_OPCODE_MOVE_L_PCIX_DN_MASK's own doc
  * comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_move_l_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2438,7 +2408,7 @@ static am_status_t handle_move_l_pcix_dn(am_cpu_t *cpu, const am_memory_t *memor
  * bits preserved). See AM_CPU_OPCODE_MOVE_B_PCIX_DN_MASK's own doc
  * comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_move_b_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2488,7 +2458,7 @@ static am_status_t handle_move_b_pcix_dn(am_cpu_t *cpu, const am_memory_t *memor
     return AM_OK;
 }
 
-static am_status_t handle_move_w_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2546,7 +2516,7 @@ static am_status_t handle_move_w_pcix_dn(am_cpu_t *cpu, const am_memory_t *memor
  * See AM_CPU_OPCODE_MOVE_L_IMM_DN_MASK's own doc comment in am_cpu.h
  * for the full derivation and rationale.
  */
-static am_status_t handle_move_l_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_l_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t value;
@@ -2576,7 +2546,7 @@ static am_status_t handle_move_l_imm_dn(am_cpu_t *cpu, const am_memory_t *memory
  * AM_CPU_OPCODE_MOVE_B_IMM_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_move_b_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_b_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -2598,7 +2568,7 @@ static am_status_t handle_move_b_imm_dn(am_cpu_t *cpu, const am_memory_t *memory
     return AM_OK;
 }
 
-static am_status_t handle_move_w_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_move_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t word_value;
@@ -2661,7 +2631,7 @@ static am_status_t handle_move_w_imm_dn(am_cpu_t *cpu, const am_memory_t *memory
  * extension words: pc advances by exactly 2. See
  * releases/R0010_CPU_Add_Long/specs/add_semantics.md.
  */
-static am_status_t handle_add_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -2723,7 +2693,7 @@ static am_status_t handle_add_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * exactly 2. See
  * releases/R0013_CPU_Add_Byte_Word/specs/add_semantics_bw.md.
  */
-static am_status_t handle_add_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -2778,7 +2748,7 @@ static am_status_t handle_add_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * exactly 2. See
  * releases/R0013_CPU_Add_Byte_Word/specs/add_semantics_bw.md.
  */
-static am_status_t handle_add_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -2823,7 +2793,7 @@ static am_status_t handle_add_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * formula unchanged. See AM_CPU_OPCODE_ADD_L_AI_DN_MASK's own doc
  * comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -2869,7 +2839,7 @@ static am_status_t handle_add_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * address. See AM_CPU_OPCODE_ADD_L_DN_AI_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -2897,12 +2867,7 @@ static am_status_t handle_add_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = (((uint64_t)src + (uint64_t)dst) >> 32) != 0u;
     is_overflow = ((~(src ^ dst) & (src ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -2927,7 +2892,7 @@ static am_status_t handle_add_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
  * word ADD CCR formula unchanged. See AM_CPU_OPCODE_ADD_B_AI_DN_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -2967,7 +2932,7 @@ static am_status_t handle_add_b_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3016,7 +2981,7 @@ static am_status_t handle_add_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_B_DN_AI_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3046,12 +3011,7 @@ static am_status_t handle_add_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFu;
     is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -3068,7 +3028,7 @@ static am_status_t handle_add_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3098,12 +3058,7 @@ static am_status_t handle_add_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFFFu;
     is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -3129,7 +3084,7 @@ static am_status_t handle_add_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_L_PI_DN_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_add_l_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3180,7 +3135,7 @@ static am_status_t handle_add_l_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_L_DN_PI_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_add_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3208,12 +3163,7 @@ static am_status_t handle_add_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = (((uint64_t)src + (uint64_t)dst) >> 32) != 0u;
     is_overflow = ((~(src ^ dst) & (src ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -3241,7 +3191,7 @@ static am_status_t handle_add_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_B_PI_DN_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_b_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3286,7 +3236,7 @@ static am_status_t handle_add_b_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3341,7 +3291,7 @@ static am_status_t handle_add_w_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * increment. See AM_CPU_OPCODE_ADD_B_DN_PI_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3371,12 +3321,7 @@ static am_status_t handle_add_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFu;
     is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -3395,7 +3340,7 @@ static am_status_t handle_add_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3425,12 +3370,7 @@ static am_status_t handle_add_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFFFu;
     is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -3460,7 +3400,7 @@ static am_status_t handle_add_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_L_PD_DN_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_l_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3512,7 +3452,7 @@ static am_status_t handle_add_l_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_L_DN_PD_MASK's own doc comment in am_cpu.h for
  * the full derivation and rationale.
  */
-static am_status_t handle_add_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3540,12 +3480,7 @@ static am_status_t handle_add_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = (((uint64_t)src + (uint64_t)dst) >> 32) != 0u;
     is_overflow = ((~(src ^ dst) & (src ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, new_address, result);
+    status = am_memory_write32(memory, new_address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -3573,7 +3508,7 @@ static am_status_t handle_add_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_B_PD_DN_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_b_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3618,7 +3553,7 @@ static am_status_t handle_add_b_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3673,7 +3608,7 @@ static am_status_t handle_add_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * byte-size decrement. See AM_CPU_OPCODE_ADD_B_DN_PD_MASK's own doc
  * comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3703,12 +3638,7 @@ static am_status_t handle_add_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFu;
     is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write8((am_memory_t *)memory, new_address, byte_result);
+    status = am_memory_write8(memory, new_address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -3727,7 +3657,7 @@ static am_status_t handle_add_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3757,12 +3687,7 @@ static am_status_t handle_add_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFFFu;
     is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write16((am_memory_t *)memory, new_address, word_result);
+    status = am_memory_write16(memory, new_address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -3793,7 +3718,7 @@ static am_status_t handle_add_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
  * reads succeed. See AM_CPU_OPCODE_ADD_L_DI_DN_MASK's own doc comment
  * in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3854,7 +3779,7 @@ static am_status_t handle_add_l_di_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_L_DN_DI_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -3892,12 +3817,7 @@ static am_status_t handle_add_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = (((uint64_t)src + (uint64_t)dst) >> 32) != 0u;
     is_overflow = ((~(src ^ dst) & (src ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -3922,7 +3842,7 @@ static am_status_t handle_add_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
  * word ADD CCR formula unchanged. See AM_CPU_OPCODE_ADD_B_DI_DN_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -3975,7 +3895,7 @@ static am_status_t handle_add_b_di_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -4038,7 +3958,7 @@ static am_status_t handle_add_w_di_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_B_DN_DI_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -4078,12 +3998,7 @@ static am_status_t handle_add_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFu;
     is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4100,7 +4015,7 @@ static am_status_t handle_add_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -4140,12 +4055,7 @@ static am_status_t handle_add_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFFFu;
     is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4172,7 +4082,7 @@ static am_status_t handle_add_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
  * shape (R0041). See AM_CPU_OPCODE_ADD_L_IX_DN_MASK's own doc comment
  * in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -4250,7 +4160,7 @@ static am_status_t handle_add_l_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_L_DN_IX_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_l_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -4305,12 +4215,7 @@ static am_status_t handle_add_l_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = (((uint64_t)src + (uint64_t)dst) >> 32) != 0u;
     is_overflow = ((~(src ^ dst) & (src ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4335,7 +4240,7 @@ static am_status_t handle_add_l_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, 
  * word ADD CCR formula unchanged. See AM_CPU_OPCODE_ADD_B_IX_DN_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -4405,7 +4310,7 @@ static am_status_t handle_add_b_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -4485,7 +4390,7 @@ static am_status_t handle_add_w_ix_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_B_DN_IX_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_b_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -4542,12 +4447,7 @@ static am_status_t handle_add_b_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFu;
     is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4564,7 +4464,7 @@ static am_status_t handle_add_b_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_add_w_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -4621,12 +4521,7 @@ static am_status_t handle_add_w_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFFFu;
     is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4651,7 +4546,7 @@ static am_status_t handle_add_w_dn_ix(am_cpu_t *cpu, const am_memory_t *memory, 
  * to 32 bits. See AM_CPU_OPCODE_ADD_L_AW_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -4703,7 +4598,7 @@ static am_status_t handle_add_l_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * computation. See AM_CPU_OPCODE_ADD_L_DN_AW_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint16_t ext_word;
@@ -4734,7 +4629,7 @@ static am_status_t handle_add_l_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = (((uint64_t)src + (uint64_t)dst) >> 32) != 0u;
     is_overflow = ((~(src ^ dst) & (src ^ result)) & 0x80000000u) != 0u;
 
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4757,7 +4652,7 @@ static am_status_t handle_add_l_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, 
  * direction. See AM_CPU_OPCODE_ADD_B_AW_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -4809,7 +4704,7 @@ static am_status_t handle_add_b_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * direction. See AM_CPU_OPCODE_ADD_W_AW_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_w_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_aw_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -4861,7 +4756,7 @@ static am_status_t handle_add_w_aw_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * (read-modify-write) direction. See AM_CPU_OPCODE_ADD_B_DN_AW_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint16_t ext_word;
@@ -4894,7 +4789,7 @@ static am_status_t handle_add_b_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFu;
     is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
 
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4917,7 +4812,7 @@ static am_status_t handle_add_b_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, 
  * (read-modify-write) direction. See AM_CPU_OPCODE_ADD_W_DN_AW_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_w_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint16_t ext_word;
@@ -4950,7 +4845,7 @@ static am_status_t handle_add_w_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFFFu;
     is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -4977,7 +4872,7 @@ static am_status_t handle_add_w_dn_aw(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_ADD_L_AL_DN_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_add_l_al_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t address;
@@ -5027,7 +4922,7 @@ static am_status_t handle_add_l_al_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * formula. See AM_CPU_OPCODE_ADD_L_DN_AL_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint32_t address;
@@ -5056,7 +4951,7 @@ static am_status_t handle_add_l_dn_al(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = (((uint64_t)src + (uint64_t)dst) >> 32) != 0u;
     is_overflow = ((~(src ^ dst) & (src ^ result)) & 0x80000000u) != 0u;
 
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -5079,7 +4974,7 @@ static am_status_t handle_add_l_dn_al(am_cpu_t *cpu, const am_memory_t *memory, 
  * direction. See AM_CPU_OPCODE_ADD_B_AL_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_al_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t address;
@@ -5129,7 +5024,7 @@ static am_status_t handle_add_b_al_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * direction. See AM_CPU_OPCODE_ADD_W_AL_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_w_al_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t address;
@@ -5179,7 +5074,7 @@ static am_status_t handle_add_w_al_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * (read-modify-write) direction. See AM_CPU_OPCODE_ADD_B_DN_AL_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint32_t address;
@@ -5210,7 +5105,7 @@ static am_status_t handle_add_b_dn_al(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFu;
     is_overflow = ((~(src ^ dst) & (src ^ byte_result)) & 0x80u) != 0u;
 
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -5233,7 +5128,7 @@ static am_status_t handle_add_b_dn_al(am_cpu_t *cpu, const am_memory_t *memory, 
  * (read-modify-write) direction. See AM_CPU_OPCODE_ADD_W_DN_AL_MASK's
  * own doc comment in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_w_dn_al(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint32_t address;
@@ -5264,7 +5159,7 @@ static am_status_t handle_add_w_dn_al(am_cpu_t *cpu, const am_memory_t *memory, 
     is_carry = sum > 0xFFFFu;
     is_overflow = ((~(src ^ dst) & (src ^ word_result)) & 0x8000u) != 0u;
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -5292,7 +5187,7 @@ static am_status_t handle_add_w_dn_al(am_cpu_t *cpu, const am_memory_t *memory, 
  * in am_cpu.h for the full derivation and rationale, including why
  * this mechanism has NO write direction by real hardware construction.
  */
-static am_status_t handle_add_l_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -5347,7 +5242,7 @@ static am_status_t handle_add_l_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory
  * direction. See AM_CPU_OPCODE_ADD_B_PCDI_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -5404,7 +5299,7 @@ static am_status_t handle_add_b_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory
  * direction. See AM_CPU_OPCODE_ADD_W_PCDI_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_w_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -5466,7 +5361,7 @@ static am_status_t handle_add_w_pcdi_dn(am_cpu_t *cpu, const am_memory_t *memory
  * `cpu->d[]`). See AM_CPU_OPCODE_ADD_L_PCIX_DN_MASK's own doc comment
  * in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_l_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -5538,7 +5433,7 @@ static am_status_t handle_add_l_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory
  * direction. See AM_CPU_OPCODE_ADD_B_PCIX_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_b_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -5612,7 +5507,7 @@ static am_status_t handle_add_b_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory
  * direction. See AM_CPU_OPCODE_ADD_W_PCIX_DN_MASK's own doc comment in
  * am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_add_w_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -5691,7 +5586,7 @@ static am_status_t handle_add_w_pcix_dn(am_cpu_t *cpu, const am_memory_t *memory
  * NO write direction at all, for a genuinely different reason than
  * either PC-relative mechanism.
  */
-static am_status_t handle_add_l_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_l_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint32_t a;
@@ -5727,7 +5622,7 @@ static am_status_t handle_add_l_imm_dn(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_add_b_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_b_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t ext_word;
@@ -5767,7 +5662,7 @@ static am_status_t handle_add_b_imm_dn(am_cpu_t *cpu, const am_memory_t *memory,
     return AM_OK;
 }
 
-static am_status_t handle_add_w_imm_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_add_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint16_t a;
@@ -5851,7 +5746,7 @@ static am_status_t handle_add_w_imm_dn(am_cpu_t *cpu, const am_memory_t *memory,
  * from the full 32-bit result. No extension words: pc advances by
  * exactly 2. See releases/R0011_CPU_Sub_Long/specs/sub_semantics.md.
  */
-static am_status_t handle_sub_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -5910,7 +5805,7 @@ static am_status_t handle_sub_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * by exactly 2. See
  * releases/R0014_CPU_Sub_Byte_Word/specs/sub_semantics_bw.md.
  */
-static am_status_t handle_sub_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -5960,7 +5855,7 @@ static am_status_t handle_sub_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * exactly 2. See
  * releases/R0014_CPU_Sub_Byte_Word/specs/sub_semantics_bw.md.
  */
-static am_status_t handle_sub_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -5995,7 +5890,7 @@ static am_status_t handle_sub_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6033,7 +5928,7 @@ static am_status_t handle_sub_l_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6061,12 +5956,7 @@ static am_status_t handle_sub_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -6083,7 +5973,7 @@ static am_status_t handle_sub_l_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6121,7 +6011,7 @@ static am_status_t handle_sub_b_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6159,7 +6049,7 @@ static am_status_t handle_sub_w_ai_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6187,12 +6077,7 @@ static am_status_t handle_sub_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ byte_result)) & 0x80u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -6209,7 +6094,7 @@ static am_status_t handle_sub_b_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6237,7 +6122,7 @@ static am_status_t handle_sub_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = ((dst ^ src) & (dst ^ word_result) & 0x8000u) != 0u;
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -6254,7 +6139,7 @@ static am_status_t handle_sub_w_dn_ai(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_l_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6297,7 +6182,7 @@ static am_status_t handle_sub_l_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6340,7 +6225,7 @@ static am_status_t handle_sub_b_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_pi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6383,7 +6268,7 @@ static am_status_t handle_sub_w_pi_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6411,12 +6296,7 @@ static am_status_t handle_sub_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -6435,7 +6315,7 @@ static am_status_t handle_sub_l_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6463,12 +6343,7 @@ static am_status_t handle_sub_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ byte_result)) & 0x80u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -6487,7 +6362,7 @@ static am_status_t handle_sub_b_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6515,7 +6390,7 @@ static am_status_t handle_sub_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = ((dst ^ src) & (dst ^ word_result) & 0x8000u) != 0u;
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -6534,7 +6409,7 @@ static am_status_t handle_sub_w_dn_pi(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_l_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6577,7 +6452,7 @@ static am_status_t handle_sub_l_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6605,12 +6480,7 @@ static am_status_t handle_sub_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ result)) & 0x80000000u) != 0u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - see am_cpu_execute_instruction's own doc
-     * comment in am_cpu.h for why this handler discards const locally
-     * (the object behind `memory` is genuinely non-const) rather than
-     * weakening the shared handler signature for every other handler. */
-    status = am_memory_write32((am_memory_t *)memory, new_address, result);
+    status = am_memory_write32(memory, new_address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -6629,7 +6499,7 @@ static am_status_t handle_sub_l_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6672,7 +6542,7 @@ static am_status_t handle_sub_b_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6715,7 +6585,7 @@ static am_status_t handle_sub_w_pd_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6743,7 +6613,7 @@ static am_status_t handle_sub_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ byte_result)) & 0x80u) != 0u;
 
-    status = am_memory_write8((am_memory_t *)memory, new_address, byte_result);
+    status = am_memory_write8(memory, new_address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -6762,7 +6632,7 @@ static am_status_t handle_sub_b_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6790,7 +6660,7 @@ static am_status_t handle_sub_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ word_result)) & 0x8000u) != 0u;
 
-    status = am_memory_write16((am_memory_t *)memory, new_address, word_result);
+    status = am_memory_write16(memory, new_address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
     }
@@ -6821,7 +6691,7 @@ static am_status_t handle_sub_w_dn_pd(am_cpu_t *cpu, const am_memory_t *memory, 
  * reads succeed. See AM_CPU_OPCODE_SUB_L_DI_DN_MASK's own doc comment
  * in am_cpu.h for the full derivation and rationale.
  */
-static am_status_t handle_sub_l_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6885,7 +6755,7 @@ static am_status_t handle_sub_l_di_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * AM_CPU_OPCODE_SUB_L_DN_DI_MASK's own doc comment in am_cpu.h for the
  * full derivation and rationale.
  */
-static am_status_t handle_sub_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_l_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -6923,7 +6793,7 @@ static am_status_t handle_sub_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ result)) & 0x80000000u) != 0u;
 
-    status = am_memory_write32((am_memory_t *)memory, address, result);
+    status = am_memory_write32(memory, address, result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -6940,7 +6810,7 @@ static am_status_t handle_sub_l_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -6991,7 +6861,7 @@ static am_status_t handle_sub_b_di_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_di_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src_an;
@@ -7042,7 +6912,7 @@ static am_status_t handle_sub_w_di_dn(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_b_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -7080,7 +6950,7 @@ static am_status_t handle_sub_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ byte_result)) & 0x80u) != 0u;
 
-    status = am_memory_write8((am_memory_t *)memory, address, byte_result);
+    status = am_memory_write8(memory, address, byte_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -7097,7 +6967,7 @@ static am_status_t handle_sub_b_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     return AM_OK;
 }
 
-static am_status_t handle_sub_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sub_w_dn_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src;
     uint8_t reg_dst_an;
@@ -7135,7 +7005,7 @@ static am_status_t handle_sub_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
     is_borrow = dst < src;
     is_overflow = (((dst ^ src) & (dst ^ word_result)) & 0x8000u) != 0u;
 
-    status = am_memory_write16((am_memory_t *)memory, address, word_result);
+    status = am_memory_write16(memory, address, word_result);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
     }
@@ -7178,7 +7048,7 @@ static am_status_t handle_sub_w_dn_di(am_cpu_t *cpu, const am_memory_t *memory, 
  * discarded) result. No extension words: pc advances by exactly 2.
  * See releases/R0012_CPU_Cmp_Long/specs/cmp_semantics.md.
  */
-static am_status_t handle_cmp_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_cmp_l_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7236,7 +7106,7 @@ static am_status_t handle_cmp_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * No extension words: pc advances by exactly 2. See
  * releases/R0015_CPU_Cmp_Byte_Word/specs/cmp_semantics_bw.md.
  */
-static am_status_t handle_cmp_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_cmp_b_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7283,7 +7153,7 @@ static am_status_t handle_cmp_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * No extension words: pc advances by exactly 2. See
  * releases/R0015_CPU_Cmp_Byte_Word/specs/cmp_semantics_bw.md.
  */
-static am_status_t handle_cmp_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_cmp_w_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7336,7 +7206,7 @@ static am_status_t handle_cmp_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * See
  * releases/R0016_CPU_Logical_And_Or_Long/specs/logical_semantics.md.
  */
-static am_status_t handle_and_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_and_l_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7363,7 +7233,7 @@ static am_status_t handle_and_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * extension words: pc advances by exactly 2. See
  * releases/R0016_CPU_Logical_And_Or_Long/specs/logical_semantics.md.
  */
-static am_status_t handle_or_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_or_l_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7393,7 +7263,7 @@ static am_status_t handle_or_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, u
  * See
  * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
  */
-static am_status_t handle_and_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_and_b_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7422,7 +7292,7 @@ static am_status_t handle_and_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * size class wider (low WORD of both operands). See
  * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
  */
-static am_status_t handle_and_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_and_w_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7451,7 +7321,7 @@ static am_status_t handle_and_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * OR instead of AND. See
  * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
  */
-static am_status_t handle_or_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_or_b_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7480,7 +7350,7 @@ static am_status_t handle_or_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, u
  * class wider (low WORD of both operands). See
  * releases/R0019_CPU_Logical_And_Or_Byte_Word/specs/logical_and_or_semantics_bw.md.
  */
-static am_status_t handle_or_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_or_w_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
     uint8_t reg_src;
@@ -7532,7 +7402,7 @@ static am_status_t handle_or_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, u
  * pc advances by exactly 2. See
  * releases/R0017_CPU_Logical_Eor_Long/specs/logical_eor_semantics.md.
  */
-static am_status_t handle_eor_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_eor_l_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src; /* Dn field, bits 11-9 - SOURCE for EOR (reversed
                        * from every other two-operand handler) */
@@ -7577,7 +7447,7 @@ static am_status_t handle_eor_l_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * untouched. No extension words: pc advances by exactly 2. See
  * releases/R0018_CPU_Logical_Eor_Byte_Word/specs/logical_eor_semantics_bw.md.
  */
-static am_status_t handle_eor_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_eor_b_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src; /* Dn field, bits 11-9 - SOURCE for EOR */
     uint8_t reg_dst; /* <ea> field, bits 2-0 - DESTINATION for EOR */
@@ -7608,7 +7478,7 @@ static am_status_t handle_eor_b_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * words: pc advances by exactly 2. See
  * releases/R0018_CPU_Logical_Eor_Byte_Word/specs/logical_eor_semantics_bw.md.
  */
-static am_status_t handle_eor_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_eor_w_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_src; /* Dn field, bits 11-9 - SOURCE for EOR */
     uint8_t reg_dst; /* <ea> field, bits 2-0 - DESTINATION for EOR */
@@ -7646,7 +7516,7 @@ static am_status_t handle_eor_w_dn_dn(am_cpu_t *cpu, const am_memory_t *memory, 
  * through to whatever instruction would otherwise follow it. See
  * releases/R0020_CPU_Program_Control_Bra/specs/bra_semantics.md.
  */
-static am_status_t handle_bra(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bra(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t disp_byte;
     uint32_t base;
@@ -7739,67 +7609,67 @@ static am_status_t resolve_conditional_branch(am_cpu_t *cpu, const am_memory_t *
  * See releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md
  * for each formula's own direct-fetch verification.
  */
-static am_status_t handle_bhi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bhi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u) && ((cpu->sr & AM_CPU_SR_Z) == 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bls(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bls(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u) || ((cpu->sr & AM_CPU_SR_Z) != 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bcc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bcc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bcs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bcs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bne(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bne(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) == 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_beq(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_beq(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) != 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bvc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bvc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) == 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bvs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bvs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) != 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bpl(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bpl(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) == 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bmi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bmi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) != 0u);
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bge(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -7807,7 +7677,7 @@ static am_status_t handle_bge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_blt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_blt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -7815,7 +7685,7 @@ static am_status_t handle_blt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_bgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bgt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -7824,7 +7694,7 @@ static am_status_t handle_bgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
     return resolve_conditional_branch(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_ble(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_ble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -7854,7 +7724,7 @@ static am_status_t handle_ble(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
  * the project's first handler-initiated Memory WRITE. See
  * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
  */
-static am_status_t handle_bsr(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_bsr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t disp_byte;
     uint32_t base;
@@ -7889,18 +7759,7 @@ static am_status_t handle_bsr(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
     }
     new_a7 = old_a7 - 4u;
 
-    /* am_cpu_opcode_handler_t's shared signature takes `const
-     * am_memory_t *` - preserving the "this handler only reads
-     * Memory" invariant in the type system for every OTHER handler in
-     * the table. handle_bsr is the sole exception: the object behind
-     * `memory` is genuinely non-const (every caller owns a plain,
-     * mutable am_memory_t), so discarding const here to reach
-     * am_memory_write32 is well-defined, not undefined behavior -
-     * narrowly scoped to the one function that actually needs to
-     * write, rather than weakening the shared handler signature (and
-     * therefore every other handler's own read-only guarantee) for
-     * everyone. */
-    status = am_memory_write32((am_memory_t *)memory, new_a7, return_address);
+    status = am_memory_write32(memory, new_a7, return_address);
     if (status != AM_OK) {
         return status; /* cpu untouched: the push failed before any state change */
     }
@@ -7921,7 +7780,7 @@ static am_status_t handle_bsr(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
  * the same discipline handle_bsr's own failure path honors. See
  * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
  */
-static am_status_t handle_rts(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_rts(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint32_t old_a7;
     uint32_t return_address;
@@ -7970,89 +7829,89 @@ static am_status_t resolve_scc(am_cpu_t *cpu, uint16_t opcode, int condition_tru
     return AM_OK;
 }
 
-static am_status_t handle_st(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_st(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     (void)memory;
     return resolve_scc(cpu, opcode, 1);
 }
 
-static am_status_t handle_sf(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sf(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     (void)memory;
     return resolve_scc(cpu, opcode, 0);
 }
 
-static am_status_t handle_shi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_shi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u) && ((cpu->sr & AM_CPU_SR_Z) == 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_sls(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sls(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u) || ((cpu->sr & AM_CPU_SR_Z) != 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_scc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_scc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_scs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_scs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_sne(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sne(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) == 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_seq(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_seq(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) != 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_svc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_svc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) == 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_svs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_svs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) != 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_spl(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_spl(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) == 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_smi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_smi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) != 0u);
     (void)memory;
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_sge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sge(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8061,7 +7920,7 @@ static am_status_t handle_sge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_slt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_slt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8070,7 +7929,7 @@ static am_status_t handle_slt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_sgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sgt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8080,7 +7939,7 @@ static am_status_t handle_sgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t
     return resolve_scc(cpu, opcode, condition_true);
 }
 
-static am_status_t handle_sle(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_sle(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8147,77 +8006,77 @@ static am_status_t resolve_dbcc(am_cpu_t *cpu, const am_memory_t *memory, uint16
     return AM_OK;
 }
 
-static am_status_t handle_dbt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     return resolve_dbcc(cpu, memory, opcode, 1);
 }
 
-static am_status_t handle_dbra(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbra(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     return resolve_dbcc(cpu, memory, opcode, 0);
 }
 
-static am_status_t handle_dbhi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbhi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u) && ((cpu->sr & AM_CPU_SR_Z) == 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbls(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbls(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u) || ((cpu->sr & AM_CPU_SR_Z) != 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbcc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbcc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbcs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbcs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbne(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbne(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) == 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbeq(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbeq(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) != 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbvc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbvc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) == 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbvs(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbvs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) != 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbpl(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbpl(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) == 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbmi(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbmi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) != 0u);
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbge(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbge(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8225,7 +8084,7 @@ static am_status_t handle_dbge(am_cpu_t *cpu, const am_memory_t *memory, uint16_
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dblt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dblt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8233,7 +8092,7 @@ static am_status_t handle_dblt(am_cpu_t *cpu, const am_memory_t *memory, uint16_
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dbgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dbgt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8242,7 +8101,7 @@ static am_status_t handle_dbgt(am_cpu_t *cpu, const am_memory_t *memory, uint16_
     return resolve_dbcc(cpu, memory, opcode, condition_true);
 }
 
-static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode)
+static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
@@ -8259,7 +8118,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, const am_memory_t *memory, uint16_
  * dimension makes linear scan a genuine constraint.
  */
 typedef am_status_t (*am_cpu_opcode_handler_t)(am_cpu_t *cpu,
-                                                const am_memory_t *memory,
+                                                am_memory_t *memory,
                                                 uint16_t opcode);
 
 typedef struct am_cpu_opcode_entry {
@@ -8474,7 +8333,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_DBLE_MASK,          AM_CPU_OPCODE_DBLE_MATCH,          handle_dble         },
 };
 
-am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, const am_memory_t *memory)
+am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
 {
     am_status_t status;
     uint16_t opcode;
