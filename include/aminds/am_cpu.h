@@ -4736,6 +4736,95 @@
 #define AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH ((uint16_t)0xD07Bu)
 
 /*
+ * ADD.L #imm,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the TENTH AND FINAL ADD addressing-mode mechanism -
+ * Immediate, MC68000 mode 111 with register-field sub-selector `100`.
+ * Mirrors MOVE's own R0057 establishment pattern. Establishes the
+ * mechanism first (and, per real MC68000 hardware, ONLY - see below)
+ * at `.L` size, read direction.
+ *
+ * Same MASK shape as R0083 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change to `100`. `AM_CPU_OPCODE_ADD_L_IMM_DN_MATCH = 0xD0BC`
+ * (from R0083's own `0xD0BB`, continuing the sub-mode-increments-by-1
+ * arithmetic already confirmed across FOUR successive steps at both
+ * the MOVE and ADD mnemonic boundaries, and independently re-confirmed
+ * to continue at MOVE's own fifth step, `0x203B`->`0x203C`). Verified
+ * via direct bit construction and cross-checked against the cached
+ * Musashi opcode-table source (the general `add 32 er .` catch-all
+ * row, allowed-ea legend `A+-DXWLdxI` - the uppercase `I` letter
+ * confirms immediate as a legal source class; unlike every prior
+ * mode-111 sub-form, there is no dedicated named Musashi row for
+ * immediate at all, since the general catch-all row already covers
+ * it).
+ *
+ * *** THE KEY NEW FACT, reused directly from MOVE's own R0057 finding
+ * (itself verified there against Musashi's own C decode logic before
+ * any code was written): immediate operands are NOT fetched via any
+ * effective-address computation at all - the extension word(s)
+ * themselves ARE the operand's own value, not an address to
+ * dereference. This is the FIRST ADD addressing-mode handler with
+ * only ONE fallible Memory operation total (the value read itself),
+ * rather than the extension-word-read-then-effective-address-read
+ * shape every prior ADD mode-111 sub-form has required.
+ *
+ * A single `am_memory_read32` call at `cpu->pc + 2` reads the full
+ * 32-bit immediate value directly - reusing R0078's own already-
+ * verified big-endian byte order, mirroring Absolute Long's own shape
+ * exactly (though there the 32-bit value read was an ADDRESS to
+ * dereference; here it directly IS the value).
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY CONSTRUCTION - for a
+ * GENUINELY DIFFERENT REASON than either PC-relative mechanism
+ * (R0081/R0083), reused directly from MOVE's own R0057 finding: an
+ * immediate value has no address at all to write back to - the
+ * concept of "ADD.L Dn,#imm" is not merely forbidden by hardware
+ * convention (the way PC-relative destinations are), it is not even
+ * semantically well-formed (there is nothing to be an lvalue).
+ * Confirmed via Musashi's own opcode table: across every ADD
+ * destination row, the destination spec-ea column NEVER contains `i`
+ * - immediate is exclusively a source-side concept.
+ *
+ * PC advancement: pc += 6 (opcode word + two 16-bit immediate
+ * extension words), identical to Absolute Long's own R0078
+ * advancement amount, for an unrelated reason (there the two words
+ * formed an address; here they form the value itself).
+ *
+ * A7 ALIASING: NOT APPLICABLE, for a genuinely THIRD distinct reason
+ * in ADD's own history (after Absolute's "no register operand of any
+ * kind" and PC-relative's "base is the program counter"): there is no
+ * register operand of ANY role whatsoever, not even an index - the
+ * extension words themselves ARE the value.
+ *
+ * ONE fallible Memory operation only (the 32-bit immediate read) - no
+ * "effective address read failure" test category applies here, a
+ * genuinely new test-suite shape distinct from every prior ADD
+ * addressing mode's own two-plus-fallible-operation shape.
+ *
+ * No adjacency hazard, and ADD's own FIRST TEN-sibling non-collision
+ * proof: re-confirmed against ADDA (different opmode) and ADD's own
+ * plain-indirect/postincrement/predecrement/displacement/indexed/
+ * absolute-short/absolute-long/pcdi/pcix/Dn,Dn rows (different
+ * ea-mode, sub-mode, or opmode) - the final and largest non-collision
+ * proof ADD's own addressing-mode surface will ever require.
+ *
+ * CCR: IDENTICAL formula to R0059's own plain-indirect finding.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 84th
+ * consecutive Release, despite the genuinely new single-fallible-
+ * operation handler shape. ADR-0005 is unaffected - `am_memory_read32`
+ * is reused entirely unchanged; ADR-0005's own CPU-Memory interaction
+ * contract never mandated a minimum operation count per handler.
+ * ADR-0007 is unaffected - one more row, decoded exactly like every
+ * other row. WITH THIS RELEASE, ADD's own addressing-mode coverage is
+ * complete at `.L` size for ALL TEN mechanisms - only the byte/word
+ * Immediate wave remains before ADD's own addressing-mode surface is
+ * 100% closed. See
+ * releases/R0085_CPU_Add_Immediate/specs/add_imm_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADD_L_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_L_IMM_DN_MATCH ((uint16_t)0xD0BCu)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -5677,8 +5766,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W, ADD.W Dn,(xxx).W, ADD.L (xxx).L,Dn,
  * ADD.L Dn,(xxx).L, ADD.B (xxx).L,Dn, ADD.W (xxx).L,Dn, ADD.B Dn,(xxx).L,
  * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn,
- * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn and
- * ADD.W (d8,PC,Xn),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn,
+ * ADD.W (d8,PC,Xn),Dn and ADD.L #imm,Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally

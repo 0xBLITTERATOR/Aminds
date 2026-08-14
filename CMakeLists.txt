@@ -323,7 +323,7 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
-# --- R0010/R0013/R0059-R0084 CPU Arithmetic (ADD.L/B/W Dn,Dn; (An),Dn; Dn,(An); (An)+,Dn; Dn,(An)+; -(An),Dn; Dn,-(An); (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn; Dn,(d8,An,Xn); (xxx).W,Dn; Dn,(xxx).W; (xxx).L,Dn; Dn,(xxx).L; (d16,PC),Dn; (d8,PC,Xn),Dn) --
+# --- R0010/R0013/R0059-R0085 CPU Arithmetic (ADD.L/B/W Dn,Dn; (An),Dn; Dn,(An); (An)+,Dn; Dn,(An)+; -(An),Dn; Dn,-(An); (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn; Dn,(d8,An,Xn); (xxx).W,Dn; Dn,(xxx).W; (xxx).L,Dn; Dn,(xxx).L; (d16,PC),Dn; (d8,PC,Xn),Dn; #imm,Dn) --
 # R0010: ADD.L Dn,Dn, this project's first instruction with genuine,
 # data-dependent V (signed overflow) and C (unsigned carry) computation, and
 # the first to touch X at all (set identically to C). R0013: ADD.B/W Dn,Dn,
@@ -490,7 +490,17 @@ target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 # PC-relative Indexed - its ONLY remaining wave, since it has no write
 # direction. Closes ADD's own PC-relative Indexed mechanism completely
 # (all sizes, its own only direction) - the NINTH ADD mechanism to
-# reach full completion. No new ADR (83rd consecutive). See
+# reach full completion. No new ADR (83rd consecutive). R0085:
+# ADD.L #imm,Dn, the TENTH AND FINAL ADD addressing-mode mechanism -
+# Immediate (mode-111 sub-mode 100), mirroring MOVE's own R0057
+# pattern. No effective address at all - the extension words
+# themselves ARE the operand's own value, the first ADD handler with
+# only ONE fallible Memory operation. No write direction, for a THIRD
+# distinct reason (not even semantically well-formed, unlike the
+# hardware-forbidden PC-relative destinations). Establishes ADD's own
+# addressing-mode coverage at `.L` size for all ten mechanisms - only
+# the byte/word Immediate wave remains before ADD's own addressing-
+# mode surface is 100% closed. No new ADR (84th consecutive). See
 # releases/R0010_CPU_Add_Long/specs/,
 # releases/R0013_CPU_Add_Byte_Word/specs/,
 # releases/R0059_CPU_Add_Address_Register_Indirect/specs/,
@@ -517,8 +527,9 @@ target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 # releases/R0080_CPU_Add_Absolute_Long_Byte_Word/specs/,
 # releases/R0081_CPU_Add_PC_Relative_Displacement/specs/,
 # releases/R0082_CPU_Add_PC_Relative_Displacement_Byte_Word/specs/,
-# releases/R0083_CPU_Add_PC_Relative_Indexed/specs/, and
-# releases/R0084_CPU_Add_PC_Relative_Indexed_Byte_Word/specs/.
+# releases/R0083_CPU_Add_PC_Relative_Indexed/specs/,
+# releases/R0084_CPU_Add_PC_Relative_Indexed_Byte_Word/specs/, and
+# releases/R0085_CPU_Add_Immediate/specs/.
 add_executable(test_cpu_add tests/machine/test_cpu_add.c)
 target_link_libraries(test_cpu_add PRIVATE aminds_machine)
 
@@ -698,10 +709,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_scc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - DBcc, 16 conditions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dbcc>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0084 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0085 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
