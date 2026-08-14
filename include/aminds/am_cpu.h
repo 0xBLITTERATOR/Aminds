@@ -6670,6 +6670,82 @@
 #define AM_CPU_OPCODE_SUB_W_DN_AL_MATCH ((uint16_t)0x9179u)
 
 /*
+ * SUB.L (d16,PC),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the EIGHTH SUB addressing-mode mechanism - PC-relative
+ * Displacement, MC68000 mode 111 with register-field sub-selector
+ * `010` (fixed, distinct from Absolute Short's own `000` and Absolute
+ * Long's own `001`). Establishes the mechanism first at `.L` size,
+ * read direction, mirroring ADD's own R0081 establishment pattern
+ * (itself mirroring MOVE's own R0053).
+ *
+ * Same MASK shape as R0109/R0113 (`0xF1FF`) - only the MATCH's own low
+ * 3 bits change to `010`. `AM_CPU_OPCODE_SUB_L_PCDI_DN_MATCH = 0x90BA`
+ * (from R0109's own `0x90B8`, setting bits 2-0 to `010`). Verified via
+ * direct bit construction and independently re-confirmed via direct
+ * inspection of the cached Musashi opcode-table source (`sub 32 er .`
+ * row, allowed-ea legend `A+-DXWLdxI` - the lowercase `d` letter
+ * confirms PC-relative displacement as a legal source class).
+ *
+ * *** THE KEY NEW FACT, reused directly from ADD's own R0081/MOVE's
+ * own R0053 finding, re-verified here against the cached Musashi
+ * source rather than assumed: the base value is the address OF THE
+ * EXTENSION WORD ITSELF - `cpu->pc + 2`, the exact same address
+ * already used as the extension-word READ LOCATION, now ALSO reused
+ * as the arithmetic BASE. NOT the opcode word's own address, and NOT
+ * the address of the following instruction.
+ *
+ * Effective address = (cpu->pc + 2) + sign-extend(16-bit displacement
+ * read from that same address) - reapplying R0099's own extension-
+ * word-read-then-sign-extend-then-add idiom unchanged, with `pc + 2`
+ * substituted for `read_address_register(cpu, reg_an)`. No
+ * `read_address_register` call at all - the base is the program
+ * counter, not any entry in `cpu->d[]`/`cpu->a[]`, a genuinely NEW
+ * register role for SUB (every prior SUB mechanism's own base, when
+ * it had one, came from the A0-A7 file).
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION, INDEPENDENTLY RE-CONFIRMED FOR SUB (not merely
+ * assumed from ADD's own R0081/MOVE's own R0053 finding): direct
+ * inspection of the cached Musashi source's own `sub 32 re .` row
+ * shows allowed-ea legend `A+-DXWL...` - the lowercase `d`/`x`/`I`
+ * letters are ABSENT (shown as `.`), confirming PC-relative
+ * displacement, PC-relative indexed, and Immediate are NOT legal
+ * destination classes for SUB, exactly mirroring ADD's own finding.
+ * Every SUB addressing-mode mechanism so far (R0087-R0116) established
+ * a read-direction Release later mirrored by a write-direction
+ * Release - this mechanism explicitly BREAKS that pattern,
+ * permanently, not merely "not yet implemented."
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit displacement
+ * extension word), identical to Displacement addressing's own `.L`
+ * form (R0099).
+ *
+ * A7 ALIASING: NOT APPLICABLE, for a different reason than Absolute
+ * Short/Long (R0109-R0116): there is no An/Dn register operand of any
+ * kind - the base is the program counter itself.
+ *
+ * Two sequential fallible Memory reads (extension word, then
+ * effective address), reapplying R0099's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/absolute-long/Dn,Dn rows
+ * (different ea-mode, sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 116th
+ * consecutive Release. ADR-0005/ADR-0007 unaffected - using `cpu->pc`
+ * itself as an address-computation input is instruction semantics,
+ * not a new CPU-Memory interaction shape, the same reasoning ADD's
+ * own R0081/MOVE's own R0053 doc comments already established. See
+ * releases/R0117_CPU_Sub_PC_Relative_Displacement/specs/sub_pcdi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_L_PCDI_DN_MATCH ((uint16_t)0x90BAu)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7551,7 +7627,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (xxx).W,Dn, SUB.L Dn,(xxx).W, SUB.B (xxx).W,Dn, SUB.W (xxx).W,Dn,
  * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W, SUB.L (xxx).L,Dn, SUB.L
  * Dn,(xxx).L, SUB.B (xxx).L,Dn, SUB.W (xxx).L,Dn, SUB.B Dn,(xxx).L,
- * SUB.W Dn,(xxx).L are currently
+ * SUB.W Dn,(xxx).L, SUB.L (d16,PC),Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
