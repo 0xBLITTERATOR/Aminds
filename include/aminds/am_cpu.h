@@ -6196,6 +6196,75 @@
 #define AM_CPU_OPCODE_SUB_W_DN_IX_MATCH ((uint16_t)0x9170u)
 
 /*
+ * SUB.L (xxx).W,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the SIXTH SUB addressing-mode mechanism - Absolute Short,
+ * mirroring ADD's own R0075 establishment pattern (itself mirroring
+ * MOVE's own R0045). Deliberately scoped to `.L` only, read direction
+ * only, mirroring R0087's/R0091's/R0095's/R0099's/R0105's own "long
+ * first, new mechanism in isolation" pattern. THE FIRST SUB MECHANISM
+ * LIVING IN MC68000 ADDRESSING MODE 111 (the "extended" mode) AND THE
+ * FIRST WITH NO ADDRESS-REGISTER ROLE AT ALL.
+ *
+ * *** A NEW MASK SHAPE, re-verified fresh rather than assumed to
+ * transfer merely because ADD's own R0075 already established it for
+ * a sibling mnemonic: unlike every prior SUB addressing-mode row
+ * (ea-mode 010 through 110), whose own low 3 bits (the An/Xn register
+ * field) were always WILDCARDED, this mode's own low 3 bits are a
+ * SUB-MODE SELECTOR (000 = absolute short, 001 = absolute long,
+ * 010/011 = PC-relative forms, 100 = immediate) - a FIXED part of the
+ * pattern, not a variable register. `AM_CPU_OPCODE_SUB_L_AW_DN_MASK =
+ * 0xF1FF` (not `0xF1F8` - the low 3 bits are now FIXED, distinguishing
+ * this sub-form from absolute long/PC-relative/immediate, all of
+ * which share the same mode-111 top bits; the opmode field bits 8-6
+ * and the destination register field bits 11-9 remain wildcarded,
+ * exactly as ADD's own R0075/MOVE's own R0045 finding established).
+ * `AM_CPU_OPCODE_SUB_L_AW_DN_MATCH = 0x90B8` (opmode `010`, long
+ * `<ea>,Dn`, same as R0087, combined with ea-mode `111` and sub-mode
+ * `000`). Verified via direct bit construction and cross-checked
+ * against the cached Musashi opcode-table row (the general `sub 32
+ * er .` catch-all, allowed-ea legend `A+-DXWLdxI` - the `W` letter
+ * confirms absolute short as a legal source class, no dedicated named
+ * row needed).
+ *
+ * Effective address = sign-extend(16-bit extension word) to 32 bits -
+ * a real MC68000 hardware fact, reused unchanged from MOVE's own
+ * R0045/ADD's own R0075 finding. No `read_address_register` call at
+ * all - the first SUB addressing-mode handler with zero register
+ * reads for its own address computation.
+ *
+ * A7 ALIASING: NOT APPLICABLE. This is the first SUB addressing mode
+ * where this is true by construction (no register operand at all),
+ * a THIRD distinct reason (after "no auto-modify" for displacement/
+ * indexed) for A7-independence, re-confirmed for SUB.
+ *
+ * Two sequential fallible Memory reads (extension word, then effective
+ * address), reapplying R0099's own two-step-fallible-read discipline
+ * unchanged.
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit extension word),
+ * the same one-extension-word shape as Displacement's own `.L` form
+ * (R0099), reapplied here with no register-addend term.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/Dn,Dn rows (different ea-mode or opmode) -
+ * SUB's own FIRST SIX-sibling non-collision proof.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 108th
+ * consecutive Release. ADR-0005 (CPU-Memory interaction) is unaffected
+ * - the same `am_memory_read16`/`read32` primitives. ADR-0007 (opcode
+ * dispatch table) is unaffected - one more row with its own MASK/MATCH
+ * pair; a mode whose own low 3 bits happen to be fixed rather than
+ * wildcarded is still exactly one row, decoded exactly like every
+ * other row. See
+ * releases/R0109_CPU_Sub_Absolute_Short/specs/sub_aw_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_L_AW_DN_MATCH ((uint16_t)0x90B8u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7073,7 +7142,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * SUB.L (d16,An),Dn, SUB.L Dn,(d16,An), SUB.B (d16,An),Dn, SUB.W (d16,An),Dn, SUB.B
  * Dn,(d16,An), SUB.W Dn,(d16,An), CLR.B Dn, CLR.W Dn, NOT.B Dn, NOT.W Dn, SUB.L
  * (d8,An,Xn),Dn, SUB.L Dn,(d8,An,Xn), SUB.B (d8,An,Xn),Dn, SUB.W
- * (d8,An,Xn),Dn, SUB.B Dn,(d8,An,Xn), SUB.W Dn,(d8,An,Xn) are currently
+ * (d8,An,Xn),Dn, SUB.B Dn,(d8,An,Xn), SUB.W Dn,(d8,An,Xn), SUB.L
+ * (xxx).W,Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
