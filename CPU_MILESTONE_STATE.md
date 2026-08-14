@@ -273,19 +273,35 @@ consecutive).
 mechanism is COMPLETE at `.L` size, both directions — the SIXTH
 mechanism, `.L`-complete, byte/word wave still outstanding.**
 
-Open Gate 0 for **R0111**: the natural candidate is `SUB.B/W
-(xxx).W,Dn` (Absolute Short's own byte/word read-direction wave,
-mirroring ADD's own R0077).
+**R0111** — FROZEN (2026-08-14, commits `efd76fc` feature +
+`f92a337` freeze). `SUB.B (xxx).W,Dn` / `SUB.W (xxx).W,Dn` — Absolute
+Short's own byte/word second wave for the READ direction, mirroring
+R0089's/R0092's/R0097's/R0101's/R0107's own analogous byte/word waves
+for the prior five mechanisms. Same `0xF1FF` MASK shape; `MATCH =
+0x9038` (byte, from R0109's own `0x90B8` minus the opmode `010`'s own
+`0x80` contribution) and `MATCH = 0x9078` (word, `+0x40`). No register
+operand at all, no A7 involvement at either size. Genuine narrow
+reads. TWO fallible Memory operations per size (extension word,
+effective address). CCR reuses R0014's own SUB.B/W formula. `pc += 4`
+at both sizes. 38 new tests / 72 new checks (1601 total in
+`test_cpu_sub`). ZERO test-authoring bugs — all 38 tests passed on
+the FIRST full build/test run. No new ADR (110th consecutive).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0110)
+Open Gate 0 for **R0112**: the natural candidate is `SUB.B/W
+Dn,(xxx).W` (Absolute Short's own byte/word write-direction wave,
+closing SUB's own Absolute Short mechanism entirely at all three
+sizes, both directions — the SIXTH of SUB's own ten mechanisms to
+reach full completion).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0111)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 7474 total checks (1529 in `test_cpu_sub`,
+  + static allocation check. 7546 total checks (1601 in `test_cpu_sub`,
   71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5801 across the other
   seventeen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0110) — hardware not yet available.
+  Release so far (R0001-R0111) — hardware not yet available.
 
 ## Active ADRs
 
@@ -297,8 +313,8 @@ mirroring ADD's own R0077).
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (109 consecutive Releases,
-R0006 through R0110).
+No new ADR has been required since R0006 (110 consecutive Releases,
+R0006 through R0111).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -341,11 +357,11 @@ COMPLETE: plain Address Register Indirect (R0087-R0090), Postincrement
 (R0091-R0094), Predecrement (R0095-R0098), Displacement (R0099-R0102),
 and Indexed (R0105-R0108), all at all three sizes, both directions.
 Absolute Short now COMPLETE at `.L` size, both directions (R0109-
-R0110) — the SIXTH mechanism, `.L`-complete, byte/word wave still
-outstanding. FOUR further mechanisms/waves remain (Absolute Short's
-own byte/word wave, Absolute Long, PC-relative Displacement,
-PC-relative Indexed, Immediate) to reach the same full completion
-ADD's own surface has.**
+R0110), PLUS byte/word READ direction (R0111) — only the byte/word
+WRITE-direction wave remains to close Absolute Short entirely. FOUR
+further mechanisms/waves remain (Absolute Short's own byte/word write
+wave, Absolute Long, PC-relative Displacement, PC-relative Indexed,
+Immediate) to reach the same full completion ADD's own surface has.**
 
 **Architecture review items deferred with named triggers (2026-08-14,
 see `aminds_dev_process.md` for the full review):**
@@ -487,26 +503,28 @@ addressing-mode Release)
 ## Next Atomic Action
 
 SUB's own Absolute Short mechanism is now COMPLETE at `.L` size, both
-directions (R0109-R0110) — the SIXTH of SUB's own ten mechanisms. Open
-Gate 0 for **R0111**: the natural candidate is `SUB.B/W (xxx).W,Dn`
-(Absolute Short's own byte/word read-direction wave), mirroring ADD's
-own R0077 establishment pattern.
+directions (R0109-R0110), PLUS byte/word READ direction (R0111). Open
+Gate 0 for **R0112**: the natural candidate is `SUB.B/W Dn,(xxx).W`
+(Absolute Short's own byte/word write-direction wave, closing the
+mechanism entirely).
 
 Key research questions Gate 0 must resolve, not assume:
 
-1. **Confirm genuine narrow reads** at the sign-extended effective
-   address, mirroring every prior byte/word read-direction wave
-   (R0089, R0092, R0097, R0101, R0107) and ADD's own R0077 finding —
-   but re-verify rather than assume.
-2. **MATCH derivation**: byte/word opmodes `000`/`001` at ea-mode
-   `111` sub-mode `000` — re-derive via direct bit construction rather
-   than assuming a numeric shortcut from R0109's own `.L` MATCH.
-3. **Fallible-operation count**: expected TWO fallible reads
-   (extension word, effective address), identical to R0109's own
-   `.L`-size finding and every prior byte/word read-direction wave.
+1. **Confirm the read-modify-write shape** at genuine narrow width,
+   mirroring R0090's/R0094's/R0098's/R0102's/R0108's own byte/word
+   write-direction findings and R0110's own `.L`-size write-direction
+   shape — but re-verify rather than assume.
+2. **MATCH derivation**: byte/word opmodes `100`/`101` at ea-mode
+   `111` sub-mode `000` — expected `MATCH = 0x9138`/`0x9178` (byte/
+   word), via the established opmode-weight arithmetic from R0110's
+   own `0x91B8`, re-derive via direct bit construction.
+3. **Fallible-operation count and ordering**: expected THREE fallible
+   operations (extension word read, destination read, destination
+   write), identical to R0110's own `.L`-size write-direction finding
+   and every prior byte/word write-direction wave.
 4. **CCR formula**: expected to reuse SUB.B/W Dn,Dn's own R0014
    formula unchanged, per every prior byte/word wave.
-5. **New ADR needed?** Reason fresh — expected "no" (110th consecutive
+5. **New ADR needed?** Reason fresh — expected "no" (111th consecutive
    candidate).
 
 Continue through SUB's own remaining mechanisms (Absolute Short's own
@@ -523,7 +541,7 @@ is written, since it changes that mnemonic's entire addressing-mode
 matrix shape from the start, and — per the architecture review — this
 is also the natural point to revisit the deferred EA abstraction).
 
-Proceed through Gate 1-5 exactly as R0025-R0110 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0111 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
