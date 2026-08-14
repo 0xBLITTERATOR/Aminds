@@ -5337,6 +5337,60 @@
 #define AM_CPU_OPCODE_SUB_W_PI_DN_MATCH ((uint16_t)0x9058u)
 
 /*
+ * SUB.L Dn,(An)+ (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0091's own write-direction mirror - a read-modify-write
+ * (like R0088's own plain-indirect finding) PLUS a postincrement side
+ * effect, mirroring ADD's own R0064 establishment pattern. Same MASK
+ * shape (`0xF1F8`), opmode `110` (long, `Dn,<ea>`, same as R0088)
+ * combined with ea-mode `011` (postincrement, same as R0091).
+ * `AM_CPU_OPCODE_SUB_L_DN_PI_MATCH = 0x9198` (from R0088's own
+ * `0x9190`, the identical `+0x08` ea-mode step R0091 already used
+ * deriving `0x9098` from `0x9090`). Verified via direct bit
+ * construction and cross-checked against the cached Musashi opcode-
+ * table source (the general `sub 32 re .` catch-all, allowed-ea
+ * legend `A+-DXWL...` - the `+` letter confirms postincrement as a
+ * legal destination class too).
+ *
+ * ORDERING, per this project's own established convention (reused
+ * unchanged from ADD's own R0064 finding, not re-derived): the
+ * read-modify-write happens at the address register's OWN CURRENT
+ * value - the SAME address for both the internal read and the final
+ * write, exactly as R0088's own plain-indirect handler already does -
+ * and the address register is incremented by 4 ONLY AFTER the WRITE
+ * (the LAST of the two Memory operations) succeeds. This extends the
+ * "cpu completely untouched on any failure" invariant to the address
+ * register too.
+ *
+ * THREE distinct outcomes, each with its own dedicated test: (a) the
+ * destination READ fails - cpu and address register both untouched;
+ * (b) the destination WRITE fails (read already succeeded) - cpu
+ * (including Dn, pure source) and address register both STILL
+ * untouched; (c) success - Dn unchanged, Memory holds the difference,
+ * the address register is incremented by 4.
+ *
+ * CCR: identical formula to R0088's own finding, unaffected by the
+ * pending increment - re-confirmed via a four-quadrant matrix.
+ *
+ * PC advancement: pc += 2 (opcode word only) - postincrement has no
+ * extension word either.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement-read/Dn,Dn rows
+ * (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 92nd
+ * consecutive Release. `write_address_register` (R0029/R0091) is
+ * reused unchanged, now combined with a read-modify-write for SUB
+ * for the first time - a data-flow-level composition of two already-
+ * proven mechanisms (R0088's own read-modify-write shape, R0091's own
+ * postincrement-on-success ordering), not a new subsystem
+ * relationship or dispatch shape. See
+ * releases/R0093_CPU_Sub_Postincrement_Write/specs/sub_dn_pi_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_DN_PI_MATCH ((uint16_t)0x9198u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6209,7 +6263,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
  * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
- * (An)+,Dn are currently decoded. Any other opcode is fetched, recognized as
+ * (An)+,Dn, SUB.L Dn,(An)+ are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
