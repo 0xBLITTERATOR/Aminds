@@ -217,10 +217,12 @@ Key research questions Gate 0 must resolve, not assume:
 1. **Confirm the read-modify-write shape and fallible-operation
    count** fresh via the cached Musashi source
    (`M68KMAKE_OP(sub, 32, re, .)`, already located at R0087's own
-   Gate 0) — expected THREE fallible Memory operations (address
-   register read is not fallible; the effective-address read,
-   subtraction, and write are), the same count ADD's own R0060 found,
-   but re-verify rather than assume.
+   Gate 0) — expected TWO fallible Memory operations at the same
+   address (the destination read, then the destination write; no
+   extension word exists at this ea-mode, so this is NOT the
+   three-operation shape ADD's own indexed/displacement write
+   mechanisms need), the same count ADD's own R0060 found for this
+   identical ea-mode, but re-verify rather than assume.
 2. **MATCH derivation**: opmode `110` (long write direction) at the
    same ea-mode 010 — expected `0x9190` (from `0x9090` via the
    `+0x100` opmode step R0060 first established for ADD), re-derive

@@ -5040,8 +5040,12 @@
  * = dst - src; m68ki_write_8(ea, res)`), matching ADD's own shape -
  * this confirms, rather than merely assumes by analogy, the write-
  * direction Release for this mechanism (whenever it is scheduled)
- * will need THREE fallible Memory operations, the same count as
- * ADD.L Dn,(An)'s own R0060 finding.
+ * will need TWO fallible Memory operations at the same address (the
+ * destination read, then the destination write) - no extension word
+ * exists at this ea-mode, so this is NOT the three-operation shape
+ * ADD's own indexed/displacement write-direction mechanisms need;
+ * it is the SAME two-operation count ADD.L Dn,(An)'s own R0060
+ * finding established for this identical ea-mode.
  *
  * CCR: IDENTICAL formula to SUB.L Dn,Dn (R0011) - re-confirmed, not
  * assumed, that genuine borrow/overflow computation is unaffected by
