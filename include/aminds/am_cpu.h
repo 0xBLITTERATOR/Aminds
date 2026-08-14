@@ -5276,6 +5276,67 @@
 #define AM_CPU_OPCODE_SUB_L_PI_DN_MATCH ((uint16_t)0x9098u)
 
 /*
+ * SUB.B (An)+,Dn / SUB.W (An)+,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0091's own byte/word second wave
+ * for the READ direction, mirroring ADD's own R0065 establishment
+ * pattern (itself mirroring MOVE's own R0031 establishment pattern
+ * for the A7 exception).
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `000`=byte, `001`=word (vs `010`=long, R0091), ea-mode stays `011`
+ * (postincrement). `AM_CPU_OPCODE_SUB_B_PI_DN_MATCH = 0x9018` (from
+ * R0089's own `0x9010`, the identical `+0x08` ea-mode step R0091
+ * already used deriving `0x9098` from `0x9090`).
+ * `AM_CPU_OPCODE_SUB_W_PI_DN_MATCH = 0x9058` (from R0089's own
+ * `0x9050`, same `+0x08` step). Verified via direct bit construction
+ * and cross-checked against the cached Musashi opcode-table source
+ * (the general `sub 8/16 er .` catch-all rows, allowed-ea legend
+ * `A+-DXWLdxI` - the `+` letter confirms postincrement as a legal
+ * source class at these sizes too).
+ *
+ * *** THE A7 BYTE-SIZE POSTINCREMENT EXCEPTION, RE-CONFIRMED FOR SUB
+ * FOR THE FIRST TIME ***: MOVE's own R0031 established that a byte-
+ * sized postincrement of A7 specifically advances by 2, not 1 (real
+ * MC68000 hardware keeps the stack pointer word-aligned). This was
+ * explicitly deferred (not assumed) at R0091's own `.L`-size Gate 0.
+ * Re-derived fresh here: the SAME exception applies to SUB.B (An)+,Dn,
+ * for the SAME hardware reason (An is aliased to the SAME physical A7
+ * whether the opcode is MOVE, ADD, or SUB) - reuses
+ * `postincrement_byte_amount` (R0031, file-local to am_cpu.c)
+ * completely unchanged, now confirmed reusable across a THIRD
+ * mnemonic boundary. WORD size needs no equivalent handling - the
+ * increment (2) is already even for every register.
+ *
+ * Re-confirmed, not assumed, via the cached Musashi source that the
+ * fetched value is a genuine narrow read (`M68KMAKE_GET_OPER_AY_8`/
+ * `_16` at the effective address), NOT a wider read masked down -
+ * mirroring R0089's own byte/word finding for plain indirect exactly.
+ *
+ * CCR: SUB.B/W Dn,Dn's own R0014 formula reused unchanged, re-
+ * confirmed via a four-quadrant boundary matrix per size, with the
+ * second operand Memory-sourced from the pre-increment address.
+ *
+ * PC advancement: pc += 2 (opcode word only) - postincrement has no
+ * extension word at any size.
+ *
+ * One fallible Memory operation per size (the source read); on
+ * failure, the address register is NOT incremented - identical shape
+ * to R0091's own `.L`-size finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect-byte/word/postincrement-long/Dn,Dn rows
+ * (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 91st
+ * consecutive Release. See
+ * releases/R0092_CPU_Sub_Postincrement_Byte_Word/specs/sub_pi_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_B_PI_DN_MATCH ((uint16_t)0x9018u)
+#define AM_CPU_OPCODE_SUB_W_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_W_PI_DN_MATCH ((uint16_t)0x9058u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6147,7 +6208,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
- * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn are currently decoded. Any other opcode is fetched, recognized as
+ * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
+ * (An)+,Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
