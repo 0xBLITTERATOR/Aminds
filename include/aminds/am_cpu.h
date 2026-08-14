@@ -5226,6 +5226,56 @@
 #define AM_CPU_OPCODE_SUB_W_DN_AI_MATCH ((uint16_t)0x9150u)
 
 /*
+ * SUB.L (An)+,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the SECOND of SUB's own ten addressing-mode mechanisms,
+ * mirroring ADD's own R0063 establishment pattern (itself mirroring
+ * MOVE's own R0029). Deliberately scoped to `.L` size, read direction
+ * only. Reuses MOVE's own `read_address_register`/
+ * `write_address_register` pair completely unchanged: the value is
+ * read from the CURRENT address, THEN (only on a successful read) the
+ * address register is incremented by 4 - the identical ordering
+ * `handle_add_l_pi_dn` (R0063) already established, now confirmed to
+ * hold across a SECOND mnemonic boundary (MOVE->ADD at R0063,
+ * ADD->SUB here).
+ *
+ * Same MASK shape (`0xF1F8`) as every SUB row so far - only the
+ * effective-address MODE field changes, from `010` (plain indirect,
+ * R0087) to `011` (postincrement). `AM_CPU_OPCODE_SUB_L_PI_DN_MATCH =
+ * 0x9098` (from `0x9090`, changing bits 5-3: `010` -> `011`, the
+ * identical `+0x08` step ADD's own R0063 already used deriving
+ * `0xD098` from `0xD090`). Verified via direct bit construction and
+ * cross-checked against the cached Musashi opcode-table source (the
+ * general `sub 32 er .` catch-all, allowed-ea legend `A+-DXWLdxI` -
+ * the `+` letter confirms postincrement as a legal source class).
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding -
+ * re-confirmed, not assumed, that fetching from the PRE-increment
+ * address changes nothing about how the fetched value composes with
+ * SUB's own borrow/overflow computation.
+ *
+ * A7 byte-size exception: NOT YET RELEVANT at `.L` size (MOVE's own
+ * R0031 finding only applies to a byte-sized postincrement wave) -
+ * deferred explicitly to SUB's own eventual byte/word postincrement
+ * Release, to be re-confirmed there rather than assumed.
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to plain
+ * indirect - postincrement has no extension word either.
+ *
+ * One fallible Memory operation (the source read) - if it fails, the
+ * address register is NOT incremented, identical to ADD's own R0063
+ * finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/Dn,Dn rows (different ea-mode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 90th
+ * consecutive Release. See
+ * releases/R0091_CPU_Sub_Postincrement/specs/sub_pi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_PI_DN_MATCH ((uint16_t)0x9098u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6097,7 +6147,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
- * Dn,(An), SUB.W Dn,(An) are currently decoded. Any other opcode is fetched, recognized as
+ * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
