@@ -6974,6 +6974,94 @@
 #define AM_CPU_OPCODE_SUB_W_PCIX_DN_MATCH ((uint16_t)0x907Bu)
 
 /*
+ * SUB.L #imm,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the TENTH AND FINAL SUB addressing-mode mechanism -
+ * Immediate, MC68000 mode 111 with register-field sub-selector `100`.
+ * Mirrors ADD's own R0085 establishment pattern (itself mirroring
+ * MOVE's own R0057). Establishes the mechanism first (and, per real
+ * MC68000 hardware, ONLY - see below) at `.L` size, read direction.
+ *
+ * Same MASK shape as R0119 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change to `100`. `AM_CPU_OPCODE_SUB_L_IMM_DN_MATCH = 0x90BC`
+ * (from R0119's own `0x90BB`, continuing the sub-mode-increments-by-1
+ * arithmetic already confirmed across FIVE successive steps at the
+ * MOVE/ADD mnemonic boundaries, now a SIXTH at SUB's own). Verified
+ * via direct bit construction and cross-checked against the cached
+ * Musashi opcode-table source (the general `sub 32 er .` catch-all
+ * row, allowed-ea legend `A+-DXWLdxI` - the uppercase `I` letter
+ * confirms immediate as a legal source class; unlike every prior
+ * mode-111 sub-form, there is no dedicated named Musashi row for
+ * immediate at all, since the general catch-all row already covers
+ * it).
+ *
+ * *** THE KEY NEW FACT, reused directly from ADD's own R0085/MOVE's
+ * own R0057 finding: immediate operands are NOT fetched via any
+ * effective-address computation at all - the extension word(s)
+ * themselves ARE the operand's own value, not an address to
+ * dereference. This is the FIRST SUB addressing-mode handler with
+ * only ONE fallible Memory operation total (the value read itself),
+ * rather than the extension-word-read-then-effective-address-read
+ * shape every prior SUB mode-111 sub-form has required.
+ *
+ * A single `am_memory_read32` call at `cpu->pc + 2` reads the full
+ * 32-bit immediate value directly - reusing R0113's own already-
+ * verified big-endian byte order, mirroring Absolute Long's own shape
+ * exactly (though there the 32-bit value read was an ADDRESS to
+ * dereference; here it directly IS the value).
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY CONSTRUCTION - for a
+ * GENUINELY DIFFERENT REASON than either PC-relative mechanism
+ * (R0117/R0119), INDEPENDENTLY RE-CONFIRMED FOR SUB (not merely
+ * assumed from ADD/MOVE's own finding): an immediate value has no
+ * address at all to write back to - the concept of "SUB.L Dn,#imm" is
+ * not merely forbidden by hardware convention (the way PC-relative
+ * destinations are), it is not even semantically well-formed (there
+ * is nothing to be an lvalue). Confirmed via direct inspection of the
+ * cached Musashi source: the `sub 32 re .` row's own allowed-ea legend
+ * (`A+-DXWL...`) has no uppercase `I` letter either - immediate is
+ * exclusively a source-side concept for SUB too.
+ *
+ * PC advancement: pc += 6 (opcode word + two 16-bit immediate
+ * extension words), identical to Absolute Long's own R0113
+ * advancement amount, for an unrelated reason (there the two words
+ * formed an address; here they form the value itself).
+ *
+ * A7 ALIASING: NOT APPLICABLE, for a genuinely THIRD distinct reason in
+ * SUB's own history (after Absolute's "no register operand of any
+ * kind" and PC-relative's "base is the program counter"): there is no
+ * register operand of ANY role whatsoever, not even an index - the
+ * extension words themselves ARE the value.
+ *
+ * ONE fallible Memory operation only (the 32-bit immediate read) - no
+ * "effective address read failure" test category applies here, a
+ * genuinely new test-suite shape distinct from every prior SUB
+ * addressing mode's own two-plus-fallible-operation shape.
+ *
+ * No adjacency hazard, and SUB's own FIRST TEN-sibling non-collision
+ * proof: re-confirmed against SUBA (different opmode) and SUB's own
+ * plain-indirect/postincrement/predecrement/displacement/indexed/
+ * absolute-short/absolute-long/pcdi/pcix/Dn,Dn rows (different
+ * ea-mode, sub-mode, or opmode) - the final and largest non-collision
+ * proof SUB's own addressing-mode surface will ever require.
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 120th
+ * consecutive Release, despite the genuinely new single-fallible-
+ * operation handler shape. ADR-0005 is unaffected - `am_memory_read32`
+ * is reused entirely unchanged; ADR-0005's own CPU-Memory interaction
+ * contract never mandated a minimum operation count per handler.
+ * ADR-0007 is unaffected - one more row, decoded exactly like every
+ * other row. WITH THIS RELEASE, SUB's own addressing-mode coverage is
+ * complete at `.L` size for ALL TEN mechanisms - only the byte/word
+ * Immediate wave remains before SUB's own addressing-mode surface is
+ * 100% closed. See
+ * releases/R0121_CPU_Sub_Immediate/specs/sub_imm_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_L_IMM_DN_MATCH ((uint16_t)0x90BCu)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7857,7 +7945,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(xxx).L, SUB.B (xxx).L,Dn, SUB.W (xxx).L,Dn, SUB.B Dn,(xxx).L,
  * SUB.W Dn,(xxx).L, SUB.L (d16,PC),Dn, SUB.B (d16,PC),Dn,
  * SUB.W (d16,PC),Dn, SUB.L (d8,PC,Xn),Dn, SUB.B (d8,PC,Xn),Dn,
- * SUB.W (d8,PC,Xn),Dn are currently
+ * SUB.W (d8,PC,Xn),Dn, SUB.L #imm,Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
