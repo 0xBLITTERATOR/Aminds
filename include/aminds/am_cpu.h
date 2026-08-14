@@ -6746,6 +6746,79 @@
 #define AM_CPU_OPCODE_SUB_L_PCDI_DN_MATCH ((uint16_t)0x90BAu)
 
 /*
+ * SUB.B/W (d16,PC),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): PC-relative Displacement's own byte/word wave for the read
+ * direction - the ONLY remaining wave for this mechanism, since it has
+ * no write direction to wave either (real hardware forbids PC-relative
+ * destinations for any instruction, independently re-confirmed for
+ * SUB at R0117). Mirrors R0089's/R0092's/R0097's/R0101's/R0107's/
+ * R0111's/R0115's own analogous byte/word waves for the prior
+ * mechanisms' own read directions, and ADD's own R0082 establishment
+ * pattern at this same mechanism.
+ *
+ * Same MASK shape (`0xF1FF`) - opmode field's own top nibble changes:
+ * `000`=byte, `001`=word (vs `010`=long, R0117), ea-mode/sub-mode stay
+ * `111`/`010`. `AM_CPU_OPCODE_SUB_B_PCDI_DN_MATCH = 0x903A` (from
+ * R0117's own `0x90BA`, subtracting the `010` opmode's own `0x80`
+ * contribution). `AM_CPU_OPCODE_SUB_W_PCDI_DN_MATCH = 0x907A` (word's
+ * own `001` contributes `0x40`). Verified via direct bit construction,
+ * cross-checked against ADD's own identical opmode-substitution step
+ * at this same mechanism (`AM_CPU_OPCODE_ADD_B_PCDI_DN_MATCH =
+ * 0xD03A`, `AM_CPU_OPCODE_ADD_W_PCDI_DN_MATCH = 0xD07A`) and the
+ * cached Musashi opcode-table source (the general `sub 8/16 er .`
+ * catch-all rows, allowed-ea legend includes lowercase `d` for
+ * PC-relative displacement at both sizes too - independently
+ * re-checked here, not assumed from the `.L`-size R0117 finding).
+ *
+ * Base formula unchanged from R0117's own `.L` finding: `(cpu->pc + 2)
+ * + sign-extend(16-bit displacement)`. No `read_address_register`
+ * call at any size - the base is the program counter itself.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that the
+ * fetched value is a genuine narrow read (`m68ki_read_8`/`_16` at the
+ * effective address), NOT a wider read masked down.
+ *
+ * CCR: R0014's own SUB.B/W formula reused unchanged, re-confirmed via
+ * a representative overflow quadrant per size.
+ *
+ * PC advancement: pc += 4 at every size, identical to R0117's own `.L`
+ * finding.
+ *
+ * TWO fallible Memory operations per size (extension word, then the
+ * effective-address read) - identical shape to R0117's own `.L`-size
+ * finding.
+ *
+ * A7 aliasing: NOT APPLICABLE at either size, same reason as R0117's
+ * own `.L` finding - PC is architecturally separate from the A0-A7
+ * file entirely.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/absolute-long/pcdi-`.L`/Dn,Dn
+ * rows (different ea-mode, sub-mode, or opmode).
+ *
+ * RELEASE GRANULARITY: unlike every prior SUB mechanism (R0087-R0116),
+ * which split each byte/word wave into a separate read-direction and
+ * write-direction Release, this mechanism has no write direction to
+ * split against - byte and word are bundled into ONE Release,
+ * mirroring ADD's own R0082 (the identical situation at the identical
+ * mechanism: a byte/word wave with no write-direction Release to keep
+ * separate, since PC-relative addressing has no write direction on
+ * either mnemonic).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 117th
+ * consecutive Release. WITH THIS PAIR, SUB's own PC-Relative
+ * Displacement mechanism is 100% COMPLETE - all three sizes, its own
+ * ONLY direction - the EIGHTH SUB addressing-mode mechanism to reach
+ * full completion. See
+ * releases/R0118_CPU_Sub_PC_Relative_Displacement_Byte_Word/specs/sub_pcdi_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_B_PCDI_DN_MATCH ((uint16_t)0x903Au)
+#define AM_CPU_OPCODE_SUB_W_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_W_PCDI_DN_MATCH ((uint16_t)0x907Au)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7627,7 +7700,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (xxx).W,Dn, SUB.L Dn,(xxx).W, SUB.B (xxx).W,Dn, SUB.W (xxx).W,Dn,
  * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W, SUB.L (xxx).L,Dn, SUB.L
  * Dn,(xxx).L, SUB.B (xxx).L,Dn, SUB.W (xxx).L,Dn, SUB.B Dn,(xxx).L,
- * SUB.W Dn,(xxx).L, SUB.L (d16,PC),Dn are currently
+ * SUB.W Dn,(xxx).L, SUB.L (d16,PC),Dn, SUB.B (d16,PC),Dn,
+ * SUB.W (d16,PC),Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
