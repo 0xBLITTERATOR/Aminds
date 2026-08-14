@@ -4672,6 +4672,70 @@
 #define AM_CPU_OPCODE_ADD_L_PCIX_DN_MATCH ((uint16_t)0xD0BBu)
 
 /*
+ * ADD.B (d8,PC,Xn),Dn / ADD.W (d8,PC,Xn),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0083's own byte/word second wave
+ * for the read direction - the ONLY remaining wave for this
+ * mechanism, since it has no write direction to wave either (real
+ * hardware forbids PC-relative destinations for any instruction,
+ * confirmed at R0081/R0083). Mirrors R0072's/R0082's own analogous
+ * waves.
+ *
+ * Same MASK shape (`0xF1FF`) - opmode field's own top nibble changes:
+ * `000`=byte, `001`=word (vs `010`=long, R0083), ea-mode/sub-mode stay
+ * `111`/`011`. `AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH = 0xD03B` (from
+ * R0083's own `0xD0BB`, subtracting the `010` opmode's own `0x80`
+ * contribution). `AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH = 0xD07B` (word's
+ * own `001` contributes `0x40`). Verified via direct bit construction,
+ * cross-checked against MOVE's own byte/word PC-relative-indexed
+ * finding (`AM_CPU_OPCODE_MOVE_B_PCIX_DN_MATCH = 0x103B`,
+ * `AM_CPU_OPCODE_MOVE_W_PCIX_DN_MATCH = 0x303B`, the identical
+ * opmode-substitution step at the MOVE mnemonic boundary) and the
+ * cached Musashi opcode-table source (the general `add 8/16 er .`
+ * catch-all rows, allowed-ea legend includes lowercase `x` for
+ * PC-relative indexed at both sizes too).
+ *
+ * Base/index formula unchanged from R0083's own `.L` finding:
+ * `(cpu->pc + 2) + Xn(sign-extended per its own W/L bit) +
+ * sign-extend(disp8)`. `read_address_register` is NOT called for the
+ * base at any size, but IS still called for the INDEX role, exactly
+ * as R0083's own `.L` finding already established.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that the
+ * fetched value is a genuine narrow read (`m68ki_read_8`/`_16` at the
+ * effective address), NOT a wider read masked down.
+ *
+ * CCR: R0013's own ADD.B/W formula reused unchanged, re-confirmed via
+ * a representative overflow quadrant per size.
+ *
+ * PC advancement: pc += 4 at every size, identical to R0083's own `.L`
+ * finding.
+ *
+ * TWO fallible Memory operations per size (extension word, then the
+ * effective-address read) - identical shape to R0083's own `.L`-size
+ * finding.
+ *
+ * A7 aliasing: NOT APPLICABLE to the base at either size, same reason
+ * as R0083's own `.L` finding, but CAN still be the index register,
+ * also unchanged.
+ *
+ * No adjacency hazard: re-confirmed against ADDA (different opmode)
+ * and ADD's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/absolute-long/pcdi/pcix-`.L`/
+ * Dn,Dn rows (different ea-mode, sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 83rd
+ * consecutive Release. WITH THIS PAIR, ADD's own PC-Relative Indexed
+ * mechanism is 100% COMPLETE - all three sizes, its own ONLY direction
+ * - the NINTH ADD addressing-mode mechanism to reach full completion.
+ * See
+ * releases/R0084_CPU_Add_PC_Relative_Indexed_Byte_Word/specs/add_pcix_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADD_B_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH ((uint16_t)0xD03Bu)
+#define AM_CPU_OPCODE_ADD_W_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH ((uint16_t)0xD07Bu)
+
+/*
  * SUB.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as ADD.L above - top nibble 1001 instead of
  * 1101, opmode 010 (bits 8-6) selects "long size, Dn - <ea> -> Dn",
@@ -5613,7 +5677,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W (xxx).W,Dn, ADD.B Dn,(xxx).W, ADD.W Dn,(xxx).W, ADD.L (xxx).L,Dn,
  * ADD.L Dn,(xxx).L, ADD.B (xxx).L,Dn, ADD.W (xxx).L,Dn, ADD.B Dn,(xxx).L,
  * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn,
- * ADD.W (d16,PC),Dn and ADD.L (d8,PC,Xn),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn and
+ * ADD.W (d8,PC,Xn),Dn are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
