@@ -542,7 +542,7 @@ target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 add_executable(test_cpu_add tests/machine/test_cpu_add.c)
 target_link_libraries(test_cpu_add PRIVATE aminds_machine)
 
-# --- R0011/R0014/R0087 CPU Arithmetic (SUB.L/B/W Dn,Dn; SUB.L (An),Dn) ---------
+# --- R0011/R0014/R0087/R0088 CPU Arithmetic (SUB.L/B/W Dn,Dn; SUB.L (An),Dn / Dn,(An)) ---
 # R0011: SUB.L Dn,Dn, the second wave of R0010's newly-proven V/C/X mechanism,
 # with genuinely different overflow/borrow formulas (not a copy of ADD.L's).
 # R0014: SUB.B/W Dn,Dn, the same mnemonic's byte/word forms - both extend this
@@ -553,9 +553,15 @@ target_link_libraries(test_cpu_add PRIVATE aminds_machine)
 # MOVE's own plain Address Register Indirect address-computation machinery
 # (itself already re-confirmed reusable across a mnemonic boundary once at
 # ADD's own R0059) combined with SUB.L Dn,Dn's own R0011 CCR formula. No new
-# ADR (86th consecutive). See releases/R0011_CPU_Sub_Long/specs/,
-# releases/R0014_CPU_Sub_Byte_Word/specs/, and
-# releases/R0087_CPU_Sub_Address_Register_Indirect/specs/.
+# ADR (86th consecutive). R0088: SUB.L Dn,(An), R0087's own write-direction
+# mirror - a genuine read-modify-write (<ea> = <ea> - Dn), confirmed via
+# direct Musashi source inspection at R0087's own Gate 0, not assumed by
+# analogy with ADD. Closes SUB's own plain Address Register Indirect
+# mechanism completely at `.L` size, both directions. No new ADR (87th
+# consecutive). See releases/R0011_CPU_Sub_Long/specs/,
+# releases/R0014_CPU_Sub_Byte_Word/specs/,
+# releases/R0087_CPU_Sub_Address_Register_Indirect/specs/, and
+# releases/R0088_CPU_Sub_Address_Register_Indirect_Write/specs/.
 add_executable(test_cpu_sub tests/machine/test_cpu_sub.c)
 target_link_libraries(test_cpu_sub PRIVATE aminds_machine)
 
@@ -726,10 +732,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_scc>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Program Control - DBcc, 16 conditions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dbcc>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0087 static architecture check..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0088 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and

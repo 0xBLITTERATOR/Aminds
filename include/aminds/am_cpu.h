@@ -5067,6 +5067,69 @@
 #define AM_CPU_OPCODE_SUB_L_AI_DN_MATCH ((uint16_t)0x9090u)
 
 /*
+ * SUB.L Dn,(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0087's own write-direction mirror - a genuine READ-
+ * MODIFY-WRITE, `<ea> = <ea> - Dn`, matching ADD.L Dn,(An)'s own
+ * R0060 shape. Directly confirmed (not assumed) via the cached
+ * Musashi source at R0087's own Gate 0
+ * (`M68KMAKE_OP(sub, 32, re, .)`: `dst = m68ki_read_32(ea); res = dst
+ * - src; m68ki_write_32(ea, res)`).
+ *
+ * Same MASK shape (`0xF1F8`) as SUB.L (An),Dn - opmode `110` (bits
+ * 8-6, the "re" / register-to-effective-address direction) and
+ * ea-mode `010` (bits 5-3, Address Register Indirect) both fixed,
+ * both register fields (DDD source, AAA destination-address) still
+ * wildcarded. `AM_CPU_OPCODE_SUB_L_DN_AI_MATCH = 0x9190` (from
+ * `0x9090`, the identical `+0x100` opmode step ADD's own R0060 used
+ * deriving `0xD190` from `0xD090`). Verified via direct bit
+ * construction and cross-checked against the cached Musashi opcode-
+ * table source (`sub 32 re .`, bit pattern `1001...110......`,
+ * allowed-ea legend `A+-DXWL...` - no lowercase `d`/`x`/`I`,
+ * confirming PC-relative/immediate are NOT legal destinations,
+ * consistent with every prior write-direction finding in this
+ * project).
+ *
+ * TWO fallible Memory operations (the destination read, then the
+ * destination write) at the SAME address - identical shape to ADD.L
+ * Dn,(An)'s own R0060 finding for this same ea-mode (corrected
+ * fresh at this Release from an earlier draft's own erroneous "three
+ * operations" claim, caught by re-reading `handle_add_l_dn_ai`'s own
+ * actual implementation before writing any R0088 code - no extension
+ * word exists at plain Address Register Indirect, so the three-
+ * operation count only applies to ADD's own indexed/displacement
+ * write mechanisms, never to this one).
+ *
+ * PC advancement: pc += 2 (opcode word only), identical to every
+ * plain-indirect ADD/SUB handler so far.
+ *
+ * A7 aliasing: reuses `read_address_register` unchanged for the
+ * destination address, identical role to R0087's own source-address
+ * usage.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (opmode `111`, an
+ * entirely different opmode value) and against R0087's own `<ea>,Dn`
+ * row (opmode `010`) - the OPMODE field alone disambiguates every
+ * SUB-family row, the same discipline ADD's own R0060 established.
+ *
+ * CCR: the IDENTICAL formula to SUB.L Dn,Dn (R0011) / SUB.L (An),Dn
+ * (R0087) - re-confirmed that genuine borrow/overflow computation is
+ * unaffected by which operand is register-sourced and which is
+ * Memory-sourced; only the input roles differ (here, Dn is the
+ * subtrahend `src`, the Memory read is `dst`).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 87th
+ * consecutive Release. ADR-0005 is unaffected - still just
+ * `am_memory_read32`/`am_memory_write32`. ADR-0007 is unaffected -
+ * one more row. WITH THIS RELEASE, SUB's own plain Address Register
+ * Indirect mechanism is 100% COMPLETE at `.L` size, both directions -
+ * the FIRST of SUB's own ten mechanisms to reach that state,
+ * mirroring ADD's own R0059+R0060 milestone. See
+ * releases/R0088_CPU_Sub_Address_Register_Indirect_Write/specs/sub_dn_ai_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_DN_AI_MATCH ((uint16_t)0x9190u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -5937,7 +6000,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W Dn,(xxx).L, ADD.L (d16,PC),Dn, ADD.B (d16,PC),Dn,
  * ADD.W (d16,PC),Dn, ADD.L (d8,PC,Xn),Dn, ADD.B (d8,PC,Xn),Dn,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
- * SUB.L (An),Dn are currently decoded. Any other opcode is fetched, recognized as
+ * SUB.L (An),Dn, SUB.L Dn,(An) are currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
