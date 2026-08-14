@@ -5391,6 +5391,75 @@
 #define AM_CPU_OPCODE_SUB_L_DN_PI_MATCH ((uint16_t)0x9198u)
 
 /*
+ * SUB.B Dn,(An)+ / SUB.W Dn,(An)+ (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0093's own byte/word second wave
+ * for the WRITE (read-modify-write-plus-postincrement) direction,
+ * mirroring ADD's own R0065 write-direction half, and MOVE's own
+ * R0031/R0032 establishment pattern for the A7 exception on the
+ * postincrement side effect. WITH THIS PAIR, SUB's own Postincrement
+ * mechanism is 100% COMPLETE at all three sizes, both directions -
+ * the SECOND SUB addressing-mode mechanism (after plain Address
+ * Register Indirect) to reach that state.
+ *
+ * Same MASK shape (`0xF1F8`) - opmode field's own top nibble changes:
+ * `100`=byte, `101`=word (vs `110`=long, R0093), ea-mode stays `011`
+ * (postincrement). `AM_CPU_OPCODE_SUB_B_DN_PI_MATCH = 0x9118` (from
+ * R0090's own `0x9110`, the identical `+0x08` ea-mode step R0093
+ * already used deriving `0x9198` from `0x9190`).
+ * `AM_CPU_OPCODE_SUB_W_DN_PI_MATCH = 0x9158` (from R0090's own
+ * `0x9150`, same `+0x08` step). Verified via direct bit construction
+ * and cross-checked against the cached Musashi opcode-table source
+ * (the general `sub 8/16 re .` catch-all rows, allowed-ea legend
+ * `A+-DXWL...` - the `+` letter confirms postincrement as a legal
+ * destination class too).
+ *
+ * Re-confirmed, not assumed, via the cached Musashi source that both
+ * forms are genuine READ-MODIFY-WRITE at their own narrow width - a
+ * direct byte/word Memory read/write pair at the effective address,
+ * NOT a wider 32-bit read/write masked down - mirroring R0090's own
+ * byte/word finding for plain indirect write exactly.
+ *
+ * ORDERING, unchanged from R0093's own `.L`-size finding: the
+ * read-modify-write happens at the address register's OWN CURRENT
+ * value, and the address register is incremented ONLY AFTER the WRITE
+ * (the LAST of the two Memory operations) succeeds.
+ *
+ * *** THE A7 BYTE-SIZE POSTINCREMENT EXCEPTION, RE-CONFIRMED FOR SUB's
+ * OWN WRITE DIRECTION ***: `SUB.B Dn,(An)+` with An=A7 advances A7 by
+ * 2, not 1, the SAME hardware reason and the SAME
+ * `postincrement_byte_amount` helper (R0031) reused unchanged - now
+ * confirmed relevant to a read-modify-write handler for SUB, mirroring
+ * ADD's own R0065 finding. WORD size needs no equivalent handling.
+ *
+ * THREE distinct outcomes per size, each with its own dedicated test,
+ * mirroring R0093's own `.L`-size set: (a) the destination READ fails
+ * - cpu and address register both untouched; (b) the destination
+ * WRITE fails (read already succeeded) - cpu (including Dn, pure
+ * source) and address register both STILL untouched; (c) success - Dn
+ * unchanged, Memory holds the difference, the address register is
+ * incremented by the correct (A7-aware) amount.
+ *
+ * CCR: SUB.B/W Dn,Dn's own R0014 formula reused unchanged, re-
+ * confirmed via a four-quadrant boundary matrix per size, unaffected
+ * by the pending increment.
+ *
+ * PC advancement: pc += 2 (opcode word only) - postincrement has no
+ * extension word at any size.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect-byte/word-write/postincrement-long-
+ * write/Dn,Dn rows (different ea-mode or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 93rd
+ * consecutive Release. See
+ * releases/R0094_CPU_Sub_Postincrement_Write_Byte_Word/specs/sub_dn_pi_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_B_DN_PI_MATCH ((uint16_t)0x9118u)
+#define AM_CPU_OPCODE_SUB_W_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_W_DN_PI_MATCH ((uint16_t)0x9158u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -6263,7 +6332,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * ADD.W (d8,PC,Xn),Dn, ADD.L #imm,Dn, ADD.B #imm,Dn, ADD.W #imm,Dn and
  * SUB.L (An),Dn, SUB.L Dn,(An), SUB.B (An),Dn, SUB.W (An),Dn, SUB.B
  * Dn,(An), SUB.W Dn,(An), SUB.L (An)+,Dn, SUB.B (An)+,Dn, SUB.W
- * (An)+,Dn, SUB.L Dn,(An)+ are currently decoded. Any other opcode is fetched, recognized as
+ * (An)+,Dn, SUB.L Dn,(An)+, SUB.B Dn,(An)+, SUB.W Dn,(An)+ are
+ * currently decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
  * Instruction exception (vector 4): most rejected opcodes are legally
