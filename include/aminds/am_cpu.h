@@ -6442,6 +6442,66 @@
 #define AM_CPU_OPCODE_SUB_W_DN_AW_MATCH ((uint16_t)0x9178u)
 
 /*
+ * SUB.L (xxx).L,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the SEVENTH SUB addressing-mode mechanism - Absolute Long,
+ * MC68000 mode 111 with register-field sub-selector `001` (fixed,
+ * distinct from Absolute Short's own `000`). Establishes the
+ * mechanism first at `.L` size, read direction, mirroring ADD's own
+ * R0078 establishment pattern (itself mirroring MOVE's own R0049).
+ *
+ * Same MASK shape as R0109 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change from `000` to `001`. `AM_CPU_OPCODE_SUB_L_AL_DN_MATCH =
+ * 0x90B9` (from R0109's own `0x90B8`, flipping bit 0 to select
+ * sub-mode `001` instead of `000`). Verified via direct bit
+ * construction and cross-checked against ADD's own R0078 finding
+ * (`0xD0B8` -> `0xD0B9`, the identical bit-0 flip) and the cached
+ * Musashi opcode-table row (the general `sub 32 er .` catch-all,
+ * allowed-ea legend `A+-DXWLdxI` - the `L` letter confirms absolute
+ * long as a legal source class).
+ *
+ * *** RE-VERIFIED, NOT ASSUMED: only TWO fallible Memory operations,
+ * not three ***. A GENUINE FACT reused directly from ADD's own R0078
+ * finding (itself reused from MOVE's own R0049): the 32-bit absolute
+ * address is read with a SINGLE `am_memory_read32` call at `pc+2`, NOT
+ * two separate 16-bit reads combined by hand - `am_memory_read32`
+ * already reads its own four bytes most-significant-byte-first,
+ * exactly the real MC68000's own big-endian instruction-stream
+ * convention for a 32-bit value spanning two consecutive extension
+ * words. No sign-extension either - the 32-bit value read directly IS
+ * the address, since it is already full-width (unlike Absolute
+ * Short's own 16-bit value). This means Absolute Long's own handler
+ * has only TWO fallible Memory operations (the address-word read,
+ * then the effective-address read) for the READ direction, the SAME
+ * count as every prior SUB read-direction mechanism with an extension
+ * word (R0099/R0105/R0109) - NOT three.
+ *
+ * PC advancement: pc += 6 (opcode word + FOUR bytes forming the 32-bit
+ * absolute address) - a NEW advancement amount for SUB, never used
+ * before in SUB's own history (every prior SUB addressing mode used
+ * only `pc += 2` or `pc += 4`), but already established by MOVE's own
+ * R0049 and ADD's own R0078.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as Absolute
+ * Short (R0109-R0112) - no register operand at all.
+ *
+ * CCR: IDENTICAL formula to R0087's own plain-indirect finding.
+ *
+ * No adjacency hazard: re-confirmed against SUBA (different opmode)
+ * and SUB's own plain-indirect/postincrement/predecrement/
+ * displacement/indexed/absolute-short/Dn,Dn rows (different ea-mode,
+ * sub-mode, or opmode).
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 112th
+ * consecutive Release. ADR-0005/ADR-0007 unaffected, same reasoning as
+ * R0109's own doc comment - the handler's own two-sequential-fallible-
+ * operation shape is instruction-level data flow, not a new dispatch
+ * mechanism. See
+ * releases/R0113_CPU_Sub_Absolute_Long/specs/sub_al_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUB_L_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_L_AL_DN_MATCH ((uint16_t)0x90B9u)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7321,7 +7381,7 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * (d8,An,Xn),Dn, SUB.L Dn,(d8,An,Xn), SUB.B (d8,An,Xn),Dn, SUB.W
  * (d8,An,Xn),Dn, SUB.B Dn,(d8,An,Xn), SUB.W Dn,(d8,An,Xn), SUB.L
  * (xxx).W,Dn, SUB.L Dn,(xxx).W, SUB.B (xxx).W,Dn, SUB.W (xxx).W,Dn,
- * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W are currently
+ * SUB.B Dn,(xxx).W, SUB.W Dn,(xxx).W, SUB.L (xxx).L,Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
