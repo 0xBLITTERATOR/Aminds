@@ -7772,6 +7772,37 @@
 #define AM_CPU_OPCODE_CMP_L_IMM_DN_MATCH ((uint16_t)0xB0BCu)
 
 /*
+ * CMP.B #imm,Dn, CMP.W #imm,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): Immediate's own byte/word wave, CMP's own only
+ * direction at this mechanism, mirroring ADD's own R0086/SUB's own
+ * R0122 read-direction pattern. THIS RELEASE CLOSES CMP'S OWN ENTIRE
+ * ADDRESSING-MODE SURFACE - the tenth and final mechanism's own
+ * final wave.
+ *
+ * Same `0xF1FF` MASK shape as R0142 (register field `100` still
+ * selects Immediate regardless of the opmode field); `MATCH =
+ * 0xB03C` (byte, from `0xB0BC` minus the `010` opmode's own `0x80`
+ * contribution) and `MATCH = 0xB07C` (word, minus `0x40`) - reused
+ * from ADD's own R0086 finding (`AM_CPU_OPCODE_ADD_B_IMM_DN_MATCH =
+ * 0xD03C`, `AM_CPU_OPCODE_ADD_W_IMM_DN_MATCH = 0xD07C`).
+ *
+ * Both sizes read a FULL 16-bit word regardless of width (confirmed
+ * by direct inspection of ADD's own `handle_add_b_imm_dn`): the low
+ * byte of a 16-bit read is used for `.B` (the high byte is padding,
+ * per the 68000's own never-odd-length-instruction rule), the full
+ * 16-bit read is used for `.W`. ONE fallible operation per size (the
+ * immediate value itself - no effective-address computation at all,
+ * reused from R0142's own finding). `pc += 4` at both sizes. No
+ * base/index register, nothing to alias A7 against. Bundled into ONE
+ * Release as CMP's own structural guarantee. No new ADR.
+ * See releases/R0143_CPU_Cmp_Immediate_Byte_Word/specs/cmp_imm_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_B_IMM_DN_MATCH ((uint16_t)0xB03Cu)
+#define AM_CPU_OPCODE_CMP_W_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_W_IMM_DN_MATCH ((uint16_t)0xB07Cu)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
