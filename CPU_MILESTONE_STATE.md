@@ -812,18 +812,32 @@ fresh streak). *** MILESTONE: WITH R0133'S OWN FREEZE, CMP'S OWN
 INDEXED MECHANISM IS 100% COMPLETE — THE FIFTH OF CMP'S OWN TEN
 MECHANISMS. ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0133)
+**R0134** — FROZEN (2026-08-18, commits `c412aa9` feature + `9eb4502`
+freeze). `CMP.L (xxx).W,Dn` — CMP's own SIXTH addressing-mode
+mechanism, Absolute Short, mirroring ADD's own R0075/SUB's own R0109
+establishment pattern. Ea-mode `111` overloads the register field to
+select a sub-addressing-mode, widening the MASK from CMP's own
+`0xF1F8` to `0xF1FF` (reused from ADD's own R0075 finding). `MATCH =
+0xB0B8` (continuing the `+0x08` ea-mode step from R0132's own
+`0xB0B0`). No base address register at all — effective address comes
+directly from a sign-extended 16-bit extension word. TWO fallible
+operations (extension word, effective address). Sign-extension proven
+via a directed-failure test. 17 new tests / 30 new checks (709 total
+in `test_cpu_cmp`). ZERO test-authoring bugs. No new ADR (11th of the
+fresh streak).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0134)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 8635 total
-  checks (679 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
+  + static allocation check (now also covering `src/hal/`). 8665 total
+  checks (709 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
   `test_cpu_clr`, 73 in `test_cpu_not`, 5684 across the other sixteen
   suites). `build-rpi4` (independent bare-metal build, unaffected by
-  R0133) unverified this Release — no `src/hal/rpi4/` changes since
+  R0134) unverified this Release — no `src/hal/rpi4/` changes since
   R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0133**
+  since R0123** for platform bring-up work; **Not Applicable to R0134**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -843,8 +857,8 @@ No new ADR was required from R0006 through R0122 (117 consecutive
 Releases). **R0123 broke that streak** — the first Release to
 introduce platform-specific code at all is exactly the kind of new
 architectural boundary the streak's own reasoning never covered, not a
-lapse in its discipline. The streak resumed fresh at R0124 (10
-consecutive Releases so far reaching "no new ADR needed": R0124-R0133).
+lapse in its discipline. The streak resumed fresh at R0124 (11
+consecutive Releases so far reaching "no new ADR needed": R0124-R0134).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -942,10 +956,12 @@ with its own named trigger, not scheduled now.
 COMPLETE (R0124-R0125, FIRST). Postincrement 100% COMPLETE (R0126-
 R0127, SECOND). Predecrement 100% COMPLETE (R0128-R0129, THIRD).
 Displacement 100% COMPLETE (R0130-R0131, FOURTH). Indexed 100%
-COMPLETE (R0132-R0133, FIFTH). Five mechanisms remain: Absolute Short,
-Absolute Long, PC-relative Displacement, PC-relative Indexed,
-Immediate.** **AND/OR/EOR's own addressing-mode surfaces — NOT YET
-STARTED**, each still at Dn,Dn
+COMPLETE (R0132-R0133, FIFTH). CMP's own Absolute Short mechanism
+ESTABLISHED at `.L` size (R0134, the SIXTH), its own byte/word wave
+still outstanding. Four mechanisms remain after that: Absolute Long,
+PC-relative Displacement, PC-relative Indexed, Immediate.**
+**AND/OR/EOR's own addressing-mode surfaces — NOT YET STARTED**, each
+still at Dn,Dn
 only. Key facts to carry forward, all
 requiring per-mnemonic
 re-verification against Musashi's own C decode logic, never assumed
@@ -1059,41 +1075,37 @@ addressing-mode Release)
 R0123 (CPU Bare-Metal Bring-Up) delivered the milestone's own
 first-ever successful real-hardware validation. CMP's own first FIVE
 addressing-mode mechanisms are 100% COMPLETE (Address Register
-Indirect, Postincrement, Predecrement, Displacement, Indexed) — see
+Indirect, Postincrement, Predecrement, Displacement, Indexed) and the
+SIXTH (Absolute Short) is established at `.L` size (R0134) — see
 above.**
 
-Open Gate 0 for **R0134**: the natural candidate is `CMP.L (xxx).W,Dn`
-— CMP's own SIXTH addressing-mode mechanism, Absolute Short, mirroring
-ADD's own R0075/SUB's own R0109 establishment pattern. Key research
-questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0135**: the natural candidate is `CMP.B/W
+(xxx).W,Dn` (Absolute Short's own byte/word wave, CMP's own only
+direction at this mechanism, mirroring ADD's own R0076/SUB's own
+R0111-R0112 read-direction pattern, bundled into one Release as CMP's
+own structural guarantee). Key research questions Gate 0 must resolve,
+not assume:
 
-1. **MATCH derivation**: Absolute Short is ea-mode `111`/register-field
-   `000` — unlike every prior CMP mechanism (mode value alone
-   sufficed), the MASK must widen to `0xF1FF` (checking the full 3-bit
-   register field, since `111` overloads it to select the sub-addressing
-   mode: 000=Absolute Short, 001=Absolute Long, 010=PC-relative
-   Displacement, 011=PC-relative Indexed, 100=Immediate) — re-derive
-   fresh from ADD's own R0075 finding (`AM_CPU_OPCODE_ADD_L_AW_DN_MASK
-   = 0xF1FF`) rather than reusing CMP's own `0xF1F8` unchanged. Expect
-   `MATCH = 0xB0B8` (continuing the same `+0x08` ea-mode step from
-   R0132's own `0xB0B0`, restated with the wider mask).
-2. **No auto-modify, no base register at all**: Absolute Short's
-   effective address comes directly from a 16-bit sign-extended
-   extension word, not from any address register — re-confirm this
-   removes the base-role A7-aliasing question entirely (not merely
-   "not applicable" as at Indexed, but structurally absent — there is
-   no `An` field in this encoding).
-3. **CCR formula**: expected to reuse CMP.L (d8,An,Xn),Dn's own R0132
-   formula unchanged (compute-for-flags-only, X never touched).
-4. **Fallible-operation count**: expected TWO fallible reads (extension
-   word, effective address), same shape as R0130's/R0132's own finding.
-5. **New ADR needed?** Reason fresh at R0134's own Gate 2 — expected
-   "no" (11th consecutive Release in the fresh streak since R0123's own
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0134 (register
+   field `000` still selects Absolute Short regardless of the opmode
+   field), opmode `000`/`001` (byte/word) in place of R0134's own `010`
+   (long) — re-derive via direct opmode-weight arithmetic from R0134's
+   own `0xB0B8` rather than assuming a numeric shortcut. Expect
+   `0xB038` (byte)/`0xB078` (word).
+2. **CCR formula**: expected to reuse CMP.L (xxx).W,Dn's own R0134
+   formula unchanged (compute-for-flags-only, X never touched),
+   restated at narrower width with genuine narrow reads.
+3. **Fallible-operation count**: expected TWO fallible reads per size
+   (extension word, effective address), identical shape to R0134's own
+   `.L`-size finding.
+4. **No base register at all**: reconfirm at each size, same as
+   R0134's own finding — there is no `An` field in this encoding.
+5. **New ADR needed?** Reason fresh at R0135's own Gate 2 — expected
+   "no" (12th consecutive Release in the fresh streak since R0123's own
    ADR-0008).
 
-After R0134 establishes `.L`, expect R0135 to close Absolute Short's
-own byte/word wave (bundled into one Release per CMP's own structural
-guarantee), then continue through CMP's own remaining mechanisms
+Once R0135 completes CMP's own Absolute Short mechanism, continue
+CMP's own addressing-mode surface through its remaining mechanisms
 (Absolute Long, PC-relative Displacement, PC-relative Indexed,
 Immediate) — each expected to need only ONE Release per
 mechanism/size-grouping, per CMP's own permanent no-write-direction
@@ -1106,7 +1118,7 @@ and EOR's own role-reversal quirk still to be re-confirmed when its own
 remains a live Gate 0/Gate 2 option at any future Release in this
 phase, not yet exercised.
 
-Proceed through Gate 1-5 exactly as R0025-R0133 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0134 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
