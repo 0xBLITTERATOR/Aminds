@@ -7329,6 +7329,31 @@
 #define AM_CPU_OPCODE_CMP_L_PI_DN_MATCH ((uint16_t)0xB098u)
 
 /*
+ * CMP.B (An)+,Dn, CMP.W (An)+,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): Postincrement's own byte/word wave, CMP's own
+ * only direction at this mechanism, mirroring ADD's own R0065/SUB's
+ * own R0092 read-direction pattern. Same `0xF1F8` MASK shape as
+ * R0126; `MATCH = 0xB018` (byte, from CMP.B (An),Dn's own `0xB010`)
+ * and `MATCH = 0xB058` (word, from CMP.W (An),Dn's own `0xB050`), the
+ * established `+0x08` mode step from `010` to `011`.
+ *
+ * `handle_cmp_b_pi_dn`/`handle_cmp_w_pi_dn` combine SUB's own R0092
+ * narrow-read Postincrement address-computation shape with CMP's own
+ * compute-but-never-store, X-never-touched CCR shape. The
+ * increment-amount-by-size rule is reused unchanged: byte uses
+ * `postincrement_byte_amount()` (the established A7 exception - `+2`
+ * instead of `+1` for stack alignment when `reg_src_an=7`), word uses
+ * a flat `+2` (already even, no A7 exception needed). Bundled into
+ * ONE Release as CMP's own structural guarantee (no write direction
+ * to split against, at any mechanism, ever). No new ADR.
+ * See releases/R0127_CPU_Cmp_Postincrement_Byte_Word/specs/cmp_pi_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_B_PI_DN_MATCH ((uint16_t)0xB018u)
+#define AM_CPU_OPCODE_CMP_W_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_W_PI_DN_MATCH ((uint16_t)0xB058u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
