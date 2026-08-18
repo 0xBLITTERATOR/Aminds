@@ -640,24 +640,47 @@ Custom Chipset/Machine Timing Release needs first (per ADR-0008's own
 Future Implications).
 
 **With R0123 now frozen, the COMPREHENSIVE AUTONOMY grant for the CPU
-Architecture milestone resumes**: the SUB-surface-complete→
-CMP/AND/OR/EOR `<ea>` transition, paused since R0122's own freeze,
-continues at R0124 per the "Next Atomic Action" section below.
+Architecture milestone resumed**, and R0124 opened CMP's own `<ea>`
+support the same day.
 
-## Host-Side / Target-Side Validation (as of last freeze, R0123)
+**R0124** — FROZEN (2026-08-18, commits `21740c3` feature + `aa9aec2`
+freeze). `CMP.L (An),Dn` — the FIRST of CMP's own `<ea>` mechanisms,
+mirroring ADD's own R0059/SUB's own R0087 establishment pattern. Same
+`0xF1F8` MASK shape; `MATCH = 0xB090` (from CMP.L Dn,Dn's own `0xB080`,
+the established `+0x10` ea-mode step). Reuses MOVE's own plain Address
+Register Indirect address-computation machinery combined with CMP.L
+Dn,Dn's own R0012 CCR formula. *** KEY STRUCTURAL FACT, independently
+confirmed via direct inspection of the cached Musashi opcode-table
+source rather than assumed by analogy: CMP HAS NO WRITE DIRECTION AT
+ANY MECHANISM, EVER *** — every `M68KMAKE_OP(cmp, ...)` row uses
+direction `.` (flags only), no `re` row exists for CMP at any size.
+AND's and OR's own future write directions were independently
+confirmed in the same pass to be read-modify-write (matching ADD/SUB),
+for forward planning. X is confirmed never touched (Musashi's own
+`cmp, 32, ., .` handler sets only N/Z/V/C). The computed comparison is
+never stored anywhere (not to Dn, not to the address register) - CMP's
+own defining "compute but discard" shape, reused unchanged from R0012.
+A7 aliasing applicable to the source (reused from SUB's own R0087
+finding). `pc += 2`. 20 new tests / 39 new checks (155 total in
+`test_cpu_cmp`). ZERO test-authoring bugs - all 20 new tests passed on
+the FIRST full build/test run. No new ADR (1st of a fresh streak,
+R0123's own ADR-0008 having reset the count).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0124)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 8073 total
-  checks (2128 in `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in
-  `test_cpu_not`, 5801 across the other seventeen suites) — unchanged
-  by R0123, which added no native test executable. Separately,
-  `cmake --build build-rpi4 --target verify` (independent bare-metal
-  build) — clean cross-build plus all three static checks PASS.
-- Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING as
-  of R0123** — the project's first real target hardware validation.
-  R0001-R0122 remain Not Applicable (host-side-only Releases; retroactively
-  unaffected by R0123's own hardware bring-up).
+  + static allocation check (now also covering `src/hal/`). 8111 total
+  checks (155 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
+  `test_cpu_clr`, 73 in `test_cpu_not`, 5684 across the other sixteen
+  suites). Separately, `cmake --build build-rpi4 --target verify`
+  (independent bare-metal build, unaffected by R0124) — clean
+  cross-build plus all three static checks PASS.
+- Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
+  since R0123** for platform bring-up work; **Not Applicable to R0124**
+  (an ordinary CPU `<ea>` Release touching no platform-specific code —
+  see `releases/R0124_CPU_Cmp_Address_Register_Indirect/target/NOT_APPLICABLE.md`).
+  R0001-R0122 remain Not Applicable.
 
 ## Active ADRs
 
@@ -675,7 +698,8 @@ No new ADR was required from R0006 through R0122 (117 consecutive
 Releases). **R0123 broke that streak** — the first Release to
 introduce platform-specific code at all is exactly the kind of new
 architectural boundary the streak's own reasoning never covered, not a
-lapse in its discipline. The streak resumes fresh at R0124.
+lapse in its discipline. The streak resumed fresh at R0124 (1
+consecutive Release so far reaching "no new ADR needed": R0124).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -766,24 +790,34 @@ DEFERRED items above (EA abstraction, PC/transient-state) plus the
 low-priority `set_nz_flags` parameterization remain outstanding, each
 with its own named trigger, not scheduled now.
 
-**CMP/AND/OR/EOR's own addressing-mode surface — NOT STARTED.** Each
-currently supports Dn,Dn only (established earlier in this milestone,
-before the ADD/SUB `<ea>` phases began). Key facts to carry forward,
-all requiring per-mnemonic re-verification against Musashi's own C
-decode logic, never assumed from ADD's own finding alone:
+**CMP's own addressing-mode surface — STARTED at R0124** (Address
+Register Indirect, `.L` size, its own only direction). **AND/OR/EOR's
+own addressing-mode surfaces — NOT YET STARTED**, each still at Dn,Dn
+only. Key facts to carry forward, all requiring per-mnemonic
+re-verification against Musashi's own C decode logic, never assumed
+from ADD's own finding alone:
 - SUB's own write direction is CONFIRMED read-modify-write
   (`<ea> = <ea> - Dn`), verified directly via the cached Musashi
   source at R0087's own Gate 0 (`M68KMAKE_OP(sub, 32, re, .)`) - not
-  merely assumed by analogy with ADD. AND/OR's own eventual write
-  directions are still flagged as LIKELY also read-modify-write, by
-  analogy, but NOT YET independently confirmed - verify fresh via
-  Musashi's own source when either mnemonic's own `<ea>` work begins.
-- CMP has NO write direction at all on real hardware (it only sets
-  flags) - this is a near-certainty worth confirming immediately at
-  Gate 0 of whichever Release first addresses CMP's own `<ea>`
-  support, since it changes the shape of that mnemonic's entire
-  addressing-mode matrix from the start (no "write" Release needed at
-  any mechanism).
+  merely assumed by analogy with ADD.
+- **AND's and OR's own eventual write directions are now CONFIRMED
+  read-modify-write** (`res = DX & m68ki_read_32(ea); ...
+  m68ki_write_32(ea, res);` for AND, identical shape with `|` for OR) -
+  verified directly via the cached Musashi source at R0124's own Gate
+  0, ahead of either mnemonic's own `<ea>` work actually beginning, as
+  a forward-planning fact. Still worth a fresh spot-check at whichever
+  Release first implements each one's own write-direction handler, per
+  this project's own "instruction-specific facts must be re-verified
+  per mnemonic" discipline - but the general shape is no longer an open
+  question.
+- **CMP has NO write direction at any mechanism, ever - CONFIRMED, not
+  merely a near-certainty**, verified directly via the cached Musashi
+  source at R0124's own Gate 0: every `M68KMAKE_OP(cmp, ...)` row uses
+  direction `.` (flags only), no `re` row exists for CMP at any size.
+  This changes the shape of CMP's entire addressing-mode surface: no
+  "write" Release will ever be needed at any of its ten mechanisms,
+  roughly halving its own total Release count versus ADD's/SUB's own
+  equivalent coverage.
 - EOR has a role-reversal quirk already documented at MOVE-adjacent
   work (see EOR's own R0017/R0018 history) - re-confirm whether the
   same reversed-role shape applies once EOR gains `<ea>` support
@@ -871,58 +905,59 @@ addressing-mode Release)
 the THIRD of the CPU Architecture milestone's own multi-mnemonic `<ea>`
 surfaces to close entirely, after MOVE's own (R0025-R0058) and ADD's
 own (R0059-R0086). R0123 (CPU Bare-Metal Bring-Up) then delivered the
-milestone's own first-ever successful real-hardware validation — see
-above.**
+milestone's own first-ever successful real-hardware validation, and
+R0124 opened CMP's own `<ea>` support the same day (Address Register
+Indirect, `.L` size, its own only direction) — see above.**
 
-Open Gate 0 for **R0124**: the next major phase is CMP/AND/OR/EOR's
-own `<ea>` support, each currently at Dn,Dn only. The specific
-mnemonic and mechanism to begin with is chosen fresh by R0124's own
-Gate 0 research, not prescribed here — but the following facts must be
-resolved BEFORE any code is written, not assumed by analogy with ADD/
-SUB:
+Open Gate 0 for **R0125**: the natural candidate is `CMP.B/W (An),Dn`
+(Address Register Indirect's own byte/word wave, CMP's own only
+direction at this mechanism, mirroring ADD's own R0061/SUB's own R0089
+read-direction pattern, bundled into one Release since there is no
+write direction to split against — CMP's own permanent "no write
+direction, ever" structural fact, confirmed at R0124). Key research
+questions Gate 0 must resolve, not assume:
 
-1. **CMP's own write-direction absence** — CMP only sets flags, it has
-   no destination write on real hardware at any addressing mode. This
-   is a near-certainty but must be independently confirmed via direct
-   inspection of the cached Musashi source (`m68k_in.c`) at Gate 0 of
-   whichever Release first addresses CMP's own `<ea>` support, since it
-   changes that mnemonic's entire addressing-mode matrix shape from the
-   start (no "write" Release needed at any mechanism, if confirmed).
-2. **AND/OR's own write directions** — flagged as LIKELY
-   read-modify-write (`<ea> = <ea> AND/OR Dn`) by analogy with ADD/SUB,
-   but NOT YET independently confirmed. Verify fresh via Musashi's own
-   source when either mnemonic's own `<ea>` work begins.
-3. **EOR's own role-reversal quirk** — already documented at MOVE-
-   adjacent work (EOR's own R0017/R0018 history). Re-confirm whether
-   the same reversed-role shape applies once EOR gains `<ea>` support
-   beyond Dn,Dn.
-4. **MASK/MATCH derivation scheme** — modes 2-6: `0xF1F8`, `mode_value
-   * 8`; mode 111: `0xF1FF`, sub-mode increments by 1 per sub-form —
-   expected to hold (a property of the MC68000's own opcode encoding,
-   not of any specific mnemonic), but each mnemonic's own opcode-class
-   top nibble and opmode assignment must be freshly derived from the
-   Motorola PRM/Musashi source, never guessed from ADD's/SUB's own
-   numeric values.
-5. **The deferred EA abstraction (`am_cpu_ea_resolve`)** — this
-   transition point is the architecture review's own named trigger for
-   revisiting it (see Known Architectural Gaps Registry above): by now
-   every address-computation formula is a fully retired question,
-   proven independently three times over (MOVE, ADD, SUB). Whether to
-   introduce it now or continue the per-mnemonic redundant verification
-   is itself a Gate 0/Gate 2 decision for R0124, not predetermined by
-   this document — weigh the abstraction's own maintenance benefit
-   against the redundant-verification's own proven bug-catching value
-   (R0087→R0088, R0092, R0096 were all caught this way).
-6. **New ADR needed?** Reason fresh at R0124's own Gate 2. The 117
-   consecutive Releases R0006-R0122 all concluded "no"; R0123 broke that
-   streak for a well-motivated reason (the project's first
-   platform-specific code, ADR-0008). R0124 starts a fresh streak count
-   from zero — a genuinely new mnemonic family beginning its own `<ea>`
-   phase, or a decision to introduce the EA abstraction, are exactly the
-   kind of boundary changes that could warrant another new ADR here too,
-   so this must be reasoned fresh, not assumed "no" by default.
+1. **MATCH derivation**: same `0xF1F8` MASK shape, opmode `000`/`001`
+   (byte/word) in place of R0124's own `010` (long) — re-derive via
+   direct opmode-weight arithmetic from R0124's own `0xB090` rather
+   than assuming a numeric shortcut. Expect `0xB010` (byte)/`0xB050`
+   (word), mirroring the established `-0x80`/`-0x40` opmode-weight step
+   from `.L`.
+2. **CCR formula**: expected to reuse CMP.B/W Dn,Dn's own R0015 formula
+   unchanged (compute-for-flags-only, X never touched), restated at
+   Address Register Indirect addressing — re-verify the byte/word
+   narrow-read shape is genuine (real 8-bit/16-bit `am_memory_read8`/
+   `read16` calls, not a masked 32-bit read), per the established
+   pattern from every prior byte/word wave.
+3. **Fallible-operation count**: expected ONE fallible read (the source
+   value itself), identical shape to R0124's own `.L`-size finding —
+   plain Address Register Indirect has no extension word at any size.
+4. **A7 aliasing**: expected APPLICABLE to the source at both sizes,
+   reused from R0124's own finding.
+5. **Release-granularity**: expected bundled into ONE release (no write
+   direction to split against — CMP's own permanent structural fact,
+   not a per-mechanism judgment call the way it was for ADD/SUB), the
+   first Release where this bundling is a STRUCTURAL GUARANTEE rather
+   than a release-granularity choice.
+6. **New ADR needed?** Reason fresh at R0125's own Gate 2 — expected
+   "no" (2nd consecutive Release in the fresh streak since R0123's own
+   ADR-0008).
 
-Proceed through Gate 1-5 exactly as R0025-R0123 each did (R0123's own
+Once CMP's own Address Register Indirect mechanism completes at R0125,
+continue CMP's own addressing-mode surface through its remaining eight
+mechanisms (Postincrement, Predecrement, Displacement, Indexed,
+Absolute Short, Absolute Long, PC-relative Displacement, PC-relative
+Indexed, Immediate) — each expected to need only ONE Release per
+mechanism/size-grouping, per CMP's own permanent no-write-direction
+finding. AND/OR/EOR's own `<ea>` phases remain queued after CMP's own
+surface completes, with AND's/OR's own write-direction shape now
+pre-confirmed (read-modify-write, per R0124's own Musashi findings) and
+EOR's own role-reversal quirk still to be re-confirmed when its own
+`<ea>` work begins. The deferred EA abstraction
+(`am_cpu_ea_resolve`) remains a live Gate 0/Gate 2 option at any future
+Release in this phase, not yet exercised.
+
+Proceed through Gate 1-5 exactly as R0025-R0124 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
