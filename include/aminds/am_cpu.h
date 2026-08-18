@@ -7383,6 +7383,32 @@
 #define AM_CPU_OPCODE_CMP_L_PD_DN_MATCH ((uint16_t)0xB0A0u)
 
 /*
+ * CMP.B -(An),Dn, CMP.W -(An),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Predecrement's own byte/word wave,
+ * CMP's own only direction at this mechanism, mirroring ADD's own
+ * R0067-R0068/SUB's own R0097 read-direction pattern. Same `0xF1F8`
+ * MASK shape as R0128; `MATCH = 0xB020` (byte, from CMP.B -(An),Dn's
+ * own opmode-000 step) and `MATCH = 0xB060` (word, opmode-001 step),
+ * the established `-0x80`/`-0x40` opmode-weight step from R0128's own
+ * `0xB0A0`.
+ *
+ * `handle_cmp_b_pd_dn`/`handle_cmp_w_pd_dn` combine SUB's own R0097
+ * narrow-read Predecrement address-computation shape (decrement
+ * computed first, `An` write committed only on a successful read) with
+ * CMP's own compute-but-never-store, X-never-touched CCR shape. The
+ * decrement-amount-by-size rule is reused unchanged: byte uses
+ * `predecrement_byte_amount()` (the established A7 exception - `-2`
+ * instead of `-1` for stack alignment when `reg_src_an=7`), word uses
+ * a flat `-2` (already even, no A7 exception needed). Bundled into ONE
+ * Release as CMP's own structural guarantee. No new ADR.
+ * See releases/R0129_CPU_Cmp_Predecrement_Byte_Word/specs/cmp_pd_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_B_PD_DN_MATCH ((uint16_t)0xB020u)
+#define AM_CPU_OPCODE_CMP_W_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_W_PD_DN_MATCH ((uint16_t)0xB060u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
