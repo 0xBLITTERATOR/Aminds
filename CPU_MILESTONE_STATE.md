@@ -873,18 +873,34 @@ mistake. No new ADR (14th of the fresh streak). *** MILESTONE: WITH
 R0137'S OWN FREEZE, CMP'S OWN ABSOLUTE LONG MECHANISM IS 100%
 COMPLETE - THE SEVENTH OF CMP'S OWN TEN MECHANISMS. ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0137)
+**R0138** — FROZEN (2026-08-18, commits `04736df` feature + `5f3df47`
+freeze). `CMP.L (d16,PC),Dn` — CMP's own EIGHTH addressing-mode
+mechanism, PC-relative Displacement, mirroring ADD's own R0081/SUB's
+own R0117 establishment pattern. Same `0xF1FF` MASK shape; register
+field `010` (one more than Absolute Long's own `001`). `MATCH =
+0xB0BA`, one more than R0136's own `0xB0B9`. **PC-relative base is
+the address of the extension word itself (`pc+2`), not the opcode
+word** - confirmed by direct inspection of ADD's own
+`handle_add_l_pcdi_dn`. TWO fallible operations (extension word,
+effective address). No base address register at all, and CMP's own
+ONLY direction at this mechanism (real hardware has no PC-relative
+destination form). 17 new tests / 31 new checks (875 total in
+`test_cpu_cmp`), including the self-overlapping zero-displacement
+test proving the `pc+2` base. ZERO test-authoring bugs. No new ADR
+(15th of the fresh streak).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0138)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 8800 total
-  checks (844 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
+  + static allocation check (now also covering `src/hal/`). 8831 total
+  checks (875 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
   `test_cpu_clr`, 73 in `test_cpu_not`, 5684 across the other sixteen
   suites). `build-rpi4` (independent bare-metal build, unaffected by
-  R0137) unverified this Release — no `src/hal/rpi4/` changes since
+  R0138) unverified this Release — no `src/hal/rpi4/` changes since
   R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0137**
+  since R0123** for platform bring-up work; **Not Applicable to R0138**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -904,8 +920,8 @@ No new ADR was required from R0006 through R0122 (117 consecutive
 Releases). **R0123 broke that streak** — the first Release to
 introduce platform-specific code at all is exactly the kind of new
 architectural boundary the streak's own reasoning never covered, not a
-lapse in its discipline. The streak resumed fresh at R0124 (14
-consecutive Releases so far reaching "no new ADR needed": R0124-R0137).
+lapse in its discipline. The streak resumed fresh at R0124 (15
+consecutive Releases so far reaching "no new ADR needed": R0124-R0138).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -1005,8 +1021,9 @@ R0127, SECOND). Predecrement 100% COMPLETE (R0128-R0129, THIRD).
 Displacement 100% COMPLETE (R0130-R0131, FOURTH). Indexed 100%
 COMPLETE (R0132-R0133, FIFTH). Absolute Short 100% COMPLETE (R0134-
 R0135, SIXTH). Absolute Long 100% COMPLETE (R0136-R0137, SEVENTH).
-Three mechanisms remain: PC-relative Displacement, PC-relative
-Indexed, Immediate.**
+CMP's own PC-relative Displacement mechanism ESTABLISHED at `.L` size
+(R0138, the EIGHTH), its own byte/word wave still outstanding. Two
+mechanisms remain after that: PC-relative Indexed, Immediate.**
 **AND/OR/EOR's own addressing-mode surfaces — NOT YET STARTED**, each
 still at Dn,Dn
 only. Key facts to carry forward, all
@@ -1123,46 +1140,42 @@ R0123 (CPU Bare-Metal Bring-Up) delivered the milestone's own
 first-ever successful real-hardware validation. CMP's own first SEVEN
 addressing-mode mechanisms are 100% COMPLETE (Address Register
 Indirect, Postincrement, Predecrement, Displacement, Indexed, Absolute
-Short, Absolute Long) — see above.**
+Short, Absolute Long) and the EIGHTH (PC-relative Displacement) is
+established at `.L` size (R0138) — see above.**
 
-Open Gate 0 for **R0138**: the natural candidate is `CMP.L (d16,PC),Dn`
-— CMP's own EIGHTH addressing-mode mechanism, PC-relative Displacement,
-mirroring ADD's own R0081/SUB's own R0117 establishment pattern. Key
-research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0139**: the natural candidate is `CMP.B/W
+(d16,PC),Dn` (PC-relative Displacement's own byte/word wave, CMP's own
+only direction at this mechanism, mirroring ADD's own R0082/SUB's own
+R0118 read-direction pattern, bundled into one Release as CMP's own
+structural guarantee). Key research questions Gate 0 must resolve, not
+assume:
 
-1. **MATCH derivation**: same `0xF1FF` MASK shape as Absolute Short/
-   Long; PC-relative Displacement is register-field `010` (one more
-   than Absolute Long's own `001`) — re-derive fresh from ADD's own
-   R0081 finding (`AM_CPU_OPCODE_ADD_L_PCDI_DN_MATCH = 0xD0BA`, one
-   more than its own Absolute Long `0xD0B9`) rather than assuming a
-   numeric shortcut. Expect `MATCH = 0xB0BA` (one more than R0136's
-   own `0xB0B9`).
-2. **PC-relative base is the address of the extension word itself, a
-   genuinely new base formula**: confirmed by direct inspection of
-   ADD's own `handle_add_l_pcdi_dn` — `base = cpu->pc + 2u` (NOT
-   `cpu->pc`), then `address = base + sign_extend_16(ext_word)`. This
-   is architecturally correct 68000 PC-relative addressing (the
-   displacement is relative to the extension word's own address, not
-   the opcode word's).
-3. **CCR formula**: expected to reuse CMP.L (An),Dn's own R0124 formula
-   unchanged (compute-for-flags-only, X never touched).
-4. **Fallible-operation count**: expected TWO fallible reads (16-bit
-   extension word, effective address) — same shape as R0130's/R0132's
-   own Displacement/Indexed findings, but with a PC-relative base
-   instead of an address-register base.
-5. **No base address register at all** (PC is not a general-purpose
-   address register) and **CMP's own only direction** at this
-   mechanism (real hardware has no PC-relative destination form,
-   matching ADD's/SUB's own single-direction PC-relative pattern —
-   this mechanism therefore has no read/write-mirror pair to consider
-   at all, unlike Address Register Indirect through Absolute Long).
-6. **New ADR needed?** Reason fresh at R0138's own Gate 2 — expected
-   "no" (15th consecutive Release in the fresh streak since R0123's own
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0138 (register
+   field `010` still selects PC-relative Displacement regardless of the
+   opmode field), opmode `000`/`001` (byte/word) in place of R0138's
+   own `010` (long) — re-derive via direct opmode-weight arithmetic
+   from R0138's own `0xB0BA` rather than assuming a numeric shortcut
+   (reused from ADD's own R0082 finding,
+   `AM_CPU_OPCODE_ADD_B_PCDI_DN_MATCH = 0xD03A`,
+   `AM_CPU_OPCODE_ADD_W_PCDI_DN_MATCH = 0xD07A`, the same `-0x80`/
+   `-0x40` step applied to `0xD0BA`). Expect `0xB03A` (byte)/`0xB07A`
+   (word).
+2. **`pc+2` base reconfirmed at each size**: same as R0138's own
+   finding — the base is the extension word's own address, not the
+   opcode word's.
+3. **CCR formula**: expected to reuse CMP.L (d16,PC),Dn's own R0138
+   formula unchanged (compute-for-flags-only, X never touched),
+   restated at narrower width with genuine narrow reads.
+4. **Fallible-operation count**: expected TWO fallible reads per size
+   (16-bit extension word, effective address), identical shape to
+   R0138's own `.L`-size finding.
+5. **No base address register at all**: reconfirm at each size.
+6. **New ADR needed?** Reason fresh at R0139's own Gate 2 — expected
+   "no" (16th consecutive Release in the fresh streak since R0123's own
    ADR-0008).
 
-After R0138 establishes `.L`, expect R0139 to close PC-relative
-Displacement's own byte/word wave (bundled into one Release per CMP's
-own structural guarantee), then continue through CMP's own remaining
+Once R0139 completes CMP's own PC-relative Displacement mechanism,
+continue CMP's own addressing-mode surface through its remaining
 mechanisms (PC-relative Indexed, Immediate) — each expected to need
 only ONE Release per mechanism/size-grouping, per CMP's own permanent
 no-write-direction finding (confirmed at R0124, structurally guaranteed
@@ -1174,7 +1187,7 @@ to be re-confirmed when its own `<ea>` work begins. The deferred EA
 abstraction (`am_cpu_ea_resolve`) remains a live Gate 0/Gate 2 option
 at any future Release in this phase, not yet exercised.
 
-Proceed through Gate 1-5 exactly as R0025-R0137 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0138 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
