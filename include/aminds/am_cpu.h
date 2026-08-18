@@ -7470,6 +7470,35 @@
 #define AM_CPU_OPCODE_CMP_W_DI_DN_MATCH ((uint16_t)0xB068u)
 
 /*
+ * CMP.L (d8,An,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own FIFTH addressing-mode mechanism, Indexed,
+ * mirroring ADD's own R0072/SUB's own R0105 establishment pattern.
+ * Same `0xF1F8` MASK shape; only the ea-mode field changes, from `101`
+ * (Displacement, R0130) to `110` (Indexed). `MATCH = 0xB0B0` (from
+ * `0xB0A8`, the established `+0x08` ea-mode step ADD's own
+ * R0069->R0072/SUB's own R0099->R0105 both used).
+ *
+ * BRIEF EXTENSION-WORD INDEX-DECODE FORMULA: reused UNCHANGED from
+ * MOVE's own R0041/ADD's own R0072/SUB's own R0105 finding - bit 15 of
+ * the extension word selects index type (0=Dn, 1=An), bits 14-12
+ * select the index register number, bit 11 selects index size (0=word
+ * sign-extended, 1=long), bits 7-0 are a signed 8-bit displacement.
+ * Effective address = base + index(sign-extended per its own size bit)
+ * + displacement. `read_address_register` is reused for BOTH the base
+ * role AND, when the index type bit selects it, the index role.
+ *
+ * TWO fallible Memory operations (extension word, effective address) -
+ * same shape as R0130's own Displacement finding. CCR reuses CMP.L
+ * (An),Dn's own R0124 formula unchanged. A7 aliasing NOT APPLICABLE to
+ * the base (no auto-modify) but APPLICABLE to the INDEX role (reused
+ * from R0105's own finding - re-confirmed independently, not assumed
+ * symmetric with the base). `pc += 4`. No new ADR.
+ * See releases/R0132_CPU_Cmp_Indexed/specs/cmp_ix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_L_IX_DN_MATCH ((uint16_t)0xB0B0u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as

@@ -9432,6 +9432,77 @@ static am_status_t handle_cmp_w_di_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * CMP.L (d8,An,Xn),Dn handler - see AM_CPU_OPCODE_CMP_L_IX_DN_MASK's
+ * own doc comment in am_cpu.h for the full derivation.
+ */
+static am_status_t handle_cmp_l_ix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read32(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    a = cpu->d[reg_dst];
+    result = a - b; /* computed for flags only - never stored, per CMP's own semantics */
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+/*
  * AND.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): first Logical-family instruction. ANDs the SOURCE data
  * register (bits 2-0) into the DESTINATION data register (bits 11-9),
@@ -10357,7 +10428,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - two hundred and forty-six entries do not justify a heavier
+ * scanned - two hundred and forty-seven entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -10560,6 +10631,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMP_L_DI_DN_MASK,   AM_CPU_OPCODE_CMP_L_DI_DN_MATCH,   handle_cmp_l_di_dn  },
     { AM_CPU_OPCODE_CMP_B_DI_DN_MASK,   AM_CPU_OPCODE_CMP_B_DI_DN_MATCH,   handle_cmp_b_di_dn  },
     { AM_CPU_OPCODE_CMP_W_DI_DN_MASK,   AM_CPU_OPCODE_CMP_W_DI_DN_MATCH,   handle_cmp_w_di_dn  },
+    { AM_CPU_OPCODE_CMP_L_IX_DN_MASK,   AM_CPU_OPCODE_CMP_L_IX_DN_MATCH,   handle_cmp_l_ix_dn  },
     { AM_CPU_OPCODE_AND_L_DN_DN_MASK,   AM_CPU_OPCODE_AND_L_DN_DN_MATCH,   handle_and_l_dn_dn  },
     { AM_CPU_OPCODE_AND_B_DN_DN_MASK,   AM_CPU_OPCODE_AND_B_DN_DN_MATCH,   handle_and_b_dn_dn  },
     { AM_CPU_OPCODE_AND_W_DN_DN_MASK,   AM_CPU_OPCODE_AND_W_DN_DN_MATCH,   handle_and_w_dn_dn  },
