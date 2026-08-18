@@ -7684,6 +7684,39 @@
 #define AM_CPU_OPCODE_CMP_W_PCDI_DN_MATCH ((uint16_t)0xB07Au)
 
 /*
+ * CMP.L (d8,PC,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own NINTH addressing-mode mechanism, PC-relative
+ * Indexed, mirroring ADD's own R0083/SUB's own R0119 establishment
+ * pattern.
+ *
+ * Same `0xF1FF` MASK shape as PC-relative Displacement; PC-relative
+ * Indexed is register-field `011` (one more than PC-relative
+ * Displacement's own `010`). `MATCH = 0xB0BB` (one more than R0138's
+ * own `0xB0BA`, reused from ADD's own R0083 finding:
+ * `AM_CPU_OPCODE_ADD_L_PCIX_DN_MATCH = 0xD0BB`, one more than its own
+ * PC-relative Displacement `0xD0BA`).
+ *
+ * COMBINES TWO PREVIOUSLY-SEPARATE MACHINERY PIECES, confirmed by
+ * direct inspection of ADD's own `handle_add_l_pcix_dn`: the SAME
+ * brief-extension-word index-decode formula as Indexed (bit 15 index
+ * type, bits 14-12 index register, bit 11 index size, bits 7-0 signed
+ * 8-bit displacement - from R0132's own finding), but with
+ * `base = cpu->pc + 2u` (PC-relative Displacement's own R0138 finding)
+ * INSTEAD of an address register base. Neither piece is new; their
+ * combination at this one mechanism is.
+ *
+ * TWO fallible Memory operations (extension word, effective address).
+ * CCR reuses CMP.L (An),Dn's own R0124 formula unchanged. NO base
+ * address register at all (PC is not general-purpose), but the INDEX
+ * role IS applicable (a genuine `An`/`Dn` register) - A7 aliasing
+ * applies to the index role only. CMP's own ONLY direction at this
+ * mechanism. No new ADR.
+ * See releases/R0140_CPU_Cmp_PC_Relative_Indexed/specs/cmp_pcix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_L_PCIX_DN_MATCH ((uint16_t)0xB0BBu)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
