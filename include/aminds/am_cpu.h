@@ -7604,6 +7604,31 @@
 #define AM_CPU_OPCODE_CMP_L_AL_DN_MATCH ((uint16_t)0xB0B9u)
 
 /*
+ * CMP.B (xxx).L,Dn, CMP.W (xxx).L,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Long's own byte/word wave,
+ * CMP's own only direction at this mechanism, mirroring ADD's own
+ * R0079-R0080/SUB's own R0115-R0116 read-direction pattern. Same
+ * `0xF1FF` MASK shape as R0136 (register field `001` still selects
+ * Absolute Long regardless of the opmode field); `MATCH = 0xB039`
+ * (byte, from `0xB0B9` minus the `010` opmode's own `0x80`
+ * contribution) and `MATCH = 0xB079` (word, minus `0x40`) - reused
+ * from ADD's own R0079-R0080 finding (`AM_CPU_OPCODE_ADD_B_AL_DN_MATCH
+ * = 0xD039`, `AM_CPU_OPCODE_ADD_W_AL_DN_MATCH = 0xD079`).
+ *
+ * `handle_cmp_b_al_dn`/`handle_cmp_w_al_dn` combine R0136's own
+ * full-32-bit address-computation shape (no sign-extension) with
+ * CMP's own compute-but-never-store, X-never-touched CCR shape at
+ * each width. No base register at all. `pc += 6` at both sizes.
+ * Bundled into ONE Release as CMP's own structural guarantee. No new
+ * ADR.
+ * See releases/R0137_CPU_Cmp_Absolute_Long_Byte_Word/specs/cmp_al_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_B_AL_DN_MATCH ((uint16_t)0xB039u)
+#define AM_CPU_OPCODE_CMP_W_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_W_AL_DN_MATCH ((uint16_t)0xB079u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
