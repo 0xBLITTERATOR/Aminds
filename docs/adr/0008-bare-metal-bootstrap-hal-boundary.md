@@ -1,0 +1,100 @@
+# ADR-0008: Bare-Metal Bootstrap Directory Boundary, Full HAL Interface Deferred
+
+**Status:** Accepted
+**Release:** R0123_CPU_Bare_Metal_Bring_Up
+**Date:** 2026-08-18
+
+## Context
+
+Francesco's Raspberry Pi 4 Model B Rev. 1.5 (1GB RAM) reference hardware
+has physically arrived and been tested. He requested a Release dedicated
+exclusively to bare-metal bring-up on it — boot to a known state and
+prove the PL011 UART0 serial port works, both directions — before any
+further CPU Architecture `<ea>` work continues. This is the first
+Release in the project's history to introduce ANY platform-specific
+code: R0001-R0122 are all purely host-side, and R0002's own Release
+Document explicitly excluded "Raspberry Pi 4 boot code... `kernel8.img`
+or equivalent artifacts, firmware configuration, target UART/exception-
+vector setup" from its own scope, deferring all of it to whenever
+hardware became available.
+
+The Manifest (Sec 14.4, "Bare-Metal HAL Boundaries") requires that every
+piece of platform-specific code be confined to a Hardware Abstraction
+Layer, behind an interface with a host-side mock/simulator implementation
+and a target-side real implementation, so a new ARM64 platform can be
+supported "by writing a new HAL implementation against the existing HAL
+interface" (Sec 13.6). Today, however, no component of the emulation
+core has any reason to call such an interface: no device model yet
+submits a video frame, an audio buffer, an input event, or a hardware
+tick. This is structurally the same situation ADR-0004 (Deferred Machine
+Bus) already resolved for inter-subsystem communication: an abstraction
+whose entire purpose is mediating access for real callers, built before
+any real caller exists.
+
+## Alternatives Considered
+
+- **Design a full abstract HAL interface now** — an `am_hal_uart_t`-style
+  interface header, a host-side mock/simulator implementation, and the
+  Raspberry Pi 4 real implementation behind it, even though nothing in
+  the emulation core consumes it yet. More architectural work up front;
+  avoids a future refactor when the first real consumer (most likely
+  Paula's audio output, or a Machine Timing hardware tick source) needs
+  one. Rejected for the same reason ADR-0004 rejected an early Machine
+  Bus: building an abstraction with nothing yet to abstract over is
+  speculative complexity (Manifest Sec 4.6; Roadmap Sec 10, one new
+  architectural concept per Release — this Release's own concept is
+  "does the board boot and talk over serial," not "the shape of every
+  future HAL interface").
+- **Skip the boundary entirely and put boot/UART code wherever is
+  convenient** — e.g. directly under `src/machine/` or `src/bootstrap/`.
+  Rejected outright: it would violate Manifest Sec 14.3 (No Leakage) and
+  Sec 14.4 from the very first line of platform-specific code the
+  project ever writes, exactly the kind of "architectural defect in the
+  HAL boundary" Sec 13.6 says must be corrected via an ADR rather than
+  left as a platform-specific exception.
+- **Directory-boundary-only now, formal interface deferred.** Chosen.
+
+## Decision
+
+`src/hal/rpi4/` becomes the confined home for all Raspberry Pi 4
+platform-specific code, starting with R0123's own boot assembly, linker
+script, and PL011 UART0 driver. This directory boundary is established
+and enforced now. No abstract `am_hal_*` interface header, and no
+host-side mock/simulator, is introduced yet — R0123's own `main.c` calls
+`uart0_init()`/`uart0_putc()`/`uart0_getc()` directly, since it has no
+caller of its own to abstract away from. `include/aminds/hal/` is
+reserved as the future home for that interface header once a real
+consumer exists, but is not created empty in this Release (no placeholder
+files without content, matching this project's own established practice
+of not scaffolding structure ahead of genuine need).
+
+## Consequences
+
+- Every future piece of Raspberry Pi 4 platform-specific code (display,
+  audio, input, timers, storage) belongs under `src/hal/rpi4/` from this
+  point forward — the boundary is now a real, enforceable rule, not just
+  a Manifest aspiration.
+- The bare-metal build is a fully independent CMake project rooted at
+  `src/hal/rpi4/CMakeLists.txt`, configured and built separately from
+  the host-side native build via `tools/rpi4-baremetal.toolchain.cmake`
+  (reserved for exactly this purpose since R0002's own `tools/README.md`).
+  This keeps the existing 8073-check host-side `verify` pipeline (every
+  Release R0001-R0122) completely untouched — the root `CMakeLists.txt`
+  has zero diff from this Release.
+- `uart0_init`/`uart0_putc`/`uart0_getc`/`uart0_puts` are concrete
+  functions, not an interface implementation. They will very likely need
+  to be re-shaped (e.g. behind a function-pointer table, or renamed to
+  match whatever the eventual interface's own naming convention turns
+  out to be) once a real interface is designed — this is accepted,
+  expected rework, not a defect being introduced now.
+
+## Future Implications
+
+Revisit this decision no later than the first Release that gives a real
+emulation-core component (most likely Paula's audio output in the
+Custom Chipset milestone, or a hardware tick source in the Machine
+Timing milestone) an actual reason to call a platform service. That
+Release's own Architecture Review (Gate 2) should explicitly reference
+this ADR and design the deferred abstract HAL interface + host-side mock
+at that point, per Manifest Sec 14.4 — rather than silently accumulating
+more directly-called concrete HAL functions the way R0123 itself does.
