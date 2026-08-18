@@ -7354,6 +7354,35 @@
 #define AM_CPU_OPCODE_CMP_W_PI_DN_MATCH ((uint16_t)0xB058u)
 
 /*
+ * CMP.L -(An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own THIRD addressing-mode mechanism, Predecrement,
+ * mirroring ADD's own R0066/SUB's own R0095 establishment pattern.
+ * Same `0xF1F8` MASK shape as R0124/R0126; `MATCH = 0xB0A0` (from
+ * R0126's own `0xB098`, the established `+0x08` mode step from `011`
+ * to `100`, already confirmed identically at ADD's own R0063->R0066
+ * `0xD098`->`0xD0A0` and SUB's own R0091->R0095 `0x9098`->`0x90A0`).
+ *
+ * *** ORDERING, reused unchanged from SUB's own R0095 finding ***:
+ * the NEW (decremented) address is computed first, into a local
+ * variable - `An` is NOT written yet. The read happens AT that
+ * decremented address. Only if the read SUCCEEDS is the decremented
+ * address committed to `An`. If the read fails, `An` is left
+ * completely untouched (the same failure-rolls-back-everything
+ * semantics as every other fallible operation in this project, not a
+ * "decrement always happens, value just doesn't get used" shape).
+ *
+ * CCR reuses CMP.L (An),Dn's own R0124 formula unchanged (compute-for-
+ * flags-only, X never touched). Decrement amount `-4` at `.L` size (no
+ * A7 exception needed - the exception only matters at byte size,
+ * deferred to CMP's own future byte/word Predecrement wave). A7
+ * aliasing applicable to the source. ONE fallible operation. `pc += 2`.
+ * No new ADR.
+ * See releases/R0128_CPU_Cmp_Predecrement/specs/cmp_pd_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_L_PD_DN_MATCH ((uint16_t)0xB0A0u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
