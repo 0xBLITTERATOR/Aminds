@@ -7300,6 +7300,35 @@
 #define AM_CPU_OPCODE_CMP_W_AI_DN_MATCH ((uint16_t)0xB050u)
 
 /*
+ * CMP.L (An)+,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own SECOND addressing-mode mechanism, Postincrement,
+ * mirroring ADD's own R0063/SUB's own R0091 establishment pattern.
+ * Same `0xF1F8` MASK shape as R0124/R0125; `MATCH = 0xB098` (from
+ * R0124's own `0xB090`, the established `+0x08` mode step from `010`
+ * to `011`, already confirmed identically at ADD's own R0059->R0063
+ * `0xD090`->`0xD098` and SUB's own R0087->R0091 `0x9090`->`0x9098`).
+ *
+ * *** TWO INDEPENDENT QUESTIONS, NOT ONE ***: CMP's own "compute but
+ * never store" property applies ONLY to the comparison result itself
+ * (never written to Dn, never written to memory) - it does NOT apply
+ * to Postincrement's own address-register side effect. `An` IS
+ * incremented by 4 after the read, unconditionally, exactly as every
+ * prior mnemonic's own Postincrement finding (MOVE/ADD/SUB) - reused
+ * unchanged, an addressing-mode-level fact safe to reuse across
+ * mnemonic boundaries. If the read itself fails, `An` is NOT
+ * incremented (the failure happens before the side effect, same
+ * ordering as every prior mnemonic).
+ *
+ * CCR reuses CMP.L (An),Dn's own R0124 formula unchanged (compute-for-
+ * flags-only, X never touched). A7 aliasing applicable to the source.
+ * ONE fallible operation (the read itself). `pc += 2` (no extension
+ * word). No new ADR.
+ * See releases/R0126_CPU_Cmp_Postincrement/specs/cmp_pi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_L_PI_DN_MATCH ((uint16_t)0xB098u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
