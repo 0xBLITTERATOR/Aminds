@@ -7227,6 +7227,48 @@
 #define AM_CPU_OPCODE_CMP_W_DN_DN_MATCH ((uint16_t)0xB040u)
 
 /*
+ * CMP.L (An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the FIRST of CMP's own ten addressing-mode mechanisms,
+ * mirroring ADD's own R0059/SUB's own R0087 establishment pattern.
+ * Same `0xF1F8` MASK shape and mode-2-6 `+0x10` step from Dn,Dn's own
+ * MATCH (0xB080 -> 0xB090) already confirmed at every prior mnemonic
+ * this milestone.
+ *
+ * *** THE KEY STRUCTURAL FACT, independently re-verified via direct
+ * inspection of the cached Musashi opcode-table source
+ * (`m68k_in.c`) rather than assumed from ADD's/SUB's own history:
+ * CMP HAS NO WRITE DIRECTION AT ANY MECHANISM, EVER ***. Every
+ * `M68KMAKE_OP(cmp, ...)` row uses direction `.` (compute into flags
+ * only); there is no `re` row for CMP at any size, unlike AND/OR
+ * (confirmed read-modify-write, `<ea> = <ea> AND/OR Dn`) and ADD/SUB
+ * (confirmed read-modify-write on their own `<ea> = <ea> +/- Dn`
+ * forms). This is a permanent, structural property of CMP's own
+ * opcode encoding, not a per-mechanism finding to re-confirm each
+ * time: CMP's own addressing-mode surface will therefore need ONLY
+ * ONE Release per mechanism at each size grouping (no write-direction
+ * counterpart ever), roughly half of ADD's/SUB's own total Release
+ * count for the equivalent coverage.
+ *
+ * `handle_cmp_l_ai_dn` reuses SUB's own R0087 handler shape exactly -
+ * same `read_address_register`/`am_memory_read32` call, same V/C
+ * formula - with CMP's own two defining differences, both already
+ * established by `handle_cmp_l_dn_dn` (R0012) and re-confirmed
+ * unchanged here: the computed result is NEVER STORED anywhere (not
+ * to Dn, not to memory - CMP's defining "compute but discard" shape),
+ * and X is NEVER TOUCHED (CMP does not mirror C into X the way SUB
+ * does - confirmed directly in Musashi's own `cmp, 32, ., .` handler
+ * body, which sets only N/Z/V/C). A7 aliasing IS applicable to the
+ * source address register (`read_address_register` reused unchanged
+ * from SUB's own R0087 finding - an addressing-mode-level fact, safe
+ * to reuse across mnemonic boundaries). `pc += 2` (no extension
+ * words - Address Register Indirect has none). No new ADR (the
+ * dispatch mechanism and CPU-Memory interaction are both unchanged).
+ * See releases/R0124_CPU_Cmp_Address_Register_Indirect/specs/cmp_ai_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_L_AI_DN_MATCH ((uint16_t)0xB090u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
