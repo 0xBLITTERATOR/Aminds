@@ -7062,6 +7062,89 @@
 #define AM_CPU_OPCODE_SUB_L_IMM_DN_MATCH ((uint16_t)0x90BCu)
 
 /*
+ * SUB.B #imm,Dn / SUB.W #imm,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0121's own byte/word second wave for the (only)
+ * read direction. Since Immediate addressing has no write direction
+ * at all (independently confirmed for SUB at R0121), completing this
+ * Release closes SUB's own ENTIRE addressing-mode surface - all ten
+ * mechanisms, at every size they support.
+ *
+ * Same MASK shape as R0121 (`0xF1FF`) - only the opmode field
+ * substitution changes (byte=`000`, word=`001`, vs. `.L`'s own
+ * `010`), applying the same `0x40`-per-opmode-step arithmetic already
+ * confirmed at three prior structurally different ea-modes for SUB
+ * (plain indirect R0089, Absolute Short R0111, Absolute Long R0115).
+ * `AM_CPU_OPCODE_SUB_B_IMM_DN_MATCH = 0x903C`,
+ * `AM_CPU_OPCODE_SUB_W_IMM_DN_MATCH = 0x907C` (both from R0121's own
+ * `0x90BC`, subtracting `0x80`/`0x40` respectively) - cross-checked
+ * against ADD's own identical byte/word Immediate finding (R0086),
+ * which uses the identical low-order `0x03C`-shaped MATCH tail
+ * confirming sub-mode `100`.
+ *
+ * *** THE KEY FACT, re-verified fresh against ADD's own R0086 doc
+ * comment and Musashi's own `m68ki_read_imm_8` (not assumed to carry
+ * over merely because both are Immediate mechanisms): a byte-sized
+ * immediate is read as a FULL 16-bit extension word via
+ * `am_memory_read16`, then masked to its own low 8 bits - NOT a
+ * direct `am_memory_read8` call, since Immediate addressing has no
+ * effective address at all and real MC68000 hardware always fetches
+ * extension words at full 16-bit width, never as a standalone byte.
+ * This is a genuine departure from every OTHER byte-sized SUB handler
+ * in this project (R0089/R0092/R0097/R0101/R0107/R0111/R0115), all of
+ * which call `am_memory_read8` directly at a computed effective
+ * address - confirmed as the ONE genuinely new mechanism-specific
+ * fact this byte-sized wave introduces, reusing ADD's own R0086
+ * finding directly per the "reuse across mnemonic boundary" pattern.
+ *
+ * The WORD form needs no such adjustment: `am_memory_read16` reads
+ * the full 16-bit value directly, exactly as R0121's own `.L` form
+ * reads its own 32-bit value directly.
+ *
+ * PC advancement: pc += 4 for BOTH sizes (opcode word + one 16-bit
+ * immediate extension word) - re-confirmed fresh, not assumed from
+ * R0121's own `.L`-size `pc += 6` (two extension words), matching
+ * ADD's own R0086 finding exactly.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as R0121 -
+ * no register operand of any role whatsoever, re-confirmed at these
+ * narrower sizes.
+ *
+ * ONE fallible Memory operation only, at each size - re-confirmed
+ * fresh: the "effective address read failure" test category still
+ * does not apply, since there is still no effective address at either
+ * size.
+ *
+ * No adjacency hazard, and the project's FINAL non-collision proof for
+ * SUB's own addressing-mode surface, against the byte/word-READ
+ * sibling set: source-mode-111/register-100 is distinct from every
+ * other mode-111 sub-form's own byte/word rows (Absolute Short R0111,
+ * Absolute Long R0115, PC-relative Displacement R0118, PC-relative
+ * Indexed R0120), every mode-2-through-6 byte/word row, and Dn,Dn/
+ * SUBA - the last non-collision proof SUB's own addressing-mode
+ * surface will ever require.
+ *
+ * CCR: identical shape to SUB.B/W (An),Dn (R0089): N/Z data-dependent
+ * from the narrow result, V/C computed from the narrow-width
+ * borrow/overflow formula, X mirrors C.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5, despite the
+ * genuinely new byte-read-width fact - the 121st consecutive Release
+ * reaching this determination. Reading a 16-bit word and masking it
+ * (rather than reading an 8-bit value directly) is instruction
+ * semantics specific to how real MC68000 hardware fetches extension
+ * words, not a new CPU-Memory interaction shape (ADR-0005, still just
+ * `am_memory_read16`) or dispatch mechanism (ADR-0007, still one more
+ * linearly-scanned row). WITH THIS RELEASE, SUB'S OWN ADDRESSING-MODE
+ * SURFACE IS 100% COMPLETE - all ten mechanisms, every size each
+ * supports. See
+ * releases/R0122_CPU_Sub_Immediate_Byte_Word/specs/sub_imm_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUB_B_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_B_IMM_DN_MATCH ((uint16_t)0x903Cu)
+#define AM_CPU_OPCODE_SUB_W_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUB_W_IMM_DN_MATCH ((uint16_t)0x907Cu)
+
+/*
  * CMP.L Dn,Dn (Motorola MC68000 Family Programmer's Reference Manual):
  * same structural family as SUB.L above - top nibble 1011 instead of
  * 1001, opmode 010 (bits 8-6) selects "long size, Dn - <ea>", effective
@@ -7945,7 +8028,8 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * Dn,(xxx).L, SUB.B (xxx).L,Dn, SUB.W (xxx).L,Dn, SUB.B Dn,(xxx).L,
  * SUB.W Dn,(xxx).L, SUB.L (d16,PC),Dn, SUB.B (d16,PC),Dn,
  * SUB.W (d16,PC),Dn, SUB.L (d8,PC,Xn),Dn, SUB.B (d8,PC,Xn),Dn,
- * SUB.W (d8,PC,Xn),Dn, SUB.L #imm,Dn are currently
+ * SUB.W (d8,PC,Xn),Dn, SUB.L #imm,Dn, SUB.B #imm,Dn,
+ * SUB.W #imm,Dn are currently
  * decoded. Any other opcode is fetched, recognized as
  * unimplemented, and rejected via
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED - not the real MC68000 Illegal
