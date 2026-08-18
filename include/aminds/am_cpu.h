@@ -7447,6 +7447,29 @@
 #define AM_CPU_OPCODE_CMP_L_DI_DN_MATCH ((uint16_t)0xB0A8u)
 
 /*
+ * CMP.B (d16,An),Dn, CMP.W (d16,An),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Displacement's own byte/word wave,
+ * CMP's own only direction at this mechanism, mirroring ADD's own
+ * R0071/SUB's own R0101 read-direction pattern. Same `0xF1F8` MASK
+ * shape as R0130; `MATCH = 0xB028` (byte, from `0xB0A8` minus the
+ * `010` opmode's own `0x80` contribution) and `MATCH = 0xB068` (word,
+ * minus `0x40`).
+ *
+ * `handle_cmp_b_di_dn`/`handle_cmp_w_di_dn` combine SUB's own R0101
+ * narrow-read Displacement address-computation shape (extension-word-
+ * first ordering, sign extension, TWO fallible reads) with CMP's own
+ * compute-but-never-store, X-never-touched CCR shape. No A7 exception
+ * (Displacement has no auto-modify side effect at either size).
+ * Bundled into ONE Release as CMP's own structural guarantee. `pc +=
+ * 4` at both sizes. No new ADR.
+ * See releases/R0131_CPU_Cmp_Displacement_Byte_Word/specs/cmp_di_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_B_DI_DN_MATCH ((uint16_t)0xB028u)
+#define AM_CPU_OPCODE_CMP_W_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_W_DI_DN_MATCH ((uint16_t)0xB068u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
