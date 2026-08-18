@@ -7269,6 +7269,37 @@
 #define AM_CPU_OPCODE_CMP_L_AI_DN_MATCH ((uint16_t)0xB090u)
 
 /*
+ * CMP.B (An),Dn, CMP.W (An),Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): Address Register Indirect's own byte/word wave,
+ * CMP's own only direction at this mechanism, mirroring ADD's own
+ * R0061/SUB's own R0089 read-direction pattern. Same `0xF1F8` MASK
+ * shape as R0124; `MATCH = 0xB010` (byte, from CMP.B Dn,Dn's own
+ * `0xB000`) and `MATCH = 0xB050` (word, from CMP.W Dn,Dn's own
+ * `0xB040`), the established `+0x10` mode-2-6 step from mode 000 to
+ * mode 010, applied at each narrow opmode.
+ *
+ * *** RELEASE GRANULARITY: unlike ADD/SUB, where bundling byte and
+ * word into one Release (no write direction to split against) was a
+ * release-granularity CHOICE reused from precedent, for CMP it is a
+ * STRUCTURAL GUARANTEE - CMP has no write direction at ANY mechanism,
+ * ever (confirmed via direct Musashi inspection at R0124's own Gate
+ * 0), so there is never a write-direction Release to split against for
+ * any future CMP mechanism either. ***
+ *
+ * `handle_cmp_b_ai_dn`/`handle_cmp_w_ai_dn` combine SUB's own R0089
+ * narrow-read address-computation shape (`read_address_register` +
+ * `am_memory_read8`/`read16`) with CMP's own compute-but-never-store,
+ * X-never-touched CCR shape (R0012/R0015/R0124). A7 aliasing
+ * APPLICABLE to the source at both sizes, reused from R0124's own
+ * finding. `pc += 2` at both sizes (no extension word). No new ADR.
+ * See releases/R0125_CPU_Cmp_Address_Register_Indirect_Byte_Word/specs/cmp_ai_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_B_AI_DN_MATCH ((uint16_t)0xB010u)
+#define AM_CPU_OPCODE_CMP_W_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_W_AI_DN_MATCH ((uint16_t)0xB050u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
