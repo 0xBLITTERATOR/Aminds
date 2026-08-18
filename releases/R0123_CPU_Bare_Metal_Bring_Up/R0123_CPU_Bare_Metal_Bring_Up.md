@@ -2,9 +2,11 @@
 ## CPU Bare-Metal Bring-Up
 
 **Release ID:** R0123
-**Status:** Host-Side Validation complete; AWAITING Bare-Metal Target
-Validation (Francesco) before Gate 5 — see Section 11 and
-`target/validation_report_template.md`
+**Status:** FROZEN (2026-08-18 — Host-Side validation confirmed on
+Debian ARM64; Bare-Metal Target Validation confirmed PASS by Francesco
+on the physical Raspberry Pi 4 Model B Rev. 1.5 — banner and TX+RX echo
+both observed over PL011 UART0. The project's first-ever real-hardware
+validation. See `target/validation_report_template.md`.)
 **Milestone:** CPU Architecture
 **Manifest Version:** 1.3
 **Roadmap Version:** 1.3
@@ -215,7 +217,9 @@ R0123 is considered complete when:
   characters echo back correctly — recorded in
   `target/validation_report_template.md`.
 
-This Release cannot reach Gate 5 until the last criterion is met.
+**All criteria met, including the last one — see
+`target/validation_report_template.md`: PASS, confirmed by Francesco on
+2026-08-18.**
 
 ---
 
@@ -242,11 +246,13 @@ Type a character to see it echoed back:
   `host/validation_report_template.md`. Clean cross-build, all three
   static checks PASS, disassembly sanity-checked, full pre-existing
   8073-check native suite unaffected.
-- **Bare-Metal Target Validation:** **Applicable for the first time in
-  this project's history.** Performed by Francesco directly, per
-  Roadmap Sec 6. See `target/validation_report_template.md` for the
-  full hands-on procedure and pass/fail checklist. **Outstanding as of
-  this document's own writing** — Gate 5 is blocked on it.
+- **Bare-Metal Target Validation:** **PASS — the first successful
+  Bare-Metal Target Validation in this project's history.** Performed
+  by Francesco directly on the physical Raspberry Pi 4 Model B Rev.
+  1.5, per Roadmap Sec 6. Banner text appeared over PL011 UART0 at
+  115200 8N1 on power-on, and typed characters echoed back correctly —
+  both directions of the serial channel confirmed working on real
+  hardware. Full report in `target/validation_report_template.md`.
 
 ---
 
@@ -261,21 +267,21 @@ Type a character to see it echoed back:
   any kind since R0006 — see `docs/README.md`)
 - Gate 3 — Implementation Readiness
 - Gate 4 — Dual-Layer Validation (Host-Side complete; Bare-Metal Target
-  **applicable and outstanding** — the first Release where this is
-  true)
-- Gate 5 — Release Freeze (**blocked** until Target-Side validation
-  passes)
+  **PASS** — the first Release in this project's history where this
+  layer was actually applicable, and the first time it has ever
+  passed)
+- Gate 5 — Release Freeze — **complete**
 
 ---
 
 # 13. Freeze Conditions
 
-As R0001-R0122, **plus**: this Release additionally requires
+As R0001-R0122, **plus**: this Release additionally required
 `target/validation_report_template.md` filled in by Francesco with a
-recorded PASS result before the freeze commit is made. This is a
+recorded PASS result before the freeze commit could be made. This is a
 categorically different freeze condition than any prior Release in the
 CPU Architecture milestone has had, since none of them had an
-applicable Target-Side layer at all.
+applicable Target-Side layer at all. **Satisfied 2026-08-18.**
 
 ---
 

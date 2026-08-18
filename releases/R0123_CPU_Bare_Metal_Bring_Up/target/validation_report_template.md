@@ -3,7 +3,7 @@
 **Platform:** Raspberry Pi 4 Model B Rev. 1.5, 1GB RAM
 **Performed by:** Francesco (per Roadmap Sec 6 — Bare-Metal Target
 Validation is necessarily performed by the human directly)
-**Date:** _______________
+**Date:** 18/08/2026
 
 This is the **first Release in the project's history** where this
 section is not `NOT_APPLICABLE.md`. Please follow the steps below in
@@ -27,7 +27,7 @@ Expect `[100%] Built target verify` with three `[PASS]` lines (entry
 point, no floating-point/SIMD instructions, image size). This produces
 `build-rpi4/kernel8.img`.
 
-- [ ] Build succeeded, all three checks PASS.
+- [PASS] Build succeeded, all three checks PASS.
 
 ## 2. Prepare the SD card
 
@@ -50,7 +50,7 @@ not ship) is:
    `kernel=kernel8.img`, `enable_uart=1`, `init_uart_clock=48000000`).
 6. Eject the SD card safely.
 
-- [ ] SD card prepared with this Release's own `kernel8.img` and
+- [PASS] SD card prepared with this Release's own `kernel8.img` and
       `config.txt`.
 
 ## 3. Connect the UART adapter
@@ -74,9 +74,9 @@ one or both boards. Only TXD/RXD/GND are connected.
 Terminal settings: **115200 baud, 8 data bits, no parity, 1 stop bit
 (8N1), no flow control.**
 
-- [ ] Adapter connected per the table above (TXD↔RXD crossed, GND↔GND,
+- [PASS] Adapter connected per the table above (TXD↔RXD crossed, GND↔GND,
       no power pin connected).
-- [ ] Terminal program open at 115200 8N1, connected to the adapter's
+- [PASS] Terminal program open at 115200 8N1, connected to the adapter's
       serial device, before powering on the Pi.
 
 ## 4. Power on and observe
@@ -92,7 +92,7 @@ PL011 UART0 (GPIO14/15, 115200 8N1) is alive.
 Type a character to see it echoed back:
 ```
 
-- [ ] Banner text appeared on the terminal, matching the above.
+- [PASS] Banner text appeared on the terminal, matching the above.
 
 ## 5. Echo test
 
@@ -100,13 +100,13 @@ Type a few characters (letters, digits) into the terminal. Each one
 should appear once, immediately, as you type it — proving the receive
 direction (GPIO15/RXD) works, not just transmit.
 
-- [ ] Typed characters echo back correctly, one for one.
+- [PASS] Typed characters echo back correctly, one for one.
 
 ## 6. Result
 
-- [ ] **PASS** — all boxes above checked, banner and echo both
+- [PASS ] **PASS** — all boxes above checked, banner and echo both
       confirmed.
-- [ ] **FAIL** — describe what happened instead (no output at all,
+- [] **FAIL** — describe what happened instead (no output at all,
       garbled/wrong-baud-looking text, banner but no echo, etc.) so it
       can be diagnosed.
 
