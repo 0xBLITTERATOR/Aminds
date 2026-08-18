@@ -7522,6 +7522,36 @@
 #define AM_CPU_OPCODE_CMP_W_IX_DN_MATCH ((uint16_t)0xB070u)
 
 /*
+ * CMP.L (xxx).W,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own SIXTH addressing-mode mechanism, Absolute Short,
+ * mirroring ADD's own R0075/SUB's own R0109 establishment pattern.
+ *
+ * UNLIKE every prior CMP mechanism, ea-mode `111` overloads the
+ * register field to select the sub-addressing-mode (000=Absolute
+ * Short, 001=Absolute Long, 010=PC-relative Displacement, 011=
+ * PC-relative Indexed, 100=Immediate) - the MASK must widen to check
+ * the FULL 3-bit register field, `0xF1FF` (reused from ADD's own
+ * R0075 finding, `AM_CPU_OPCODE_ADD_L_AW_DN_MASK`), not CMP's own
+ * `0xF1F8` used at every mechanism so far. `MATCH = 0xB0B8` (from
+ * `0xB0B0`, the established `+0x08` ea-mode step, restated with the
+ * wider mask).
+ *
+ * NO BASE REGISTER AT ALL: unlike Address Register Indirect through
+ * Indexed, Absolute Short's effective address comes directly from a
+ * 16-bit sign-extended extension word - there is no `An` field in
+ * this encoding, so the base-role A7-aliasing question is not merely
+ * "not applicable" (as at Indexed) but structurally absent.
+ *
+ * TWO fallible Memory operations (extension word, effective address) -
+ * same shape as every prior CMP mechanism using an extension word.
+ * CCR reuses CMP.L (An),Dn's own R0124 formula unchanged. `pc += 4`.
+ * No new ADR.
+ * See releases/R0134_CPU_Cmp_Absolute_Short/specs/cmp_aw_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_L_AW_DN_MATCH ((uint16_t)0xB0B8u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
