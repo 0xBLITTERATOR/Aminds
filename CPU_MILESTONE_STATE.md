@@ -615,27 +615,49 @@ trusting it alone); `kernel8.img` a sane 778 bytes. Disassembly/`nm`
 sanity check separately confirmed `_stack_top` = `__bss_end + 0x4000`
 and `kernel_main` correctly reached.
 
-**Bare-Metal Target Validation is APPLICABLE for the FIRST TIME in this
-project's history** (R0001-R0122 were all `NOT_APPLICABLE.md`) — Gate 5
-is BLOCKED until Francesco performs the hands-on procedure in
-`releases/R0123_CPU_Bare_Metal_Bring_Up/target/validation_report_template.md`
-(flash SD card with this Release's own `kernel8.img`+`config.txt`,
-wire the UART adapter to GPIO14/15/GND at 115200 8N1, power on, confirm
-the banner appears and typed characters echo back) and records a PASS
-result. **THIS RELEASE IS THEREFORE NOT YET FROZEN** — no `chore:`
-CPU_MILESTONE_STATE.md update will follow until that happens, and the
-autonomous SUB-surface-complete→CMP/AND/OR/EOR transition (R0124)
-remains paused until then.
+**Bare-Metal Target Validation was APPLICABLE for the FIRST TIME in
+this project's history** (R0001-R0122 were all `NOT_APPLICABLE.md`),
+and Francesco performed it directly on the physical Raspberry Pi 4
+Model B Rev. 1.5 on 2026-08-18: flashed the SD card with this
+Release's own `kernel8.img`+`config.txt`, wired the UART adapter to
+GPIO14/15/GND at 115200 8N1, powered on — the banner appeared and
+typed characters echoed back correctly. **PASS, recorded in
+`releases/R0123_CPU_Bare_Metal_Bring_Up/target/validation_report_template.md`.**
 
-## Host-Side / Target-Side Validation (as of last freeze, R0122)
+## *** MAJOR MILESTONE: FIRST-EVER SUCCESSFUL BARE-METAL TARGET
+VALIDATION (R0123, 2026-08-18) ***
+
+R0123 is FROZEN — commits `8094798`/`fbb0ea7` (feature+docs, Host-Side
+complete), `2566ca4` (in-progress state), `6ffe666` (freeze, Target-Side
+PASS recorded). This closes out the CPU Architecture milestone's own
+named autonomy stop condition cleanly: the Raspberry Pi 4 reference
+platform is now a PROVEN, WORKING target — boot, `.bss` clearing,
+core-parking, and PL011 UART0 (both directions) are all independently
+confirmed correct on real hardware, not just in host-side static
+analysis. `src/hal/rpi4/` and ADR-0008 stand as the project's first
+real HAL boundary, ready to receive whatever platform service a future
+Custom Chipset/Machine Timing Release needs first (per ADR-0008's own
+Future Implications).
+
+**With R0123 now frozen, the COMPREHENSIVE AUTONOMY grant for the CPU
+Architecture milestone resumes**: the SUB-surface-complete→
+CMP/AND/OR/EOR `<ea>` transition, paused since R0122's own freeze,
+continues at R0124 per the "Next Atomic Action" section below.
+
+## Host-Side / Target-Side Validation (as of last freeze, R0123)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 8073 total checks (2128 in `test_cpu_sub`,
-  71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5801 across the other
-  seventeen suites).
-- Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0122) — hardware not yet available.
+  + static allocation check (now also covering `src/hal/`). 8073 total
+  checks (2128 in `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in
+  `test_cpu_not`, 5801 across the other seventeen suites) — unchanged
+  by R0123, which added no native test executable. Separately,
+  `cmake --build build-rpi4 --target verify` (independent bare-metal
+  build) — clean cross-build plus all three static checks PASS.
+- Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING as
+  of R0123** — the project's first real target hardware validation.
+  R0001-R0122 remain Not Applicable (host-side-only Releases; retroactively
+  unaffected by R0123's own hardware bring-up).
 
 ## Active ADRs
 
@@ -845,14 +867,16 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-**SUB's own addressing-mode surface is now 100% COMPLETE (R0087-R0122)
-— the THIRD of the CPU Architecture milestone's own multi-mnemonic
-`<ea>` surfaces to close entirely, after MOVE's own (R0025-R0058) and
-ADD's own (R0059-R0086).**
+**SUB's own addressing-mode surface is 100% COMPLETE (R0087-R0122) —
+the THIRD of the CPU Architecture milestone's own multi-mnemonic `<ea>`
+surfaces to close entirely, after MOVE's own (R0025-R0058) and ADD's
+own (R0059-R0086). R0123 (CPU Bare-Metal Bring-Up) then delivered the
+milestone's own first-ever successful real-hardware validation — see
+above.**
 
-Open Gate 0 for **R0123**: the next major phase is CMP/AND/OR/EOR's
+Open Gate 0 for **R0124**: the next major phase is CMP/AND/OR/EOR's
 own `<ea>` support, each currently at Dn,Dn only. The specific
-mnemonic and mechanism to begin with is chosen fresh by R0123's own
+mnemonic and mechanism to begin with is chosen fresh by R0124's own
 Gate 0 research, not prescribed here — but the following facts must be
 resolved BEFORE any code is written, not assumed by analogy with ADD/
 SUB:
@@ -885,19 +909,25 @@ SUB:
    every address-computation formula is a fully retired question,
    proven independently three times over (MOVE, ADD, SUB). Whether to
    introduce it now or continue the per-mnemonic redundant verification
-   is itself a Gate 0/Gate 2 decision for R0123, not predetermined by
+   is itself a Gate 0/Gate 2 decision for R0124, not predetermined by
    this document — weigh the abstraction's own maintenance benefit
    against the redundant-verification's own proven bug-catching value
    (R0087→R0088, R0092, R0096 were all caught this way).
-6. **New ADR needed?** Reason fresh at R0123's own Gate 2 — the prior
-   121 consecutive Releases (R0006-R0122) all concluded "no," but a
-   genuinely new mnemonic family beginning its own `<ea>` phase, or a
-   decision to introduce the EA abstraction, are exactly the kind of
-   boundary changes that could warrant re-examination.
+6. **New ADR needed?** Reason fresh at R0124's own Gate 2. The 117
+   consecutive Releases R0006-R0122 all concluded "no"; R0123 broke that
+   streak for a well-motivated reason (the project's first
+   platform-specific code, ADR-0008). R0124 starts a fresh streak count
+   from zero — a genuinely new mnemonic family beginning its own `<ea>`
+   phase, or a decision to introduce the EA abstraction, are exactly the
+   kind of boundary changes that could warrant another new ADR here too,
+   so this must be reasoned fresh, not assumed "no" by default.
 
-Proceed through Gate 1-5 exactly as R0025-R0122 each did. Update this
-file's "Active Release" and "Known Architectural Gaps Registry"
-sections immediately after every freeze. Continue this loop without
-stopping to report until the entire CPU Architecture milestone is
-complete, or an actual bare-metal Raspberry Pi 4 validation step is
-reached, or a genuinely insurmountable blocker occurs.
+Proceed through Gate 1-5 exactly as R0025-R0123 each did (R0123's own
+Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
+above — but the same discipline). Update this file's "Active Release"
+and "Known Architectural Gaps Registry" sections immediately after
+every freeze. Continue this loop without stopping to report until the
+entire CPU Architecture milestone is complete, or another genuinely new
+stop condition (e.g. a further bare-metal validation step requiring
+Francesco's own hands-on involvement) is reached, or a genuinely
+insurmountable blocker occurs.
