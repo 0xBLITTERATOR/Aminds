@@ -16,17 +16,17 @@ reached, or on a genuinely insurmountable blocker.
 ---
 
 ## MILESTONE MARKER: MOVE's own addressing-mode surface is 100%
-complete (R0025-R0058). **ADD's own addressing-mode surface is now
-ALSO 100% COMPLETE (R0059-R0086)** — all TEN mechanisms (plain Address
+complete (R0025-R0058). ADD's own addressing-mode surface is 100%
+COMPLETE (R0059-R0086). **SUB's own addressing-mode surface is now
+ALSO 100% COMPLETE (R0087-R0122)** — all TEN mechanisms (plain Address
 Register Indirect, Postincrement, Predecrement, Displacement, Indexed,
 Absolute Short, Absolute Long, PC-relative Displacement, PC-relative
 Indexed, Immediate), every size each supports, both directions where
-real hardware has one. **This is the second of the CPU Architecture
+real hardware has one. **This is the THIRD of the CPU Architecture
 milestone's own multi-mnemonic `<ea>` surfaces to close entirely.**
-The next major phase is SUB/CMP/AND/OR/EOR's own `<ea>` support,
-starting from Dn,Dn only (their own current state, inherited from the
-Dn,Dn arithmetic/logical family established earlier in this
-milestone).
+The next major phase is CMP/AND/OR/EOR's own `<ea>` support, starting
+from Dn,Dn only (their own current state, inherited from the Dn,Dn
+arithmetic/logical family established earlier in this milestone).
 
 ---
 
@@ -513,37 +513,64 @@ FREEZE, SUB's OWN ADDRESSING-MODE COVERAGE IS COMPLETE AT `.L` SIZE FOR
 ALL TEN MECHANISMS — only the byte/word Immediate wave remains before
 SUB's own addressing-mode surface is 100% closed. ***
 
-Open Gate 0 for **R0122**: the natural candidate is `SUB.B/W #imm,Dn`
-(Immediate's own byte/word wave, SUB's own FINAL Release for this
-entire addressing-mode surface), mirroring ADD's own R0086
-establishment pattern. Key research questions: MASK/MATCH derivation
-via opmode-weight arithmetic from R0121's own `0x90BC` (expect
-`0x903C` byte, `0x907C` word, mirroring the R0119→R0120
-opmode-substitution step exactly); confirm the immediate-read formula
-per ADD's own R0086 finding — a byte/word immediate STILL occupies a
-FULL 16-bit extension word (the odd byte is simply masked away, not a
-narrower Memory read), so `pc += 4` (ONE extension word, NOT two,
-genuinely different from `.L`'s own `pc += 6`) — re-verify against
-Musashi rather than assume it transfers from ADD's own R0086 finding;
-CCR reuses SUB.B/W Dn,Dn's own R0014 formula; release-granularity
-(expected bundled into ONE release, mirroring R0118's/R0120's own
-precedent and ADD's own R0086 at the identical mechanism); new-ADR
-reasoning "no" (121st consecutive candidate). **COMPLETING R0122 CLOSES
-SUB's OWN ENTIRE ADDRESSING-MODE SURFACE — all ten mechanisms, every
-size, both directions where real hardware has one — mirroring ADD's
-own R0086 milestone exactly, the THIRD of the CPU Architecture
-milestone's own multi-mnemonic `<ea>` surfaces to close entirely
-(after MOVE's own and ADD's own).**
+**R0122** — FROZEN (2026-08-18, commits `ad8720e` feature + `694f70f`
+freeze). `SUB.B/W #imm,Dn` — Immediate's own byte/word wave, its own
+only direction, mirroring ADD's own R0086 establishment pattern at the
+identical mechanism. Same `0xF1FF` MASK shape as R0121; `MATCH =
+0x903C` (byte, from R0121's own `0x90BC` minus the `010` opmode's own
+`0x80` contribution), `MATCH = 0x907C` (word, minus `0x40`) —
+cross-checked against ADD's own identical opmode-substitution step
+(`0xD03C`/`0xD07C`) and the cached Musashi source. The byte-size
+extension word is STILL read as a FULL 16-bit `am_memory_read16` and
+masked to the low 8 bits (never a direct 8-bit read), reused from
+ADD's own R0086/MOVE's own R0058 finding. `pc += 4` at both sizes (ONE
+extension word, genuinely different from `.L`'s own `pc += 6`). ONE
+fallible Memory operation at each size (the immediate read itself), no
+"effective address read failure" category, reused unchanged from
+R0121's own finding. CCR reuses R0014's own SUB.B/W formula. A7
+aliasing does not arise at all — no register operand of any role
+whatsoever, not even an index. **RELEASE GRANULARITY**: byte and word
+bundled into ONE Release (no write direction to split against),
+mirroring ADD's own R0086 and SUB's own R0118/R0120 precedent at the
+sibling PC-relative mechanisms. 26 new tests / 49 new checks (2128
+total in `test_cpu_sub`). ZERO test-authoring bugs — all 26 new tests
+passed on the first full build/test run. No new ADR (121st
+consecutive). *** MAJOR MILESTONE: WITH R0122's OWN FREEZE, SUB's OWN
+ADDRESSING-MODE SURFACE REACHES 100% COMPLETION — ALL TEN MECHANISMS,
+EVERY SIZE, EVERY DIRECTION THAT EXISTS ON REAL HARDWARE. This is the
+THIRD of the CPU Architecture milestone's own multi-mnemonic `<ea>`
+surfaces to close entirely, after MOVE's own (R0025-R0058) and ADD's
+own (R0059-R0086). ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0121)
+Open Gate 0 for **R0123**: with SUB's own addressing-mode surface now
+100% complete, the next major phase is the next mnemonic in this
+family — CMP, AND, OR, or EOR — chosen fresh by that transition's own
+Gate 0. Key research questions this transition must resolve, not
+assume: CMP's own write-direction absence should be confirmed via
+Musashi's own table BEFORE any CMP `<ea>` code is written, since it
+changes that mnemonic's entire addressing-mode matrix shape from the
+start (no "write" Release needed at any mechanism, if confirmed); this
+is also the recommended moment to revisit the deferred EA abstraction
+(`am_cpu_ea_resolve`) per the architecture review's own named trigger
+(see Known Architectural Gaps Registry below) — by now every
+address-computation formula is a fully retired question (proven by
+MOVE/ADD/SUB across three complete surfaces), so the redundant
+per-mnemonic verification's own bug-catching value is much reduced;
+the MASK/MATCH derivation scheme (modes 2-6: `0xF1F8`, mode 111:
+`0xF1FF` with sub-mode incrementing by 1 per sub-form) is expected to
+hold, but each mnemonic's own opcode-class top nibble/opmode
+assignment must be freshly derived from the Motorola PRM/Musashi
+source, never assumed to match ADD's/SUB's own numeric values.
+
+## Host-Side / Target-Side Validation (as of last freeze, R0122)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check. 8023 total checks (2079 in `test_cpu_sub`,
+  + static allocation check. 8073 total checks (2128 in `test_cpu_sub`,
   71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5801 across the other
   seventeen suites).
 - Target-Side (bare-metal Raspberry Pi 4): Not applicable to any
-  Release so far (R0001-R0121) — hardware not yet available.
+  Release so far (R0001-R0122) — hardware not yet available.
 
 ## Active ADRs
 
@@ -555,8 +582,8 @@ milestone's own multi-mnemonic `<ea>` surfaces to close entirely
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
 
-No new ADR has been required since R0006 (120 consecutive Releases,
-R0006 through R0121).
+No new ADR has been required since R0006 (121 consecutive Releases,
+R0006 through R0122).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -594,18 +621,20 @@ mechanisms, every size, both directions where real hardware has one:
   (R0083-R0084).
 - Immediate: COMPLETE, its own only direction (R0085-R0086).
 
-**SUB's own addressing-mode surface — NINE of ten mechanisms 100%
-COMPLETE: plain Address Register Indirect (R0087-R0090), Postincrement
-(R0091-R0094), Predecrement (R0095-R0098), Displacement (R0099-R0102),
-Indexed (R0105-R0108), Absolute Short (R0109-R0112), Absolute Long
-(R0113-R0116), PC-relative Displacement (R0117-R0118), and
-PC-relative Indexed (R0119-R0120), all at all three sizes (or, for the
-two PC-relative mechanisms, their own only direction). PLUS Immediate
-ESTABLISHED at `.L` size, its own only direction (R0121) — the TENTH
-AND FINAL mechanism, byte/word wave still outstanding. SUB's own
-addressing-mode surface is 100% complete at `.L` size for all ten
-mechanisms — only R0122 (byte/word Immediate) remains to close the
-entire surface, mirroring ADD's own R0086 milestone.**
+**SUB's own addressing-mode surface: COMPLETE (R0087-R0122).** All ten
+mechanisms, every size, both directions where real hardware has one:
+- Plain Address Register Indirect: COMPLETE (R0087-R0090).
+- Postincrement: COMPLETE (R0091-R0094).
+- Predecrement: COMPLETE (R0095-R0098).
+- Displacement: COMPLETE (R0099-R0102).
+- Indexed: COMPLETE (R0105-R0108).
+- Absolute Short: COMPLETE (R0109-R0112).
+- Absolute Long: COMPLETE (R0113-R0116).
+- PC-relative Displacement: COMPLETE, its own only direction
+  (R0117-R0118).
+- PC-relative Indexed: COMPLETE, its own only direction
+  (R0119-R0120).
+- Immediate: COMPLETE, its own only direction (R0121-R0122).
 
 **Architecture review items deferred with named triggers (2026-08-14,
 see `aminds_dev_process.md` for the full review):**
@@ -746,56 +775,57 @@ addressing-mode Release)
 
 ## Next Atomic Action
 
-SUB's own Immediate mechanism is now ESTABLISHED at `.L` size, its own
-only direction (R0121) — the TENTH AND FINAL of SUB's own ten
-mechanisms. Open Gate 0 for **R0122**: the natural candidate is
-`SUB.B/W #imm,Dn` (Immediate's own byte/word wave), mirroring ADD's
-own R0086 establishment pattern. **COMPLETING THIS RELEASE CLOSES
-SUB's OWN ENTIRE ADDRESSING-MODE SURFACE.**
+**SUB's own addressing-mode surface is now 100% COMPLETE (R0087-R0122)
+— the THIRD of the CPU Architecture milestone's own multi-mnemonic
+`<ea>` surfaces to close entirely, after MOVE's own (R0025-R0058) and
+ADD's own (R0059-R0086).**
 
-Key research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0123**: the next major phase is CMP/AND/OR/EOR's
+own `<ea>` support, each currently at Dn,Dn only. The specific
+mnemonic and mechanism to begin with is chosen fresh by R0123's own
+Gate 0 research, not prescribed here — but the following facts must be
+resolved BEFORE any code is written, not assumed by analogy with ADD/
+SUB:
 
-1. **MATCH derivation**: same `0xF1FF` MASK shape, ea-mode `111`
-   sub-mode `100` (Immediate), opmode `000`/`001` (byte/word) in place
-   of R0121's own `010` (long) — re-derive via direct opmode-weight
-   arithmetic from R0121's own `0x90BC` rather than assuming a numeric
-   shortcut. Expect `0x903C`/`0x907C` for byte/word, mirroring the
-   R0119→R0120 opmode-substitution step exactly.
-2. **Confirm the immediate-read formula fresh**: per ADD's own R0086
-   finding, a byte/word immediate STILL occupies a FULL 16-bit
-   extension word (the odd byte simply masked away, not a narrower
-   Memory read) — re-verify against Musashi rather than assume it
-   transfers unchanged.
-3. **PC advancement**: expected `pc += 4` (opcode word + ONE 16-bit
-   extension word) — genuinely DIFFERENT from R0121's own `.L`-size
-   `pc += 6` (two extension words), since only one extension word
-   exists at either narrow size.
-4. **Fallible-operation count**: expected ONE fallible read (the
-   immediate value itself), identical shape to R0121's own finding.
-5. **CCR formula**: expected to reuse SUB.B/W Dn,Dn's own R0014
-   formula unchanged, restated at Immediate addressing.
-6. **A7 aliasing**: NO QUESTION ARISES AT ALL, same as R0121 — no
-   register operand of any kind on the source side.
-7. **Release-granularity**: expected bundled into ONE release (no
-   write direction to split against), mirroring R0118's/R0120's own
-   precedent and ADD's own R0086 at the identical mechanism.
-8. **New ADR needed?** Reason fresh — expected "no" (121st consecutive
-   candidate).
+1. **CMP's own write-direction absence** — CMP only sets flags, it has
+   no destination write on real hardware at any addressing mode. This
+   is a near-certainty but must be independently confirmed via direct
+   inspection of the cached Musashi source (`m68k_in.c`) at Gate 0 of
+   whichever Release first addresses CMP's own `<ea>` support, since it
+   changes that mnemonic's entire addressing-mode matrix shape from the
+   start (no "write" Release needed at any mechanism, if confirmed).
+2. **AND/OR's own write directions** — flagged as LIKELY
+   read-modify-write (`<ea> = <ea> AND/OR Dn`) by analogy with ADD/SUB,
+   but NOT YET independently confirmed. Verify fresh via Musashi's own
+   source when either mnemonic's own `<ea>` work begins.
+3. **EOR's own role-reversal quirk** — already documented at MOVE-
+   adjacent work (EOR's own R0017/R0018 history). Re-confirm whether
+   the same reversed-role shape applies once EOR gains `<ea>` support
+   beyond Dn,Dn.
+4. **MASK/MATCH derivation scheme** — modes 2-6: `0xF1F8`, `mode_value
+   * 8`; mode 111: `0xF1FF`, sub-mode increments by 1 per sub-form —
+   expected to hold (a property of the MC68000's own opcode encoding,
+   not of any specific mnemonic), but each mnemonic's own opcode-class
+   top nibble and opmode assignment must be freshly derived from the
+   Motorola PRM/Musashi source, never guessed from ADD's/SUB's own
+   numeric values.
+5. **The deferred EA abstraction (`am_cpu_ea_resolve`)** — this
+   transition point is the architecture review's own named trigger for
+   revisiting it (see Known Architectural Gaps Registry above): by now
+   every address-computation formula is a fully retired question,
+   proven independently three times over (MOVE, ADD, SUB). Whether to
+   introduce it now or continue the per-mnemonic redundant verification
+   is itself a Gate 0/Gate 2 decision for R0123, not predetermined by
+   this document — weigh the abstraction's own maintenance benefit
+   against the redundant-verification's own proven bug-catching value
+   (R0087→R0088, R0092, R0096 were all caught this way).
+6. **New ADR needed?** Reason fresh at R0123's own Gate 2 — the prior
+   121 consecutive Releases (R0006-R0122) all concluded "no," but a
+   genuinely new mnemonic family beginning its own `<ea>` phase, or a
+   decision to introduce the EA abstraction, are exactly the kind of
+   boundary changes that could warrant re-examination.
 
-Completing R0122 closes SUB's own ENTIRE addressing-mode surface (all
-ten mechanisms, every size, both directions where real hardware has
-one), mirroring ADD's own R0086 milestone exactly — the THIRD of the
-CPU Architecture milestone's own multi-mnemonic `<ea>` surfaces to
-close entirely (after MOVE's own and ADD's own). Once that happens,
-move to the next mnemonic in this phase (CMP, AND, OR, or EOR —
-chosen fresh by that transition's own Gate 0, with CMP's own
-write-direction absence confirmed via Musashi's own table BEFORE any
-CMP `<ea>` code is written, since it changes that mnemonic's entire
-addressing-mode matrix shape from the start, and — per the
-architecture review — this is also the natural point to revisit the
-deferred EA abstraction).
-
-Proceed through Gate 1-5 exactly as R0025-R0121 each did. Update this
+Proceed through Gate 1-5 exactly as R0025-R0122 each did. Update this
 file's "Active Release" and "Known Architectural Gaps Registry"
 sections immediately after every freeze. Continue this loop without
 stopping to report until the entire CPU Architecture milestone is
