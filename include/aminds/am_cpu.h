@@ -7499,6 +7499,29 @@
 #define AM_CPU_OPCODE_CMP_L_IX_DN_MATCH ((uint16_t)0xB0B0u)
 
 /*
+ * CMP.B (d8,An,Xn),Dn, CMP.W (d8,An,Xn),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Indexed's own byte/word wave, CMP's
+ * own only direction at this mechanism, mirroring ADD's own R0074/
+ * SUB's own R0107 read-direction pattern. Same `0xF1F8` MASK shape as
+ * R0132; `MATCH = 0xB030` (byte, from `0xB0B0` minus the `010`
+ * opmode's own `0x80` contribution) and `MATCH = 0xB070` (word, minus
+ * `0x40`).
+ *
+ * `handle_cmp_b_ix_dn`/`handle_cmp_w_ix_dn` combine SUB's own R0107
+ * narrow-read Indexed address-computation shape with CMP's own
+ * compute-but-never-store, X-never-touched CCR shape. A7 aliasing NOT
+ * APPLICABLE to the base, APPLICABLE to the index role at both sizes
+ * (reused from R0132's own finding). Bundled into ONE Release as
+ * CMP's own structural guarantee. `pc += 4` at both sizes. No new
+ * ADR.
+ * See releases/R0133_CPU_Cmp_Indexed_Byte_Word/specs/cmp_ix_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_CMP_B_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_B_IX_DN_MATCH ((uint16_t)0xB030u)
+#define AM_CPU_OPCODE_CMP_W_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_W_IX_DN_MATCH ((uint16_t)0xB070u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
