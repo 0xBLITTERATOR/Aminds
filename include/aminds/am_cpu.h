@@ -7629,6 +7629,36 @@
 #define AM_CPU_OPCODE_CMP_W_AL_DN_MATCH ((uint16_t)0xB079u)
 
 /*
+ * CMP.L (d16,PC),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own EIGHTH addressing-mode mechanism, PC-relative
+ * Displacement, mirroring ADD's own R0081/SUB's own R0117
+ * establishment pattern.
+ *
+ * Same `0xF1FF` MASK shape as Absolute Short/Long; PC-relative
+ * Displacement is register-field `010` (one more than Absolute Long's
+ * own `001`). `MATCH = 0xB0BA` (one more than R0136's own `0xB0B9`,
+ * reused from ADD's own R0081 finding:
+ * `AM_CPU_OPCODE_ADD_L_PCDI_DN_MATCH = 0xD0BA`, one more than its own
+ * Absolute Long `0xD0B9`).
+ *
+ * PC-RELATIVE BASE IS THE ADDRESS OF THE EXTENSION WORD ITSELF, NOT
+ * THE OPCODE WORD - confirmed by direct inspection of ADD's own
+ * `handle_add_l_pcdi_dn`: `base = cpu->pc + 2u`, then
+ * `address = base + sign_extend_16(ext_word)`. This is architecturally
+ * correct 68000 PC-relative addressing.
+ *
+ * TWO fallible Memory operations (16-bit extension word, effective
+ * address). CCR reuses CMP.L (An),Dn's own R0124 formula unchanged. NO
+ * base address register at all (PC is not a general-purpose address
+ * register) - and CMP's own ONLY direction at this mechanism, since
+ * real hardware has no PC-relative destination form (matching ADD's/
+ * SUB's own single-direction PC-relative pattern). No new ADR.
+ * See releases/R0138_CPU_Cmp_PC_Relative_Displacement/specs/cmp_pcdi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_L_PCDI_DN_MATCH ((uint16_t)0xB0BAu)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
