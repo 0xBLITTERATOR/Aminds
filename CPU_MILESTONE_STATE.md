@@ -768,21 +768,35 @@ X-never-touched CCR shape. No A7 exception (no auto-modify side
 effect). 26 new tests / 47 new checks (515 total in `test_cpu_cmp`).
 ZERO test-authoring bugs. No new ADR (7th of the fresh streak).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0130)
+**R0131** — FROZEN (2026-08-18, commits `0b75638` feature + `c482d99`
+freeze). `CMP.B/W (d16,An),Dn` — Displacement's own byte/word wave,
+CMP's own only direction at this mechanism, mirroring ADD's own
+R0071/SUB's own R0101 read-direction pattern. Same `0xF1F8` MASK shape
+as R0130; `MATCH = 0xB028` (byte)/`0xB068` (word) via the established
+opmode step. Combines SUB's own R0101 narrow-read Displacement
+address-computation shape (extension-word-first, sign extension, TWO
+fallible reads per size) with CMP's own compute-but-never-store,
+X-never-touched CCR shape. No A7 exception. Byte and word bundled as a
+structural guarantee. `pc += 4` at both sizes. 36 new tests / 67 new
+checks (582 total in `test_cpu_cmp`). ZERO test-authoring bugs. No new
+ADR (8th of the fresh streak). *** MAJOR MILESTONE: WITH R0131's OWN
+FREEZE, CMP's OWN DISPLACEMENT MECHANISM REACHES 100% COMPLETION — the
+FOURTH of CMP's own ten addressing-mode mechanisms to do so. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0131)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 8471 total
-  checks (515 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
+  + static allocation check (now also covering `src/hal/`). 8538 total
+  checks (582 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
   `test_cpu_clr`, 73 in `test_cpu_not`, 5684 across the other sixteen
   suites). Separately, `cmake --build build-rpi4 --target verify`
-  (independent bare-metal build, unaffected by R0129/R0130) — clean
+  (independent bare-metal build, unaffected by R0131) — clean
   cross-build plus all three static checks PASS.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to
-  R0129/R0130** (ordinary CPU `<ea>` Releases touching no
-  platform-specific code). R0001-R0123 (excluding R0123 itself) remain
-  Not Applicable.
+  since R0123** for platform bring-up work; **Not Applicable to R0131**
+  (an ordinary CPU `<ea>` Release touching no platform-specific code).
+  R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
 ## Active ADRs
 
@@ -800,8 +814,8 @@ No new ADR was required from R0006 through R0122 (117 consecutive
 Releases). **R0123 broke that streak** — the first Release to
 introduce platform-specific code at all is exactly the kind of new
 architectural boundary the streak's own reasoning never covered, not a
-lapse in its discipline. The streak resumed fresh at R0124 (7
-consecutive Releases so far reaching "no new ADR needed": R0124-R0130).
+lapse in its discipline. The streak resumed fresh at R0124 (8
+consecutive Releases so far reaching "no new ADR needed": R0124-R0131).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -894,9 +908,8 @@ with its own named trigger, not scheduled now.
 
 **CMP's own addressing-mode surface — Address Register Indirect 100%
 COMPLETE (R0124-R0125, FIRST). Postincrement 100% COMPLETE (R0126-
-R0127, SECOND). Predecrement 100% COMPLETE (R0128-R0129, THIRD). CMP's
-own Displacement mechanism ESTABLISHED at `.L` size (R0130, the
-FOURTH), its own byte/word wave still outstanding.** **AND/OR/EOR's own
+R0127, SECOND). Predecrement 100% COMPLETE (R0128-R0129, THIRD).
+Displacement 100% COMPLETE (R0130-R0131, FOURTH).** **AND/OR/EOR's own
 addressing-mode surfaces — NOT YET STARTED**, each still at Dn,Dn
 only. Key facts to carry forward, all
 requiring per-mnemonic
@@ -1010,12 +1023,11 @@ addressing-mode Release)
 **SUB's own addressing-mode surface is 100% COMPLETE (R0087-R0122).
 R0123 (CPU Bare-Metal Bring-Up) delivered the milestone's own
 first-ever successful real-hardware validation. CMP's own first FOUR
-addressing-mode mechanisms are now established: Address Register
-Indirect (R0124-R0125, 100% complete), Postincrement (R0126-R0127,
-100% complete), Predecrement (R0128-R0129, 100% complete), Displacement
-(R0130, `.L` size only so far) — see above. Francesco also asked for a
-release-count estimate to complete this phase (2026-08-18): ~14 more
-CMP releases (7 remaining mechanisms × 2, a pattern now confirmed
+addressing-mode mechanisms are now 100% COMPLETE: Address Register
+Indirect (R0124-R0125), Postincrement (R0126-R0127), Predecrement
+(R0128-R0129), Displacement (R0130-R0131) — see above. Francesco asked
+for a release-count estimate to complete this phase (2026-08-18): ~12
+more CMP releases (6 remaining mechanisms × 2, a pattern now confirmed
 4 times running), AND/OR each ~28-36 (by analogy with ADD's/SUB's own
 totals, both confirmed read-modify-write), EOR genuinely uncertain
 pending its own Gate 0 (role-reversal quirk). This estimate covers only
@@ -1023,45 +1035,50 @@ CMP/AND/OR/EOR's own `<ea>` phase, NOT the milestone's full scope
 (shifts/rotates, bit ops, MULU/DIVU, LEA/PEA/MOVEM/MOVEP, exceptions,
 etc. remain entirely unscoped).**
 
-Open Gate 0 for **R0131**: the natural candidate is `CMP.B/W
-(d16,An),Dn` (Displacement's own byte/word wave, CMP's own only
-direction at this mechanism, mirroring ADD's own R0071/SUB's own R0101
-read-direction pattern, bundled into one Release as CMP's own
-structural guarantee). Key research questions Gate 0 must resolve, not
-assume:
+Open Gate 0 for **R0132**: the natural candidate is `CMP.L
+(d8,An,Xn),Dn` (Indexed, CMP's own FIFTH addressing-mode mechanism,
+mirroring ADD's own R0072/SUB's own R0105 establishment pattern). Key
+research questions Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: same `0xF1F8` MASK shape, opmode `000`/`001`
-   (byte/word) in place of R0130's own `010` (long) — re-derive via
-   direct opmode-weight arithmetic from R0130's own `0xB0A8` rather
-   than assuming a numeric shortcut. Expect `0xB028` (byte)/`0xB068`
-   (word).
-2. **CCR formula**: expected to reuse CMP.L (d16,An),Dn's own R0130
-   formula unchanged (compute-for-flags-only, X never touched),
-   restated at narrower width with genuine narrow reads.
-3. **Fallible-operation count**: expected TWO fallible reads per size
-   (extension word, effective address), identical shape to R0130's own
-   `.L`-size finding.
-4. **A7 aliasing**: expected APPLICABLE to the base at both sizes (no
-   auto-modify side effect, same as R0130's own finding).
-5. **New ADR needed?** Reason fresh at R0131's own Gate 2 — expected
-   "no" (8th consecutive Release in the fresh streak since R0123's own
+1. **MATCH derivation**: same `0xF1F8` MASK shape, ea-mode `110`
+   (Indexed) in place of `101` (Displacement) — re-derive via direct
+   ea-mode-weight arithmetic from R0130's own `0xB0A8` rather than
+   assuming a numeric shortcut. Expect `0xB0B0` (`.L`), mirroring the
+   established `+0x08` ea-mode step already confirmed at ADD's own
+   R0069→R0072 (`0xD0A8`→`0xD0B0`) and SUB's own R0099→R0105
+   (`0x90A8`→`0x90B0`).
+2. **Brief extension-word index-decode formula**: expected reused
+   unchanged from MOVE's own R0041/ADD's own R0072/SUB's own R0105
+   finding — bit 15 = index type (Dn/An), bits 14-12 = index register
+   number, bit 11 = index size (word/long), bits 7-0 = signed 8-bit
+   displacement; effective address = base + index(sign-extended per its
+   own size bit) + displacement.
+3. **CCR formula**: expected to reuse CMP.L (An),Dn's own R0124 formula
+   unchanged (compute-for-flags-only, X never touched).
+4. **Fallible-operation count**: expected TWO fallible reads (extension
+   word, effective address), identical shape to R0130's own finding.
+5. **A7 aliasing**: expected NOT APPLICABLE to the base (no
+   auto-modify), but APPLICABLE to the INDEX role (reused from
+   R0105's own finding) - re-confirm both independently.
+6. **New ADR needed?** Reason fresh at R0132's own Gate 2 — expected
+   "no" (9th consecutive Release in the fresh streak since R0123's own
    ADR-0008).
 
-Once R0131 completes CMP's own Displacement mechanism, continue CMP's
-own addressing-mode surface through its remaining five mechanisms
-(Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
-PC-relative Indexed, Immediate — six, not five: recount at that Gate 0)
-— each expected to need only ONE Release per mechanism/size-grouping,
-per CMP's own permanent no-write-direction finding (confirmed at R0124,
-structurally guaranteed at every future mechanism too). AND/OR/EOR's
-own `<ea>` phases remain queued after CMP's own surface completes, with
-AND's/OR's own write-direction shape now pre-confirmed (read-modify-
-write, per R0124's own Musashi findings) and EOR's own role-reversal
-quirk still to be re-confirmed when its own `<ea>` work begins. The
-deferred EA abstraction (`am_cpu_ea_resolve`) remains a live Gate 0/
-Gate 2 option at any future Release in this phase, not yet exercised.
+Once R0132 establishes CMP's own Indexed mechanism, continue CMP's own
+addressing-mode surface through its remaining mechanisms (Indexed's own
+byte/word wave, then Absolute Short, Absolute Long, PC-relative
+Displacement, PC-relative Indexed, Immediate) — each expected to need
+only ONE Release per mechanism/size-grouping, per CMP's own permanent
+no-write-direction finding (confirmed at R0124, structurally guaranteed
+at every future mechanism too). AND/OR/EOR's own `<ea>` phases remain
+queued after CMP's own surface completes, with AND's/OR's own
+write-direction shape now pre-confirmed (read-modify-write, per R0124's
+own Musashi findings) and EOR's own role-reversal quirk still to be
+re-confirmed when its own `<ea>` work begins. The deferred EA
+abstraction (`am_cpu_ea_resolve`) remains a live Gate 0/Gate 2 option
+at any future Release in this phase, not yet exercised.
 
-Proceed through Gate 1-5 exactly as R0025-R0130 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0131 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
