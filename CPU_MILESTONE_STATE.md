@@ -562,6 +562,71 @@ hold, but each mnemonic's own opcode-class top nibble/opmode
 assignment must be freshly derived from the Motorola PRM/Musashi
 source, never assumed to match ADD's/SUB's own numeric values.
 
+## *** MILESTONE STOP CONDITION REACHED (2026-08-18): R0123, CPU
+Bare-Metal Bring-Up ***
+
+Immediately after R0122's own freeze, Francesco reported that his
+Raspberry Pi 4 Model B Rev. 1.5 (1GB RAM) reference hardware has
+physically arrived and been tested, and requested a Release dedicated
+exclusively to bare-metal bring-up on it, with initial debug/test
+output over PL011 UART0. Reaching real target hardware is the named
+stop condition in this milestone's own COMPREHENSIVE AUTONOMY grant
+("an actual bare-metal Raspberry Pi 4 validation step is reached") —
+the autonomous R0123→R0124 SUB-surface-complete→CMP/AND/OR/EOR
+transition that would otherwise have proceeded unattended was paused
+here, and R0123 itself was planned and executed with direct, explicit
+confirmation from Francesco at each open architectural decision
+(release numbering/framing, UART TX+RX observable-result scope,
+toolchain identity), not autonomously — consistent with how every
+other genuinely architectural decision in this project has always
+required his review, not just the CPU `<ea>` mechanical-extension
+work the autonomy grant covers.
+
+**R0123** — commits `8094798` (feature) + `fbb0ea7` (docs). `src/hal/rpi4/`
+boots the Pi 4 (BCM2711) to a known state at physical address `0x80000`
+(core 0 only; cores 1-3 independently parked via `MPIDR_EL1`, not
+merely relying on the firmware's own undocumented spin-table parking —
+Manifest Sec 4.6 "No Magic"), zeroes `.bss` in assembly before any C
+code runs, and brings up PL011 UART0 (GPIO14/15 → ALT0, BCM2711's own
+direct 2-bit-per-pin pull-control register rather than the older
+GPPUD/GPPUDCLK0 sequence, 115200 8N1 via `IBRD=26`/`FBRD=3` against a
+48 MHz `UARTCLK` pinned explicitly through `config.txt`'s own
+`init_uart_clock=48000000`) for polled TX+RX. **NEW ADR REQUIRED —
+ADR-0008** (Bare-Metal Bootstrap Directory Boundary, Full HAL Interface
+Deferred), the first new ADR since ADR-0007/R0007 and the first
+architectural decision of any kind since R0006 — establishes
+`src/hal/rpi4/` as the project's first real HAL boundary, mirroring
+ADR-0004's own reasoning to defer the full abstract HAL interface
+(host-side mock + target-side real implementation duality) until a
+real emulation-core consumer exists. The bare-metal build is a fully
+INDEPENDENT CMake project (`src/hal/rpi4/CMakeLists.txt`, configured
+via `tools/rpi4-baremetal.toolchain.cmake`, built in a separate
+`build-rpi4/` directory) — the root `CMakeLists.txt` has ZERO DIFF, and
+the pre-existing 8073-check host-side `verify` pipeline is completely
+unaffected. `tests/check_no_dynamic_allocation.sh` extended to also
+scan `src/hal/` (one pre-existing file touched, small and well-scoped).
+Host-Side Automated Validation (`tools/check_rpi4_boot_image.sh`, a
+static ELF/objdump inspection since a freestanding target has no C
+library to run the usual `CHECK()` harness in) confirms: ELF entry
+point exactly `0x80000`; no floating-point/SIMD instruction anywhere in
+the disassembly (the whole build is compiled `-mgeneral-regs-only`, and
+this check independently re-confirms the compiler flag rather than
+trusting it alone); `kernel8.img` a sane 778 bytes. Disassembly/`nm`
+sanity check separately confirmed `_stack_top` = `__bss_end + 0x4000`
+and `kernel_main` correctly reached.
+
+**Bare-Metal Target Validation is APPLICABLE for the FIRST TIME in this
+project's history** (R0001-R0122 were all `NOT_APPLICABLE.md`) — Gate 5
+is BLOCKED until Francesco performs the hands-on procedure in
+`releases/R0123_CPU_Bare_Metal_Bring_Up/target/validation_report_template.md`
+(flash SD card with this Release's own `kernel8.img`+`config.txt`,
+wire the UART adapter to GPIO14/15/GND at 115200 8N1, power on, confirm
+the banner appears and typed characters echo back) and records a PASS
+result. **THIS RELEASE IS THEREFORE NOT YET FROZEN** — no `chore:`
+CPU_MILESTONE_STATE.md update will follow until that happens, and the
+autonomous SUB-surface-complete→CMP/AND/OR/EOR transition (R0124)
+remains paused until then.
+
 ## Host-Side / Target-Side Validation (as of last freeze, R0122)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
@@ -581,9 +646,14 @@ source, never assumed to match ADD's/SUB's own numeric values.
 - ADR-0005 — CPU-Memory Interaction (still holds)
 - ADR-0006 — CPU-Level Instruction Execution Primitive
 - ADR-0007 — Opcode Dispatch Table
+- ADR-0008 — Bare-Metal Bootstrap Directory Boundary, Full HAL
+  Interface Deferred (R0123)
 
-No new ADR has been required since R0006 (121 consecutive Releases,
-R0006 through R0122).
+No new ADR was required from R0006 through R0122 (117 consecutive
+Releases). **R0123 broke that streak** — the first Release to
+introduce platform-specific code at all is exactly the kind of new
+architectural boundary the streak's own reasoning never covered, not a
+lapse in its discipline. The streak resumes fresh at R0124.
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
