@@ -7575,6 +7575,35 @@
 #define AM_CPU_OPCODE_CMP_W_AW_DN_MATCH ((uint16_t)0xB078u)
 
 /*
+ * CMP.L (xxx).L,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own SEVENTH addressing-mode mechanism, Absolute Long,
+ * mirroring ADD's own R0078/SUB's own R0113 establishment pattern.
+ *
+ * Same `0xF1FF` MASK shape as Absolute Short (the register field
+ * selects the sub-addressing-mode); Absolute Long is register-field
+ * `001` (vs Absolute Short's own `000`). `MATCH = 0xB0B9` (one more
+ * than R0134's own `0xB0B8`, reused from ADD's own R0078 finding:
+ * `AM_CPU_OPCODE_ADD_L_AL_DN_MATCH = 0xD0B9`, one more than its own
+ * Absolute Short `0xD0B8`).
+ *
+ * NO SIGN-EXTENSION AT ALL - A GENUINELY NEW FACT: unlike Absolute
+ * Short's own 16-bit sign-extended extension word, Absolute Long's
+ * extension word IS the full 32-bit effective address directly
+ * (confirmed by direct inspection of ADD's own `handle_add_l_al_dn`).
+ * `pc` advances by 6 (not 4) - opcode word plus FOUR bytes of absolute
+ * address, not two.
+ *
+ * TWO fallible Memory operations (32-bit address word, effective
+ * address) - same TWO-operation shape as every extension-word
+ * mechanism so far, but with the first read now 32-bit rather than
+ * 16-bit. CCR reuses CMP.L (An),Dn's own R0124 formula unchanged. No
+ * base register at all, same as R0134's own finding. No new ADR.
+ * See releases/R0136_CPU_Cmp_Absolute_Long/specs/cmp_al_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_L_AL_DN_MATCH ((uint16_t)0xB0B9u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
