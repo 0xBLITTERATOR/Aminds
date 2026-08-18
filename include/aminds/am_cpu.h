@@ -7743,6 +7743,35 @@
 #define AM_CPU_OPCODE_CMP_W_PCIX_DN_MATCH ((uint16_t)0xB07Bu)
 
 /*
+ * CMP.L #imm,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own TENTH and FINAL addressing-mode mechanism,
+ * Immediate, mirroring ADD's own R0085/SUB's own R0121 establishment
+ * pattern.
+ *
+ * Register field `100` (one more than PC-relative Indexed's own
+ * `011`). `MASK = 0xF1FF` unchanged. `MATCH = 0xB0BC` (one more than
+ * R0140's own `0xB0BB`, reused from ADD's own R0085 finding:
+ * `AM_CPU_OPCODE_ADD_L_IMM_DN_MATCH = 0xD0BC`).
+ *
+ * ONLY ONE FALLIBLE OPERATION - the single biggest structural
+ * simplification of this mechanism, confirmed by direct inspection of
+ * ADD's own `handle_add_l_imm_dn`: the immediate value is read
+ * directly from `pc+2` and used AS the comparison operand; there is
+ * no separate effective-address computation or second Memory read at
+ * all, unlike every other mechanism R0124-R0141 (all of which had TWO
+ * fallible operations). `.L` reads 4 bytes, `pc += 6`.
+ *
+ * CCR reuses CMP.L (An),Dn's own R0124 formula unchanged. No base
+ * address register, no index register, nothing to alias A7 against at
+ * all - the simplest mechanism in CMP's own entire surface. CMP's own
+ * only direction (no Immediate destination form exists for any
+ * instruction on real hardware). No new ADR.
+ * See releases/R0142_CPU_Cmp_Immediate/specs/cmp_imm_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMP_L_IMM_DN_MATCH ((uint16_t)0xB0BCu)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
