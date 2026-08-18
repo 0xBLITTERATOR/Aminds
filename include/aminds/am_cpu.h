@@ -7409,6 +7409,44 @@
 #define AM_CPU_OPCODE_CMP_W_PD_DN_MATCH ((uint16_t)0xB060u)
 
 /*
+ * CMP.L (d16,An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): CMP's own FOURTH addressing-mode mechanism, Displacement,
+ * mirroring ADD's own R0069/SUB's own R0099 establishment pattern.
+ * Same `0xF1F8` MASK shape; only the ea-mode field changes, from `010`
+ * (Address Register Indirect, R0124) to `101` (Displacement).
+ * `MATCH = 0xB0A8` (from `0xB090`, the identical `+0x18` ea-mode step
+ * ADD's own R0069/SUB's own R0099 both used).
+ *
+ * *** THE FIRST CMP MECHANISM WITH AN EXTENSION WORD ***: every CMP
+ * `<ea>` mechanism so far (Address Register Indirect, Postincrement,
+ * Predecrement) has had NO extension word. Displacement introduces a
+ * 16-bit signed extension word (the displacement itself) fetched at
+ * `pc+2`, immediately following the opcode word - `pc` advances by 4
+ * instead of 2 for the first time in CMP's own `<ea>` history.
+ *
+ * EFFECTIVE ADDRESS: reused UNCHANGED from MOVE's own R0037/ADD's own
+ * R0069/SUB's own R0099 formula - `read_address_register(cpu, reg_an)
+ * + sign_extend(displacement)`, with the displacement fetched via
+ * `am_memory_read16` at `cpu->pc + 2` BEFORE the base is read.
+ *
+ * TWO fallible Memory operations (the extension-word read AND the
+ * effective-address read) - a genuinely new failure shape for CMP
+ * (every prior mechanism had exactly one). On EITHER failure, `cpu` is
+ * left completely unmodified and `pc` is NOT advanced.
+ *
+ * CCR reuses CMP.L (An),Dn's own R0124 formula unchanged
+ * (compute-for-flags-only, X never touched) - re-confirmed that an
+ * extension-word-derived effective address changes nothing about how
+ * the fetched value composes with CMP's own comparison.
+ *
+ * No A7 exception: Displacement addressing has no auto-modify side
+ * effect at all. `pc += 4`. No new ADR.
+ * See releases/R0130_CPU_Cmp_Displacement/specs/cmp_di_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_CMP_L_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_L_DI_DN_MATCH ((uint16_t)0xB0A8u)
+
+/*
  * AND.L Dn,Dn, OR.L Dn,Dn (Motorola MC68000 Family Programmer's
  * Reference Manual): first Logical-family instructions. Same
  * tightest-wildcard mask shape and forward-form register roles as
