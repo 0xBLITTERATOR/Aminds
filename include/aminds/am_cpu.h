@@ -8931,6 +8931,69 @@
 #define AM_CPU_OPCODE_AND_L_PCIX_DN_MATCH ((uint16_t)0xC0BBu)
 
 /*
+ * AND.B (d8,PC,Xn),Dn / AND.W (d8,PC,Xn),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0173's own byte/word second wave
+ * for the read direction - the ONLY remaining wave for this mechanism,
+ * since it has no write direction to wave either (real hardware
+ * forbids PC-relative destinations for any instruction, re-confirmed
+ * at R0172/R0173). Mirrors ADD's own R0084 establishment pattern at
+ * the identical mechanism.
+ *
+ * Same MASK shape (`0xF1FF`) - opmode field's own top nibble changes:
+ * `000`=byte, `001`=word (vs `010`=long, R0173), ea-mode/sub-mode stay
+ * `111`/`011`. `AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH = 0xC03B` (from
+ * R0173's own `0xC0BB`, subtracting the `010` opmode's own `0x80`
+ * contribution). `AM_CPU_OPCODE_AND_W_PCIX_DN_MATCH = 0xC07B` (word's
+ * own `001` contributes `0x40`). Verified via direct bit construction,
+ * cross-checked against ADD's own identical opmode-substitution step
+ * (`AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH = 0xD03B`,
+ * `AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH = 0xD07B`) and the cached Musashi
+ * opcode-table source (the general `and 8/16 er .` catch-all rows,
+ * allowed-ea legend includes lowercase `x` for PC-relative indexed at
+ * both sizes too).
+ *
+ * Base/index formula unchanged from R0173's own `.L` finding:
+ * `(cpu->pc + 2) + Xn(sign-extended per its own W/L bit) +
+ * sign-extend(disp8)`. `read_address_register` is NOT called for the
+ * base at any size, but IS still called for the INDEX role, exactly as
+ * R0173's own `.L` finding already established.
+ *
+ * Re-confirmed, not assumed, via Musashi's own C decode logic that the
+ * fetched value is a genuine narrow read (`m68ki_read_8`/`_16` at the
+ * effective address), NOT a wider read masked down.
+ *
+ * CCR: R0019's own AND.B/W formula reused unchanged (N/Z data-
+ * dependent, V/C unconditionally cleared, X untouched).
+ *
+ * PC advancement: pc += 4 at every size, identical to R0173's own `.L`
+ * finding.
+ *
+ * TWO fallible Memory operations per size (extension word, then the
+ * effective-address read) - identical shape to R0173's own `.L`-size
+ * finding.
+ *
+ * A7 aliasing: NOT APPLICABLE to the base at either size, same reason
+ * as R0173's own `.L` finding, but CAN still be the index register,
+ * also unchanged.
+ *
+ * No adjacency hazard: re-confirmed against AND's own plain-indirect/
+ * postincrement/predecrement/displacement/indexed/absolute-short/
+ * absolute-long/pcdi/pcix-`.L`/Dn,Dn rows (different ea-mode,
+ * sub-mode, or opmode) and MULU.W's own opmode-011 shape.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 31st
+ * consecutive Release in AND's own fresh sub-streak. WITH THIS PAIR,
+ * AND's own PC-Relative Indexed mechanism is 100% COMPLETE - all three
+ * sizes, its own ONLY direction - the NINTH AND addressing-mode
+ * mechanism to reach full completion.
+ * See releases/R0174_CPU_And_Pc_Relative_Indexed_Byte_Word/specs/and_pcix_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH ((uint16_t)0xC03Bu)
+#define AM_CPU_OPCODE_AND_W_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_W_PCIX_DN_MATCH ((uint16_t)0xC07Bu)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.

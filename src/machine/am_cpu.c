@@ -12179,6 +12179,122 @@ static am_status_t handle_and_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
 }
 
 /*
+ * AND.B (d8,PC,Xn),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0173's own byte second wave for the read
+ * direction. See AM_CPU_OPCODE_AND_B_PCIX_DN_MASK's own doc comment in
+ * am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_and_b_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint8_t b;
+    uint8_t byte_result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    byte_result = (uint8_t)((cpu->d[reg_dst] & 0x000000FFu) & b);
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one brief extension word */
+    return AM_OK;
+}
+
+/*
+ * AND.W (d8,PC,Xn),Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0173's own word second wave for the read
+ * direction. See AM_CPU_OPCODE_AND_W_PCIX_DN_MASK's own doc comment in
+ * am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_and_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t b;
+    uint16_t word_result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    word_result = (uint16_t)((cpu->d[reg_dst] & 0x0000FFFFu) & b);
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one brief extension word */
+    return AM_OK;
+}
+
+/*
  * EOR.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred.
  *
@@ -12917,7 +13033,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and eight entries do not justify a heavier
+ * scanned - three hundred and ten entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -13188,6 +13304,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_AND_W_DN_AL_MASK,   AM_CPU_OPCODE_AND_W_DN_AL_MATCH,   handle_and_w_dn_al  },
     { AM_CPU_OPCODE_AND_L_PCDI_DN_MASK, AM_CPU_OPCODE_AND_L_PCDI_DN_MATCH, handle_and_l_pcdi_dn },
     { AM_CPU_OPCODE_AND_L_PCIX_DN_MASK, AM_CPU_OPCODE_AND_L_PCIX_DN_MATCH, handle_and_l_pcix_dn },
+    { AM_CPU_OPCODE_AND_B_PCIX_DN_MASK, AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH, handle_and_b_pcix_dn },
+    { AM_CPU_OPCODE_AND_W_PCIX_DN_MASK, AM_CPU_OPCODE_AND_W_PCIX_DN_MATCH, handle_and_w_pcix_dn },
     { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },
