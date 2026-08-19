@@ -1287,18 +1287,40 @@ ADR-0008). Displacement's own write-direction byte/word wave
 (`AND.B/W Dn,(d16,An)`) remains outstanding before this mechanism is
 genuinely 100% complete at every size and direction.
 
-## Host-Side / Target-Side Validation (as of last freeze, R0158)
+**R0159** — FROZEN (2026-08-19, commits `e62332e` feature + `f88d2eb`
+freeze). `AND.B/W Dn,(d16,An)` — Displacement's own byte/word wave,
+WRITE direction, completing the mechanism ADD's own R0071 bundled into
+one Release but which AND's own fresh sub-streak split by direction
+(R0158 read / R0159 write). From R0158's own byte/word read-direction
+`MATCH = 0xC028`/`0xC068`, the write direction is at the established
+`+0x100` opmode step (`MATCH = 0xC128`/`0xC168`), cross-checked against
+ADD's own actual `AM_CPU_OPCODE_ADD_B_DN_DI_MATCH = 0xD128` /
+`AM_CPU_OPCODE_ADD_W_DN_DI_MATCH = 0xD168`. Combines R0147's own
+byte/word write-direction narrow read-modify-write shape with R0157's
+own extension-word-first three-fallible-operation ordering
+(extension word, destination read, destination write). NO A7 exception
+at either size, re-confirmed independently for the WRITE direction.
+Shared bounds check re-confirmed. CCR reuses R0147's own byte/word
+write-direction formula unchanged. 41 new tests / 88 new checks (1055
+total in `test_cpu_and`). ZERO test-authoring bugs — all 41 new tests
+passed on the FIRST full build/test run. No new ADR (16th of AND's own
+fresh sub-streak; 36th overall since R0123's own ADR-0008). *** MAJOR
+MILESTONE: WITH R0159's OWN FREEZE, AND's OWN DISPLACEMENT MECHANISM
+REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION — the FOURTH of
+AND's own ten addressing-mode mechanisms to reach that full state. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0159)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 9905 total
-  checks (1095 in `test_cpu_cmp`, 967 in `test_cpu_and`, 2128 in
+  + static allocation check (now also covering `src/hal/`). 9993 total
+  checks (1095 in `test_cpu_cmp`, 1055 in `test_cpu_and`, 2128 in
   `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
   across the other fifteen suites). `build-rpi4` (independent
-  bare-metal build, unaffected by R0158) unverified this Release — no
+  bare-metal build, unaffected by R0159) unverified this Release — no
   `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0158**
+  since R0123** for platform bring-up work; **Not Applicable to R0159**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1435,12 +1457,10 @@ Address Register Indirect 100% COMPLETE at every size and direction
 (R0144-R0147, the FIRST of ten). AND's own Postincrement mechanism is
 100% COMPLETE at every size and direction (R0148-R0151, the SECOND).
 Predecrement is now 100% COMPLETE at every size and direction
-(R0152-R0155, the THIRD). Displacement is 100% COMPLETE at `.L` size,
-both directions (R0156-R0157, the FOURTH); its own byte/word wave is
-established READ direction only (R0158) — write direction remains
-outstanding. Six mechanisms remain after that: Indexed, Absolute
-Short, Absolute Long, PC-relative Displacement, PC-relative Indexed,
-Immediate. NOTE:
+(R0152-R0155, the THIRD). Displacement is now 100% COMPLETE at every
+size and direction (R0156-R0159, the FOURTH). Six mechanisms remain:
+Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
+PC-relative Indexed, Immediate. NOTE:
 whether AND's own write direction is even a legal encoding at
 PC-relative/Immediate needs its own fresh Gate 0 check when those
 mechanisms are reached — real 68000 hardware restricts "alterable"
@@ -1567,51 +1587,39 @@ AND's own `<ea>` phase is now OPEN: Address Register Indirect is 100%
 COMPLETE at every size and direction (R0144-R0147, the FIRST of ten);
 Postincrement is 100% COMPLETE at every size and direction
 (R0148-R0151, the SECOND); Predecrement is 100% COMPLETE at every
-size and direction (R0152-R0155, the THIRD); Displacement is 100%
-COMPLETE at `.L` size, both directions (R0156-R0157, the FOURTH); its
-own byte/word wave is established READ direction only (R0158) — see
-above.**
+size and direction (R0152-R0155, the THIRD); Displacement is now
+ALSO 100% COMPLETE at every size and direction (R0156-R0159, the
+FOURTH) — see above.**
 
-Open Gate 0 for **R0159**: the natural candidate is Displacement's own
-byte/word wave, WRITE direction (`AND.B/W Dn,(d16,An)`), completing
-the mechanism ADD's own R0071 bundled into one Release but which
-AND's own fresh sub-streak has consistently split by direction at
-every prior mechanism (R0146/R0147, R0150/R0151, R0154/R0155,
-R0158/R0159). Key research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0160**: with Displacement now fully closed, the
+natural candidate is AND's own FIFTH addressing-mode mechanism,
+Indexed (`AND.L (d8,An,Xn),Dn`), mirroring ADD's own R0072/SUB's own
+R0105/CMP's own R0132 establishment pattern. Key research questions
+Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: from R0158's own byte/word read-direction
-   `MATCH = 0xC028`/`0xC068`, the write direction is expected at the
-   established `+0x100` opmode step (`MATCH = 0xC128`/`0xC168`) —
+1. **MATCH derivation**: from R0144's own `.L` `MATCH = 0xC090`
+   (Address Register Indirect, ea-mode `010`), Indexed is ea-mode
+   `110` (expect `MATCH = 0xC0B0`, the `+0x20` ea-mode step) —
    re-derive fresh, cross-checked against ADD's own actual
-   `AM_CPU_OPCODE_ADD_B_DN_DI_MATCH = 0xD128` /
-   `AM_CPU_OPCODE_ADD_W_DN_DI_MATCH = 0xD168`.
-2. **Extension-word-first read-modify-write ordering at narrow width**:
-   expected to combine R0157's own `.L`-size three-fallible-operation
-   shape with R0147's own narrow-width write-direction idiom — confirm
-   fresh by direct inspection of ADD's own `handle_add_b_dn_di`/
-   `handle_add_w_dn_di`, not assumed. THREE fallible operations per
-   size expected (extension word, destination read, destination
-   write), matching R0157's own `.L`-size count.
-3. **No A7 exception at either size**: Displacement has no auto-modify
-   side effect at any size, already re-confirmed for the READ
-   direction at R0158 — must be independently re-confirmed for the
-   WRITE direction too.
-4. **CCR formula**: expected to reuse R0147's own byte/word write-
-   direction formula unchanged.
-5. **Shared bounds check**: expected to reuse the "successful
-   destination read always implies a successful destination write"
-   finding, re-confirmed at this size/mechanism combination.
-6. **New ADR needed?** Reason fresh at R0159's own Gate 2 — expected
-   "no" (16th of AND's own fresh sub-streak; 36th overall since
+   `AM_CPU_OPCODE_ADD_L_IX_DN_MATCH = 0xD0B0` (from `0xD090`).
+2. **Brief-extension-word index-decode formula**: reused from MOVE's
+   own R0041/ADD's own R0072/SUB's own R0105/CMP's own R0132 finding —
+   bit 15 = index type (Dn/An), bits 14-12 = index register, bit 11 =
+   index size (word/long), bits 7-0 = 8-bit signed displacement;
+   effective address = base + index(sign-extended per its own size
+   bit) + displacement — confirm fresh by direct inspection of ADD's
+   own `handle_add_l_ix_dn`, not assumed.
+3. **CCR formula**: expected to reuse R0144's own formula unchanged.
+4. **A7 exception**: NOT expected to apply to the base role (no
+   auto-modify), but APPLICABLE to the index role (reused from every
+   prior mnemonic's own finding at this mechanism) — must be
+   explicitly re-confirmed for AND, not silently assumed.
+5. **New ADR needed?** Reason fresh at R0160's own Gate 2 — expected
+   "no" (17th of AND's own fresh sub-streak; 37th overall since
    R0123's own ADR-0008).
 
-After Displacement's own byte/word write direction closes, AND's own
-Displacement mechanism will be 100% complete at every size and
-direction — the FOURTH of AND's own ten mechanisms to reach that full
-state — and AND's own addressing-mode surface moves on to Indexed.
-
-AND's own Displacement mechanism is expected to follow the same
-three/four-Release pattern the prior three mechanisms used (`.L` read,
+AND's own Indexed mechanism is expected to follow the same
+three/four-Release pattern the prior four mechanisms used (`.L` read,
 `.L` write, byte/word read, byte/word write, or some bundled subset)
 — though each step's own granularity should be confirmed fresh at its
 own Gate 0, not assumed from the pattern alone.
