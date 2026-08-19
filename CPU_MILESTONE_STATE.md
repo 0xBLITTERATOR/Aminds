@@ -1960,18 +1960,45 @@ OWN BYTE/WORD WAVE, READ DIRECTION, REACHES 100% COMPLETION — the
 write-direction byte/word wave remains outstanding before Predecrement
 is genuinely 100% complete at every size and direction. ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0187)
+**R0188** — FROZEN (2026-08-19, commits `04488d0` feature + `2d8fe80`
+freeze). `OR.B/W Dn,-(An)` — Predecrement's own byte/word wave, WRITE
+direction, mirroring AND's own R0155 establishment pattern. From
+R0187's own byte/word read-direction `MATCH = 0x8020`/`0x8060`, the
+write direction is at the established `+0x100` opmode step
+(`MATCH = 0x8120`/`0x8160`),
+cross-checked against AND's own actual `0xC120`/`0xC160`. Combines
+R0186's own `.L`-size decrement-then-read-modify-write ordering with
+R0180's own narrow-width write-direction idiom, INCLUDING the
+byte-size A7 stack-alignment exception (re-verified fresh for OR's
+own write direction by direct inspection of AND's own
+`handle_and_b_dn_pd`). Word size has no such exception. TWO fallible
+Memory operations per size, sharing one bounds check (re-confirmed).
+CCR reuses R0180's own write-direction formula. `pc += 2` at both
+sizes. 42 new tests / 87 new checks (801 total in `test_cpu_or`),
+non-collision confirmed against OR.L Dn,-(An) (R0186), OR.B/W
+-(An),Dn (R0187), OR.B/W Dn,(An) (R0180), OR.B/W Dn,Dn (R0019), the
+sibling byte/word row, and DIVU.W's own opmode-011 shape. ZERO
+test-authoring bugs — the `repeated_n_times_is_reproducible` tests
+pre-initialized every address the predecrement sequence visits (not
+just the final one), directly applying the lesson from AND's own
+R0154 bug. All 42 new tests passed on the FIRST full build/test run.
+No new ADR. *** MAJOR MILESTONE: WITH R0188's OWN FREEZE, OR's OWN
+PREDECREMENT MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND
+DIRECTION — the THIRD of OR's own ten addressing-mode mechanisms to
+reach that full state, mirroring AND's own R0154-R0155 milestone. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0188)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 11546 total
+  + static allocation check (now also covering `src/hal/`). 11633 total
   checks (1095 in `test_cpu_cmp`, 1989 in `test_cpu_and`, 2128 in
-  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 714 in
+  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 801 in
   `test_cpu_or`, 5476 across the other fourteen suites). `build-rpi4`
-  (independent bare-metal build, unaffected by R0187) unverified this
+  (independent bare-metal build, unaffected by R0188) unverified this
   Release — no `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0187**
+  since R0123** for platform bring-up work; **Not Applicable to R0188**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -2271,44 +2298,45 @@ AND's own addressing-mode surface is NOW ALSO 100% COMPLETE
 mechanism is 100% COMPLETE at every size and direction (R0177-R0180,
 the FIRST of ten mechanisms). Postincrement is 100% COMPLETE at every
 size and direction (R0181-R0184, the SECOND of ten). Predecrement is
-100% COMPLETE at `.L` size, both directions, and at byte/word size in
-the READ direction (R0185-R0187, the THIRD of ten) — see above.**
+NOW ALSO 100% COMPLETE at every size and direction (R0185-R0188, the
+THIRD of ten) — see above.**
 
-*** MILESTONE: WITH R0187's OWN FREEZE, OR's OWN PREDECREMENT
-MECHANISM'S OWN BYTE/WORD WAVE, READ DIRECTION, REACHES 100%
-COMPLETION, mirroring AND's own R0154 milestone. The write-direction
-byte/word wave remains outstanding before Predecrement is genuinely
-100% complete at every size and direction. ***
+*** MAJOR MILESTONE: WITH R0188's OWN FREEZE, OR's OWN PREDECREMENT
+MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION,
+mirroring AND's own R0154-R0155 milestone. THREE of OR's own ten
+addressing-mode mechanisms are now fully closed. ***
 
-Open Gate 0 for **R0188**: the natural candidate is Predecrement's own
-byte/word wave, WRITE direction, `OR.B/W Dn,-(An)`, mirroring AND's
-own R0155 establishment pattern for this same mechanism, and expected
-to CLOSE OR's own Predecrement mechanism entirely — every size, both
-directions. Key research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0189**: with Predecrement now fully closed, the
+natural candidate is OR's own FOURTH addressing-mode mechanism,
+Displacement, `OR.L (d16,An),Dn`, mirroring AND's own R0156
+establishment pattern (itself mirroring ADD's own R0069/SUB's own
+R0099/CMP's own R0130). Deliberately scoped to `.L` only, read
+direction only, following the established convention of opening a new
+mechanism at `.L` size before its own byte/word wave. Key research
+questions Gate 0 must resolve, not assume:
 
 1. **MATCH derivation**: same `0xF1F8` MASK shape as every prior row.
-   Expected `MATCH = 0x8120` (byte, from R0187's own `0x8020` plus the
-   established `+0x100` write-opmode step) and `MATCH = 0x8160` (word,
-   from `0x8060`) — cross-checked against AND's own actual
-   `AM_CPU_OPCODE_AND_B_DN_PD_MATCH = 0xC120` /
-   `AM_CPU_OPCODE_AND_W_DN_PD_MATCH = 0xC160`, the identical
-   opmode-substitution step at the AND mnemonic boundary.
-2. **Decrement-then-read-modify-write ordering with the A7 byte-size
-   exception**: expected — reused from R0186's own `.L`-size write-
-   direction finding (address-register commit only after a successful
-   WRITE, not the read), combined with the byte-size A7 stack-
-   alignment exception, re-verified fresh for OR by direct inspection
-   of AND's own `handle_and_b_dn_pd`, not assumed merely because R0187
-   already re-verified the exception for the READ direction.
-3. **Fallible-operation count**: expected TWO per size (read, write),
-   same shared-bounds-check behavior as R0186's own finding.
-4. **CCR formula**: expected to reuse OR.B/W Dn,Dn's own R0019 formula
+   Expected `MATCH = 0x80A8` (from OR.L (An),Dn's own R0177 `0x8090`,
+   the established ea-mode `010`→`101` step, `+0x18`) — cross-checked
+   against AND's own actual `AM_CPU_OPCODE_AND_L_DI_DN_MATCH = 0xC0A8`
+   (from `0xC090`), the identical step at the AND mnemonic boundary.
+2. **First mechanism with an extension word**: expected — reused from
+   AND's own `handle_and_l_di_dn` (itself confirmed via ADD's own
+   `handle_add_l_di_dn`): the 16-bit displacement extension word is
+   read FIRST at `pc+2`, sign-extended to 32 bits; the effective
+   address is `An + displacement`; only THEN is the destination read.
+3. **Fallible-operation count**: expected TWO (extension word,
+   effective address) — on either failure, `pc` is NOT advanced. This
+   is a genuinely new failure shape for OR, never seen at Address
+   Register Indirect/Postincrement/Predecrement (all ONE fallible op
+   at most, no extension word).
+4. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
    unchanged.
-5. **PC advancement**: expected `pc += 2` at both sizes.
-6. **RELEASE GRANULARITY**: expected byte and word bundled into ONE
-   Release for the WRITE direction, mirroring AND's own R0155 bundling
-   choice.
-7. **New ADR needed?** Reason fresh at R0188's own Gate 2 — expected
+5. **A7 exception**: NOT APPLICABLE — no auto-modify side effect at
+   this mechanism.
+6. **PC advancement**: expected `pc += 4` for the FIRST time for OR
+   (opcode word + one 16-bit extension word).
+7. **New ADR needed?** Reason fresh at R0189's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
