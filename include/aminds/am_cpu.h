@@ -8104,6 +8104,40 @@
 #define AM_CPU_OPCODE_AND_W_PI_DN_MATCH ((uint16_t)0xC058u)
 
 /*
+ * AND.B Dn,(An)+ / AND.W Dn,(An)+ (Motorola MC68000 Family
+ * Programmer's Reference Manual): Postincrement's own byte/word wave,
+ * WRITE direction, the mirror of R0150, mirroring ADD's own R0065
+ * write-direction counterpart at this mechanism.
+ *
+ * From R0149's own `.L` `MATCH = 0xC198`, byte is opmode `100`
+ * (`MATCH = 0xC118`) and word is opmode `101` (`MATCH = 0xC158`) -
+ * the established mode-2-6 opmode step, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_DN_PI_MATCH = 0xD118` /
+ * `AM_CPU_OPCODE_ADD_W_DN_PI_MATCH = 0xD158`.
+ *
+ * READ-MODIFY-WRITE THEN INCREMENT, confirmed by direct inspection of
+ * ADD's own `handle_add_b_dn_pi`/`handle_add_w_dn_pi`: read the old
+ * value at the PRE-increment address, compute the AND result, write
+ * it back to that SAME pre-increment address, THEN increment the
+ * address register - only after a successful write. The byte-size A7
+ * stack-alignment exception (`postincrement_byte_amount`) applies
+ * identically to the WRITE direction, re-confirmed independently (not
+ * merely assumed to transfer from R0150's own READ-direction finding).
+ * Word size has no such exception at either direction. TWO fallible
+ * Memory operations per size, sharing one bounds check at the same
+ * address (the "shared bounds check" finding first established at
+ * R0145, re-confirmed at R0147/R0149).
+ *
+ * CCR reuses R0147's own byte/word write-direction formula unchanged.
+ * `pc += 2` at both sizes. No new ADR.
+ * See releases/R0151_CPU_And_Postincrement_Write_Byte_Word/specs/and_dn_pi_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_DN_PI_MATCH ((uint16_t)0xC118u)
+#define AM_CPU_OPCODE_AND_W_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_DN_PI_MATCH ((uint16_t)0xC158u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
