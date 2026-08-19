@@ -1448,18 +1448,41 @@ re-deriving it for byte width; fixed to `0x0400`. All 67 checks passed
 after the fix. No new ADR (23rd of AND's own fresh sub-streak; 43rd
 overall since R0123's own ADR-0008).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0166)
+**R0167** — FROZEN (2026-08-19, commits `cad6119` feature + `27d5493`
+freeze). `AND.B/W Dn,(xxx).W` — the write-direction mirror of R0166's
+own Absolute Short byte/word read direction, mirroring ADD's own
+R0078 establishment pattern. From R0166's own byte/word READ-direction
+`MATCH = 0xC038`/`0xC078`, write is opmode `100`/`101`
+(`MATCH = 0xC138`/`0xC178`), cross-checked against ADD's own actual
+`AM_CPU_OPCODE_ADD_B_DN_AW_MATCH = 0xD138` /
+`AM_CPU_OPCODE_ADD_W_DN_AW_MATCH = 0xD178`. Combines R0165's own
+extension-word-first read-modify-write ordering with R0164's own
+no-base-register address computation, narrowed to byte/word width.
+THREE fallible operations per size, sharing one bounds check. A7
+aliasing NOT APPLICABLE at either size, re-confirmed for the WRITE
+direction too. CCR reuses R0147's own byte/word write-direction
+formula unchanged. 39 new tests / 71 new checks (1523 total in
+`test_cpu_and`). ZERO test-authoring bugs — the R0166 lesson (deriving
+out-of-range addresses fresh per width) was explicitly applied and all
+39 new tests passed on the FIRST full build/test run. No new ADR (24th
+of AND's own fresh sub-streak; 44th overall since R0123's own
+ADR-0008). *** MAJOR MILESTONE: WITH R0167's OWN FREEZE, AND's OWN
+ABSOLUTE SHORT MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND
+DIRECTION — the SIXTH of AND's own ten addressing-mode mechanisms to
+reach that full state. Six of ten mechanisms are now fully done. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0167)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 10390 total
-  checks (1095 in `test_cpu_cmp`, 1452 in `test_cpu_and`, 2128 in
+  + static allocation check (now also covering `src/hal/`). 10461 total
+  checks (1095 in `test_cpu_cmp`, 1523 in `test_cpu_and`, 2128 in
   `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
   across the other fifteen suites). `build-rpi4` (independent
-  bare-metal build, unaffected by R0166) unverified this Release — no
+  bare-metal build, unaffected by R0167) unverified this Release — no
   `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0166**
+  since R0123** for platform bring-up work; **Not Applicable to R0167**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1733,54 +1756,57 @@ COMPLETE at every size and direction (R0156-R0159, the FOURTH);
 Indexed is now ALSO 100% COMPLETE at `.L` size, both directions
 (R0160-R0161, the FIFTH), and Indexed's own byte/word wave is now
 100% COMPLETE at BOTH directions too (R0162-R0163) — see above.
-AND's own SIXTH addressing-mode mechanism, Absolute Short, is now ALSO
-100% COMPLETE at `.L` size, both directions (R0164-R0165), and its own
-byte/word wave is now 100% COMPLETE in the READ direction (R0166) —
-see above.**
+AND's own SIXTH addressing-mode mechanism, Absolute Short, is now
+100% COMPLETE at every size and direction (R0164-R0167) — see above.**
 
-*** MAJOR MILESTONE: WITH R0165's OWN FREEZE, AND's OWN ABSOLUTE SHORT
-MECHANISM REACHES 100% COMPLETION AT `.L` SIZE, BOTH DIRECTIONS — the
-SIXTH of AND's own ten addressing-mode mechanisms to reach that state
-at `.L`. Byte/word wave still outstanding at the time of R0165's own
-freeze; now complete in the READ direction as of R0166. ***
+*** MAJOR MILESTONE: WITH R0167's OWN FREEZE, AND's OWN ABSOLUTE SHORT
+MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION — the
+SIXTH of AND's own ten addressing-mode mechanisms to reach that full
+state. Six of ten mechanisms are now fully done. ***
 
-Open Gate 0 for **R0167**: the natural candidate is Absolute Short's
-own byte/word wave, WRITE direction (`AND.B/W Dn,(xxx).W`), mirroring
-ADD's own R0078 establishment pattern and completing Absolute Short at
-every size and direction — the SIXTH of AND's own ten mechanisms to
-reach that full state. Key research questions Gate 0 must resolve, not
-assume:
+Open Gate 0 for **R0168**: the natural candidate is AND's own SEVENTH
+addressing-mode mechanism, Absolute Long (`AND.L (xxx).L,Dn`),
+mirroring MOVE's own R0049/ADD's own R0078 establishment pattern — MC68000
+mode `111` with register-field sub-selector `001` (fixed, distinct
+from Absolute Short's own `000`). Key research questions Gate 0 must
+resolve, not assume:
 
-1. **MATCH derivation**: from R0166's own byte/word read-direction
-   `MATCH = 0xC038`/`0xC078`, write is expected at opmode `100`/`101`
-   (`MATCH = 0xC138`/`0xC178`) via the established `+0x100`
-   write-opmode step — re-derive fresh, cross-checked against ADD's
-   own actual `AM_CPU_OPCODE_ADD_B_DN_AW_MATCH = 0xD138` /
-   `AM_CPU_OPCODE_ADD_W_DN_AW_MATCH = 0xD178`. `MASK` expected
-   identical to R0164's own `0xF1FF`, unchanged.
-2. **Release granularity**: expected to be its own single Release
-   (WRITE direction, both sizes bundled, mirroring R0166's own
-   precedent) — Gate 0 must actually check, not assume.
-3. **Fallible-operation count**: expected THREE (extension word,
-   destination read, destination write), matching R0165's own
-   established write-direction shape at Absolute Short, with the
-   shared-bounds-check finding re-confirmed.
-4. **A7 aliasing**: expected NOT APPLICABLE at either size, re-
-   confirmed for the WRITE direction too, by the same "no register
-   operand at all" construction reason established at R0164.
-5. **CCR formula**: expected to reuse R0147's own byte/word write-
-   direction formula unchanged.
-6. **New ADR needed?** Reason fresh at R0167's own Gate 2 — expected
-   "no" (24th of AND's own fresh sub-streak; 44th overall since
+1. **MATCH derivation**: same `MASK` shape as R0164 (`0xF1FF`) - only
+   the MATCH's own low 3 bits change from `000` to `001`. Expected
+   `MATCH = 0xC0B9` (from R0164's own `0xC0B8`, flipping bit 0 to
+   select sub-mode `001` instead of `000`) — re-derive fresh,
+   cross-checked against ADD's own actual
+   `AM_CPU_OPCODE_ADD_L_AL_DN_MATCH = 0xD0B9` and MOVE's own actual
+   `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`.
+2. **RE-VERIFY, DO NOT ASSUME: fallible-operation count**. ADD's own
+   R0078 corrected an earlier speculation in this very document: the
+   32-bit absolute address is read with a SINGLE `am_memory_read32`
+   call at `pc+2` (already big-endian, most-significant-byte-first,
+   matching the real MC68000's own instruction-stream convention for
+   a 32-bit value spanning two consecutive extension words) - NOT two
+   separate 16-bit reads combined by hand, and NOT sign-extended
+   (the 32-bit value read directly IS the address). This gives Absolute
+   Long's own handler only TWO fallible Memory operations for the READ
+   direction (the address-word read, then the effective-address read),
+   the SAME count as R0156's own Displacement mechanism - re-verify
+   this fresh via direct inspection of ADD's own `handle_add_l_al_dn`,
+   do not assume from Absolute Short's own shape.
+3. **PC advancement**: expected `pc += 6` (opcode word + FOUR bytes
+   forming the 32-bit absolute address) - a NEW advancement amount for
+   AND, never used before in AND's own history (every prior AND
+   addressing mode used only `pc += 2` or `pc += 4`), but already
+   established by MOVE's own R0049/ADD's own R0078.
+4. **Release granularity**: expected to open with `.L` only, read
+   direction only, mirroring every prior AND mechanism's own "long
+   first, new mechanism in isolation" pattern — Gate 0 must actually
+   check, not assume.
+5. **A7 aliasing**: expected NOT APPLICABLE, same by-construction
+   reason as Absolute Short (R0164-R0167) — no register operand at
+   all.
+6. **CCR formula**: expected to reuse R0144's own formula unchanged.
+7. **New ADR needed?** Reason fresh at R0168's own Gate 2 — expected
+   "no" (25th of AND's own fresh sub-streak; 45th overall since
    R0123's own ADR-0008).
-7. **Test-authoring caution**: R0166's own byte-direction failure
-   test used a stale out-of-range address copied from the `.L`
-   direction without re-deriving it for the narrower width, causing
-   the segment's own second self-caught test-authoring bug. R0167's
-   own byte-direction failure tests should derive their own
-   out-of-range addresses fresh for byte width (Memory's own size
-   boundary, `0x0400`), not reuse a `.L`- or word-direction constant
-   by copy-paste.
 
 AND's own full addressing-mode surface is expected to take roughly
 28-36 Releases by analogy with ADD's own actual 28 (R0059-R0086) and
