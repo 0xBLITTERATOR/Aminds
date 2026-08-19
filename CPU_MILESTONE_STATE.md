@@ -2427,6 +2427,29 @@ REACHES 100% COMPLETION AT `.L` SIZE, BOTH DIRECTIONS — the FIFTH of
 OR's own ten addressing-mode mechanisms to reach that state at `.L`.
 Byte/word wave still outstanding. ***
 
+**R0195** — FROZEN (2026-08-19, commits `8e45fc3` feature + `a00d38f`
+freeze). `OR.B/W (d8,An,Xn),Dn` — Indexed's own byte/word wave, READ
+direction, mirroring AND's own R0162 establishment pattern. From
+R0193's own `.L` `MATCH = 0x80B0`, byte is opmode `000` (`MATCH =
+0x8030`) and word is opmode `001` (`MATCH = 0x8070`), the established
+opmode-step substitution used at every prior OR byte/word wave this
+segment (R0179, R0183, R0187, R0191). Combines R0179's own narrow-read
+two-sided partial-width idiom with R0193's own brief-extension-word
+index-decode formula, confirmed by direct inspection of AND's own
+`handle_and_b_ix_dn`. NO A7 exception at either size or role — Indexed
+has no auto-modify side effect at all, re-confirmed per AND's own
+R0162 finding. CCR reuses OR's own forward-role, fixed-V/C-clear,
+X-untouched formula unchanged. `pc += 4` at both sizes. Byte and word
+bundled into ONE Release (no write direction to split against),
+mirroring AND's own R0162/OR's own R0183/R0187/R0191 precedent. 43
+new tests / 76 new checks (1220 total in `test_cpu_or`). ZERO
+test-authoring bugs — all 43 new tests passed on the FIRST full
+build/test run. No new ADR.
+
+*** MILESTONE: WITH R0195's OWN FREEZE, OR's OWN INDEXED MECHANISM'S
+OWN BYTE/WORD WAVE REACHES 100% COMPLETION IN THE READ DIRECTION — the
+WRITE direction still outstanding. ***
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -2441,35 +2464,39 @@ size and direction (R0181-R0184, the SECOND of ten). Predecrement is
 100% COMPLETE at every size and direction (R0185-R0188, the THIRD of
 ten). Displacement is 100% COMPLETE at every size and direction
 (R0189-R0192, the FOURTH of ten). Indexed is 100% COMPLETE at `.L`
-size, both directions (R0193-R0194, the FIFTH of ten) — see above.**
+size, both directions, and byte/word READ direction (R0193-R0195, the
+FIFTH of ten) — see above.**
 
-Open Gate 0 for **R0195**: with Indexed now complete at `.L` size, the
-natural candidate is Indexed's own byte/word wave, READ direction,
-`OR.B/W (d8,An,Xn),Dn`, mirroring AND's own R0162 establishment
-pattern (itself mirroring ADD's own R0074/SUB's own R0107-R0108). Key
-research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0196**: with Indexed's own byte/word READ direction
+now complete, the natural candidate is Indexed's own byte/word WRITE
+direction, `OR.B/W Dn,(d8,An,Xn)`, mirroring AND's own R0163
+establishment pattern, closing Indexed entirely at every size and
+direction. Key research questions Gate 0 must resolve, not assume:
 
 1. **MATCH derivation**: same `0xF1F8` MASK shape. Expected `MATCH =
-   0x8030` (byte, from R0193's own `0x80B0`) and `MATCH = 0x8070`
-   (word), the established opmode-weight arithmetic — cross-checked
-   against AND's own actual byte/word Indexed read-direction MATCH
-   values at the identical mnemonic-boundary step.
-2. **Address-computation machinery**: expected to combine R0193's own
-   Indexed address-computation shape with R0179's own narrow-read
-   finding (genuine narrow reads, not narrowed-after-the-fact full-
-   width reads).
-3. **Fallible-operation count**: expected TWO per size (extension
-   word, effective address).
-4. **CCR formula**: expected to reuse R0019's own OR.B/W formula.
+   0x8130` (byte, from R0195's own `0x8030`, `+0x100`) and `MATCH =
+   0x8170` (word, from R0195's own `0x8070`) — cross-checked against
+   AND's own actual byte/word Indexed write-direction MATCH values at
+   the identical mnemonic-boundary step.
+2. **Ordering**: expected to combine R0194's own extension-word-first
+   read-modify-write shape with R0195's own narrow-read Indexed
+   address-computation machinery.
+3. **Fallible-operation count**: expected THREE per size (extension
+   word, destination read, destination write), identical to R0194's
+   own write-direction finding; the shared-bounds-check "no genuinely
+   separate write-only failure" finding expected to re-confirm.
+4. **CCR formula**: expected to reuse R0180's own OR.B/W write-
+   direction formula.
 5. **A7 aliasing**: NOT APPLICABLE at either size for the base, but
-   APPLICABLE to the index role, reused directly from R0193's own
+   APPLICABLE to the index role, reused directly from R0194's own
    finding.
 6. **PC advancement**: expected `pc += 4` at both sizes.
 7. **Release granularity**: expected to bundle byte and word into ONE
-   Release (no write direction to split against in this half of the
-   wave), mirroring AND's own R0162/OR's own R0183/R0187/R0191
-   precedent at prior mechanisms' own byte/word read-direction waves.
-8. **New ADR needed?** Reason fresh at R0195's own Gate 2 — expected
+   Release (this is the write-direction half of the wave, with no
+   further split needed), mirroring AND's own R0163/OR's own
+   R0184/R0188/R0192 precedent at prior mechanisms' own byte/word
+   write-direction waves.
+8. **New ADR needed?** Reason fresh at R0196's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
