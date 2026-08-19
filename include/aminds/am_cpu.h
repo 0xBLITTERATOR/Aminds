@@ -8767,6 +8767,41 @@
 #define AM_CPU_OPCODE_AND_W_AL_DN_MATCH ((uint16_t)0xC079u)
 
 /*
+ * AND.B Dn,(xxx).L / AND.W Dn,(xxx).L (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Long's own byte/word wave,
+ * WRITE direction, mirroring ADD's own R0079-R0080 establishment
+ * pattern at this mechanism.
+ *
+ * From R0170's own byte/word READ-direction `MATCH = 0xC039`/`0xC079`,
+ * write is opmode `100`/`101` (`MATCH = 0xC139`/`0xC179`) via the
+ * established `+0x100` write-opmode step, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_DN_AL_MATCH = 0xD139` /
+ * `AM_CPU_OPCODE_ADD_W_DN_AL_MATCH = 0xD179`. `MASK = 0xF1FF` for both
+ * (identical to R0168's own mask, unchanged).
+ *
+ * Combines R0169's own extension-word-first read-modify-write ordering
+ * with R0168's own single-32-bit-read, no-sign-extension address
+ * computation, narrowed to byte/word width. THREE fallible Memory
+ * operations per size (address-word read, destination read,
+ * destination write), the read and write sharing one bounds check at
+ * the same address (the "shared bounds check" finding, re-confirmed).
+ * A7 ALIASING NOT APPLICABLE at either size, re-confirmed for the
+ * WRITE direction too - Absolute Long has no register operand at all.
+ * No sign-extension either, reapplying R0168's/R0169's own finding for
+ * the WRITE direction too. CCR reuses R0147's own byte/word write-
+ * direction formula unchanged. `pc += 6` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: WRITE direction, completing Absolute
+ * Long's own byte/word wave at every size and direction - the SEVENTH
+ * of AND's own ten mechanisms to reach that full state. No new ADR.
+ * See releases/R0171_CPU_And_Absolute_Long_Byte_Word_Write/specs/and_dn_al_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_B_DN_AL_MATCH ((uint16_t)0xC139u)
+#define AM_CPU_OPCODE_AND_W_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_W_DN_AL_MATCH ((uint16_t)0xC179u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
