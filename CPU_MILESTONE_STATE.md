@@ -1775,18 +1775,42 @@ against OR.L (An),Dn (R0177), OR.B/W Dn,Dn (R0019), each other, and
 DIVU.W's own opmode-011 shape. ZERO test-authoring bugs — all 35 new
 tests passed on the FIRST full build/test run. No new ADR.
 
-## Host-Side / Target-Side Validation (as of last freeze, R0179)
+**R0180** — FROZEN (2026-08-19, commits `898fb23` feature + `4f52b35`
+freeze). `OR.B/W Dn,(An)` — Address Register Indirect's own byte/word
+wave, WRITE direction, mirroring AND's own R0147 establishment
+pattern. From R0178's own `MATCH = 0x8190`, byte is opmode `100`
+(`MATCH = 0x8110`) and word is opmode `101` (`MATCH = 0x8150`),
+cross-checked against AND's own actual `0xC110`/`0xC150`. Narrowed
+read-modify-write: `read8`/`read16` then `write8`/`write16` at the
+same address, the narrow write functions naturally touching only
+their own width (no manual byte-preservation logic needed, confirmed
+by a dedicated adjacent-bytes non-clobbering test). TWO fallible
+Memory operations per size, same shared-bounds-check behavior as
+R0178's own finding. CCR reuses R0178's own formula. A7 aliasing NOT
+APPLICABLE for auto-modify but APPLICABLE at the destination role,
+split across the pair (byte tests usp/user-mode, word tests
+ssp/supervisor-mode). `pc += 2` at both sizes. 37 new tests / 67 new
+checks (312 total in `test_cpu_or`), non-collision confirmed against
+OR.B/W (An),Dn (R0179), OR.L Dn,(An) (R0178), and OR.B/W Dn,Dn
+(R0019). ZERO test-authoring bugs — all 37 new tests passed on the
+FIRST full build/test run. No new ADR. *** MAJOR MILESTONE: WITH
+R0180's OWN FREEZE, OR's OWN ADDRESS REGISTER INDIRECT MECHANISM
+REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION — the FIRST of
+OR's own ten addressing-mode mechanisms fully done, mirroring AND's
+own R0144-R0147 milestone. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0180)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 11062 total
+  + static allocation check (now also covering `src/hal/`). 11129 total
   checks (1095 in `test_cpu_cmp`, 1989 in `test_cpu_and`, 2128 in
-  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 245 in
+  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 312 in
   `test_cpu_or`, 5461 across the other fourteen suites). `build-rpi4`
-  (independent bare-metal build, unaffected by R0179) unverified this
+  (independent bare-metal build, unaffected by R0180) unverified this
   Release — no `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0179**
+  since R0123** for platform bring-up work; **Not Applicable to R0180**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1964,10 +1988,8 @@ distinct underlying reason):
 - Immediate: COMPLETE, its own only direction (R0175-R0176).
 
 **OR's own addressing-mode surface — Dn,Dn COMPLETE (R0016, R0019).
-Address Register Indirect is 100% COMPLETE at `.L` size, both
-directions (R0177-R0178); its own byte/word READ wave is now ALSO
-COMPLETE (R0179, the FIRST of ten mechanisms) — the byte/word WRITE
-wave remains before this mechanism closes entirely — see above.**
+Address Register Indirect is now 100% COMPLETE at every size and
+direction (R0177-R0180, the FIRST of ten mechanisms) — see above.**
 **EOR's own addressing-mode surface — NOT YET STARTED**, still at
 Dn,Dn only. Key facts to carry forward, all requiring per-mnemonic
 re-verification against Musashi's own C decode logic, never assumed
@@ -2083,53 +2105,43 @@ R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
 the milestone's own first-ever successful real-hardware validation.
 AND's own addressing-mode surface is NOW ALSO 100% COMPLETE
 (R0016, R0019, R0144-R0176). OR's own Address Register Indirect
-mechanism is 100% COMPLETE at `.L` size, both directions
-(R0177-R0178); its own byte/word READ wave is now ALSO COMPLETE
-(R0179) — see above.**
+mechanism is now 100% COMPLETE at every size and direction
+(R0177-R0180, the FIRST of ten mechanisms) — see above.**
 
-Open Gate 0 for **R0180**: the natural candidate is Address Register
-Indirect's own byte/word WRITE wave, `OR.B/W Dn,(An)`, mirroring AND's
-own R0147 establishment pattern for this same mechanism. Completing
-this Release would close OR's own Address Register Indirect mechanism
-entirely — every size, both directions, mirroring AND's own R0144-
-R0147 milestone. Key research questions Gate 0 must resolve, not
-assume:
+*** MAJOR MILESTONE: WITH R0180's OWN FREEZE, OR's OWN ADDRESS
+REGISTER INDIRECT MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND
+DIRECTION — the FIRST of OR's own ten addressing-mode mechanisms fully
+done, mirroring AND's own R0144-R0147 milestone. ***
+
+Open Gate 0 for **R0181**: the natural candidate is OR's own SECOND
+addressing-mode mechanism, Postincrement (`OR.L (An)+,Dn`), mirroring
+AND's own R0148 establishment pattern for this same mechanism. Key
+research questions Gate 0 must resolve, not assume:
 
 1. **MATCH derivation**: same `0xF1F8` MASK shape as every prior row.
-   Expected `MATCH = 0x8110` (byte, from R0179's own `0x8010` via the
-   established `+0x100` write-opmode step) and `MATCH = 0x8150`
-   (word, from R0179's own `0x8050`) — cross-checked against AND's own
-   actual `AM_CPU_OPCODE_AND_B_DN_AI_MATCH = 0xC110` /
-   `AM_CPU_OPCODE_AND_W_DN_AI_MATCH = 0xC150`, the identical
-   opmode-substitution step at the AND mnemonic boundary.
-2. **Read-modify-write ordering, narrowed**: expected — read the old
-   byte/word value at the address held in the address register,
-   compute `Dn | old_value` at the narrow width, write the result back
-   to that same address, reused from R0178's own `.L`-size
-   read-modify-write finding, narrowed exactly as R0179's own
-   byte/word read-direction narrowing.
-3. **Fallible-operation count**: expected TWO per size (destination
-   read, destination write; no extension word), reused from R0178's
-   own `.L`-size finding.
-4. **CCR formula**: expected to reuse OR.B/W Dn,Dn's own R0019 formula
+   Expected `MATCH = 0x8098`, from OR.L (An),Dn's own R0177 `0x8090`
+   via the established `+0x08` mode step (mode `010` → `011`) —
+   cross-checked against AND's own actual
+   `AM_CPU_OPCODE_AND_L_PI_DN_MATCH = 0xC098` (from AND.L (An),Dn's
+   own `0xC090`, the identical step).
+2. **Postincrement ordering**: expected — read the 32-bit value at
+   the PRE-increment address held in the source address register,
+   THEN increment that register by 4 unconditionally on a successful
+   read (the address register is NOT incremented if the read fails),
+   reused directly from AND's own R0148 finding (itself confirmed via
+   direct inspection of `handle_and_l_pi_dn`).
+3. **Fallible-operation count**: expected ONE (no extension word at
+   this mechanism).
+4. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
    unchanged.
-5. **A7 aliasing**: expected NOT APPLICABLE at Address Register
-   Indirect (no auto-modify), but APPLICABLE at the destination role,
-   at both sizes — re-confirmed for the WRITE direction, split across
-   the pair as R0179's own read-direction convention established.
-6. **PC advancement**: expected `pc += 2` at both sizes.
-7. **"Shared bounds check" finding**: expected to re-confirm the
-   established pattern at the narrow widths too.
-8. **RELEASE GRANULARITY**: expected byte and word bundled into ONE
-   Release, mirroring AND's own R0147 bundling choice.
-9. **New ADR needed?** Reason fresh at R0180's own Gate 2 — expected
+5. **A7 aliasing**: expected APPLICABLE — the increment reaches
+   usp/ssp itself, re-confirmed in both privilege modes, reused from
+   AND's own R0148 finding.
+6. **PC advancement**: expected `pc += 2` (no extension word).
+7. **New ADR needed?** Reason fresh at R0181's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
-If R0180 confirms the expected shape, OR's own Address Register
-Indirect mechanism will be 100% COMPLETE at every size and direction —
-the FIRST of OR's own ten mechanisms to reach that full state,
-mirroring AND's own R0144-R0147 milestone. OR's own full addressing-
-mode surface is expected to closely mirror
+OR's own full addressing-mode surface is expected to closely mirror
 AND's own sequence mechanism-by-mechanism (both are forward-role,
 read-modify-write, fixed-V/C-clear logical mnemonics sharing the
 identical `0xF1F8`/`0xF1FF` MASK derivation scheme), taking roughly the
