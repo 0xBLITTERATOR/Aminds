@@ -1887,18 +1887,41 @@ EVERY SIZE AND DIRECTION — the SECOND of OR's own ten addressing-mode
 mechanisms to reach that full state, mirroring AND's own R0150-R0151
 milestone. ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0184)
+**R0185** — FROZEN (2026-08-19, commits `9682569` feature + `42aef5c`
+freeze). `OR.L -(An),Dn` — OR's own THIRD addressing-mode mechanism,
+Predecrement, mirroring AND's own R0152 establishment pattern (itself
+mirroring ADD's own R0066/SUB's own R0095/CMP's own R0128).
+`MATCH = 0x80A0`, from OR.L (An),Dn's own R0177 `0x8090` via the
+ea-mode `010`→`100` step, cross-checked against AND's own actual
+`0xC0A0` (from `0xC090`). DECREMENT-THEN-READ ordering, confirmed by
+direct inspection of AND's own `handle_and_l_pd_dn`: the decrement is
+computed FIRST into a local, the read happens at the NEW
+(post-decrement) address, and the address-register write is committed
+ONLY on a successful read — the OPPOSITE ordering from Postincrement's
+own read-then-modify (R0181), independently re-confirmed for OR. ONE
+fallible Memory operation. A7 aliasing applicable, decrement reaches
+usp/ssp itself, tested in both privilege modes with the full `-4`
+decrement (no byte-size exception at `.L` size). CCR reuses R0177's
+own formula. `pc += 2`. 18 new tests / 39 new checks (589 total in
+`test_cpu_or`), non-collision confirmed against OR.L (An),Dn (R0177),
+OR.L (An)+,Dn (R0181), OR.L Dn,Dn (R0016), and DIVU.W's own
+opmode-011 shape. ZERO test-authoring bugs — all 18 new tests passed
+on the FIRST full build/test run. No new ADR. OR's own Predecrement
+mechanism is now established at `.L` size, its own READ direction —
+the THIRD of OR's own ten addressing-mode mechanisms.
+
+## Host-Side / Target-Side Validation (as of last freeze, R0185)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 11382 total
+  + static allocation check (now also covering `src/hal/`). 11421 total
   checks (1095 in `test_cpu_cmp`, 1989 in `test_cpu_and`, 2128 in
-  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 550 in
+  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 589 in
   `test_cpu_or`, 5476 across the other fourteen suites). `build-rpi4`
-  (independent bare-metal build, unaffected by R0184) unverified this
+  (independent bare-metal build, unaffected by R0185) unverified this
   Release — no `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0184**
+  since R0123** for platform bring-up work; **Not Applicable to R0185**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -2196,46 +2219,47 @@ the milestone's own first-ever successful real-hardware validation.
 AND's own addressing-mode surface is NOW ALSO 100% COMPLETE
 (R0016, R0019, R0144-R0176). OR's own Address Register Indirect
 mechanism is 100% COMPLETE at every size and direction (R0177-R0180,
-the FIRST of ten mechanisms). Postincrement is now ALSO 100% COMPLETE
-at every size and direction (R0181-R0184, the SECOND of ten) — see
-above.**
+the FIRST of ten mechanisms). Postincrement is 100% COMPLETE at every
+size and direction (R0181-R0184, the SECOND of ten). Predecrement is
+now established at `.L` size, read direction (R0185, the THIRD of ten)
+— see above.**
 
-*** MAJOR MILESTONE: WITH R0184's OWN FREEZE, OR's OWN POSTINCREMENT
-MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION,
-mirroring AND's own R0150-R0151 milestone. TWO of OR's own ten
-addressing-mode mechanisms are now fully closed. ***
+*** WITH R0185's OWN FREEZE, OR's OWN PREDECREMENT MECHANISM IS
+ESTABLISHED at `.L` size, its own READ direction — the THIRD of OR's
+own ten addressing-mode mechanisms, mirroring AND's own R0152
+milestone. ***
 
-Open Gate 0 for **R0185**: with Postincrement now fully closed, the
-natural candidate is OR's own THIRD addressing-mode mechanism,
-Predecrement, `OR.L -(An),Dn`, mirroring AND's own R0152 establishment
-pattern (itself mirroring ADD's own R0066/SUB's own R0095/CMP's own
-R0128). Deliberately scoped to `.L` only, read direction only,
-following the established convention of opening a new mechanism at
-`.L` size before its own byte/word wave. Key research questions Gate 0
-must resolve, not assume:
+Open Gate 0 for **R0186**: the natural candidate is Predecrement's own
+write-direction mirror, `OR.L Dn,-(An)`, mirroring AND's own R0153
+establishment pattern (itself mirroring ADD's own R0067/SUB's own
+R0096). Key research questions Gate 0 must resolve, not assume:
 
 1. **MATCH derivation**: same `0xF1F8` MASK shape as every prior row.
-   Expected `MATCH = 0x80A0` (from OR.L (An),Dn's own R0177 `0x8090`,
-   the established ea-mode `010`→`100` step, `+0x10`) — cross-checked
-   against AND's own actual `AM_CPU_OPCODE_AND_L_PD_DN_MATCH = 0xC0A0`
-   (from `0xC090`), the identical step at the AND mnemonic boundary.
-2. **Decrement-then-read ordering**: expected — reused from AND's own
-   `handle_and_l_pd_dn` (itself confirmed via ADD's own
-   `handle_add_l_pd_dn`): the decrement is computed FIRST into a
-   local, the read happens at the NEW (post-decrement) address, and
-   the address-register write is committed ONLY on a successful read —
-   the OPPOSITE ordering from Postincrement's own read-then-modify.
-   Re-verify this fresh for OR, not assumed symmetric merely because
-   AND/CMP already established it.
-3. **Fallible-operation count**: expected ONE (the read at the
-   post-decrement address).
+   Expected `MATCH = 0x81A0` (from R0185's own `0x80A0`, the
+   established `+0x100` opmode step for the write direction) —
+   cross-checked against AND's own actual
+   `AM_CPU_OPCODE_AND_L_DN_PD_MATCH = 0xC1A0` (from `0xC0A0`), the
+   identical step at the AND mnemonic boundary.
+2. **Read-modify-write ordering**: CONFIRMED by direct inspection of
+   AND's own `handle_and_l_dn_pd`: the decrement is computed FIRST
+   into a local (not yet written to the address register), the read
+   and write both happen at that NEW (post-decrement) address, and the
+   address-register write is committed ONLY after a successful WRITE
+   (the read alone succeeding is not enough) — the same
+   commit-on-final-op-success pattern R0182's own `.L`-size
+   Postincrement write direction already established, now confirmed
+   to hold for Predecrement's own write direction too.
+
+3. **Fallible-operation count**: expected TWO (read, write), both at
+   the same post-decrement address — re-verify whether the
+   shared-bounds-check finding still applies at this new address
+   formula.
 4. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
    unchanged.
-5. **A7 aliasing**: expected APPLICABLE — decrement reaches usp/ssp
-   itself, tested in both privilege modes with the full `-4`
-   decrement (no byte-size exception at `.L` size).
+5. **A7 aliasing**: expected APPLICABLE at the destination role,
+   tested in both privilege modes with the full `-4` decrement.
 6. **PC advancement**: expected `pc += 2`.
-7. **New ADR needed?** Reason fresh at R0185's own Gate 2 — expected
+7. **New ADR needed?** Reason fresh at R0186's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
