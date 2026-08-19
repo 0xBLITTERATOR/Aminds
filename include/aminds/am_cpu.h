@@ -8286,6 +8286,33 @@
 #define AM_CPU_OPCODE_AND_L_DI_DN_MATCH ((uint16_t)0xC0A8u)
 
 /*
+ * AND.L Dn,(d16,An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of AND.L (d16,An),Dn (R0156),
+ * mirroring ADD's own R0070/SUB's own R0100 establishment pattern.
+ *
+ * `MATCH = 0xC1A8`, from R0156's own `0xC0A8` via the established
+ * `+0x100` write-opmode step, cross-checked against ADD's own actual
+ * `AM_CPU_OPCODE_ADD_L_DN_DI_MATCH = 0xD1A8` (from `0xD0A8`).
+ *
+ * EXTENSION-WORD-FIRST READ-MODIFY-WRITE, confirmed by direct
+ * inspection of ADD's own `handle_add_l_dn_di`: the extension word is
+ * read FIRST (fallible operation #1), the effective address is
+ * computed, THEN the destination is read (fallible operation #2) and
+ * written (fallible operation #3) at that same address. *** THREE
+ * FALLIBLE MEMORY OPERATIONS - A GENUINELY NEW COUNT FOR AND ***,
+ * different from every prior mechanism's own two-operation write
+ * shape (Address Register Indirect/Postincrement/Predecrement write
+ * directions all had exactly two). On ANY failure, `cpu` is completely
+ * unmodified and `pc` is NOT advanced.
+ *
+ * CCR reuses AND.L Dn,(An)'s own R0145 write-direction formula
+ * unchanged. No A7 exception. `pc += 4`. No new ADR.
+ * See releases/R0157_CPU_And_Displacement_Write/specs/and_dn_di_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_DN_DI_MATCH ((uint16_t)0xC1A8u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
