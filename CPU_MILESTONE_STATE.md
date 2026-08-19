@@ -2009,18 +2009,41 @@ FIRST full build/test run. No new ADR. OR's own Displacement
 mechanism is now established at `.L` size, its own only READ
 direction — the FOURTH of OR's own ten addressing-mode mechanisms.
 
-## Host-Side / Target-Side Validation (as of last freeze, R0189)
+**R0190** — FROZEN (2026-08-19, commits `942a076` feature + `5db90bb`
+freeze). `OR.L Dn,(d16,An)` — the write-direction mirror of OR.L
+(d16,An),Dn (R0189), mirroring AND's own R0157 establishment pattern.
+`MATCH = 0x81A8` (from R0189's own `0x80A8`, the established `+0x100`
+write-opmode step), cross-checked against AND's own actual `0xC1A8`
+(from `0xC0A8`). EXTENSION-WORD-FIRST READ-MODIFY-WRITE, confirmed by
+direct inspection of AND's own `handle_and_l_dn_di`: the extension
+word is read FIRST, the effective address is computed, THEN the
+destination is read and written at that same address. THREE fallible
+Memory operations — a genuinely new count for OR, different from
+every prior mechanism's own two-operation write shape. On ANY
+failure, `cpu` is completely unmodified and `pc` is NOT advanced. CCR
+reuses R0178's own write-direction formula. No A7 exception. `pc +=
+4`. 22 new tests / 44 new checks (889 total in `test_cpu_or`),
+non-collision confirmed against OR.L (d16,An),Dn (R0189), OR.L
+Dn,(An) (R0178), OR.L Dn,Dn (R0016), and DIVU.W's own opmode-011
+shape. ZERO test-authoring bugs — all 22 new tests passed on the
+FIRST full build/test run. No new ADR. *** MAJOR MILESTONE: WITH
+R0190's OWN FREEZE, OR's OWN DISPLACEMENT MECHANISM REACHES 100%
+COMPLETION AT `.L` SIZE, BOTH DIRECTIONS — the FOURTH of OR's own ten
+addressing-mode mechanisms to reach that state at `.L` (byte/word wave
+still outstanding), mirroring AND's own R0156-R0157 milestone. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0190)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 11677 total
+  + static allocation check (now also covering `src/hal/`). 11721 total
   checks (1095 in `test_cpu_cmp`, 1989 in `test_cpu_and`, 2128 in
-  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 845 in
+  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 889 in
   `test_cpu_or`, 5476 across the other fourteen suites). `build-rpi4`
-  (independent bare-metal build, unaffected by R0189) unverified this
+  (independent bare-metal build, unaffected by R0190) unverified this
   Release — no `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0189**
+  since R0123** for platform bring-up work; **Not Applicable to R0190**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -2321,40 +2344,41 @@ mechanism is 100% COMPLETE at every size and direction (R0177-R0180,
 the FIRST of ten mechanisms). Postincrement is 100% COMPLETE at every
 size and direction (R0181-R0184, the SECOND of ten). Predecrement is
 100% COMPLETE at every size and direction (R0185-R0188, the THIRD of
-ten). Displacement is now established at `.L` size, read direction
-(R0189, the FOURTH of ten) — see above.**
+ten). Displacement is NOW ALSO 100% COMPLETE at `.L` size, both
+directions (R0189-R0190, the FOURTH of ten) — see above.**
 
-*** WITH R0189's OWN FREEZE, OR's OWN DISPLACEMENT MECHANISM IS
-ESTABLISHED at `.L` size, its own only READ direction — the FOURTH of
-OR's own ten addressing-mode mechanisms, mirroring AND's own R0156
-milestone. ***
+*** MAJOR MILESTONE: WITH R0190's OWN FREEZE, OR's OWN DISPLACEMENT
+MECHANISM REACHES 100% COMPLETION AT `.L` SIZE, BOTH DIRECTIONS,
+mirroring AND's own R0156-R0157 milestone. FOUR of OR's own ten
+addressing-mode mechanisms are now `.L`-complete (byte/word wave still
+outstanding at Displacement). ***
 
-Open Gate 0 for **R0190**: the natural candidate is Displacement's own
-write-direction mirror, `OR.L Dn,(d16,An)`, mirroring AND's own R0157
-establishment pattern (itself mirroring ADD's own R0070/SUB's own
-R0100). Key research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0191**: the natural candidate is Displacement's own
+byte/word wave, READ direction, `OR.B/W (d16,An),Dn`, mirroring AND's
+own R0158 establishment pattern for this same mechanism. Key research
+questions Gate 0 must resolve, not assume:
 
 1. **MATCH derivation**: same `0xF1F8` MASK shape as every prior row.
-   Expected `MATCH = 0x81A8` (from R0189's own `0x80A8`, the
-   established `+0x100` write-opmode step) — cross-checked against
-   AND's own actual `AM_CPU_OPCODE_AND_L_DN_DI_MATCH = 0xC1A8` (from
-   `0xC0A8`), the identical step at the AND mnemonic boundary.
-2. **Extension-word-first read-modify-write ordering**: CONFIRMED by
-   direct inspection of AND's own `handle_and_l_dn_di`: the extension
-   word is read FIRST at `pc+2`, THEN the destination is read at the
-   computed effective address, THEN written back — matching R0186's
-   own `.L`-size Predecrement write-direction commit-on-final-op-
-   success pattern (nothing commits until the WRITE itself succeeds).
-3. **Fallible-operation count**: expected THREE (extension word,
-   destination read, destination write) — the FIRST time OR reaches
-   three fallible operations in a single instruction, confirmed by
-   direct inspection of AND's own actual handler.
-4. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
+   Expected `MATCH = 0x8028` (byte, from R0189's own `0x80A8` minus the
+   `010` opmode's own `0x80` contribution) and `MATCH = 0x8068` (word,
+   minus `0x40`) — cross-checked against AND's own actual
+   `AM_CPU_OPCODE_AND_B_DI_DN_MATCH = 0xC028` /
+   `AM_CPU_OPCODE_AND_W_DI_DN_MATCH = 0xC068`, the identical
+   opmode-substitution step at the AND mnemonic boundary.
+2. **Extension-word-first address computation with narrow reads**:
+   expected — reused from R0189's own `.L`-size finding, combined with
+   R0179's own narrow-read, two-sided partial-width idiom.
+3. **Fallible-operation count**: expected TWO per size (extension
+   word, effective address).
+4. **CCR formula**: expected to reuse OR.B/W Dn,Dn's own R0019 formula
    unchanged.
 5. **A7 exception**: NOT APPLICABLE — no auto-modify side effect at
    this mechanism.
-6. **PC advancement**: expected `pc += 4`.
-7. **New ADR needed?** Reason fresh at R0190's own Gate 2 — expected
+6. **PC advancement**: expected `pc += 4` at both sizes.
+7. **RELEASE GRANULARITY**: expected byte and word bundled into ONE
+   Release for the READ direction, mirroring AND's own R0158 bundling
+   choice.
+8. **New ADR needed?** Reason fresh at R0191's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
