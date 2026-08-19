@@ -8588,6 +8588,43 @@
 #define AM_CPU_OPCODE_AND_L_DN_AW_MATCH ((uint16_t)0xC1B8u)
 
 /*
+ * AND.B (xxx).W,Dn / AND.W (xxx).W,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Short's own byte/word wave,
+ * READ direction, mirroring ADD's own R0077 establishment pattern at
+ * this mechanism.
+ *
+ * From R0164's own `.L` `MATCH = 0xC0B8`, byte is opmode `000`
+ * (`MATCH = 0xC038`) and word is opmode `001` (`MATCH = 0xC078`) -
+ * the established opmode step, cross-checked against ADD's own actual
+ * `AM_CPU_OPCODE_ADD_B_AW_DN_MATCH = 0xD038` /
+ * `AM_CPU_OPCODE_ADD_W_AW_DN_MATCH = 0xD078`. `MASK = 0xF1FF`
+ * (identical to R0164's own mask - the low 3 bits remain the fixed
+ * sub-mode selector at every opmode, unchanged).
+ *
+ * Combines R0146's own narrow-read, two-sided partial-width AND idiom
+ * with R0164's own no-base-register address computation. TWO fallible
+ * Memory operations per size (extension word, effective address). A7
+ * ALIASING NOT APPLICABLE at either size - Absolute Short has no
+ * register operand at all, the same construction reason established
+ * at R0164; genuinely simpler than Indexed's/Displacement's own
+ * byte-size auto-modify exceptions, since there is no auto-modify
+ * possible here at any size. CCR reuses R0146's own byte/word formula
+ * unchanged. `pc += 4` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction, both sizes bundled into
+ * one Release - unlike AND's own established split-by-DIRECTION
+ * convention at auto-modify mechanisms, Absolute Short's own byte/word
+ * split is by SIZE only within the read direction, since there is no
+ * further sub-case (no A7 exception, no auto-modify) to warrant
+ * splitting further. No new ADR.
+ * See releases/R0166_CPU_And_Absolute_Short_Byte_Word/specs/and_aw_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_B_AW_DN_MATCH ((uint16_t)0xC038u)
+#define AM_CPU_OPCODE_AND_W_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_W_AW_DN_MATCH ((uint16_t)0xC078u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
