@@ -9580,6 +9580,37 @@
 #define AM_CPU_OPCODE_OR_L_DN_DI_MATCH ((uint16_t)0x81A8u)
 
 /*
+ * OR.B (d16,An),Dn / OR.W (d16,An),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Displacement's own byte/word wave,
+ * READ direction, mirroring AND's own R0158 establishment pattern at
+ * this mechanism.
+ *
+ * From R0189's own `.L` `MATCH = 0x80A8`, byte is opmode `000`
+ * (`MATCH = 0x8028`) and word is opmode `001` (`MATCH = 0x8068`) -
+ * the established mode-2-6 opmode step, cross-checked against AND's
+ * own actual `AM_CPU_OPCODE_AND_B_DI_DN_MATCH = 0xC028` /
+ * `AM_CPU_OPCODE_AND_W_DI_DN_MATCH = 0xC068`.
+ *
+ * Combines R0179's own narrow-read, two-sided partial-width OR idiom
+ * with R0189's own extension-word-first Displacement address-
+ * computation shape. TWO fallible Memory operations per size
+ * (extension word, effective address). NO A7 exception at either
+ * size - Displacement has no auto-modify side effect at all. CCR
+ * reuses R0179's own byte/word formula unchanged. `pc += 4` at both
+ * sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction only - following OR's own
+ * established split-by-direction convention, mirroring AND's own
+ * R0158 bundling of both sizes into one Release for this direction.
+ * No new ADR.
+ * See releases/R0191_CPU_Or_Displacement_Byte_Word/specs/or_di_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_B_DI_DN_MATCH ((uint16_t)0x8028u)
+#define AM_CPU_OPCODE_OR_W_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_W_DI_DN_MATCH ((uint16_t)0x8068u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
