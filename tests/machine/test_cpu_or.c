@@ -122,6 +122,11 @@ static uint16_t or_l_pi_opcode(unsigned dst, unsigned src_an)
     return or_opcode(AM_CPU_OPCODE_OR_L_PI_DN_MATCH, dst, src_an);
 }
 
+static uint16_t or_l_dn_pi_opcode(unsigned src, unsigned dst_an)
+{
+    return or_opcode(AM_CPU_OPCODE_OR_L_DN_PI_MATCH, src, dst_an);
+}
+
 static void test_or_returns_ok_and_advances_pc(void)
 {
     am_cpu_t cpu = {0};
@@ -4213,12 +4218,461 @@ static void test_or_l_pi_dn_repeated_n_times_is_reproducible(void)
           "repeating the same N-instruction OR.L (An)+,Dn sequence twice is reproducible");
 }
 
+/* ===================== OR.L Dn,(An)+ (R0182) ===================== */
+
+static void test_or_l_dn_pi_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "OR.L D1,(A0)+ returns AM_OK");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2 - no extension word");
+}
+
+static void test_or_l_dn_pi_writes_or_result_to_memory(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_or_l_dn_pi_writes_or_result_to_memory\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0xFF00FF00u;
+    am_memory_write32(&memory, 0x00000100u, 0x000000FFu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000100u, &result);
+    CHECK(result == 0xFF00FFFFu, "the OR result (D1 | old memory value) is written back to the pre-increment address");
+}
+
+static void test_or_l_dn_pi_increments_address_register_by_four(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_increments_address_register_by_four\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 1u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[0] == 0x00000104u, "A0 is incremented by exactly 4 AFTER the write");
+}
+
+static void test_or_l_dn_pi_leaves_source_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_leaves_source_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0xBEEFBE00u;
+    am_memory_write32(&memory, 0x00000100u, 0x0Fu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xBEEFBE00u, "D1 (the source) is completely unchanged - OR.L Dn,(An)+ never writes to Dn");
+}
+
+static void test_or_l_dn_pi_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_or_l_dn_pi_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(5, 2));
+    cpu.pc = 0x00000010u;
+    poison_registers(&cpu);
+    cpu.a[2] = 0x00000100u;
+    cpu.d[5] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0x0000000Fu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000100u, &result);
+    CHECK(result == 0x0000000Fu, "the destination memory receives the OR result");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[2] == 0xDEAD0002u
+              && cpu.d[3] == 0xDEAD0003u && cpu.d[4] == 0xDEAD0004u && cpu.d[5] == 0u
+              && cpu.d[6] == 0xDEAD0006u && cpu.d[7] == 0xDEAD0007u,
+          "every D register is unchanged, including D5 itself (the source)");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u && cpu.a[3] == 0xBEEF0003u
+              && cpu.a[4] == 0xBEEF0004u && cpu.a[5] == 0xBEEF0005u && cpu.a[6] == 0xBEEF0006u,
+          "every other A register is unchanged");
+    CHECK(cpu.a[2] == 0x00000104u, "A2 itself is incremented by exactly 4");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_or_l_dn_pi_sets_n_for_negative_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_sets_n_for_negative_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0x80000000u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a negative result");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear for a non-zero result");
+}
+
+static void test_or_l_dn_pi_sets_z_for_zero_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_sets_z_for_zero_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for a zero result");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear for a zero result");
+}
+
+static void test_or_l_dn_pi_clears_v_and_c_unconditionally(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_clears_v_and_c_unconditionally\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0xFFFFFFFFu;
+    am_memory_write32(&memory, 0x00000100u, 0xFFFFFFFFu);
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is cleared, not data-dependent");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is cleared, not data-dependent");
+}
+
+static void test_or_l_dn_pi_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_or_l_dn_pi_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set when it started set");
+}
+
+static void test_or_l_dn_pi_leaves_x_unaffected_when_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_or_l_dn_pi_leaves_x_unaffected_when_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) == 0u, "X stays clear when it started clear");
+}
+
+static void test_or_l_dn_pi_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_or_l_dn_pi_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by OR.L Dn,(An)+");
+}
+
+static void test_or_l_dn_pi_uses_usp_for_a7_in_user_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_or_l_dn_pi_uses_usp_for_a7_in_user_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 7));
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u;
+    cpu.usp = 0x00000100u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0x0000000Fu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000100u, &result);
+    CHECK(result == 0x0000000Fu, "A7 correctly aliases to usp in user mode");
+    CHECK(cpu.usp == 0x00000104u, "usp itself is incremented by exactly 4");
+}
+
+static void test_or_l_dn_pi_uses_ssp_for_a7_in_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_or_l_dn_pi_uses_ssp_for_a7_in_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 7));
+    cpu.pc = 0x00000010u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000100u;
+    cpu.usp = 0xDEADBEEFu;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0x0000000Fu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000100u, &result);
+    CHECK(result == 0x0000000Fu, "A7 correctly aliases to ssp in supervisor mode");
+    CHECK(cpu.ssp == 0x00000104u, "ssp itself is incremented by exactly 4");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_or_l_dn_pi_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000400u; /* address 0x400 = 1024, out of Memory's own 1024-byte range */
+    cpu.d[1] = 1u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination READ fails when A0 is out of Memory's own range - A0 is NOT incremented");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_or_l_dn_pi_write_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_write_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* In this project's own flat Memory model, a single read and the subsequent write at
+     * the SAME address share one bounds check - a genuinely separate write-only failure
+     * point does not exist here, reused from R0178's own finding. This test instead
+     * confirms the documented behavior: a successful destination read always implies a
+     * successful destination write. */
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_pi_opcode(1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0x0Fu;
+    am_memory_write32(&memory, 0x00000100u, 0xF0u);
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "with a shared address and bounds check, a successful destination read always "
+          "implies a successful destination write in this project's own Memory model");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) != 0, "cpu DID change (Memory written, A0 incremented) - not a failure case");
+}
+
+static void test_or_l_dn_pi_does_not_misdecode_pi_dn_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_or_l_dn_pi_does_not_misdecode_pi_dn_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_pi_opcode(1, 0)); /* R0181's own real OR.L (A0)+,D1 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0x0Fu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x0Fu,
+          "R0181's own OR.L (An)+,Dn (opmode 010) still decodes to its own real effect, "
+          "unaffected by this Release's own new opmode-100 row");
+    CHECK(cpu.a[0] == 0x00000104u, "A0 still increments by 4, per R0181's own real effect");
+}
+
+static void test_or_l_dn_pi_does_not_misdecode_dn_ai_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_or_l_dn_pi_does_not_misdecode_dn_ai_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, or_l_dn_ai_opcode(1, 0)); /* R0178's own real OR.L D1,(A0) */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0u;
+    am_memory_write32(&memory, 0x00000100u, 0x0Fu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000100u, &result);
+    CHECK(result == 0x0Fu,
+          "R0178's own OR.L Dn,(An) (ea-mode 010) still decodes to its own real effect, "
+          "unaffected by this Release's own new ea-mode-011 row");
+    CHECK(cpu.a[0] == 0x00000100u, "A0 is NOT incremented - R0178's own mechanism has no auto-modify side effect");
+}
+
+static void test_or_l_dn_pi_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_or_l_dn_pi_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000010u, or_l_dn_pi_opcode(3, 0));
+    am_memory_write16(&memory_b, 0x00000010u, or_l_dn_pi_opcode(3, 0));
+    cpu_a.pc = 0x00000010u;
+    cpu_b.pc = 0x00000010u;
+    cpu_a.a[0] = 0x00000100u;
+    cpu_b.a[0] = 0x00000100u;
+    cpu_a.d[3] = 0u;
+    cpu_b.d[3] = 0u;
+    am_memory_write32(&memory_a, 0x00000100u, 0x0Fu);
+    am_memory_write32(&memory_b, 0x00000100u, 0x0Fu);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed OR.L Dn,(An)+ with identical starting state are "
+          "byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0,
+          "the resulting memory state is also byte-for-byte identical");
+}
+
+static void test_or_l_dn_pi_repeated_n_times_is_reproducible(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+    uint32_t result_a;
+    uint32_t result_b;
+    int i;
+
+    printf("test_or_l_dn_pi_repeated_n_times_is_reproducible\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    cpu_a.pc = 0x00000200u;
+    cpu_b.pc = 0x00000200u;
+    cpu_a.a[1] = 0x00000000u;
+    cpu_b.a[1] = 0x00000000u;
+    cpu_a.d[0] = 0u;
+    cpu_b.d[0] = 0u;
+    for (i = 0; i < 4; i++) {
+        uint16_t op = or_l_dn_pi_opcode(0, 1);
+        am_memory_write16(&memory_a, 0x00000200u + (uint32_t)(i * 2), op);
+        am_memory_write16(&memory_b, 0x00000200u + (uint32_t)(i * 2), op);
+        am_memory_write32(&memory_a, (uint32_t)(i * 4), 0u);
+        am_memory_write32(&memory_b, (uint32_t)(i * 4), 0u);
+    }
+
+    for (i = 0; i < 4; i++) {
+        am_cpu_execute_instruction(&cpu_a, &memory_a);
+        am_cpu_execute_instruction(&cpu_b, &memory_b);
+    }
+
+    am_memory_read32(&memory_a, 0x0000000Cu, &result_a);
+    am_memory_read32(&memory_b, 0x0000000Cu, &result_b);
+    CHECK(cpu_a.pc == 0x00000200u + 8u, "pc advances by exactly 2*N after N instructions");
+    CHECK(cpu_a.a[1] == 0x00000010u, "A1 has advanced by exactly 4*N after N postincrements");
+    CHECK(result_a == 0u, "the last-written memory word settles to 0 after four repeated ORs");
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0 && result_a == result_b,
+          "repeating the same N-instruction OR.L Dn,(An)+ sequence twice is reproducible");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Logical verification "
            "(R0016: OR.L, R0019: OR.B/W, R0177: OR.L (An),Dn, "
            "R0178: OR.L Dn,(An), R0179: OR.B/W (An),Dn, "
-           "R0180: OR.B/W Dn,(An), R0181: OR.L (An)+,Dn) ===\n\n");
+           "R0180: OR.B/W Dn,(An), R0181: OR.L (An)+,Dn, "
+           "R0182: OR.L Dn,(An)+) ===\n\n");
 
     /* OR.L (R0016) */
     test_or_returns_ok_and_advances_pc();
@@ -4425,6 +4879,27 @@ int main(void)
     test_or_l_pi_dn_does_not_misdecode_opmode_011_shaped_opcode();
     test_or_l_pi_dn_is_deterministic_across_instances();
     test_or_l_pi_dn_repeated_n_times_is_reproducible();
+
+    /* OR.L Dn,(An)+ (R0182) */
+    test_or_l_dn_pi_returns_ok_and_advances_pc();
+    test_or_l_dn_pi_writes_or_result_to_memory();
+    test_or_l_dn_pi_increments_address_register_by_four();
+    test_or_l_dn_pi_leaves_source_register_unchanged();
+    test_or_l_dn_pi_targets_correct_registers_only();
+    test_or_l_dn_pi_sets_n_for_negative_result();
+    test_or_l_dn_pi_sets_z_for_zero_result();
+    test_or_l_dn_pi_clears_v_and_c_unconditionally();
+    test_or_l_dn_pi_leaves_x_unaffected_when_set();
+    test_or_l_dn_pi_leaves_x_unaffected_when_clear();
+    test_or_l_dn_pi_leaves_system_byte_unaffected();
+    test_or_l_dn_pi_uses_usp_for_a7_in_user_mode();
+    test_or_l_dn_pi_uses_ssp_for_a7_in_supervisor_mode();
+    test_or_l_dn_pi_read_failure_leaves_cpu_completely_unchanged();
+    test_or_l_dn_pi_write_failure_leaves_cpu_completely_unchanged();
+    test_or_l_dn_pi_does_not_misdecode_pi_dn_shape();
+    test_or_l_dn_pi_does_not_misdecode_dn_ai_shape();
+    test_or_l_dn_pi_is_deterministic_across_instances();
+    test_or_l_dn_pi_repeated_n_times_is_reproducible();
 
     printf("\n");
     if (g_failures == 0) {
