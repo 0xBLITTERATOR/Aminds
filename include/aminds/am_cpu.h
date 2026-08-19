@@ -9761,6 +9761,62 @@
 #define AM_CPU_OPCODE_OR_W_DN_IX_MATCH ((uint16_t)0x8170u)
 
 /*
+ * OR.L (xxx).W,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): OR's own SIXTH addressing-mode mechanism, Absolute Short,
+ * mirroring AND's own R0164 establishment pattern (itself mirroring
+ * MOVE's own R0045/ADD's own R0075).
+ *
+ * Deliberately scoped to `.L` only, read direction only. THE FIRST OR
+ * MECHANISM LIVING IN MC68000 ADDRESSING MODE 111 (the "extended"
+ * mode).
+ *
+ * *** A NEW MASK SHAPE: unlike every prior OR addressing-mode row
+ * (ea-mode 010 through 110), whose own low 3 bits (the An/Xn register
+ * field) were always WILDCARDED, this mode's own low 3 bits are a
+ * SUB-MODE SELECTOR (000 = absolute short, 001 = absolute long,
+ * 010/011 = PC-relative forms, 100 = immediate) - a FIXED part of the
+ * pattern, not a variable register - re-verified fresh via direct
+ * inspection of AND's own R0164 finding rather than assumed to
+ * transfer merely because both are AND/OR. `AM_CPU_OPCODE_OR_L_AW_DN_MASK
+ * = 0xF1FF` (not `0xF1F8` - the low 3 bits are now FIXED). From
+ * R0177's own baseline `MATCH = 0x8090` (ea-mode 010), Absolute Short
+ * is ea-mode 111, sub-mode 000: `AM_CPU_OPCODE_OR_L_AW_DN_MATCH =
+ * 0x80B8` (opmode 010 unchanged, `+0x28` from the ea-mode step),
+ * cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_L_AW_DN_MATCH = 0xC0B8`.
+ *
+ * Effective address = sign-extend(16-bit extension word) to 32 bits -
+ * reused unchanged from MOVE's own R0045/ADD's own R0075/AND's own
+ * R0164 finding. No `read_address_register` call at all - the first
+ * OR addressing-mode handler with zero register reads for its own
+ * address computation.
+ *
+ * A7 ALIASING: NOT APPLICABLE. This is the first OR addressing mode
+ * where this is true by construction (no register operand at all), a
+ * THIRD distinct reason (after "no auto-modify" for Displacement/
+ * Indexed) for A7-independence, reused from AND's own R0164 finding.
+ *
+ * Two sequential fallible Memory reads (extension word, then
+ * effective address), reapplying R0189's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * CCR: IDENTICAL formula to R0177's own finding (N/Z data-dependent,
+ * V/C unconditionally cleared, X never touched).
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit extension word).
+ *
+ * No adjacency hazard: re-confirmed against OR's own Address Register
+ * Indirect/Postincrement/Predecrement/Displacement/Indexed/Dn,Dn rows
+ * (different ea-mode or opmode) and DIVU.W's own opmode-011 shape -
+ * OR's own FIRST SIX-sibling non-collision proof.
+ *
+ * No new ADR. See
+ * releases/R0197_CPU_Or_Absolute_Short/specs/or_aw_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_OR_L_AW_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_L_AW_DN_MATCH ((uint16_t)0x80B8u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
