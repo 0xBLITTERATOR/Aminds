@@ -967,18 +967,36 @@ ALL TEN MECHANISMS, EVERY SIZE CMP ITSELF SUPPORTS, ITS OWN SINGLE
 MATCHES ADD'S OWN R0059-R0086 AND SUB'S OWN R0087-R0122 PRECEDENT.
 \*\*\***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0143)
+**R0144** — FROZEN (2026-08-19, commits `24d90ab` feature + `a52aacb`
+freeze). `AND.L (An),Dn` — AND's own FIRST addressing-mode mechanism,
+Address Register Indirect, mirroring ADD's own R0059/SUB's own R0087/
+CMP's own R0124 establishment pattern. **This opens AND's own `<ea>`
+phase**, the first Release in this phase since CMP's own entire
+addressing-mode surface completed at R0143. `MATCH = 0xC090`, derived
+from AND.L Dn,Dn's own `0xC080` (R0016) via the same `+0x10`
+mode-000-to-mode-010 step ADD's own R0059 used. Covers AND's own
+forward READ-direction form (`Dn = Dn & <ea>`) — AND's own eventual
+write-direction mirror is a later Release. ONE fallible Memory
+operation (no extension word). CCR reuses AND.L Dn,Dn's own R0016
+formula unchanged (N/Z from result, V/C unconditionally cleared, X
+never touched). A7 aliasing NOT APPLICABLE at this mechanism (no
+auto-modify), re-confirmed independently. 17 new tests / 31 new checks
+(144 total in `test_cpu_and`). ZERO test-authoring bugs. No new ADR
+(1st of a fresh streak for AND's own `<ea>` phase, continuing the same
+overall project streak at 21 consecutive since R0123's own ADR-0008).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0144)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 9051 total
-  checks (1095 in `test_cpu_cmp`, 2128 in `test_cpu_sub`, 71 in
-  `test_cpu_clr`, 73 in `test_cpu_not`, 5684 across the other sixteen
-  suites). `build-rpi4` (independent bare-metal build, unaffected by
-  R0143) unverified this Release — no `src/hal/rpi4/` changes since
-  R0123.
+  + static allocation check (now also covering `src/hal/`). 9082 total
+  checks (1095 in `test_cpu_cmp`, 144 in `test_cpu_and`, 2128 in
+  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
+  across the other fifteen suites). `build-rpi4` (independent
+  bare-metal build, unaffected by R0144) unverified this Release — no
+  `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0143**
+  since R0123** for platform bring-up work; **Not Applicable to R0144**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -998,8 +1016,8 @@ No new ADR was required from R0006 through R0122 (117 consecutive
 Releases). **R0123 broke that streak** — the first Release to
 introduce platform-specific code at all is exactly the kind of new
 architectural boundary the streak's own reasoning never covered, not a
-lapse in its discipline. The streak resumed fresh at R0124 (20
-consecutive Releases so far reaching "no new ADR needed": R0124-R0143).
+lapse in its discipline. The streak resumed fresh at R0124 (21
+consecutive Releases so far reaching "no new ADR needed": R0124-R0144).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -1110,7 +1128,11 @@ direction at any mechanism, ever — see below):
 - PC-relative Indexed: COMPLETE, its own only direction (R0140-R0141).
 - Immediate: COMPLETE, its own only direction (R0142-R0143).
 
-**AND/OR/EOR's own addressing-mode surfaces — NOT YET STARTED**, each
+**AND's own addressing-mode surface — Dn,Dn COMPLETE (R0016, R0019).
+Address Register Indirect ESTABLISHED at `.L` size, READ direction
+only (R0144, the FIRST of ten) — its own byte/word wave and its own
+write-direction mirror at this mechanism both still outstanding.**
+**OR/EOR's own addressing-mode surfaces — NOT YET STARTED**, each
 still at Dn,Dn
 only. Key facts to carry forward, all
 requiring per-mnemonic
@@ -1225,53 +1247,53 @@ addressing-mode Release)
 100% COMPLETE (R0025-R0058, R0059-R0086, R0087-R0122, and R0012/R0015/
 R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
 the milestone's own first-ever successful real-hardware validation.
-See above for CMP's own full mechanism-by-mechanism breakdown.**
+AND's own `<ea>` phase is now OPEN: Address Register Indirect is
+established at `.L` size, READ direction (R0144) — see above.**
 
-Open Gate 0 for **R0144**: the natural candidate is AND's own first
-non-Dn,Dn mechanism, `AND.L (An),Dn` — Address Register Indirect,
-mirroring ADD's own R0059/SUB's own R0087/CMP's own R0124
-establishment pattern for the SAME mechanism. AND's own Dn,Dn forms
-(all three sizes) are already complete (R0016, R0019); AND's own
-write-direction shape (read-modify-write, `<ea> = <ea> & Dn` on the
-write-direction sibling once established) was pre-confirmed against
-the cached Musashi source at R0124's own Gate 0
-(`res = DX & m68ki_read_32(ea); ... m68ki_write_32(ea, res);`) — but
-that finding covers the eventual `<ea> = <ea> & Dn` WRITE form only;
-the FORWARD `Dn = Dn & <ea>` READ form (this Release's own actual
-scope, matching ADD's/SUB's own R0059/R0087 read-direction opening)
-still needs its own fresh confirmation at R0144's own Gate 0, not
-assumed by analogy. Key research questions Gate 0 must resolve, not
-assume:
+Open Gate 0 for **R0145**: the natural candidate is AND's own
+write-direction mirror at this same mechanism, `AND.L Dn,(An)`,
+mirroring ADD's own R0060/SUB's own R0088 establishment pattern (both
+mnemonics opened Address Register Indirect READ-then-WRITE across two
+consecutive Releases before moving to the byte/word wave). AND's own
+write-direction shape (`<ea> = <ea> & Dn`, read-modify-write) was
+pre-confirmed against the cached Musashi source at CMP's own R0124
+Gate 0 — but that was a forward-planning check across a general
+`m68k_in.c` row, not this specific mechanism's own actual C handler;
+R0145's own Gate 0 should still inspect ADD's own actual
+`handle_add_l_dn_ai` directly (not just the cached opcode table) to
+confirm the TWO-fallible-operation read-modify-write shape before
+implementing, per this project's own "verify the real handler, not
+just the opcode table" discipline. Key research questions Gate 0 must
+resolve, not assume:
 
-1. **MATCH derivation**: AND.L Dn,Dn's own `MATCH = 0xC080` (R0016) is
-   the base; re-derive Address Register Indirect's own MATCH via the
-   same `+0x10` mode-000-to-010 step ADD's own R0059/SUB's own R0087
-   each used from their own respective Dn,Dn MATCH — do not assume the
-   numeric result without checking AND's own actual base value first.
-2. **Read vs. write direction for THIS Release specifically**: AND's
-   own forward form is `Dn = Dn & <ea>` (source `<ea>`, destination
-   `Dn`) — the read direction, structurally identical in shape to
-   ADD's/SUB's/CMP's own respective R0059/R0087/R0124 openings. AND's
-   own write-direction mirror (`<ea> = <ea> & Dn`) is a LATER Release
-   in this same mechanism's own eventual two-Release pattern (matching
-   ADD's/SUB's own read-then-write establishment sequence), not this
-   one.
-3. **CCR formula**: AND.L Dn,Dn's own R0016 formula (N/Z from result,
-   V/C unconditionally cleared, X never touched) is expected to carry
-   forward unchanged to every addressing-mode mechanism, restated
-   fresh at each Release per this project's own re-verification
-   discipline.
-4. **A7 aliasing, fallible-operation count, byte/word bundling
-   convention**: all expected to reuse the exact same findings already
-   established across MOVE's/ADD's/SUB's/CMP's own four independent
-   passes through this same mechanism — re-confirm via
-   `read_address_register`, not assume.
-5. **New ADR needed?** Reason fresh at R0144's own Gate 2 — a
-   plausible "no" given the dispatch mechanism (ADR-0007) and
-   CPU-Memory interaction (ADR-0005) are both unchanged, but this
-   opens a genuinely new mnemonic's own `<ea>` phase for the first
-   time since R0123's own ADR-0008, so reason it fresh rather than
-   assuming the streak continues automatically.
+1. **MATCH derivation**: ADD's own write-direction mirror at this
+   mechanism uses opmode `100` (vs the read direction's own opmode
+   `000`), a `+0x100` step from `AM_CPU_OPCODE_ADD_L_AI_DN_MATCH =
+   0xD090` to `AM_CPU_OPCODE_ADD_L_DN_AI_MATCH = 0xD190`. Applying the
+   same step to AND's own `AM_CPU_OPCODE_AND_L_AI_DN_MATCH = 0xC090`
+   (R0144) gives an expected `MATCH = 0xC190` — re-derive fresh from
+   AND's own actual R0144 value, not assumed from ADD's own numeric
+   result alone.
+2. **Read-modify-write shape, confirmed by direct inspection of ADD's
+   own `handle_add_l_dn_ai`**: TWO fallible Memory operations — read
+   the OLD value at `<ea>` first, compute `Dn & old_value`, THEN write
+   the result back to the SAME `<ea>` address. If either the read or
+   the write fails, `Dn` itself must remain completely untouched (ADD's
+   own comment: "the destination write failed, Dn was never touched").
+3. **CCR formula**: expected to reuse AND.L (An),Dn's own R0144 formula
+   unchanged (N/Z from result, V/C unconditionally cleared, X never
+   touched) — restated for the write-direction sibling.
+4. **A7 aliasing**: expected NOT APPLICABLE, same as R0144's own
+   finding (no auto-modify at Address Register Indirect, regardless of
+   direction).
+5. **New ADR needed?** Reason fresh at R0145's own Gate 2 — expected
+   "no" (2nd of AND's own fresh sub-streak; 22nd overall since R0123's
+   own ADR-0008).
+
+After R0145 establishes the write direction, expect R0146-R0147 to
+close Address Register Indirect's own byte/word wave (read then
+write, matching ADD's own R0061-R0062/SUB's own R0089-R0090 pattern),
+before AND's own addressing-mode surface moves on to Postincrement.
 
 AND's own full addressing-mode surface is expected to take roughly
 28-36 Releases by analogy with ADD's own actual 28 (R0059-R0086) and
@@ -1296,7 +1318,7 @@ deferred EA abstraction (`am_cpu_ea_resolve`) remains a live Gate
 exercised — its own original trigger ("revisit when CMP/AND/OR/EOR
 open their own `<ea>` phases") has now been reached for AND specifically.
 
-Proceed through Gate 1-5 exactly as R0025-R0143 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0144 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
