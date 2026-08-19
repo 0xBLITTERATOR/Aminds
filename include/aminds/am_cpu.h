@@ -8313,6 +8313,39 @@
 #define AM_CPU_OPCODE_AND_L_DN_DI_MATCH ((uint16_t)0xC1A8u)
 
 /*
+ * AND.B (d16,An),Dn / AND.W (d16,An),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Displacement's own byte/word wave,
+ * READ direction, mirroring ADD's own R0071/SUB's own R0101-R0102
+ * pattern at this mechanism.
+ *
+ * From R0156's own `.L` `MATCH = 0xC0A8`, byte is opmode `000`
+ * (`MATCH = 0xC028`) and word is opmode `001` (`MATCH = 0xC068`) -
+ * the established mode-2-6 opmode step, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_DI_DN_MATCH = 0xD028` /
+ * `AM_CPU_OPCODE_ADD_W_DI_DN_MATCH = 0xD068`.
+ *
+ * Combines R0146's own narrow-read, two-sided partial-width AND idiom
+ * with R0156's own extension-word-first Displacement address-
+ * computation shape. TWO fallible Memory operations per size
+ * (extension word, effective address). NO A7 exception at either
+ * size - Displacement has no auto-modify side effect at all, so
+ * neither byte-size stack-alignment exception (postincrement's or
+ * predecrement's) applies here, re-confirmed explicitly for AND per
+ * ADD's own R0071 finding. CCR reuses R0146's own byte/word formula
+ * unchanged. `pc += 4` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction only - following AND's own
+ * established split-by-direction convention (R0146/R0147, R0150/R0151,
+ * R0154/R0155), NOT ADD's own R0071 single-Release bundling of all
+ * four byte/word forms. No new ADR.
+ * See releases/R0158_CPU_And_Displacement_Byte_Word/specs/and_di_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_DI_DN_MATCH ((uint16_t)0xC028u)
+#define AM_CPU_OPCODE_AND_W_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_DI_DN_MATCH ((uint16_t)0xC068u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
