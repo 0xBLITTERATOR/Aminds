@@ -8077,6 +8077,33 @@
 #define AM_CPU_OPCODE_AND_L_DN_PI_MATCH ((uint16_t)0xC198u)
 
 /*
+ * AND.B (An)+,Dn / AND.W (An)+,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Postincrement's own byte/word wave,
+ * READ direction, mirroring ADD's own R0065/SUB's own R0091-R0092
+ * establishment pattern at this mechanism.
+ *
+ * From R0148's own `.L` `MATCH = 0xC098`, byte is opmode `000`
+ * (`MATCH = 0xC018`) and word is opmode `001` (`MATCH = 0xC058`) -
+ * the established mode-2-6 opmode step, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_PI_DN_MATCH = 0xD018` /
+ * `AM_CPU_OPCODE_ADD_W_PI_DN_MATCH = 0xD058`.
+ *
+ * Combines R0146's own narrow-read, two-sided partial-width AND idiom
+ * (destination upper bits preserved) with R0148's own read-then-
+ * increment Postincrement ordering, including the byte-size A7
+ * stack-alignment exception (`postincrement_byte_amount`, advance by
+ * 2 not 1 for A7, re-confirmed independently at this mechanism for
+ * AND). ONE fallible Memory operation per size. CCR reuses R0146's
+ * own byte/word formula unchanged. `pc += 2` at both sizes. No new
+ * ADR.
+ * See releases/R0150_CPU_And_Postincrement_Byte_Word/specs/and_pi_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_PI_DN_MATCH ((uint16_t)0xC018u)
+#define AM_CPU_OPCODE_AND_W_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_PI_DN_MATCH ((uint16_t)0xC058u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
