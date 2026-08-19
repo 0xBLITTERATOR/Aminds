@@ -8165,6 +8165,33 @@
 #define AM_CPU_OPCODE_AND_L_PD_DN_MATCH ((uint16_t)0xC0A0u)
 
 /*
+ * AND.L Dn,-(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of AND.L -(An),Dn (R0152),
+ * mirroring ADD's own R0067/SUB's own R0096 establishment pattern.
+ *
+ * `MATCH = 0xC1A0`, from R0152's own `0xC0A0` via the established
+ * `+0x100` write-opmode step, cross-checked against ADD's own actual
+ * `AM_CPU_OPCODE_ADD_L_DN_PD_MATCH = 0xD1A0` (from `0xD0A0`).
+ *
+ * DECREMENT-THEN-READ-MODIFY-WRITE, confirmed by direct inspection of
+ * ADD's own `handle_add_l_dn_pd`: the decrement is computed FIRST into
+ * a local, the read AND the write both happen at that SAME new
+ * (post-decrement) address, and the address-register write is
+ * committed ONLY after a successful WRITE (not merely after the read,
+ * unlike the read-only direction) - if either the read or the write
+ * fails, the address register remains completely untouched.
+ *
+ * TWO fallible Memory operations, sharing one bounds check at the same
+ * address (the "shared bounds check" finding first established at
+ * R0145, re-confirmed at R0147/R0149/R0151). CCR reuses AND.L
+ * Dn,(An)'s own R0145 write-direction formula unchanged. A7 aliasing
+ * applicable, decrement reaches usp/ssp itself. `pc += 2`. No new ADR.
+ * See releases/R0153_CPU_And_Predecrement_Write/specs/and_dn_pd_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_DN_PD_MATCH ((uint16_t)0xC1A0u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
