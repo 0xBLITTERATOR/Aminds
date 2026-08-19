@@ -9694,6 +9694,38 @@
 #define AM_CPU_OPCODE_OR_L_DN_IX_MATCH ((uint16_t)0x81B0u)
 
 /*
+ * OR.B (d8,An,Xn),Dn / OR.W (d8,An,Xn),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Indexed's own byte/word wave, READ
+ * direction, mirroring AND's own R0162 establishment pattern.
+ *
+ * From R0193's own `.L` `MATCH = 0x80B0`, byte is opmode `000`
+ * (`MATCH = 0x8030`) and word is opmode `001` (`MATCH = 0x8070`) -
+ * the established mode-2-6 opmode step, cross-checked against AND's
+ * own actual `AM_CPU_OPCODE_AND_B_IX_DN_MATCH = 0xC030` /
+ * `AM_CPU_OPCODE_AND_W_IX_DN_MATCH = 0xC070`.
+ *
+ * Combines R0179's own narrow-read, two-sided partial-width OR idiom
+ * with R0193's own brief-extension-word index-decode address-
+ * computation shape. TWO fallible Memory operations per size
+ * (extension word, effective address). NO A7 exception at either
+ * size, for either the base or the index role - Indexed has no
+ * auto-modify side effect at all, re-confirmed explicitly for OR per
+ * AND's own R0162 finding. CCR reuses R0019's own byte/word formula
+ * unchanged. `pc += 4` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction only - following AND's own
+ * established split-by-direction convention (R0146/R0147, R0150/
+ * R0151, R0154/R0155, R0158/R0159, R0162/R0163) and OR's own already-
+ * established precedent (R0183/R0184, R0187/R0188, R0191/R0192), NOT
+ * ADD's own R0074 single-Release bundling. No new ADR.
+ * See releases/R0195_CPU_Or_Indexed_Byte_Word/specs/or_ix_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_B_IX_DN_MATCH ((uint16_t)0x8030u)
+#define AM_CPU_OPCODE_OR_W_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_W_IX_DN_MATCH ((uint16_t)0x8070u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
