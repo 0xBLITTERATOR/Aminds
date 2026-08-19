@@ -8027,6 +8027,31 @@
 #define AM_CPU_OPCODE_AND_W_DN_AI_MATCH ((uint16_t)0xC150u)
 
 /*
+ * AND.L (An)+,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): AND's own SECOND addressing-mode mechanism, Postincrement,
+ * READ direction, mirroring ADD's own R0063/SUB's own R0091
+ * establishment pattern.
+ *
+ * From AND.L (An),Dn's own R0144 `MATCH = 0xC090`, Postincrement is
+ * ea-mode `011` (`+0x08` step from Address Register Indirect's own
+ * `010`). `MATCH = 0xC098`, reused from ADD's own R0063 finding
+ * (`AM_CPU_OPCODE_ADD_L_PI_DN_MATCH = 0xD098`, from its own `0xD090`).
+ *
+ * READ-THEN-INCREMENT ordering, confirmed by direct inspection of
+ * ADD's own `handle_add_l_pi_dn`: the source is read at the
+ * PRE-increment address FIRST; only on a successful read is the
+ * address register incremented by 4 (the `.L` operand's own width).
+ * A failed read leaves the address register completely untouched. ONE
+ * fallible Memory operation. A7 exception NOT APPLICABLE at `.L` size
+ * (the `+2`/`-2` A7 stack-alignment exception only matters for
+ * byte-size Postincrement/Predecrement). CCR reuses AND.L (An),Dn's
+ * own R0144 formula unchanged. `pc += 2`. No new ADR.
+ * See releases/R0148_CPU_And_Postincrement/specs/and_pi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_PI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_PI_DN_MATCH ((uint16_t)0xC098u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
