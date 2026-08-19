@@ -1471,18 +1471,38 @@ ABSOLUTE SHORT MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND
 DIRECTION — the SIXTH of AND's own ten addressing-mode mechanisms to
 reach that full state. Six of ten mechanisms are now fully done. ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0167)
+**R0168** — FROZEN (2026-08-19, commits `6cced48` feature + `d6f7bed`
+freeze). `AND.L (xxx).L,Dn` — AND's own SEVENTH addressing-mode
+mechanism, Absolute Long, MC68000 mode 111 with register-field sub-
+selector `001` (fixed, distinct from Absolute Short's own `000`).
+Same `MASK` shape as R0164 (`0xF1FF`) — only the MATCH's own low 3
+bits change from `000` to `001`. `MATCH = 0xC0B9`, cross-checked
+against ADD's own actual `AM_CPU_OPCODE_ADD_L_AL_DN_MATCH = 0xD0B9`
+and MOVE's own actual `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`.
+*** RE-VERIFIED, NOT ASSUMED: only TWO fallible Memory operations, not
+three *** - the 32-bit absolute address is read with a SINGLE
+`am_memory_read32` call at `pc+2`, already big-endian; no sign-
+extension either, since the value is already full-width. `pc += 6` -
+a NEW advancement amount for AND, never used before, but already
+established by MOVE's own R0049/ADD's own R0078. A7 aliasing NOT
+APPLICABLE by construction. CCR reuses R0144's own formula unchanged.
+18 new tests / 35 new checks (1558 total in `test_cpu_and`). ZERO
+test-authoring bugs — all 18 new tests passed on the FIRST full
+build/test run. No new ADR (25th of AND's own fresh sub-streak; 45th
+overall since R0123's own ADR-0008).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0168)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 10461 total
-  checks (1095 in `test_cpu_cmp`, 1523 in `test_cpu_and`, 2128 in
+  + static allocation check (now also covering `src/hal/`). 10496 total
+  checks (1095 in `test_cpu_cmp`, 1558 in `test_cpu_and`, 2128 in
   `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
   across the other fifteen suites). `build-rpi4` (independent
-  bare-metal build, unaffected by R0167) unverified this Release — no
+  bare-metal build, unaffected by R0168) unverified this Release — no
   `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0167**
+  since R0123** for platform bring-up work; **Not Applicable to R0168**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1757,55 +1777,44 @@ Indexed is now ALSO 100% COMPLETE at `.L` size, both directions
 (R0160-R0161, the FIFTH), and Indexed's own byte/word wave is now
 100% COMPLETE at BOTH directions too (R0162-R0163) — see above.
 AND's own SIXTH addressing-mode mechanism, Absolute Short, is now
-100% COMPLETE at every size and direction (R0164-R0167) — see above.**
+100% COMPLETE at every size and direction (R0164-R0167). AND's own
+SEVENTH addressing-mode mechanism, Absolute Long, is now OPEN at `.L`
+size, read direction only (R0168) — see above.**
 
 *** MAJOR MILESTONE: WITH R0167's OWN FREEZE, AND's OWN ABSOLUTE SHORT
 MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION — the
 SIXTH of AND's own ten addressing-mode mechanisms to reach that full
 state. Six of ten mechanisms are now fully done. ***
 
-Open Gate 0 for **R0168**: the natural candidate is AND's own SEVENTH
-addressing-mode mechanism, Absolute Long (`AND.L (xxx).L,Dn`),
-mirroring MOVE's own R0049/ADD's own R0078 establishment pattern — MC68000
-mode `111` with register-field sub-selector `001` (fixed, distinct
-from Absolute Short's own `000`). Key research questions Gate 0 must
-resolve, not assume:
+Open Gate 0 for **R0169**: the natural candidate is `AND.L
+Dn,(xxx).L`, the write-direction mirror of R0168's own Absolute Long
+read direction, mirroring ADD's own R0079 establishment pattern. Key
+research questions Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: same `MASK` shape as R0164 (`0xF1FF`) - only
-   the MATCH's own low 3 bits change from `000` to `001`. Expected
-   `MATCH = 0xC0B9` (from R0164's own `0xC0B8`, flipping bit 0 to
-   select sub-mode `001` instead of `000`) — re-derive fresh,
-   cross-checked against ADD's own actual
-   `AM_CPU_OPCODE_ADD_L_AL_DN_MATCH = 0xD0B9` and MOVE's own actual
-   `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`.
-2. **RE-VERIFY, DO NOT ASSUME: fallible-operation count**. ADD's own
-   R0078 corrected an earlier speculation in this very document: the
-   32-bit absolute address is read with a SINGLE `am_memory_read32`
-   call at `pc+2` (already big-endian, most-significant-byte-first,
-   matching the real MC68000's own instruction-stream convention for
-   a 32-bit value spanning two consecutive extension words) - NOT two
-   separate 16-bit reads combined by hand, and NOT sign-extended
-   (the 32-bit value read directly IS the address). This gives Absolute
-   Long's own handler only TWO fallible Memory operations for the READ
-   direction (the address-word read, then the effective-address read),
-   the SAME count as R0156's own Displacement mechanism - re-verify
-   this fresh via direct inspection of ADD's own `handle_add_l_al_dn`,
-   do not assume from Absolute Short's own shape.
-3. **PC advancement**: expected `pc += 6` (opcode word + FOUR bytes
-   forming the 32-bit absolute address) - a NEW advancement amount for
-   AND, never used before in AND's own history (every prior AND
-   addressing mode used only `pc += 2` or `pc += 4`), but already
-   established by MOVE's own R0049/ADD's own R0078.
-4. **Release granularity**: expected to open with `.L` only, read
-   direction only, mirroring every prior AND mechanism's own "long
-   first, new mechanism in isolation" pattern — Gate 0 must actually
+1. **MATCH derivation**: from R0168's own read-direction
+   `MATCH = 0xC0B9`, write is expected at opmode `110`
+   (`MATCH = 0xC1B9`) via the established `+0x100` write-opmode step —
+   re-derive fresh, cross-checked against ADD's own actual
+   `AM_CPU_OPCODE_ADD_L_DN_AL_MATCH = 0xD1B9`. `MASK` expected
+   identical to R0168's own `0xF1FF`, unchanged.
+2. **Fallible-operation count**: expected THREE (address-word read,
+   destination read, destination write) - re-verify fresh via direct
+   inspection of ADD's own write-direction handler, not assumed from
+   the READ direction's own TWO-operation count.
+3. **Release granularity**: expected to be its own single Release
+   (`.L` only, mirroring R0145's/R0149's/R0153's/R0157's/R0161's/
+   R0165's own "write direction, long only" pattern before each
+   mechanism's own byte/word wave follows) — Gate 0 must actually
    check, not assume.
-5. **A7 aliasing**: expected NOT APPLICABLE, same by-construction
-   reason as Absolute Short (R0164-R0167) — no register operand at
-   all.
-6. **CCR formula**: expected to reuse R0144's own formula unchanged.
-7. **New ADR needed?** Reason fresh at R0168's own Gate 2 — expected
-   "no" (25th of AND's own fresh sub-streak; 45th overall since
+4. **PC advancement**: expected `pc += 6`, matching R0168's own read-
+   direction finding.
+5. **A7 aliasing**: expected NOT APPLICABLE, re-confirmed for the
+   WRITE direction too, by the same "no register operand at all"
+   construction reason established at R0164/R0168.
+6. **CCR formula**: expected to reuse R0145's own write-direction
+   formula unchanged.
+7. **New ADR needed?** Reason fresh at R0169's own Gate 2 — expected
+   "no" (26th of AND's own fresh sub-streak; 46th overall since
    R0123's own ADR-0008).
 
 AND's own full addressing-mode surface is expected to take roughly
