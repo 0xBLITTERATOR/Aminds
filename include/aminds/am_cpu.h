@@ -8802,6 +8802,60 @@
 #define AM_CPU_OPCODE_AND_W_DN_AL_MATCH ((uint16_t)0xC179u)
 
 /*
+ * AND.L (d16,PC),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the EIGHTH AND addressing-mode mechanism - Program Counter
+ * Indirect with Displacement, MC68000 mode 111 with register-field
+ * sub-selector `010`. Mirrors MOVE's own R0053/ADD's own R0081
+ * establishment pattern. Established first (and, per real MC68000
+ * hardware, ONLY - see below) at `.L` size, read direction.
+ *
+ * Same MASK shape as R0168 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change from `001` to `010`. `AM_CPU_OPCODE_AND_L_PCDI_DN_MATCH
+ * = 0xC0BA` (from R0168's own `0xC0B9`, continuing the identical
+ * sub-mode-increments-by-1 arithmetic already confirmed at both the
+ * MOVE and ADD mnemonic boundaries), cross-checked against ADD's own
+ * actual `AM_CPU_OPCODE_ADD_L_PCDI_DN_MATCH = 0xD0BA` and MOVE's own
+ * actual `AM_CPU_OPCODE_MOVE_L_PCDI_DN_MATCH = 0x203A`.
+ *
+ * The base value is the address OF THE EXTENSION WORD ITSELF -
+ * `cpu->pc + 2`, the exact same address already used as the
+ * extension-word READ LOCATION, now ALSO reused as the arithmetic
+ * BASE - reused directly from MOVE's own R0053/ADD's own R0081
+ * finding. Effective address = (cpu->pc + 2) + sign-extend(16-bit
+ * displacement read from that same address). No
+ * `read_address_register` call at all - the base is the program
+ * counter, not any entry in `cpu->d[]`/`cpu->a[]`, a genuinely NEW
+ * register role for AND (every prior AND mechanism's own base, when
+ * it had one, came from the A0-A7 file).
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION, re-verified fresh (not assumed) via direct inspection
+ * of ADD's own R0081 finding and Musashi's own opcode table: the
+ * Motorola PRM does not permit PC-relative addressing modes as a
+ * destination `<ea>` for ANY instruction. Every AND addressing-mode
+ * mechanism so far (R0144-R0171) established a read-direction Release
+ * later mirrored by a write-direction Release - this mechanism
+ * permanently BREAKS that pattern, not merely "not yet implemented."
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit displacement
+ * extension word), identical to Displacement addressing's own `.L`
+ * form (R0156).
+ *
+ * A7 ALIASING: NOT APPLICABLE, for a DIFFERENT reason than Absolute
+ * Short/Long (R0164-R0171): there is no An/Dn register operand of any
+ * kind - the base is the program counter itself.
+ *
+ * Two sequential fallible Memory reads (extension word, then
+ * effective address), reapplying R0156's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * CCR: IDENTICAL formula to R0144's own finding. No new ADR.
+ * See releases/R0172_CPU_And_Pc_Relative_Displacement/specs/and_pcdi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_L_PCDI_DN_MATCH ((uint16_t)0xC0BAu)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
