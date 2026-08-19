@@ -8734,6 +8734,39 @@
 #define AM_CPU_OPCODE_AND_L_DN_AL_MATCH ((uint16_t)0xC1B9u)
 
 /*
+ * AND.B (xxx).L,Dn / AND.W (xxx).L,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Long's own byte/word wave,
+ * READ direction, mirroring ADD's own R0079-R0080 establishment
+ * pattern at this mechanism.
+ *
+ * From R0168's own `.L` `MATCH = 0xC0B9`, byte is opmode `000`
+ * (`MATCH = 0xC039`) and word is opmode `001` (`MATCH = 0xC079`) -
+ * the established opmode step, cross-checked against ADD's own actual
+ * `AM_CPU_OPCODE_ADD_B_AL_DN_MATCH = 0xD039` /
+ * `AM_CPU_OPCODE_ADD_W_AL_DN_MATCH = 0xD079`. `MASK = 0xF1FF` for both
+ * (identical to R0168's own mask, unchanged).
+ *
+ * Combines R0146's own narrow-read, two-sided partial-width AND idiom
+ * with R0168's own single-32-bit-read, no-sign-extension address
+ * computation. TWO fallible Memory operations per size (address-word
+ * read, effective address). A7 ALIASING NOT APPLICABLE at either
+ * size - Absolute Long has no register operand at all, the same
+ * construction reason established at R0164/R0168. No sign-extension
+ * either, reapplying R0168's own finding - the 32-bit address is used
+ * directly at any size. CCR reuses R0146's own byte/word formula
+ * unchanged. `pc += 6` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction, both sizes bundled into
+ * one Release, mirroring R0166's own precedent at Absolute Short. No
+ * new ADR.
+ * See releases/R0170_CPU_And_Absolute_Long_Byte_Word/specs/and_al_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_B_AL_DN_MATCH ((uint16_t)0xC039u)
+#define AM_CPU_OPCODE_AND_W_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_W_AL_DN_MATCH ((uint16_t)0xC079u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
