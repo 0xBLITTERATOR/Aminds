@@ -9232,6 +9232,38 @@
 #define AM_CPU_OPCODE_OR_L_DN_AI_MATCH ((uint16_t)0x8190u)
 
 /*
+ * OR.B (An),Dn, OR.W (An),Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): Address Register Indirect's own byte/word wave,
+ * READ direction, mirroring AND's own R0146 establishment pattern for
+ * this same mechanism.
+ *
+ * From OR.L (An),Dn's own R0177 `MATCH = 0x8090`, byte is opmode `000`
+ * (`MATCH = 0x8010`, step `-0x80`) and word is opmode `001` (`MATCH =
+ * 0x8050`, step `-0x40`) - cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_B_AI_DN_MATCH = 0xC010` /
+ * `AM_CPU_OPCODE_AND_W_AI_DN_MATCH = 0xC050`, the identical
+ * opmode-substitution step at the AND mnemonic boundary.
+ *
+ * `handle_or_b_ai_dn`/`handle_or_w_ai_dn` narrow R0177's own
+ * address-computation shape to byte/word reads, combined with OR's own
+ * forward-role, fixed-V/C-clear, X-untouched CCR shape at each width.
+ * ONE fallible Memory operation per size. A7 aliasing NOT APPLICABLE
+ * for auto-modify (there is none at this mechanism), but APPLICABLE at
+ * the source role itself - re-confirmed at each size (byte tests
+ * usp/user-mode, word tests ssp/supervisor-mode, splitting coverage
+ * rather than duplicating both cases at both sizes, matching AND's own
+ * R0146 convention). `pc += 2` at both sizes. Bundled into ONE Release
+ * for the READ direction, matching AND's own R0146/ADD's own R0061/
+ * SUB's own R0089 bundling choice (the write-direction byte/word wave
+ * is a separate later Release). No new ADR.
+ * See releases/R0179_CPU_Or_Address_Register_Indirect_Byte_Word/specs/or_ai_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_B_AI_DN_MATCH ((uint16_t)0x8010u)
+#define AM_CPU_OPCODE_OR_W_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_W_AI_DN_MATCH ((uint16_t)0x8050u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
