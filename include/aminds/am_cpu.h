@@ -8659,6 +8659,50 @@
 #define AM_CPU_OPCODE_AND_W_DN_AW_MATCH ((uint16_t)0xC178u)
 
 /*
+ * AND.L (xxx).L,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the SEVENTH AND addressing-mode mechanism - Absolute Long,
+ * MC68000 mode 111 with register-field sub-selector `001` (fixed,
+ * distinct from Absolute Short's own `000`). Establishes the
+ * mechanism first at `.L` size, read direction, mirroring MOVE's own
+ * R0049/ADD's own R0078 establishment pattern.
+ *
+ * Same MASK shape as R0164 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change from `000` to `001`. `AM_CPU_OPCODE_AND_L_AL_DN_MATCH =
+ * 0xC0B9` (from R0164's own `0xC0B8`, flipping bit 0 to select
+ * sub-mode `001` instead of `000`), cross-checked against ADD's own
+ * actual `AM_CPU_OPCODE_ADD_L_AL_DN_MATCH = 0xD0B9` and MOVE's own
+ * actual `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`.
+ *
+ * *** RE-VERIFIED, NOT ASSUMED: only TWO fallible Memory operations,
+ * not three ***. A GENUINE FACT reused directly from ADD's own R0078
+ * finding: the 32-bit absolute address is read with a SINGLE
+ * `am_memory_read32` call at `pc+2`, NOT two separate 16-bit reads
+ * combined by hand - already big-endian, most-significant-byte-first,
+ * matching the real MC68000's own instruction-stream convention for a
+ * 32-bit value spanning two consecutive extension words. No sign-
+ * extension either - the 32-bit value read directly IS the address,
+ * since it is already full-width (unlike Absolute Short's own 16-bit
+ * value). This means Absolute Long's own handler has only TWO
+ * fallible Memory operations (the address-word read, then the
+ * effective-address read) for the READ direction, the SAME count as
+ * R0156's own Displacement mechanism.
+ *
+ * PC advancement: pc += 6 (opcode word + FOUR bytes forming the
+ * 32-bit absolute address) - a NEW advancement amount for AND, never
+ * used before in AND's own history (every prior AND addressing mode
+ * used only pc += 2 or pc += 4), but already established by MOVE's
+ * own R0049/ADD's own R0078.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as
+ * Absolute Short (R0164-R0167) - no register operand at all.
+ *
+ * CCR: IDENTICAL formula to R0144's own finding. No new ADR.
+ * See releases/R0168_CPU_And_Absolute_Long/specs/and_al_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_L_AL_DN_MATCH ((uint16_t)0xC0B9u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
