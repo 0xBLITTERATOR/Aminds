@@ -1799,18 +1799,36 @@ REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION — the FIRST of
 OR's own ten addressing-mode mechanisms fully done, mirroring AND's
 own R0144-R0147 milestone. ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0180)
+**R0181** — FROZEN (2026-08-19, commits `674da87` feature + `80e396c`
+freeze). `OR.L (An)+,Dn` — OR's own SECOND addressing-mode mechanism,
+Postincrement, READ direction, mirroring AND's own R0148 establishment
+pattern. From R0177's own `MATCH = 0x8090`, Postincrement is ea-mode
+`011` (`+0x08` step). `MATCH = 0x8098`, cross-checked against AND's
+own actual `0xC098`. READ-THEN-INCREMENT ordering, confirmed by direct
+inspection of AND's own `handle_and_l_pi_dn`: source read at the
+PRE-increment address first, address register incremented by 4 only on
+success. ONE fallible Memory operation. A7 stack-alignment increment
+exception NOT APPLICABLE at `.L` size (only matters for byte-size
+Postincrement/Predecrement) — A7 register aliasing itself fully
+applicable, tested in both privilege modes with the full `+4`
+increment. CCR reuses R0177's own formula. `pc += 2`. 19 new tests /
+37 new checks (349 total in `test_cpu_or`), non-collision confirmed
+against OR.L (An),Dn (R0177), OR.L Dn,Dn (R0016), and DIVU.W's own
+opmode-011 shape. ZERO test-authoring bugs — all 19 new tests passed
+on the FIRST full build/test run. No new ADR.
+
+## Host-Side / Target-Side Validation (as of last freeze, R0181)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 11129 total
+  + static allocation check (now also covering `src/hal/`). 11166 total
   checks (1095 in `test_cpu_cmp`, 1989 in `test_cpu_and`, 2128 in
-  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 312 in
+  `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 349 in
   `test_cpu_or`, 5461 across the other fourteen suites). `build-rpi4`
-  (independent bare-metal build, unaffected by R0180) unverified this
+  (independent bare-metal build, unaffected by R0181) unverified this
   Release — no `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0180**
+  since R0123** for platform bring-up work; **Not Applicable to R0181**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1988,8 +2006,10 @@ distinct underlying reason):
 - Immediate: COMPLETE, its own only direction (R0175-R0176).
 
 **OR's own addressing-mode surface — Dn,Dn COMPLETE (R0016, R0019).
-Address Register Indirect is now 100% COMPLETE at every size and
-direction (R0177-R0180, the FIRST of ten mechanisms) — see above.**
+Address Register Indirect is 100% COMPLETE at every size and direction
+(R0177-R0180, the FIRST of ten mechanisms). Postincrement is now
+ESTABLISHED at `.L` size, its own READ direction (R0181, the SECOND of
+ten) — see above.**
 **EOR's own addressing-mode surface — NOT YET STARTED**, still at
 Dn,Dn only. Key facts to carry forward, all requiring per-mnemonic
 re-verification against Musashi's own C decode logic, never assumed
@@ -2105,43 +2125,48 @@ R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
 the milestone's own first-ever successful real-hardware validation.
 AND's own addressing-mode surface is NOW ALSO 100% COMPLETE
 (R0016, R0019, R0144-R0176). OR's own Address Register Indirect
-mechanism is now 100% COMPLETE at every size and direction
-(R0177-R0180, the FIRST of ten mechanisms) — see above.**
+mechanism is 100% COMPLETE at every size and direction (R0177-R0180,
+the FIRST of ten mechanisms). Postincrement is now ESTABLISHED at `.L`
+size, its own READ direction (R0181, the SECOND of ten) — see above.**
 
-*** MAJOR MILESTONE: WITH R0180's OWN FREEZE, OR's OWN ADDRESS
-REGISTER INDIRECT MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND
-DIRECTION — the FIRST of OR's own ten addressing-mode mechanisms fully
-done, mirroring AND's own R0144-R0147 milestone. ***
-
-Open Gate 0 for **R0181**: the natural candidate is OR's own SECOND
-addressing-mode mechanism, Postincrement (`OR.L (An)+,Dn`), mirroring
-AND's own R0148 establishment pattern for this same mechanism. Key
-research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0182**: the natural candidate is Postincrement's
+own write-direction mirror, `OR.L Dn,(An)+`, mirroring AND's own R0149
+establishment pattern for this same mechanism. Key research questions
+Gate 0 must resolve, not assume:
 
 1. **MATCH derivation**: same `0xF1F8` MASK shape as every prior row.
-   Expected `MATCH = 0x8098`, from OR.L (An),Dn's own R0177 `0x8090`
-   via the established `+0x08` mode step (mode `010` → `011`) —
-   cross-checked against AND's own actual
-   `AM_CPU_OPCODE_AND_L_PI_DN_MATCH = 0xC098` (from AND.L (An),Dn's
-   own `0xC090`, the identical step).
-2. **Postincrement ordering**: expected — read the 32-bit value at
-   the PRE-increment address held in the source address register,
-   THEN increment that register by 4 unconditionally on a successful
-   read (the address register is NOT incremented if the read fails),
-   reused directly from AND's own R0148 finding (itself confirmed via
-   direct inspection of `handle_and_l_pi_dn`).
-3. **Fallible-operation count**: expected ONE (no extension word at
-   this mechanism).
+   Expected `MATCH = 0x8198`, from OR.L (An)+,Dn's own R0181 `0x8098`
+   via the established `+0x100` write-opmode step, cross-checked
+   against AND's own actual `AM_CPU_OPCODE_AND_L_DN_PI_MATCH = 0xC198`
+   (from AND.L (An)+,Dn's own `0xC098`, the identical step).
+2. **Read-write-THEN-increment ordering**: expected — read the OLD
+   value at the address held in the address register, compute `Dn |
+   old_value`, write the result back to that same address, and ONLY
+   THEN increment the address register by 4 (unlike the read
+   direction, where the increment follows a successful READ; here it
+   follows a successful WRITE) — reused directly from AND's own R0149
+   finding, re-verified via direct inspection of
+   `handle_and_l_dn_pi`, which increments only after the write
+   succeeds, not the read.
+3. **Fallible-operation count**: expected TWO (destination read,
+   destination write; no extension word). If either fails, the address
+   register is NOT incremented and `Dn` is never touched.
 4. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
    unchanged.
 5. **A7 aliasing**: expected APPLICABLE — the increment reaches
-   usp/ssp itself, re-confirmed in both privilege modes, reused from
-   AND's own R0148 finding.
+   usp/ssp itself, re-confirmed in both privilege modes for the WRITE
+   direction too, reused from AND's own R0149 finding.
 6. **PC advancement**: expected `pc += 2` (no extension word).
-7. **New ADR needed?** Reason fresh at R0181's own Gate 2 — expected
+7. **"Shared bounds check" finding**: expected to re-confirm the
+   established pattern.
+8. **New ADR needed?** Reason fresh at R0182's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
-OR's own full addressing-mode surface is expected to closely mirror
+If R0182 confirms the expected shape, OR's own Postincrement mechanism
+will be 100% COMPLETE at `.L` size, both directions — the SECOND of
+OR's own ten mechanisms to reach that state at `.L`, mirroring AND's
+own R0148-R0149 milestone. OR's own full addressing-mode surface is
+expected to closely mirror
 AND's own sequence mechanism-by-mechanism (both are forward-role,
 read-modify-write, fixed-V/C-clear logical mnemonics sharing the
 identical `0xF1F8`/`0xF1FF` MASK derivation scheme), taking roughly the
