@@ -7969,6 +7969,34 @@
 #define AM_CPU_OPCODE_AND_L_DN_AI_MATCH ((uint16_t)0xC190u)
 
 /*
+ * AND.B (An),Dn, AND.W (An),Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): Address Register Indirect's own byte/word wave,
+ * READ direction, mirroring ADD's own R0061/SUB's own R0089
+ * establishment pattern.
+ *
+ * From AND.L (An),Dn's own R0144 `MATCH = 0xC090`, byte is opmode
+ * `000` (`MATCH = 0xC010`, step `-0x80`) and word is opmode `001`
+ * (`MATCH = 0xC050`, step `-0x40`) - reused from ADD's own R0061
+ * finding (`AM_CPU_OPCODE_ADD_B_AI_DN_MATCH = 0xD010`,
+ * `AM_CPU_OPCODE_ADD_W_AI_DN_MATCH = 0xD050`).
+ *
+ * `handle_and_b_ai_dn`/`handle_and_w_ai_dn` narrow R0144's own
+ * address-computation shape to byte/word reads, combined with AND's
+ * own forward-role, fixed-V/C-clear, X-untouched CCR shape at each
+ * width. ONE fallible Memory operation per size. A7 aliasing NOT
+ * APPLICABLE (no auto-modify). `pc += 2` at both sizes. Bundled into
+ * ONE Release for the READ direction, matching ADD's own R0061/SUB's
+ * own R0089 bundling choice (the write-direction byte/word wave is a
+ * separate later Release, matching ADD's own R0062/SUB's own R0090).
+ * No new ADR.
+ * See releases/R0146_CPU_And_Address_Register_Indirect_Byte_Word/specs/and_ai_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_AI_DN_MATCH ((uint16_t)0xC010u)
+#define AM_CPU_OPCODE_AND_W_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_AI_DN_MATCH ((uint16_t)0xC050u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
