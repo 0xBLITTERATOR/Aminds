@@ -11018,6 +11018,78 @@ static am_status_t handle_and_w_pd_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
     return AM_OK;
 }
 
+static am_status_t handle_and_b_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t new_address;
+    uint8_t src;
+    uint8_t dst;
+    uint8_t byte_result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    src = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    status = am_memory_read8(memory, new_address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    byte_result = (uint8_t)(src & dst);
+
+    status = am_memory_write8(memory, new_address, byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u;
+    return AM_OK;
+}
+
+static am_status_t handle_and_w_dn_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t new_address;
+    uint16_t src;
+    uint16_t dst;
+    uint16_t word_result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_dst_an) - 2u;
+    src = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    status = am_memory_read16(memory, new_address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    word_result = (uint16_t)(src & dst);
+
+    status = am_memory_write16(memory, new_address, word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address); /* WORD size: no A7 exception, the decrement is already even */
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u;
+    return AM_OK;
+}
+
 /*
  * EOR.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred.
@@ -11757,7 +11829,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - two hundred and eighty entries do not justify a heavier
+ * scanned - two hundred and eighty-two entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -12000,6 +12072,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_AND_L_DN_PD_MASK,   AM_CPU_OPCODE_AND_L_DN_PD_MATCH,   handle_and_l_dn_pd  },
     { AM_CPU_OPCODE_AND_B_PD_DN_MASK,   AM_CPU_OPCODE_AND_B_PD_DN_MATCH,   handle_and_b_pd_dn  },
     { AM_CPU_OPCODE_AND_W_PD_DN_MASK,   AM_CPU_OPCODE_AND_W_PD_DN_MATCH,   handle_and_w_pd_dn  },
+    { AM_CPU_OPCODE_AND_B_DN_PD_MASK,   AM_CPU_OPCODE_AND_B_DN_PD_MATCH,   handle_and_b_dn_pd  },
+    { AM_CPU_OPCODE_AND_W_DN_PD_MASK,   AM_CPU_OPCODE_AND_W_DN_PD_MATCH,   handle_and_w_dn_pd  },
     { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },

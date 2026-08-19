@@ -8224,6 +8224,40 @@
 #define AM_CPU_OPCODE_AND_W_PD_DN_MATCH ((uint16_t)0xC060u)
 
 /*
+ * AND.B Dn,-(An) / AND.W Dn,-(An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): Predecrement's own byte/word wave,
+ * WRITE direction, completing the mechanism ADD's own R0068 bundled
+ * into one Release but which AND's own fresh sub-streak has
+ * consistently split by direction at every prior mechanism.
+ *
+ * From R0154's own byte/word read-direction `MATCH = 0xC020`/`0xC060`,
+ * the write direction is at the established `+0x100` opmode step
+ * (`MATCH = 0xC120`/`0xC160`), cross-checked against ADD's own actual
+ * `AM_CPU_OPCODE_ADD_B_DN_PD_MATCH = 0xD120` /
+ * `AM_CPU_OPCODE_ADD_W_DN_PD_MATCH = 0xD160`.
+ *
+ * DECREMENT-THEN-READ-MODIFY-WRITE at narrow width, confirmed by
+ * direct inspection of ADD's own `handle_add_b_dn_pd`/
+ * `handle_add_w_dn_pd`: combines R0153's own `.L`-size decrement-
+ * then-read-modify-write ordering with R0147's own narrow-width
+ * write-direction idiom. The byte-size A7 stack-alignment exception
+ * (`predecrement_byte_amount`) applies identically to the WRITE
+ * direction, re-confirmed independently (not merely assumed to
+ * transfer from R0154's own READ-direction finding). Word size has no
+ * such exception at either direction. TWO fallible Memory operations
+ * per size, sharing one bounds check at the same address (the
+ * "shared bounds check" finding, re-confirmed).
+ *
+ * CCR reuses R0147's own byte/word write-direction formula unchanged.
+ * `pc += 2` at both sizes. No new ADR.
+ * See releases/R0155_CPU_And_Predecrement_Write_Byte_Word/specs/and_dn_pd_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_DN_PD_MATCH ((uint16_t)0xC120u)
+#define AM_CPU_OPCODE_AND_W_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_DN_PD_MATCH ((uint16_t)0xC160u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
