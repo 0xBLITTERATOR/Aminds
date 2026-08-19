@@ -8377,6 +8377,35 @@
 #define AM_CPU_OPCODE_AND_W_DN_DI_MATCH ((uint16_t)0xC168u)
 
 /*
+ * AND.L (d8,An,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): AND's own FIFTH addressing-mode mechanism, Indexed,
+ * mirroring ADD's own R0072/SUB's own R0105/CMP's own R0132
+ * establishment pattern.
+ *
+ * `MATCH = 0xC0B0`, from AND.L (An),Dn's own R0144 `0xC090` via the
+ * ea-mode `010` -> `110` step (`+0x20`), cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_L_IX_DN_MATCH = 0xD0B0` (from
+ * `0xD090`).
+ *
+ * Reuses MOVE's own R0041/ADD's own R0072/SUB's own R0105/CMP's own
+ * R0132 brief-extension-word index-decode formula, confirmed by direct
+ * inspection of ADD's own `handle_add_l_ix_dn`: bit 15 = index type
+ * (0=Dn, 1=An), bits 14-12 = index register, bit 11 = index size
+ * (0=word sign-extended, 1=long), bits 7-0 = 8-bit signed
+ * displacement; effective address = base + index(sign-extended per
+ * its own size bit) + displacement. `read_address_register` reused
+ * for both the base AND the index role. TWO fallible Memory operations
+ * (extension word, effective address). A7 aliasing NOT APPLICABLE to
+ * the base (no auto-modify); APPLICABLE to the index role.
+ *
+ * CCR reuses AND.L (An),Dn's own R0144 formula unchanged. `pc += 4`.
+ * No new ADR.
+ * See releases/R0160_CPU_And_Indexed/specs/and_ix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_IX_DN_MATCH ((uint16_t)0xC0B0u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
