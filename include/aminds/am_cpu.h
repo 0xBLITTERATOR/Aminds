@@ -8258,6 +8258,34 @@
 #define AM_CPU_OPCODE_AND_W_DN_PD_MATCH ((uint16_t)0xC160u)
 
 /*
+ * AND.L (d16,An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): AND's own FOURTH addressing-mode mechanism, Displacement,
+ * mirroring ADD's own R0069/SUB's own R0099/CMP's own R0130
+ * establishment pattern.
+ *
+ * `MATCH = 0xC0A8`, from AND.L (An),Dn's own R0144 `0xC090` via the
+ * ea-mode `010` -> `101` step (`+0x18`), cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_L_DI_DN_MATCH = 0xD0A8` (from
+ * `0xD090`).
+ *
+ * *** AND's own FIRST mechanism with an extension word. *** Confirmed
+ * by direct inspection of ADD's own `handle_add_l_di_dn`: the 16-bit
+ * displacement extension word is read FIRST, at `pc+2`, sign-extended
+ * to 32 bits; the effective address is `An + displacement`; only THEN
+ * is the destination read. TWO fallible Memory operations (extension
+ * word, then effective address) - on EITHER failure, `pc` is NOT
+ * advanced. No A7 exception (no auto-modify side effect, same as
+ * every prior mnemonic's own finding at this mechanism).
+ *
+ * CCR reuses AND.L (An),Dn's own R0144 formula unchanged. `pc += 4`
+ * for the FIRST time (opcode word + one 16-bit extension word). No new
+ * ADR.
+ * See releases/R0156_CPU_And_Displacement/specs/and_di_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_DI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_DI_DN_MATCH ((uint16_t)0xC0A8u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
