@@ -9372,6 +9372,41 @@
 #define AM_CPU_OPCODE_OR_W_PI_DN_MATCH ((uint16_t)0x8058u)
 
 /*
+ * OR.B Dn,(An)+ / OR.W Dn,(An)+ (Motorola MC68000 Family Programmer's
+ * Reference Manual): Postincrement's own byte/word wave, WRITE
+ * direction, the mirror of R0183, mirroring AND's own R0151
+ * write-direction counterpart at this mechanism.
+ *
+ * From R0182's own `.L` `MATCH = 0x8198`, byte is opmode `100`
+ * (`MATCH = 0x8118`) and word is opmode `101` (`MATCH = 0x8158`) -
+ * the established mode-2-6 opmode step, cross-checked against AND's
+ * own actual `AM_CPU_OPCODE_AND_B_DN_PI_MATCH = 0xC118` /
+ * `AM_CPU_OPCODE_AND_W_DN_PI_MATCH = 0xC158`.
+ *
+ * READ-MODIFY-WRITE THEN INCREMENT, confirmed by direct inspection of
+ * AND's own `handle_and_b_dn_pi`/`handle_and_w_dn_pi`: read the old
+ * value at the PRE-increment address, compute the OR result, write it
+ * back to that SAME pre-increment address, THEN increment the address
+ * register - only after a successful write. The byte-size A7
+ * stack-alignment exception (`postincrement_byte_amount`) applies
+ * identically to the WRITE direction, re-verified fresh for OR by
+ * direct inspection of AND's own handler, not merely assumed to
+ * transfer from R0183's own READ-direction finding. Word size has no
+ * such exception at either direction. TWO fallible Memory operations
+ * per size, sharing one bounds check at the same address (the "shared
+ * bounds check" finding first established at R0178, re-confirmed at
+ * R0180/R0182).
+ *
+ * CCR reuses R0180's own byte/word write-direction formula unchanged.
+ * `pc += 2` at both sizes. No new ADR.
+ * See releases/R0184_CPU_Or_Postincrement_Write_Byte_Word/specs/or_dn_pi_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_B_DN_PI_MATCH ((uint16_t)0x8118u)
+#define AM_CPU_OPCODE_OR_W_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_W_DN_PI_MATCH ((uint16_t)0x8158u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
