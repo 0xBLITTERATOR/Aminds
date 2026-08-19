@@ -8432,6 +8432,38 @@
 #define AM_CPU_OPCODE_AND_L_DN_IX_MATCH ((uint16_t)0xC1B0u)
 
 /*
+ * AND.B (d8,An,Xn),Dn / AND.W (d8,An,Xn),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Indexed's own byte/word wave, READ
+ * direction, mirroring ADD's own R0074/SUB's own R0107-R0108 pattern
+ * at this mechanism.
+ *
+ * From R0160's own `.L` `MATCH = 0xC0B0`, byte is opmode `000`
+ * (`MATCH = 0xC030`) and word is opmode `001` (`MATCH = 0xC070`) -
+ * the established mode-2-6 opmode step, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_IX_DN_MATCH = 0xD030` /
+ * `AM_CPU_OPCODE_ADD_W_IX_DN_MATCH = 0xD070`.
+ *
+ * Combines R0146's own narrow-read, two-sided partial-width AND idiom
+ * with R0160's own brief-extension-word index-decode address-
+ * computation shape. TWO fallible Memory operations per size
+ * (extension word, effective address). NO A7 exception at either
+ * size, for either the base or the index role - Indexed has no
+ * auto-modify side effect at all, re-confirmed explicitly for AND per
+ * ADD's own R0074 finding. CCR reuses R0146's own byte/word formula
+ * unchanged. `pc += 4` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction only - following AND's own
+ * established split-by-direction convention (R0146/R0147, R0150/R0151,
+ * R0154/R0155, R0158/R0159), NOT ADD's own R0074 single-Release
+ * bundling of all four byte/word forms. No new ADR.
+ * See releases/R0162_CPU_And_Indexed_Byte_Word/specs/and_ix_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_IX_DN_MATCH ((uint16_t)0xC030u)
+#define AM_CPU_OPCODE_AND_W_IX_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_IX_DN_MATCH ((uint16_t)0xC070u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
