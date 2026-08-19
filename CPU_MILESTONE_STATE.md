@@ -1038,18 +1038,34 @@ test-authoring bugs. No new ADR (4th of AND's own fresh sub-streak;
 OWN FREEZE, ADDRESS REGISTER INDIRECT IS 100% COMPLETE AT EVERY SIZE
 AND DIRECTION — THE FIRST OF AND'S OWN TEN MECHANISMS FULLY DONE. ***
 
-## Host-Side / Target-Side Validation (as of last freeze, R0147)
+**R0148** — FROZEN (2026-08-19, commits `435b067` feature + `2c883c8`
+freeze). `AND.L (An)+,Dn` — AND's own SECOND addressing-mode
+mechanism, Postincrement, READ direction, mirroring ADD's own
+R0063/SUB's own R0091 establishment pattern. `MATCH = 0xC098`, from
+R0144's own `0xC090` via the ea-mode `011` `+0x08` step. READ-THEN-
+INCREMENT ordering, confirmed by direct inspection of ADD's own
+`handle_add_l_pi_dn`. ONE fallible operation. A7 exception NOT
+APPLICABLE at `.L` size (only byte-size Postincrement/Predecrement
+have the `+2`/`-2` exception) — re-confirmed independently, both usp
+and ssp increment by the full 4 when aliased as A7. CCR reuses R0144's
+own formula unchanged. 19 new tests / 37 new checks (349 total in
+`test_cpu_and`), including a dedicated "reads before incrementing"
+test with distinct pre-/post-increment values. ZERO test-authoring
+bugs. No new ADR (5th of AND's own fresh sub-streak; 25th overall
+since R0123's own ADR-0008).
+
+## Host-Side / Target-Side Validation (as of last freeze, R0148)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 9250 total
-  checks (1095 in `test_cpu_cmp`, 312 in `test_cpu_and`, 2128 in
+  + static allocation check (now also covering `src/hal/`). 9287 total
+  checks (1095 in `test_cpu_cmp`, 349 in `test_cpu_and`, 2128 in
   `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
   across the other fifteen suites). `build-rpi4` (independent
-  bare-metal build, unaffected by R0147) unverified this Release — no
+  bare-metal build, unaffected by R0148) unverified this Release — no
   `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0147**
+  since R0123** for platform bring-up work; **Not Applicable to R0148**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1069,8 +1085,8 @@ No new ADR was required from R0006 through R0122 (117 consecutive
 Releases). **R0123 broke that streak** — the first Release to
 introduce platform-specific code at all is exactly the kind of new
 architectural boundary the streak's own reasoning never covered, not a
-lapse in its discipline. The streak resumed fresh at R0124 (24
-consecutive Releases so far reaching "no new ADR needed": R0124-R0147).
+lapse in its discipline. The streak resumed fresh at R0124 (25
+consecutive Releases so far reaching "no new ADR needed": R0124-R0148).
 
 ## Known Architectural Gaps Registry (deferred, tracked per Manifest
 Sec 5.3 Scope Discipline)
@@ -1183,9 +1199,12 @@ direction at any mechanism, ever — see below):
 
 **AND's own addressing-mode surface — Dn,Dn COMPLETE (R0016, R0019).
 Address Register Indirect 100% COMPLETE at every size and direction
-(R0144-R0147, the FIRST of ten). Nine mechanisms remain: Postincrement,
-Predecrement, Displacement, Indexed, Absolute Short, Absolute Long,
-PC-relative Displacement, PC-relative Indexed, Immediate. NOTE:
+(R0144-R0147, the FIRST of ten). AND's own Postincrement mechanism
+ESTABLISHED at `.L` size, READ direction only (R0148, the SECOND) —
+its own write direction and byte/word wave both still outstanding.
+Eight mechanisms remain after that: Predecrement, Displacement,
+Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
+PC-relative Indexed, Immediate. NOTE:
 whether AND's own write direction is even a legal encoding at
 PC-relative/Immediate needs its own fresh Gate 0 check when those
 mechanisms are reached — real 68000 hardware restricts "alterable"
@@ -1309,40 +1328,40 @@ addressing-mode Release)
 R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
 the milestone's own first-ever successful real-hardware validation.
 AND's own `<ea>` phase is now OPEN: Address Register Indirect is 100%
-COMPLETE at every size and direction (R0144-R0147, the FIRST of ten)
-— see above.**
+COMPLETE at every size and direction (R0144-R0147, the FIRST of ten);
+Postincrement is established at `.L` size, READ direction only
+(R0148, the SECOND) — see above.**
 
-Open Gate 0 for **R0148**: the natural candidate is AND's own SECOND
-addressing-mode mechanism, Postincrement, READ direction, `AND.L
-(An)+,Dn`, mirroring ADD's own R0063/SUB's own R0091 establishment
-pattern. Key research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0149**: the natural candidate is AND's own
+write-direction mirror at this same mechanism, `AND.L Dn,(An)+`,
+mirroring ADD's own R0064/SUB's own R0092 establishment pattern. Key
+research questions Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: from AND.L (An),Dn's own R0144 `MATCH =
-   0xC090`, Postincrement is ea-mode `011` (`+0x08` step, expect
-   `MATCH = 0xC098`) — re-derive fresh, reusing ADD's own R0063 finding
-   (`AM_CPU_OPCODE_ADD_L_PI_DN_MATCH = 0xD098`, from its own `0xD090`)
+1. **MATCH derivation**: from AND.L Dn,(An)'s own R0145 `MATCH =
+   0xC190`, Postincrement is ea-mode `011` (`+0x08` step, expect
+   `MATCH = 0xC198`) — re-derive fresh, reusing ADD's own R0064 finding
+   (`AM_CPU_OPCODE_ADD_L_DN_PI_MATCH = 0xD198`, from its own `0xD190`)
    as the cross-check.
-2. **Read-then-increment ordering**: confirmed by direct inspection of
-   ADD's own `handle_add_l_pi_dn` — the source is read at the
-   PRE-increment address FIRST; only on a successful read is the
-   address register incremented by the operand's own width (4 for
-   `.L`). A failed read leaves the address register completely
-   untouched.
-3. **A7 exception**: expected NOT APPLICABLE at `.L` size (the `+2`/
-   `-2` A7 stack-alignment exception only matters for byte-size
-   Postincrement/Predecrement, confirmed at MOVE's own R0029) — the
-   `.L` size always increments by 4 regardless of register number.
-4. **CCR formula**: expected to reuse AND.L (An),Dn's own R0144 formula
+2. **Read-modify-write PLUS increment ordering**: confirmed by direct
+   inspection of ADD's own `handle_add_l_dn_pi` — read the old value
+   at the PRE-increment address, compute the AND result, write it
+   back to that SAME pre-increment address, THEN increment the
+   address register by 4 (only after a successful write, per this
+   mechanism's own established ordering).
+3. **CCR formula**: expected to reuse AND.L Dn,(An)'s own R0145 formula
    unchanged.
-5. **New ADR needed?** Reason fresh at R0148's own Gate 2 — expected
-   "no" (5th of AND's own fresh sub-streak; 25th overall since R0123's
+4. **A7 exception**: expected NOT APPLICABLE at `.L` size, same as
+   R0148's own finding.
+5. **New ADR needed?** Reason fresh at R0149's own Gate 2 — expected
+   "no" (6th of AND's own fresh sub-streak; 26th overall since R0123's
    own ADR-0008).
 
-After R0148 establishes the read direction, expect R0149-R0150 to
-follow ADD's own R0064-R0065/SUB's own R0092-R0094 sequence (write
-direction, then the byte/word wave for whichever directions apply),
-completing Postincrement before AND's own addressing-mode surface
-moves on to Predecrement.
+After R0149 establishes the write direction, expect R0150 to close
+Postincrement's own byte/word wave (bundling both directions or
+splitting them per whatever Gate 0 determines ADD's own R0065/SUB's
+own R0093-R0094 actually did — check, don't assume), completing
+Postincrement before AND's own addressing-mode surface moves on to
+Predecrement.
 
 AND's own full addressing-mode surface is expected to take roughly
 28-36 Releases by analogy with ADD's own actual 28 (R0059-R0086) and
@@ -1367,7 +1386,7 @@ deferred EA abstraction (`am_cpu_ea_resolve`) remains a live Gate
 exercised — its own original trigger ("revisit when CMP/AND/OR/EOR
 open their own `<ea>` phases") has now been reached for AND specifically.
 
-Proceed through Gate 1-5 exactly as R0025-R0147 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0148 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
