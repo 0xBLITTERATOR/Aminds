@@ -8346,6 +8346,37 @@
 #define AM_CPU_OPCODE_AND_W_DI_DN_MATCH ((uint16_t)0xC068u)
 
 /*
+ * AND.B Dn,(d16,An) / AND.W Dn,(d16,An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): Displacement's own byte/word wave,
+ * WRITE direction, completing the mechanism ADD's own R0071 bundled
+ * into one Release but which AND's own fresh sub-streak has
+ * consistently split by direction at every prior mechanism.
+ *
+ * From R0158's own byte/word read-direction `MATCH = 0xC028`/`0xC068`,
+ * the write direction is at the established `+0x100` opmode step
+ * (`MATCH = 0xC128`/`0xC168`), cross-checked against ADD's own actual
+ * `AM_CPU_OPCODE_ADD_B_DN_DI_MATCH = 0xD128` /
+ * `AM_CPU_OPCODE_ADD_W_DN_DI_MATCH = 0xD168`.
+ *
+ * EXTENSION-WORD-FIRST READ-MODIFY-WRITE at narrow width, confirmed by
+ * direct inspection of ADD's own `handle_add_b_dn_di`/
+ * `handle_add_w_dn_di`: combines R0157's own `.L`-size three-fallible-
+ * operation shape (extension word, destination read, destination
+ * write) with R0147's own narrow-width write-direction idiom. NO A7
+ * exception at either size, re-confirmed independently for the WRITE
+ * direction (not merely assumed to transfer from R0158's own READ-
+ * direction finding).
+ *
+ * CCR reuses R0147's own byte/word write-direction formula unchanged.
+ * `pc += 4` at both sizes. No new ADR.
+ * See releases/R0159_CPU_And_Displacement_Write_Byte_Word/specs/and_dn_di_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_DN_DI_MATCH ((uint16_t)0xC128u)
+#define AM_CPU_OPCODE_AND_W_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_DN_DI_MATCH ((uint16_t)0xC168u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
