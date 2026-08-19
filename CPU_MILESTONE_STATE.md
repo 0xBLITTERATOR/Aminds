@@ -1612,18 +1612,47 @@ file does not automatically prevent a fresh instance in a different
 mnemonic's own test file). No new ADR (30th of AND's own fresh
 sub-streak; 50th overall since R0123's own ADR-0008).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0173)
+**R0174** — FROZEN (2026-08-19, commits `15cfc83` feature + `586400e`
+freeze). `AND.B/W (d8,PC,Xn),Dn` — PC-relative Indexed's own byte/word
+wave, its own only direction, mirroring ADD's own R0084 establishment
+pattern at the identical mechanism. Same `0xF1FF` MASK shape as R0173;
+`MATCH = 0xC03B` (byte, from R0173's own `0xC0BB` minus the `010`
+opmode's own `0x80` contribution), `MATCH = 0xC07B` (word, minus
+`0x40`) — cross-checked against ADD's own identical opmode-substitution
+step (`0xD03B`/`0xD07B`) and the cached Musashi source. Base/index
+formulas unchanged from R0173's own `.L` finding. TWO fallible Memory
+operations per size (extension word, effective address). CCR reuses
+R0019's own AND.B/W formula. `pc += 4` at both sizes. Only TWO new
+rows, not four, the same structural consequence already established at
+R0172-R0173's own precedent (no write direction exists at any size for
+this mechanism). **RELEASE GRANULARITY**: byte and word bundled into
+ONE Release (no write direction to split against), mirroring ADD's own
+R0084 and AND's own R0172-precedent-shaped sibling PC-relative
+mechanism. 36 new tests / 67 new checks (1887 total in `test_cpu_and`).
+ZERO test-authoring bugs — all 36 new tests passed on the FIRST full
+build/test run (R0173's own overlap lesson was applied proactively
+from the outset, both in fixed-displacement handler tests and in
+computed-per-iteration-displacement repeated tests). No new ADR (31st
+of AND's own fresh sub-streak; 51st overall since R0123's own
+ADR-0008). *** MAJOR MILESTONE: WITH R0174's OWN FREEZE, AND's OWN
+PC-RELATIVE INDEXED MECHANISM REACHES 100% COMPLETION at all three
+sizes, its own only direction — the NINTH of AND's own ten
+addressing-mode mechanisms to reach that full state. AND's own
+addressing-mode surface is now 90% complete (nine of ten mechanisms) —
+only Immediate remains. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0174)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 10758 total
-  checks (1095 in `test_cpu_cmp`, 1820 in `test_cpu_and`, 2128 in
+  + static allocation check (now also covering `src/hal/`). 10825 total
+  checks (1095 in `test_cpu_cmp`, 1887 in `test_cpu_and`, 2128 in
   `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
   across the other fifteen suites). `build-rpi4` (independent
-  bare-metal build, unaffected by R0173) unverified this Release — no
+  bare-metal build, unaffected by R0174) unverified this Release — no
   `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0173**
+  since R0123** for platform bring-up work; **Not Applicable to R0174**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1771,7 +1800,7 @@ direction (R0172) — **CONFIRMED, not merely assumed: this mechanism
 has NO write direction, by real hardware construction**, the first AND
 mechanism to permanently break the read-then-write-mirror pattern.
 AND's own NINTH addressing-mode mechanism, PC-relative Indexed, is now
-ALSO ESTABLISHED at `.L` size, its own only direction (R0173) —
+100% COMPLETE at every size, its own only direction (R0173-R0174) —
 **RE-CONFIRMED INDEPENDENTLY: this mechanism also has NO write
 direction**, the second AND mechanism to permanently break that
 pattern. Only Immediate (the tenth and final mechanism) remains.
@@ -1914,56 +1943,72 @@ SEVENTH addressing-mode mechanism, Absolute Long, is 100% COMPLETE at
 every size and direction (R0168-R0171). AND's own EIGHTH addressing-
 mode mechanism, PC-relative Displacement, is ESTABLISHED at `.L` size,
 its own only direction (R0172). AND's own NINTH addressing-mode
-mechanism, PC-relative Indexed, is now ALSO ESTABLISHED at `.L` size,
-its own only direction (R0173) — see above.**
+mechanism, PC-relative Indexed, is now 100% COMPLETE at every size,
+its own only direction (R0173-R0174) — see above.**
 
-*** MILESTONE: WITH R0173's OWN FREEZE, AND's OWN PC-RELATIVE INDEXED
-MECHANISM IS ESTABLISHED — the NINTH of AND's own ten addressing-mode
-mechanisms, and the SECOND to permanently have no write direction.
-Nine of ten mechanisms now have at least their own only/first
-direction done. ***
+*** MAJOR MILESTONE: WITH R0174's OWN FREEZE, AND's OWN PC-RELATIVE
+INDEXED MECHANISM REACHES 100% COMPLETION at all three sizes, its own
+only direction — the NINTH of AND's own ten addressing-mode mechanisms
+to reach that full state. AND's own addressing-mode surface is now 90%
+complete (nine of ten mechanisms) — only Immediate remains. ***
 
-Open Gate 0 for **R0174**: the natural candidate is PC-relative
-Indexed's own byte/word wave, `AND.B/W (d8,PC,Xn),Dn`, its own only
-direction, mirroring ADD's own R0084 establishment pattern at the
-identical mechanism. Key research questions Gate 0 must resolve, not
-assume:
+Open Gate 0 for **R0175**: the natural candidate is AND's own TENTH and
+FINAL addressing-mode mechanism, Immediate (`AND.L #imm,Dn`), mirroring
+ADD's own R0085/SUB's own R0121 establishment pattern — MC68000 mode
+`111` with register-field sub-selector `100`. Key research questions
+Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: same `MASK` shape as R0173 (`0xF1FF`). Expected
-   `MATCH = 0xC03B` (byte, from R0173's own `0xC0BB` minus the `010`
-   opmode's own `0x80` contribution) and `MATCH = 0xC07B` (word, minus
-   `0x40`) — re-derive fresh, cross-checked against ADD's own actual
-   `AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH`/`AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH`
-   (or equivalent names) and the cached Musashi source.
-2. **Base/index-decode formulas**: expected unchanged from R0173's own
-   `.L` finding — `(cpu->pc + 2) + index(sign-extended per its own W/L
-   bit) + sign-extend(8-bit displacement)`, narrowed to genuine byte/
-   word reads at the resulting effective address.
-3. **PC advancement**: expected `pc += 4` at both sizes (opcode word +
-   one brief extension word), identical to R0173's own `.L` form.
-4. **A7 aliasing**: expected NOT APPLICABLE to the base at either size
-   (no base register at all), APPLICABLE to the index role at both
-   sizes (reused from R0160/R0173).
-5. **Fallible-operation count**: expected TWO sequential fallible
-   Memory reads per size (extension word, then effective address),
-   reapplying R0173's own two-step-fallible-read discipline unchanged.
-6. **CCR formula**: expected to reuse R0019's own AND.B/W formula
-   unchanged.
-7. **RELEASE GRANULARITY**: expected byte and word bundled into ONE
-   Release (no write direction to split against), mirroring ADD's own
-   R0084 and AND's own R0172-precedent-shaped sibling PC-relative
-   mechanism.
-8. **New ADR needed?** Reason fresh at R0174's own Gate 2 — expected
-   "no" (31st of AND's own fresh sub-streak; 51st overall since
+1. **MATCH derivation**: same `MASK` shape as R0173/R0174 (`0xF1FF`) -
+   only the MATCH's own low 3 bits change from `011` to `100`. Expected
+   `MATCH = 0xC0BC` (from R0173's own `0xC0BB`, continuing the
+   sub-mode-increments-by-1 pattern already confirmed at the MOVE, ADD,
+   and AND mnemonic boundaries) — re-derive fresh, cross-checked
+   against ADD's own actual `AM_CPU_OPCODE_ADD_L_IMM_DN_MATCH = 0xD0BC`
+   and SUB's own actual `AM_CPU_OPCODE_SUB_L_IMM_DN_MATCH` (or
+   equivalent name).
+2. **No effective address at all**: expected — the extension word(s)
+   themselves ARE the operand's own value, reused directly from ADD's
+   own R0085/SUB's own R0121/MOVE's own R0057 finding. A single
+   `am_memory_read32` call at `cpu->pc + 2` reads the full 32-bit
+   immediate value directly, no `read_address_register` call, no
+   address arithmetic of any kind.
+3. **RE-VERIFY, DO NOT ASSUME: THIS MECHANISM HAS NO WRITE DIRECTION,
+   FOR A DIFFERENT REASON THAN THE PC-RELATIVE FAMILY** — expected: an
+   immediate value has no address to write back to at all, not even by
+   hardware-convention prohibition (it is not semantically well-formed
+   as a destination, unlike the PC-relative family's own
+   hardware-forbidden-but-addressable case) — re-verify fresh via
+   direct inspection of ADD's own R0085/SUB's own R0121 finding and
+   Musashi's own opcode table (no uppercase `I` letter in the
+   allowed-ea legend for a destination row), not assumed to transfer
+   merely because two different mechanisms already reached the same
+   "no write direction" conclusion for two different reasons.
+4. **Fallible-operation count**: expected ONE fallible Memory operation
+   total (the immediate read itself) — the FIRST AND handler with only
+   one, reusing ADD's own R0085/SUB's own R0121 finding.
+5. **PC advancement**: expected `pc += 6` (opcode word + two 16-bit
+   immediate extension words forming the 32-bit value), identical to
+   Absolute Long's own `.L` advancement amount (R0168) reused for an
+   unrelated structural reason.
+6. **A7 aliasing**: expected NOT APPLICABLE — no register operand of
+   ANY role whatsoever, not even an index (unlike PC-relative Indexed's
+   own index-can-be-A7 exception).
+7. **CCR formula**: expected to reuse R0144's own formula unchanged.
+8. **Non-collision proof size**: expected to be AND's own LARGEST yet,
+   checking against all nine prior mechanisms plus `Dn,Dn` (R0016) and
+   MULU.W's own opmode-011 shape, mirroring SUB's own R0121 precedent
+   ("SUB's own largest non-collision proof yet").
+9. **New ADR needed?** Reason fresh at R0175's own Gate 2 — expected
+   "no" (32nd of AND's own fresh sub-streak; 52nd overall since
    R0123's own ADR-0008).
 
-After PC-relative Indexed's own byte/word wave closes, only Immediate
-(the tenth and final mechanism) will remain to close AND's own entire
-addressing-mode surface — expected to also permanently have no write
-direction (an immediate value has no address to write back to at all,
-not even by hardware-convention prohibition), by analogy with ADD's own
-R0085/SUB's own R0121 finding, again to be re-verified fresh, not
-assumed. OR's own `<ea>` phase (write-direction also
+After R0175 establishes Immediate at `.L` size, its own only direction,
+Immediate's own byte/word wave (mirroring ADD's own R0086/SUB's own
+R0122) would close AND's own ENTIRE addressing-mode surface — the
+FOURTH of the CPU Architecture milestone's own multi-mnemonic `<ea>`
+surfaces to close entirely, after MOVE's own (R0025-R0058), ADD's own
+(R0059-R0086), and SUB's own (R0087-R0122). OR's own `<ea>` phase
+(write-direction also
 pre-confirmed read-modify-write) queues after AND's own completes.
 EOR's own role-reversal quirk (Dn is source, `<ea>` is destination —
 opposite of ADD/SUB/AND/OR/CMP's own shared forward-role convention)
