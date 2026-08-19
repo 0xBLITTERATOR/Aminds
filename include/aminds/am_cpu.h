@@ -9407,6 +9407,33 @@
 #define AM_CPU_OPCODE_OR_W_DN_PI_MATCH ((uint16_t)0x8158u)
 
 /*
+ * OR.L -(An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): OR's own THIRD addressing-mode mechanism, Predecrement,
+ * mirroring AND's own R0152 establishment pattern (itself mirroring
+ * ADD's own R0066/SUB's own R0095/CMP's own R0128).
+ *
+ * `MATCH = 0x80A0`, from OR.L (An),Dn's own R0177 `0x8090` via the
+ * ea-mode `010` -> `100` step, cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_L_PD_DN_MATCH = 0xC0A0` (from `0xC090`).
+ *
+ * DECREMENT-THEN-READ ordering, confirmed by direct inspection of
+ * AND's own `handle_and_l_pd_dn`: the decrement is computed FIRST into
+ * a local, the read happens at the NEW (post-decrement) address, and
+ * the address-register write is committed ONLY on a successful read -
+ * the OPPOSITE ordering from Postincrement's own read-then-modify,
+ * independently re-confirmed for OR (not assumed symmetric merely
+ * because AND's/CMP's own findings already established it). ONE
+ * fallible Memory operation. A7 aliasing applicable, decrement reaches
+ * usp/ssp itself.
+ *
+ * CCR reuses OR.L (An),Dn's own R0177 formula unchanged. `pc += 2`.
+ * No new ADR.
+ * See releases/R0185_CPU_Or_Predecrement/specs/or_pd_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_OR_L_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_L_PD_DN_MATCH ((uint16_t)0x80A0u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
