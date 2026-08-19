@@ -8464,6 +8464,41 @@
 #define AM_CPU_OPCODE_AND_W_IX_DN_MATCH ((uint16_t)0xC070u)
 
 /*
+ * AND.B Dn,(d8,An,Xn) / AND.W Dn,(d8,An,Xn) (Motorola MC68000 Family
+ * Programmer's Reference Manual): Indexed's own byte/word wave, WRITE
+ * direction, mirroring ADD's own R0074/SUB's own R0107-R0108 pattern
+ * at this mechanism.
+ *
+ * From R0162's own byte/word READ-direction `MATCH = 0xC030`/`0xC070`,
+ * write is opmode `100`/`101` (`MATCH = 0xC130`/`0xC170`) via the
+ * established `+0x100` write-opmode step, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_DN_IX_MATCH = 0xD130` /
+ * `AM_CPU_OPCODE_ADD_W_DN_IX_MATCH = 0xD170`.
+ *
+ * Combines R0159's own byte/word write-direction narrow read-modify-
+ * write idiom with R0160's own brief-extension-word index-decode
+ * address-computation shape. THREE fallible Memory operations per
+ * size (extension word, destination read, destination write), the
+ * read and write sharing one bounds check at the same address (the
+ * "shared bounds check" finding, re-confirmed). NO A7 exception at
+ * either size, for either the base or the index role - Indexed has no
+ * auto-modify side effect at all, re-confirmed explicitly for the
+ * WRITE direction too, per ADD's own R0074 finding. CCR reuses R0147's
+ * own byte/word write-direction formula unchanged. `pc += 4` at both
+ * sizes.
+ *
+ * **RELEASE GRANULARITY**: WRITE direction, completing Indexed's own
+ * byte/word wave at every size and direction - the FIFTH of AND's own
+ * ten mechanisms to reach that full state - following AND's own
+ * established split-by-direction convention. No new ADR.
+ * See releases/R0163_CPU_And_Indexed_Byte_Word_Write/specs/and_dn_ix_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_DN_IX_MATCH ((uint16_t)0xC130u)
+#define AM_CPU_OPCODE_AND_W_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_DN_IX_MATCH ((uint16_t)0xC170u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
