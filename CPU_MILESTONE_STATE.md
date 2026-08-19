@@ -2378,6 +2378,31 @@ addressing-mode Release)
   independently against the actual code/tests/architecture before
   changing anything.
 
+**R0193** — FROZEN (2026-08-19, commits `9db8cf6` feature + `9732899`
+freeze). `OR.L (d8,An,Xn),Dn` — OR's own FIFTH addressing-mode
+mechanism, Indexed, mirroring AND's own R0160 establishment pattern
+(itself mirroring MOVE's own R0041/ADD's own R0072/SUB's own R0105/
+CMP's own R0132). Same `0xF1F8` MASK shape; `MATCH = 0x80B0` (from
+OR.L (An),Dn's own R0177 `0x8090`, ea-mode `010`→`110`, `+0x20`),
+cross-checked against AND's own actual
+`AM_CPU_OPCODE_AND_L_IX_DN_MATCH = 0xC0B0` (from `0xC090`). Reuses
+MOVE's/ADD's/SUB's/CMP's/AND's own brief-extension-word index-decode
+formula unchanged: bit 15 = index type (Dn/An), bits 14-12 = index
+register, bit 11 = index size (word/long), bits 7-0 = 8-bit signed
+displacement; effective address = base + index(sign-extended per its
+own size bit) + displacement. `read_address_register` reused for both
+the base AND the index role. TWO fallible Memory operations (extension
+word, effective address). A7 aliasing NOT APPLICABLE to the base (no
+auto-modify side effect); APPLICABLE to the index role, re-confirmed
+independently for OR at both privilege modes. CCR reuses OR.L
+(An),Dn's own R0177 formula unchanged. `pc += 4`. 24 new tests / 42
+new checks (1097 total in `test_cpu_or`). ZERO test-authoring bugs —
+all 24 new tests passed on the FIRST full build/test run. No new ADR.
+
+OR's own Indexed mechanism is now established at `.L` size, its own
+only READ direction — the FIFTH of OR's own ten addressing-mode
+mechanisms.
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -2390,43 +2415,39 @@ mechanism is 100% COMPLETE at every size and direction (R0177-R0180,
 the FIRST of ten mechanisms). Postincrement is 100% COMPLETE at every
 size and direction (R0181-R0184, the SECOND of ten). Predecrement is
 100% COMPLETE at every size and direction (R0185-R0188, the THIRD of
-ten). Displacement is NOW ALSO 100% COMPLETE at every size and
-direction (R0189-R0192, the FOURTH of ten) — see above.**
+ten). Displacement is 100% COMPLETE at every size and direction
+(R0189-R0192, the FOURTH of ten). Indexed is NOW ESTABLISHED at `.L`
+size, read direction only (R0193, the FIFTH of ten) — see above.**
 
-*** MAJOR MILESTONE: WITH R0192's OWN FREEZE, OR's OWN DISPLACEMENT
-MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION,
-mirroring AND's own R0158-R0159 milestone. FOUR of OR's own ten
-addressing-mode mechanisms are now fully closed. ***
+Open Gate 0 for **R0194**: with Indexed now established at `.L` size,
+the natural candidate is Indexed's own write-direction mirror,
+`OR.L Dn,(d8,An,Xn)`, mirroring AND's own R0161 establishment pattern
+(itself mirroring ADD's own R0073/SUB's own R0106). Key research
+questions Gate 0 must resolve, not assume:
 
-Open Gate 0 for **R0193**: with Displacement now fully closed, the
-natural candidate is OR's own FIFTH addressing-mode mechanism,
-Indexed, `OR.L (d8,An,Xn),Dn`, mirroring AND's own R0160 establishment
-pattern (itself mirroring ADD's own R0072/SUB's own R0105/CMP's own
-R0132). Deliberately scoped to `.L` only, read direction only,
-following the established convention of opening a new mechanism at
-`.L` size before its own byte/word wave. Key research questions Gate 0
-must resolve, not assume:
-
-1. **MATCH derivation**: same `0xF1F8` MASK shape as every prior row.
-   Expected `MATCH = 0x80B0` (from OR.L (An),Dn's own R0177 `0x8090`,
-   the established ea-mode `010`→`110` step, `+0x20`) — cross-checked
-   against AND's own actual `AM_CPU_OPCODE_AND_L_IX_DN_MATCH = 0xC0B0`
-   (from `0xC090`), the identical step at the AND mnemonic boundary.
-2. **Brief extension-word format reused unchanged**: expected — the
-   same format already proven by MOVE/ADD/SUB/CMP/AND's own Indexed
-   handlers: bit 15 = index type (Dn/An), bits 14-12 = index register,
-   bit 11 = index size (word/long), bits 7-0 = 8-bit signed
-   displacement — effective address = base + index (sign-extended per
-   its own size bit) + displacement.
-3. **Fallible-operation count**: expected TWO (extension word,
-   effective address).
-4. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
-   unchanged.
+1. **MATCH derivation**: same `0xF1F8` MASK shape. Expected `MATCH =
+   0x81B0` (from R0193's own `0x80B0`, the established `+0x100`
+   opmode step) — cross-checked against AND's own actual
+   `AM_CPU_OPCODE_AND_L_DN_IX_MATCH = 0xC1B0` (from `0xC0B0`), the
+   identical step at the AND mnemonic boundary.
+2. **Ordering**: expected to combine R0190's own extension-word-first
+   read-modify-write ordering (Displacement's own write-direction
+   finding) with R0193's own Indexed address-computation machinery —
+   a data-flow-level composition of two already-proven mechanisms, not
+   a new subsystem relationship.
+3. **Fallible-operation count**: expected THREE (extension word,
+   destination read, destination write), identical to R0190's own
+   `.L`-size Displacement write-direction finding; the shared-
+   bounds-check "no genuinely separate write-only failure" finding
+   expected to re-confirm.
+4. **CCR formula**: expected to reuse R0190's own Displacement
+   write-direction formula unchanged (itself reusing R0178's own
+   plain-write formula).
 5. **A7 aliasing**: NOT APPLICABLE on the base (no auto-modify side
    effect), but the index CAN independently be A7, reused directly
-   from every prior mnemonic's own finding at this mechanism.
+   from R0193's own finding.
 6. **PC advancement**: expected `pc += 4`.
-7. **New ADR needed?** Reason fresh at R0193's own Gate 2 — expected
+7. **New ADR needed?** Reason fresh at R0194's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
