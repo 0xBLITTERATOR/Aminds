@@ -8192,6 +8192,38 @@
 #define AM_CPU_OPCODE_AND_L_DN_PD_MATCH ((uint16_t)0xC1A0u)
 
 /*
+ * AND.B -(An),Dn / AND.W -(An),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Predecrement's own byte/word wave,
+ * READ direction, mirroring ADD's own R0068/SUB's own R0097-R0098
+ * pattern at this mechanism.
+ *
+ * From R0152's own `.L` `MATCH = 0xC0A0`, byte is opmode `000`
+ * (`MATCH = 0xC020`) and word is opmode `001` (`MATCH = 0xC060`) -
+ * the established mode-2-6 opmode step, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_PD_DN_MATCH = 0xD020` /
+ * `AM_CPU_OPCODE_ADD_W_PD_DN_MATCH = 0xD060`.
+ *
+ * Combines R0146's own narrow-read, two-sided partial-width AND idiom
+ * (destination upper bits preserved) with R0152's own decrement-then-
+ * read Predecrement ordering, including the byte-size A7 stack-
+ * alignment exception (`predecrement_byte_amount`, decrement by 2 not
+ * 1 for A7) - the FIRST Release to actually exercise this exception
+ * for AND (R0152 opened at `.L` size only, where it does not apply).
+ * ONE fallible Memory operation per size. CCR reuses R0146's own
+ * byte/word formula unchanged. `pc += 2` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction only - following AND's own
+ * established split-by-direction convention (R0146/R0147, R0150/R0151),
+ * NOT ADD's own R0068 single-Release bundling of both directions at
+ * this mechanism. No new ADR.
+ * See releases/R0154_CPU_And_Predecrement_Byte_Word/specs/and_pd_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_PD_DN_MATCH ((uint16_t)0xC020u)
+#define AM_CPU_OPCODE_AND_W_PD_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_PD_DN_MATCH ((uint16_t)0xC060u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
