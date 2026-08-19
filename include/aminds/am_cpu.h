@@ -8052,6 +8052,31 @@
 #define AM_CPU_OPCODE_AND_L_PI_DN_MATCH ((uint16_t)0xC098u)
 
 /*
+ * AND.L Dn,(An)+ (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of AND.L (An)+,Dn (R0148),
+ * mirroring ADD's own R0064/SUB's own R0092 establishment pattern.
+ *
+ * `MATCH = 0xC198`, from AND.L Dn,(An)'s own R0145 `0xC190` via the
+ * same ea-mode `011` `+0x08` step ADD's own R0060->R0064
+ * (`0xD190` -> `0xD198`) used - re-derived fresh from AND's own actual
+ * R0145 value.
+ *
+ * READ-MODIFY-WRITE THEN INCREMENT, confirmed by direct inspection of
+ * ADD's own `handle_add_l_dn_pi`: read the old value at the
+ * PRE-increment address, compute the AND result, write it back to
+ * that SAME pre-increment address, THEN increment the address
+ * register by 4 - only after a successful write. If the read or the
+ * write fails, the address register remains completely untouched.
+ *
+ * CCR reuses AND.L Dn,(An)'s own R0145 formula unchanged. A7 exception
+ * NOT APPLICABLE at `.L` size, same as R0148's own finding. `pc += 2`.
+ * No new ADR.
+ * See releases/R0149_CPU_And_Postincrement_Write/specs/and_dn_pi_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_DN_PI_MATCH ((uint16_t)0xC198u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
