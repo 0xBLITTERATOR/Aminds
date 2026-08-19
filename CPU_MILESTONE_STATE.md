@@ -1364,18 +1364,41 @@ total in `test_cpu_and`). ZERO test-authoring bugs — all 43 new tests
 passed on the FIRST full build/test run. No new ADR (19th of AND's own
 fresh sub-streak; 39th overall since R0123's own ADR-0008).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0162)
+**R0163** — FROZEN (2026-08-19, commits `327eb55` feature + `d5cac97`
+freeze). `AND.B/W Dn,(d8,An,Xn)` — the write-direction mirror of
+R0162's own Indexed byte/word read direction, mirroring ADD's own
+R0074/SUB's own R0107-R0108 pattern. From R0162's own byte/word READ-
+direction `MATCH = 0xC030`/`0xC070`, write is opmode `100`/`101`
+(`MATCH = 0xC130`/`0xC170`) via the established `+0x100` write-opmode
+step, cross-checked against ADD's own actual
+`AM_CPU_OPCODE_ADD_B_DN_IX_MATCH = 0xD130` /
+`AM_CPU_OPCODE_ADD_W_DN_IX_MATCH = 0xD170`. Combines R0159's own
+byte/word write-direction three-fallible-operation extension-word-
+first read-modify-write shape with R0160's own index-decode formula.
+THREE fallible operations, sharing one bounds check at the destination
+address. NO A7 exception at either size, for either the base or the
+index role, re-confirmed explicitly for the WRITE direction too. CCR
+reuses R0147's own write-direction formula unchanged. 48 new tests /
+91 new checks (1311 total in `test_cpu_and`). ZERO test-authoring
+bugs — all 48 new tests passed on the FIRST full build/test run. No
+new ADR (20th of AND's own fresh sub-streak; 40th overall since
+R0123's own ADR-0008). *** MAJOR MILESTONE: WITH R0163's OWN FREEZE,
+AND's OWN INDEXED MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND
+DIRECTION — the FIFTH of AND's own ten addressing-mode mechanisms to
+reach that full state. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0163)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 10158 total
-  checks (1095 in `test_cpu_cmp`, 1220 in `test_cpu_and`, 2128 in
+  + static allocation check (now also covering `src/hal/`). 10249 total
+  checks (1095 in `test_cpu_cmp`, 1311 in `test_cpu_and`, 2128 in
   `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
   across the other fifteen suites). `build-rpi4` (independent
-  bare-metal build, unaffected by R0162) unverified this Release — no
+  bare-metal build, unaffected by R0163) unverified this Release — no
   `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0162**
+  since R0123** for platform bring-up work; **Not Applicable to R0163**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1648,47 +1671,54 @@ size and direction (R0152-R0155, the THIRD); Displacement is 100%
 COMPLETE at every size and direction (R0156-R0159, the FOURTH);
 Indexed is now ALSO 100% COMPLETE at `.L` size, both directions
 (R0160-R0161, the FIFTH), and Indexed's own byte/word wave is now
-100% COMPLETE in the READ direction (R0162) — see above.**
+100% COMPLETE at BOTH directions too (R0162-R0163) — see above.**
 
-Open Gate 0 for **R0163**: the natural candidate is Indexed's own
-byte/word wave, WRITE direction (`AND.B/W Dn,(d8,An,Xn)`), mirroring
-ADD's own R0074/SUB's own R0107-R0108 pattern at this mechanism and
-completing Indexed at every size and direction — the FIFTH of AND's
-own ten mechanisms to reach that full state. Key research questions
-Gate 0 must resolve, not assume:
+*** MAJOR MILESTONE: WITH R0163's OWN FREEZE, AND's OWN INDEXED
+MECHANISM REACHES 100% COMPLETION AT EVERY SIZE AND DIRECTION — the
+FIFTH of AND's own ten addressing-mode mechanisms to reach that full
+state. Five of ten mechanisms are now fully done; AND's own
+addressing-mode surface is HALFWAY complete. ***
 
-1. **MATCH derivation**: from R0162's own byte/word read-direction
-   `MATCH = 0xC030`/`0xC070`, write is expected at opmode `100`/`101`
-   (`MATCH = 0xC130`/`0xC170`) via the established `+0x100`
-   write-opmode step — re-derive fresh, cross-checked against ADD's
-   own actual `AM_CPU_OPCODE_ADD_B_DN_IX_MATCH = 0xD130` /
-   `AM_CPU_OPCODE_ADD_W_DN_IX_MATCH = 0xD170`.
-2. **Release granularity**: expected to be its own single Release
-   (not split further), following AND's own fresh sub-streak's
-   established split-by-direction convention (R0146/R0147, R0150/
-   R0151, R0154/R0155, R0158/R0159, R0162/R0163) — Gate 0 must
-   actually check, not assume, since this is a judgment call each
-   Release makes fresh.
-3. **No A7 exception at either size or direction**: Indexed has no
-   auto-modify side effect on the base at any size — re-confirmed
-   explicitly for AND at the READ direction in R0162, expected to
-   re-confirm independently for the WRITE direction too, per ADD's own
-   R0074 finding that NEITHER byte-size exception (postincrement or
-   predecrement) applies here, for either the base or the index role.
-4. **Fallible-operation count**: expected to be THREE (extension word,
-   destination read, destination write), matching R0157's/R0159's/
-   R0161's own established write-direction shape at Displacement/
-   Indexed, with the shared-bounds-check finding re-confirmed.
-5. **CCR formula**: expected to reuse R0147's own byte/word
-   write-direction formula unchanged.
-6. **New ADR needed?** Reason fresh at R0163's own Gate 2 — expected
-   "no" (20th of AND's own fresh sub-streak; 40th overall since
-   R0123's own ADR-0008).
+Open Gate 0 for **R0164**: the natural candidate is AND's own SIXTH
+addressing-mode mechanism, Absolute Short (`AND.L (xxx).W,Dn`),
+mirroring MOVE's own R0045/ADD's own R0075 establishment pattern —
+AND's own FIRST mechanism living in MC68000 addressing mode `111` (the
+"extended" mode). Key research questions Gate 0 must resolve, not
+assume:
 
-With R0163's own expected freeze, AND's own Indexed mechanism would
-reach 100% completion at every size and direction, before AND's own
-addressing-mode surface moves on to its sixth mechanism, Absolute
-Short.
+1. **MATCH derivation**: from R0144's own baseline `MATCH = 0xC090`
+   (ea-mode `010`), Absolute Short is ea-mode `111`, sub-mode `000` —
+   expected `MATCH = 0xC0B8` (opmode `010` unchanged, `+0x28` from the
+   ea-mode step) — re-derive fresh, cross-checked against ADD's own
+   actual `AM_CPU_OPCODE_ADD_L_AW_DN_MATCH = 0xD0B8`.
+2. **A NEW MASK SHAPE expected**: unlike every prior AND addressing-
+   mode row (ea-mode `010` through `110`), whose own low 3 bits (the
+   An/Xn register field) were always WILDCARDED, mode `111`'s own low
+   3 bits are expected to be a SUB-MODE SELECTOR (`000` = absolute
+   short, `001` = absolute long, `010`/`011` = PC-relative forms,
+   `100` = immediate) — a FIXED part of the pattern, not a variable
+   register. Expected `MASK = 0xF1FF` (not `0xF1F8`) — re-verify
+   fresh via direct inspection of MOVE's own R0045/ADD's own R0075
+   finding rather than assumed to transfer merely because both are
+   ADD/AND.
+3. **Release granularity**: expected to open with `.L` only, read
+   direction only, mirroring every prior AND mechanism's own "long
+   first, new mechanism in isolation" pattern (R0144, R0148, R0152,
+   R0156, R0160) — Gate 0 must actually check, not assume.
+4. **A7 aliasing**: expected NOT APPLICABLE — Absolute Short has no
+   register operand at all (a genuinely different reason than "no
+   auto-modify," which applied to Displacement/Indexed), reused from
+   ADD's own R0075 finding.
+5. **Fallible-operation count**: expected TWO sequential fallible
+   Memory reads (extension word, then effective address), reapplying
+   R0156's own two-step-fallible-read discipline unchanged.
+6. **CCR formula**: expected to reuse R0144's own formula unchanged.
+7. **New ADR needed?** Reason fresh at R0164's own Gate 2 — expected
+   "no" (21st of AND's own fresh sub-streak; 41st overall since
+   R0123's own ADR-0008). ADR-0007 (opcode dispatch table) is expected
+   unaffected — a mode whose own low 3 bits happen to be fixed rather
+   than wildcarded is still exactly one row, decoded exactly like
+   every other row, per ADD's own R0075 finding.
 
 AND's own full addressing-mode surface is expected to take roughly
 28-36 Releases by analogy with ADD's own actual 28 (R0059-R0086) and
