@@ -12420,6 +12420,47 @@ static am_status_t handle_or_l_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 }
 
 /*
+ * OR.L Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): the write-direction mirror of OR.L (An),Dn
+ * (R0177). Mirrors AND's own `handle_and_l_dn_ai` exactly, with `|` in
+ * place of `&`. See AM_CPU_OPCODE_OR_L_DN_AI_MASK's own doc comment in
+ * am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_or_l_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t address;
+    uint32_t src;
+    uint32_t dst;
+    uint32_t result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_dst_an);
+    src = cpu->d[reg_src];
+
+    status = am_memory_read32(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = src | dst;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
+    }
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    return AM_OK;
+}
+
+/*
  * EOR.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred.
  *
@@ -13158,7 +13199,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and fourteen entries do not justify a heavier
+ * scanned - three hundred and fifteen entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -13435,6 +13476,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_AND_B_IMM_DN_MASK,  AM_CPU_OPCODE_AND_B_IMM_DN_MATCH,  handle_and_b_imm_dn  },
     { AM_CPU_OPCODE_AND_W_IMM_DN_MASK,  AM_CPU_OPCODE_AND_W_IMM_DN_MATCH,  handle_and_w_imm_dn  },
     { AM_CPU_OPCODE_OR_L_AI_DN_MASK,    AM_CPU_OPCODE_OR_L_AI_DN_MATCH,    handle_or_l_ai_dn    },
+    { AM_CPU_OPCODE_OR_L_DN_AI_MASK,    AM_CPU_OPCODE_OR_L_DN_AI_MATCH,    handle_or_l_dn_ai    },
     { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },

@@ -9200,6 +9200,38 @@
 #define AM_CPU_OPCODE_OR_L_AI_DN_MATCH ((uint16_t)0x8090u)
 
 /*
+ * OR.L Dn,(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of OR.L (An),Dn (R0177),
+ * mirroring AND's own R0145/ADD's own R0060/SUB's own R0088
+ * establishment pattern.
+ *
+ * `MATCH = 0x8190`, from OR.L (An),Dn's own R0177 `0x8090` via the
+ * same `+0x100` read-to-write opmode step (opmode `000` -> `100`)
+ * AND's own R0144->R0145 (`0xC090` -> `0xC190`) used - re-derived
+ * fresh from OR's own actual R0177 value.
+ *
+ * READ-MODIFY-WRITE, confirmed by direct inspection of AND's own
+ * `handle_and_l_dn_ai`: TWO fallible Memory operations - read the OLD
+ * value at `<ea>` first, compute `Dn | old_value`, THEN write the
+ * result back to the SAME address. If either operation fails, `Dn`
+ * itself remains completely untouched (the destination write failing
+ * must not have already mutated `Dn`). This is the first genuine
+ * implementation spot-check of OR's own read-modify-write shape,
+ * already pre-confirmed via Musashi at R0124's own Gate 0 (`res = DX |
+ * m68ki_read_32(ea); ... m68ki_write_32(ea, res)`).
+ *
+ * CCR reuses OR.L (An),Dn's own R0177 formula unchanged (N/Z from
+ * result, V/C unconditionally cleared, X never touched). A7 aliasing
+ * NOT APPLICABLE (no auto-modify at Address Register Indirect,
+ * regardless of direction) - re-confirmed for the WRITE direction too,
+ * not assumed to transfer automatically from R0177's own source-role
+ * finding. `pc += 2`. No new ADR.
+ * See releases/R0178_CPU_Or_Address_Register_Indirect_Write/specs/or_dn_ai_semantics.md.
+ */
+#define AM_CPU_OPCODE_OR_L_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_L_DN_AI_MATCH ((uint16_t)0x8190u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
