@@ -9726,6 +9726,41 @@
 #define AM_CPU_OPCODE_OR_W_IX_DN_MATCH ((uint16_t)0x8070u)
 
 /*
+ * OR.B Dn,(d8,An,Xn) / OR.W Dn,(d8,An,Xn) (Motorola MC68000 Family
+ * Programmer's Reference Manual): Indexed's own byte/word wave, WRITE
+ * direction, mirroring AND's own R0163 establishment pattern, closing
+ * Indexed entirely at every size and direction.
+ *
+ * From R0195's own byte/word READ-direction `MATCH = 0x8030`/`0x8070`,
+ * write is opmode `100`/`101` (`MATCH = 0x8130`/`0x8170`) via the
+ * established `+0x100` write-opmode step, cross-checked against AND's
+ * own actual `AM_CPU_OPCODE_AND_B_DN_IX_MATCH = 0xC130` /
+ * `AM_CPU_OPCODE_AND_W_DN_IX_MATCH = 0xC170`.
+ *
+ * Combines R0192's own byte/word write-direction narrow read-modify-
+ * write idiom with R0193's own brief-extension-word index-decode
+ * address-computation shape. THREE fallible Memory operations per
+ * size (extension word, destination read, destination write), the
+ * read and write sharing one bounds check at the same address (the
+ * "shared bounds check" finding, re-confirmed). NO A7 exception at
+ * either size, for either the base or the index role - Indexed has no
+ * auto-modify side effect at all, re-confirmed explicitly for the
+ * WRITE direction too, per AND's own R0163 finding. CCR reuses
+ * R0180's own byte/word write-direction formula unchanged. `pc += 4`
+ * at both sizes.
+ *
+ * **RELEASE GRANULARITY**: WRITE direction, completing Indexed's own
+ * byte/word wave at every size and direction - the FIFTH of OR's own
+ * ten mechanisms to reach that full state - following OR's own
+ * established split-by-direction convention. No new ADR.
+ * See releases/R0196_CPU_Or_Indexed_Byte_Word_Write/specs/or_dn_ix_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_B_DN_IX_MATCH ((uint16_t)0x8130u)
+#define AM_CPU_OPCODE_OR_W_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_W_DN_IX_MATCH ((uint16_t)0x8170u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
