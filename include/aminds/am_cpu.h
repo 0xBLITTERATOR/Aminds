@@ -7997,6 +7997,36 @@
 #define AM_CPU_OPCODE_AND_W_AI_DN_MATCH ((uint16_t)0xC050u)
 
 /*
+ * AND.B Dn,(An), AND.W Dn,(An) (Motorola MC68000 Family Programmer's
+ * Reference Manual): Address Register Indirect's own byte/word wave,
+ * WRITE direction, mirroring ADD's own R0062/SUB's own R0090
+ * establishment pattern. Completes Address Register Indirect at every
+ * size and direction - the FIRST of AND's own ten mechanisms fully
+ * done.
+ *
+ * From AND.L Dn,(An)'s own R0145 `MATCH = 0xC190`, byte is opmode
+ * `100` (`MATCH = 0xC110`, step `-0x80`) and word is opmode `101`
+ * (`MATCH = 0xC150`, step `-0x40`) - reused from ADD's own R0062
+ * finding (`AM_CPU_OPCODE_ADD_B_DN_AI_MATCH = 0xD110`,
+ * `AM_CPU_OPCODE_ADD_W_DN_AI_MATCH = 0xD150`).
+ *
+ * `handle_and_b_dn_ai`/`handle_and_w_dn_ai` narrow R0145's own
+ * read-modify-write shape to byte/word: `am_memory_read8`/`read16`
+ * then `am_memory_write8`/`write16` at the same address - the narrow
+ * write functions naturally touch only their own width, so no manual
+ * "preserve the untouched bytes" logic is needed (confirmed by direct
+ * inspection of ADD's own `handle_add_b_dn_ai`). TWO fallible Memory
+ * operations per size, same shared-bounds-check behavior as R0145's
+ * own `.L`-size finding. CCR reuses R0145's own formula unchanged. A7
+ * aliasing NOT APPLICABLE. `pc += 2` at both sizes. No new ADR.
+ * See releases/R0147_CPU_And_Address_Register_Indirect_Write_Byte_Word/specs/and_dn_ai_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_AND_B_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_B_DN_AI_MATCH ((uint16_t)0xC110u)
+#define AM_CPU_OPCODE_AND_W_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_W_DN_AI_MATCH ((uint16_t)0xC150u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
