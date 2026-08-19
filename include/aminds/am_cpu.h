@@ -7943,6 +7943,32 @@
 #define AM_CPU_OPCODE_AND_L_AI_DN_MATCH ((uint16_t)0xC090u)
 
 /*
+ * AND.L Dn,(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of AND.L (An),Dn (R0144),
+ * mirroring ADD's own R0060/SUB's own R0088 establishment pattern.
+ *
+ * `MATCH = 0xC190`, from AND.L (An),Dn's own R0144 `0xC090` via the
+ * same `+0x100` read-to-write opmode step (opmode `000` -> `100`) ADD's
+ * own R0059->R0060 (`0xD090` -> `0xD190`) used - re-derived fresh from
+ * AND's own actual R0144 value.
+ *
+ * READ-MODIFY-WRITE, confirmed by direct inspection of ADD's own
+ * `handle_add_l_dn_ai`: TWO fallible Memory operations - read the OLD
+ * value at `<ea>` first, compute `Dn & old_value`, THEN write the
+ * result back to the SAME address. If either operation fails, `Dn`
+ * itself remains completely untouched (the destination write failing
+ * must not have already mutated `Dn`).
+ *
+ * CCR reuses AND.L (An),Dn's own R0144 formula unchanged (N/Z from
+ * result, V/C unconditionally cleared, X never touched). A7 aliasing
+ * NOT APPLICABLE (no auto-modify at Address Register Indirect,
+ * regardless of direction). `pc += 2`. No new ADR.
+ * See releases/R0145_CPU_And_Address_Register_Indirect_Write/specs/and_dn_ai_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_DN_AI_MATCH ((uint16_t)0xC190u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
