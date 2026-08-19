@@ -9493,6 +9493,39 @@
 #define AM_CPU_OPCODE_OR_W_PD_DN_MATCH ((uint16_t)0x8060u)
 
 /*
+ * OR.B Dn,-(An) / OR.W Dn,-(An) (Motorola MC68000 Family Programmer's
+ * Reference Manual): Predecrement's own byte/word wave, WRITE
+ * direction, mirroring AND's own R0155 establishment pattern.
+ *
+ * From R0187's own byte/word read-direction `MATCH = 0x8020`/`0x8060`,
+ * the write direction is at the established `+0x100` opmode step
+ * (`MATCH = 0x8120`/`0x8160`), cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_B_DN_PD_MATCH = 0xC120` /
+ * `AM_CPU_OPCODE_AND_W_DN_PD_MATCH = 0xC160`.
+ *
+ * DECREMENT-THEN-READ-MODIFY-WRITE at narrow width, confirmed by
+ * direct inspection of AND's own `handle_and_b_dn_pd`/
+ * `handle_and_w_dn_pd`: combines R0186's own `.L`-size decrement-
+ * then-read-modify-write ordering with R0180's own narrow-width
+ * write-direction idiom. The byte-size A7 stack-alignment exception
+ * (`predecrement_byte_amount`) applies identically to the WRITE
+ * direction, re-verified fresh for OR by direct inspection of AND's
+ * own handler - not merely assumed to transfer from R0187's own
+ * READ-direction finding. Word size has no such exception at either
+ * direction. TWO fallible Memory operations per size, sharing one
+ * bounds check at the same address (the "shared bounds check"
+ * finding, re-confirmed).
+ *
+ * CCR reuses R0180's own byte/word write-direction formula unchanged.
+ * `pc += 2` at both sizes. No new ADR.
+ * See releases/R0188_CPU_Or_Predecrement_Write_Byte_Word/specs/or_dn_pd_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_B_DN_PD_MATCH ((uint16_t)0x8120u)
+#define AM_CPU_OPCODE_OR_W_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_OR_W_DN_PD_MATCH ((uint16_t)0x8160u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
