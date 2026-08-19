@@ -7907,6 +7907,42 @@
 #define AM_CPU_OPCODE_OR_W_DN_DN_MATCH  ((uint16_t)0x8040u)
 
 /*
+ * AND.L (An),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): AND's own FIRST addressing-mode mechanism, Address
+ * Register Indirect, mirroring ADD's own R0059/SUB's own R0087/CMP's
+ * own R0124 establishment pattern for this same mechanism. This
+ * Release covers AND's own forward READ-direction form specifically
+ * (`Dn = Dn & <ea>`, source in `<ea>`, destination in `Dn`) - the
+ * SAME direction ADD's/SUB's/CMP's own respective R0059/R0087/R0124
+ * each opened with. AND's own eventual WRITE-direction mirror
+ * (`<ea> = <ea> & Dn`) is a later Release in this same mechanism's own
+ * two-Release read-then-write pattern (matching ADD's/SUB's own
+ * establishment sequence), not this one.
+ *
+ * Same `0xF1F8` MASK shape as every prior `<ea>` mechanism. `MATCH =
+ * 0xC090`, from AND.L Dn,Dn's own `0xC080` (R0016) via the same
+ * `+0x10` mode-000-to-mode-010 step ADD's own R0059
+ * (`0xD080` -> `0xD090`) used - re-derived fresh from AND's own actual
+ * base value, not assumed from ADD's own numeric result.
+ *
+ * `handle_and_l_ai_dn` reads the 32-bit value at the address held in
+ * the source address register (`read_address_register`, reused
+ * unchanged), ANDs it into the destination data register, and stores
+ * the result. ONE fallible Memory operation (no extension word at
+ * this mechanism, confirmed by direct inspection of ADD's own
+ * `handle_add_l_ai_dn`). CCR reuses AND.L Dn,Dn's own R0016 formula
+ * unchanged (N/Z from result, V/C unconditionally cleared, X never
+ * touched - AND is a logical, not arithmetic, instruction). A7
+ * aliasing NOT APPLICABLE at Address Register Indirect (no
+ * auto-modify side effect at this mechanism, reused from MOVE's own
+ * R0027/ADD's own R0059/SUB's own R0087/CMP's own R0124 finding).
+ * `pc += 2`. No new ADR.
+ * See releases/R0144_CPU_And_Address_Register_Indirect/specs/and_ai_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_AI_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_AI_DN_MATCH ((uint16_t)0xC090u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
