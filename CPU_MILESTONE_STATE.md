@@ -2479,6 +2479,30 @@ mirroring AND's own R0162-R0163 milestone. FIVE of OR's own ten
 addressing-mode mechanisms are now fully closed — HALFWAY THROUGH OR's
 own entire addressing-mode surface. ***
 
+**R0197** — FROZEN (2026-08-19, commits `2236656` feature + `b8d2f95`
+freeze). `OR.L (xxx).W,Dn` — OR's own SIXTH addressing-mode mechanism,
+Absolute Short, mirroring AND's own R0164 establishment pattern
+(itself mirroring MOVE's own R0045/ADD's own R0075). OR's own FIRST
+mechanism living in MC68000 addressing mode `111`. From R0177's own
+baseline `MATCH = 0x8090` (ea-mode `010`), Absolute Short is ea-mode
+`111`, sub-mode `000`: `MATCH = 0x80B8`, cross-checked against AND's
+own actual `AM_CPU_OPCODE_AND_L_AW_DN_MATCH = 0xC0B8`. *** A NEW MASK
+SHAPE ***: mode `111`'s own low 3 bits are a SUB-MODE SELECTOR, not a
+wildcarded register field — `MASK = 0xF1FF` (not `0xF1F8`),
+re-verified fresh via direct inspection of AND's own R0164 finding.
+Effective address = sign-extend(16-bit extension word) to 32 bits; no
+`read_address_register` call at all — the first OR addressing-mode
+handler with zero register reads for its own address computation. A7
+aliasing NOT APPLICABLE by construction (no register operand at all).
+TWO sequential fallible Memory reads (extension word, then effective
+address). CCR reuses OR.L (An),Dn's own R0177 formula unchanged.
+`pc += 4`. 18 new tests / 35 new checks (1346 total in `test_cpu_or`).
+ZERO test-authoring bugs — all 18 new tests passed on the FIRST full
+build/test run. No new ADR.
+
+OR's own SIXTH addressing-mode mechanism, Absolute Short, is now
+established at `.L` size, read direction only.
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -2493,52 +2517,36 @@ size and direction (R0181-R0184, the SECOND of ten). Predecrement is
 100% COMPLETE at every size and direction (R0185-R0188, the THIRD of
 ten). Displacement is 100% COMPLETE at every size and direction
 (R0189-R0192, the FOURTH of ten). Indexed is 100% COMPLETE at every
-size and direction (R0193-R0196, the FIFTH of ten) — see above.**
+size and direction (R0193-R0196, the FIFTH of ten). Absolute Short is
+NOW ESTABLISHED at `.L` size, read direction only (R0197, the SIXTH of
+ten) — see above.**
 
-Open Gate 0 for **R0197**: with Indexed now fully closed, the natural
-candidate is OR's own SIXTH addressing-mode mechanism, Absolute Short,
-`OR.L (xxx).W,Dn`, mirroring AND's own R0164 establishment pattern
-(itself mirroring MOVE's own R0045/ADD's own R0075). Deliberately
-scoped to `.L` only, read direction only, following the established
-convention of opening a new mechanism at `.L` size before its own
-byte/word wave. Key research questions Gate 0 must resolve, not
-assume:
+Open Gate 0 for **R0198**: with Absolute Short now established at `.L`
+size, the natural candidate is Absolute Short's own write-direction
+mirror, `OR.L Dn,(xxx).W`, mirroring AND's own R0165 establishment
+pattern. Key research questions Gate 0 must resolve, not assume:
 
-1. **A NEW MASK SHAPE expected**: unlike every prior OR addressing-
-   mode row (ea-mode 010 through 110), whose own low 3 bits (the
-   An/Xn register field) were always WILDCARDED, mode 111's own low 3
-   bits are expected to be a SUB-MODE SELECTOR (000 = absolute short,
-   001 = absolute long, 010/011 = PC-relative forms, 100 = immediate)
-   — a FIXED part of the pattern, not a variable register — to be
-   re-verified fresh via direct inspection of AND's own R0164 finding,
-   not merely assumed to transfer from AND to OR. Expected
-   `AM_CPU_OPCODE_OR_L_AW_DN_MASK = 0xF1FF` (not `0xF1F8`).
-2. **MATCH derivation**: from OR.L (An),Dn's own R0177 baseline
-   `MATCH = 0x8090` (ea-mode `010`), Absolute Short is ea-mode `111`,
-   sub-mode `000`: expected `MATCH = 0x80B8` (opmode `010` unchanged,
-   `+0x28` from the ea-mode step) — cross-checked against AND's own
-   actual `AM_CPU_OPCODE_AND_L_AW_DN_MATCH = 0xC0B8` (from `0xC090`),
-   the identical step at the AND mnemonic boundary.
-3. **Address computation**: effective address = sign-extend(16-bit
-   extension word) to 32 bits — expected to reuse MOVE's own R0045/
-   ADD's own R0075/AND's own R0164 finding unchanged. No
-   `read_address_register` call at all — the first OR addressing-mode
-   handler with zero register reads for its own address computation.
-4. **A7 aliasing**: NOT APPLICABLE — expected to be the first OR
-   addressing mode where this is true by construction (no register
-   operand at all), reused from AND's own R0164 finding.
-5. **Fallible-operation count**: expected TWO sequential fallible
-   Memory reads (extension word, then effective address), reapplying
-   R0189's own two-step-fallible-read discipline unchanged.
-6. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
-   unchanged.
-7. **PC advancement**: expected `pc += 4` (opcode word + one 16-bit
-   extension word).
-8. **Non-collision**: expected to require OR's own first SIX-sibling
-   non-collision proof, re-confirmed against every one of OR's own
-   five already-closed mechanisms plus Dn,Dn and DIVU.W's own
-   opmode-011 shape, mirroring AND's own R0164 precedent.
-9. **New ADR needed?** Reason fresh at R0197's own Gate 2 — expected
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0197 (identical
+   to R0197's own — unchanged, since sub-mode `000` remains the
+   selector, only the opmode field changes). Expected `MATCH =
+   0x81B8` (from R0197's own `0x80B8`, the established `+0x100`
+   write-opmode step) — cross-checked against AND's own actual
+   `AM_CPU_OPCODE_AND_L_DN_AW_MATCH = 0xC1B8` (from `0xC0B8`), the
+   identical step at the AND mnemonic boundary.
+2. **Ordering**: expected to combine R0194's own extension-word-first
+   read-modify-write shape with R0197's own no-register address
+   computation (sign-extended 16-bit extension word IS the address,
+   no base register at all).
+3. **Fallible-operation count**: expected THREE (extension word,
+   destination read, destination write), identical to R0194's own
+   `.L`-size Indexed write-direction finding; the shared-bounds-check
+   "no genuinely separate write-only failure" finding expected to
+   re-confirm.
+4. **CCR formula**: expected to reuse R0178's own plain-write formula.
+5. **A7 aliasing**: NOT APPLICABLE — no register operand at all,
+   reused from R0197's own finding.
+6. **PC advancement**: expected `pc += 4`.
+7. **New ADR needed?** Reason fresh at R0198's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
