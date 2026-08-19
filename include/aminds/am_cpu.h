@@ -8856,6 +8856,81 @@
 #define AM_CPU_OPCODE_AND_L_PCDI_DN_MATCH ((uint16_t)0xC0BAu)
 
 /*
+ * AND.L (d8,PC,Xn),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the NINTH AND addressing-mode mechanism - Program Counter
+ * Indirect with Index (8-Bit Displacement), MC68000 mode 111 with
+ * register-field sub-selector `011`. Mirrors MOVE's own R0055/ADD's
+ * own R0083 establishment pattern. Established first (and, per real
+ * MC68000 hardware, ONLY - see below) at `.L` size, read direction.
+ *
+ * Same MASK shape as R0172 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change from `010` to `011`. `AM_CPU_OPCODE_AND_L_PCIX_DN_MATCH
+ * = 0xC0BB` (from R0172's own `0xC0BA`, continuing the identical
+ * sub-mode-increments-by-1 arithmetic already confirmed at the MOVE,
+ * ADD, and AND mnemonic boundaries), cross-checked against ADD's own
+ * actual `AM_CPU_OPCODE_ADD_L_PCIX_DN_MATCH = 0xD0BB` and MOVE's own
+ * actual PC-relative Indexed MATCH.
+ *
+ * *** THE BASE VALUE, reused directly from R0172's own PC-relative
+ * Displacement finding (itself reused from MOVE's own R0053/ADD's own
+ * R0081/R0083 findings): the base is `cpu->pc + 2`, IDENTICAL to
+ * R0172's own base. Reused unchanged here rather than re-derived,
+ * since this is a property of PC-relative addressing in general, not
+ * specific to Displacement vs. Indexed.
+ *
+ * *** THE INDEX DECODE, reused directly from R0160's own Indexed
+ * formula, confirmed at MOVE's own R0055/ADD's own R0083 to be decoded
+ * IDENTICALLY regardless of what the base itself is (the brief
+ * extension word's own sub-fields - index register type, number, W/L
+ * size bit, and signed 8-bit displacement - never depend on the base
+ * parameter): effective address = (cpu->pc + 2) + Xn(sign-extended per
+ * its own W/L bit) + sign-extend(8-bit displacement) - R0160's own
+ * three-term sum, reapplied unchanged, with `cpu->pc + 2` substituted
+ * for `read_address_register(cpu, reg_an)` as the BASE.
+ * `read_address_register` is NOT called for the base (the base is the
+ * program counter), but IS still called for the INDEX role, exactly as
+ * R0160's own handler already does - the first AND mechanism to
+ * combine "no register base" with "a real register index" in one
+ * handler.
+ *
+ * *** THIS MECHANISM HAS NO WRITE DIRECTION, BY REAL HARDWARE
+ * CONSTRUCTION, re-verified fresh (not assumed) via direct inspection
+ * of ADD's own R0083 finding and Musashi's own opcode table (no
+ * `and ... pcix x`-shaped destination row exists anywhere): the
+ * Motorola PRM does not permit PC-relative addressing modes as a
+ * destination `<ea>` for ANY instruction. This mechanism shares
+ * R0172's own just-confirmed finding, re-verified independently rather
+ * than assumed to transfer merely because PC-relative Displacement
+ * already confirmed it for AND.
+ *
+ * PC advancement: pc += 4 (opcode word + one 16-bit brief extension
+ * word), identical to R0160's own Indexed `.L` form and R0172's own
+ * PC-relative Displacement `.L` form.
+ *
+ * A7 ALIASING: NOT APPLICABLE to the BASE (there is no base register
+ * at all, same reason as R0172), but the INDEX register role - reused
+ * from R0160 - CAN be A7, exactly as R0160's own dedicated A7-as-index
+ * tests already establish; this transfers unchanged because the index
+ * decode itself is unchanged.
+ *
+ * Two sequential fallible Memory reads (extension word, then effective
+ * address), reapplying R0160's own/R0172's own two-step-fallible-read
+ * discipline unchanged.
+ *
+ * CCR: IDENTICAL formula to R0144's own finding.
+ *
+ * NO NEW ADR: reasoned fresh against Manifest Sec 7.5 - the 30th
+ * consecutive Release in AND's own fresh sub-streak. ADR-0005/ADR-0007
+ * unaffected - combining R0160's own index-decode machinery with
+ * R0172's own program-counter-as-base machinery is a data-flow-level
+ * composition of two ALREADY-PROVEN mechanisms, not a new subsystem
+ * relationship or dispatch shape.
+ * See releases/R0173_CPU_And_Pc_Relative_Indexed/specs/and_pcix_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_L_PCIX_DN_MATCH ((uint16_t)0xC0BBu)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
