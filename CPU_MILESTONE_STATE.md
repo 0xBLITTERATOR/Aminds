@@ -1054,18 +1054,42 @@ test with distinct pre-/post-increment values. ZERO test-authoring
 bugs. No new ADR (5th of AND's own fresh sub-streak; 25th overall
 since R0123's own ADR-0008).
 
-## Host-Side / Target-Side Validation (as of last freeze, R0148)
+**R0149** — FROZEN (2026-08-19, commits `394af5e` feature + `b1e3261`
+freeze). `AND.L Dn,(An)+` — Postincrement's own write-direction mirror
+to R0148, mirroring ADD's own R0064/SUB's own R0092 establishment
+pattern. `MATCH = 0xC198`, from AND.L Dn,(An)'s own R0145 `0xC190` via
+the ea-mode `011` `+0x08` step, cross-checked against ADD's own
+`0xD190`→`0xD198`. READ-MODIFY-WRITE THEN INCREMENT, confirmed by
+direct inspection of ADD's own `handle_add_l_dn_pi`: read the old
+value at the pre-increment address, compute the AND result, write it
+back to that SAME address, THEN increment the address register by 4 —
+only after a successful write. TWO fallible operations, sharing one
+bounds check at the same address (the "shared bounds check" finding
+first established at R0145 — a successful destination read always
+implies a successful destination write in this project's own flat
+Memory model). A7 exception NOT APPLICABLE at `.L` size, same as
+R0148's own finding — both usp and ssp increment by the full 4. CCR
+reuses R0145's own formula unchanged. 19 new tests / 38 new checks
+(387 total in `test_cpu_and`). ZERO test-authoring bugs — all 19 new
+tests passed on the FIRST full build/test run. No new ADR (6th of
+AND's own fresh sub-streak; 26th overall since R0123's own ADR-0008).
+*** MILESTONE: WITH R0149's OWN FREEZE, AND's OWN POSTINCREMENT
+MECHANISM IS 100% COMPLETE AT `.L` SIZE, BOTH DIRECTIONS — the SECOND
+of AND's own ten mechanisms to reach that state at `.L`. Byte/word
+wave still outstanding. ***
+
+## Host-Side / Target-Side Validation (as of last freeze, R0149)
 
 - Host-Side: `cmake --build build --target verify` — ALL CHECKS
   PASSED across all twenty test executables + repository verification
-  + static allocation check (now also covering `src/hal/`). 9287 total
-  checks (1095 in `test_cpu_cmp`, 349 in `test_cpu_and`, 2128 in
+  + static allocation check (now also covering `src/hal/`). 9325 total
+  checks (1095 in `test_cpu_cmp`, 387 in `test_cpu_and`, 2128 in
   `test_cpu_sub`, 71 in `test_cpu_clr`, 73 in `test_cpu_not`, 5571
   across the other fifteen suites). `build-rpi4` (independent
-  bare-metal build, unaffected by R0148) unverified this Release — no
+  bare-metal build, unaffected by R0149) unverified this Release — no
   `src/hal/rpi4/` changes since R0123.
 - Target-Side (bare-metal Raspberry Pi 4): **APPLICABLE and PASSING
-  since R0123** for platform bring-up work; **Not Applicable to R0148**
+  since R0123** for platform bring-up work; **Not Applicable to R0149**
   (an ordinary CPU `<ea>` Release touching no platform-specific code).
   R0001-R0123 (excluding R0123 itself) remain Not Applicable.
 
@@ -1199,9 +1223,9 @@ direction at any mechanism, ever — see below):
 
 **AND's own addressing-mode surface — Dn,Dn COMPLETE (R0016, R0019).
 Address Register Indirect 100% COMPLETE at every size and direction
-(R0144-R0147, the FIRST of ten). AND's own Postincrement mechanism
-ESTABLISHED at `.L` size, READ direction only (R0148, the SECOND) —
-its own write direction and byte/word wave both still outstanding.
+(R0144-R0147, the FIRST of ten). AND's own Postincrement mechanism is
+now 100% COMPLETE at `.L` size, both directions (R0148-R0149, the
+SECOND) — its own byte/word wave still outstanding.
 Eight mechanisms remain after that: Predecrement, Displacement,
 Indexed, Absolute Short, Absolute Long, PC-relative Displacement,
 PC-relative Indexed, Immediate. NOTE:
@@ -1329,39 +1353,41 @@ R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
 the milestone's own first-ever successful real-hardware validation.
 AND's own `<ea>` phase is now OPEN: Address Register Indirect is 100%
 COMPLETE at every size and direction (R0144-R0147, the FIRST of ten);
-Postincrement is established at `.L` size, READ direction only
-(R0148, the SECOND) — see above.**
+Postincrement is now 100% COMPLETE at `.L` size, both directions
+(R0148-R0149, the SECOND) — see above.**
 
-Open Gate 0 for **R0149**: the natural candidate is AND's own
-write-direction mirror at this same mechanism, `AND.L Dn,(An)+`,
-mirroring ADD's own R0064/SUB's own R0092 establishment pattern. Key
-research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0150**: the natural candidate is Postincrement's
+own byte/word wave, mirroring ADD's own R0065/SUB's own R0093-R0094
+pattern at this mechanism. Key research questions Gate 0 must resolve,
+not assume:
 
-1. **MATCH derivation**: from AND.L Dn,(An)'s own R0145 `MATCH =
-   0xC190`, Postincrement is ea-mode `011` (`+0x08` step, expect
-   `MATCH = 0xC198`) — re-derive fresh, reusing ADD's own R0064 finding
-   (`AM_CPU_OPCODE_ADD_L_DN_PI_MATCH = 0xD198`, from its own `0xD190`)
-   as the cross-check.
-2. **Read-modify-write PLUS increment ordering**: confirmed by direct
-   inspection of ADD's own `handle_add_l_dn_pi` — read the old value
-   at the PRE-increment address, compute the AND result, write it
-   back to that SAME pre-increment address, THEN increment the
-   address register by 4 (only after a successful write, per this
-   mechanism's own established ordering).
-3. **CCR formula**: expected to reuse AND.L Dn,(An)'s own R0145 formula
-   unchanged.
-4. **A7 exception**: expected NOT APPLICABLE at `.L` size, same as
-   R0148's own finding.
-5. **New ADR needed?** Reason fresh at R0149's own Gate 2 — expected
-   "no" (6th of AND's own fresh sub-streak; 26th overall since R0123's
+1. **MATCH derivation**: from R0148's own `.L` read-direction
+   `MATCH = 0xC098` and R0149's own `.L` write-direction
+   `MATCH = 0xC198`, byte/word are expected at opmode `000`/`001`
+   (read: `0xC018`/`0xC058`) and opmode `100`/`101` (write:
+   `0xC118`/`0xC158`) — re-derive fresh, cross-checked against ADD's
+   own actual R0065 MATCH values, not assumed to match numerically.
+2. **Release granularity**: check whether ADD's own R0065 bundled both
+   directions into one Release, or whether SUB's own R0093-R0094 split
+   them (as SUB did at every other mechanism) — AND's own fresh
+   sub-streak has so far followed a "one Release per new fact"
+   discipline at every prior mechanism (R0144 vs R0145 vs R0146 vs
+   R0147 were all separate), so a split into two Releases is the
+   current working expectation, but Gate 0 must actually check ADD's
+   own R0065 handler rather than assume.
+3. **CCR formula**: expected to reuse R0146's/R0147's own byte/word
+   formula unchanged.
+4. **A7 exception**: byte-size Postincrement/Predecrement DOES have
+   the `+2`/`-2` stack-alignment exception (per MOVE's own R0029
+   finding, already re-confirmed as NOT applying at `.L` size in
+   R0148/R0149) — this must be explicitly re-tested at byte size for
+   AND specifically, not assumed to transfer.
+5. **New ADR needed?** Reason fresh at R0150's own Gate 2 — expected
+   "no" (7th of AND's own fresh sub-streak; 27th overall since R0123's
    own ADR-0008).
 
-After R0149 establishes the write direction, expect R0150 to close
-Postincrement's own byte/word wave (bundling both directions or
-splitting them per whatever Gate 0 determines ADD's own R0065/SUB's
-own R0093-R0094 actually did — check, don't assume), completing
-Postincrement before AND's own addressing-mode surface moves on to
-Predecrement.
+After Postincrement's own byte/word wave closes, AND's own addressing-
+mode surface moves on to Predecrement.
 
 AND's own full addressing-mode surface is expected to take roughly
 28-36 Releases by analogy with ADD's own actual 28 (R0059-R0086) and
