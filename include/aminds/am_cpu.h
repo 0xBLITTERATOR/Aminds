@@ -8406,6 +8406,32 @@
 #define AM_CPU_OPCODE_AND_L_IX_DN_MATCH ((uint16_t)0xC0B0u)
 
 /*
+ * AND.L Dn,(d8,An,Xn) (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of AND.L (d8,An,Xn),Dn (R0160),
+ * mirroring ADD's own R0073/SUB's own R0106 establishment pattern.
+ *
+ * `MATCH = 0xC1B0`, from R0160's own `0xC0B0` via the established
+ * `+0x100` write-opmode step, cross-checked against ADD's own actual
+ * `AM_CPU_OPCODE_ADD_L_DN_IX_MATCH = 0xD1B0` (from `0xD0B0`).
+ *
+ * Combines R0157's own `.L`-size three-fallible-operation extension-
+ * word-first read-modify-write shape with R0160's own brief-
+ * extension-word index-decode formula, confirmed by direct inspection
+ * of ADD's own `handle_add_l_dn_ix`. THREE fallible Memory operations
+ * (extension word, destination read, destination write), the read and
+ * write sharing one bounds check at the same address (the "shared
+ * bounds check" finding, re-confirmed). A7 aliasing NOT APPLICABLE to
+ * the base role; APPLICABLE to the index role, re-confirmed
+ * independently for the WRITE direction too.
+ *
+ * CCR reuses AND.L Dn,(An)'s own R0145 write-direction formula
+ * unchanged. `pc += 4`. No new ADR.
+ * See releases/R0161_CPU_And_Indexed_Write/specs/and_dn_ix_semantics.md.
+ */
+#define AM_CPU_OPCODE_AND_L_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_AND_L_DN_IX_MATCH ((uint16_t)0xC1B0u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
