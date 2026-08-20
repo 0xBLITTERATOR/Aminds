@@ -13923,6 +13923,37 @@ static am_status_t handle_or_w_dn_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
     return AM_OK;
 }
 
+static am_status_t handle_or_l_al_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t address;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read32(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
+    }
+
+    a = cpu->d[reg_dst];
+    result = a | b;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
 /*
  * EOR.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred.
@@ -14662,7 +14693,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and forty-nine entries do not justify a heavier
+ * scanned - three hundred and fifty entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -14974,6 +15005,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_OR_W_AW_DN_MASK,    AM_CPU_OPCODE_OR_W_AW_DN_MATCH,    handle_or_w_aw_dn    },
     { AM_CPU_OPCODE_OR_B_DN_AW_MASK,    AM_CPU_OPCODE_OR_B_DN_AW_MATCH,    handle_or_b_dn_aw    },
     { AM_CPU_OPCODE_OR_W_DN_AW_MASK,    AM_CPU_OPCODE_OR_W_DN_AW_MATCH,    handle_or_w_dn_aw    },
+    { AM_CPU_OPCODE_OR_L_AL_DN_MASK,    AM_CPU_OPCODE_OR_L_AL_DN_MATCH,    handle_or_l_al_dn    },
     { AM_CPU_OPCODE_EOR_L_DN_DN_MASK,   AM_CPU_OPCODE_EOR_L_DN_DN_MATCH,   handle_eor_l_dn_dn  },
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },

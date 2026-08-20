@@ -9910,6 +9910,44 @@
 #define AM_CPU_OPCODE_OR_W_DN_AW_MATCH ((uint16_t)0x8178u)
 
 /*
+ * OR.L (xxx).L,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the SEVENTH OR addressing-mode mechanism - Absolute Long,
+ * MC68000 mode 111 with register-field sub-selector `001` (fixed,
+ * distinct from Absolute Short's own `000`). Establishes the
+ * mechanism first at `.L` size, read direction, mirroring AND's own
+ * R0168 establishment pattern (itself mirroring MOVE's own R0049/
+ * ADD's own R0078).
+ *
+ * Same MASK shape as R0197 (`0xF1FF`) - only the MATCH's own low 3
+ * bits change from `000` to `001`. `AM_CPU_OPCODE_OR_L_AL_DN_MATCH =
+ * 0x80B9` (from R0197's own `0x80B8`, flipping bit 0 to select
+ * sub-mode `001` instead of `000`), cross-checked against AND's own
+ * actual `AM_CPU_OPCODE_AND_L_AL_DN_MATCH = 0xC0B9` and MOVE's own
+ * actual `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`.
+ *
+ * *** RE-VERIFIED, NOT ASSUMED: only TWO fallible Memory operations,
+ * not three ***. Reused directly from AND's own R0168 finding: the
+ * 32-bit absolute address is read with a SINGLE `am_memory_read32`
+ * call at `pc+2`, NOT two separate 16-bit reads combined by hand. No
+ * sign-extension either - the 32-bit value read directly IS the
+ * address, since it is already full-width (unlike Absolute Short's
+ * own 16-bit value).
+ *
+ * PC advancement: pc += 6 (opcode word + FOUR bytes forming the
+ * 32-bit absolute address) - a NEW advancement amount for OR, never
+ * used before in OR's own history, but already established by MOVE's
+ * own R0049/ADD's own R0078/AND's own R0168.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as
+ * Absolute Short (R0197-R0200) - no register operand at all.
+ *
+ * CCR: IDENTICAL formula to R0177's own finding. No new ADR.
+ * See releases/R0201_CPU_Or_Absolute_Long/specs/or_al_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_OR_L_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_L_AL_DN_MATCH ((uint16_t)0x80B9u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
