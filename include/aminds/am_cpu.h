@@ -10076,6 +10076,47 @@
 #define AM_CPU_OPCODE_OR_L_PCDI_DN_MATCH ((uint16_t)0x80BAu)
 
 /*
+ * OR.B (d16,PC),Dn / OR.W (d16,PC),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): PC-relative Displacement's own
+ * byte/word wave, its own only direction, mirroring ADD's own R0082/
+ * SUB's own R0118/CMP's own R0139 establishment pattern at the
+ * identical mechanism. Deliberately NOT mirroring AND's own R0172
+ * transition - AND never implemented this byte/word wave at all (a
+ * genuine gap discovered during this Release's own Gate 0, tracked in
+ * CPU_MILESTONE_STATE.md's own Known Architectural Gaps Registry).
+ *
+ * From R0205's own `.L` `MATCH = 0x80BA`, byte is opmode `000`
+ * (`MATCH = 0x803A`) and word is opmode `001` (`MATCH = 0x807A`) - the
+ * established opmode-weight arithmetic, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_PCDI_DN_MATCH = 0xD03A` /
+ * `AM_CPU_OPCODE_ADD_W_PCDI_DN_MATCH = 0xD07A` and SUB's own actual
+ * `AM_CPU_OPCODE_SUB_B_PCDI_DN_MATCH = 0x903A` /
+ * `AM_CPU_OPCODE_SUB_W_PCDI_DN_MATCH = 0x907A`. `MASK = 0xF1FF` for
+ * both (identical to R0205's own mask, unchanged).
+ *
+ * Base = `cpu->pc + 2` unchanged from R0205's own finding, combined
+ * with R0179's own narrow-read two-sided partial-width OR idiom. TWO
+ * fallible Memory operations per size (extension word, effective
+ * address). NO WRITE DIRECTION at either size, re-confirmed unchanged
+ * from R0205's own finding - the hardware restriction is
+ * size-independent. A7 aliasing NOT APPLICABLE at either size, reused
+ * from R0205's own finding. CCR reuses R0019's own byte/word formula
+ * unchanged. `pc += 4` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: byte and word bundled into ONE Release (no
+ * write direction to split against), mirroring ADD's own R0082/SUB's
+ * own R0118/CMP's own R0139/OR's own R0183/R0187/R0191/R0195/R0199
+ * precedent. This Release closes PC-relative Displacement entirely -
+ * the EIGHTH of OR's own ten mechanisms to reach 100% completion at
+ * every size, its own only direction. No new ADR.
+ * See releases/R0206_CPU_Or_Pc_Relative_Displacement_Byte_Word/specs/or_pcdi_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_B_PCDI_DN_MATCH ((uint16_t)0x803Au)
+#define AM_CPU_OPCODE_OR_W_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_W_PCDI_DN_MATCH ((uint16_t)0x807Au)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
