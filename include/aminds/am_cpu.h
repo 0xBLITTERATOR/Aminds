@@ -10040,6 +10040,42 @@
 #define AM_CPU_OPCODE_OR_W_DN_AL_MATCH ((uint16_t)0x8179u)
 
 /*
+ * OR.L (d16,PC),Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): OR's own EIGHTH addressing-mode mechanism, PC-relative
+ * Displacement, mirroring MOVE's own R0053/ADD's own R0081/AND's own
+ * R0172 establishment pattern.
+ *
+ * Same `0xF1FF` MASK shape as R0197-R0204; `MATCH = 0x80BA` (from
+ * R0201's own `0x80B9`, continuing the sub-mode-increments-by-1
+ * arithmetic already confirmed at the MOVE, ADD, AND, and OR mnemonic
+ * boundaries), cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_L_PCDI_DN_MATCH = 0xC0BA`.
+ *
+ * Base = `cpu->pc + 2` (the address of the extension word itself),
+ * reused directly from MOVE's own R0053/ADD's own R0081/AND's own
+ * R0172 finding - no `read_address_register` call at all, a genuinely
+ * new register role for OR.
+ *
+ * *** RE-VERIFIED FRESH, NOT ASSUMED: THIS MECHANISM HAS NO WRITE
+ * DIRECTION, BY REAL HARDWARE CONSTRUCTION *** - confirmed via direct
+ * inspection of AND's own R0172 finding and its own citation of
+ * Musashi's own opcode table (no `or ... pcdi d`-shaped destination
+ * row exists anywhere; PC-relative is not an "alterable" addressing
+ * mode for any instruction). This is the FIRST OR mechanism to
+ * permanently break the read-then-write-mirror pattern established
+ * across R0177-R0204.
+ *
+ * TWO fallible Memory operations (extension word, effective address).
+ * CCR reuses R0177's own OR.L (An),Dn formula unchanged. A7 aliasing
+ * NOT APPLICABLE, for a THIRD distinct reason within OR's own history
+ * (no An/Dn register operand of any kind - the base is the program
+ * counter itself). `pc += 4`. No new ADR.
+ * See releases/R0205_CPU_Or_Pc_Relative_Displacement/specs/or_pcdi_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_OR_L_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_L_PCDI_DN_MATCH ((uint16_t)0x80BAu)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
