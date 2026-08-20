@@ -10191,6 +10191,43 @@
 #define AM_CPU_OPCODE_OR_W_PCIX_DN_MATCH ((uint16_t)0x807Bu)
 
 /*
+ * OR.L #imm,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): the TENTH AND FINAL OR addressing-mode mechanism -
+ * Immediate, mirroring MOVE's own R0057/ADD's own R0085/AND's own
+ * R0175 establishment pattern.
+ *
+ * Same `0xF1FF` MASK shape as R0207-R0208; `MATCH = 0x80BC` (from
+ * R0207's own `0x80BB`, continuing the sub-mode-increments-by-1
+ * arithmetic already confirmed at the MOVE, ADD, AND, and OR mnemonic
+ * boundaries), cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_L_IMM_DN_MATCH = 0xC0BC` and ADD's own actual
+ * `AM_CPU_OPCODE_ADD_L_IMM_DN_MATCH = 0xD0BC`.
+ *
+ * *** THE KEY FACT, reused directly from MOVE's own R0057/ADD's own
+ * R0085/AND's own R0175 finding: immediate operands are NOT fetched
+ * via any effective-address computation at all - the extension
+ * word(s) themselves ARE the operand's own value. *** The FIRST OR
+ * addressing-mode handler with only ONE fallible Memory operation
+ * total (a single `am_memory_read32` at `cpu->pc + 2`, no
+ * `read_address_register` call at all).
+ *
+ * *** RE-VERIFIED FRESH, NOT ASSUMED: THIS MECHANISM HAS NO WRITE
+ * DIRECTION, FOR A GENUINELY DIFFERENT REASON THAN EITHER PC-RELATIVE
+ * MECHANISM (R0205/R0207) *** - confirmed via direct inspection of
+ * AND's own R0175 finding and Musashi's own opcode table: an
+ * immediate value has no address at all to write back to, not even
+ * semantically well-formed as a destination (unlike the PC-relative
+ * family's own hardware-forbidden-but-addressable case).
+ *
+ * CCR reuses R0177's own OR.L (An),Dn formula. `pc += 6`. A7 aliasing
+ * NOT APPLICABLE - no register operand of ANY role whatsoever, not
+ * even an index. No new ADR.
+ * See releases/R0209_CPU_Or_Immediate/specs/or_imm_dn_semantics.md.
+ */
+#define AM_CPU_OPCODE_OR_L_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_L_IMM_DN_MATCH ((uint16_t)0x80BCu)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
