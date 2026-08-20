@@ -9948,6 +9948,36 @@
 #define AM_CPU_OPCODE_OR_L_AL_DN_MATCH ((uint16_t)0x80B9u)
 
 /*
+ * OR.L Dn,(xxx).L (Motorola MC68000 Family Programmer's Reference
+ * Manual): the write-direction mirror of OR.L (xxx).L,Dn (R0201),
+ * mirroring AND's own R0169 establishment pattern.
+ *
+ * `AM_CPU_OPCODE_OR_L_DN_AL_MASK = 0xF1FF` (identical to R0201's own
+ * mask - unchanged). `AM_CPU_OPCODE_OR_L_DN_AL_MATCH = 0x81B9` (from
+ * R0201's own `MATCH = 0x80B9` via the established `+0x100`
+ * write-opmode step), cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_L_DN_AL_MATCH = 0xC1B9`.
+ *
+ * Combines R0198's own extension-word-first read-modify-write
+ * ordering with R0201's own no-base-register, single-32-bit-read
+ * address computation (no sign-extension). THREE fallible Memory
+ * operations (address word, destination read, destination write),
+ * the same count R0198's own Absolute-Short-write mechanism used; the
+ * read and write share one bounds check at the same address (the
+ * "shared bounds check" finding, re-confirmed).
+ *
+ * A7 ALIASING: NOT APPLICABLE, re-confirmed for the WRITE direction
+ * too - Absolute Long has no register operand at all, the same
+ * construction reason established at R0201.
+ *
+ * CCR reuses OR.L Dn,(An)'s own R0178 write-direction formula
+ * unchanged. `pc += 6`. No new ADR.
+ * See releases/R0202_CPU_Or_Absolute_Long_Write/specs/or_dn_al_semantics.md.
+ */
+#define AM_CPU_OPCODE_OR_L_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_L_DN_AL_MATCH ((uint16_t)0x81B9u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
