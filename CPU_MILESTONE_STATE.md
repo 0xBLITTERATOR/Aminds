@@ -2311,10 +2311,24 @@ underlying reason, exactly mirroring AND's own shape):
 - PC-relative Indexed: COMPLETE, its own only direction (R0207-R0208).
 - Immediate: COMPLETE, its own only direction (R0209-R0210).
 
-**EOR's own addressing-mode surface — NOT YET STARTED**, still at
-Dn,Dn only. Key facts to carry forward, all requiring per-mnemonic
+**EOR's own addressing-mode surface — Dn,Dn COMPLETE (R0017, R0018).
+Address Register Indirect is now established at `.L` size (R0211, the
+FIRST of EOR's own expected SEVEN mechanisms — not ten, since
+PC-relative and Immediate forms are permanently out of scope for EOR;
+its own only direction, confirmed by direct Gate 0 Musashi research)
+— see above.** Key facts to carry forward, all requiring per-mnemonic
 re-verification against Musashi's own C decode logic, never assumed
 from ADD's own finding alone:
+- **EOR's own defining structural quirk, CONFIRMED via direct Musashi
+  inspection at R0211's own Gate 0**: EOR shares ONE opmode value
+  between `Dn,Dn` and every `<ea>` form (distinguished by mode field
+  alone, unlike every other mnemonic's own different-opmode-per-
+  direction shape), and has only ONE direction per mechanism
+  (`<ea> = Dn ^ <ea>`, always read-modify-write, no separate
+  read-into-Dn form) - a structural mirror image of AND's/OR's own
+  WRITE direction. This halves EOR's own expected Release count per
+  mechanism versus AND's/OR's own, and caps its own mechanism count at
+  seven instead of ten.
 - SUB's own write direction is CONFIRMED read-modify-write
   (`<ea> = <ea> - Dn`), verified directly via the cached Musashi
   source at R0087's own Gate 0 (`M68KMAKE_OP(sub, 32, re, .)`) - not
@@ -2973,6 +2987,34 @@ multi-mnemonic `<ea>` surfaces to close entirely**, after MOVE's own
 AND's own (R0144-R0176). OR's own `<ea>` phase ran from R0177 through
 R0210 (34 Releases). `test_cpu_or` now stands at 2056 checks.
 
+**R0211** — FROZEN (2026-08-21, commits `f1bb5a4` feature + `fc8eab7`
+freeze). `EOR.L Dn,(An)` — EOR's own FIRST addressing-mode mechanism,
+Address Register Indirect, opening EOR's own `<ea>` phase, the final
+mnemonic in the CMP/AND/OR/EOR family. Same `0xF1F8` MASK shape as
+every prior `<ea>` mechanism; `MATCH = 0xB190` (from EOR.L Dn,Dn's own
+`0xB180`, the established `+0x10` ea-mode step). **GENUINE GATE 0
+RESEARCH PERFORMED BEFORE ANY CODE WAS WRITTEN, using the cached
+Musashi source (`m68k_in.c`) directly** — confirmed a genuinely
+different structural shape from every other mnemonic in this project:
+EOR uses the SAME opmode value (`110` for `.L`) for BOTH `Dn,Dn` (mode
+fixed at `000`) AND every `<ea>` form (mode `010`-`111`), distinguished
+purely by the mode field, not by a different opmode as AND/OR/ADD/SUB/
+CMP each do. Also confirmed: EOR's `<ea>` form is ALWAYS
+read-modify-write at `<ea>` (`<ea> = Dn ^ <ea>`, verified directly
+from Musashi's own `eor_32_._.` handler), with NO separate "read `<ea>`
+into Dn" direction at all — a structural mirror image of AND's/OR's
+own WRITE direction, meaning EOR needs only ONE Release per mechanism
+where AND/OR each needed two. TWO fallible Memory operations
+(destination read, destination write; no extension word). CCR reuses
+R0017's own Dn,Dn formula. A7 aliasing NOT APPLICABLE at Address
+Register Indirect (no auto-modify) but APPLICABLE at the destination
+role, confirmed in both privilege modes. `pc += 2`. 20 new tests / 36
+new checks (154 total in `test_cpu_eor`), non-collision confirmed
+against EOR.L Dn,Dn (R0017), the pre-existing CMPA.L-shaped
+regression, and the pre-existing CMPM.L-shaped regression. ZERO
+test-authoring bugs — all 20 new tests passed on the FIRST full
+build/test run. No new ADR.
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -2980,73 +3022,73 @@ R0210 (34 Releases). `test_cpu_or` now stands at 2056 checks.
 R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
 the milestone's own first-ever successful real-hardware validation.
 AND's own addressing-mode surface is 100% COMPLETE (R0016, R0019,
-R0144-R0176). OR's own addressing-mode surface is NOW ALSO 100%
-COMPLETE (R0016, R0019, R0177-R0210) — the FIFTH of the CPU
-Architecture milestone's own multi-mnemonic `<ea>` surfaces to close
-entirely — see the MAJOR MILESTONE declaration above and the Known
-Architectural Gaps Registry's own updated OR summary.**
+R0144-R0176). OR's own addressing-mode surface is 100% COMPLETE
+(R0016, R0019, R0177-R0210) — the FIFTH of the CPU Architecture
+milestone's own multi-mnemonic `<ea>` surfaces to close entirely.
+EOR's own `<ea>` phase is NOW OPEN, with Address Register Indirect
+established at `.L` size (R0211, its own only direction, confirmed by
+direct Gate 0 Musashi research — see above).**
 
-Open Gate 0 for **EOR's own `<ea>` phase**, the final mnemonic in the
-CMP/AND/OR/EOR family. EOR currently supports only `Dn,Dn` at every
-size (R0017 `.L`, R0018 `.B`/`.W`) and has never had any `<ea>` support
-at all — this is a genuinely new phase, not a continuation of an
-established pattern, because EOR's own defining quirk changes the
-shape of every mechanism it will ever need:
+Open Gate 0 for **R0212**: `EOR.B/W Dn,(An)` — Address Register
+Indirect's own byte/word wave, its own only direction, mirroring
+AND's own R0146/OR's own R0179 read-direction establishment pattern
+narrowed by AND's own R0147/OR's own R0180 write-direction shape
+(EOR's own `<ea>` form is always a write). This Release is expected to
+close EOR's own Address Register Indirect mechanism ENTIRELY — a
+single mechanism closed in just TWO Releases (R0211-R0212) where
+AND/OR each needed FOUR (establishment-read, byte/word-read,
+establishment-write, byte/word-write). Key research questions Gate 0
+must resolve, not assume:
 
-1. **THE ROLE-REVERSAL QUIRK MUST BE RE-CONFIRMED, NOT ASSUMED, BEFORE
-   ANY CODE IS WRITTEN**: EOR has no forward form at all — "EOR
-   Dn,<ea>" is its only assembler syntax ("Source XOR Destination ->
-   Destination," with Dn named the source), already established at
-   R0017/R0018's own Dn,Dn work. Every other two-operand instruction in
-   this project (MOVE/ADD/SUB/AND/OR/CMP) has bits 11-9 as the
-   DESTINATION; EOR has bits 11-9 as the SOURCE and `<ea>` (bits 2-0)
-   as the DESTINATION. Before writing EOR's own first `<ea>` handler,
-   re-verify this against the cached Musashi opcode-table source
-   (`m68k_in.c`) for the `<ea>`-extended forms specifically — the
-   Dn,Dn-only finding must not be assumed to transfer unchanged to
-   forms with a real effective address, even though it almost
-   certainly does.
-2. **Write-direction shape**: because EOR's only syntax has `<ea>` as
-   the destination, EOR's own addressing-mode surface is expected to
-   be structured OPPOSITE to AND's/OR's own: the "forward" (only)
-   direction for register-indirect-class mechanisms should read as
-   `<ea> = Dn ^ <ea>` (read-modify-write at the `<ea>` address), with
-   NO analogous "Dn receives the result" direction at all — a
-   structural mirror image of AND's/OR's own read/write pair, not an
-   independent new shape. Re-verify directly via Musashi
-   (`M68KMAKE_OP(eor, ...)` rows) before assuming this, the same
-   discipline that caught CMP's own "no write direction, ever" finding
-   at R0124.
-3. **MASK/MATCH derivation**: expected to hold unchanged (modes 2-6:
-   `0xF1F8`; mode 111: `0xF1FF`, sub-mode increments by 1 per
-   sub-form), reusing R0017's/R0018's own top-nibble `1011` (shared
-   with CMP) combined with the opmode field EOR itself uses for `<ea>`
-   forms — re-derive fresh from Musashi, not assumed merely because
-   every other mnemonic in this family followed the pattern.
-4. **CCR formula**: expected to reuse R0017's/R0018's own Dn,Dn
-   formula (N/Z data-dependent, V/C unconditionally cleared, X never
-   touched, identical shape to AND's/OR's own) — re-confirm, not
-   assume.
-5. **A7 aliasing**: expected to follow the same per-mechanism pattern
-   already established across MOVE/ADD/SUB/AND/OR (not applicable at
-   plain-indirect-class mechanisms lacking auto-modify; applicable at
-   Postincrement/Predecrement/Indexed's own base-or-index roles) — but
-   re-derive per mechanism, not assumed wholesale.
-6. **Release granularity and sequencing**: expected to closely mirror
-   AND's/OR's own mechanism-by-mechanism sequence and Release count
-   (both surfaces took ~33-34 Releases), but this is a rough analogy
-   only, not a commitment — EOR's own actual shape may differ once
-   Gate 0 confirms the role-reversal's full implications.
-7. **New ADR needed?** Reason fresh at EOR's own first `<ea>` Release's
-   Gate 2 — the deferred EA abstraction (`am_cpu_ea_resolve`) remains a
-   live Gate 0/Gate 2 option, not yet exercised, its own original
-   trigger ("revisit when CMP/AND/OR/EOR open their own `<ea>` phases")
-   now reached for the fourth and final time. Continuing to decline it
-   (as MOVE/ADD/SUB/CMP/AND/OR all did) remains the default expectation
-   unless EOR's own role-reversal introduces a genuine complication the
-   per-mnemonic redundant verification approach can no longer absorb
-   cleanly — evaluate this fresh, do not merely default to "no" out of
-   habit.
+1. **MATCH derivation**: same `0xF1F8` MASK shape as R0211. Expected
+   `MATCH = 0xB110` (byte, from EOR.L Dn,Dn's own byte-size `0xB100`
+   (R0018) via the same `+0x10` ea-mode step R0211 used) and `MATCH =
+   0xB150` (word, from EOR.W Dn,Dn's own `0xB140`) — re-derive fresh,
+   not assumed merely because R0211's own `.L` step transfers
+   mechanically; cross-check against AND's own actual
+   `AM_CPU_OPCODE_AND_B_DN_AI_MATCH`/`AND_W_DN_AI_MATCH` and OR's own
+   actual `AM_CPU_OPCODE_OR_B_DN_AI_MATCH`/`OR_W_DN_AI_MATCH` write-
+   direction values for the opmode-weight arithmetic shape, not for
+   EOR's own numeric result (EOR's own top nibble and opmode-sharing
+   quirk make the numeric values different, only the ARITHMETIC STEP
+   transfers).
+2. **Two-sided partial-width idiom**: expected to combine R0211's own
+   read-modify-write-at-`<ea>` shape with AND's/OR's own narrow-width
+   write-direction idiom (destination's stale upper bits preserved,
+   source narrowed to its own low byte/word before the XOR) - reused
+   from AND's own R0147/OR's own R0180 finding, applied to EOR's own
+   reversed roles.
+3. **Fallible-operation count**: expected TWO per size (destination
+   read, destination write), identical to R0211's own `.L` finding,
+   re-verified fresh not assumed.
+4. **CCR formula**: expected to reuse R0018's own EOR.B/W Dn,Dn
+   formula.
+5. **A7 aliasing**: NOT APPLICABLE to the auto-modify side effect at
+   either size (same reason as R0211); APPLICABLE to the destination
+   role at either size, confirmed in both privilege modes.
+6. **PC advancement**: expected `pc += 2` at both sizes (no extension
+   word at this mechanism, same as R0211's own `.L` finding).
+7. **Release granularity**: expected to bundle byte and word into ONE
+   Release, mirroring OR's own R0179/R0183/R0187/R0191/R0195/R0199/
+   R0206/R0208/R0210 precedent at every prior byte/word wave with no
+   sibling direction to split against — EOR's own case is structurally
+   identical (no sibling direction exists at ANY of its mechanisms).
+8. **New ADR needed?** Reason fresh at R0212's own Gate 2 — expected
+   "no", continuing the project's own long no-new-ADR streak.
+
+EOR's own full `<ea>` surface is expected to close roughly TWICE AS
+FAST as AND's/OR's own (in Release count) given the confirmed
+single-direction shape, but this remains a rough analogy pending
+Gate 0 confirmation at each subsequent mechanism (Postincrement,
+Predecrement, Displacement, Indexed, Absolute Short, Absolute Long —
+SIX further mechanisms; PC-relative and Immediate forms are
+permanently out of scope for EOR since `<ea>` is always its own
+destination, and destinations can never be PC-relative or immediate on
+real MC68000 hardware, already confirmed for every other mnemonic's
+own write direction). EOR's own addressing-mode surface is therefore
+expected to top out at SEVEN mechanisms total, not ten — genuinely
+smaller than every other mnemonic's own `<ea>` surface in this
+project, for a structural reason specific to EOR.
 
 The milestone's own true full scope beyond CMP/AND/OR/EOR remains
 unscoped: shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS,
@@ -3054,9 +3096,10 @@ LEA/PEA, LINK/UNLK, MOVEM/MOVEP, ADDQ/SUBQ, the immediate-to-`<ea>`
 forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception handling
 beyond RESET all remain entirely unscoped, with no Gate 0 research done
 on any of them yet — flagged explicitly here so this is not silently
-forgotten now that AND's own and OR's own phases are both done.
+forgotten now that AND's own and OR's own phases are both done and
+EOR's own phase is underway.
 
-Proceed through Gate 1-5 exactly as R0025-R0210 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0211 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
