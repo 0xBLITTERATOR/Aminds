@@ -2617,33 +2617,71 @@ size and direction (R0193-R0196, the FIFTH of ten). Absolute Short is
 100% COMPLETE at every size and direction (R0197-R0200, the SIXTH of
 ten) — see above.**
 
-Open Gate 0 for **R0201**: with Absolute Short now fully closed, the
-natural candidate is OR's own SEVENTH addressing-mode mechanism,
-Absolute Long, `OR.L (xxx).L,Dn`, mirroring AND's own R0168
-establishment pattern (itself mirroring MOVE's own R0049/ADD's own
-R0078). Deliberately scoped to `.L` only, read direction only. Key
-research questions Gate 0 must resolve, not assume:
+**R0201** — FROZEN (2026-08-19, commits `b0846c7` feature + `c912afe`
+freeze). `OR.L (xxx).L,Dn` — OR's own SEVENTH addressing-mode
+mechanism, Absolute Long, mirroring AND's own R0168 establishment
+pattern (itself mirroring MOVE's own R0049/ADD's own R0078). Same
+`0xF1FF` MASK shape as R0197-R0200 — only the MATCH's own low 3 bits
+change from `000` (Absolute Short) to `001` (Absolute Long). `MATCH =
+0x80B9` (from R0197's own `0x80B8`, flipping bit 0), cross-checked
+against AND's own actual `AM_CPU_OPCODE_AND_L_AL_DN_MATCH = 0xC0B9`
+and MOVE's own actual `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`.
+RE-VERIFIED, NOT ASSUMED: only TWO fallible Memory operations, not
+three — the 32-bit absolute address is read with a SINGLE
+`am_memory_read32` call at `pc+2`, no sign-extension needed. `pc +=
+6` — a NEW advancement amount for OR, never used before in OR's own
+history. A7 aliasing NOT APPLICABLE — no register operand at all. CCR
+reuses OR.L (An),Dn's own R0177 formula unchanged. 19 new tests / 35
+new checks (1558 total in `test_cpu_or`). ZERO test-authoring bugs —
+every test literal was derived fresh for OR's own `|` semantics
+rather than copy-adapted from AND's own `&` tests, applying the
+lesson from R0200's own three self-caught bugs. No new ADR.
 
-1. **MATCH derivation**: same `0xF1FF` MASK shape as R0197-R0200 —
-   only the MATCH's own low 3 bits change from `000` (Absolute Short)
-   to `001` (Absolute Long). Expected `MATCH = 0x80B9` (from R0197's
-   own `0x80B8`, flipping bit 0) — cross-checked against AND's own
-   actual `AM_CPU_OPCODE_AND_L_AL_DN_MATCH = 0xC0B9` (from `0xC0B8`)
-   and MOVE's own actual `AM_CPU_OPCODE_MOVE_L_AL_DN_MATCH = 0x2039`.
-2. **Fallible-operation count**: expected to re-verify (not assume)
-   only TWO fallible Memory operations, not three — the 32-bit
-   absolute address expected to be read with a SINGLE
-   `am_memory_read32` call at `pc+2` (no sign-extension needed, unlike
-   Absolute Short's own 16-bit value), reused from AND's own R0168/
-   ADD's own R0078 finding.
-3. **PC advancement**: expected `pc += 6` (opcode word + four bytes
-   forming the 32-bit absolute address) — a NEW advancement amount for
-   OR, never used before in OR's own history.
-4. **A7 aliasing**: NOT APPLICABLE — no register operand at all,
-   reused from R0197's own finding.
-5. **CCR formula**: expected to reuse OR.L (An),Dn's own R0177 formula
-   unchanged.
-6. **New ADR needed?** Reason fresh at R0201's own Gate 2 — expected
+OR's own seventh addressing-mode mechanism, Absolute Long, is now
+established at `.L` size, read direction only.
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
+100% COMPLETE (R0025-R0058, R0059-R0086, R0087-R0122, and R0012/R0015/
+R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
+the milestone's own first-ever successful real-hardware validation.
+AND's own addressing-mode surface is NOW ALSO 100% COMPLETE
+(R0016, R0019, R0144-R0176). OR's own Address Register Indirect
+mechanism is 100% COMPLETE at every size and direction (R0177-R0180,
+the FIRST of ten mechanisms). Postincrement is 100% COMPLETE at every
+size and direction (R0181-R0184, the SECOND of ten). Predecrement is
+100% COMPLETE at every size and direction (R0185-R0188, the THIRD of
+ten). Displacement is 100% COMPLETE at every size and direction
+(R0189-R0192, the FOURTH of ten). Indexed is 100% COMPLETE at every
+size and direction (R0193-R0196, the FIFTH of ten). Absolute Short is
+100% COMPLETE at every size and direction (R0197-R0200, the SIXTH of
+ten). Absolute Long is NOW ESTABLISHED at `.L` size, read direction
+only (R0201, the SEVENTH of ten) — see above.**
+
+Open Gate 0 for **R0202**: with Absolute Long now established at `.L`
+size, the natural candidate is Absolute Long's own write-direction
+mirror, `OR.L Dn,(xxx).L`, mirroring AND's own R0169 establishment
+pattern. Key research questions Gate 0 must resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0201 (identical
+   — unchanged, since sub-mode `001` remains the selector, only the
+   opmode field changes). Expected `MATCH = 0x81B9` (from R0201's own
+   `0x80B9`, the established `+0x100` write-opmode step) — cross-
+   checked against AND's own actual
+   `AM_CPU_OPCODE_AND_L_DN_AL_MATCH = 0xC1B9` (from `0xC0B9`).
+2. **Ordering**: expected to combine R0198's own extension-word-first
+   read-modify-write shape with R0201's own no-base-register, single-
+   32-bit-read address computation (no sign-extension).
+3. **Fallible-operation count**: expected THREE (address word,
+   destination read, destination write), the SAME count R0198's own
+   Absolute-Short-write mechanism used.
+4. **CCR formula**: expected to reuse R0178's own write-direction
+   formula.
+5. **A7 aliasing**: NOT APPLICABLE — no register operand at all,
+   reused from R0201's own finding.
+6. **PC advancement**: expected `pc += 6`.
+7. **New ADR needed?** Reason fresh at R0202's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
