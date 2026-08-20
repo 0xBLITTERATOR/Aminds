@@ -10006,6 +10006,40 @@
 #define AM_CPU_OPCODE_OR_W_AL_DN_MATCH ((uint16_t)0x8079u)
 
 /*
+ * OR.B Dn,(xxx).L / OR.W Dn,(xxx).L (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Long's own byte/word wave,
+ * WRITE direction, mirroring AND's own R0171 establishment pattern.
+ *
+ * From R0203's own READ-direction `MATCH`s (`0x8039`/`0x8079`), the
+ * established `+0x100` write-opmode step gives `MATCH = 0x8139`
+ * (byte) and `MATCH = 0x8179` (word), cross-checked against AND's own
+ * actual `AM_CPU_OPCODE_AND_B_DN_AL_MATCH = 0xC139` /
+ * `AM_CPU_OPCODE_AND_W_DN_AL_MATCH = 0xC179`.
+ *
+ * Combines R0202's own extension-word-first read-modify-write
+ * ordering with R0203's own no-register, single-32-bit-read,
+ * no-sign-extension address computation, confirmed by direct
+ * inspection of AND's own `handle_and_b_dn_al`/`handle_and_w_dn_al`.
+ * THREE fallible Memory operations per size (address word, destination
+ * read, destination write) - re-verified fresh, not assumed from the
+ * READ direction's own TWO-operation count. A7 aliasing NOT APPLICABLE
+ * at either size - no register operand at all. CCR reuses R0180's own
+ * byte/word write-direction formula unchanged. `pc += 6` at both
+ * sizes.
+ *
+ * **RELEASE GRANULARITY**: WRITE direction only, both sizes bundled
+ * into one Release, mirroring AND's own R0171/OR's own R0184/R0188/
+ * R0192/R0196/R0200 precedent. This Release closes Absolute Long
+ * entirely - the SEVENTH of OR's own ten mechanisms to reach 100%
+ * completion at every size and direction. No new ADR.
+ * See releases/R0204_CPU_Or_Absolute_Long_Byte_Word_Write/specs/or_dn_al_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_B_DN_AL_MATCH ((uint16_t)0x8139u)
+#define AM_CPU_OPCODE_OR_W_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_W_DN_AL_MATCH ((uint16_t)0x8179u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
