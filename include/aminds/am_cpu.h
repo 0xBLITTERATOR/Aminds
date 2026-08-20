@@ -10504,6 +10504,47 @@
 #define AM_CPU_OPCODE_EOR_L_DN_PI_MATCH ((uint16_t)0xB198u)
 
 /*
+ * EOR.B Dn,(An)+ / EOR.W Dn,(An)+ (Motorola MC68000 Family
+ * Programmer's Reference Manual): Postincrement's own byte/word wave,
+ * its own only direction, mirroring AND's own R0150-R0151/OR's own
+ * R0183-R0184 establishment pattern at the identical mechanism,
+ * narrowed to EOR's own always-read-modify-write shape (R0213).
+ * Closes EOR's own Postincrement mechanism ENTIRELY - a single
+ * mechanism closed in just TWO Releases (R0213-R0214) where AND/OR
+ * each needed FOUR, since EOR has no separate read-direction wave to
+ * also implement.
+ *
+ * From EOR.B/W Dn,(An)'s own R0212 `MATCH = 0xB110`/`0xB150`, the same
+ * `+0x08` ea-mode step R0213 used at `.L` gives `MATCH = 0xB118`
+ * (byte) and `MATCH = 0xB158` (word) - re-derived fresh, not assumed
+ * merely because R0213's own step transfers mechanically. `MASK =
+ * 0xF1F8` for both (identical to R0213's own mask, unchanged).
+ *
+ * Combines R0213's own read-modify-write-then-increment shape with
+ * AND's/OR's own narrow-width write-direction idiom (destination's
+ * stale upper bits preserved, source narrowed to its own low
+ * byte/word before the XOR), reused from AND's own R0151/OR's own
+ * R0184 finding, applied to EOR's own reversed roles. TWO fallible
+ * Memory operations per size (destination read, destination write).
+ * CCR reuses R0018's own EOR.B/W Dn,Dn formula.
+ *
+ * **A7 STACK-ALIGNMENT EXCEPTION, OBSERVABLE FOR THE FIRST TIME IN
+ * EOR'S OWN HISTORY**: reuses `postincrement_byte_amount` unchanged
+ * (returns 2 when the target register is A7, 1 otherwise) at BYTE
+ * size only - `.W`'s own natural increment of 2 is already even, so
+ * no correction is needed there, identical to every other mnemonic's
+ * own established finding.
+ *
+ * `pc += 2` at both sizes (no extension word at this mechanism). No
+ * new ADR.
+ * See releases/R0214_CPU_Eor_Postincrement_Byte_Word/specs/eor_dn_pi_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_EOR_B_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_B_DN_PI_MATCH ((uint16_t)0xB118u)
+#define AM_CPU_OPCODE_EOR_W_DN_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_W_DN_PI_MATCH ((uint16_t)0xB158u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
