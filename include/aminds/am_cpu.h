@@ -10353,6 +10353,83 @@
 #define AM_CPU_OPCODE_EOR_W_DN_DN_MATCH ((uint16_t)0xB140u)
 
 /*
+ * EOR.L Dn,(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): EOR's own FIRST addressing-mode mechanism, Address
+ * Register Indirect, opening EOR's own `<ea>` phase - the final
+ * mnemonic in the CMP/AND/OR/EOR family. Mirrors AND's own R0144/
+ * OR's own R0177/ADD's own R0059/SUB's own R0087/CMP's own R0124
+ * establishment pattern for this same mechanism, but with EOR's own
+ * role-reversal quirk already established at R0017/R0018 (Dn is the
+ * SOURCE, `<ea>` is the DESTINATION) now extended beyond Dn,Dn for
+ * the first time.
+ *
+ * *** GENUINELY DIFFERENT STRUCTURAL SHAPE FROM EVERY OTHER MNEMONIC
+ * IN THIS PROJECT, RE-CONFIRMED VIA DIRECT INSPECTION OF THE CACHED
+ * MUSASHI SOURCE (m68k_in.c) BEFORE WRITING ANY CODE: *** unlike
+ * AND/OR/ADD/SUB/CMP, which each use a DIFFERENT opmode value for
+ * `Dn,Dn` (000/001/010) versus their own `<ea>`-read direction (same
+ * opmode, ea-mode field wildcarded) versus their own `<ea>`-write
+ * direction (opmode +0x80/+0x100), EOR uses THE SAME OPMODE VALUE
+ * (100/101/110, matching R0017's/R0018's own Dn,Dn opmode) for BOTH
+ * `Dn,Dn` (mode field fixed at `000`) AND every `<ea>` form (mode
+ * field covering `010`-`111`) - the two forms are distinguished
+ * PURELY BY THE MODE FIELD, not by a different opmode. Confirmed
+ * directly from Musashi's own opcode table: `eor 32 . .` (the `<ea>`
+ * form) shares the identical `1011...110......` bit pattern with `eor
+ * 32 . d` (`Dn,Dn`) at the opmode position, differing only in the
+ * mode/register bits.
+ *
+ * *** THERE IS ONLY ONE DIRECTION, NOT TWO: THE `<ea>` FORM IS ALWAYS
+ * READ-MODIFY-WRITE AT `<ea>`, WITH NO SEPARATE "READ `<ea>` INTO Dn"
+ * DIRECTION AT ALL. *** Confirmed directly from Musashi's own
+ * `eor_32_._.` handler: `ea = GET_EA_AY_32; res = DX ^
+ * m68ki_read_32(ea); m68ki_write_32(ea, res);` - this is a structural
+ * mirror image of AND's/OR's own WRITE direction (`<ea> = <ea> & Dn`
+ * / `<ea> = <ea> | Dn`), not an independent new shape. EOR therefore
+ * needs only ONE Release per mechanism where AND/OR each needed two
+ * (a read-direction and a write-direction) - a structurally smaller
+ * surface than AND's/OR's own, for the opposite underlying reason
+ * CMP's surface was smaller (CMP never writes; EOR's `<ea>` form
+ * always writes).
+ *
+ * `MATCH = 0xB190` (from EOR.L Dn,Dn's own `0xB180`, the established
+ * `+0x10` ea-mode step, re-derived fresh from EOR's own actual base
+ * value - not assumed to transfer merely because every other mnemonic
+ * in this family followed the identical step at this identical
+ * mechanism). `MASK = 0xF1F8` (identical shape - wildcards the DDD
+ * source-register field, bits 11-9, and the ea's own register field,
+ * bits 2-0, keeping the ea-mode field, bits 5-3, fixed at `010`).
+ *
+ * TWO fallible Memory operations (destination read, destination
+ * write; no extension word - Address Register Indirect never has
+ * one). `read_address_register` reused unchanged for the `<ea>`'s own
+ * base. CCR reuses R0017's own Dn,Dn formula unchanged (N/Z
+ * data-dependent, V/C unconditionally cleared, X never touched). A7
+ * aliasing NOT APPLICABLE at Address Register Indirect (no
+ * auto-modify), but APPLICABLE at the destination role itself
+ * (reused from AND's/OR's own equivalent finding), confirmed in both
+ * privilege modes. `pc += 2`. The "shared bounds check" finding
+ * (read and write at the identical address share one bounds check in
+ * this project's own flat Memory model) expected to re-confirm
+ * unchanged.
+ *
+ * No adjacency hazard: same reasoning as R0017's own Dn,Dn
+ * finding - CMPA.L lives at opmode 111, a different opmode value
+ * entirely. CMPM.L lives within this same opmode (110) but requires
+ * ea-mode = `001` (An direct, a fixed marker pattern reserved by
+ * CMPM specifically) - this Release's own fixed ea-mode `010`
+ * excludes it structurally, since mode `001` is not even a member of
+ * the legal `<ea>` set for data-manipulation instructions (Musashi's
+ * own legend confirms the allowed set begins at `A` = mode `010`,
+ * omitting mode `001` entirely).
+ *
+ * No new ADR. See
+ * releases/R0211_CPU_Eor_Address_Register_Indirect/specs/eor_dn_ai_semantics.md.
+ */
+#define AM_CPU_OPCODE_EOR_L_DN_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_L_DN_AI_MATCH ((uint16_t)0xB190u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
