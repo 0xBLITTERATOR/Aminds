@@ -3015,6 +3015,30 @@ regression, and the pre-existing CMPM.L-shaped regression. ZERO
 test-authoring bugs — all 20 new tests passed on the FIRST full
 build/test run. No new ADR.
 
+**R0212** — FROZEN (2026-08-21, commits `e2b4e6f` feature + `c69f3bb`
+freeze). `EOR.B/W Dn,(An)` — the byte/word wave completing EOR's own
+FIRST addressing-mode mechanism, Address Register Indirect. Same
+`0xF1F8` MASK shape as R0211; `MATCH = 0xB110` (byte, from R0211's own
+`0xB190` via `-0x80`) and `MATCH = 0xB150` (word, via `-0x40`) — both
+re-derived fresh from EOR's own actual `0xB190` base value. No new
+structural finding: this Release combines two already-proven idioms
+(R0211's own read-modify-write-at-`<ea>` shape, AND's/OR's own
+narrow-width partial-write idiom), exactly as predicted at R0211's own
+Gate 0. TWO fallible Memory operations per size (destination read,
+destination write; no extension word). CCR reuses R0018's own EOR.B/W
+Dn,Dn formula. A7 aliasing APPLICABLE at the destination role, split
+per privilege mode across the two sizes (user mode via byte, ssp via
+word) per this project's own established practice. `pc += 2` at both
+sizes. 40 new tests / 78 new checks (232 total in `test_cpu_eor`),
+non-collision confirmed against EOR.L Dn,(An) (R0211), EOR.B/W Dn,Dn
+(R0018), the CMPA.L-shaped regression, and the CMPM.B/W-shaped
+regressions. ZERO test-authoring bugs — all 40 new tests passed on the
+FIRST full build/test run. No new ADR. **This closes EOR's own Address
+Register Indirect mechanism ENTIRELY — in just TWO Releases
+(R0211-R0212), versus AND's/OR's own FOUR apiece**, since EOR's `<ea>`
+form is always read-modify-write with no separate write-direction
+Release to split against.
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -3025,70 +3049,55 @@ AND's own addressing-mode surface is 100% COMPLETE (R0016, R0019,
 R0144-R0176). OR's own addressing-mode surface is 100% COMPLETE
 (R0016, R0019, R0177-R0210) — the FIFTH of the CPU Architecture
 milestone's own multi-mnemonic `<ea>` surfaces to close entirely.
-EOR's own `<ea>` phase is NOW OPEN, with Address Register Indirect
-established at `.L` size (R0211, its own only direction, confirmed by
-direct Gate 0 Musashi research — see above).**
+EOR's own Address Register Indirect mechanism is 100% COMPLETE
+(R0211-R0212), closed in HALF the Releases AND/OR each needed at this
+same mechanism.**
 
-Open Gate 0 for **R0212**: `EOR.B/W Dn,(An)` — Address Register
-Indirect's own byte/word wave, its own only direction, mirroring
-AND's own R0146/OR's own R0179 read-direction establishment pattern
-narrowed by AND's own R0147/OR's own R0180 write-direction shape
-(EOR's own `<ea>` form is always a write). This Release is expected to
-close EOR's own Address Register Indirect mechanism ENTIRELY — a
-single mechanism closed in just TWO Releases (R0211-R0212) where
-AND/OR each needed FOUR (establishment-read, byte/word-read,
-establishment-write, byte/word-write). Key research questions Gate 0
-must resolve, not assume:
+Open Gate 0 for **R0213**: `EOR.L Dn,(An)+` — Postincrement's own
+establishment, the next of EOR's own six remaining addressing-mode
+mechanisms, mirroring AND's own R0147/OR's own R0181 establishment
+pattern for this same mechanism. Key research questions Gate 0 must
+resolve, not assume:
 
-1. **MATCH derivation**: same `0xF1F8` MASK shape as R0211. Expected
-   `MATCH = 0xB110` (byte, from EOR.L Dn,Dn's own byte-size `0xB100`
-   (R0018) via the same `+0x10` ea-mode step R0211 used) and `MATCH =
-   0xB150` (word, from EOR.W Dn,Dn's own `0xB140`) — re-derive fresh,
-   not assumed merely because R0211's own `.L` step transfers
-   mechanically; cross-check against AND's own actual
-   `AM_CPU_OPCODE_AND_B_DN_AI_MATCH`/`AND_W_DN_AI_MATCH` and OR's own
-   actual `AM_CPU_OPCODE_OR_B_DN_AI_MATCH`/`OR_W_DN_AI_MATCH` write-
-   direction values for the opmode-weight arithmetic shape, not for
-   EOR's own numeric result (EOR's own top nibble and opmode-sharing
-   quirk make the numeric values different, only the ARITHMETIC STEP
-   transfers).
-2. **Two-sided partial-width idiom**: expected to combine R0211's own
-   read-modify-write-at-`<ea>` shape with AND's/OR's own narrow-width
-   write-direction idiom (destination's stale upper bits preserved,
-   source narrowed to its own low byte/word before the XOR) - reused
-   from AND's own R0147/OR's own R0180 finding, applied to EOR's own
-   reversed roles.
-3. **Fallible-operation count**: expected TWO per size (destination
-   read, destination write), identical to R0211's own `.L` finding,
-   re-verified fresh not assumed.
-4. **CCR formula**: expected to reuse R0018's own EOR.B/W Dn,Dn
-   formula.
-5. **A7 aliasing**: NOT APPLICABLE to the auto-modify side effect at
-   either size (same reason as R0211); APPLICABLE to the destination
-   role at either size, confirmed in both privilege modes.
-6. **PC advancement**: expected `pc += 2` at both sizes (no extension
-   word at this mechanism, same as R0211's own `.L` finding).
-7. **Release granularity**: expected to bundle byte and word into ONE
-   Release, mirroring OR's own R0179/R0183/R0187/R0191/R0195/R0199/
-   R0206/R0208/R0210 precedent at every prior byte/word wave with no
-   sibling direction to split against — EOR's own case is structurally
-   identical (no sibling direction exists at ANY of its mechanisms).
-8. **New ADR needed?** Reason fresh at R0212's own Gate 2 — expected
+1. **MATCH derivation**: expected ea-mode step from `010` (Address
+   Register Indirect) to `011` (Postincrement) — same `+1` mode-field
+   step every other mnemonic's own Postincrement Release used at this
+   transition. Re-derive fresh from R0211's own actual `0xB190` base
+   value, not assumed from AND's/OR's own numeric result.
+2. **Auto-increment side effect**: expected `An += size` AFTER the
+   read but before/alongside the write-back, mirroring AND's own
+   R0147/OR's own R0181 finding — re-verify fresh whether EOR's own
+   read-modify-write shape changes the increment's own timing relative
+   to the write (it reads and writes the SAME address unlike AND's/
+   OR's own separate read-then-computed-destination shape, so this is
+   a genuine question, not an assumption).
+3. **A7 exception to normal increment size**: expected `+2` even at
+   `.L` size when An=A7 (stack alignment), reused from every prior
+   mnemonic's own Postincrement finding — re-confirm, not assume.
+4. **Fallible-operation count**: expected TWO (destination read,
+   destination write), identical to R0211's own finding.
+5. **CCR formula**: expected to reuse R0017's own EOR.L Dn,Dn formula
+   unchanged.
+6. **PC advancement**: expected `pc += 2` (no extension word at this
+   mechanism, same as every other mnemonic's own Postincrement
+   finding).
+7. **New ADR needed?** Reason fresh at R0213's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 EOR's own full `<ea>` surface is expected to close roughly TWICE AS
 FAST as AND's/OR's own (in Release count) given the confirmed
 single-direction shape, but this remains a rough analogy pending
-Gate 0 confirmation at each subsequent mechanism (Postincrement,
-Predecrement, Displacement, Indexed, Absolute Short, Absolute Long —
-SIX further mechanisms; PC-relative and Immediate forms are
-permanently out of scope for EOR since `<ea>` is always its own
-destination, and destinations can never be PC-relative or immediate on
-real MC68000 hardware, already confirmed for every other mnemonic's
-own write direction). EOR's own addressing-mode surface is therefore
-expected to top out at SEVEN mechanisms total, not ten — genuinely
-smaller than every other mnemonic's own `<ea>` surface in this
-project, for a structural reason specific to EOR.
+Gate 0 confirmation at each subsequent mechanism (Postincrement now
+opening at R0213; Predecrement, Displacement, Indexed, Absolute Short,
+Absolute Long remain after it — FIVE further mechanisms after this
+one; PC-relative and Immediate forms are permanently out of scope for
+EOR since `<ea>` is always its own destination, and destinations can
+never be PC-relative or immediate on real MC68000 hardware, already
+confirmed for every other mnemonic's own write direction). EOR's own
+addressing-mode surface is therefore expected to top out at SEVEN
+mechanisms total, not ten — genuinely smaller than every other
+mnemonic's own `<ea>` surface in this project, for a structural reason
+specific to EOR.
 
 The milestone's own true full scope beyond CMP/AND/OR/EOR remains
 unscoped: shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS,
