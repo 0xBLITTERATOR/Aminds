@@ -2663,6 +2663,36 @@ R0201. No new ADR.
 MECHANISM IS COMPLETE AT `.L` SIZE, BOTH DIRECTIONS — the SEVENTH
 mechanism, `.L`-complete, byte/word wave still outstanding. ***
 
+**R0203** — FROZEN (2026-08-20, commits `7b7f07c` feature + `b5d40e1`
+freeze). `OR.B/W (xxx).L,Dn` — Absolute Long's own byte/word wave,
+READ direction, mirroring AND's own R0170 establishment pattern. Same
+`0xF1FF` MASK shape as R0201/R0202; `MATCH = 0x8039` (byte, from
+R0201's own `0x80B9`, `-0x80`) and `MATCH = 0x8079` (word, `-0x40`),
+the established opmode-weight arithmetic, cross-checked against AND's
+own actual `AM_CPU_OPCODE_AND_B_AL_DN_MATCH = 0xC039` /
+`AM_CPU_OPCODE_AND_W_AL_DN_MATCH = 0xC079`. Combines R0201's own
+no-register, single-32-bit-read, no-sign-extension address computation
+with R0179's own narrow-read two-sided partial-width idiom. TWO
+fallible Memory operations per size (address word, effective address).
+CCR reuses R0019's own OR.B/W formula. A7 aliasing NOT APPLICABLE at
+either size — no register operand at all. `pc += 6` at both sizes.
+**RELEASE GRANULARITY**: byte and word bundled into ONE Release (no
+write direction to split against in this half of the wave), mirroring
+AND's own R0170/OR's own R0183/R0187/R0191/R0195/R0199 precedent. 39
+new tests / 68 new checks (1666 total in `test_cpu_or`: 20 byte, 19
+word — word direction correctly omits a duplicate "high addresses are
+not sign extended" test, that fact proven once in the byte direction
+per the R0170 precedent). ZERO test-authoring bugs — every
+"poisoned register" literal re-derived fresh for OR's own `|`
+semantics, continuing the discipline from R0200/R0201/R0202. No new
+ADR.
+
+*** MILESTONE: WITH R0203's OWN FREEZE, OR's OWN ABSOLUTE LONG
+MECHANISM'S OWN BYTE/WORD WAVE IS 100% COMPLETE IN THE READ DIRECTION
+— the WRITE direction (`OR.B/W Dn,(xxx).L`) is the only piece
+remaining before Absolute Long reaches full completion, the SEVENTH of
+OR's own ten mechanisms. ***
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -2679,36 +2709,44 @@ ten). Displacement is 100% COMPLETE at every size and direction
 (R0189-R0192, the FOURTH of ten). Indexed is 100% COMPLETE at every
 size and direction (R0193-R0196, the FIFTH of ten). Absolute Short is
 100% COMPLETE at every size and direction (R0197-R0200, the SIXTH of
-ten). Absolute Long is 100% COMPLETE at `.L` size, both directions
-(R0201-R0202, the SEVENTH of ten) — see above.**
+ten). Absolute Long is 100% COMPLETE at `.L` size, both directions,
+PLUS byte/word in the READ direction (R0201-R0203) — only the
+byte/word WRITE direction remains before the SEVENTH mechanism is
+fully closed — see above.**
 
-Open Gate 0 for **R0203**: with Absolute Long now complete at `.L`
-size, the natural candidate is Absolute Long's own byte/word wave,
-READ direction, `OR.B/W (xxx).L,Dn`, mirroring AND's own R0170
-establishment pattern. Key research questions Gate 0 must resolve,
-not assume:
+Open Gate 0 for **R0204**: with Absolute Long's own byte/word wave now
+complete in the READ direction, the natural candidate is the
+byte/word wave's own WRITE direction, `OR.B/W Dn,(xxx).L`, mirroring
+AND's own R0171 establishment pattern. Key research questions Gate 0
+must resolve, not assume:
 
 1. **MATCH derivation**: same `0xF1FF` MASK shape. Expected `MATCH =
-   0x8039` (byte, from R0201's own `0x80B9`, `-0x80`) and `MATCH =
-   0x8079` (word, `-0x40`), the established opmode-weight arithmetic
-   — cross-checked against AND's own actual
-   `AM_CPU_OPCODE_AND_B_AL_DN_MATCH = 0xC039` /
-   `AM_CPU_OPCODE_AND_W_AL_DN_MATCH = 0xC079`.
-2. **Address computation**: expected to reuse R0201's own no-register,
-   single-32-bit-read address formula unchanged (no sign-extension),
-   combined with R0179's own narrow-read finding.
-3. **Fallible-operation count**: expected TWO (address word,
-   effective address).
-4. **CCR formula**: expected to reuse R0019's own OR.B/W formula.
-5. **A7 aliasing**: NOT APPLICABLE — no register operand at all,
-   reused from R0201's own finding.
+   0x8139` (byte, from R0203's own `0x8039`, the established `+0x100`
+   write-opmode step) and `MATCH = 0x8179` (word, from R0203's own
+   `0x8079`) — cross-checked against AND's own actual
+   `AM_CPU_OPCODE_AND_B_DN_AL_MATCH = 0xC139` /
+   `AM_CPU_OPCODE_AND_W_DN_AL_MATCH = 0xC179`.
+2. **Address computation**: expected to reuse R0202's own extension-
+   word-first read-modify-write ordering combined with R0203's own
+   no-register, single-32-bit-read, no-sign-extension address
+   machinery.
+3. **Fallible-operation count**: expected THREE per size (address
+   word, destination read, destination write) — re-verified fresh, not
+   assumed from the READ direction's own TWO-operation count, mirroring
+   the pattern re-confirmed at every prior write-direction Release this
+   segment.
+4. **CCR formula**: expected to reuse R0180's own OR.B/W write-
+   direction formula.
+5. **A7 aliasing**: NOT APPLICABLE at either size — no register
+   operand at all, reused from R0201's/R0203's own finding.
 6. **PC advancement**: expected `pc += 6` at both sizes.
 7. **Release granularity**: expected to bundle byte and word into ONE
-   Release (no write direction to split against in this half of the
-   wave), mirroring AND's own R0170/OR's own R0183/R0187/R0191/R0195/
-   R0199 precedent at prior mechanisms' own byte/word read-direction
-   waves.
-8. **New ADR needed?** Reason fresh at R0203's own Gate 2 — expected
+   Release, mirroring AND's own R0171/OR's own R0184/R0188/R0192/
+   R0196/R0200 precedent at prior mechanisms' own byte/word
+   write-direction waves. This Release is also expected to close
+   Absolute Long entirely — the SEVENTH of OR's own ten mechanisms to
+   reach 100% completion at every size and direction.
+8. **New ADR needed?** Reason fresh at R0204's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
