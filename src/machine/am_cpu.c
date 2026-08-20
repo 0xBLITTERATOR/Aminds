@@ -14705,6 +14705,51 @@ static am_status_t handle_eor_w_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * EOR.L Dn,(An)+ handler (R0213). Read-modify-write at the
+ * PRE-increment address, then increment An by 4 only after a
+ * successful write - mirrors AND's own `handle_and_l_dn_pi` exactly,
+ * with EOR's own reversed roles substituted (`^` in place of `&`, Dn
+ * is source, <ea> is destination). See
+ * AM_CPU_OPCODE_EOR_L_DN_PI_MASK's own doc comment in am_cpu.h for the
+ * full derivation and rationale.
+ */
+static am_status_t handle_eor_l_dn_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t address;
+    uint32_t src;
+    uint32_t dst;
+    uint32_t result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_dst_an);
+    src = cpu->d[reg_src];
+
+    status = am_memory_read32(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT incremented */
+    }
+
+    result = dst ^ src;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn and the address register were never touched */
+    }
+
+    write_address_register(cpu, reg_dst_an, address + 4u);
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -15315,7 +15360,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and sixty-seven entries do not justify a heavier
+ * scanned - three hundred and sixty-eight entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -15648,6 +15693,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EOR_L_DN_AI_MASK,   AM_CPU_OPCODE_EOR_L_DN_AI_MATCH,   handle_eor_l_dn_ai  },
     { AM_CPU_OPCODE_EOR_B_DN_AI_MASK,   AM_CPU_OPCODE_EOR_B_DN_AI_MATCH,   handle_eor_b_dn_ai  },
     { AM_CPU_OPCODE_EOR_W_DN_AI_MASK,   AM_CPU_OPCODE_EOR_W_DN_AI_MATCH,   handle_eor_w_dn_ai  },
+    { AM_CPU_OPCODE_EOR_L_DN_PI_MASK,   AM_CPU_OPCODE_EOR_L_DN_PI_MATCH,   handle_eor_l_dn_pi  },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
