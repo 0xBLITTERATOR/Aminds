@@ -2816,6 +2816,37 @@ OWN ONLY DIRECTION — the EIGHTH of OR's own ten addressing-mode
 mechanisms to reach that full state. OR's own addressing-mode surface
 is now 80% complete (eight of ten mechanisms). ***
 
+**R0207** — FROZEN (2026-08-20, commits `ca61d47` feature + `b9b6e74`
+freeze). `OR.L (d8,PC,Xn),Dn` — the NINTH OR addressing-mode
+mechanism, PC-relative Indexed, mirroring MOVE's own R0055/ADD's own
+R0083/AND's own R0173 establishment pattern. Same `0xF1FF` MASK shape
+as R0205-R0206; `MATCH = 0x80BB` (from R0205's own `0x80BA`,
+continuing the sub-mode-increments-by-1 arithmetic already confirmed
+at the MOVE, ADD, AND, and OR mnemonic boundaries), cross-checked
+against AND's own actual `AM_CPU_OPCODE_AND_L_PCIX_DN_MATCH = 0xC0BB`.
+Combines R0193's own Indexed index-decode machinery (brief extension
+word: index type/register/W-L-size bit, 8-bit displacement) unchanged
+with R0205's own program-counter-as-base machinery (`cpu->pc + 2`
+substituted for `read_address_register(cpu, reg_an)` as the base term
+only) — the FIRST OR mechanism to combine "no register base" with "a
+real register index" in one handler. **RE-VERIFIED FRESH,
+INDEPENDENTLY OF R0205's OWN FINDING (not assumed transitively): THIS
+MECHANISM ALSO HAS NO WRITE DIRECTION, BY REAL HARDWARE
+CONSTRUCTION** — confirmed via direct inspection of AND's own R0173
+finding and Musashi's own opcode table (no `or ... pcix x`-shaped
+destination row exists anywhere). TWO fallible Memory operations
+(extension word, effective address). CCR reuses R0177's own formula
+unchanged. A7 aliasing NOT APPLICABLE to the base (no base register at
+all, same reason as R0205) but APPLICABLE to the index role (reused
+from R0193, confirmed in both user mode/usp and supervisor mode/ssp).
+`pc += 4`. 25 new tests / 43 new checks (1887 total in `test_cpu_or`),
+including an eight-sibling non-collision proof (R0177, R0189, R0193,
+R0197, R0201, R0205, R0016, plus DIVU.W's own opmode-011 shape). ZERO
+test-authoring bugs — the AND R0173 test-authoring hazard (destination
+write colliding with the extension word's own address) was flagged in
+advance during this Release's own Gate 0 and successfully avoided from
+the outset. No new ADR.
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -2837,50 +2868,54 @@ direction (R0201-R0204, the SEVENTH of ten) — see above.**
 
 PC-relative Displacement is now 100% COMPLETE (R0205-R0206, the
 EIGHTH of OR's own ten mechanisms, its own only direction by real
-hardware construction).
+hardware construction). PC-relative Indexed is now established at `.L`
+size (R0207, the NINTH of OR's own ten mechanisms, its own only
+direction — see above).
 
-Open Gate 0 for **R0207**: `OR.L (d8,PC,Xn),Dn` — OR's own NINTH
-addressing-mode mechanism, PC-relative Indexed, mirroring MOVE's own
-R0055/ADD's own R0083/AND's own R0173 establishment pattern. Key
-research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0208**: `OR.B/W (d8,PC,Xn),Dn` — PC-relative
+Indexed's own byte/word wave, its own only direction, mirroring ADD's
+own R0084/AND's own R0174 establishment pattern at the identical
+mechanism. Key research questions Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: same `0xF1FF` MASK shape as R0205-R0206.
-   Expected `MATCH = 0x80BB` (from R0205's own `0x80BA`, continuing the
-   sub-mode-increments-by-1 arithmetic already confirmed at the MOVE,
-   ADD, AND, and OR mnemonic boundaries) — cross-checked against AND's
-   own actual `AM_CPU_OPCODE_AND_L_PCIX_DN_MATCH = 0xC0BB`.
-2. **Address computation**: expected to combine R0193's own Indexed
-   index-decode machinery (brief extension word: index type/register/
-   W-L-size bit, 8-bit displacement) unchanged with R0205's own
-   program-counter-as-base machinery (`cpu->pc + 2` substituted for
-   `read_address_register(cpu, reg_an)` as the base term only) — the
-   FIRST OR mechanism to combine "no register base" with "a real
-   register index" in one handler.
-3. **Write direction**: RE-VERIFY FRESH, INDEPENDENTLY OF R0205's OWN
-   FINDING (not assumed transitively) — expected NO WRITE DIRECTION
-   exists, by real hardware construction, already independently
-   confirmed for MOVE/ADD/AND at this identical mechanism.
-4. **Fallible-operation count**: expected TWO (extension word,
-   effective address).
-5. **CCR formula**: expected to reuse R0177's own OR.L (An),Dn
-   formula.
-6. **A7 aliasing**: NOT APPLICABLE to the base (no base register at
-   all, same reason as R0205) but APPLICABLE to the index role (reused
-   from R0193's own Indexed finding, confirmed in both user mode/usp
-   and supervisor mode/ssp).
-7. **PC advancement**: expected `pc += 4`.
-8. **Known test-authoring hazard, flagged in advance from AND's own
-   R0173 precedent**: a `targets_correct_registers_only`-style test's
-   own 32-bit (or narrower) destination write can collide with and
-   silently corrupt the extension word at the same address if the
-   effective address is not deliberately offset clear of the
-   extension-word region — AND's own R0173 caught this bug at Gate 4
-   despite ADD's own R0083 having already recorded the identical
-   lesson for a different mnemonic. Apply the fix (nonzero
-   displacement placing the effective address away from the extension
-   word) from the OUTSET this time, not after a first failing run.
-9. **New ADR needed?** Reason fresh at R0207's own Gate 2 — expected
-   "no", continuing the project's own long no-new-ADR streak.
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0207. Expected
+   `MATCH = 0x803B` (byte, from R0207's own `0x80BB` minus the `010`
+   opmode's own `0x80` contribution) and `MATCH = 0x807B` (word, minus
+   `0x40`) — cross-checked against ADD's own actual
+   `AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH = 0xD03B` /
+   `AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH = 0xD07B` and AND's own actual
+   `AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH = 0xC03B` /
+   `AM_CPU_OPCODE_AND_W_PCIX_DN_MATCH = 0xC07B`.
+2. **Address computation**: expected base/index formulas unchanged
+   from R0207's own `.L` finding, narrowed to byte/word width combined
+   with R0179's own narrow-read two-sided partial-width OR idiom.
+3. **Write direction**: NOT APPLICABLE, re-confirmed unchanged from
+   R0207's own finding — the hardware restriction is size-independent.
+4. **Fallible-operation count**: expected TWO per size (extension
+   word, effective address). Only TWO new rows, not four, the same
+   structural consequence already established at R0205-R0207's own
+   precedent (no write direction exists at any size for this
+   mechanism).
+5. **CCR formula**: expected to reuse R0019's own OR.B/W formula.
+6. **A7 aliasing**: NOT APPLICABLE to the base at either size, same
+   reason as R0207; APPLICABLE to the index role at either size,
+   reused from R0193's/R0207's own finding.
+7. **PC advancement**: expected `pc += 4` at both sizes.
+8. **Release granularity**: expected to bundle byte and word into ONE
+   Release (no write direction to split against), mirroring ADD's own
+   R0084/AND's own R0174/OR's own R0183/R0187/R0191/R0195/R0199/R0206
+   precedent. This Release is expected to close PC-relative Indexed
+   entirely — the NINTH of OR's own ten mechanisms to reach that full
+   state. OR's own addressing-mode surface would then be 90% complete
+   (nine of ten mechanisms) — only Immediate remaining.
+9. **Known test-authoring hazard, re-flagged from R0207's own
+   precedent (which itself avoided AND's own R0173 bug proactively)**:
+   apply the same "nonzero displacement clear of the extension-word
+   region" discipline in every new test from the outset, both in
+   fixed-displacement handler tests and in computed-per-iteration-
+   displacement repeated tests (AND's own R0174 applied this
+   proactively too and reached zero test-authoring bugs).
+10. **New ADR needed?** Reason fresh at R0208's own Gate 2 — expected
+    "no", continuing the project's own long no-new-ADR streak.
 
 OR's own full addressing-mode surface is expected to closely mirror
 AND's own sequence mechanism-by-mechanism (both are forward-role,
