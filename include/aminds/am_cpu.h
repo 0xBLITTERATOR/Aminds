@@ -10228,6 +10228,45 @@
 #define AM_CPU_OPCODE_OR_L_IMM_DN_MATCH ((uint16_t)0x80BCu)
 
 /*
+ * OR.B #imm,Dn / OR.W #imm,Dn (Motorola MC68000 Family Programmer's
+ * Reference Manual): Immediate's own byte/word second wave for the
+ * (only) read direction, mirroring ADD's own R0086/AND's own R0176
+ * establishment pattern at the identical mechanism. Closes OR's own
+ * ENTIRE addressing-mode surface.
+ *
+ * From R0209's own `.L` `MATCH = 0x80BC`, byte is opmode `000`
+ * (`MATCH = 0x803C`) and word is opmode `001` (`MATCH = 0x807C`) -
+ * the established opmode-weight arithmetic, cross-checked against
+ * AND's own actual `AM_CPU_OPCODE_AND_B_IMM_DN_MATCH = 0xC03C` /
+ * `AM_CPU_OPCODE_AND_W_IMM_DN_MATCH = 0xC07C` and ADD's own actual
+ * `AM_CPU_OPCODE_ADD_B_IMM_DN_MATCH = 0xD03C` /
+ * `AM_CPU_OPCODE_ADD_W_IMM_DN_MATCH = 0xD07C`. `MASK = 0xF1FF` for
+ * both (identical to R0209's own mask, unchanged).
+ *
+ * *** THE KEY FACT, re-verified fresh against AND's own R0176/ADD's
+ * own R0086/MOVE's own R0058 finding: a byte-sized immediate is read
+ * as a FULL 16-bit extension word via `am_memory_read16`, then masked
+ * to its own low 8 bits - NOT a direct `am_memory_read8` call, a
+ * genuine departure from every other byte-sized OR handler in this
+ * project. *** The WORD form reads the full 16-bit value directly.
+ * `pc += 4` for BOTH sizes (genuinely different from R0209's own
+ * `.L`-size `pc += 6`). ONE fallible Memory operation only, at each
+ * size - no "effective address read failure" category at either
+ * size, reused unchanged from R0209's own finding. CCR reuses R0019's
+ * own byte/word formula. A7 aliasing NOT APPLICABLE at either size.
+ *
+ * **RELEASE GRANULARITY**: byte and word bundled into ONE Release (no
+ * write direction to split against), mirroring ADD's own R0086/AND's
+ * own R0176/OR's own R0183/R0187/R0191/R0195/R0199/R0206/R0208
+ * precedent. No new ADR.
+ * See releases/R0210_CPU_Or_Immediate_Byte_Word/specs/or_imm_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_B_IMM_DN_MATCH ((uint16_t)0x803Cu)
+#define AM_CPU_OPCODE_OR_W_IMM_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_W_IMM_DN_MATCH ((uint16_t)0x807Cu)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
