@@ -14625,6 +14625,86 @@ static am_status_t handle_eor_l_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * EOR.B Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): Address Register Indirect's own byte write wave,
+ * EOR's own only direction. See AM_CPU_OPCODE_EOR_B_DN_AI_MASK's own
+ * doc comment in am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_eor_b_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t address;
+    uint8_t src;
+    uint8_t dst;
+    uint8_t byte_result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_dst_an);
+    src = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    status = am_memory_read8(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    byte_result = (uint8_t)(dst ^ src);
+
+    status = am_memory_write8(memory, address, byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension words */
+    return AM_OK;
+}
+
+/*
+ * EOR.W Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): Address Register Indirect's own word write wave,
+ * EOR's own only direction. See AM_CPU_OPCODE_EOR_W_DN_AI_MASK's own
+ * doc comment in am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_eor_w_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst_an;
+    uint32_t address;
+    uint16_t src;
+    uint16_t dst;
+    uint16_t word_result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_dst_an);
+    src = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    status = am_memory_read16(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    word_result = (uint16_t)(dst ^ src);
+
+    status = am_memory_write16(memory, address, word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension words */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -15235,7 +15315,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and sixty-five entries do not justify a heavier
+ * scanned - three hundred and sixty-seven entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -15566,6 +15646,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EOR_B_DN_DN_MASK,   AM_CPU_OPCODE_EOR_B_DN_DN_MATCH,   handle_eor_b_dn_dn  },
     { AM_CPU_OPCODE_EOR_W_DN_DN_MASK,   AM_CPU_OPCODE_EOR_W_DN_DN_MATCH,   handle_eor_w_dn_dn  },
     { AM_CPU_OPCODE_EOR_L_DN_AI_MASK,   AM_CPU_OPCODE_EOR_L_DN_AI_MATCH,   handle_eor_l_dn_ai  },
+    { AM_CPU_OPCODE_EOR_B_DN_AI_MASK,   AM_CPU_OPCODE_EOR_B_DN_AI_MATCH,   handle_eor_b_dn_ai  },
+    { AM_CPU_OPCODE_EOR_W_DN_AI_MASK,   AM_CPU_OPCODE_EOR_W_DN_AI_MATCH,   handle_eor_w_dn_ai  },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
