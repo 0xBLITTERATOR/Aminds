@@ -10153,6 +10153,44 @@
 #define AM_CPU_OPCODE_OR_L_PCIX_DN_MATCH ((uint16_t)0x80BBu)
 
 /*
+ * OR.B (d8,PC,Xn),Dn / OR.W (d8,PC,Xn),Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): PC-relative Indexed's own byte/word
+ * wave, its own only direction, mirroring ADD's own R0084/AND's own
+ * R0174 establishment pattern at the identical mechanism.
+ *
+ * From R0207's own `.L` `MATCH = 0x80BB`, byte is opmode `000`
+ * (`MATCH = 0x803B`) and word is opmode `001` (`MATCH = 0x807B`) - the
+ * established opmode-weight arithmetic, cross-checked against ADD's
+ * own actual `AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH = 0xD03B` /
+ * `AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH = 0xD07B` and AND's own actual
+ * `AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH = 0xC03B` /
+ * `AM_CPU_OPCODE_AND_W_PCIX_DN_MATCH = 0xC07B`. `MASK = 0xF1FF` for
+ * both (identical to R0207's own mask, unchanged).
+ *
+ * Base/index formulas unchanged from R0207's own `.L` finding,
+ * narrowed to byte/word width, combined with R0179's own narrow-read
+ * two-sided partial-width OR idiom. TWO fallible Memory operations per
+ * size (extension word, effective address). NO WRITE DIRECTION at
+ * either size, re-confirmed unchanged from R0207's own finding. A7
+ * aliasing NOT APPLICABLE to the base at either size (same reason as
+ * R0207); APPLICABLE to the index role at either size, reused from
+ * R0193's/R0207's own finding. CCR reuses R0019's own byte/word
+ * formula unchanged. `pc += 4` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: byte and word bundled into ONE Release (no
+ * write direction to split against), mirroring ADD's own R0084/AND's
+ * own R0174/OR's own R0183/R0187/R0191/R0195/R0199/R0206 precedent.
+ * This Release closes PC-relative Indexed entirely - the NINTH of
+ * OR's own ten mechanisms to reach 100% completion at every size, its
+ * own only direction. No new ADR.
+ * See releases/R0208_CPU_Or_Pc_Relative_Indexed_Byte_Word/specs/or_pcix_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_B_PCIX_DN_MATCH ((uint16_t)0x803Bu)
+#define AM_CPU_OPCODE_OR_W_PCIX_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_W_PCIX_DN_MATCH ((uint16_t)0x807Bu)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
