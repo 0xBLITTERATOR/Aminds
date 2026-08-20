@@ -2847,6 +2847,40 @@ write colliding with the extension word's own address) was flagged in
 advance during this Release's own Gate 0 and successfully avoided from
 the outset. No new ADR.
 
+**R0208** — FROZEN (2026-08-20, commits `2b0376b` feature + `d68b6bf`
+freeze). `OR.B/W (d8,PC,Xn),Dn` — PC-relative Indexed's own byte/word
+wave, its own only direction, mirroring ADD's own R0084/AND's own
+R0174 establishment pattern at the identical mechanism. Same `0xF1FF`
+MASK shape as R0207; `MATCH = 0x803B` (byte, from R0207's own `0x80BB`
+minus the `010` opmode's own `0x80` contribution) and `MATCH = 0x807B`
+(word, minus `0x40`), cross-checked against ADD's own actual
+`AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH = 0xD03B` /
+`AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH = 0xD07B` and AND's own actual
+`AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH = 0xC03B` /
+`AM_CPU_OPCODE_AND_W_PCIX_DN_MATCH = 0xC07B`. Base/index formulas
+unchanged from R0207's own `.L` finding, narrowed to byte/word width
+combined with R0179's own narrow-read two-sided partial-width OR
+idiom. TWO fallible Memory operations per size (extension word,
+effective address). NO WRITE DIRECTION at either size, re-confirmed
+unchanged from R0207's own finding. A7 aliasing NOT APPLICABLE to the
+base at either size; APPLICABLE to the index role at either size,
+reused from R0193's/R0207's own finding. CCR reuses R0019's own
+byte/word formula. `pc += 4` at both sizes. Only TWO new rows, not
+four, the same structural consequence already established at
+R0205-R0207's own precedent. **RELEASE GRANULARITY**: byte and word
+bundled into ONE Release, mirroring ADD's own R0084/AND's own
+R0174/OR's own R0183/R0187/R0191/R0195/R0199/R0206 precedent. 37 new
+tests / 67 new checks (1954 total in `test_cpu_or`). ZERO
+test-authoring bugs — R0207's own overlap-avoidance discipline
+(target addresses deliberately clear of the opcode/extension-word
+region) was applied proactively from the outset. No new ADR.
+
+*** MAJOR MILESTONE: WITH R0208's OWN FREEZE, OR's OWN PC-RELATIVE
+INDEXED MECHANISM REACHES 100% COMPLETION AT EVERY SIZE, ITS OWN ONLY
+DIRECTION — the NINTH of OR's own ten addressing-mode mechanisms to
+reach that full state. OR's own addressing-mode surface is now 90%
+complete (nine of ten mechanisms) — only Immediate remains. ***
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -2868,54 +2902,57 @@ direction (R0201-R0204, the SEVENTH of ten) — see above.**
 
 PC-relative Displacement is now 100% COMPLETE (R0205-R0206, the
 EIGHTH of OR's own ten mechanisms, its own only direction by real
-hardware construction). PC-relative Indexed is now established at `.L`
-size (R0207, the NINTH of OR's own ten mechanisms, its own only
-direction — see above).
+hardware construction). PC-relative Indexed is NOW ALSO 100% COMPLETE
+(R0207-R0208, the NINTH of OR's own ten mechanisms, its own only
+direction — see above). OR's own addressing-mode surface is now 90%
+complete (nine of ten mechanisms) — only Immediate remains.
 
-Open Gate 0 for **R0208**: `OR.B/W (d8,PC,Xn),Dn` — PC-relative
-Indexed's own byte/word wave, its own only direction, mirroring ADD's
-own R0084/AND's own R0174 establishment pattern at the identical
-mechanism. Key research questions Gate 0 must resolve, not assume:
+Open Gate 0 for **R0209**: `OR.L #imm,Dn` — the TENTH AND FINAL OR
+addressing-mode mechanism, Immediate, mirroring MOVE's own R0057/
+ADD's own R0085/AND's own R0175 establishment pattern. Key research
+questions Gate 0 must resolve, not assume:
 
-1. **MATCH derivation**: same `0xF1FF` MASK shape as R0207. Expected
-   `MATCH = 0x803B` (byte, from R0207's own `0x80BB` minus the `010`
-   opmode's own `0x80` contribution) and `MATCH = 0x807B` (word, minus
-   `0x40`) — cross-checked against ADD's own actual
-   `AM_CPU_OPCODE_ADD_B_PCIX_DN_MATCH = 0xD03B` /
-   `AM_CPU_OPCODE_ADD_W_PCIX_DN_MATCH = 0xD07B` and AND's own actual
-   `AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH = 0xC03B` /
-   `AM_CPU_OPCODE_AND_W_PCIX_DN_MATCH = 0xC07B`.
-2. **Address computation**: expected base/index formulas unchanged
-   from R0207's own `.L` finding, narrowed to byte/word width combined
-   with R0179's own narrow-read two-sided partial-width OR idiom.
-3. **Write direction**: NOT APPLICABLE, re-confirmed unchanged from
-   R0207's own finding — the hardware restriction is size-independent.
-4. **Fallible-operation count**: expected TWO per size (extension
-   word, effective address). Only TWO new rows, not four, the same
-   structural consequence already established at R0205-R0207's own
-   precedent (no write direction exists at any size for this
-   mechanism).
-5. **CCR formula**: expected to reuse R0019's own OR.B/W formula.
-6. **A7 aliasing**: NOT APPLICABLE to the base at either size, same
-   reason as R0207; APPLICABLE to the index role at either size,
-   reused from R0193's/R0207's own finding.
-7. **PC advancement**: expected `pc += 4` at both sizes.
-8. **Release granularity**: expected to bundle byte and word into ONE
-   Release (no write direction to split against), mirroring ADD's own
-   R0084/AND's own R0174/OR's own R0183/R0187/R0191/R0195/R0199/R0206
-   precedent. This Release is expected to close PC-relative Indexed
-   entirely — the NINTH of OR's own ten mechanisms to reach that full
-   state. OR's own addressing-mode surface would then be 90% complete
-   (nine of ten mechanisms) — only Immediate remaining.
-9. **Known test-authoring hazard, re-flagged from R0207's own
-   precedent (which itself avoided AND's own R0173 bug proactively)**:
-   apply the same "nonzero displacement clear of the extension-word
-   region" discipline in every new test from the outset, both in
-   fixed-displacement handler tests and in computed-per-iteration-
-   displacement repeated tests (AND's own R0174 applied this
-   proactively too and reached zero test-authoring bugs).
-10. **New ADR needed?** Reason fresh at R0208's own Gate 2 — expected
-    "no", continuing the project's own long no-new-ADR streak.
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0207-R0208.
+   Expected `MATCH = 0x80BC` (from R0207's own `0x80BB`, continuing the
+   sub-mode-increments-by-1 arithmetic already confirmed at the MOVE,
+   ADD, AND, and OR mnemonic boundaries) — cross-checked against AND's
+   own actual `AM_CPU_OPCODE_AND_L_IMM_DN_MATCH = 0xC0BC` and ADD's own
+   actual `AM_CPU_OPCODE_ADD_L_IMM_DN_MATCH = 0xD0BC`.
+2. **Address computation**: THE KEY FACT, expected to be reused
+   directly from MOVE's own R0057/ADD's own R0085/AND's own R0175
+   finding: immediate operands are NOT fetched via any
+   effective-address computation at all — the extension word(s)
+   themselves ARE the operand's own value. Expected to be the FIRST OR
+   addressing-mode handler with only ONE fallible Memory operation
+   total (a single `am_memory_read32` at `cpu->pc + 2`, no
+   `read_address_register` call at all).
+3. **Write direction**: RE-VERIFY FRESH (not assumed) — expected NO
+   WRITE DIRECTION, FOR A GENUINELY DIFFERENT REASON THAN EITHER
+   PC-RELATIVE MECHANISM (R0205/R0207) — an immediate value has no
+   address at all to write back to, not even semantically well-formed
+   as a destination (unlike the PC-relative family's own
+   hardware-forbidden-but-addressable case), already independently
+   confirmed for MOVE/ADD/AND at this identical mechanism.
+4. **CCR formula**: expected to reuse R0177's own OR.L (An),Dn
+   formula.
+5. **A7 aliasing**: NOT APPLICABLE — no register operand of ANY role
+   whatsoever, not even an index.
+6. **PC advancement**: expected `pc += 6`.
+7. **Non-collision proof**: expected to be OR's own FIRST TEN-sibling
+   non-collision proof (R0177, R0189, R0193, R0197, R0201, R0205,
+   R0207, R0016, plus DIVU.W's own opmode-011 shape) — the final and
+   largest non-collision proof OR's own addressing-mode surface will
+   ever require.
+8. **New ADR needed?** Reason fresh at R0209's own Gate 2 — expected
+   "no", continuing the project's own long no-new-ADR streak.
+
+Completing R0209 would bring OR's own addressing-mode coverage to
+100% at `.L` size for all ten mechanisms — only the byte/word
+Immediate wave (expected R0210, mirroring AND's own R0176) would then
+remain before OR's own addressing-mode surface is 100% closed
+entirely, the SECOND of the CPU Architecture milestone's own
+multi-mnemonic `<ea>` surfaces after AND to reach that full state
+within the CMP/AND/OR/EOR phase.
 
 OR's own full addressing-mode surface is expected to closely mirror
 AND's own sequence mechanism-by-mechanism (both are forward-role,
