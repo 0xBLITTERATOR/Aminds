@@ -9978,6 +9978,34 @@
 #define AM_CPU_OPCODE_OR_L_DN_AL_MATCH ((uint16_t)0x81B9u)
 
 /*
+ * OR.B (xxx).L,Dn / OR.W (xxx).L,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Long's own byte/word wave,
+ * READ direction, mirroring AND's own R0170 establishment pattern.
+ *
+ * From R0201's own `.L` `MATCH = 0x80B9`, byte is opmode `000`
+ * (`MATCH = 0x8039`) and word is opmode `001` (`MATCH = 0x8079`) -
+ * the established opmode-weight arithmetic, cross-checked against
+ * AND's own actual `AM_CPU_OPCODE_AND_B_AL_DN_MATCH = 0xC039` /
+ * `AM_CPU_OPCODE_AND_W_AL_DN_MATCH = 0xC079`.
+ *
+ * Reuses R0201's own no-register, single-32-bit-read address formula
+ * unchanged (no sign-extension), combined with R0179's own narrow-
+ * read two-sided partial-width OR idiom. TWO fallible Memory
+ * operations per size (address word, effective address). A7 aliasing
+ * NOT APPLICABLE at either size - no register operand at all, reused
+ * from R0201's own finding. CCR reuses R0019's own byte/word formula
+ * unchanged. `pc += 6` at both sizes.
+ *
+ * **RELEASE GRANULARITY**: READ direction only, mirroring AND's own
+ * R0170/OR's own R0183/R0187/R0191/R0195/R0199 precedent. No new ADR.
+ * See releases/R0203_CPU_Or_Absolute_Long_Byte_Word/specs/or_al_dn_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_OR_B_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_B_AL_DN_MATCH ((uint16_t)0x8039u)
+#define AM_CPU_OPCODE_OR_W_AL_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_OR_W_AL_DN_MATCH ((uint16_t)0x8079u)
+
+/*
  * EOR.L Dn,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): the mnemonic R0016 deliberately deferred, evaluated and
  * implemented now that it can be isolated on its own.
