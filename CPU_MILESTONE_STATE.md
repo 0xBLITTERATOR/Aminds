@@ -4741,20 +4741,42 @@ destination). New file `tests/machine/test_cpu_lea.c`, new
 `test_cpu_subq` at R0227. 45 checks across 27 tests, zero
 test-authoring bugs on the first run. No new ADR.
 
+**R0242** — FROZEN (2026-08-21, commits `43859cc` feature + `6d7ebda`
+freeze). `PEA <ea>` (Push Effective Address) — the natural companion
+to LEA (R0241), and the third Release executed under the CPU
+Architecture Release Optimization Protocol. The union of two
+already-proven mechanisms, batched across all seven of its own valid
+addressing submodes: LEA's own R0241 address-computation formulas
+(reused byte-for-byte unchanged) and BSR's own R0022 stack-push
+discipline (`am_cpu_get_a7`/`am_cpu_set_a7`, decrement-before-write,
+commit-only-after-success, reused unchanged). Encoding
+`0100 1000 01 mmm rrr` (no destination-register field at all - unlike
+LEA's own `aaa`, PEA's own destination is always A7), cross-checked
+against the well-known real opcode value `PEA (A0) = 0x4850`.
+**CONFIRMED: a genuinely new failure class** - PEA's own push write
+can fail (out-of-range new stack address), applying to EVERY submode
+including AI (which has no extension-word read to fail but DOES have
+its own push write). A dedicated test confirms `PEA (A7)` correctly
+reads A7's own OLD value as the source BEFORE independently
+decrementing A7 as the destination, ruling out a plausible ordering
+bug. CCR re-confirmed untouched, matching LEA's own R0241 finding. New
+file `tests/machine/test_cpu_pea.c`, new `test_cpu_pea` executable. 42
+checks across 25 tests, zero test-authoring bugs on the first run. No
+new ADR.
+
 ## Next Atomic Action
 
-MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, and
-LEA's own instruction surfaces are ALL 100% COMPLETE. Per the CPU
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+and PEA's own instruction surfaces are ALL 100% COMPLETE. Per the CPU
 Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
 entry above), the next Release's own scope is determined from the
 actual repository state at that time, not prescribed here in advance.
-Candidates flagged in R0241's own Release Document: `PEA` (closely
-related to LEA, writes to the stack instead of a register), the
-Shift/Rotate family, MULU/MULS/DIVU/DIVS, bit manipulation
-(BTST/BCHG/BCLR/BSET), or the immediate-to-`<ea>` forms
-(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
-MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA remains unscoped: shifts/
-rotates, bit manipulation, MULU/MULS/DIVU/DIVS, PEA, LINK/UNLK,
+Candidates flagged in R0242's own Release Document: the Shift/Rotate
+family, MULU/MULS/DIVU/DIVS, bit manipulation (BTST/BCHG/BCLR/BSET),
+or the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI). The milestone's
+own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA remains unscoped:
+shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LINK/UNLK,
 MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
 TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
