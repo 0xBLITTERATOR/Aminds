@@ -5126,6 +5126,64 @@ and exception handling beyond RESET all remain entirely unscoped, with
 no Gate 0 research done on any of them yet — flagged explicitly here
 so this is not silently forgotten.
 
+## *** MAJOR MILESTONE: WITH R0252's OWN FREEZE, THE ENTIRE REGISTER-COUNT SHIFT/ROTATE FAMILY IS 100% COMPLETE ***
+
+**R0252** — FROZEN (2026-08-21, commits `7f7caf5` feature + `d511dab`
+freeze). `ROXL`/`ROXR Dx,Dy` (register-count form, Dn destination,
+`.L` size only) — the LAST remaining register-count Shift/Rotate
+mnemonic pair. **With this freeze, ASL/ASR (R0249), LSL/LSR (R0250),
+ROL/ROR (R0251), and ROXL/ROXR (R0252) together complete the ENTIRE
+register-count Shift/Rotate family**, mirroring the quick-count
+family's own R0245-R0248 completion. Re-derived directly from
+Musashi's own `roxl,32,r`/`roxr,32,r` reference handlers (non-64-bit
+fallback branch), revealing a GENUINELY DIFFERENT architecture from
+BOTH prior register-count shapes: **the rotation's own period is 33**
+(32 data bits plus X), so `effective_shift = orig_shift % 33`, NOT
+`& 0x1F`/mod 32 the way ROL/ROR reduce. **CONFIRMED: only ONE no-op
+condition exists, and it is the OPPOSITE of ROL's/ROR's own R0251
+divergence** — `orig_shift == 0` and `orig_shift == 33` (the only
+other multiple of 33 reachable within `Dx & 0x3F`'s own 0-63 range)
+behave IDENTICALLY: destination unchanged, `C` simply mirrors `X`'s
+own CURRENT value in both cases — unlike ROL/ROR, where the analogous
+`orig_shift == 0` vs. `== 32` pair produced DIFFERENT C outcomes for
+an identical destination value. Proven via a dedicated same-value,
+two-sided (both starting-X) equivalence test pair per mnemonic. For
+`effective_shift` in `1..32`, the quick-count form's own R0248
+"old X rotates in, new C/X set together" mechanic generalizes
+unchanged from a fixed `data` of 1-8 to any `effective_shift` of 1-32
+— independently verified via a 1152-case numeric cross-check (shift
+values 1 through 32, extending R0248's own 1-8-only verification),
+zero mismatches, performed BEFORE any handler code was written. `V`
+always clear. `tests/machine/test_cpu_roxl.c`/`test_cpu_roxr.c`
+EXTENDED IN PLACE (not forked) — no new executables. 45 new checks
+across 22 new tests (22/23). No new ADR. **Zero test-authoring bugs
+across all four register-count Shift/Rotate Releases (R0249-R0252).**
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, Bit Manipulation's own register+immediate forms, the ENTIRE
+quick-count `.L` Shift/Rotate family, AND the ENTIRE register-count
+`.L` Shift/Rotate family (ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR, both
+count forms) are ALL 100% COMPLETE. Per the CPU Architecture Release
+Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
+next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. Candidates flagged
+in R0252's own Release Document: the byte/word "second wave" for
+either Shift/Rotate count form (quick or register), MULU/MULS/DIVU/
+DIVS, Bit Manipulation's own Memory `<ea>` destination forms
+(modulo-8 bit numbering), or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)/
+ASL-ASR-LSL-LSR-ROL-ROR-ROXL-ROXR(L,quick-AND-register,Dn) remains
+unscoped: the rest of Shift/Rotate (byte/word for either count form,
+Memory `<ea>` forms), the Bit Manipulation Memory `<ea>` forms,
+MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the immediate-to-`<ea>`
+forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception
+handling beyond RESET all remain entirely unscoped, with no Gate 0
+research done on any of them yet — flagged explicitly here so this is
+not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
