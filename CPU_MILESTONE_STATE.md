@@ -5751,43 +5751,87 @@ No new ADR. Twenty-fourth consecutive Release. CMPM remains
 deliberately excluded (a structurally distinct, still-unscoped
 mnemonic); CMPA.B does not exist on real hardware.
 
+**R0264** — FROZEN (2026-08-21, commits `266e053` feature +
+`8de8977` freeze). `CLR.B/.W/.L <ea>` and `NOT.B/.W/.L <ea>` — closing
+CLR's/NOT's own long-standing Dn-only gap (R0006/R0104), flagged since
+this session's own comprehensive status assessment as ≈15% of their
+own real addressing surface. 42 handlers (2 mnemonics x 3 sizes x 7
+data-alterable forms: (An), (An)+, -(An), (d16,An), (d8,An,Xn),
+(xxx).W, (xxx).L), reusing ADD's/SUB's own memory-destination
+addressing computation (R0059-R0122) with the separate source-register
+field removed, and MOVEA's own mode-field offset ladder (R0261) for
+the encoding derivation. CCR identical to the already-implemented Dn
+forms at every size, independently re-confirmed against Musashi, not
+assumed to transfer. **Genuinely new architectural question this
+Release answered**: CLR's own memory destination performs a discarded
+READ before the WRITE, deliberately diverging from Musashi's own
+bare-write memory-form handlers to match real MC68000 silicon's own
+documented microcode quirk (the same modify-cycle sequence is reused
+across every single-operand instruction in this family; CLR simply
+never uses the read result) — chosen because the Manifest's own
+"Historical Accuracy Over Convenience" priority (Sec 4.2) and the
+Motorola manual's own status as Authorized Technical Ground Truth
+(Sec 4.3.1) outrank Musashi, an approved secondary cross-check
+reference only. This has genuine Amiga-preservation significance:
+clearing a memory-mapped hardware register with CLR can trigger that
+register's own read side effects, a documented real-hardware gotcha.
+**This claim was explicitly NOT overclaimed as empirically tested** —
+this project's own `am_memory_read8`/`write8` share an identical
+bounds check, so no black-box test can currently distinguish "a
+genuine read occurred and failed" from "a bare write would have failed
+at the same address anyway"; the dedicated test states this limitation
+directly in its own check message, deferred until a memory-mapped I/O
+device model exists. New tests: 20 in `test_cpu_clr.c`, 20 in
+`test_cpu_not.c`, both EXTENDED IN PLACE (no new executables), all
+passing on first run. **Zero pre-existing regression tests required
+updating** — an exhaustive grep across the entire test tree for all
+42 new MATCH values (applying R0263's own "check the whole tree, not
+just the predicted file" lesson proactively rather than reactively)
+found zero collisions, a genuine departure from R0261's/R0262's/
+R0263's own pattern (21/50/34 updates respectively). Two long-standing
+regression tests probing CLR's/NOT's own illegal An-direct mode
+(mode=001, permanently out of scope on real hardware) were individually
+re-examined and correctly continue to assert rejection, unchanged. No
+new ADR. Twenty-fifth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
 PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
-(both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA
-(all twelve source forms, both sizes), ADDA/SUBA (all twelve source
-forms, both sizes, both mnemonics), and now CMPA (all twelve source
-forms, both sizes) are ALL 100% COMPLETE (at their own current scope).
-Per the CPU Architecture Release Optimization Protocol (see the
-"PROTOCOL CHANGE" entry above), the next Release's own scope is
-determined from the actual repository state at that time, not
-prescribed here in advance. With the entire address-register-arithmetic
-trio (MOVEA/ADDA/SUBA/CMPA) now closed, candidates, informed by
-R0263's own Release Document AND this session's own comprehensive
-status assessment (see above): CLR's/NOT's own memory-operand forms
-(closing their own long-standing Dn-only gap), the immediate-to-`<ea>`
-family (ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus ANDI/ORI/EORI to CCR/SR),
+(both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA/
+ADDA/SUBA/CMPA (the entire address-register-arithmetic trio-plus-move,
+all twelve source forms, both sizes each), and now CLR/NOT (all sizes,
+Dn AND all seven data-alterable memory forms) are ALL 100% COMPLETE
+(at their own current scope). Per the CPU Architecture Release
+Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
+next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. With CLR's/NOT's
+own long-standing Dn-only gap now closed, candidates, informed by
+R0264's own Release Document AND this session's own comprehensive
+status assessment (see above): the immediate-to-`<ea>` family
+(ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus ANDI/ORI/EORI to CCR/SR),
 Shift/Rotate's own Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/
 SBCD/NBCD, CMPM (structurally distinct from CMPA, its own fixed
-predecrement-both-operands shape), or — the assessment's own single
-highest-significance finding — beginning general exception/interrupt
-architecture (currently ≈2% complete: only a bare reset-vector read
-exists; no general exception dispatch, no stack-frame push, no
-privilege checking, no TRAP/TRAPV/CHK/RTE/STOP; the Manifest's own
-Sec 20.2 explicitly names exception handling as a required accuracy
-dimension, not a stretch goal). Any future Release introducing a new
-opmode/mode value inside a densely-populated top-nibble family (as
-CMP's `0xB` and EOR's `0x[8BC]` both are) should run an exhaustive
-`grep` across the ENTIRE test tree for the new opcode's own MATCH
-values BEFORE the first `verify` attempt, not only after a partial
-failure suggests it — R0263's own `test_cpu_eor.c` discovery is the
-concrete lesson motivating this. The milestone's own true full scope
-beyond
+predecrement-both-operands shape), TST's own still-open Memory `<ea>`
+forms, or — the assessment's own single highest-significance finding —
+beginning general exception/interrupt architecture (currently ≈2%
+complete: only a bare reset-vector read exists; no general exception
+dispatch, no stack-frame push, no privilege checking, no TRAP/TRAPV/
+CHK/RTE/STOP; the Manifest's own Sec 20.2 explicitly names exception
+handling as a required accuracy dimension, not a stretch goal). Any
+future Release introducing a new opmode/mode value inside a
+densely-populated top-nibble family (as CMP's `0xB` and EOR's
+`0x[8BC]` both are) should run an exhaustive `grep` across the ENTIRE
+test tree for the new opcode's own MATCH values BEFORE the first
+`verify` attempt, not only after a partial failure suggests it —
+R0263's own `test_cpu_eor.c` discovery is the concrete lesson
+motivating this, and R0264's own zero-collision result shows the
+proactive check is cheap even when it finds nothing. The milestone's
+own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
 Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA/
-CMPA remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDI/SUBI/ADDX/SUBX/
-CMPI, NEG/NEGX, CLR's/NOT's own memory forms, TST's own Memory `<ea>`
+CMPA/CLR(all forms)/NOT(all forms) remains unscoped: MOVEM/MOVEP/EXG,
+CMPM, ADDI/SUBI/ADDX/SUBX/CMPI, NEG/NEGX, TST's own Memory `<ea>`
 forms, ANDI/ORI/EORI (both the `<ea>` and CCR/SR forms), ABCD/SBCD/
 NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms,
 JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
