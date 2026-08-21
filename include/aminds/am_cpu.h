@@ -11449,6 +11449,57 @@
 #define AM_CPU_OPCODE_SUBQ_W_PI_MATCH ((uint16_t)0x5158u)
 
 /*
+ * ADDQ.L #<data>,-(An) / SUBQ.L #<data>,-(An) (Motorola MC68000
+ * Family Programmer's Reference Manual): R0234, opens ADDQ's/SUBQ's
+ * own third `<ea>` mechanism, Predecrement, mirroring EOR's own R0215
+ * establishment pattern for this identical mechanism exactly.
+ *
+ * Encoding: mode `100` (Predecrement) instead of `011`
+ * (Postincrement):
+ *
+ *   ADDQ.L #<data>,-(An): 0101 ddd 010 100 AAA
+ *   SUBQ.L #<data>,-(An): 0101 ddd 110 100 AAA
+ *
+ * Same `0xF1F8` MASK shape. `MATCH = 0x50A0` (ADDQ.L), `0x51A0`
+ * (SUBQ.L) - each R0232's own PI MATCH `+0x0008` (mode `100` instead
+ * of `011`), the same `mode_value * 8` step EOR's own R0215
+ * established at this identical mechanism (confirmed via direct
+ * inspection: `AM_CPU_OPCODE_EOR_L_DN_PD_MATCH - AM_CPU_OPCODE_EOR_L_
+ * DN_PI_MATCH == 0x0008`).
+ *
+ * *** Predecrement is the STRUCTURAL MIRROR of Postincrement, NOT
+ * assumed symmetric in every respect - re-derived directly from
+ * EOR's own `handle_eor_l_dn_pd` (R0215) ***: the decremented address
+ * is computed FIRST (into a local variable, `An - 4`, NOT yet written
+ * back to An), then used for the read-modify-write at that
+ * ALREADY-decremented address; the decremented value is committed to
+ * An only AFTER a successful write. On a destination read OR write
+ * failure, An is NOT decremented at all - the same "no partial
+ * side effect on failure" shape Postincrement's own R0232 established,
+ * confirmed to hold for Predecrement too rather than assumed by
+ * mechanical mirror-image reasoning.
+ *
+ * CCR reuses R0230's own full-32-bit `<ea>` formula, matching every
+ * prior mechanism.
+ *
+ * TWO fallible Memory operations (destination read, destination
+ * write; no extension word) - matching every prior mechanism.
+ *
+ * A7's own predecrement-by-2-not-1 byte-width exception
+ * (`predecrement_byte_amount`, established at R0035) is NOT YET
+ * OBSERVABLE at `.L` size - deferred to this mechanism's own
+ * byte/word wave, the same posture R0232 established for the
+ * postincrement exception.
+ *
+ * `pc += 2`. No new ADR.
+ * See releases/R0234_CPU_Addq_Subq_Predecrement/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_L_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_L_PD_MATCH ((uint16_t)0x50A0u)
+#define AM_CPU_OPCODE_SUBQ_L_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_L_PD_MATCH ((uint16_t)0x51A0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

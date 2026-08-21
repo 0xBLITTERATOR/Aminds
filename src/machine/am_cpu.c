@@ -16558,6 +16558,113 @@ static am_status_t handle_subq_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ADDQ.L #<data>,-(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0234, opens Predecrement, mirroring
+ * handle_eor_l_dn_pd's own R0215 shape exactly: the decremented
+ * address is computed FIRST (into a local variable, NOT yet written
+ * back to An), used for the read-modify-write, and committed to An
+ * only AFTER a successful write.
+ */
+static am_status_t handle_addq_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t data;
+    uint32_t new_address;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    am_status_t status;
+    int is_carry;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    new_address = read_address_register(cpu, reg_an) - 4u;
+
+    status = am_memory_read32(memory, new_address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    b = data;
+    result = a + b;
+
+    is_carry = (((uint64_t)a + (uint64_t)b) >> 32) != 0u;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    status = am_memory_write32(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+/*
+ * SUBQ.L #<data>,-(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0234, mirrors handle_addq_l_pd's own shape
+ * exactly, reusing handle_sub_l_dn_dn's own R0011 CCR formula.
+ */
+static am_status_t handle_subq_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t data;
+    uint32_t new_address;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    am_status_t status;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    new_address = read_address_register(cpu, reg_an) - 4u;
+
+    status = am_memory_read32(memory, new_address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    b = data;
+    result = a - b;
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    status = am_memory_write32(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -17168,7 +17275,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and seven entries do not justify a heavier
+ * scanned - four hundred and nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -17541,6 +17648,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ADDQ_W_PI_MASK,     AM_CPU_OPCODE_ADDQ_W_PI_MATCH,     handle_addq_w_pi    },
     { AM_CPU_OPCODE_SUBQ_B_PI_MASK,     AM_CPU_OPCODE_SUBQ_B_PI_MATCH,     handle_subq_b_pi    },
     { AM_CPU_OPCODE_SUBQ_W_PI_MASK,     AM_CPU_OPCODE_SUBQ_W_PI_MATCH,     handle_subq_w_pi    },
+    { AM_CPU_OPCODE_ADDQ_L_PD_MASK,     AM_CPU_OPCODE_ADDQ_L_PD_MATCH,     handle_addq_l_pd    },
+    { AM_CPU_OPCODE_SUBQ_L_PD_MASK,     AM_CPU_OPCODE_SUBQ_L_PD_MATCH,     handle_subq_l_pd    },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

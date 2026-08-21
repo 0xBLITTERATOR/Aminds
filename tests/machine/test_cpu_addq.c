@@ -2345,6 +2345,276 @@ static void test_addq_w_pi_is_deterministic_across_instances(void)
     CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
 }
 
+/* ===================== ADDQ.L #<data>,-(An) (R0234) ===================== */
+
+static uint16_t addq_l_pd_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_L_PD_MATCH | (field << 9) | an);
+}
+
+static void test_addq_l_pd_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_l_pd_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000280u, addq_l_pd_opcode(1u, 0u));
+    cpu.pc = 0x00000280u;
+    cpu.a[0] = 0x00000304u;
+    am_memory_write32(&memory, 0x00000300u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADDQ.L #1,-(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000282u, "pc advances by exactly 2");
+}
+
+static void test_addq_l_pd_fetches_and_writes_at_new_decremented_address_not_original(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+    uint32_t original_untouched;
+
+    printf("test_addq_l_pd_fetches_and_writes_at_new_decremented_address_not_original\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, addq_l_pd_opcode(3u, 0u));
+    cpu.pc = 0x00000290u;
+    cpu.a[0] = 0x00000314u; /* ORIGINAL address */
+    am_memory_write32(&memory, 0x00000310u, 10u); /* value at the NEW (decremented) address */
+    am_memory_write32(&memory, 0x00000314u, 0xFFFFFFFFu); /* poison at the ORIGINAL address - must NOT be touched */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000310u, &result);
+    am_memory_read32(&memory, 0x00000314u, &original_untouched);
+    CHECK(result == 13u,
+          "*** DECREMENT-BEFORE-ACCESS: the ADDQ result (10 + 3 = 13) is computed and "
+          "written at the NEW address (0x310), not the ORIGINAL address (0x314)");
+    CHECK(original_untouched == 0xFFFFFFFFu,
+          "the ORIGINAL address is completely untouched - only the NEW address is read/written");
+    CHECK(cpu.a[0] == 0x00000310u, "A0 is decremented by exactly 4 (the .L operand size)");
+}
+
+static void test_addq_l_pd_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_pd_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, addq_l_pd_opcode(5u, 2u));
+    cpu.pc = 0x000002A0u;
+    poison_registers(&cpu);
+    cpu.a[2] = 0x00000324u;
+    am_memory_write32(&memory, 0x00000320u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000320u, &result);
+    CHECK(result == 15u, "the destination memory receives the ADDQ result (10 + 5 = 15)");
+    CHECK(cpu.a[2] == 0x00000320u, "A2 itself is correctly decremented by 4");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u && cpu.a[3] == 0xBEEF0003u
+              && cpu.a[4] == 0xBEEF0004u && cpu.a[5] == 0xBEEF0005u && cpu.a[6] == 0xBEEF0006u,
+          "every other A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_addq_l_pd_v_and_c_are_never_both_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned data;
+    int any_both_set = 0;
+
+    printf("test_addq_l_pd_v_and_c_are_never_both_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    for (data = 1u; data <= 8u; data++) {
+        uint32_t offset;
+        for (offset = 0u; offset < 16u; offset++) {
+            uint32_t a = 0x7FFFFFF8u + offset;
+            am_cpu_init(&cpu);
+            am_memory_write16(&memory, 0x000002B0u, addq_l_pd_opcode(data, 0u));
+            cpu.pc = 0x000002B0u;
+            cpu.a[0] = 0x00000334u;
+            am_memory_write32(&memory, 0x00000330u, a);
+            am_cpu_execute_instruction(&cpu, &memory);
+            if ((cpu.sr & AM_CPU_SR_V) != 0u && (cpu.sr & AM_CPU_SR_C) != 0u) {
+                any_both_set = 1;
+            }
+        }
+    }
+
+    CHECK(!any_both_set,
+          "V and C are never simultaneously set by ADDQ.L #<data>,-(An), re-confirmed at "
+          "the Predecrement mechanism");
+}
+
+static void test_addq_l_pd_x_mirrors_c(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_l_pd_x_mirrors_c\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, addq_l_pd_opcode(1u, 0u));
+    cpu.pc = 0x000002C0u;
+    cpu.a[0] = 0x00000344u;
+    am_memory_write32(&memory, 0x00000340u, 0xFFFFFFFFu);
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set for this carry-producing sum");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X is set identically to C");
+}
+
+static void test_addq_l_pd_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_addq_l_pd_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002D0u, addq_l_pd_opcode(1u, 0u));
+    cpu.pc = 0x000002D0u;
+    cpu.a[0] = 0x00000354u;
+    am_memory_write32(&memory, 0x00000350u, 1u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_addq_l_pd_uses_usp_for_a7_in_user_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_pd_uses_usp_for_a7_in_user_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, addq_l_pd_opcode(1u, 7u));
+    cpu.pc = 0x000002E0u;
+    cpu.sr = 0u;
+    cpu.usp = 0x00000364u;
+    am_memory_write32(&memory, 0x00000360u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000360u, &result);
+    CHECK(result == 11u, "A7 correctly aliases to usp in user mode");
+    CHECK(cpu.usp == 0x00000360u, "usp is decremented by 4, exactly like any other An register");
+}
+
+static void test_addq_l_pd_uses_ssp_for_a7_in_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_pd_uses_ssp_for_a7_in_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002F0u, addq_l_pd_opcode(1u, 7u));
+    cpu.pc = 0x000002F0u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000374u;
+    cpu.usp = 0xDEADBEEFu;
+    am_memory_write32(&memory, 0x00000370u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000370u, &result);
+    CHECK(result == 11u, "A7 correctly aliases to ssp in supervisor mode");
+    CHECK(cpu.ssp == 0x00000370u, "ssp is decremented by 4");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_addq_l_pd_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_addq_l_pd_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, addq_l_pd_opcode(1u, 0u));
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000404u; /* the DECREMENTED address (0x400) is out of Memory's own 1024-byte range */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination READ fails when the decremented address is out of Memory's own "
+          "range - A0 is NOT decremented");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_addq_l_pd_does_not_misdecode_pi_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_pd_does_not_misdecode_pi_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000380u, addq_l_pi_opcode(1u, 0u)); /* R0232's own real ADDQ.L #1,(A0)+ */
+    cpu.pc = 0x00000380u;
+    cpu.a[0] = 0x00000384u;
+    am_memory_write32(&memory, 0x00000384u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000384u, &result);
+    CHECK(result == 11u, "the ADDQ.L #<data>,(An)+-shaped opcode still decodes as its OWN "
+          "postincrement mechanism, not misrouted through the new Predecrement handler");
+    CHECK(cpu.a[0] == 0x00000388u, "A0 is INCREMENTED (postincrement's own effect), not decremented");
+}
+
+static void test_addq_l_pd_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_addq_l_pd_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000390u, addq_l_pd_opcode(4u, 2u));
+    am_memory_write16(&memory_b, 0x00000390u, addq_l_pd_opcode(4u, 2u));
+    cpu_a.pc = 0x00000390u;
+    cpu_b.pc = 0x00000390u;
+    cpu_a.a[2] = 0x000003A4u;
+    cpu_b.a[2] = 0x000003A4u;
+    am_memory_write32(&memory_a, 0x000003A0u, 7u);
+    am_memory_write32(&memory_b, 0x000003A0u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ADDQ.L #<data>,-(An) with identical starting state "
+          "are byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
+}
+
 static void test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape(void)
 {
     am_cpu_t cpu = {0};
@@ -2699,7 +2969,7 @@ int main(void)
            "(R0225: ADDQ.L #<data>,Dn, R0226: ADDQ.B/W #<data>,Dn, "
            "R0229: ADDQ.W/L #<data>,An, R0230: ADDQ.L #<data>,(An), "
            "R0231: ADDQ.B/W #<data>,(An), R0232: ADDQ.L #<data>,(An)+, "
-           "R0233: ADDQ.B/W #<data>,(An)+) ===\n\n");
+           "R0233: ADDQ.B/W #<data>,(An)+, R0234: ADDQ.L #<data>,-(An)) ===\n\n");
 
     /* ADDQ.L (R0225) */
     test_addq_l_returns_ok_and_advances_pc();
@@ -2816,6 +3086,19 @@ int main(void)
     test_addq_b_pi_read_failure_leaves_cpu_completely_unchanged();
     test_addq_b_pi_does_not_misdecode_ai_shape();
     test_addq_w_pi_is_deterministic_across_instances();
+
+    /* ADDQ.L to -(An) - Predecrement (R0234) */
+    test_addq_l_pd_returns_ok_and_advances_pc();
+    test_addq_l_pd_fetches_and_writes_at_new_decremented_address_not_original();
+    test_addq_l_pd_targets_correct_registers_only();
+    test_addq_l_pd_v_and_c_are_never_both_set();
+    test_addq_l_pd_x_mirrors_c();
+    test_addq_l_pd_leaves_system_byte_unaffected();
+    test_addq_l_pd_uses_usp_for_a7_in_user_mode();
+    test_addq_l_pd_uses_ssp_for_a7_in_supervisor_mode();
+    test_addq_l_pd_read_failure_leaves_cpu_completely_unchanged();
+    test_addq_l_pd_does_not_misdecode_pi_shape();
+    test_addq_l_pd_is_deterministic_across_instances();
 
     test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape();
     test_addq_does_not_misdecode_addq_to_an_word_shape();
