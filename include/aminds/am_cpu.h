@@ -11000,6 +11000,56 @@
 #define AM_CPU_OPCODE_ADDQ_L_DN_MATCH ((uint16_t)0x5080u)
 
 /*
+ * ADDQ.B #<data>,Dn / ADDQ.W #<data>,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0226, the natural "second wave"
+ * for ADDQ's own `Dn` destination form, mirroring ADD.L Dn,Dn's own
+ * R0010->R0013 "byte/word second wave" precedent exactly. Same
+ * general encoding as ADDQ.L #<data>,Dn (R0225) - only the size field
+ * (bits 8-6) differs: `000`=byte, `001`=word (`010`=long, already
+ * used by ADDQ_L_DN).
+ *
+ *   ADDQ.B #<data>,Dn: 0101 ddd 000 000 RRR
+ *   ADDQ.W #<data>,Dn: 0101 ddd 001 000 RRR
+ *
+ * Same `0xF1F8` MASK shape as R0225 (quick data field wildcarded
+ * alongside the destination register field, for the same reason).
+ * `MATCH = 0x5000` (byte) / `MATCH = 0x5040` (word) - re-derived
+ * fresh from the encoding formula, verified concretely: ADDQ.B #1,D3
+ * (data field=001, dst=011) = 0101 001 000 000 011 = 0x5203.
+ * 0x5203 & 0xF1F8 == 0x5000. Y. ADDQ.W #1,D3 = 0x5243.
+ * 0x5243 & 0xF1F8 == 0x5040. Y.
+ *
+ * CCR reuses R0013's own ADD.B/W Dn,Dn formula (NOT R0018's EOR.B/W
+ * formula - a genuinely different mnemonic family, watch this
+ * citation) - all arithmetic (sum, overflow, carry) computed at the
+ * narrow width itself (byte: sign bit 0x80, width 0xFF; word: sign
+ * bit 0x8000, width 0xFFFF), not derived from a 32-bit computation,
+ * exactly as `handle_add_b_dn_dn`/`handle_add_w_dn_dn` already
+ * established. The quick data value is substituted for the second
+ * Dn's own value at each width.
+ *
+ * NO ADDQ-to-An adjacency at BYTE width at all: address registers
+ * cannot hold byte quantities on real MC68000 hardware, the same fact
+ * MOVE.B's own R0009 and ADD.B's own R0013 each already established
+ * for their own mnemonics - mode 001 at byte size is a RESERVED/
+ * ILLEGAL pattern, not a real adjacent mnemonic (deferred, unchanged
+ * posture, surfaces as AM_ERROR_OPCODE_NOT_IMPLEMENTED here, same as
+ * every other unimplemented opcode). At WORD width, the same real
+ * "ADDQ to An" adjacency R0225 excluded at `.L` size applies again -
+ * MASK=0xF1F8 fixes the mode field (bits 5-3) at exactly 000 for
+ * both, so neither case matches here regardless of the underlying
+ * reason.
+ *
+ * NO fallible Memory operation at either size (Dn-direct). `pc += 2`
+ * at both sizes, unchanged from R0225. No new ADR.
+ * See releases/R0226_CPU_Addq_Byte_Word/specs/addq_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_ADDQ_B_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_B_DN_MATCH ((uint16_t)0x5000u)
+#define AM_CPU_OPCODE_ADDQ_W_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_W_DN_MATCH ((uint16_t)0x5040u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

@@ -15610,6 +15610,96 @@ static am_status_t handle_addq_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ADDQ.B #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0226, identical shape to handle_addq_l_dn, one
+ * size class narrower - all arithmetic (sum, overflow, carry) computed
+ * at BYTE width (sign bit 0x80, width 0xFF), reusing
+ * handle_add_b_dn_dn's own R0013 partial-width idiom (stale upper 24
+ * bits of the destination preserved on write) with the quick data
+ * value substituted for the second Dn's own value.
+ */
+static am_status_t handle_addq_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t data;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = data;
+    sum = (uint32_t)a + (uint32_t)b;
+    byte_result = (uint8_t)sum;
+
+    is_carry = sum > 0xFFu;
+    is_overflow = ((~(a ^ b) & (a ^ byte_result)) & 0x80u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; ADDQ.B #<data>,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
+ * ADDQ.W #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0226, identical shape to handle_addq_b_dn, one
+ * size class wider - all arithmetic computed at WORD width (sign bit
+ * 0x8000, width 0xFFFF), reusing handle_add_w_dn_dn's own R0013
+ * partial-width idiom.
+ */
+static am_status_t handle_addq_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t data;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = data;
+    sum = (uint32_t)a + (uint32_t)b;
+    word_result = (uint16_t)sum;
+
+    is_carry = sum > 0xFFFFu;
+    is_overflow = ((~(a ^ b) & (a ^ word_result)) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; ADDQ.W #<data>,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -16220,7 +16310,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and eighty-six entries do not justify a heavier
+ * scanned - three hundred and eighty-eight entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -16572,6 +16662,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EOR_B_DN_AL_MASK,   AM_CPU_OPCODE_EOR_B_DN_AL_MATCH,   handle_eor_b_dn_al  },
     { AM_CPU_OPCODE_EOR_W_DN_AL_MASK,   AM_CPU_OPCODE_EOR_W_DN_AL_MATCH,   handle_eor_w_dn_al  },
     { AM_CPU_OPCODE_ADDQ_L_DN_MASK,     AM_CPU_OPCODE_ADDQ_L_DN_MATCH,     handle_addq_l_dn    },
+    { AM_CPU_OPCODE_ADDQ_B_DN_MASK,     AM_CPU_OPCODE_ADDQ_B_DN_MATCH,     handle_addq_b_dn    },
+    { AM_CPU_OPCODE_ADDQ_W_DN_MASK,     AM_CPU_OPCODE_ADDQ_W_DN_MATCH,     handle_addq_w_dn    },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
