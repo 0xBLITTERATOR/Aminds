@@ -2103,6 +2103,248 @@ static void test_addq_l_pi_is_deterministic_across_instances(void)
     CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
 }
 
+/* ===================== ADDQ.B/W #<data>,(An)+ (R0233) ===================== */
+
+static uint16_t addq_b_pi_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_B_PI_MATCH | (field << 9) | an);
+}
+
+static uint16_t addq_w_pi_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_W_PI_MATCH | (field << 9) | an);
+}
+
+static void test_addq_b_pi_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_b_pi_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002B0u, addq_b_pi_opcode(1u, 0u));
+    cpu.pc = 0x000002B0u;
+    cpu.a[0] = 0x000002E0u;
+    am_memory_write8(&memory, 0x000002E0u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADDQ.B #1,(A0)+ returns AM_OK");
+    CHECK(cpu.pc == 0x000002B2u, "pc advances by exactly 2");
+}
+
+static void test_addq_w_pi_writes_result_and_increments_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t result;
+
+    printf("test_addq_w_pi_writes_result_and_increments_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, addq_w_pi_opcode(3u, 0u));
+    cpu.pc = 0x000002C0u;
+    cpu.a[0] = 0x000002E2u;
+    am_memory_write16(&memory, 0x000002E2u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x000002E2u, &result);
+    CHECK(result == 13u, "the value at the pre-increment address gains 3 (10 + 3 = 13)");
+    CHECK(cpu.a[0] == 0x000002E4u, "A0 is incremented by exactly 2 at word width");
+}
+
+static void test_addq_b_pi_increments_address_register_by_one(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_b_pi_increments_address_register_by_one\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, addq_b_pi_opcode(1u, 3u));
+    cpu.pc = 0x00000200u;
+    cpu.a[3] = 0x000002E6u;
+    am_memory_write8(&memory, 0x000002E6u, 1u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[3] == 0x000002E7u, "A3 (not A7) is incremented by exactly 1 at byte width");
+}
+
+static void test_addq_b_pi_uses_usp_for_a7_in_user_mode_and_increments_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_addq_b_pi_uses_usp_for_a7_in_user_mode_and_increments_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, addq_b_pi_opcode(1u, 7u));
+    cpu.pc = 0x00000210u;
+    cpu.sr = 0u;
+    cpu.usp = 0x000002E8u;
+    am_memory_write8(&memory, 0x000002E8u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000002E8u, &result);
+    CHECK(result == 11u, "ADDQ.B #1,(A7)+ in user mode writes to the address held in usp");
+    CHECK(cpu.usp == 0x000002EAu,
+          "*** THE A7 BYTE-SIZE EXCEPTION, OBSERVABLE FOR THE FIRST TIME IN ADDQ'S OWN "
+          "HISTORY: usp is incremented by 2, NOT 1, keeping the stack pointer word-aligned - "
+          "contrast with A3's own +1 in the increments_address_register_by_one test above");
+}
+
+static void test_addq_b_pi_uses_ssp_for_a7_in_supervisor_mode_and_increments_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_addq_b_pi_uses_ssp_for_a7_in_supervisor_mode_and_increments_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, addq_b_pi_opcode(1u, 7u));
+    cpu.pc = 0x00000220u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x000002ECu;
+    cpu.usp = 0xDEADBEEFu;
+    am_memory_write8(&memory, 0x000002ECu, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000002ECu, &result);
+    CHECK(result == 11u, "ADDQ.B #1,(A7)+ in supervisor mode writes to the address held in ssp");
+    CHECK(cpu.ssp == 0x000002EEu, "ssp is incremented by 2, the same byte-width A7 exception");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_addq_b_pi_v_and_c_are_never_both_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned data;
+    int any_both_set = 0;
+
+    printf("test_addq_b_pi_v_and_c_are_never_both_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    for (data = 1u; data <= 8u; data++) {
+        uint32_t offset;
+        for (offset = 0u; offset < 16u; offset++) {
+            uint8_t a = (uint8_t)(0x78u + offset);
+            am_cpu_init(&cpu);
+            am_memory_write16(&memory, 0x00000230u, addq_b_pi_opcode(data, 0u));
+            cpu.pc = 0x00000230u;
+            cpu.a[0] = 0x000002F0u;
+            am_memory_write8(&memory, 0x000002F0u, a);
+            am_cpu_execute_instruction(&cpu, &memory);
+            if ((cpu.sr & AM_CPU_SR_V) != 0u && (cpu.sr & AM_CPU_SR_C) != 0u) {
+                any_both_set = 1;
+            }
+        }
+    }
+
+    CHECK(!any_both_set,
+          "V and C are never simultaneously set by ADDQ.B #<data>,(An)+, re-confirmed at "
+          "the Postincrement mechanism");
+}
+
+static void test_addq_w_pi_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_addq_w_pi_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, addq_w_pi_opcode(1u, 0u));
+    cpu.pc = 0x00000240u;
+    cpu.a[0] = 0x000002F2u;
+    am_memory_write16(&memory, 0x000002F2u, 1u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_addq_b_pi_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_addq_b_pi_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, addq_b_pi_opcode(1u, 0u));
+    cpu.pc = 0x00000250u;
+    cpu.a[0] = 0x00000400u; /* out of Memory's own 1024-byte range */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination READ fails when A0 is out of Memory's own range - A0 is NOT incremented");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_addq_b_pi_does_not_misdecode_ai_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_addq_b_pi_does_not_misdecode_ai_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, addq_b_ai_opcode(1u, 0u)); /* R0231's own real ADDQ.B #1,(A0) */
+    cpu.pc = 0x00000260u;
+    cpu.a[0] = 0x000002F4u;
+    am_memory_write8(&memory, 0x000002F4u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000002F4u, &result);
+    CHECK(result == 11u, "the ADDQ.B #<data>,(An)-shaped opcode still decodes as its OWN "
+          "no-auto-modify mechanism");
+    CHECK(cpu.a[0] == 0x000002F4u, "A0 is NOT incremented - confirming the AI handler ran, not the PI one");
+}
+
+static void test_addq_w_pi_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_addq_w_pi_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000270u, addq_w_pi_opcode(4u, 2u));
+    am_memory_write16(&memory_b, 0x00000270u, addq_w_pi_opcode(4u, 2u));
+    cpu_a.pc = 0x00000270u;
+    cpu_b.pc = 0x00000270u;
+    cpu_a.a[2] = 0x000002F6u;
+    cpu_b.a[2] = 0x000002F6u;
+    am_memory_write16(&memory_a, 0x000002F6u, 7u);
+    am_memory_write16(&memory_b, 0x000002F6u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ADDQ.W #<data>,(An)+ with identical starting state "
+          "are byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
+}
+
 static void test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape(void)
 {
     am_cpu_t cpu = {0};
@@ -2456,7 +2698,8 @@ int main(void)
     printf("=== Aminds CPU Arithmetic verification "
            "(R0225: ADDQ.L #<data>,Dn, R0226: ADDQ.B/W #<data>,Dn, "
            "R0229: ADDQ.W/L #<data>,An, R0230: ADDQ.L #<data>,(An), "
-           "R0231: ADDQ.B/W #<data>,(An), R0232: ADDQ.L #<data>,(An)+) ===\n\n");
+           "R0231: ADDQ.B/W #<data>,(An), R0232: ADDQ.L #<data>,(An)+, "
+           "R0233: ADDQ.B/W #<data>,(An)+) ===\n\n");
 
     /* ADDQ.L (R0225) */
     test_addq_l_returns_ok_and_advances_pc();
@@ -2561,6 +2804,18 @@ int main(void)
     test_addq_l_pi_read_failure_leaves_cpu_completely_unchanged();
     test_addq_l_pi_does_not_misdecode_ai_shape();
     test_addq_l_pi_is_deterministic_across_instances();
+
+    /* ADDQ.B/W to (An)+ - Postincrement byte/word wave (R0233) */
+    test_addq_b_pi_returns_ok_and_advances_pc();
+    test_addq_w_pi_writes_result_and_increments_by_two();
+    test_addq_b_pi_increments_address_register_by_one();
+    test_addq_b_pi_uses_usp_for_a7_in_user_mode_and_increments_by_two();
+    test_addq_b_pi_uses_ssp_for_a7_in_supervisor_mode_and_increments_by_two();
+    test_addq_b_pi_v_and_c_are_never_both_set();
+    test_addq_w_pi_leaves_system_byte_unaffected();
+    test_addq_b_pi_read_failure_leaves_cpu_completely_unchanged();
+    test_addq_b_pi_does_not_misdecode_ai_shape();
+    test_addq_w_pi_is_deterministic_across_instances();
 
     test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape();
     test_addq_does_not_misdecode_addq_to_an_word_shape();
