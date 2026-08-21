@@ -10933,6 +10933,73 @@
 #define AM_CPU_OPCODE_EOR_W_DN_AL_MATCH ((uint16_t)0xB179u)
 
 /*
+ * ADDQ.L #<data>,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): Quick Add, R0225 - the CPU Architecture milestone's first
+ * ADDQ/SUBQ-family instruction, opening the family the same way
+ * R0211 opened EOR's own `<ea>` phase (isolated, single mechanism,
+ * Gate 0 research performed via direct Musashi source inspection
+ * before any code was written).
+ *
+ * Encoding: 0101 DDD 0SS MMM RRR, where DDD (bits 11-9) is a 3-bit
+ * "quick data" field encoding 1-8 (NOT a register) - a value of 0 in
+ * the field means 8, not 0 - SS (bits 8-6, with bit 8 fixed at 0 for
+ * ADDQ / 1 for SUBQ) selects size (00=byte, 01=word, 10=long), and
+ * MMM RRR is an ordinary <ea> field. This Release fixes SS=10 (long)
+ * and MMM=000 (Dn direct):
+ *
+ *   ADDQ.L #<data>,Dn: 0101 ddd 010 000 RRR
+ *
+ * GENUINELY NEW MASK-DERIVATION RATIONALE, SAME 0xF1F8 SHAPE:
+ * confirmed via direct Musashi source inspection (m68k_in.c,
+ * `M68KMAKE_OP(addq, 32, ., d)`: `src = (((REG_IR >> 9) - 1) & 7) +
+ * 1`) that the quick data value never affects which handler dispatches
+ * - only what it computes - so bits 11-9 are wildcarded exactly like a
+ * register field, alongside the destination register field (bits
+ * 2-0). The resulting bit-shape (`1111 0001 1111 1000` = `0xF1F8`) is
+ * IDENTICAL to every prior <ea>-Dn MASK in this project, but for a
+ * structurally different reason: a quick-data field, not a second
+ * operand register, occupies bits 11-9 here.
+ *
+ * MATCH = 0x5080 (bits 15-12=0101, 11-9=0 placeholder since
+ * wildcarded, 8-6=010 long, 5-3=000 Dn direct, 2-0=0 placeholder).
+ * Verified concretely: ADDQ.L #1,D3 (data field=001, dst=011) =
+ * 0101 001 010 000 011 = 0x5283. 0x5283 & 0xF1F8 == 0x5080. Y
+ *
+ * NO MOVEA/ADDA-STYLE ADJACENCY HAZARD, BY DELIBERATE EXCLUSION: mode
+ * 001 (address register direct) is the real hardware's own
+ * "ADDQ to An" form, which - like MOVEA (R0008/R0009) and ADDA
+ * (R0010) - is a structurally different, no-CCR-effect mnemonic this
+ * project has consistently left as a tracked, not-yet-implemented gap
+ * rather than folding into the same handler. MASK=0xF1F8 fixes the
+ * mode field (bits 5-3) at exactly 000, so an ADDQ-to-An-shaped opcode
+ * (e.g. mode 001) correctly does not match here - confirmed by a
+ * dedicated regression test, the same discipline MOVE.L/ADD.L each
+ * applied at their own first Release.
+ *
+ * CCR: reuses R0010's own ADD.L Dn,Dn formula (`handle_add_l_dn_dn`)
+ * exactly - N/Z from the full 32-bit result, V from signed overflow,
+ * C from unsigned carry, X mirrors C - with the quick data value
+ * (widened to 32 bits, range 1-8) substituted for the second Dn's own
+ * value. Confirmed via direct Musashi inspection this is
+ * pixel-identical to ADD's own CCR shape (`M68KMAKE_OP(addq, 32, .,
+ * d)` computes FLAG_N/FLAG_V/FLAG_X/FLAG_C/FLAG_Z with the exact same
+ * formulas as `M68KMAKE_OP(add, 32, rr, .)`).
+ *
+ * ONE fallible operation: none at all, actually - Dn-direct has no
+ * Memory access, matching R0010's own ADD.L Dn,Dn shape exactly.
+ * `pc += 2` (opcode word only, no extension words - the quick data is
+ * embedded in the opcode word itself, unlike #imm forms which need a
+ * separate extension word).
+ *
+ * No new ADR - the dispatch mechanism (ADR-0007) is untouched, one
+ * more table row; the CCR computation reuses R0010's own proven
+ * formula unchanged.
+ * See releases/R0225_CPU_Addq_Long/specs/addq_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADDQ_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_L_DN_MATCH ((uint16_t)0x5080u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
