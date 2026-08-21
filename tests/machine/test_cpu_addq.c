@@ -2864,6 +2864,289 @@ static void test_addq_w_pd_is_deterministic_across_instances(void)
     CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
 }
 
+/* ===================== ADDQ.L #<data>,(d16,An) (R0236) =====================
+ * Opcode+extension-word addresses stay in the 0x000-0x080 range; every
+ * data address stays in the 0x100+ range - the same deliberate
+ * separation R0234's own lesson established, applied proactively.
+ */
+
+static uint16_t addq_l_di_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_L_DI_MATCH | (field << 9) | an);
+}
+
+static void test_addq_l_di_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_l_di_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, addq_l_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000012u, 0x0000u); /* displacement = 0 */
+    cpu.pc = 0x00000010u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADDQ.L #1,(0,A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000014u,
+          "pc advances by exactly 4 - the opcode word PLUS the displacement extension word");
+}
+
+static void test_addq_l_di_writes_result_to_effective_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t written;
+    uint32_t base_untouched;
+
+    printf("test_addq_l_di_writes_result_to_effective_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000020u, addq_l_di_opcode(3u, 0u));
+    am_memory_write16(&memory, 0x00000022u, 0x0008u); /* displacement = +8 */
+    cpu.pc = 0x00000020u;
+    cpu.a[0] = 0x00000100u;
+    am_memory_write32(&memory, 0x00000108u, 10u); /* the OLD value at A0 + 8 */
+    am_memory_write32(&memory, 0x00000100u, 0xBBBBBBBBu); /* poison at A0 alone: must NOT be written */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000108u, &written);
+    CHECK(written == 13u, "the value at A0+8 (10) gains 3, written back to that SAME effective address");
+    am_memory_read32(&memory, 0x00000100u, &base_untouched);
+    CHECK(base_untouched == 0xBBBBBBBBu, "A0 alone (displacement 0) is never written to");
+}
+
+static void test_addq_l_di_adds_negative_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t written;
+
+    printf("test_addq_l_di_adds_negative_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000030u, addq_l_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000032u, 0xFFFCu); /* displacement = -4 (sign-extended) */
+    cpu.pc = 0x00000030u;
+    cpu.a[0] = 0x00000200u;
+    am_memory_write32(&memory, 0x000001FCu, 10u); /* A0 - 4 */
+    am_memory_write32(&memory, 0x00000200u, 0xAAu); /* poison at A0 alone: must NOT be written */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x000001FCu, &written);
+    CHECK(written == 11u,
+          "*** SIGN-EXTENSION: a negative displacement (0xFFFC = -4) is sign-extended to 32 "
+          "bits BEFORE being added to A0, correctly SUBTRACTING from A0's own value");
+}
+
+static void test_addq_l_di_leaves_address_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_l_di_leaves_address_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000040u, addq_l_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000042u, 0x0004u);
+    cpu.pc = 0x00000040u;
+    cpu.a[0] = 0x00000180u;
+    am_memory_write32(&memory, 0x00000184u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[0] == 0x00000180u, "A0 is completely unchanged - Displacement has no auto-modify at all");
+}
+
+static void test_addq_l_di_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_di_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000050u, addq_l_di_opcode(5u, 2u));
+    am_memory_write16(&memory, 0x00000052u, 0x0010u);
+    cpu.pc = 0x00000050u;
+    poison_registers(&cpu);
+    cpu.a[2] = 0x00000190u;
+    am_memory_write32(&memory, 0x000001A0u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x000001A0u, &result);
+    CHECK(result == 15u, "the destination memory receives the ADDQ result (10 + 5 = 15)");
+    CHECK(cpu.a[2] == 0x00000190u, "A2 itself is unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u && cpu.a[3] == 0xBEEF0003u
+              && cpu.a[4] == 0xBEEF0004u && cpu.a[5] == 0xBEEF0005u && cpu.a[6] == 0xBEEF0006u,
+          "every other A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_addq_l_di_v_and_c_are_never_both_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned data;
+    int any_both_set = 0;
+
+    printf("test_addq_l_di_v_and_c_are_never_both_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    for (data = 1u; data <= 8u; data++) {
+        uint32_t offset;
+        for (offset = 0u; offset < 16u; offset++) {
+            uint32_t a = 0x7FFFFFF8u + offset;
+            am_cpu_init(&cpu);
+            am_memory_write16(&memory, 0x00000060u, addq_l_di_opcode(data, 0u));
+            am_memory_write16(&memory, 0x00000062u, 0x0020u);
+            cpu.pc = 0x00000060u;
+            cpu.a[0] = 0x000001B0u;
+            am_memory_write32(&memory, 0x000001D0u, a);
+            am_cpu_execute_instruction(&cpu, &memory);
+            if ((cpu.sr & AM_CPU_SR_V) != 0u && (cpu.sr & AM_CPU_SR_C) != 0u) {
+                any_both_set = 1;
+            }
+        }
+    }
+
+    CHECK(!any_both_set,
+          "V and C are never simultaneously set by ADDQ.L #<data>,(d16,An), re-confirmed at "
+          "the Displacement mechanism");
+}
+
+static void test_addq_l_di_uses_usp_for_a7_in_user_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_di_uses_usp_for_a7_in_user_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000070u, addq_l_di_opcode(1u, 7u));
+    am_memory_write16(&memory, 0x00000072u, 0x0004u);
+    cpu.pc = 0x00000070u;
+    cpu.sr = 0u;
+    cpu.usp = 0x000001E0u;
+    am_memory_write32(&memory, 0x000001E4u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x000001E4u, &result);
+    CHECK(result == 11u, "A7 correctly aliases to usp in user mode - as a base register role only");
+    CHECK(cpu.usp == 0x000001E0u, "usp itself is unchanged (no auto-modify)");
+}
+
+static void test_addq_l_di_uses_ssp_for_a7_in_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_di_uses_ssp_for_a7_in_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000080u, addq_l_di_opcode(1u, 7u));
+    am_memory_write16(&memory, 0x00000082u, 0x0004u);
+    cpu.pc = 0x00000080u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x000001E8u;
+    cpu.usp = 0xDEADBEEFu;
+    am_memory_write32(&memory, 0x000001ECu, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x000001ECu, &result);
+    CHECK(result == 11u, "A7 correctly aliases to ssp in supervisor mode");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_addq_l_di_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_addq_l_di_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* Only the opcode word fits at the very end of Memory's own 1024-byte
+     * range; the extension word itself is out of bounds. */
+    am_memory_write16(&memory, 0x000003FEu, addq_l_di_opcode(1u, 0u));
+    cpu.pc = 0x000003FEu;
+    cpu.a[0] = 0x00000100u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the extension-word READ fails first, before any destination access is attempted");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_addq_l_di_does_not_misdecode_pd_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_addq_l_di_does_not_misdecode_pd_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000090u, addq_l_pd_opcode(1u, 0u)); /* R0234's own real ADDQ.L #1,-(A0) */
+    cpu.pc = 0x00000090u;
+    cpu.a[0] = 0x000001F4u;
+    am_memory_write32(&memory, 0x000001F0u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x000001F0u, &result);
+    CHECK(result == 11u, "the ADDQ.L #<data>,-(An)-shaped opcode still decodes as its OWN "
+          "predecrement mechanism, not misrouted through the new Displacement handler");
+    CHECK(cpu.a[0] == 0x000001F0u, "A0 IS decremented (predecrement's own effect) - "
+          "confirming the PD handler ran, not the new no-auto-modify DI one");
+}
+
+static void test_addq_l_di_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_addq_l_di_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000000A0u, addq_l_di_opcode(4u, 2u));
+    am_memory_write16(&memory_a, 0x000000A2u, 0x0008u);
+    am_memory_write16(&memory_b, 0x000000A0u, addq_l_di_opcode(4u, 2u));
+    am_memory_write16(&memory_b, 0x000000A2u, 0x0008u);
+    cpu_a.pc = 0x000000A0u;
+    cpu_b.pc = 0x000000A0u;
+    cpu_a.a[2] = 0x000001F8u;
+    cpu_b.a[2] = 0x000001F8u;
+    am_memory_write32(&memory_a, 0x00000200u, 7u);
+    am_memory_write32(&memory_b, 0x00000200u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ADDQ.L #<data>,(d16,An) with identical starting state "
+          "are byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
+}
+
 static void test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape(void)
 {
     am_cpu_t cpu = {0};
@@ -3219,7 +3502,7 @@ int main(void)
            "R0229: ADDQ.W/L #<data>,An, R0230: ADDQ.L #<data>,(An), "
            "R0231: ADDQ.B/W #<data>,(An), R0232: ADDQ.L #<data>,(An)+, "
            "R0233: ADDQ.B/W #<data>,(An)+, R0234: ADDQ.L #<data>,-(An), "
-           "R0235: ADDQ.B/W #<data>,-(An)) ===\n\n");
+           "R0235: ADDQ.B/W #<data>,-(An), R0236: ADDQ.L #<data>,(d16,An)) ===\n\n");
 
     /* ADDQ.L (R0225) */
     test_addq_l_returns_ok_and_advances_pc();
@@ -3361,6 +3644,19 @@ int main(void)
     test_addq_b_pd_read_failure_leaves_cpu_completely_unchanged();
     test_addq_b_pd_does_not_misdecode_pi_shape();
     test_addq_w_pd_is_deterministic_across_instances();
+
+    /* ADDQ.L #<data>,(d16,An) (R0236) */
+    test_addq_l_di_returns_ok_and_advances_pc();
+    test_addq_l_di_writes_result_to_effective_address();
+    test_addq_l_di_adds_negative_displacement();
+    test_addq_l_di_leaves_address_register_unchanged();
+    test_addq_l_di_targets_correct_registers_only();
+    test_addq_l_di_v_and_c_are_never_both_set();
+    test_addq_l_di_uses_usp_for_a7_in_user_mode();
+    test_addq_l_di_uses_ssp_for_a7_in_supervisor_mode();
+    test_addq_l_di_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_addq_l_di_does_not_misdecode_pd_shape();
+    test_addq_l_di_is_deterministic_across_instances();
 
     test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape();
     test_addq_does_not_misdecode_addq_to_an_word_shape();

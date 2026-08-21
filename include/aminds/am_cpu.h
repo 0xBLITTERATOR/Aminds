@@ -11548,6 +11548,57 @@
 #define AM_CPU_OPCODE_SUBQ_W_PD_MATCH ((uint16_t)0x5160u)
 
 /*
+ * ADDQ.L #<data>,(d16,An) / SUBQ.L #<data>,(d16,An) (Motorola MC68000
+ * Family Programmer's Reference Manual): R0236, opens ADDQ's/SUBQ's
+ * own fourth `<ea>` mechanism, Displacement, mirroring EOR's own
+ * R0217 establishment pattern for this identical mechanism exactly.
+ *
+ * Encoding: mode `101` (Displacement) instead of `100`
+ * (Predecrement):
+ *
+ *   ADDQ.L #<data>,(d16,An): 0101 ddd 010 101 AAA
+ *   SUBQ.L #<data>,(d16,An): 0101 ddd 110 101 AAA
+ *
+ * Same `0xF1F8` MASK shape. `MATCH = 0x50A8` (ADDQ.L), `0x51A8`
+ * (SUBQ.L) - each R0234's own PD MATCH `+0x0008` (mode `101` instead
+ * of `100`), the same `mode_value * 8` step EOR's own R0217
+ * established at this identical mechanism (confirmed via direct
+ * inspection: `AM_CPU_OPCODE_EOR_L_DN_DI_MATCH - AM_CPU_OPCODE_EOR_L_
+ * DN_PD_MATCH == 0x0008`).
+ *
+ * *** GENUINELY NEW MECHANISM SHAPE: Displacement is ADDQ's/SUBQ's own
+ * FIRST `<ea>` mechanism with an EXTENSION WORD *** - a signed 16-bit
+ * displacement, added to An (via `read_address_register`, NOT
+ * modified afterward - Displacement has no auto-modify at all) to
+ * form the effective address. Mirrors `handle_eor_l_dn_di`'s own
+ * R0217 shape exactly: the extension word is read FIRST (at `pc+2`),
+ * before the destination is read or written at the computed address.
+ *
+ * THREE fallible Memory operations (extension-word read, destination
+ * read, destination write) - a NEW count for ADDQ/SUBQ, never used
+ * before (every prior mechanism needed exactly two), confirmed via
+ * direct inspection of EOR's own R0217 finding, not assumed to stay
+ * at two.
+ *
+ * CCR reuses R0230's own full-32-bit `<ea>` formula, matching every
+ * prior mechanism.
+ *
+ * NO auto-modify, so NO A7 byte-width exception applies at all - A7
+ * aliasing is APPLICABLE only as the base-register role (same as
+ * every prior mechanism), re-confirmed rather than assumed.
+ *
+ * `pc += 4` (opcode word + one 16-bit extension word) - a NEW value
+ * for ADDQ/SUBQ, never used before (every prior mechanism used
+ * `pc += 2`).
+ *
+ * No new ADR. See releases/R0236_CPU_Addq_Subq_Displacement/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_L_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_L_DI_MATCH ((uint16_t)0x50A8u)
+#define AM_CPU_OPCODE_SUBQ_L_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_L_DI_MATCH ((uint16_t)0x51A8u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
