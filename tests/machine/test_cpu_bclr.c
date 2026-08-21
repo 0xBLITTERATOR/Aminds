@@ -428,11 +428,237 @@ static void test_bclr_imm_is_deterministic_across_instances(void)
           "two independently executed BCLR #<data>,Dn with identical starting state are byte-for-byte identical");
 }
 
+/* ===================== BCLR Dn,(An) (Memory <ea> destination form) (R0253) ===================== */
+
+static uint16_t bclr_ai_opcode(unsigned bitnum_reg, unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCLR_AI_MATCH | (bitnum_reg << 9) | an_reg);
+}
+
+static void test_bclr_ai_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bclr_ai_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x00u);
+    cpu.pc = 0x00000120u;
+    cpu.d[1] = 1u;
+    cpu.a[0] = 0x00000200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BCLR D1,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000122u, "pc advances by exactly 2 - Address Register Indirect has no extension words");
+}
+
+static void test_bclr_ai_clears_a_set_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_ai_clears_a_set_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x0Fu); /* bits 0-3 all set */
+    cpu.pc = 0x00000130u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = AM_CPU_SR_Z;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000200u, &byte_after);
+    CHECK(byte_after == 0x07u, "bit 3 (was 1) is cleared, other bits untouched");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is cleared: the tested bit's own PRE-modification value (1) was not zero");
+}
+
+static void test_bclr_ai_leaves_an_already_clear_bit_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_ai_leaves_an_already_clear_bit_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x00u);
+    cpu.pc = 0x00000140u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000200u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000200u, &byte_after);
+    CHECK(byte_after == 0x00u, "bit 3 (already 0) stays clear");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: the tested bit's own PRE-modification value (0) was zero");
+}
+
+static void test_bclr_ai_bit_number_taken_modulo_8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_ai_bit_number_taken_modulo_8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x02u); /* bit 1 is set */
+    cpu.pc = 0x00000150u;
+    cpu.d[1] = 9u; /* 9 % 8 = 1 */
+    cpu.a[0] = 0x00000200u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000200u, &byte_after);
+    CHECK(byte_after == 0x00u,
+          "*** MODULO 8 (not 32, unlike the Dn destination forms): bit-number 9 wraps to bit 1, which is "
+          "correctly cleared");
+}
+
+static void test_bclr_ai_does_not_affect_n_v_c(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t nvc_before;
+
+    printf("test_bclr_ai_does_not_affect_n_v_c\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x08u);
+    cpu.pc = 0x00000160u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C);
+    nvc_before = (uint16_t)(cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C));
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C)) == nvc_before,
+          "N, V, and C are all completely unaffected - only Z changes");
+}
+
+static void test_bclr_ai_destination_operation_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bclr_ai_destination_operation_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, bclr_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000170u;
+    cpu.d[1] = 1u;
+    cpu.a[0] = 0x00000400u; /* one byte past AM_MEMORY_INTERIM_SIZE (1024) - out of bounds */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** the destination BYTE READ can fail before any write is attempted - a genuinely new failure "
+          "mode for this family, R0243's own register form never touches Memory at all");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_bclr_ai_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bclr_ai_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, bclr_ai_opcode(2u, 3u));
+    am_memory_write8(&memory, 0x00000200u, 0x01u);
+    cpu.pc = 0x00000180u;
+    poison_registers(&cpu);
+    cpu.d[2] = 0u;
+    cpu.a[3] = 0x00000200u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[2] == 0u, "D2 (the bit-number source) is completely unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u
+              && cpu.d[4] == 0xDEAD0004u && cpu.d[7] == 0xDEAD0007u,
+          "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u
+              && cpu.a[2] == 0xBEEF0002u && cpu.a[6] == 0xBEEF0006u,
+          "every other A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_bclr_ai_does_not_misdecode_dn_form_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bclr_ai_does_not_misdecode_dn_form_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000190u, bclr_opcode(1u, 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 0x0000000Fu;
+    cpu.a[0] = 0x00000400u; /* deliberately invalid - would fail if wrongly dispatched to the AI handler */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a Dn-form-shaped opcode (mode = 000) is decoded as BCLR Dn,Dn, never touching Memory at A0's own "
+          "(invalid) address");
+    CHECK(cpu.d[0] == 0x00000007u, "D0's own bit 3 is cleared, not any memory byte");
+
+    am_memory_write16(&memory, 0x000001A0u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x08u);
+    cpu.pc = 0x000001A0u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 0x0000000Fu; /* if wrongly dispatched to the Dn handler, D0 would change instead of memory */
+    cpu.a[0] = 0x00000200u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x0000000Fu,
+          "an AI-form-shaped opcode (mode = 010) leaves D0 completely untouched, confirming the Dn handler "
+          "was not the one invoked");
+}
+
+static void test_bclr_ai_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_bclr_ai_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001B0u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory_a, 0x00000200u, 0x04u);
+    am_memory_write16(&memory_b, 0x000001B0u, bclr_ai_opcode(1u, 0u));
+    am_memory_write8(&memory_b, 0x00000200u, 0x04u);
+    cpu_a.pc = 0x000001B0u;
+    cpu_b.pc = 0x000001B0u;
+    cpu_a.d[1] = 2u;
+    cpu_b.d[1] = 2u;
+    cpu_a.a[0] = 0x00000200u;
+    cpu_b.a[0] = 0x00000200u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed BCLR Dn,(An) with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
            "(R0243: BCLR Dn,Dn - register bit-number form, "
-           "R0244: BCLR #<data>,Dn - immediate bit-number form) ===\n\n");
+           "R0244: BCLR #<data>,Dn - immediate bit-number form, "
+           "R0253: BCLR Dn,(An) - Memory <ea> destination form) ===\n\n");
 
     test_bclr_returns_ok_and_advances_pc();
     test_bclr_clears_a_set_bit();
@@ -453,6 +679,16 @@ int main(void)
     test_bclr_imm_targets_correct_registers_only();
     test_bclr_imm_does_not_misdecode_register_form_shape();
     test_bclr_imm_is_deterministic_across_instances();
+
+    test_bclr_ai_returns_ok_and_advances_pc();
+    test_bclr_ai_clears_a_set_bit();
+    test_bclr_ai_leaves_an_already_clear_bit_clear();
+    test_bclr_ai_bit_number_taken_modulo_8();
+    test_bclr_ai_does_not_affect_n_v_c();
+    test_bclr_ai_destination_operation_failure_leaves_cpu_completely_unchanged();
+    test_bclr_ai_targets_correct_registers_only();
+    test_bclr_ai_does_not_misdecode_dn_form_shaped_opcode();
+    test_bclr_ai_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

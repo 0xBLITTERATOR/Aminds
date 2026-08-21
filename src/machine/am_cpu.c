@@ -19030,6 +19030,167 @@ static am_status_t handle_bset_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * BTST Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0253, the first Bit Manipulation handler with a
+ * Memory `<ea>` destination. Re-derived from Musashi's own
+ * `btst,8,r` handler: bit number modulo 8 (not 32, since the
+ * destination is a single byte), Z set from the tested bit's own
+ * pre-modification value, no write at all (matching BTST's own Dn
+ * form, which also never writes its destination).
+ */
+static am_status_t handle_btst_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_an;
+    uint32_t address;
+    uint8_t bit_number;
+    uint8_t dst_byte;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 8u);
+    bit_is_zero = ((dst_byte >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension words */
+    return AM_OK;
+}
+
+/*
+ * BCHG Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0253, mirrors handle_btst_ai's own bit-number
+ * extraction and destination read, but performs a genuine Memory
+ * read-modify-write - reusing the exact same "read, compute, write,
+ * commit only after both succeed" idiom handle_addq_b_ai's own R0230
+ * shape established - complementing the tested bit before writing it
+ * back.
+ */
+static am_status_t handle_bchg_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_an;
+    uint32_t address;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    uint8_t dst_byte;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte ^ bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension words */
+    return AM_OK;
+}
+
+/*
+ * BCLR Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0253, mirrors handle_bchg_ai's own shape, but
+ * clears the tested bit before writing it back.
+ */
+static am_status_t handle_bclr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_an;
+    uint32_t address;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    uint8_t dst_byte;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte & (uint8_t)~bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension words */
+    return AM_OK;
+}
+
+/*
+ * BSET Dn,(An) handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0253, mirrors handle_bchg_ai's own shape, but
+ * sets the tested bit before writing it back.
+ */
+static am_status_t handle_bset_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_an;
+    uint32_t address;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    uint8_t dst_byte;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte | bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension words */
+    return AM_OK;
+}
+
+/*
  * ASL.L #<data>,Dn handler (Motorola MC68000 Family Programmer's
  * Reference Manual): R0245, opens the Shift/Rotate family. Re-derived
  * from Musashi's own `asl,32,s` handler, not assumed from any prior
@@ -20409,7 +20570,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and seventy-five entries do not justify a heavier
+ * scanned - four hundred and seventy-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -20834,6 +20995,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BCHG_IMM_DN_MASK,   AM_CPU_OPCODE_BCHG_IMM_DN_MATCH,   handle_bchg_imm_dn  },
     { AM_CPU_OPCODE_BCLR_IMM_DN_MASK,   AM_CPU_OPCODE_BCLR_IMM_DN_MATCH,   handle_bclr_imm_dn  },
     { AM_CPU_OPCODE_BSET_IMM_DN_MASK,   AM_CPU_OPCODE_BSET_IMM_DN_MATCH,   handle_bset_imm_dn  },
+    { AM_CPU_OPCODE_BTST_AI_MASK,       AM_CPU_OPCODE_BTST_AI_MATCH,       handle_btst_ai      },
+    { AM_CPU_OPCODE_BCHG_AI_MASK,       AM_CPU_OPCODE_BCHG_AI_MATCH,       handle_bchg_ai      },
+    { AM_CPU_OPCODE_BCLR_AI_MASK,       AM_CPU_OPCODE_BCLR_AI_MATCH,       handle_bclr_ai      },
+    { AM_CPU_OPCODE_BSET_AI_MASK,       AM_CPU_OPCODE_BSET_AI_MATCH,       handle_bset_ai      },
     { AM_CPU_OPCODE_ASL_L_DN_MASK,      AM_CPU_OPCODE_ASL_L_DN_MATCH,      handle_asl_l_dn     },
     { AM_CPU_OPCODE_ASR_L_DN_MASK,      AM_CPU_OPCODE_ASR_L_DN_MATCH,      handle_asr_l_dn     },
     { AM_CPU_OPCODE_LSL_L_DN_MASK,      AM_CPU_OPCODE_LSL_L_DN_MATCH,      handle_lsl_l_dn     },

@@ -436,11 +436,226 @@ static void test_btst_imm_is_deterministic_across_instances(void)
           "two independently executed BTST #<data>,Dn with identical starting state are byte-for-byte identical");
 }
 
+/* ===================== BTST Dn,(An) (Memory <ea> destination form) (R0253) ===================== */
+
+static uint16_t btst_ai_opcode(unsigned bitnum_reg, unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BTST_AI_MATCH | (bitnum_reg << 9) | an_reg);
+}
+
+static void test_btst_ai_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_ai_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x00u);
+    cpu.pc = 0x00000120u;
+    cpu.d[1] = 1u;
+    cpu.a[0] = 0x00000200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D1,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000122u, "pc advances by exactly 2 - Address Register Indirect has no extension words");
+}
+
+static void test_btst_ai_sets_z_from_the_memory_byte_own_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_ai_sets_z_from_the_memory_byte_own_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x00u); /* bit 3 is 0 */
+    cpu.pc = 0x00000130u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000200u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: bit 3 of the memory byte (0x00) is zero");
+
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x08u); /* bit 3 is 1 */
+    cpu.pc = 0x00000140u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = AM_CPU_SR_Z; /* poison Z set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is cleared: bit 3 of the memory byte (0x08) is not zero");
+}
+
+static void test_btst_ai_bit_number_taken_modulo_8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_ai_bit_number_taken_modulo_8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x02u); /* bit 1 is 1 */
+    cpu.pc = 0x00000150u;
+    cpu.d[1] = 9u; /* 9 % 8 = 1 */
+    cpu.a[0] = 0x00000200u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u,
+          "*** MODULO 8 (not 32, unlike the Dn destination forms): bit-number 9 wraps to bit 1, which IS set "
+          "in the memory byte - Z correctly cleared");
+}
+
+static void test_btst_ai_does_not_affect_n_v_c_or_the_memory_byte(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t nvc_before;
+    uint8_t byte_after;
+
+    printf("test_btst_ai_does_not_affect_n_v_c_or_the_memory_byte\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0xFFu);
+    cpu.pc = 0x00000160u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C);
+    nvc_before = (uint16_t)(cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C));
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C)) == nvc_before,
+          "N, V, and C are all completely unaffected - only Z changes");
+    am_memory_read8(&memory, 0x00000200u, &byte_after);
+    CHECK(byte_after == 0xFFu, "the memory byte is never modified by BTST");
+}
+
+static void test_btst_ai_destination_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_ai_destination_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, btst_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000170u;
+    cpu.d[1] = 1u;
+    cpu.a[0] = 0x00000400u; /* one byte past AM_MEMORY_INTERIM_SIZE (1024) - out of bounds */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** the destination BYTE READ can fail - the first fallible operation in BTST's own history "
+          "(its Dn form, R0243, never touches Memory at all)");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_ai_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_ai_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, btst_ai_opcode(2u, 3u));
+    am_memory_write8(&memory, 0x00000200u, 0x02u); /* bit 1 is set */
+    cpu.pc = 0x00000180u;
+    poison_registers(&cpu);
+    cpu.d[2] = 1u; /* bit number source: overridden to a valid small value */
+    cpu.a[3] = 0x00000200u; /* address source: overridden to a valid address */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z correctly reflects the memory byte's own bit 1 (set)");
+    CHECK(cpu.d[2] == 1u, "D2 (the bit-number source) is completely unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u
+              && cpu.d[4] == 0xDEAD0004u && cpu.d[7] == 0xDEAD0007u,
+          "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u
+              && cpu.a[2] == 0xBEEF0002u && cpu.a[6] == 0xBEEF0006u,
+          "every other A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_btst_ai_does_not_misdecode_dn_form_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_ai_does_not_misdecode_dn_form_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    /* the Dn-form's own real opcode (mode = 000) must still test D0's own bit, not read Memory at A0 */
+    am_memory_write16(&memory, 0x00000190u, btst_opcode(1u, 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 0x00000000u; /* bit 3 of D0 is 0 */
+    cpu.a[0] = 0x00000400u; /* deliberately an INVALID address - if wrongly dispatched to the AI handler, this would fail */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a Dn-form-shaped opcode (mode = 000) is decoded as BTST Dn,Dn, never touching Memory at A0's own "
+          "(invalid) address - confirms the AI handler was not the one invoked");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z reflects D0's own bit 3 (0), not any memory byte");
+
+    /* the AI-form's own real opcode (mode = 010) must read Memory at A0, not test D0's own bit */
+    am_memory_write16(&memory, 0x000001A0u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000200u, 0x08u); /* bit 3 is 1 */
+    cpu.pc = 0x000001A0u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 0x00000000u; /* D0's own bit 3 is 0 - if wrongly dispatched to the Dn handler, Z would be SET */
+    cpu.a[0] = 0x00000200u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u,
+          "an AI-form-shaped opcode (mode = 010) correctly reads the MEMORY byte's own bit 3 (1), not D0's "
+          "own bit 3 (0) - confirms the Dn handler was not the one invoked");
+}
+
+static void test_btst_ai_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_btst_ai_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001B0u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory_a, 0x00000200u, 0x04u);
+    am_memory_write16(&memory_b, 0x000001B0u, btst_ai_opcode(1u, 0u));
+    am_memory_write8(&memory_b, 0x00000200u, 0x04u);
+    cpu_a.pc = 0x000001B0u;
+    cpu_b.pc = 0x000001B0u;
+    cpu_a.d[1] = 2u;
+    cpu_b.d[1] = 2u;
+    cpu_a.a[0] = 0x00000200u;
+    cpu_b.a[0] = 0x00000200u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed BTST Dn,(An) with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
            "(R0243: BTST Dn,Dn - register bit-number form, "
-           "R0244: BTST #<data>,Dn - immediate bit-number form) ===\n\n");
+           "R0244: BTST #<data>,Dn - immediate bit-number form, "
+           "R0253: BTST Dn,(An) - Memory <ea> destination form) ===\n\n");
 
     test_btst_returns_ok_and_advances_pc();
     test_btst_sets_z_when_tested_bit_is_zero();
@@ -461,6 +676,15 @@ int main(void)
     test_btst_imm_targets_correct_registers_only();
     test_btst_imm_does_not_misdecode_register_form_shape();
     test_btst_imm_is_deterministic_across_instances();
+
+    test_btst_ai_returns_ok_and_advances_pc();
+    test_btst_ai_sets_z_from_the_memory_byte_own_bit();
+    test_btst_ai_bit_number_taken_modulo_8();
+    test_btst_ai_does_not_affect_n_v_c_or_the_memory_byte();
+    test_btst_ai_destination_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_ai_targets_correct_registers_only();
+    test_btst_ai_does_not_misdecode_dn_form_shaped_opcode();
+    test_btst_ai_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

@@ -12017,6 +12017,80 @@
 #define AM_CPU_OPCODE_BSET_IMM_DN_MATCH ((uint16_t)0x08C0u)
 
 /*
+ * BTST/BCHG/BCLR/BSET Dn,(An) (Bit Manipulation, register bit-number
+ * form, Address Register Indirect destination, `.B` size only)
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0253, the
+ * FIRST Memory `<ea>` destination form for Bit Manipulation - every
+ * prior Bit Manipulation Release (R0243, R0244) targeted Dn only.
+ * Reuses the exact same `0000 sss 1 tt mmm rrr` table shape R0243's
+ * own register-bit-number form established, with `mmm` no longer
+ * fixed at `000` (Dn) - here it is `010` (Address Register Indirect),
+ * `rrr` now the address register `An` (wildcarded) instead of a data
+ * register.
+ *
+ * `AM_CPU_OPCODE_{BTST,BCHG,BCLR,BSET}_AI_MASK = 0xF1F8` - the SAME
+ * mask shape R0243's own Dn form used (wildcard bits 11-9 for the
+ * bit-number source register, wildcard bits 2-0 for the destination
+ * register - here `An` instead of `Dn`), since the mode field (bits
+ * 5-3) is still fully fixed, just at a different fixed value (`010`
+ * instead of `000`). `MATCH` is each mnemonic's own Dn-form MATCH
+ * with the mode field changed: `AM_CPU_OPCODE_BTST_AI_MATCH =
+ * 0x0110`, `BCHG_AI_MATCH = 0x0150`, `BCLR_AI_MATCH = 0x0190`,
+ * `BSET_AI_MATCH = 0x01D0`. Cross-checked against a well-known
+ * real-hardware opcode value with the bit-number source register
+ * explicitly ORed in: `BTST D1,(A0) = (0x0110 | (1 << 9)) = 0x0310`.
+ *
+ * GENUINELY NEW relative to every prior Bit Manipulation Release:
+ *
+ * - **Bit number modulo 8, not modulo 32** - re-derived directly from
+ *   Musashi's own `btst,8,r`/`bchg,8,r`/`bclr,8,r`/`bset,8,r`
+ *   handlers (`mask = 1 << (DX & 7)`), since the destination is now a
+ *   single BYTE in memory, not a 32-bit register. Re-confirmed, not
+ *   assumed to transfer merely because the source-register-holds-the-
+ *   bit-number mechanic is otherwise identical to R0243's own Dn
+ *   form.
+ * - **The FIRST fallible operation in this family for BTST** (which
+ *   had NO fallible operation at all in its own Dn form, R0243) -
+ *   reading the destination byte from Memory can now fail.
+ * - **BCHG/BCLR/BSET now perform a genuine Memory read-modify-write**,
+ *   reusing the exact same "read destination, compute, write
+ *   destination, commit only after both succeed" idiom ADDQ's/SUBQ's
+ *   own R0230 `<ea>` Releases established (`handle_addq_b_ai`'s own
+ *   shape), applied here to a bit-test-and-modify operation instead
+ *   of an arithmetic one.
+ * - **Address computed via `read_address_register` alone, no
+ *   extension word** - Address Register Indirect's own simplest
+ *   addressing shape, matching LEA's/PEA's own AI submode and ADDQ's/
+ *   SUBQ's own Ai form.
+ *
+ * Every other fact re-confirmed unchanged from R0243's own
+ * establishment: Z is set from the tested bit's own PRE-modification
+ * value (reusing `set_z_flag_from_tested_bit` unchanged, now sourced
+ * from the Memory byte read rather than a register read); N/V/C
+ * unaffected.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0x0110`/`0x0150`/
+ * `0x0190`/`0x01D0`. Found ZERO existing constants or handlers in
+ * this range.
+ *
+ * New files: `tests/machine/test_cpu_btst.c`/`test_cpu_bchg.c`/
+ * `test_cpu_bclr.c`/`test_cpu_bset.c` are EXTENDED IN PLACE (not
+ * forked), matching R0244's own extension convention for this same
+ * family.
+ *
+ * No new ADR. See releases/R0253_CPU_Bit_Manipulation_Memory_Ai/specs/.
+ */
+#define AM_CPU_OPCODE_BTST_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BTST_AI_MATCH ((uint16_t)0x0110u)
+#define AM_CPU_OPCODE_BCHG_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCHG_AI_MATCH ((uint16_t)0x0150u)
+#define AM_CPU_OPCODE_BCLR_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCLR_AI_MATCH ((uint16_t)0x0190u)
+#define AM_CPU_OPCODE_BSET_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BSET_AI_MATCH ((uint16_t)0x01D0u)
+
+/*
  * ASL/ASR #<data>,Dn (Arithmetic Shift Left/Right, quick-immediate
  * count, Dn destination, `.L` size only) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0245, opens the Shift/Rotate
