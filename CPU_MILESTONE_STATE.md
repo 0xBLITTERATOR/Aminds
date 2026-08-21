@@ -2411,8 +2411,26 @@ forward:
   own address-collision lesson from the start (Displacement's own
   `An + displacement` effective address is, like Predecrement's
   `An - N`, not equal to `An` directly) — zero test-authoring bugs
-  resulted at either Release. Three mechanisms remain unopened
-  (Indexed, Absolute Short, Absolute Long).
+  resulted at either Release.
+- **Indexed is OPEN at `.L` size only (R0238)** — the FIFTH mechanism,
+  byte/word wave deferred to R0239. **Indexed's own "brief extension
+  word" is GENUINELY MORE COMPLEX than Displacement's own**, confirmed
+  by direct inspection of EOR's own R0219 handler: three packed fields
+  (index register-file select Dn/An, register-number select,
+  word/long size select) plus only an 8-bit displacement (not
+  Displacement's own 16-bit field), forming a THREE-term effective
+  address (`An + index_value + disp8`). **STILL THREE fallible Memory
+  operations — re-confirmed, NOT grown**, despite the greater decoding
+  complexity, since the index-register lookup is pure register
+  arithmetic, never a Memory access. `pc += 4`, matching Displacement's
+  own finding. NO A7 auto-modify exception, and for the FIRST time A7
+  is proven correct in TWO distinct roles — base register AND index
+  register — across both privilege modes, a genuinely new
+  combinatorial surface no prior mechanism exercised. CCR reuses
+  R0230's own full-32-bit `<ea>` formula unchanged. R0238 pre-applied
+  R0234's own address-collision lesson from the start — zero
+  test-authoring bugs resulted. Two mechanisms remain unopened
+  (Absolute Short, Absolute Long).
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -4516,6 +4534,94 @@ questions Gate 0 must resolve, not assume:
 
 After Indexed, two mechanisms remain (Absolute Short, Absolute Long),
 each following EOR's own R0221-R0224 pacing.
+
+**R0238** — FROZEN (2026-08-21, commits `e680f39` feature + `fa55733`
+freeze). `ADDQ.L #<data>,(d8,An,Xn)`, `SUBQ.L #<data>,(d8,An,Xn)` —
+opening Indexed, ADDQ's/SUBQ's own fifth `<ea>` mechanism, mirroring
+EOR's own R0219 establishment pattern exactly. `MATCH = 0x50B0`
+(ADDQ.L), `0x51B0` (SUBQ.L), each R0236's own DI MATCH `+0x0008` (mode
+`110` instead of `101`), re-confirmed against EOR's own
+`AM_CPU_OPCODE_EOR_L_DN_IX_MATCH - AM_CPU_OPCODE_EOR_L_DN_DI_MATCH ==
+0x0008` step. **CONFIRMED: Indexed's own "brief extension word" is
+GENUINELY MORE COMPLEX than Displacement's own** — re-derived by
+direct inspection of `handle_eor_l_dn_ix`'s own R0219 source, not
+assumed to resemble Displacement's own simpler shape: bit 15 selects
+Dn(0)/An(1) as the index register's own file, bits 14-12 select which
+register, bit 11 selects word-sign-extended(0)/long(1) index width,
+and bits 7-0 hold only an 8-bit signed displacement (not
+Displacement's own 16-bit field). The effective address is a
+THREE-term sum (`An + index_value + disp8`), computed via an
+`int64_t` intermediate. **STILL THREE fallible Memory operations —
+re-confirmed, NOT grown** despite the greater decoding complexity: the
+index-register lookup is pure register arithmetic, never a Memory
+access. `pc += 4`, matching Displacement's own finding. CCR reuses
+R0230's own full-32-bit `<ea>` formula unchanged. NO A7 auto-modify
+exception (same reasoning as Displacement's own R0236/R0237 finding),
+and for the FIRST time A7 is proven correct in TWO distinct roles —
+base register AND index register — across both privilege modes (four
+combinations), a genuinely new combinatorial surface no prior
+mechanism exercised. Dedicated test confirms an ADDRESS register (not
+just a data register) can serve as the index. Dedicated non-collision
+regression confirms the Displacement shape (R0236's own real opcode)
+still decodes through its own handler. **PROACTIVE cross-file check
+performed BEFORE writing any code, found ZERO collisions**, continuing
+R0229-R0237's own discipline. **ZERO test-authoring bugs** —
+continuing R0235's/R0236's/R0237's own proactive application of
+R0234's own address-collision lesson, every test address was
+pre-planned into strictly separated ranges (opcode+extension-word:
+`0x1A0-0x260`, data: `0x2E0+`) before any test was written. 26 new
+checks in `test_cpu_addq.c` (337 total), 26 new checks in
+`test_cpu_subq.c` (334 total). No new ADR. **Indexed is now OPEN at
+`.L` size only for both ADDQ and SUBQ — the byte/word second wave is
+deferred to R0239, mirroring EOR's own R0219→R0220 precedent.**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own AND
+SUBQ's own `Dn`-destination AND `An`-destination forms are ALL 100%
+COMPLETE (R0225-R0229). Address Register Indirect (R0230-R0231),
+Postincrement (R0232-R0233), Predecrement (R0234-R0235), AND
+Displacement (R0236-R0237) are ALL 100% COMPLETE for both mnemonics.
+Indexed is now OPEN at `.L` size only (R0238).
+
+Open Gate 0 for **R0239**: the natural "second wave" for THIS
+mechanism, mirroring EOR's own R0219→R0220 precedent -
+`ADDQ.B/W #<data>,(d8,An,Xn)`, `SUBQ.B/W #<data>,(d8,An,Xn)`. Key
+research questions Gate 0 must resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1F8` MASK shape. Expected
+   `MATCH = 0x5030` (ADDQ.B), `0x5070` (ADDQ.W), `0x5130` (SUBQ.B),
+   `0x5170` (SUBQ.W) - each R0237's own DI byte/word MATCH `+0x0008`
+   (mode `110` instead of `101`), re-derive fresh, cross-check against
+   EOR's own `AM_CPU_OPCODE_EOR_B_DN_IX_MATCH -
+   AM_CPU_OPCODE_EOR_B_DN_DI_MATCH == 0x0008` step (already confirmed
+   via direct inspection this session: `0xB130 - 0xB128 == 0x8`).
+2. **CCR formula**: expected to reuse R0231's own AI byte/word
+   partial-width idiom, NOT R0238's own full-32-bit `.L` formula -
+   re-derive fresh, do not assume merely because Indexed's own `.L`
+   form reused R0230's formula.
+3. **THREE fallible operations persist at byte/word too**: expected to
+   still be extension-word read, destination read, destination write -
+   re-confirm the count doesn't collapse or change at narrower widths.
+4. **No A7 exception, still, in EITHER role**: Indexed has no
+   auto-modify at any size, so no byte-width A7 exception is expected
+   at `.B`/`.W` either, whether A7 appears as base or index - re-
+   confirm, not assume merely because R0238's own `.L` form already
+   confirmed it.
+5. **Address-collision risk persists**: the SAME three-term
+   non-`An`-equal address shape R0238 pre-planned for applies
+   identically at byte/word - continue the proactive separated-range
+   discipline from the start.
+6. **PROACTIVE cross-file check**: `grep` both `test_cpu_addq.c` and
+   `test_cpu_subq.c` for any existing Indexed byte/word-shaped
+   misdecode regression BEFORE writing any code.
+7. **New ADR needed?** Reason fresh at R0239's own Gate 2 - expected
+   "no".
+
+After R0239's own byte/word wave closes Indexed entirely, two
+mechanisms remain (Absolute Short, Absolute Long), each following
+EOR's own R0221-R0224 pacing.
 
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
