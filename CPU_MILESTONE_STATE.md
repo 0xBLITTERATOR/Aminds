@@ -4764,23 +4764,47 @@ file `tests/machine/test_cpu_pea.c`, new `test_cpu_pea` executable. 42
 checks across 25 tests, zero test-authoring bugs on the first run. No
 new ADR.
 
+**R0243** — FROZEN (2026-08-21, commits `f81566b` feature + `e64ce20`
+freeze). `BTST`/`BCHG`/`BCLR`/`BSET Dn,Dn` (register bit-number form,
+Dn destination) — the first genuinely new instruction family since
+LEA/PEA, and the fourth Release executed under the CPU Architecture
+Release Optimization Protocol. Batches all four mnemonics (identical
+structure, differing only in a 2-bit opmode field and a one-line
+modification rule) into one isolated Release. Encoding
+`0000 sss 1 oo mmm rrr`, `MASK = 0xF1F8`, cross-checked against the
+well-known real opcode value `BTST D1,D0 = 0x0300`. **CONFIRMED: the
+FIRST mnemonic family where Z is NOT "result == 0"** — Z is set from
+the tested bit's own PRE-modification value ("Z: Set if the bit
+tested is zero... N, V, C: Not affected"), requiring a new
+`set_z_flag_from_tested_bit` helper since `set_nz_flags` would compute
+the wrong value and incorrectly touch N. Bit number confirmed modulo
+32 for the Dn destination width. Same-register source/destination
+case (`BTST D0,D0` etc.) proven correct per mnemonic. No fallible
+operation exists at all (guaranteed success, matching LEA's own AI
+submode). Four new files (`test_cpu_btst.c`/`bchg`/`bclr`/`bset.c`),
+four new executables — the largest single-Release build-target
+addition since R0016 (AND.L+OR.L). 61 checks across 36 tests, zero
+test-authoring bugs on the first run. No new ADR.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
-and PEA's own instruction surfaces are ALL 100% COMPLETE. Per the CPU
-Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
-entry above), the next Release's own scope is determined from the
-actual repository state at that time, not prescribed here in advance.
-Candidates flagged in R0242's own Release Document: the Shift/Rotate
-family, MULU/MULS/DIVU/DIVS, bit manipulation (BTST/BCHG/BCLR/BSET),
-or the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI). The milestone's
-own true full scope beyond
-MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA remains unscoped:
-shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LINK/UNLK,
-MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
-TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
-entirely unscoped, with no Gate 0 research done on any of them yet —
-flagged explicitly here so this is not silently forgotten.
+PEA's, and Bit Manipulation's own register form are ALL 100% COMPLETE.
+Per the CPU Architecture Release Optimization Protocol (see the
+"PROTOCOL CHANGE" entry above), the next Release's own scope is
+determined from the actual repository state at that time, not
+prescribed here in advance. Candidates flagged in R0243's own Release
+Document: the Shift/Rotate family, MULU/MULS/DIVU/DIVS, Bit
+Manipulation's own "second wave" (immediate bit-number form and/or
+Memory `<ea>` destinations), or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)
+remains unscoped: shifts/rotates, the Bit Manipulation immediate/
+Memory forms, MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the
+immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE,
+and exception handling beyond RESET all remain entirely unscoped, with
+no Gate 0 research done on any of them yet — flagged explicitly here
+so this is not silently forgotten.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
