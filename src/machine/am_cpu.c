@@ -18489,6 +18489,288 @@ static am_status_t handle_lea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 }
 
 /*
+ * PEA <ea> handlers (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0242, the natural companion to LEA. Each handler reuses
+ * its own corresponding handle_lea_*'s own R0241 address-computation
+ * shape byte-for-byte, then pushes the result onto A7's own current
+ * stack via am_cpu_get_a7/am_cpu_set_a7 - the exact same discipline
+ * handle_bsr's own R0022 handler established: decrement by 4 BEFORE
+ * the write, commit the new A7 only AFTER a successful write.
+ */
+static am_status_t handle_pea_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_src);
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7); /* cannot fail: cpu already validated above */
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_pea_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_pea_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_pea_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc += 4u; /* opcode word + one 16-bit (sign-extended) absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_pea_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc += 6u; /* opcode word + FOUR bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_pea_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_pea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -19099,7 +19381,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and forty-four entries do not justify a heavier
+ * scanned - four hundred and fifty-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -19509,6 +19791,13 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_LEA_AL_MASK,        AM_CPU_OPCODE_LEA_AL_MATCH,        handle_lea_al       },
     { AM_CPU_OPCODE_LEA_PCDI_MASK,      AM_CPU_OPCODE_LEA_PCDI_MATCH,      handle_lea_pcdi     },
     { AM_CPU_OPCODE_LEA_PCIX_MASK,      AM_CPU_OPCODE_LEA_PCIX_MATCH,      handle_lea_pcix     },
+    { AM_CPU_OPCODE_PEA_AI_MASK,        AM_CPU_OPCODE_PEA_AI_MATCH,        handle_pea_ai       },
+    { AM_CPU_OPCODE_PEA_DI_MASK,        AM_CPU_OPCODE_PEA_DI_MATCH,        handle_pea_di       },
+    { AM_CPU_OPCODE_PEA_IX_MASK,        AM_CPU_OPCODE_PEA_IX_MATCH,        handle_pea_ix       },
+    { AM_CPU_OPCODE_PEA_AW_MASK,        AM_CPU_OPCODE_PEA_AW_MATCH,        handle_pea_aw       },
+    { AM_CPU_OPCODE_PEA_AL_MASK,        AM_CPU_OPCODE_PEA_AL_MATCH,        handle_pea_al       },
+    { AM_CPU_OPCODE_PEA_PCDI_MASK,      AM_CPU_OPCODE_PEA_PCDI_MATCH,      handle_pea_pcdi     },
+    { AM_CPU_OPCODE_PEA_PCIX_MASK,      AM_CPU_OPCODE_PEA_PCIX_MATCH,      handle_pea_pcix     },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

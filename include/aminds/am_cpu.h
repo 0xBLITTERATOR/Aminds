@@ -11846,6 +11846,68 @@
 #define AM_CPU_OPCODE_LEA_PCIX_MATCH ((uint16_t)0x41FBu)
 
 /*
+ * PEA <ea> (Push Effective Address) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0242, the natural companion to
+ * LEA (R0241) - computes the exact same seven "control" addressing
+ * submodes, but PUSHES the result onto the current stack (A7) instead
+ * of storing it into an arbitrary An. Scoped per the CPU Architecture
+ * Release Optimization Protocol as the union of two already-proven
+ * mechanisms (LEA's own R0241 address computation, BSR's own R0022
+ * stack-push discipline), batched across all seven submodes in one
+ * Release.
+ *
+ * Encoding: `0100 1000 01 mmm rrr` - fixed `0100100001` (10 bits,
+ * unlike LEA's own `aaa` field, PEA has NO destination-register field
+ * at all, since the destination is always A7), `mmm rrr` is the
+ * source <ea>. Cross-checked against the well-known real-hardware
+ * opcode value `PEA (A0) = 0x4850` (mode 010, register 000) - matches
+ * this derivation exactly.
+ *
+ * MASK is 0xFFF8 for AI/DI/IX (register wildcarded, same shape as
+ * every prior mechanism's own read-direction row) and 0xFFFF for
+ * AW/AL/PCDI/PCIX (no register field varies at all - a single exact
+ * opcode value per submode, the same shape as a fixed-encoding
+ * instruction like NOP/RTS).
+ *
+ * Each submode's own effective-address formula is reused byte-for-
+ * byte unchanged from `handle_lea_ai`/`handle_lea_di`/`handle_lea_ix`/
+ * `handle_lea_aw`/`handle_lea_al`/`handle_lea_pcdi`/`handle_lea_pcix`'s
+ * own R0241 shape. The push itself reuses `handle_bsr`'s own R0022
+ * discipline exactly: `am_cpu_get_a7`/`am_cpu_set_a7` (NOT
+ * `read_address_register`/`write_address_register` - A7 is always the
+ * CURRENT stack pointer, resolved to usp/ssp by privilege mode, with
+ * no register-number field to extract), decrement by 4 BEFORE the
+ * write, and commit the new A7 only AFTER a successful
+ * `am_memory_write32` - on any failure (extension-word read OR the
+ * push itself), cpu is left completely unmodified, A7 included.
+ *
+ * `pc` advances by the exact same per-submode amount LEA's own R0241
+ * established (2/4/4/4/6/4/4 for AI/DI/IX/AW/AL/PCDI/PCIX
+ * respectively) - the push itself never affects `pc` beyond that.
+ *
+ * PEA never touches the CCR, matching LEA's own R0241 finding.
+ *
+ * New mnemonic, new file: `tests/machine/test_cpu_pea.c`, new
+ * `test_cpu_pea` executable (CMakeLists.txt).
+ *
+ * No new ADR. See releases/R0242_CPU_Pea/specs/.
+ */
+#define AM_CPU_OPCODE_PEA_AI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_PEA_AI_MATCH   ((uint16_t)0x4850u)
+#define AM_CPU_OPCODE_PEA_DI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_PEA_DI_MATCH   ((uint16_t)0x4868u)
+#define AM_CPU_OPCODE_PEA_IX_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_PEA_IX_MATCH   ((uint16_t)0x4870u)
+#define AM_CPU_OPCODE_PEA_AW_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_PEA_AW_MATCH   ((uint16_t)0x4878u)
+#define AM_CPU_OPCODE_PEA_AL_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_PEA_AL_MATCH   ((uint16_t)0x4879u)
+#define AM_CPU_OPCODE_PEA_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_PEA_PCDI_MATCH ((uint16_t)0x487Au)
+#define AM_CPU_OPCODE_PEA_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_PEA_PCIX_MATCH ((uint16_t)0x487Bu)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
