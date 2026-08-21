@@ -4715,16 +4715,46 @@ entire instruction surface is now 100% COMPLETE** — the 8th and 9th
 mnemonics (after MOVE, ADD, SUB, CMP, AND, OR, EOR) to reach this
 state in this project's own history.
 
+**R0241** — FROZEN (2026-08-21, commits `4704c10` feature + `e86c797`
+freeze). `LEA <ea>,An` (Load Effective Address) — the FIRST genuinely
+new instruction family since ADDQ/SUBQ opened at R0225, and the second
+Release executed under the CPU Architecture Release Optimization
+Protocol. Scoped as its own isolated Release (new architecture: zero
+CCR effect, no destination Memory access), but batched across all
+seven of its own valid "control" addressing submodes (AI, DI, IX, AW,
+AL, PCDI, PCIX) since every submode's own address computation reuses
+an already-proven formula unchanged (R0230/R0236/R0238/R0240 and
+MOVE's own R0053/R0055 PC-relative establishment). Encoding
+`0100 aaa 111 mmm rrr`, cross-checked against two well-known real
+opcode values (`LEA (A0),A0 = 0x41D0`, `LEA (xxx).W,A0 = 0x41F8`) —
+both matched the derivation exactly. **CONFIRMED: the first
+instruction in this project's own history that touches NO CCR bit at
+all**, proven by a dedicated test poisoning the entire SR beforehand.
+**CONFIRMED: LEA's own AI submode is the first decode path with a
+GUARANTEED-success outcome** — no fallible Memory operation exists at
+all (no extension word, no destination access). PC-relative base
+(`cpu->pc + 2`, the extension word's own address) re-derived from
+MOVE's own R0053/R0055 handlers, not assumed. A7 correctness proven
+separately in both its distinct roles (read-only source, write-only
+destination). New file `tests/machine/test_cpu_lea.c`, new
+`test_cpu_lea` executable — the first new build target since
+`test_cpu_subq` at R0227. 45 checks across 27 tests, zero
+test-authoring bugs on the first run. No new ADR.
+
 ## Next Atomic Action
 
-MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, and SUBQ's
-own instruction surfaces are ALL 100% COMPLETE. Per the CPU
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, and
+LEA's own instruction surfaces are ALL 100% COMPLETE. Per the CPU
 Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
 entry above), the next Release's own scope is determined from the
 actual repository state at that time, not prescribed here in advance.
-The milestone's own true full scope beyond
-MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
-rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
+Candidates flagged in R0241's own Release Document: `PEA` (closely
+related to LEA, writes to the stack instead of a register), the
+Shift/Rotate family, MULU/MULS/DIVU/DIVS, bit manipulation
+(BTST/BCHG/BCLR/BSET), or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA remains unscoped: shifts/
+rotates, bit manipulation, MULU/MULS/DIVU/DIVS, PEA, LINK/UNLK,
 MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
 TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
