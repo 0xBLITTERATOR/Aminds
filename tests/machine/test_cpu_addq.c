@@ -62,7 +62,9 @@ static int g_failures = 0;
 /* SUBQ.L-shaped opcode (bit 8 set: size field 110, data=1, D0):
  * 0x5380. SUBQ is a genuinely different mnemonic (subtraction, not
  * addition) living at a different bit-8 value within the same top
- * nibble - must not be misdecoded as ADDQ.L. */
+ * nibble. Through R0226 this was AM_ERROR_OPCODE_NOT_IMPLEMENTED; as
+ * of R0227 (test_cpu_subq.c) it is a real, legal SUBQ.L #1,D0
+ * encoding - still must not be misdecoded as ADDQ.L. */
 #define OPCODE_SUBQ_L_SHAPE ((uint16_t)0x5380u)
 
 /* ADDQ.L <ea>-shaped opcode (mode 010, Address Register Indirect,
@@ -1051,12 +1053,16 @@ static void test_addq_does_not_misdecode_subq_l_shaped_opcode(void)
     printf("test_addq_does_not_misdecode_subq_l_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000130u, OPCODE_SUBQ_L_SHAPE);
+    am_memory_write16(&memory, 0x00000130u, OPCODE_SUBQ_L_SHAPE); /* SUBQ.L #1,D0 */
     cpu.pc = 0x00000130u;
+    cpu.d[0] = 10u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a SUBQ.L-shaped opcode (bit 8 set) is rejected, not misdecoded as ADDQ.L - "
-          "a genuinely different mnemonic (subtraction) not yet implemented");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a SUBQ.L-shaped opcode (0x5380, bit 8 set) is decoded as SUBQ.L #<data>,Dn's own "
+          "real effect - not misdecoded as ADDQ.L, and no longer AM_ERROR_OPCODE_NOT_IMPLEMENTED "
+          "as it was through R0226 (SUBQ.L became real at R0227, see test_cpu_subq.c)");
+    CHECK(cpu.d[0] == 9u,
+          "D0 = D0 - 1 (10 - 1 = 9) - SUBQ subtracts, ADDQ.L's mask never matches this opcode");
 }
 
 static void test_addq_does_not_misdecode_addq_l_ai_shaped_opcode(void)

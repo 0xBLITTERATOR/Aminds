@@ -11050,6 +11050,61 @@
 #define AM_CPU_OPCODE_ADDQ_W_DN_MATCH ((uint16_t)0x5040u)
 
 /*
+ * SUBQ.L #<data>,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0227, the mirrored instruction to ADDQ.L #<data>,Dn
+ * (R0225), substituting SUB's own CCR formula for ADD's. Reuses the
+ * MOST already-proven infrastructure of any candidate considered at
+ * R0226's own Gate 0 (identical quick-data-field extraction, identical
+ * MASK derivation - only the arithmetic operator and CCR formula
+ * differ from ADDQ.L).
+ *
+ * Same general encoding as ADDQ (Motorola PRM / Musashi
+ * `M68KMAKE_OP(subq, ...)`), with bit 8 set (`1`, vs ADDQ's `0`) as
+ * the ADDQ/SUBQ discriminator:
+ *
+ *   SUBQ.L #<data>,Dn: 0101 ddd 110 000 RRR
+ *
+ * Same `0xF1F8` MASK shape as ADDQ (quick data field wildcarded
+ * alongside the destination register field, for the same reason).
+ * `MATCH = 0x5180` (bits 15-12=0101, 8-6=110 long+SUBQ, 5-3=000 Dn
+ * direct). Verified concretely: SUBQ.L #1,D3 (data field=001, dst=011)
+ * = 0101 001 110 000 011 = 0x5383. 0x5383 & 0xF1F8 == 0x5180. Y.
+ *
+ * OPERAND ORDER, confirmed via direct Musashi inspection
+ * (`M68KMAKE_OP(subq, 32, ., d)`: `res = dst - src`, where `dst` is
+ * the register's OWN prior value and `src` is the quick data field):
+ * `Dn - data -> Dn`, the SAME "destination is the real accumulator"
+ * shape `handle_sub_l_dn_dn` (R0011) already established for SUB.L
+ * Dn,Dn - not `data - Dn`.
+ *
+ * CCR reuses R0011's own SUB.L Dn,Dn formula (`handle_sub_l_dn_dn`)
+ * exactly - N/Z from the full 32-bit result, V from signed overflow
+ * using SUB's own (non-negated) `(a^b)&(a^result)&0x80000000` formula,
+ * C from unsigned borrow (`a < b`), X mirrors C - with the quick data
+ * value substituted for the source Dn's own value.
+ *
+ * GENUINELY NEW STRUCTURAL FACT, symmetric to R0225's own ADDQ.L
+ * finding, re-derived (not assumed) from SUBQ's own borrow/overflow
+ * formulas: V and C can ALSO never both be set by SUBQ.L. Overflow
+ * (V=1) requires the destination to be negative (bit 31 set, since the
+ * quick data operand is always positive and small); but a negative
+ * destination (interpreted as an unsigned value >= 0x80000000) can
+ * never be unsigned-less-than a quick data value in [1,8], so borrow
+ * (C=1) can never co-occur with overflow. Proven, not merely argued,
+ * by a dedicated boundary-sweep regression test mirroring R0225's own.
+ *
+ * NO MOVEA/ADDA-style adjacency hazard, BY DELIBERATE EXCLUSION -
+ * "SUBQ to An" (mode 001) is real hardware's own structurally
+ * different, no-CCR-effect form, left as a tracked, not-yet-
+ * implemented gap, same posture as ADDQ's own R0225 exclusion.
+ *
+ * NO fallible Memory operation (Dn-direct). `pc += 2`. No new ADR.
+ * See releases/R0227_CPU_Subq_Long/specs/subq_semantics.md.
+ */
+#define AM_CPU_OPCODE_SUBQ_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_L_DN_MATCH ((uint16_t)0x5180u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

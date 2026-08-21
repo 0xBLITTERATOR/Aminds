@@ -15700,6 +15700,49 @@ static am_status_t handle_addq_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * SUBQ.L #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0227, mirrors handle_addq_l_dn's own shape
+ * exactly, substituting handle_sub_l_dn_dn's own R0011 CCR formula
+ * (non-negated overflow XOR term, plain unsigned-less-than borrow) for
+ * ADD's. Computes `Dn - data -> Dn`, confirmed via direct Musashi
+ * inspection (`M68KMAKE_OP(subq, 32, ., d)`).
+ */
+static am_status_t handle_subq_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst];
+    b = data;
+    result = a - b;
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; SUBQ.L #<data>,Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -16310,7 +16353,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and eighty-eight entries do not justify a heavier
+ * scanned - three hundred and eighty-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -16664,6 +16707,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ADDQ_L_DN_MASK,     AM_CPU_OPCODE_ADDQ_L_DN_MATCH,     handle_addq_l_dn    },
     { AM_CPU_OPCODE_ADDQ_B_DN_MASK,     AM_CPU_OPCODE_ADDQ_B_DN_MATCH,     handle_addq_b_dn    },
     { AM_CPU_OPCODE_ADDQ_W_DN_MASK,     AM_CPU_OPCODE_ADDQ_W_DN_MATCH,     handle_addq_w_dn    },
+    { AM_CPU_OPCODE_SUBQ_L_DN_MASK,     AM_CPU_OPCODE_SUBQ_L_DN_MATCH,     handle_subq_l_dn    },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
