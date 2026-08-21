@@ -2371,14 +2371,15 @@ forward:
   cross-file check found ZERO collisions (contrast R0227's/R0228's own
   two corrections) — the discipline holds regardless of outcome, an
   empty result is still evidence the check ran for real.
-- **Postincrement is OPEN at `.L` size (R0232), for BOTH mnemonics.**
-  Write-back-only-on-success ordering re-confirmed by direct
-  inspection of EOR's own R0213 handler, not assumed from Address
-  Register Indirect's own (no auto-modify) shape. Five mechanisms
-  remain unopened (Predecrement, Displacement, Indexed, Absolute
-  Short, Absolute Long), plus this mechanism's own byte/word wave
-  (the point at which A7's own postincrement-by-2 byte-width exception
-  first becomes observable for ADDQ/SUBQ).
+- **Postincrement is 100% COMPLETE at all three sizes
+  (R0232-R0233), for BOTH mnemonics — the SECOND of the expected
+  seven mechanisms to fully close.** Write-back-only-on-success
+  ordering re-confirmed by direct inspection of EOR's own R0213
+  handler, not assumed from Address Register Indirect's own (no
+  auto-modify) shape. A7's own postincrement-by-2 byte-width exception
+  confirmed observable for the first time in ADDQ's/SUBQ's own history
+  at R0233. Four mechanisms remain unopened (Predecrement,
+  Displacement, Indexed, Absolute Short, Absolute Long).
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -4084,6 +4085,81 @@ After R0233, five mechanisms remain (Predecrement, Displacement,
 Indexed, Absolute Short, Absolute Long), each following EOR's own
 R0215-R0224 pacing.
 
+**R0233** — FROZEN (2026-08-21, commits `5d8ebec` feature + `45a10f0`
+freeze). `ADDQ.B/W #<data>,(An)+`, `SUBQ.B/W #<data>,(An)+` — the
+natural "second wave" for Postincrement, mirroring EOR's own
+R0213→R0214 precedent for this identical mechanism exactly.
+`MATCH = 0x5018` (ADDQ.B), `0x5058` (ADDQ.W), `0x5118` (SUBQ.B),
+`0x5158` (SUBQ.W), each R0231's own AI byte/word MATCH `+0x0008`.
+CCR reuses R0231's own AI byte/word partial-width formula. **A7's own
+postincrement-by-2-not-1 byte-width exception (MOVE's own R0033)
+CONFIRMED OBSERVABLE FOR THE FIRST TIME in ADDQ's/SUBQ's own history**
+— re-derived by direct inspection of `handle_eor_b_dn_pi`'s own R0214
+usage of `postincrement_byte_amount`, not assumed to apply merely
+because the helper already exists in the codebase. Proven by dedicated
+tests confirming both the A3-advances-by-1 case and the
+A7-advances-by-2 case, in both privilege modes. TWO fallible Memory
+operations per size, matching R0232's own `.L` finding and EOR's own
+R0214 finding. Dedicated non-collision regressions confirm the AI
+shape (R0231's own real opcode) still decodes through its own handler
+and does NOT increment. **PROACTIVE cross-file check performed BEFORE
+writing any code, found ZERO collisions**, continuing R0229-R0232's
+own discipline. 18 new checks in `test_cpu_addq.c` (220 total), 18 new
+checks in `test_cpu_subq.c` (217 total). **ZERO test-authoring bugs**
+— all checks passed on the first build/test run for both files. No
+new ADR. **This CLOSES Postincrement entirely for both ADDQ and SUBQ,
+at all three sizes (R0232-R0233) — the SECOND of ADDQ's/SUBQ's own
+seven expected `<ea>` mechanisms to reach full closure.**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own AND
+SUBQ's own `Dn`-destination AND `An`-destination forms are ALL 100%
+COMPLETE (R0225-R0229). Address Register Indirect (R0230-R0231) AND
+Postincrement (R0232-R0233) are BOTH 100% COMPLETE for both mnemonics
+— the first two of ADDQ's/SUBQ's own seven expected `<ea>` mechanisms.
+Four mechanisms remain: Predecrement, Displacement, Indexed, Absolute
+Short, Absolute Long.
+
+Open Gate 0 for **R0234**: the next mechanism, Predecrement, mirroring
+EOR's own R0215 establishment pattern for this identical mechanism -
+`ADDQ.L #<data>,-(An)`, `SUBQ.L #<data>,-(An)`. Key research questions
+Gate 0 must resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1F8` MASK shape. Expected
+   `MATCH = 0x50A0` (ADDQ.L), `0x51A0` (SUBQ.L) - the `+0x0008` mode
+   step from Postincrement (mode `100` instead of `011`), re-derive
+   fresh, cross-check against EOR's own R0215 step shape.
+2. **Decrement-BEFORE-access ordering**: Predecrement is structurally
+   the MIRROR of Postincrement - the address register is decremented
+   FIRST, then the (now-current) address is used for the read/modify/
+   write. Re-derive this ordering fresh from EOR's own R0215 finding
+   (`handle_eor_l_dn_pd`), not assumed by symmetry with Postincrement's
+   own "increment after" shape - the two mechanisms are NOT simple
+   mirror images in every respect (e.g. does a failed read/write still
+   leave An decremented, or does the decrement get "undone"? EOR's own
+   R0215 answer must be checked directly, not guessed).
+3. **CCR formula**: expected to reuse R0230's own full-32-bit `<ea>`
+   formula, matching every prior mechanism.
+4. **Fallible operations**: expected TWO, matching every prior
+   mechanism, but re-confirm the exact ordering relative to the
+   decrement.
+5. **A7's own predecrement-by-2 byte-width exception**: `predecrement_
+   byte_amount` (established at R0035) - expected to apply
+   symmetrically, deferred to this mechanism's own byte/word wave
+   where it first becomes observable for ADDQ/SUBQ, same posture as
+   R0232's own deferral of the postincrement exception.
+6. **PROACTIVE cross-file check**: `grep` both `test_cpu_addq.c` and
+   `test_cpu_subq.c` for any existing Predecrement-shaped misdecode
+   regression BEFORE writing any code.
+7. **New ADR needed?** Reason fresh at R0234's own Gate 2 - expected
+   "no".
+
+After Predecrement, four mechanisms remain (Displacement, Indexed,
+Absolute Short, Absolute Long), each following EOR's own R0217-R0224
+pacing.
+
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
@@ -4092,7 +4168,7 @@ TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
-Proceed through Gate 1-5 exactly as R0025-R0232 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0233 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
