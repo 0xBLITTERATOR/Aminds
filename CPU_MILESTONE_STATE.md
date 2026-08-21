@@ -3184,6 +3184,46 @@ EOR.L Dn,(An) (R0211), the CMPA.L-shaped regression, and the CMPM.L-
 shaped regression. ZERO test-authoring bugs — the R0217 lesson applied
 directly. No new ADR.
 
+**R0220** — FROZEN (2026-08-21, commits `1f5a60a` feature + `f40764f`
+freeze). `EOR.B/W Dn,(d8,An,Xn)` — the byte/word wave completing EOR's
+own FIFTH addressing-mode mechanism, Indexed. Same `0xF1F8` MASK shape
+as R0219; `MATCH = 0xB130` (byte) and `MATCH = 0xB170` (word), both
+cross-checked against AND's own actual R0163 matches (`0xC130`/
+`0xC170`). No new structural finding: combines R0219's own brief-
+extension-word index-decode shape with AND's/OR's own narrow-width
+write-direction idiom. NO A7 exception at either size, at either role.
+`pc += 4` at both sizes. 49 new tests / 95 new checks (778 total in
+`test_cpu_eor`), non-collision confirmed against EOR.L Dn,(d8,An,Xn)
+(R0219), EOR.L/B/W Dn,(An) (R0211/R0212), EOR.L Dn,Dn (R0017), the
+CMPA.L-shaped regression, and the CMPM.B/W-shaped regressions. ZERO
+test-authoring bugs — the R0217/R0219 fixed-address lesson applied
+directly. No new ADR. **This closes EOR's own Indexed mechanism
+ENTIRELY — in just TWO Releases (R0219-R0220), versus AND's/OR's own
+FOUR apiece.**
+
+**R0221** — FROZEN (2026-08-21, commits `253f9a3` feature + `75d48fc`
+freeze). `EOR.L Dn,(xxx).W` — EOR's own SIXTH addressing-mode
+mechanism, Absolute Short, its own only direction — the FIRST EOR
+mechanism living in MC68000 addressing mode 111. **GENUINELY NEW MASK
+SHAPE FOR EOR, RE-VERIFIED VIA DIRECT INSPECTION OF AND'S OWN R0164/
+R0165 FINDING BEFORE WRITING ANY CODE**: mode 111's own low 3 bits are
+a FIXED SUB-MODE SELECTOR (`000`=absolute short, `001`=absolute long,
+`010`/`011`=PC-relative, `100`=immediate), not a wildcarded register
+field — `MASK = 0xF1FF` (not `0xF1F8`). `MATCH = 0xB1B8`, from R0211's
+own `0xB190` via the `+0x28` ea-mode step (five mode-field steps),
+cross-checked against AND's own actual `AM_CPU_OPCODE_AND_L_DN_AW_MATCH
+= 0xC1B8` (R0165). Combines R0217's/R0219's own extension-word-first
+shape with AND's own no-base-register address computation (zero
+register reads for the address at all — the first EOR handler with
+this property). THREE fallible Memory operations. A7 aliasing NOT
+APPLICABLE by construction (no register operand at all — a THIRD
+distinct reason for A7-independence, after "no auto-modify" for
+Displacement/Indexed). CCR reuses R0211's own formula. `pc += 4`. 21
+new tests / 40 new checks (818 total in `test_cpu_eor`), non-collision
+confirmed against EOR.L Dn,Dn (R0017), EOR.L Dn,(An) (R0211), the
+CMPA.L-shaped regression, and the CMPM.L-shaped regression. ZERO
+test-authoring bugs. No new ADR.
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -3194,54 +3234,58 @@ AND's own addressing-mode surface is 100% COMPLETE (R0016, R0019,
 R0144-R0176). OR's own addressing-mode surface is 100% COMPLETE
 (R0016, R0019, R0177-R0210) — the FIFTH of the CPU Architecture
 milestone's own multi-mnemonic `<ea>` surfaces to close entirely.
-EOR's own Address Register Indirect, Postincrement, Predecrement, AND
-Displacement mechanisms are ALL 100% COMPLETE (R0211-R0212,
-R0213-R0214, R0215-R0216, R0217-R0218), each closed in HALF the
-Releases AND/OR each needed at the same mechanism. EOR's own Indexed
-mechanism is now open at `.L` size (R0219).**
+EOR's own Address Register Indirect, Postincrement, Predecrement,
+Displacement, AND Indexed mechanisms are ALL 100% COMPLETE
+(R0211-R0212, R0213-R0214, R0215-R0216, R0217-R0218, R0219-R0220),
+each closed in HALF the Releases AND/OR each needed at the same
+mechanism. EOR's own Absolute Short mechanism is now open at `.L` size
+(R0221) — the first EOR mechanism living in MC68000 addressing mode
+111, and EOR's own SIXTH of SEVEN total mechanisms.**
 
-Open Gate 0 for **R0220**: `EOR.B/W Dn,(d8,An,Xn)` — Indexed's own
-byte/word wave, its own only direction, mirroring AND's own R0163
+Open Gate 0 for **R0222**: `EOR.B/W Dn,(xxx).W` — Absolute Short's own
+byte/word wave, its own only direction, mirroring AND's own R0167
 write-direction establishment pattern (EOR's own `<ea>` form is always
-a write). This Release is expected to close EOR's own Indexed
-mechanism ENTIRELY. Key research questions Gate 0 must resolve, not
-assume:
+a write). This Release is expected to close EOR's own Absolute Short
+mechanism ENTIRELY, and is expected to be EOR's own SECOND-TO-LAST
+Release before the entire addressing-mode surface completes (only
+Absolute Long remains after it). Key research questions Gate 0 must
+resolve, not assume:
 
-1. **MATCH derivation**: same `0xF1F8` MASK shape as R0219. Expected
-   `MATCH = 0xB130` (byte, from R0212's own `0xB110` via the same
-   `+0x20` ea-mode step) and `MATCH = 0xB170` (word, from R0212's own
-   `0xB150`) — re-derive fresh, cross-check against AND's own actual
-   `AM_CPU_OPCODE_AND_B_DN_IX_MATCH = 0xC130`/
-   `AM_CPU_OPCODE_AND_W_DN_IX_MATCH = 0xC170` (R0163) for the
-   arithmetic step shape, not for EOR's own numeric result.
-2. **Fallible-operation count**: expected THREE per size (extension-
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0221 (NOT
+   `0xF1F8` — re-confirm the mode-111 fixed-sub-mode finding transfers
+   to byte/word, not assume). Expected `MATCH = 0xB138` (byte, from
+   R0212's own `0xB110` via the same `+0x28` ea-mode step) and `MATCH
+   = 0xB178` (word, from R0212's own `0xB150`) — re-derive fresh,
+   cross-check against AND's own actual
+   `AM_CPU_OPCODE_AND_B_DN_AW_MATCH = 0xC138`/
+   `AM_CPU_OPCODE_AND_W_DN_AW_MATCH = 0xC178` (R0167) for the
+   arithmetic step shape.
+2. **No base-register read**: expected to persist at byte/word width
+   too (Absolute Short has no register operand at all, at any size) -
+   re-confirm, not assume.
+3. **Fallible-operation count**: expected THREE per size (extension-
    word read, destination read, destination write), identical to
-   R0219's own `.L` finding.
-3. **Two-sided partial-width idiom**: expected to combine R0219's own
-   brief-extension-word index-decode shape with AND's/OR's own
-   narrow-width write-direction idiom.
+   R0221's own `.L` finding.
 4. **CCR formula**: expected to reuse R0018's own EOR.B/W Dn,Dn
    formula.
 5. **PC advancement**: expected `pc += 4` at both sizes.
-6. **A7 exception**: NOT APPLICABLE at either size, at either role
-   (base or index) - Indexed has no auto-modify, same as R0219's own
-   `.L` finding - re-confirm, not assume.
+6. **A7 exception**: NOT APPLICABLE at either size, by construction
+   (no register operand exists at all) - re-confirm for the narrow
+   sizes too, not assume.
 7. **Release granularity**: expected to bundle byte and word into ONE
-   Release, mirroring EOR's own R0212/R0214/R0216/R0218 precedent.
-8. **New ADR needed?** Reason fresh at R0220's own Gate 2 — expected
+   Release, mirroring EOR's own R0212/R0214/R0216/R0218/R0220
+   precedent.
+8. **New ADR needed?** Reason fresh at R0222's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
 
 EOR's own full `<ea>` surface is expected to close roughly TWICE AS
 FAST as AND's/OR's own (in Release count) given the confirmed
-single-direction shape, but this remains a rough analogy pending Gate
-0 confirmation at each subsequent mechanism (Indexed's own byte/word
-wave now opening at R0220; Absolute Short, Absolute Long remain after
-it — TWO further mechanisms after Indexed closes; PC-relative and
-Immediate forms are permanently out of scope for EOR since `<ea>` is
-always its own destination). EOR's own addressing-mode surface is
-therefore expected to top out at SEVEN mechanisms total, not ten —
-genuinely smaller than every other mnemonic's own `<ea>` surface in
-this project, for a structural reason specific to EOR.
+single-direction shape. Absolute Short's own byte/word wave now
+opening at R0222; Absolute Long remains as the ONLY further mechanism
+after it closes — the SEVENTH and FINAL EOR mechanism, expected to
+close EOR's own entire `<ea>` surface around R0223-R0224 (PC-relative
+and Immediate forms are permanently out of scope for EOR since `<ea>`
+is always its own destination).
 
 The milestone's own true full scope beyond CMP/AND/OR/EOR remains
 unscoped: shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS,
