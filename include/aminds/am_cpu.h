@@ -11775,6 +11775,77 @@
 #define AM_CPU_OPCODE_SUBQ_L_AL_MATCH ((uint16_t)0x51B9u)
 
 /*
+ * LEA <ea>,An (Load Effective Address) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0241, the FIRST Release of a
+ * genuinely new instruction family since ADDQ/SUBQ opened at R0225 -
+ * scoped per Francesco's CPU Architecture Release Optimization
+ * Protocol as a new-architecture mechanism (isolated own release), but
+ * batched across ALL SEVEN of its own valid "control" addressing
+ * submodes at once, since every submode's own address computation is
+ * already fully proven by MOVE's/ADD's/ADDQ's/EOR's own prior work and
+ * LEA introduces no new addressing-mode machinery of its own.
+ *
+ * Encoding: 0100 aaa 111 mmm rrr - `aaa` (bits 11-9) is the
+ * DESTINATION address register (wildcarded), the fixed `111` at bits
+ * 8-6 is LEA's own "opmode" field (distinguishing it from every other
+ * 0100-prefixed instruction, none of which are implemented in this
+ * project yet), `mmm rrr` is the SOURCE <ea>. Cross-checked against
+ * two well-known real-hardware opcode values: `LEA (A0),A0 = 0x41D0`
+ * (mode 010, register 000) and `LEA (xxx).W,A0 = 0x41F8` (mode 111,
+ * register 000) - both match this derivation exactly.
+ *
+ * LEA is the SIMPLEST instruction shape yet in this project's own
+ * history: it computes an effective address and stores it directly
+ * into An - it NEVER reads or writes the destination through Memory,
+ * and NEVER touches the CCR at all (re-confirmed via Musashi: LEA
+ * affects no flags). Only `<ea>` MODES THAT COMPUTE AN ADDRESS WITHOUT
+ * READING THROUGH IT are valid sources ("control" addressing modes):
+ * Address Register Indirect (AI), Displacement (DI), Indexed (IX),
+ * Absolute Short (AW), Absolute Long (AL), PC-relative Displacement
+ * (PCDI), and PC-relative Indexed (PCIX) - Dn/An-direct,
+ * Postincrement, Predecrement, and Immediate are all permanently
+ * invalid as a LEA source (no MASK/MATCH defined for them here).
+ *
+ * AI has ZERO fallible Memory operations (no extension word at all) -
+ * the first instruction in this project's own history where a
+ * successful decode can be GUARANTEED never to fail. DI/IX/AW/PCDI/
+ * PCIX have exactly ONE fallible operation (their own extension-word
+ * read); AL has ONE (a single 32-bit read covering both extension
+ * words). `pc` advances by 2 (AI), 4 (DI/IX/AW/PCDI/PCIX), or 6 (AL) -
+ * matching the exact per-submode advancement already proven at
+ * R0230-R0240 and MOVE's own R0053/R0055 PC-relative establishment.
+ *
+ * PCDI/PCIX reuse `cpu->pc + 2` (the address of the extension word
+ * itself, NOT the opcode address) as their own base, re-derived from
+ * `handle_move_l_pcdi_dn`'s/`handle_move_l_pcix_dn`'s own R0053/R0055
+ * shape, not assumed.
+ *
+ * The destination An is always written via `write_address_register`
+ * (correct usp/ssp aliasing in either privilege mode); any base/index
+ * register READ during address computation uses `read_address_register`
+ * unchanged - LEA never writes back to a source register.
+ *
+ * New mnemonic, new file: `tests/machine/test_cpu_lea.c`, new
+ * `test_cpu_lea` executable (CMakeLists.txt).
+ *
+ * No new ADR. See releases/R0241_CPU_Lea/specs/.
+ */
+#define AM_CPU_OPCODE_LEA_AI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LEA_AI_MATCH  ((uint16_t)0x41D0u)
+#define AM_CPU_OPCODE_LEA_DI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LEA_DI_MATCH  ((uint16_t)0x41E8u)
+#define AM_CPU_OPCODE_LEA_IX_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LEA_IX_MATCH  ((uint16_t)0x41F0u)
+#define AM_CPU_OPCODE_LEA_AW_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_LEA_AW_MATCH  ((uint16_t)0x41F8u)
+#define AM_CPU_OPCODE_LEA_AL_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_LEA_AL_MATCH  ((uint16_t)0x41F9u)
+#define AM_CPU_OPCODE_LEA_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_LEA_PCDI_MATCH ((uint16_t)0x41FAu)
+#define AM_CPU_OPCODE_LEA_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_LEA_PCIX_MATCH ((uint16_t)0x41FBu)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
