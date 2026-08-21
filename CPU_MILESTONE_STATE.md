@@ -2379,17 +2379,21 @@ forward:
   auto-modify) shape. A7's own postincrement-by-2 byte-width exception
   confirmed observable for the first time in ADDQ's/SUBQ's own history
   at R0233.
-- **Predecrement is OPEN at `.L` size (R0234), for BOTH mnemonics.**
-  Decrement-before-access ordering re-derived by direct inspection of
-  EOR's own R0215 handler, not assumed by mechanical mirror-image
-  reasoning from Postincrement's own shape. R0234 also caught a
-  genuinely new test-authoring risk specific to this mechanism: its
-  own operand address (`An - 4`) is the first ADDQ/SUBQ `<ea>` address
-  that doesn't equal `An` directly, creating an opcode/data address-
-  collision risk no prior mechanism's own tests could hit - flagged
-  for R0235's own Gate 0 to watch for again at byte/word width. Four
+- **Predecrement is 100% COMPLETE at all three sizes (R0234-R0235),
+  for BOTH mnemonics — the THIRD of the expected seven mechanisms to
+  fully close.** Decrement-before-access ordering re-derived by direct
+  inspection of EOR's own R0215 handler, not assumed by mechanical
+  mirror-image reasoning from Postincrement's own shape. A7's own
+  predecrement-by-2 byte-width exception confirmed observable for the
+  first time in ADDQ's/SUBQ's own history at R0235. R0234 also caught
+  a genuinely new test-authoring risk specific to this mechanism (its
+  own operand address, `An - N`, is the first ADDQ/SUBQ `<ea>` address
+  that doesn't equal `An` directly) - the lesson was applied
+  PROACTIVELY at R0235's own Gate 0 (pre-planned separated address
+  ranges), producing zero test-authoring bugs there, a genuinely
+  different outcome from R0234's own reactive discovery. Four
   mechanisms remain unopened (Displacement, Indexed, Absolute Short,
-  Absolute Long), plus this mechanism's own byte/word wave.
+  Absolute Long).
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -4244,6 +4248,82 @@ After R0235's own byte/word wave closes Predecrement entirely, four
 mechanisms remain (Displacement, Indexed, Absolute Short, Absolute
 Long), each following EOR's own R0217-R0224 pacing.
 
+**R0235** — FROZEN (2026-08-21, commits `8511061` feature + `d5ae239`
+freeze). `ADDQ.B/W #<data>,-(An)`, `SUBQ.B/W #<data>,-(An)` — the
+natural "second wave" for Predecrement, mirroring EOR's own
+R0215→R0216 precedent for this identical mechanism exactly.
+`MATCH = 0x5020` (ADDQ.B), `0x5060` (ADDQ.W), `0x5120` (SUBQ.B),
+`0x5160` (SUBQ.W), each R0233's own PI byte/word MATCH `+0x0008`. CCR
+reuses R0233's own PI byte/word partial-width formula. **A7's own
+predecrement-by-2-not-1 byte-width exception (MOVE's own R0035)
+CONFIRMED OBSERVABLE FOR THE FIRST TIME in ADDQ's/SUBQ's own history**
+— re-derived by direct inspection of `handle_eor_b_dn_pd`'s own R0216
+usage of `predecrement_byte_amount`, not assumed merely because
+R0233's own postincrement-by-2 exception already confirmed the general
+pattern for these two mnemonics. Proven by dedicated tests confirming
+both the A3-decrements-by-1 case and the A7-decrements-by-2 case, in
+both privilege modes. TWO fallible Memory operations per size,
+matching R0234's own `.L` finding and EOR's own R0216 finding.
+Dedicated non-collision regressions confirm the Postincrement shape
+(R0233's own real opcode) still decodes through its own handler and
+INCREMENTS (not decrements). **PROACTIVE cross-file check performed
+BEFORE writing any code, found ZERO collisions**, continuing
+R0229-R0234's own discipline. **ZERO test-authoring bugs — R0234's own
+address-collision lesson applied PROACTIVELY this time**: every test
+address was chosen from a pre-planned, strictly separated opcode/data
+range before any test was written, rather than discovered reactively.
+18 new checks in `test_cpu_addq.c` (263 total), 18 new checks in
+`test_cpu_subq.c` (260 total). No new ADR. **This CLOSES Predecrement
+entirely for both ADDQ and SUBQ, at all three sizes (R0234-R0235) —
+the THIRD of ADDQ's/SUBQ's own seven expected `<ea>` mechanisms to
+reach full closure.**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own AND
+SUBQ's own `Dn`-destination AND `An`-destination forms are ALL 100%
+COMPLETE (R0225-R0229). Address Register Indirect (R0230-R0231),
+Postincrement (R0232-R0233), AND Predecrement (R0234-R0235) are ALL
+100% COMPLETE for both mnemonics — the first three of ADDQ's/SUBQ's
+own seven expected `<ea>` mechanisms. Four mechanisms remain:
+Displacement, Indexed, Absolute Short, Absolute Long.
+
+Open Gate 0 for **R0236**: the next mechanism, Displacement, mirroring
+EOR's own R0217 establishment pattern for this identical mechanism -
+`ADDQ.L #<data>,(d16,An)`, `SUBQ.L #<data>,(d16,An)`. Key research
+questions Gate 0 must resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1F8` MASK shape. Expected
+   `MATCH = 0x50A8` (ADDQ.L), `0x51A8` (SUBQ.L) - the `+0x0008` mode
+   step from Predecrement (mode `101` instead of `100`), re-derive
+   fresh, cross-check against EOR's own R0217 step shape.
+2. **A GENUINELY NEW mechanism shape**: Displacement is the FIRST
+   ADDQ/SUBQ `<ea>` mechanism with an EXTENSION WORD - a signed 16-bit
+   displacement added to An to form the effective address. Re-derive
+   the exact fallible-operation count fresh from EOR's own R0217
+   finding (THREE fallible operations: extension-word read,
+   destination read, destination write - not the TWO every prior
+   mechanism needed), not assumed to still be two.
+3. **CCR formula**: expected to reuse R0230's own full-32-bit `<ea>`
+   formula, matching every prior mechanism (Displacement has no
+   auto-modify, so no reason to expect a different CCR shape).
+4. **No A7 exception expected**: Displacement has no auto-modify at
+   all, so A7 aliasing is APPLICABLE only as the base-register role
+   (same as every prior mechanism), with NO byte-width special case -
+   re-confirm, not assume.
+5. **PC advancement**: expected `pc += 4` (opcode word + one 16-bit
+   extension word) - a NEW value, never used before in ADDQ's/SUBQ's
+   own history (every mechanism so far used `pc += 2`).
+6. **PROACTIVE cross-file check**: `grep` both `test_cpu_addq.c` and
+   `test_cpu_subq.c` for any existing Displacement-shaped misdecode
+   regression BEFORE writing any code.
+7. **New ADR needed?** Reason fresh at R0236's own Gate 2 - expected
+   "no".
+
+After Displacement, three mechanisms remain (Indexed, Absolute Short,
+Absolute Long), each following EOR's own R0219-R0224 pacing.
+
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
@@ -4252,7 +4332,7 @@ TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
-Proceed through Gate 1-5 exactly as R0025-R0234 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
