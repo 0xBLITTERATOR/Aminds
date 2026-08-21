@@ -1132,6 +1132,267 @@ static void test_btst_imm_ai_is_deterministic_across_instances(void)
           "two independently executed BTST #<data>,(An) with identical starting state are byte-for-byte identical");
 }
 
+/* ===================== BTST #<data>,<ea> - remaining Memory submodes (R0256) ===================== */
+
+static uint16_t btst_imm_pi_opcode(unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BTST_IMM_PI_MATCH | an_reg);
+}
+static uint16_t btst_imm_pd_opcode(unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BTST_IMM_PD_MATCH | an_reg);
+}
+static uint16_t btst_imm_di_opcode(unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BTST_IMM_DI_MATCH | an_reg);
+}
+static uint16_t btst_imm_ix_opcode(unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BTST_IMM_IX_MATCH | an_reg);
+}
+static uint16_t btst_imm_aw_opcode(void)
+{
+    return (uint16_t)AM_CPU_OPCODE_BTST_IMM_AW_MATCH;
+}
+static uint16_t btst_imm_al_opcode(void)
+{
+    return (uint16_t)AM_CPU_OPCODE_BTST_IMM_AL_MATCH;
+}
+
+static void test_btst_imm_pi_reads_and_postincrements(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pi_reads_and_postincrements\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, btst_imm_pi_opcode(0u));
+    am_memory_write16(&memory, 0x000002E2u, 0x0003u);
+    am_memory_write8(&memory, 0x00000010u, 0x08u); /* bit 3 is 1 */
+    cpu.pc = 0x000002E0u;
+    cpu.a[0] = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST #3,(A0)+ returns AM_OK");
+    CHECK(cpu.pc == 0x000002E4u, "pc advances by exactly 4 - opcode word plus the bit-number extension word");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z reflects the memory byte's own bit 3 (1)");
+    CHECK(cpu.a[0] == 0x00000011u, "*** A0 is postincremented by 1 after a successful read");
+}
+
+static void test_btst_imm_pi_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pi_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_pi_opcode(0u));
+    cpu.pc = 0x000003FEu;
+    cpu.a[0] = 0x00000010u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before A0 is even used");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_imm_pd_predecrements_and_reads(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pd_predecrements_and_reads\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002F0u, btst_imm_pd_opcode(0u));
+    am_memory_write16(&memory, 0x000002F2u, 0x0003u);
+    am_memory_write8(&memory, 0x00000010u, 0x08u);
+    cpu.pc = 0x000002F0u;
+    cpu.a[0] = 0x00000011u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "*** the address is decremented before the read: A0 - 1 = 0x10, "
+          "whose own bit 3 is 1");
+    CHECK(cpu.a[0] == 0x00000010u, "A0 is predecremented by 1");
+}
+
+static void test_btst_imm_pd_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pd_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_pd_opcode(0u));
+    cpu.pc = 0x000003FEu;
+    cpu.a[0] = 0x00000011u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before A0 is even used");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_imm_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000300u, btst_imm_di_opcode(0u));
+    am_memory_write16(&memory, 0x00000302u, 0x0002u); /* bit number = 2, read FIRST */
+    am_memory_write16(&memory, 0x00000304u, 0x0010u); /* displacement = 16, read SECOND */
+    am_memory_write8(&memory, 0x00000020u, 0x04u); /* bit 2 is 1 */
+    cpu.pc = 0x00000300u;
+    cpu.a[0] = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST #2,(16,A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000306u, "pc advances by exactly 6 - opcode word + bit-number word + displacement word");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "*** the bit number (2, from the FIRST extension word) and the "
+          "address (A0 + 16 = 0x20, from the SECOND extension word) are correctly kept separate");
+}
+
+static void test_btst_imm_di_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_di_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_di_opcode(0u));
+    cpu.pc = 0x000003FEu;
+    cpu.a[0] = 0x00000010u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before the displacement word is even read");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_imm_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000310u, btst_imm_ix_opcode(0u));
+    am_memory_write16(&memory, 0x00000312u, 0x0000u); /* bit number = 0, read FIRST */
+    am_memory_write16(&memory, 0x00000314u, 0x2804u); /* index = D2, long, disp8 = 4, read SECOND */
+    am_memory_write8(&memory, 0x00000024u, 0x01u); /* bit 0 is 1 */
+    cpu.pc = 0x00000310u;
+    cpu.a[0] = 0x00000010u;
+    cpu.d[2] = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST #0,(4,A0,D2.L) returns AM_OK");
+    CHECK(cpu.pc == 0x00000316u, "pc advances by exactly 6 - opcode word + bit-number word + brief word");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "*** address = A0(0x10) + D2(0x10) + disp8(4) = 0x24, whose own bit 0 "
+          "is 1");
+}
+
+static void test_btst_imm_ix_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_ix_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_ix_opcode(0u));
+    cpu.pc = 0x000003FEu;
+    cpu.a[0] = 0x00000010u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before the brief word is even read");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_imm_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000320u, btst_imm_aw_opcode());
+    am_memory_write16(&memory, 0x00000322u, 0x0003u); /* bit number = 3, read FIRST */
+    am_memory_write16(&memory, 0x00000324u, 0x0010u); /* absolute address 0x10, read SECOND */
+    am_memory_write8(&memory, 0x00000010u, 0x08u); /* bit 3 is 1 */
+    cpu.pc = 0x00000320u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST #3,($10).W returns AM_OK");
+    CHECK(cpu.pc == 0x00000326u, "pc advances by exactly 6 - opcode word + bit-number word + absolute-address word");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z reflects the memory byte at the absolute address's own bit 3 (1)");
+}
+
+static void test_btst_imm_aw_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_aw_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_aw_opcode());
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before the absolute-address word is even read");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_imm_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000330u, btst_imm_al_opcode());
+    am_memory_write16(&memory, 0x00000332u, 0x0000u); /* bit number = 0, read FIRST */
+    am_memory_write32(&memory, 0x00000334u, 0x00000010u); /* absolute address, read SECOND */
+    am_memory_write8(&memory, 0x00000010u, 0x01u); /* bit 0 is 1 */
+    cpu.pc = 0x00000330u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST #0,($00000010).L returns AM_OK");
+    CHECK(cpu.pc == 0x00000338u, "pc advances by exactly 8 - opcode word + bit-number word + 32-bit absolute address");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z reflects the memory byte at the absolute address's own bit 0 (1)");
+}
+
+static void test_btst_imm_al_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_al_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_al_opcode());
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before the 32-bit absolute-address word is even read");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
@@ -1190,6 +1451,19 @@ int main(void)
     test_btst_imm_ai_targets_correct_registers_only();
     test_btst_imm_ai_does_not_misdecode_register_form_or_dn_immediate_form();
     test_btst_imm_ai_is_deterministic_across_instances();
+
+    test_btst_imm_pi_reads_and_postincrements();
+    test_btst_imm_pi_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_imm_pd_predecrements_and_reads();
+    test_btst_imm_pd_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_imm_di_uses_an_plus_displacement();
+    test_btst_imm_di_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_imm_ix_uses_an_plus_index_plus_disp8();
+    test_btst_imm_ix_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_imm_aw_uses_sign_extended_absolute_address();
+    test_btst_imm_aw_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_imm_al_uses_full_32_bit_absolute_address();
+    test_btst_imm_al_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

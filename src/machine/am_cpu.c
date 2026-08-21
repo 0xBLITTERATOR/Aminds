@@ -20341,6 +20341,1099 @@ static am_status_t handle_bset_imm_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * BTST/BCHG/BCLR/BSET #<data>,<ea> handlers for the remaining
+ * data-alterable Memory `<ea>` submodes of the immediate bit-number
+ * form (Post-Increment, Pre-Decrement, Displacement, Indexed,
+ * Absolute Short, Absolute Long): R0256. The bit-number extension
+ * word is ALWAYS read first, at `pc + 2`; each submode's own
+ * addressing extension word(s), if any, begin at `pc + 4`. See
+ * releases/R0256_CPU_Bit_Manipulation_Immediate_Memory_Ea/specs/ for
+ * the full derivation.
+ */
+
+static am_status_t handle_btst_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT incremented */
+    }
+
+    write_address_register(cpu, reg_an, address + postincrement_byte_amount(reg_an));
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_is_zero = ((dst_byte >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Postincrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_btst_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t new_address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    new_address = read_address_register(cpu, reg_an) - predecrement_byte_amount(reg_an);
+
+    status = am_memory_read8(memory, new_address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_is_zero = ((dst_byte >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Predecrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_btst_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t disp_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the displacement extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)disp_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_is_zero = ((dst_byte >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_btst_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t brief_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the brief extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((brief_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((brief_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((brief_word >> 11) & 0x01u);
+    disp8 = (int8_t)(brief_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_is_zero = ((dst_byte >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_btst_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint16_t addr_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the absolute-address extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)addr_word;
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_is_zero = ((dst_byte >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + one 16-bit (sign-extended) absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_btst_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed */
+    }
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_is_zero = ((dst_byte >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 8u; /* opcode word + bit-number extension word + FOUR bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_bchg_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT incremented */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte ^ bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, address + postincrement_byte_amount(reg_an));
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Postincrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bchg_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t new_address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    new_address = read_address_register(cpu, reg_an) - predecrement_byte_amount(reg_an);
+
+    status = am_memory_read8(memory, new_address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, new_address, (uint8_t)(dst_byte ^ bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Predecrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bchg_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t disp_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the displacement extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)disp_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte ^ bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bchg_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t brief_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the brief extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((brief_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((brief_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((brief_word >> 11) & 0x01u);
+    disp8 = (int8_t)(brief_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte ^ bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bchg_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint16_t addr_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the absolute-address extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)addr_word;
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte ^ bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + one 16-bit (sign-extended) absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_bchg_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed */
+    }
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte ^ bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 8u; /* opcode word + bit-number extension word + FOUR bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_bclr_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT incremented */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte & (uint8_t)~bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, address + postincrement_byte_amount(reg_an));
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Postincrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bclr_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t new_address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    new_address = read_address_register(cpu, reg_an) - predecrement_byte_amount(reg_an);
+
+    status = am_memory_read8(memory, new_address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, new_address, (uint8_t)(dst_byte & (uint8_t)~bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Predecrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bclr_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t disp_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the displacement extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)disp_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte & (uint8_t)~bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bclr_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t brief_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the brief extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((brief_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((brief_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((brief_word >> 11) & 0x01u);
+    disp8 = (int8_t)(brief_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte & (uint8_t)~bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bclr_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint16_t addr_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the absolute-address extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)addr_word;
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte & (uint8_t)~bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + one 16-bit (sign-extended) absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_bclr_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed */
+    }
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte & (uint8_t)~bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 8u; /* opcode word + bit-number extension word + FOUR bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_bset_imm_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT incremented */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte | bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, address + postincrement_byte_amount(reg_an));
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Postincrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bset_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint32_t new_address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    new_address = read_address_register(cpu, reg_an) - predecrement_byte_amount(reg_an);
+
+    status = am_memory_read8(memory, new_address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - the address register is NOT decremented */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, new_address, (uint8_t)(dst_byte | bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, the address register was never touched */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + bit-number extension word; Predecrement has no addressing extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bset_imm_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t disp_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &disp_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the displacement extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)disp_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte | bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bset_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint16_t brief_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &brief_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the brief extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((brief_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((brief_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((brief_word >> 11) & 0x01u);
+    disp8 = (int8_t)(brief_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte | bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_bset_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint16_t addr_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &addr_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the absolute-address extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)addr_word;
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte | bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 6u; /* opcode word + bit-number extension word + one 16-bit (sign-extended) absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_bset_imm_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t dst_byte;
+    uint8_t bit_number;
+    uint8_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the bit-number extension-word read failed first */
+    }
+
+    status = am_memory_read32(memory, cpu->pc + 4u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed */
+    }
+
+    status = am_memory_read8(memory, address, &dst_byte);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 8u);
+    bit_mask = (uint8_t)(1u << bit_number);
+    bit_is_zero = (dst_byte & bit_mask) == 0u;
+
+    status = am_memory_write8(memory, address, (uint8_t)(dst_byte | bit_mask));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 8u; /* opcode word + bit-number extension word + FOUR bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+/*
  * ASL.L #<data>,Dn handler (Motorola MC68000 Family Programmer's
  * Reference Manual): R0245, opens the Shift/Rotate family. Re-derived
  * from Musashi's own `asl,32,s` handler, not assumed from any prior
@@ -21720,7 +22813,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - five hundred and seven entries do not justify a heavier
+ * scanned - five hundred and thirty-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -22177,6 +23270,30 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BCHG_IMM_AI_MASK,   AM_CPU_OPCODE_BCHG_IMM_AI_MATCH,   handle_bchg_imm_ai  },
     { AM_CPU_OPCODE_BCLR_IMM_AI_MASK,   AM_CPU_OPCODE_BCLR_IMM_AI_MATCH,   handle_bclr_imm_ai  },
     { AM_CPU_OPCODE_BSET_IMM_AI_MASK,   AM_CPU_OPCODE_BSET_IMM_AI_MATCH,   handle_bset_imm_ai  },
+    { AM_CPU_OPCODE_BTST_IMM_PI_MASK,   AM_CPU_OPCODE_BTST_IMM_PI_MATCH,   handle_btst_imm_pi  },
+    { AM_CPU_OPCODE_BTST_IMM_PD_MASK,   AM_CPU_OPCODE_BTST_IMM_PD_MATCH,   handle_btst_imm_pd  },
+    { AM_CPU_OPCODE_BTST_IMM_DI_MASK,   AM_CPU_OPCODE_BTST_IMM_DI_MATCH,   handle_btst_imm_di  },
+    { AM_CPU_OPCODE_BTST_IMM_IX_MASK,   AM_CPU_OPCODE_BTST_IMM_IX_MATCH,   handle_btst_imm_ix  },
+    { AM_CPU_OPCODE_BTST_IMM_AW_MASK,   AM_CPU_OPCODE_BTST_IMM_AW_MATCH,   handle_btst_imm_aw  },
+    { AM_CPU_OPCODE_BTST_IMM_AL_MASK,   AM_CPU_OPCODE_BTST_IMM_AL_MATCH,   handle_btst_imm_al  },
+    { AM_CPU_OPCODE_BCHG_IMM_PI_MASK,   AM_CPU_OPCODE_BCHG_IMM_PI_MATCH,   handle_bchg_imm_pi  },
+    { AM_CPU_OPCODE_BCHG_IMM_PD_MASK,   AM_CPU_OPCODE_BCHG_IMM_PD_MATCH,   handle_bchg_imm_pd  },
+    { AM_CPU_OPCODE_BCHG_IMM_DI_MASK,   AM_CPU_OPCODE_BCHG_IMM_DI_MATCH,   handle_bchg_imm_di  },
+    { AM_CPU_OPCODE_BCHG_IMM_IX_MASK,   AM_CPU_OPCODE_BCHG_IMM_IX_MATCH,   handle_bchg_imm_ix  },
+    { AM_CPU_OPCODE_BCHG_IMM_AW_MASK,   AM_CPU_OPCODE_BCHG_IMM_AW_MATCH,   handle_bchg_imm_aw  },
+    { AM_CPU_OPCODE_BCHG_IMM_AL_MASK,   AM_CPU_OPCODE_BCHG_IMM_AL_MATCH,   handle_bchg_imm_al  },
+    { AM_CPU_OPCODE_BCLR_IMM_PI_MASK,   AM_CPU_OPCODE_BCLR_IMM_PI_MATCH,   handle_bclr_imm_pi  },
+    { AM_CPU_OPCODE_BCLR_IMM_PD_MASK,   AM_CPU_OPCODE_BCLR_IMM_PD_MATCH,   handle_bclr_imm_pd  },
+    { AM_CPU_OPCODE_BCLR_IMM_DI_MASK,   AM_CPU_OPCODE_BCLR_IMM_DI_MATCH,   handle_bclr_imm_di  },
+    { AM_CPU_OPCODE_BCLR_IMM_IX_MASK,   AM_CPU_OPCODE_BCLR_IMM_IX_MATCH,   handle_bclr_imm_ix  },
+    { AM_CPU_OPCODE_BCLR_IMM_AW_MASK,   AM_CPU_OPCODE_BCLR_IMM_AW_MATCH,   handle_bclr_imm_aw  },
+    { AM_CPU_OPCODE_BCLR_IMM_AL_MASK,   AM_CPU_OPCODE_BCLR_IMM_AL_MATCH,   handle_bclr_imm_al  },
+    { AM_CPU_OPCODE_BSET_IMM_PI_MASK,   AM_CPU_OPCODE_BSET_IMM_PI_MATCH,   handle_bset_imm_pi  },
+    { AM_CPU_OPCODE_BSET_IMM_PD_MASK,   AM_CPU_OPCODE_BSET_IMM_PD_MATCH,   handle_bset_imm_pd  },
+    { AM_CPU_OPCODE_BSET_IMM_DI_MASK,   AM_CPU_OPCODE_BSET_IMM_DI_MATCH,   handle_bset_imm_di  },
+    { AM_CPU_OPCODE_BSET_IMM_IX_MASK,   AM_CPU_OPCODE_BSET_IMM_IX_MATCH,   handle_bset_imm_ix  },
+    { AM_CPU_OPCODE_BSET_IMM_AW_MASK,   AM_CPU_OPCODE_BSET_IMM_AW_MATCH,   handle_bset_imm_aw  },
+    { AM_CPU_OPCODE_BSET_IMM_AL_MASK,   AM_CPU_OPCODE_BSET_IMM_AL_MATCH,   handle_bset_imm_al  },
     { AM_CPU_OPCODE_ASL_L_DN_MASK,      AM_CPU_OPCODE_ASL_L_DN_MATCH,      handle_asl_l_dn     },
     { AM_CPU_OPCODE_ASR_L_DN_MASK,      AM_CPU_OPCODE_ASR_L_DN_MATCH,      handle_asr_l_dn     },
     { AM_CPU_OPCODE_LSL_L_DN_MASK,      AM_CPU_OPCODE_LSL_L_DN_MATCH,      handle_lsl_l_dn     },

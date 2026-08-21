@@ -12273,6 +12273,111 @@
 #define AM_CPU_OPCODE_BSET_IMM_AI_MATCH ((uint16_t)0x08D0u)
 
 /*
+ * BTST/BCHG/BCLR/BSET #<data>,<ea> - remaining data-alterable Memory
+ * `<ea>` submodes for the immediate bit-number form (Post-Increment,
+ * Pre-Decrement, Displacement, Indexed, Absolute Short, Absolute
+ * Long) (Motorola MC68000 Family Programmer's Reference Manual):
+ * R0256, completes Bit Manipulation's own immediate-bit-number source
+ * across every data-alterable destination mode, mirroring R0254's own
+ * six-submode batch for the register-bit-number form - now that
+ * R0255's own AI submode proved the "immediate-bit-number plus Memory
+ * `<ea>`" combination introduces no interaction effects.
+ *
+ * Reuses the SAME mode-field offsets R0254's own register-form batch
+ * established (`PI = +0x0018`, `PD = +0x0020`, `DI = +0x0028`,
+ * `IX = +0x0030`, `AW = +0x0038` with `MASK = 0xFFFF`,
+ * `AL = +0x0039` with `MASK = 0xFFFF`), applied here to the
+ * immediate form's own Dn-base MATCH values instead of the register
+ * form's own. `MASK = 0xFFF8` for PI/PD/DI/IX (only the destination
+ * register field, `rrr`, is wildcarded - there is no bit-number
+ * source register field for the immediate form at all).
+ *
+ * GENUINELY NEW relative to R0255's own AI-only scope: this batch
+ * includes the FIRST submodes with their OWN addressing extension
+ * word(s) - Displacement, Indexed, Absolute Short, and Absolute
+ * Long - finally exercising the two-extension-word ORDERING R0255's
+ * own AI submode could not independently prove (AI has no addressing
+ * extension word of its own). Re-confirmed directly from Musashi's
+ * own `btst,8,s`/`bchg,8,s`/`bclr,8,s`/`bset,8,s` handlers: the bit-
+ * number extension word is read FIRST, unconditionally, before the
+ * `<ea>` computation begins - so for every submode in this batch, the
+ * bit-number word occupies `pc + 2` and the addressing-mode's own
+ * extension word(s) begin at `pc + 4`. Resulting `pc` advancement:
+ * `PI`/`PD` (no addressing extension word) `+= 4` (matching AI's own
+ * R0255 value); `DI`/`IX`/`AW` (one addressing extension word)
+ * `+= 6`; `AL` (a 32-bit absolute address, four bytes) `+= 8`.
+ *
+ * Every other fact re-confirmed unchanged from R0253's/R0254's/
+ * R0255's own establishment: bit number modulo 8; Z set from the
+ * tested bit's own PRE-modification value; N/V/C unaffected; the
+ * addressing computation and read/write sequencing for each submode
+ * copied verbatim from the corresponding ADDQ.B handler
+ * (R0230-R0240), now preceded by the bit-number extension-word read
+ * rather than following a register read.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all 24 of this
+ * Release's own new opcode values. Found ZERO existing constants or
+ * handlers in this range.
+ *
+ * No new files - `tests/machine/test_cpu_btst.c`/`test_cpu_bchg.c`/
+ * `test_cpu_bclr.c`/`test_cpu_bset.c` are EXTENDED IN PLACE again.
+ *
+ * No new ADR. See releases/R0256_CPU_Bit_Manipulation_Immediate_Memory_Ea/specs/.
+ */
+#define AM_CPU_OPCODE_BTST_IMM_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BTST_IMM_PI_MATCH ((uint16_t)0x0818u)
+#define AM_CPU_OPCODE_BTST_IMM_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BTST_IMM_PD_MATCH ((uint16_t)0x0820u)
+#define AM_CPU_OPCODE_BTST_IMM_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BTST_IMM_DI_MATCH ((uint16_t)0x0828u)
+#define AM_CPU_OPCODE_BTST_IMM_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BTST_IMM_IX_MATCH ((uint16_t)0x0830u)
+#define AM_CPU_OPCODE_BTST_IMM_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BTST_IMM_AW_MATCH ((uint16_t)0x0838u)
+#define AM_CPU_OPCODE_BTST_IMM_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BTST_IMM_AL_MATCH ((uint16_t)0x0839u)
+
+#define AM_CPU_OPCODE_BCHG_IMM_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCHG_IMM_PI_MATCH ((uint16_t)0x0858u)
+#define AM_CPU_OPCODE_BCHG_IMM_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCHG_IMM_PD_MATCH ((uint16_t)0x0860u)
+#define AM_CPU_OPCODE_BCHG_IMM_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCHG_IMM_DI_MATCH ((uint16_t)0x0868u)
+#define AM_CPU_OPCODE_BCHG_IMM_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCHG_IMM_IX_MATCH ((uint16_t)0x0870u)
+#define AM_CPU_OPCODE_BCHG_IMM_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BCHG_IMM_AW_MATCH ((uint16_t)0x0878u)
+#define AM_CPU_OPCODE_BCHG_IMM_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BCHG_IMM_AL_MATCH ((uint16_t)0x0879u)
+
+#define AM_CPU_OPCODE_BCLR_IMM_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCLR_IMM_PI_MATCH ((uint16_t)0x0898u)
+#define AM_CPU_OPCODE_BCLR_IMM_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCLR_IMM_PD_MATCH ((uint16_t)0x08A0u)
+#define AM_CPU_OPCODE_BCLR_IMM_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCLR_IMM_DI_MATCH ((uint16_t)0x08A8u)
+#define AM_CPU_OPCODE_BCLR_IMM_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCLR_IMM_IX_MATCH ((uint16_t)0x08B0u)
+#define AM_CPU_OPCODE_BCLR_IMM_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BCLR_IMM_AW_MATCH ((uint16_t)0x08B8u)
+#define AM_CPU_OPCODE_BCLR_IMM_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BCLR_IMM_AL_MATCH ((uint16_t)0x08B9u)
+
+#define AM_CPU_OPCODE_BSET_IMM_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BSET_IMM_PI_MATCH ((uint16_t)0x08D8u)
+#define AM_CPU_OPCODE_BSET_IMM_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BSET_IMM_PD_MATCH ((uint16_t)0x08E0u)
+#define AM_CPU_OPCODE_BSET_IMM_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BSET_IMM_DI_MATCH ((uint16_t)0x08E8u)
+#define AM_CPU_OPCODE_BSET_IMM_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BSET_IMM_IX_MATCH ((uint16_t)0x08F0u)
+#define AM_CPU_OPCODE_BSET_IMM_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BSET_IMM_AW_MATCH ((uint16_t)0x08F8u)
+#define AM_CPU_OPCODE_BSET_IMM_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BSET_IMM_AL_MATCH ((uint16_t)0x08F9u)
+
+/*
  * ASL/ASR #<data>,Dn (Arithmetic Shift Left/Right, quick-immediate
  * count, Dn destination, `.L` size only) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0245, opens the Shift/Rotate
