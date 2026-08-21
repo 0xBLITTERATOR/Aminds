@@ -4884,25 +4884,57 @@ for the THIRD consecutive Shift/Rotate Release** — zero test-authoring
 bugs. New files `test_cpu_rol.c`/`test_cpu_ror.c`, two new
 executables. 36 checks across 20 tests (18/18). No new ADR.
 
+**R0248** — FROZEN (2026-08-21, commits `2a49e14` feature + `e93f7c4`
+freeze). `ROXL`/`ROXR #<data>,Dn` (quick-immediate count, Dn
+destination, `.L` size only) — the fourth and final Shift/Rotate type
+at this scope level, reusing ASL/ASR/LSL/LSR/ROL/ROR's own table shape
+with `tt = 10` (Rotate through Extend). **With this freeze, the entire
+quick-count, `.L`-size, Dn-destination Shift/Rotate family
+(ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR) is now 100% COMPLETE.** Every CCR
+fact re-derived directly from Musashi's own `roxl,32,s`/`roxr,32,s`
+reference handlers. **CONFIRMED: a third distinct CCR relationship for
+this family** — unlike Shift (`X = C`, both freshly computed) and
+plain Rotate (`X` never touched, R0247), ROXL/ROXR consume the OLD `X`
+value as an INPUT to the rotation itself (filling the bit vacated at
+the far end), and set the NEW `C` and `X` TOGETHER to the bit rotated
+out — a 33-bit rotation. Proven with a same-operand,
+different-starting-`X` test pair (isolating `X`'s own role as input)
+plus a two-sided pair for the new-`C`/`X`-together finding (old `X`
+clear → new `C`/`X` set; old `X` set → new `C`/`X` clear), mirroring
+ROL's/ROR's own two-sided-pair discipline but proving the opposite
+relationship. `V` ALWAYS CLEAR for both. Encoding cross-checked
+against `ROXL.L #1,D0 = 0xE390`, consuming R0247's own already-
+verified `tt` field ordering directly rather than re-deriving it.
+**R0245's own MATCH-constant lesson applied correctly for the FOURTH
+consecutive Shift/Rotate Release** — zero test-authoring bugs. The
+result-value formulas — genuinely without precedent in this codebase,
+since no prior mnemonic has `X` as both an input and an output — were
+independently verified via a standalone 256-case numeric cross-check
+against an iterative single-bit reference implementation BEFORE any
+test file was written, specifically resolving the ROXR formula (the
+one formula lacking a fully independent hand-verified numeric trace
+during derivation). New files `test_cpu_roxl.c`/`test_cpu_roxr.c`, two
+new executables. 48 checks across 22 tests (24/24). No new ADR.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
-PEA's, Bit Manipulation's own register+immediate forms, and
-ASL/ASR/LSL/LSR/ROL/ROR's own quick-count `.L` forms are ALL 100%
-COMPLETE. Per the CPU Architecture Release Optimization Protocol (see
-the "PROTOCOL CHANGE" entry above), the next Release's own scope is
-determined from the actual repository state at that time, not
-prescribed here in advance. Candidates flagged in R0247's own Release
-Document: ROXL/ROXR (Rotate through Extend, the most complex of the
-four types since X participates IN the rotation itself), the
-byte/word "second wave" for any of ASL/ASR/LSL/LSR/ROL/ROR,
+PEA's, Bit Manipulation's own register+immediate forms, and the ENTIRE
+quick-count `.L` Shift/Rotate family (ASL/ASR/LSL/LSR/ROL/ROR/ROXL/
+ROXR) are ALL 100% COMPLETE. Per the CPU Architecture Release
+Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
+next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. Candidates flagged
+in R0248's own Release Document: the byte/word "second wave" for any
+of ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR, the register-count form
+(shift/rotate by a Dn value instead of a quick immediate),
 MULU/MULS/DIVU/DIVS, Bit Manipulation's own Memory `<ea>` destination
 forms (modulo-8 bit numbering), or the immediate-to-`<ea>` forms
 (ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)/
-ASL-ASR-LSL-LSR-ROL-ROR(L,quick,Dn) remains unscoped: the rest of
-Shift/Rotate (byte/word, register-count, ROXL/ROXR, Memory `<ea>`
-forms), the Bit Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS,
+ASL-ASR-LSL-LSR-ROL-ROR-ROXL-ROXR(L,quick,Dn) remains unscoped: the
+rest of Shift/Rotate (byte/word, register-count, Memory `<ea>` forms),
+the Bit Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS,
 LINK/UNLK, MOVEM/MOVEP, the immediate-to-`<ea>` forms
 (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception handling
 beyond RESET all remain entirely unscoped, with no Gate 0 research
