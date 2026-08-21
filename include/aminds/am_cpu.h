@@ -14279,6 +14279,109 @@
 #define AM_CPU_OPCODE_EORI_B_CCR_MATCH ((uint16_t)0x0A3Cu)
 
 /*
+ * ADDI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
+ * Family Programmer's Reference Manual): R0269. Closes ADDI's own
+ * Dn-only gap (R0266) across the same seven data-alterable forms
+ * CLR's/NOT's own R0264 and CMPI's own R0267 already proved: (An),
+ * (An)+, -(An), (d16,An), (d8,An,Xn), (xxx).W, (xxx).L. Reuses the
+ * SAME +0x008-per-mode offset ladder R0261's own MOVEA first
+ * established, applied to ADDI's own Dn-form base match values
+ * (`0x0600`/`0x0640`/`0x0680`).
+ *
+ *   ADDI.B (An): MASK 0xFFF8, MATCH 0x0610   (remaining six forms per
+ *   size use the offset ladder: AI=+0x10, PI=+0x18, PD=+0x20,
+ *   DI=+0x28, IX=+0x30, then mode=111: AW=+0x38, AL=+0x39;
+ *   MASK=0xFFFF for AW/AL, matching CLR's/NOT's own R0264 and CMPI's
+ *   own R0267 precedent)
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all twenty-one of this
+ * Release's own new MATCH values. Found ZERO existing constants or
+ * handlers in this range.
+ *
+ * *** UNLIKE CMPI's OWN MEMORY FORMS (R0267), ADDI's own memory
+ * forms GENUINELY WRITE BACK. *** This is a true read-modify-write:
+ * read the destination, add the immediate, write the result back to
+ * the SAME address - the identical shape ADD's own memory-destination
+ * forms (R0059-era, e.g. `handle_add_l_dn_ai`) already established,
+ * just with an immediate operand instead of a second register. The
+ * extension-word ordering R0267 already proved (immediate fetched
+ * FIRST, right after the opcode word, with any ea extension word
+ * following it) carries over unchanged - confirmed, not re-derived
+ * from scratch, since the ordering is a property of the opcode format
+ * itself, not of any specific mnemonic's own compute step.
+ *
+ * CCR: identical to ADDI's own Dn-only forms (R0266) - N/Z/V/C from
+ * the full add, X MIRRORS C exactly. Reused verbatim from
+ * handle_addi_{b,w,l}_dn's own formula; only the destination changed
+ * from a register to a memory location.
+ *
+ * PC advancement, per form (opcode word + immediate width + ea
+ * extension width): AI/PI/PD have no ea extension word (`pc += 4` for
+ * `.B`/`.W`, `pc += 6` for `.L`); DI/IX/AW have exactly one 16-bit ea
+ * extension word (`pc += 6` for `.B`/`.W`, `pc += 8` for `.L`); AL has
+ * a 32-bit ea extension (`pc += 8` for `.B`/`.W`, `pc += 10` for
+ * `.L`).
+ *
+ * SUBI's own memory forms are deliberately NOT batched into this
+ * Release, despite sharing an identical shape modulo the operator -
+ * kept as its own immediately-following Release to preserve a clean
+ * single-mechanism-per-release audit trail, since ADDI's own memory
+ * forms are already the largest write-back Release attempted so far
+ * (21 handlers, double CMPI's own read-only precedent).
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_addi.c` in place (the existing Dn-only
+ * tests already cover this mnemonic; the memory forms are added as
+ * their own clearly-separated section, mirroring CMPI's own R0267
+ * precedent).
+ *
+ * No new ADR. See releases/R0269_CPU_Addi_Address/specs/.
+ */
+#define AM_CPU_OPCODE_ADDI_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_B_AI_MATCH ((uint16_t)0x0610u)
+#define AM_CPU_OPCODE_ADDI_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_B_PI_MATCH ((uint16_t)0x0618u)
+#define AM_CPU_OPCODE_ADDI_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_B_PD_MATCH ((uint16_t)0x0620u)
+#define AM_CPU_OPCODE_ADDI_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_B_DI_MATCH ((uint16_t)0x0628u)
+#define AM_CPU_OPCODE_ADDI_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_B_IX_MATCH ((uint16_t)0x0630u)
+#define AM_CPU_OPCODE_ADDI_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ADDI_B_AW_MATCH ((uint16_t)0x0638u)
+#define AM_CPU_OPCODE_ADDI_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ADDI_B_AL_MATCH ((uint16_t)0x0639u)
+#define AM_CPU_OPCODE_ADDI_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_W_AI_MATCH ((uint16_t)0x0650u)
+#define AM_CPU_OPCODE_ADDI_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_W_PI_MATCH ((uint16_t)0x0658u)
+#define AM_CPU_OPCODE_ADDI_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_W_PD_MATCH ((uint16_t)0x0660u)
+#define AM_CPU_OPCODE_ADDI_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_W_DI_MATCH ((uint16_t)0x0668u)
+#define AM_CPU_OPCODE_ADDI_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_W_IX_MATCH ((uint16_t)0x0670u)
+#define AM_CPU_OPCODE_ADDI_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ADDI_W_AW_MATCH ((uint16_t)0x0678u)
+#define AM_CPU_OPCODE_ADDI_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ADDI_W_AL_MATCH ((uint16_t)0x0679u)
+#define AM_CPU_OPCODE_ADDI_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_L_AI_MATCH ((uint16_t)0x0690u)
+#define AM_CPU_OPCODE_ADDI_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_L_PI_MATCH ((uint16_t)0x0698u)
+#define AM_CPU_OPCODE_ADDI_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_L_PD_MATCH ((uint16_t)0x06A0u)
+#define AM_CPU_OPCODE_ADDI_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_L_DI_MATCH ((uint16_t)0x06A8u)
+#define AM_CPU_OPCODE_ADDI_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_L_IX_MATCH ((uint16_t)0x06B0u)
+#define AM_CPU_OPCODE_ADDI_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ADDI_L_AW_MATCH ((uint16_t)0x06B8u)
+#define AM_CPU_OPCODE_ADDI_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ADDI_L_AL_MATCH ((uint16_t)0x06B9u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
