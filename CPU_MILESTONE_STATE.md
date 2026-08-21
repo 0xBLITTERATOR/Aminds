@@ -5834,6 +5834,41 @@ confirmed via exhaustive collision grep across the whole test tree
 (continuing R0264's own proactive-verification discipline). No new
 ADR. Twenty-sixth consecutive Release.
 
+**R0266** — FROZEN (2026-08-21, commits `8be6629` feature +
+`d6556cc` freeze). `ADDI/SUBI/ANDI/ORI/EORI.B/.W/.L #imm,Dn` - five
+mnemonics batched aggressively behind R0265's own now-proven
+immediate-group opcode shape (15 handlers total: 5 mnemonics x 3
+sizes, Dn-only). Each top byte spaced by `0x02` within the immediate-
+group nibble, matching the real MC68000 opcode map exactly (`ORI=0x00,
+ANDI=0x02, SUBI=0x04, ADDI=0x06, [0x08=Bit Manipulation, occupied],
+EORI=0x0A, [0x0C=CMPI, R0265]`). **Two distinct CCR formulas, each
+independently re-confirmed by direct reading of its own mnemonic's
+existing Dn,Dn register-form handler before being reused, not assumed
+uniform across all five**: ADDI/SUBI mirror X into C exactly (confirmed
+against `handle_add_l_dn_dn`/`handle_sub_l_dn_dn`, R0010/R0011); ANDI/
+ORI/EORI clear V/C unconditionally and leave X untouched (confirmed
+against `handle_and_l_dn_dn`/`handle_or_l_dn_dn`/`handle_eor_l_dn_dn`,
+R0016/R0017). **EORI independently re-confirmed as a genuinely new
+capability** (not a second route to an already-reachable effect, per
+R0265's own finding): EOR's own general opcode is one-directional
+(Dn always the source, never able to accept an immediate), so EORI is
+the FIRST way to XOR an immediate into a register in this codebase's
+own history - proven with a dedicated full-bit-inversion test, not
+merely asserted. Write-back reduces to a single-sided partial-width
+case (source and destination are both Dn), a strict subset of ADD.B/W
+Dn,Dn's own already-proven two-sided idiom (R0013), confirmed by
+tracing the reduction explicitly rather than assumed by analogy. Five
+new test files (`test_cpu_addi.c`, `test_cpu_subi.c`, `test_cpu_
+andi.c`, `test_cpu_ori.c`, `test_cpu_eori.c`), 65 tests total, all
+passing on first run. **A specific collision concern was resolved by
+observed `verify` behavior, not grep alone**: opcode `0x0000` (now
+ORI.B D0) is also an extremely common plain data-value literal
+throughout the test tree, so a raw grep hit list could not by itself
+distinguish "dispatched opcode" from "unrelated data value" - a full
+`verify` run after implementation confirmed zero pre-existing test
+regressions, letting the real dispatcher settle the ambiguity grep
+alone could not. No new ADR. Twenty-seventh consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -5841,37 +5876,39 @@ PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
 (both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA/
 ADDA/SUBA/CMPA (the entire address-register-arithmetic trio-plus-move,
 all twelve source forms, both sizes each), CLR/NOT (all sizes, Dn AND
-all seven data-alterable memory forms), and now CMPI (Dn-only, all
-three sizes - the immediate-group opcode nibble's own first entry) are
-ALL 100% COMPLETE (at their own current scope). Per the CPU
+all seven data-alterable memory forms), CMPI (Dn-only, all three
+sizes), and now ADDI/SUBI/ANDI/ORI/EORI (Dn-only, all three sizes
+each) are ALL 100% COMPLETE (at their own current scope). Per the CPU
 Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
 entry above), the next Release's own scope is determined from the
 actual repository state at that time, not prescribed here in advance.
-With CMPI's own immediate-group opcode-shape groundwork now proven,
-candidates, informed by R0265's own Release Document AND this
+With the entire immediate-group family's own Dn-only forms now closed,
+candidates, informed by R0266's own Release Document AND this
 session's own comprehensive status assessment (see above): ADDI/SUBI/
-ANDI/ORI/EORI Dn-only (batching aggressively behind CMPI's own now-
-proven opcode pattern - EORI specifically introduces a genuinely NEW
-immediate-to-register capability, not a second route to one that
-already exists, per R0265's own finding), CMPI's own memory `<ea>`
-forms, ANDI/ORI/EORI to CCR/SR (a small, self-contained mechanism),
-Shift/Rotate's own Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/
-SBCD/NBCD, CMPM (structurally distinct from CMPA, its own fixed
-predecrement-both-operands shape), TST's own still-open Memory `<ea>`
-forms, or — the assessment's own single highest-significance finding —
-beginning general exception/interrupt architecture (currently ≈2%
-complete: only a bare reset-vector read exists; no general exception
-dispatch, no stack-frame push, no privilege checking, no TRAP/TRAPV/
-CHK/RTE/STOP; the Manifest's own Sec 20.2 explicitly names exception
-handling as a required accuracy dimension, not a stretch goal). Any
-future Release introducing a new opmode/mode value inside a
-densely-populated top-nibble family (as CMP's `0xB` and EOR's
-`0x[8BC]` both are) should run an exhaustive `grep` across the ENTIRE
-test tree for the new opcode's own MATCH values BEFORE the first
-`verify` attempt, not only after a partial failure suggests it —
-R0263's own `test_cpu_eor.c` discovery is the concrete lesson
-motivating this, and R0264's/R0265's own zero-collision results show
-the proactive check is cheap even when it finds nothing. Any future
+ANDI/ORI/EORI's own memory `<ea>` destination forms (a CLR/NOT-style
+gap-closing Release), CMPI's own memory `<ea>` forms, ANDI/ORI/EORI to
+CCR/SR (a small, self-contained mechanism with its own privilege
+considerations for the SR variant), Shift/Rotate's own Memory `<ea>`
+forms, MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM (structurally
+distinct from CMPA, its own fixed predecrement-both-operands shape),
+TST's own still-open Memory `<ea>` forms, or — the assessment's own
+single highest-significance finding — beginning general exception/
+interrupt architecture (currently ≈2% complete: only a bare
+reset-vector read exists; no general exception dispatch, no
+stack-frame push, no privilege checking, no TRAP/TRAPV/CHK/RTE/STOP;
+the Manifest's own Sec 20.2 explicitly names exception handling as a
+required accuracy dimension, not a stretch goal). Any future Release
+introducing a new opmode/mode value inside a densely-populated
+top-nibble family (as CMP's `0xB` and EOR's `0x[8BC]` both are) should
+run an exhaustive `grep` across the ENTIRE test tree for the new
+opcode's own MATCH values BEFORE the first `verify` attempt, not only
+after a partial failure suggests it — R0263's own `test_cpu_eor.c`
+discovery is the concrete lesson motivating this. When a new opcode
+value coincides with a common plain data-value literal (as R0266's own
+`0x0000` did), a raw grep hit list cannot distinguish "dispatched
+opcode" from "unrelated data" by itself — a full `verify` run after
+implementation is the more reliable check, since the real dispatcher
+will surface any genuine regression as a test failure. Any future
 Release scoping a "looks similar to something already implemented"
 mnemonic should also directly verify the encoding rather than trust
 either a test name or a milestone note alone — R0265's own CMP-vs-CMPI
@@ -5879,21 +5916,21 @@ resolution is the concrete lesson motivating this. The milestone's own
 true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
 Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA/
-CMPA/CLR(all forms)/NOT(all forms)/CMPI(Dn-only) remains unscoped:
-MOVEM/MOVEP/EXG, CMPM, ADDI/SUBI/ADDX/SUBX (Dn and memory forms),
-CMPI's own Memory `<ea>` forms, NEG/NEGX, TST's own Memory `<ea>`
-forms, ANDI/ORI/EORI (both the `<ea>` and CCR/SR forms), ABCD/SBCD/
-NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms,
-JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
-instruction)/RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real exception), the
-entire exception vector table beyond vectors 0/1, exception
-stack-frame push, privilege checking, address-error checking, and the
-Manifest's own CPU-as-hardware-component/timing/bus integration
-(Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration) all remain
-entirely unscoped or near-zero, with the exception architecture gap
-specifically flagged as this session's own highest-significance
-finding — flagged explicitly here so none of this is silently
-forgotten.
+CMPA/CLR(all forms)/NOT(all forms)/CMPI(Dn-only)/ADDI(Dn-only)/
+SUBI(Dn-only)/ANDI(Dn-only)/ORI(Dn-only)/EORI(Dn-only) remains
+unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, ADDI's/SUBI's/ANDI's/
+ORI's/EORI's/CMPI's own Memory `<ea>` forms, NEG/NEGX, TST's own
+Memory `<ea>` forms, ANDI/ORI/EORI to CCR/SR, ABCD/SBCD/NBCD, MULU/
+MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms, JMP/JSR/LINK/
+UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as instruction)/RTE/
+RTR/TRAP/TRAPV/CHK/ILLEGAL(as real exception), the entire exception
+vector table beyond vectors 0/1, exception stack-frame push, privilege
+checking, address-error checking, and the Manifest's own
+CPU-as-hardware-component/timing/bus integration (Sec 20.1/20.3/20.4,
+interrupts/DMA/bus arbitration) all remain entirely unscoped or
+near-zero, with the exception architecture gap specifically flagged as
+this session's own highest-significance finding — flagged explicitly
+here so none of this is silently forgotten.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
