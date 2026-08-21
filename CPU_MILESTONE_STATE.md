@@ -5593,22 +5593,52 @@ omission now corrected here. Full assessment published as an Artifact;
 these findings are carried forward into this section's own candidate
 list below rather than re-deriving them from scratch next time.
 
+**R0260** — FROZEN (2026-08-21, commits `0124c8d` feature + `9c2d086`
+freeze). `TST.B/.W/.L Dn` — a new mnemonic, the first following this
+session's own comprehensive status assessment (see above), which
+flagged TST as one of the highest-frequency real 68000 opcodes and
+entirely unimplemented. Opens a brand-new opcode line (`0x4Axx`) with
+zero coupling to the already-frozen MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/
+SUBQ/Bit-Manipulation/Shift-Rotate surface, reusing CLR's/NOT's own
+R0006 size-field arithmetic (`MASK = 0xFFF8`, `+0x40` per size step)
+verbatim. Scoped to all three sizes at once (unlike CLR's/NOT's own
+two-release split), since TST computes nothing at all — only reads —
+so there is no per-size formula divergence to isolate the way NOT's
+own fresh bitwise complement needed. TST is the FIRST single-operand
+mnemonic in this codebase's own history that never writes back to its
+own destination; this is positively proven (not merely stated) by a
+dedicated test per size using a poison-register pattern across the
+entire register file. N/Z set from the tested value's own size-
+appropriate slice (sign-extended via the established two-sided
+partial-width idiom for `.B`/`.W`); V/C unconditionally cleared; X
+unaffected. Size field `11` (reserved for TAS, a structurally
+adjacent but still-unimplemented mnemonic on the same `0x4Axx` top
+byte) confirmed to never collide, since the size field is a disjoint
+2-bit partition. New file `tests/machine/test_cpu_tst.c` (63 checks,
+28 tests) plus a new `test_cpu_tst` CMake executable, all passing on
+first run. No new ADR. Twenty-first consecutive clean Release
+(R0240-R0260). Scoped Dn-only; TST's own seven Memory `<ea>`
+mechanisms remain deferred, mirroring CLR's/NOT's own still-open gap.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
-PEA's, Bit Manipulation, and the ENTIRE Dn-destination Shift/Rotate
-family (both count forms, all three sizes) are ALL 100% COMPLETE. Per
-the CPU Architecture Release Optimization Protocol (see the "PROTOCOL
-CHANGE" entry above), the next Release's own scope is determined from
-the actual repository state at that time, not prescribed here in
-advance. Candidates, informed by both R0259's own Release Document AND
-this session's own comprehensive status assessment (see above):
-**TST** and **MOVEA** (both currently 0%, both among the highest-
-frequency real 68000 opcodes — plausibly the highest-value next target
-by real-world impact per unit of implementation effort), Shift/
-Rotate's own Memory `<ea>` forms, CLR's/NOT's own memory-operand
-forms (closing their own long-standing Dn-only gap), the
-immediate-to-`<ea>` family (ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus
+PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
+(both count forms, all three sizes), and TST (Dn-only, all sizes) are
+ALL 100% COMPLETE (at their own current scope). Per the CPU
+Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
+entry above), the next Release's own scope is determined from the
+actual repository state at that time, not prescribed here in advance.
+Candidates, informed by both R0260's own Release Document AND this
+session's own comprehensive status assessment (see above): **MOVEA**
+(the other highest-frequency-opcode finding alongside TST, now that
+TST's own clean landing re-confirms the "self-contained new opcode
+line" pattern is safe — MOVEA itself is structurally COUPLED to the
+already-frozen MOVE surface and will need its own careful Gate 0
+research into that interaction, unlike TST's own self-contained
+shape), Shift/Rotate's own Memory `<ea>` forms, CLR's/NOT's own
+memory-operand forms (closing their own long-standing Dn-only gap),
+the immediate-to-`<ea>` family (ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus
 ANDI/ORI/EORI to CCR/SR), address-register arithmetic (ADDA/SUBA/
 CMPA), MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, or — the assessment's own
 single highest-significance finding — beginning general exception/
@@ -5619,20 +5649,20 @@ the Manifest's own Sec 20.2 explicitly names exception handling as a
 required accuracy dimension, not a stretch goal). The milestone's own
 true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
-Rotate(Dn, both count forms, all sizes) remains unscoped: TST, MOVEA,
-MOVEM/MOVEP/EXG, ADDA/SUBA/CMPA, ADDI/SUBI/ADDX/SUBX/CMPI/CMPM, NEG/
-NEGX, CLR's/NOT's own memory forms, ANDI/ORI/EORI (both the `<ea>` and
-CCR/SR forms), ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own
-Memory `<ea>` forms, JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS,
-STOP/RESET(as instruction)/RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real
-exception), the entire exception vector table beyond vectors 0/1,
-exception stack-frame push, privilege checking, address-error
-checking, and the Manifest's own CPU-as-hardware-component/timing/bus
-integration (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration) all
-remain entirely unscoped or near-zero, with the exception architecture
-gap specifically flagged as this session's own highest-significance
-finding — flagged explicitly here so none of this is silently
-forgotten.
+Rotate(Dn, both count forms, all sizes)/TST(Dn-only) remains unscoped:
+MOVEA, MOVEM/MOVEP/EXG, ADDA/SUBA/CMPA, ADDI/SUBI/ADDX/SUBX/CMPI/CMPM,
+NEG/NEGX, CLR's/NOT's own memory forms, TST's own Memory `<ea>` forms,
+ANDI/ORI/EORI (both the `<ea>` and CCR/SR forms), ABCD/SBCD/NBCD,
+MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms, JMP/JSR/
+LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as instruction)/
+RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real exception), the entire
+exception vector table beyond vectors 0/1, exception stack-frame push,
+privilege checking, address-error checking, and the Manifest's own
+CPU-as-hardware-component/timing/bus integration (Sec 20.1/20.3/20.4,
+interrupts/DMA/bus arbitration) all remain entirely unscoped or
+near-zero, with the exception architecture gap specifically flagged as
+this session's own highest-significance finding — flagged explicitly
+here so none of this is silently forgotten.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
