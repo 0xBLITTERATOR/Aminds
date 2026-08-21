@@ -5184,6 +5184,68 @@ handling beyond RESET all remain entirely unscoped, with no Gate 0
 research done on any of them yet — flagged explicitly here so this is
 not silently forgotten.
 
+**R0253** — FROZEN (2026-08-21, commits `19d4258` feature + `3097b16`
+freeze). `BTST`/`BCHG`/`BCLR`/`BSET Dn,(An)` (register bit-number
+source, Address Register Indirect Memory destination) — the FIRST
+Memory `<ea>` destination form for Bit Manipulation; every prior
+Release (R0243 Dn form, R0244 immediate-bit-number form) targeted Dn
+only. Moves the milestone's own active focus off Shift/Rotate (now
+100% complete for both count forms) onto a different mnemonic family.
+Reuses the exact same `0000 sss 1 tt mmm rrr` table shape R0243's own
+register form established, with `mmm` changed from `000` (Dn) to `010`
+(AI). Re-derived directly from Musashi's own `btst,8,r`/`bchg,8,r`/
+`bclr,8,r`/`bset,8,r` reference handlers. **CONFIRMED: bit number
+modulo 8, not modulo 32** — genuinely re-derived, not assumed to
+transfer from the Dn form, since the destination is now a single BYTE
+in memory; proven with bit-number 9 (`9%8=1` vs `9%32=9`, genuinely
+different). **CONFIRMED: BTST's own FIRST fallible operation ever** —
+its Dn form (R0243) never touches Memory at all; the destination byte
+read can now fail. **CONFIRMED: BCHG/BCLR/BSET now perform a genuine
+Memory read-modify-write**, reusing ADDQ's/SUBQ's own R0230
+"read-compute-write-commit-only-after-both-succeed" idiom
+(`handle_addq_b_ai`'s own shape) applied to bit-test-and-modify instead
+of arithmetic. Z continues to be set from the tested bit's own
+PRE-modification value (reusing `set_z_flag_from_tested_bit`
+unchanged); N/V/C re-confirmed unaffected.
+`tests/machine/test_cpu_btst.c`/`test_cpu_bchg.c`/`test_cpu_bclr.c`/
+`test_cpu_bset.c` EXTENDED IN PLACE (not forked) — no new executables.
+72 new checks across 35 new tests (18 checks/8 tests BTST; 18
+checks/9 tests each BCHG/BCLR/BSET). No new ADR. One operational fix
+during Gate 4: the `verify` target's own echo strings containing
+literal `Dn,(An)` parentheses caused a shell syntax error — the SAME
+class of issue R0241's own `<ea>` lesson already documented — fixed by
+rewording to avoid parentheses entirely.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, the ENTIRE quick-count AND register-count `.L` Shift/Rotate
+family, and Bit Manipulation's own Dn-destination forms (register +
+immediate bit-number) are ALL 100% COMPLETE. Bit Manipulation's own
+Memory `<ea>` destination now has its FIRST submode (Address Register
+Indirect) complete too. Per the CPU Architecture Release Optimization
+Protocol (see the "PROTOCOL CHANGE" entry above), the next Release's
+own scope is determined from the actual repository state at that time,
+not prescribed here in advance. Candidates flagged in R0253's own
+Release Document: the remaining Memory `<ea>` addressing modes for Bit
+Manipulation's own register form (Post-Increment, Pre-Decrement,
+Displacement, Indexed, Absolute Short/Long — each following the exact
+same idiom R0253 established, likely batchable more aggressively now
+that the pattern is proven), the immediate-bit-number form's own
+Memory `<ea>` destination, the byte/word "second wave" for either
+Shift/Rotate count form, MULU/MULS/DIVU/DIVS, or the
+immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI). The milestone's own
+true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Shift-Rotate(both count
+forms, `.L`)/BTST-BCHG-BCLR-BSET(Dn-destination, Dn,(An)) remains
+unscoped: the rest of Bit Manipulation's own Memory `<ea>` forms, the
+rest of Shift/Rotate (byte/word for either count form, Memory `<ea>`
+forms), MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the
+immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE,
+and exception handling beyond RESET all remain entirely unscoped, with
+no Gate 0 research done on any of them yet — flagged explicitly here
+so this is not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
