@@ -22401,6 +22401,532 @@ static am_status_t handle_roxr_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR .B/.W #<data>,Dn handlers
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0258, the
+ * quick-count form's own byte/word "second wave". See the doc
+ * comment above AM_CPU_OPCODE_ASL_B_DN_MASK for the full derivation,
+ * including the ASL.B-specific width==data==8 boundary.
+ */
+
+static am_status_t handle_asl_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    result = (a << data) & 0x000000FFu;
+
+    is_carry = ((a >> (8u - data)) & 0x01u) != 0u;
+
+    if (data < 8u) {
+        uint32_t top_bits_mask = (0xFFu << (8u - (data + 1u))) & 0xFFu;
+        uint32_t top_bits = a & top_bits_mask;
+        is_overflow = !(top_bits == 0u || top_bits == top_bits_mask);
+    } else {
+        /* data == 8: Musashi's own asl,8,s,. carries an explicit
+         * `shift < 8` guard here - overflow is set whenever the
+         * ORIGINAL value is nonzero at all, matching that guard. */
+        is_overflow = (a != 0u);
+    }
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asl_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    uint32_t top_bits_mask;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    result = (a << data) & 0x0000FFFFu;
+
+    is_carry = ((a >> (16u - data)) & 0x01u) != 0u;
+    top_bits_mask = (0xFFFFu << (16u - (data + 1u))) & 0xFFFFu;
+    top_bits = a & top_bits_mask;
+    is_overflow = !(top_bits == 0u || top_bits == top_bits_mask);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_negative;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    is_negative = (a & 0x00000080u) != 0u;
+    result = a >> data;
+    if (is_negative) {
+        result |= (0xFFu << (8u - data)) & 0xFFu;
+    }
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | (result & 0xFFu);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_negative;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    is_negative = (a & 0x00008000u) != 0u;
+    result = a >> data;
+    if (is_negative) {
+        result |= (0xFFFFu << (16u - data)) & 0xFFFFu;
+    }
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | (result & 0xFFFFu);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_lsl_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    result = (a << data) & 0x000000FFu;
+
+    is_carry = ((a >> (8u - data)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_lsl_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    result = (a << data) & 0x0000FFFFu;
+
+    is_carry = ((a >> (16u - data)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_lsr_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    result = a >> data;
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | (result & 0xFFu);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_lsr_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    result = a >> data;
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | (result & 0xFFFFu);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_rol_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    result = ((a << data) | (a >> (8u - data))) & 0x000000FFu;
+
+    is_carry = ((a >> (8u - data)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C)); /* X deliberately left untouched */
+    if (is_carry) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_rol_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    result = ((a << data) | (a >> (16u - data))) & 0x0000FFFFu;
+
+    is_carry = ((a >> (16u - data)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C)); /* X deliberately left untouched */
+    if (is_carry) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_ror_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    result = ((a >> data) | (a << (8u - data))) & 0x000000FFu;
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C)); /* X deliberately left untouched */
+    if (is_carry) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_ror_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    result = ((a >> data) | (a << (16u - data))) & 0x0000FFFFu;
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C)); /* X deliberately left untouched */
+    if (is_carry) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_roxl_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t old_x;
+    uint32_t lower_value;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    old_x = ((cpu->sr & AM_CPU_SR_X) != 0u) ? 1u : 0u;
+
+    lower_value = (old_x << (data - 1u)) | ((a >> (8u - data)) >> 1u);
+    result = ((a << data) | lower_value) & 0x000000FFu;
+
+    is_carry = ((a >> (8u - data)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_roxl_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t old_x;
+    uint32_t lower_value;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    old_x = ((cpu->sr & AM_CPU_SR_X) != 0u) ? 1u : 0u;
+
+    lower_value = (old_x << (data - 1u)) | ((a >> (16u - data)) >> 1u);
+    result = ((a << data) | lower_value) & 0x0000FFFFu;
+
+    is_carry = ((a >> (16u - data)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_roxr_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t old_x;
+    uint32_t upper_value;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x000000FFu;
+    old_x = ((cpu->sr & AM_CPU_SR_X) != 0u) ? 1u : 0u;
+
+    upper_value = ((a & ((1u << (data - 1u)) - 1u)) << 1) | old_x;
+    result = ((a >> data) | (upper_value << (8u - data))) & 0x000000FFu;
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_roxr_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t old_x;
+    uint32_t upper_value;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst] & 0x0000FFFFu;
+    old_x = ((cpu->sr & AM_CPU_SR_X) != 0u) ? 1u : 0u;
+
+    upper_value = ((a & ((1u << (data - 1u)) - 1u)) << 1) | old_x;
+    result = ((a >> data) | (upper_value << (16u - data))) & 0x0000FFFFu;
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count form has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -23011,7 +23537,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - five hundred and thirty-five entries do not justify a heavier
+ * scanned - five hundred and fifty-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -23512,6 +24038,22 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ROR_L_DN_R_MASK,    AM_CPU_OPCODE_ROR_L_DN_R_MATCH,    handle_ror_l_dn_r   },
     { AM_CPU_OPCODE_ROXL_L_DN_R_MASK,   AM_CPU_OPCODE_ROXL_L_DN_R_MATCH,   handle_roxl_l_dn_r  },
     { AM_CPU_OPCODE_ROXR_L_DN_R_MASK,   AM_CPU_OPCODE_ROXR_L_DN_R_MATCH,   handle_roxr_l_dn_r  },
+    { AM_CPU_OPCODE_ASL_B_DN_MASK,      AM_CPU_OPCODE_ASL_B_DN_MATCH,      handle_asl_b_dn      },
+    { AM_CPU_OPCODE_ASL_W_DN_MASK,      AM_CPU_OPCODE_ASL_W_DN_MATCH,      handle_asl_w_dn      },
+    { AM_CPU_OPCODE_ASR_B_DN_MASK,      AM_CPU_OPCODE_ASR_B_DN_MATCH,      handle_asr_b_dn      },
+    { AM_CPU_OPCODE_ASR_W_DN_MASK,      AM_CPU_OPCODE_ASR_W_DN_MATCH,      handle_asr_w_dn      },
+    { AM_CPU_OPCODE_LSL_B_DN_MASK,      AM_CPU_OPCODE_LSL_B_DN_MATCH,      handle_lsl_b_dn      },
+    { AM_CPU_OPCODE_LSL_W_DN_MASK,      AM_CPU_OPCODE_LSL_W_DN_MATCH,      handle_lsl_w_dn      },
+    { AM_CPU_OPCODE_LSR_B_DN_MASK,      AM_CPU_OPCODE_LSR_B_DN_MATCH,      handle_lsr_b_dn      },
+    { AM_CPU_OPCODE_LSR_W_DN_MASK,      AM_CPU_OPCODE_LSR_W_DN_MATCH,      handle_lsr_w_dn      },
+    { AM_CPU_OPCODE_ROL_B_DN_MASK,      AM_CPU_OPCODE_ROL_B_DN_MATCH,      handle_rol_b_dn      },
+    { AM_CPU_OPCODE_ROL_W_DN_MASK,      AM_CPU_OPCODE_ROL_W_DN_MATCH,      handle_rol_w_dn      },
+    { AM_CPU_OPCODE_ROR_B_DN_MASK,      AM_CPU_OPCODE_ROR_B_DN_MATCH,      handle_ror_b_dn      },
+    { AM_CPU_OPCODE_ROR_W_DN_MASK,      AM_CPU_OPCODE_ROR_W_DN_MATCH,      handle_ror_w_dn      },
+    { AM_CPU_OPCODE_ROXL_B_DN_MASK,     AM_CPU_OPCODE_ROXL_B_DN_MATCH,     handle_roxl_b_dn     },
+    { AM_CPU_OPCODE_ROXL_W_DN_MASK,     AM_CPU_OPCODE_ROXL_W_DN_MATCH,     handle_roxl_w_dn     },
+    { AM_CPU_OPCODE_ROXR_B_DN_MASK,     AM_CPU_OPCODE_ROXR_B_DN_MATCH,     handle_roxr_b_dn     },
+    { AM_CPU_OPCODE_ROXR_W_DN_MASK,     AM_CPU_OPCODE_ROXR_W_DN_MATCH,     handle_roxr_w_dn     },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

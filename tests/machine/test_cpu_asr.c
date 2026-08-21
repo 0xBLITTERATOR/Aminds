@@ -529,10 +529,274 @@ static void test_asr_l_r_is_deterministic_across_instances(void)
           "two independently executed ASR.L Dx,Dy with identical starting state are byte-for-byte identical");
 }
 
+/* R0258: ASR.B/.W #<data>,Dn (quick-count byte/word "second wave") */
+
+static uint16_t asr_b_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ASR_B_DN_MATCH | (field << 9) | dst);
+}
+static uint16_t asr_w_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ASR_W_DN_MATCH | (field << 9) | dst);
+}
+
+static void test_asr_b_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_b_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, asr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000100u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ASR.B #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000102u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_asr_b_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_b_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, asr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000110u;
+    cpu.d[0] = 0xDEADBE08u; /* low byte 0x08 = 8 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE04u, "*** only the low byte is shifted (8 >> 1 = 4) - the upper 24 bits of D0 "
+          "are completely preserved");
+}
+
+static void test_asr_b_sign_extends_within_the_byte_at_full_width(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_b_sign_extends_within_the_byte_at_full_width\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, (uint16_t)(AM_CPU_OPCODE_ASR_B_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000120u;
+    cpu.d[0] = 0xFFFFFF80u; /* negative byte 0x80 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0xFFu, "*** field value 0 means shift count 8 - at width == data == 8, ASR's "
+          "own sign-fill formula (unlike ASL's own V-flag formula) needs no special-casing: shifting a "
+          "negative byte by its own full width correctly fills it entirely with 1s (0xFF)");
+    CHECK((cpu.d[0] & 0xFFFFFF00u) == 0xFFFFFF00u, "the upper 24 bits are unaffected");
+}
+
+static void test_asr_b_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_b_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, asr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000130u;
+    cpu.d[0] = 0x00000080u;
+    cpu.sr = AM_CPU_SR_V; /* poison V set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for ASR - an arithmetic right shift can never "
+          "overflow");
+}
+
+static void test_asr_b_sets_c_and_x_from_last_bit_shifted_out(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_b_sets_c_and_x_from_last_bit_shifted_out\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, asr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000140u;
+    cpu.d[0] = 0x00000003u; /* bit 0 = 1 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 0 (the last bit shifted out) was 1");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X mirrors C");
+}
+
+static void test_asr_b_does_not_misdecode_asr_w_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_b_does_not_misdecode_asr_w_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, asr_w_opcode(1u, 0u)); /* R0258's own real ASR.W shape */
+    cpu.pc = 0x00000150u;
+    cpu.d[0] = 0x0000FF00u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x0000FF80u, "the ASR.W-shaped opcode still decodes through its OWN handler (16-bit "
+          "arithmetic shift, sign-extended: 0xFF00 >> 1 = 0xFF80), not ASR.B's own 8-bit one");
+}
+
+static void test_asr_b_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_asr_b_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000160u, asr_b_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x00000160u, asr_b_opcode(2u, 1u));
+    cpu_a.pc = 0x00000160u;
+    cpu_b.pc = 0x00000160u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ASR.B #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
+static void test_asr_w_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_w_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, asr_w_opcode(1u, 0u));
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ASR.W #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000172u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_asr_w_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_w_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, asr_w_opcode(1u, 0u));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 0xDEAD0008u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0004u, "*** only the low word is shifted (8 >> 1 = 4) - the upper 16 bits of D0 "
+          "are completely preserved");
+}
+
+static void test_asr_w_data_field_zero_means_eight(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_w_data_field_zero_means_eight\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, (uint16_t)(AM_CPU_OPCODE_ASR_W_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[0] = 0x00008000u; /* negative word */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0xFF80u, "field value 0 means shift count 8: 0x8000 >> 8 sign-extended = "
+          "0xFF80 - width (16) comfortably exceeds quick-count's own max data (8), so this is an ordinary "
+          "case, not a boundary");
+}
+
+static void test_asr_w_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_w_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, asr_w_opcode(1u, 0u));
+    cpu.pc = 0x000001A0u;
+    cpu.d[0] = 0x00008000u;
+    cpu.sr = AM_CPU_SR_V; /* poison V set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for ASR");
+}
+
+static void test_asr_w_does_not_misdecode_asr_l_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asr_w_does_not_misdecode_asr_l_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, asr_l_opcode(1u, 0u)); /* R0245's own real ASR.L shape */
+    cpu.pc = 0x000001B0u;
+    cpu.d[0] = 0x80000000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xC0000000u, "the ASR.L-shaped opcode still decodes through its OWN handler (32-bit "
+          "shift), not ASR.W's own 16-bit one");
+}
+
+static void test_asr_w_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_asr_w_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001C0u, asr_w_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x000001C0u, asr_w_opcode(2u, 1u));
+    cpu_a.pc = 0x000001C0u;
+    cpu_b.pc = 0x000001C0u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ASR.W #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
-           "(R0245: ASR.L #<data>,Dn quick-count; R0249: ASR.L Dx,Dy register-count) ===\n\n");
+           "(R0245: ASR.L #<data>,Dn quick-count; R0249: ASR.L Dx,Dy register-count; "
+           "R0258: ASR.B/.W #<data>,Dn quick-count) ===\n\n");
 
     test_asr_l_returns_ok_and_advances_pc();
     test_asr_l_computes_basic_shift();
@@ -557,6 +821,21 @@ int main(void)
     test_asr_l_r_leaves_system_byte_unaffected();
     test_asr_l_r_does_not_misdecode_quick_form_or_asl_r_shaped_opcode();
     test_asr_l_r_is_deterministic_across_instances();
+
+    test_asr_b_returns_ok_and_advances_pc();
+    test_asr_b_preserves_upper_24_bits_of_destination();
+    test_asr_b_sign_extends_within_the_byte_at_full_width();
+    test_asr_b_v_is_always_clear();
+    test_asr_b_sets_c_and_x_from_last_bit_shifted_out();
+    test_asr_b_does_not_misdecode_asr_w_shaped_opcode();
+    test_asr_b_is_deterministic_across_instances();
+
+    test_asr_w_returns_ok_and_advances_pc();
+    test_asr_w_preserves_upper_16_bits_of_destination();
+    test_asr_w_data_field_zero_means_eight();
+    test_asr_w_v_is_always_clear();
+    test_asr_w_does_not_misdecode_asr_l_shaped_opcode();
+    test_asr_w_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

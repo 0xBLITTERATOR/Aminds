@@ -506,10 +506,272 @@ static void test_lsr_l_r_is_deterministic_across_instances(void)
           "two independently executed LSR.L Dx,Dy with identical starting state are byte-for-byte identical");
 }
 
+/* R0258: LSR.B/.W #<data>,Dn (quick-count byte/word "second wave") */
+
+static uint16_t lsr_b_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_LSR_B_DN_MATCH | (field << 9) | dst);
+}
+static uint16_t lsr_w_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_LSR_W_DN_MATCH | (field << 9) | dst);
+}
+
+static void test_lsr_b_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, lsr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000100u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "LSR.B #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000102u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_lsr_b_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, lsr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000110u;
+    cpu.d[0] = 0xDEADBE08u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE04u, "*** only the low byte is shifted (8 >> 1 = 4) - the upper 24 bits of D0 "
+          "are completely preserved");
+}
+
+static void test_lsr_b_data_eight_zero_fills_the_entire_byte(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_data_eight_zero_fills_the_entire_byte\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, (uint16_t)(AM_CPU_OPCODE_LSR_B_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000120u;
+    cpu.d[0] = 0xFFFFFF80u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x00u, "field value 0 means shift count 8: LSR (unlike ASL) needs no "
+          "width-boundary special-case at all - a logical shift by the full width simply zero-fills");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 7 (the last bit shifted out) was 1");
+    CHECK((cpu.d[0] & 0xFFFFFF00u) == 0xFFFFFF00u, "the upper 24 bits are unaffected");
+}
+
+static void test_lsr_b_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, lsr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000130u;
+    cpu.d[0] = 0x00000080u;
+    cpu.sr = AM_CPU_SR_V; /* poison V set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for LSR");
+}
+
+static void test_lsr_b_sets_n_clear_since_top_bit_is_always_zero_filled(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_sets_n_clear_since_top_bit_is_always_zero_filled\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, lsr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000140u;
+    cpu.d[0] = 0x000000FFu;
+    cpu.sr = AM_CPU_SR_N; /* poison N set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x7Fu, "0xFF >> 1 = 0x7F");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear: a logical right shift always zero-fills bit 7");
+}
+
+static void test_lsr_b_does_not_misdecode_lsr_w_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_does_not_misdecode_lsr_w_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, lsr_w_opcode(1u, 0u)); /* R0258's own real LSR.W shape */
+    cpu.pc = 0x00000150u;
+    cpu.d[0] = 0x0000FF00u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00007F80u, "the LSR.W-shaped opcode still decodes through its OWN handler (16-bit "
+          "shift), not LSR.B's own 8-bit one");
+}
+
+static void test_lsr_b_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_lsr_b_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000160u, lsr_b_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x00000160u, lsr_b_opcode(2u, 1u));
+    cpu_a.pc = 0x00000160u;
+    cpu_b.pc = 0x00000160u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed LSR.B #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
+static void test_lsr_w_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, lsr_w_opcode(1u, 0u));
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "LSR.W #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000172u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_lsr_w_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, lsr_w_opcode(1u, 0u));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 0xDEAD0008u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0004u, "*** only the low word is shifted - the upper 16 bits of D0 are completely "
+          "preserved");
+}
+
+static void test_lsr_w_data_field_zero_means_eight(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_data_field_zero_means_eight\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, (uint16_t)(AM_CPU_OPCODE_LSR_W_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[0] = 0x00008000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0080u, "field value 0 means shift count 8: 0x8000 >> 8 = 0x0080");
+}
+
+static void test_lsr_w_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, lsr_w_opcode(1u, 0u));
+    cpu.pc = 0x000001A0u;
+    cpu.d[0] = 0x00008000u;
+    cpu.sr = AM_CPU_SR_V; /* poison V set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for LSR");
+}
+
+static void test_lsr_w_does_not_misdecode_lsr_l_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_does_not_misdecode_lsr_l_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, lsr_l_opcode(1u, 0u)); /* R0246's own real LSR.L shape */
+    cpu.pc = 0x000001B0u;
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00000000u, "the LSR.L-shaped opcode still decodes through its OWN handler (32-bit "
+          "shift), not LSR.W's own 16-bit one");
+}
+
+static void test_lsr_w_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_lsr_w_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001C0u, lsr_w_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x000001C0u, lsr_w_opcode(2u, 1u));
+    cpu_a.pc = 0x000001C0u;
+    cpu_b.pc = 0x000001C0u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed LSR.W #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
-           "(R0246: LSR.L #<data>,Dn quick-count; R0250: LSR.L Dx,Dy register-count) ===\n\n");
+           "(R0246: LSR.L #<data>,Dn quick-count; R0250: LSR.L Dx,Dy register-count; "
+           "R0258: LSR.B/.W #<data>,Dn quick-count) ===\n\n");
 
     test_lsr_l_returns_ok_and_advances_pc();
     test_lsr_l_computes_basic_shift();
@@ -533,6 +795,21 @@ int main(void)
     test_lsr_l_r_leaves_system_byte_unaffected();
     test_lsr_l_r_does_not_misdecode_quick_form_or_lsl_r_shaped_opcode();
     test_lsr_l_r_is_deterministic_across_instances();
+
+    test_lsr_b_returns_ok_and_advances_pc();
+    test_lsr_b_preserves_upper_24_bits_of_destination();
+    test_lsr_b_data_eight_zero_fills_the_entire_byte();
+    test_lsr_b_v_is_always_clear();
+    test_lsr_b_sets_n_clear_since_top_bit_is_always_zero_filled();
+    test_lsr_b_does_not_misdecode_lsr_w_shaped_opcode();
+    test_lsr_b_is_deterministic_across_instances();
+
+    test_lsr_w_returns_ok_and_advances_pc();
+    test_lsr_w_preserves_upper_16_bits_of_destination();
+    test_lsr_w_data_field_zero_means_eight();
+    test_lsr_w_v_is_always_clear();
+    test_lsr_w_does_not_misdecode_lsr_l_shaped_opcode();
+    test_lsr_w_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

@@ -537,10 +537,310 @@ static void test_asl_l_r_is_deterministic_across_instances(void)
           "two independently executed ASL.L Dx,Dy with identical starting state are byte-for-byte identical");
 }
 
+/* R0258: ASL.B/.W #<data>,Dn (quick-count byte/word "second wave") */
+
+static uint16_t asl_b_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ASL_B_DN_MATCH | (field << 9) | dst);
+}
+static uint16_t asl_w_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ASL_W_DN_MATCH | (field << 9) | dst);
+}
+
+static void test_asl_b_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, asl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000100u;
+    cpu.d[0] = 1u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ASL.B #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000102u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_asl_b_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, asl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000110u;
+    cpu.d[0] = 0xDEADBE05u; /* low byte 0x05 = 5 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE0Au, "*** only the low byte is shifted (5 << 1 = 10 = 0x0A) - the upper 24 bits "
+          "of D0 are completely preserved");
+}
+
+static void test_asl_b_data_eight_clears_the_entire_byte(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_data_eight_clears_the_entire_byte\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, (uint16_t)(AM_CPU_OPCODE_ASL_B_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000120u;
+    cpu.d[0] = 0xFFFFFF01u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x00u, "*** field value 0 means shift count 8: shifting an 8-bit value by its "
+          "own full width (8) clears it entirely - 1 << 8, masked to 8 bits, is 0");
+    CHECK((cpu.d[0] & 0xFFFFFF00u) == 0xFFFFFF00u, "the upper 24 bits are unaffected");
+}
+
+static void test_asl_b_data_eight_sets_v_whenever_original_nonzero_even_if_uniform(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_data_eight_sets_v_whenever_original_nonzero_even_if_uniform\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, (uint16_t)(AM_CPU_OPCODE_ASL_B_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000130u;
+    cpu.d[0] = 0x000000FFu; /* uniform: all eight bits are 1 - "top bits all identical" would say V clear */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "*** GENUINE BYTE-WIDTH BOUNDARY: at data == 8 == width, the sign "
+          "changes on the FINAL shift step regardless of whether the original byte's own bits were all "
+          "identical (0xFF here) - confirmed against Musashi's own asl,8,s,. handler, which carries an "
+          "explicit `shift < 8` guard disabling the ordinary all-ones exemption exactly at this boundary");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: the last bit shifted out (original bit 7, which was 1) was 1");
+}
+
+static void test_asl_b_sets_n_for_negative_byte_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_sets_n_for_negative_byte_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, asl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000140u;
+    cpu.d[0] = 0x00000040u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x80u, "0x40 << 1 = 0x80");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a negative byte result (bit 7 of the BYTE, not bit 31)");
+}
+
+static void test_asl_b_v_and_c_can_both_be_set_together(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_v_and_c_can_both_be_set_together\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, asl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000150u;
+    cpu.d[0] = 0x00000080u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 7 (the last bit shifted out) was 1");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is also set: the sign changed from negative to zero during the shift");
+}
+
+static void test_asl_b_does_not_misdecode_asl_w_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_does_not_misdecode_asl_w_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, asl_w_opcode(1u, 0u)); /* R0258's own real ASL.W shape */
+    cpu.pc = 0x00000160u;
+    cpu.d[0] = 0x0000BEEFu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00007DDEu, "the ASL.W-shaped opcode still decodes through its OWN handler (16-bit "
+          "shift), not ASL.B's own 8-bit one");
+}
+
+static void test_asl_b_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_asl_b_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000170u, asl_b_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x00000170u, asl_b_opcode(2u, 1u));
+    cpu_a.pc = 0x00000170u;
+    cpu_b.pc = 0x00000170u;
+    cpu_a.d[1] = 7u;
+    cpu_b.d[1] = 7u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ASL.B #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
+static void test_asl_w_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, asl_w_opcode(1u, 0u));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 1u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ASL.W #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000182u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_asl_w_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, asl_w_opcode(1u, 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[0] = 0xDEAD0005u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD000Au, "*** only the low word is shifted (5 << 1 = 10 = 0x0A) - the upper 16 bits "
+          "of D0 are completely preserved");
+}
+
+static void test_asl_w_data_field_zero_means_eight(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_data_field_zero_means_eight\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, (uint16_t)(AM_CPU_OPCODE_ASL_W_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x000001A0u;
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0100u, "field value 0 means shift count 8: 1 << 8 = 0x100 - width (16) "
+          "comfortably exceeds quick-count's own max data (8), so this is an ordinary case, not a boundary");
+}
+
+static void test_asl_w_sets_n_for_negative_word_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_sets_n_for_negative_word_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, asl_w_opcode(1u, 0u));
+    cpu.pc = 0x000001B0u;
+    cpu.d[0] = 0x00004000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x8000u, "0x4000 << 1 = 0x8000");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a negative word result (bit 15 of the WORD, not bit 31)");
+}
+
+static void test_asl_w_v_and_c_can_both_be_set_together(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_v_and_c_can_both_be_set_together\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001C0u, asl_w_opcode(1u, 0u));
+    cpu.pc = 0x000001C0u;
+    cpu.d[0] = 0x00008000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 15 (the last bit shifted out) was 1");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is also set: the sign changed from negative to zero during the shift");
+}
+
+static void test_asl_w_does_not_misdecode_asl_l_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_does_not_misdecode_asl_l_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001D0u, asl_l_opcode(1u, 0u)); /* R0245's own real ASL.L shape */
+    cpu.pc = 0x000001D0u;
+    cpu.d[0] = 0x80000000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00000000u, "the ASL.L-shaped opcode still decodes through its OWN handler (32-bit "
+          "shift), not ASL.W's own 16-bit one");
+}
+
+static void test_asl_w_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_asl_w_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001E0u, asl_w_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x000001E0u, asl_w_opcode(2u, 1u));
+    cpu_a.pc = 0x000001E0u;
+    cpu_b.pc = 0x000001E0u;
+    cpu_a.d[1] = 7u;
+    cpu_b.d[1] = 7u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ASL.W #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
-           "(R0245: ASL.L #<data>,Dn quick-count; R0249: ASL.L Dx,Dy register-count) ===\n\n");
+           "(R0245: ASL.L #<data>,Dn quick-count; R0249: ASL.L Dx,Dy register-count; "
+           "R0258: ASL.B/.W #<data>,Dn quick-count) ===\n\n");
 
     test_asl_l_returns_ok_and_advances_pc();
     test_asl_l_computes_basic_shift();
@@ -565,6 +865,23 @@ int main(void)
     test_asl_l_r_leaves_system_byte_unaffected();
     test_asl_l_r_does_not_misdecode_quick_form_or_asr_r_shaped_opcode();
     test_asl_l_r_is_deterministic_across_instances();
+
+    test_asl_b_returns_ok_and_advances_pc();
+    test_asl_b_preserves_upper_24_bits_of_destination();
+    test_asl_b_data_eight_clears_the_entire_byte();
+    test_asl_b_data_eight_sets_v_whenever_original_nonzero_even_if_uniform();
+    test_asl_b_sets_n_for_negative_byte_result();
+    test_asl_b_v_and_c_can_both_be_set_together();
+    test_asl_b_does_not_misdecode_asl_w_shaped_opcode();
+    test_asl_b_is_deterministic_across_instances();
+
+    test_asl_w_returns_ok_and_advances_pc();
+    test_asl_w_preserves_upper_16_bits_of_destination();
+    test_asl_w_data_field_zero_means_eight();
+    test_asl_w_sets_n_for_negative_word_result();
+    test_asl_w_v_and_c_can_both_be_set_together();
+    test_asl_w_does_not_misdecode_asl_l_shaped_opcode();
+    test_asl_w_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

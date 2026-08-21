@@ -617,10 +617,282 @@ static void test_roxl_l_r_is_deterministic_across_instances(void)
           "two independently executed ROXL.L Dx,Dy with identical starting state are byte-for-byte identical");
 }
 
+/* R0258: ROXL.B/.W #<data>,Dn (quick-count byte/word "second wave") */
+
+static uint16_t roxl_b_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ROXL_B_DN_MATCH | (field << 9) | dst);
+}
+static uint16_t roxl_w_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ROXL_W_DN_MATCH | (field << 9) | dst);
+}
+
+static void test_roxl_b_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_b_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, roxl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000100u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.B #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000102u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_roxl_b_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_b_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, roxl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000110u;
+    cpu.d[0] = 0xDEADBE02u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE04u, "*** only the low byte rotates through X (2 roxl 1, x=0, = 4) - the upper "
+          "24 bits of D0 are completely preserved");
+}
+
+static void test_roxl_b_old_x_rotates_into_bit_zero(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_b_old_x_rotates_into_bit_zero\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, roxl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000120u;
+    cpu.d[0] = 0x00000002u;
+    cpu.sr = AM_CPU_SR_X; /* X starts SET */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x05u, "*** the OLD X value (1) rotates into bit 0: 2 roxl 1 with x=1 gives "
+          "0x05 (0x04 from the shift, plus the old X in bit 0) - not 0x04, which is what a plain ROL would "
+          "give");
+}
+
+static void test_roxl_b_data_eight_is_not_a_value_no_op(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_b_data_eight_is_not_a_value_no_op\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, (uint16_t)(AM_CPU_OPCODE_ROXL_B_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000130u;
+    cpu.d[0] = 0xFFFFFF83u; /* low byte 0x83 = 1000 0011 */
+    cpu.sr = AM_CPU_SR_X; /* X starts SET */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0xC1u, "*** GENUINE DIFFERENCE FROM ROL/ROR: ROXL's own period is width+1 (9 "
+          "bits for a byte, the 8 data bits plus X), so data == 8 (the byte's own full width) is NOT a "
+          "value no-op the way it is for ROL/ROR - 0x83 roxl 8 with x=1 gives 0xC1, not 0x83 unchanged");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 7 of the original value (1) was the last bit rotated "
+          "out on this 8-step rotation");
+}
+
+static void test_roxl_b_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_b_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, roxl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000140u;
+    cpu.d[0] = 0x00000080u;
+    cpu.sr = AM_CPU_SR_V; /* poison V set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for ROXL");
+}
+
+static void test_roxl_b_does_not_misdecode_roxl_w_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_b_does_not_misdecode_roxl_w_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, roxl_w_opcode(1u, 0u)); /* R0258's own real ROXL.W shape */
+    cpu.pc = 0x00000150u;
+    cpu.d[0] = 0x00008000u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00000000u, "the ROXL.W-shaped opcode still decodes through its OWN handler (16-bit "
+          "rotate through X), not ROXL.B's own 8-bit one");
+}
+
+static void test_roxl_b_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_roxl_b_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000160u, roxl_b_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x00000160u, roxl_b_opcode(2u, 1u));
+    cpu_a.pc = 0x00000160u;
+    cpu_b.pc = 0x00000160u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROXL.B #<data>,Dn with identical starting state are byte-for-byte "
+          "identical");
+}
+
+static void test_roxl_w_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, roxl_w_opcode(1u, 0u));
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000172u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_roxl_w_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, roxl_w_opcode(1u, 0u));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 0xDEAD0002u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0004u, "*** only the low word rotates through X - the upper 16 bits of D0 are "
+          "completely preserved");
+}
+
+static void test_roxl_w_old_x_rotates_into_bit_zero(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_old_x_rotates_into_bit_zero\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, roxl_w_opcode(1u, 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[0] = 0x00000002u;
+    cpu.sr = AM_CPU_SR_X; /* X starts SET */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0005u, "*** the OLD X value (1) rotates into bit 0");
+}
+
+static void test_roxl_w_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, roxl_w_opcode(1u, 0u));
+    cpu.pc = 0x000001A0u;
+    cpu.d[0] = 0x00008000u;
+    cpu.sr = AM_CPU_SR_V; /* poison V set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for ROXL");
+}
+
+static void test_roxl_w_does_not_misdecode_roxl_l_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_does_not_misdecode_roxl_l_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, roxl_l_opcode(1u, 0u)); /* R0248's own real ROXL.L shape */
+    cpu.pc = 0x000001B0u;
+    cpu.d[0] = 0x80000000u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00000000u, "the ROXL.L-shaped opcode still decodes through its OWN handler (32-bit "
+          "rotate through X), not ROXL.W's own 16-bit one");
+}
+
+static void test_roxl_w_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_roxl_w_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001C0u, roxl_w_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x000001C0u, roxl_w_opcode(2u, 1u));
+    cpu_a.pc = 0x000001C0u;
+    cpu_b.pc = 0x000001C0u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROXL.W #<data>,Dn with identical starting state are byte-for-byte "
+          "identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
-           "(R0248: ROXL.L #<data>,Dn quick-count; R0252: ROXL.L Dx,Dy register-count) ===\n\n");
+           "(R0248: ROXL.L #<data>,Dn quick-count; R0252: ROXL.L Dx,Dy register-count; "
+           "R0258: ROXL.B/.W #<data>,Dn quick-count) ===\n\n");
 
     test_roxl_l_returns_ok_and_advances_pc();
     test_roxl_l_old_x_rotates_into_the_vacated_bit();
@@ -645,6 +917,21 @@ int main(void)
     test_roxl_l_r_leaves_system_byte_unaffected();
     test_roxl_l_r_does_not_misdecode_quick_form_or_sibling_register_forms();
     test_roxl_l_r_is_deterministic_across_instances();
+
+    test_roxl_b_returns_ok_and_advances_pc();
+    test_roxl_b_preserves_upper_24_bits_of_destination();
+    test_roxl_b_old_x_rotates_into_bit_zero();
+    test_roxl_b_data_eight_is_not_a_value_no_op();
+    test_roxl_b_v_is_always_clear();
+    test_roxl_b_does_not_misdecode_roxl_w_shaped_opcode();
+    test_roxl_b_is_deterministic_across_instances();
+
+    test_roxl_w_returns_ok_and_advances_pc();
+    test_roxl_w_preserves_upper_16_bits_of_destination();
+    test_roxl_w_old_x_rotates_into_bit_zero();
+    test_roxl_w_v_is_always_clear();
+    test_roxl_w_does_not_misdecode_roxl_l_shaped_opcode();
+    test_roxl_w_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

@@ -536,10 +536,275 @@ static void test_ror_l_r_is_deterministic_across_instances(void)
           "two independently executed ROR.L Dx,Dy with identical starting state are byte-for-byte identical");
 }
 
+/* R0258: ROR.B/.W #<data>,Dn (quick-count byte/word "second wave") */
+
+static uint16_t ror_b_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ROR_B_DN_MATCH | (field << 9) | dst);
+}
+static uint16_t ror_w_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ROR_W_DN_MATCH | (field << 9) | dst);
+}
+
+static void test_ror_b_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_b_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, ror_b_opcode(1u, 0u));
+    cpu.pc = 0x00000100u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROR.B #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000102u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_ror_b_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_b_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, ror_b_opcode(1u, 0u));
+    cpu.pc = 0x00000110u;
+    cpu.d[0] = 0xDEADBE01u; /* low byte 0x01 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE80u, "*** only the low byte rotates (0x01 ror 1 = 0x80, wrapping WITHIN the "
+          "byte) - the upper 24 bits of D0 are completely preserved, not rotated into");
+}
+
+static void test_ror_b_data_eight_is_a_value_no_op_with_c_freshly_recomputed(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_b_data_eight_is_a_value_no_op_with_c_freshly_recomputed\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, (uint16_t)(AM_CPU_OPCODE_ROR_B_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000120u;
+    cpu.d[0] = 0xFFFFFF83u; /* low byte 0x83: bit 7 = 1 */
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x83u, "*** field value 0 means shift count 8: rotating an 8-bit value by its "
+          "own full width is a VALUE no-op, mirroring ROL's own R0258 finding at this same boundary");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "*** C is FRESHLY RECOMPUTED from the ORIGINAL bit 7 (1, the opposite "
+          "end from ROL's own bit 0, matching ROR's own rightward direction), not a blanket clear-on-no-op rule");
+}
+
+static void test_ror_b_leaves_x_untouched(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_b_leaves_x_untouched\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, ror_b_opcode(1u, 0u));
+    cpu.pc = 0x00000130u;
+    cpu.d[0] = 0x00000001u; /* would set C */
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 0 rotated out was 1");
+    CHECK((cpu.sr & AM_CPU_SR_X) == 0u, "X is left UNTOUCHED (still clear) even though C is set");
+}
+
+static void test_ror_b_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_b_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, ror_b_opcode(1u, 0u));
+    cpu.pc = 0x00000140u;
+    cpu.d[0] = 0x00000001u;
+    cpu.sr = AM_CPU_SR_V; /* poison V set beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for ROR");
+}
+
+static void test_ror_b_does_not_misdecode_ror_w_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_b_does_not_misdecode_ror_w_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, ror_w_opcode(1u, 0u)); /* R0258's own real ROR.W shape */
+    cpu.pc = 0x00000150u;
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00008000u, "the ROR.W-shaped opcode still decodes through its OWN handler (16-bit "
+          "rotate), not ROR.B's own 8-bit one");
+}
+
+static void test_ror_b_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_ror_b_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000160u, ror_b_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x00000160u, ror_b_opcode(2u, 1u));
+    cpu_a.pc = 0x00000160u;
+    cpu_b.pc = 0x00000160u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROR.B #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
+static void test_ror_w_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_w_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, ror_w_opcode(1u, 0u));
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROR.W #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000172u, "pc advances by exactly 2 - no extension word for the quick-count form");
+}
+
+static void test_ror_w_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_w_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, ror_w_opcode(1u, 0u));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 0xDEAD0001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD8000u, "*** only the low word rotates (0x0001 ror 1 = 0x8000, wrapping WITHIN "
+          "the word) - the upper 16 bits of D0 are completely preserved");
+}
+
+static void test_ror_w_data_field_zero_means_eight(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_w_data_field_zero_means_eight\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, (uint16_t)(AM_CPU_OPCODE_ROR_W_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[0] = 0x00000101u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0101u, "field value 0 means shift count 8: 0x0101 ror 8 = 0x0101 - "
+          "width (16) comfortably exceeds quick-count's own max data (8), so this is an ordinary case");
+}
+
+static void test_ror_w_leaves_x_untouched(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_w_leaves_x_untouched\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, ror_w_opcode(1u, 0u));
+    cpu.pc = 0x000001A0u;
+    cpu.d[0] = 0x00000001u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 0 rotated out was 1");
+    CHECK((cpu.sr & AM_CPU_SR_X) == 0u, "X is left UNTOUCHED even though C is set");
+}
+
+static void test_ror_w_does_not_misdecode_ror_l_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ror_w_does_not_misdecode_ror_l_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, ror_l_opcode(1u, 0u)); /* R0247's own real ROR.L shape */
+    cpu.pc = 0x000001B0u;
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x80000000u, "the ROR.L-shaped opcode still decodes through its OWN handler (32-bit "
+          "rotate), not ROR.W's own 16-bit one");
+}
+
+static void test_ror_w_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_ror_w_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001C0u, ror_w_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x000001C0u, ror_w_opcode(2u, 1u));
+    cpu_a.pc = 0x000001C0u;
+    cpu_b.pc = 0x000001C0u;
+    cpu_a.d[1] = 9u;
+    cpu_b.d[1] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROR.W #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
-           "(R0247: ROR.L #<data>,Dn quick-count; R0251: ROR.L Dx,Dy register-count) ===\n\n");
+           "(R0247: ROR.L #<data>,Dn quick-count; R0251: ROR.L Dx,Dy register-count; "
+           "R0258: ROR.B/.W #<data>,Dn quick-count) ===\n\n");
 
     test_ror_l_returns_ok_and_advances_pc();
     test_ror_l_wraps_the_bottom_bit_around_to_the_top();
@@ -563,6 +828,21 @@ int main(void)
     test_ror_l_r_leaves_system_byte_unaffected();
     test_ror_l_r_does_not_misdecode_quick_form_or_rol_r_shaped_opcode();
     test_ror_l_r_is_deterministic_across_instances();
+
+    test_ror_b_returns_ok_and_advances_pc();
+    test_ror_b_preserves_upper_24_bits_of_destination();
+    test_ror_b_data_eight_is_a_value_no_op_with_c_freshly_recomputed();
+    test_ror_b_leaves_x_untouched();
+    test_ror_b_v_is_always_clear();
+    test_ror_b_does_not_misdecode_ror_w_shaped_opcode();
+    test_ror_b_is_deterministic_across_instances();
+
+    test_ror_w_returns_ok_and_advances_pc();
+    test_ror_w_preserves_upper_16_bits_of_destination();
+    test_ror_w_data_field_zero_means_eight();
+    test_ror_w_leaves_x_untouched();
+    test_ror_w_does_not_misdecode_ror_l_shaped_opcode();
+    test_ror_w_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");
