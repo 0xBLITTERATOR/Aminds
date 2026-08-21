@@ -888,11 +888,359 @@ static void test_roxr_w_is_deterministic_across_instances(void)
           "identical");
 }
 
+/* R0259: ROXR.B/.W Dx,Dy (register-count byte/word "second wave") */
+
+static uint16_t roxr_b_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_ROXR_B_DN_R_MATCH | (count_reg << 9) | dst);
+}
+static uint16_t roxr_w_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_ROXR_W_DN_R_MATCH | (count_reg << 9) | dst);
+}
+
+static void test_roxr_b_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_b_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, roxr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000200u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 2u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXR.B D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000202u, "pc advances by exactly 2 - no extension word for the register-count form");
+}
+
+static void test_roxr_b_r_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_b_r_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, roxr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000210u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0xDEADBE02u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE01u, "*** only the low byte rotates through X - the upper 24 bits of D0 are "
+          "completely preserved");
+}
+
+static void test_roxr_b_r_shift_zero_reachable_at_multiple_nonzero_orig_shift_values(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_b_r_shift_zero_reachable_at_multiple_nonzero_orig_shift_values\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000220u, roxr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000220u;
+    cpu.d[1] = 9u; /* orig_shift = 9: 9 % 9 = 0 */
+    cpu.d[0] = 0x00000055u;
+    cpu.sr = AM_CPU_SR_X;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFu) == 0x55u, "*** orig_shift == 9 (== width+1, the ROX period): a VALUE no-op");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "*** C simply MIRRORS X's own current value (SET)");
+
+    am_memory_write16(&memory, 0x00000230u, roxr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000230u;
+    cpu.d[1] = 45u; /* orig_shift = 45: 45 % 9 = 0 too */
+    cpu.d[0] = 0x000000AAu;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFu) == 0xAAu, "*** orig_shift == 45 ALSO gives shift == 0 - another distinct "
+          "zero-equivalent value");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C mirrors X's own current value (CLEAR) this time");
+}
+
+static void test_roxr_b_r_old_x_rotates_into_bit_seven(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_b_r_old_x_rotates_into_bit_seven\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, roxr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000240u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0x00000002u;
+    cpu.sr = AM_CPU_SR_X;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x81u, "*** the OLD X value (1) rotates into bit 7 (the OPPOSITE end from "
+          "ROXL's own bit 0): 2 roxr 1 with x=1 gives 0x81");
+}
+
+static void test_roxr_b_r_count_register_masked_to_six_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_b_r_count_register_masked_to_six_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, roxr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000250u;
+    cpu.d[1] = 0x00000043u; /* 67 & 0x3F = 3 */
+    cpu.d[0] = 0x00000008u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x01u, "*** D1 = 67 is masked to orig_shift = 3, then reduced to shift = "
+          "3 % 9 = 3, giving 8 roxr 3 (x=0) = 1");
+}
+
+static void test_roxr_b_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_b_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, roxr_b_r_opcode(1u, 3u));
+    cpu.pc = 0x00000260u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 10u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[3] & 0xFFu) == 5u, "D3 low byte = 10 roxr 1 (x=0) = 5");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_roxr_b_r_does_not_misdecode_quick_form_or_roxr_w_r_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_b_r_does_not_misdecode_quick_form_or_roxr_w_r_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000270u, roxr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000270u;
+    cpu.d[0] = 2u;
+    cpu.d[1] = 63u;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFu) == 1u, "a quick-count-shaped opcode still decodes as a quick rotate-through-X by 1");
+
+    am_memory_write16(&memory, 0x00000280u, roxr_w_r_opcode(1u, 0u)); /* R0259's own real ROXR.W Dx,Dy shape */
+    cpu.pc = 0x00000280u;
+    cpu.d[0] = 0x00000100u;
+    cpu.d[1] = 1u;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00000080u, "the ROXR.W Dx,Dy-shaped opcode still decodes through its OWN handler "
+          "(16-bit rotate through X: 0x0100 roxr 1 = 0x0080), not ROXR.B's own 8-bit one (which would see "
+          "only the low byte, 0x00)");
+}
+
+static void test_roxr_b_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_roxr_b_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000290u, roxr_b_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x00000290u, roxr_b_r_opcode(1u, 2u));
+    cpu_a.pc = 0x00000290u;
+    cpu_b.pc = 0x00000290u;
+    cpu_a.d[1] = 3u;
+    cpu_b.d[1] = 3u;
+    cpu_a.d[2] = 9u;
+    cpu_b.d[2] = 9u;
+    cpu_a.sr = 0u;
+    cpu_b.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROXR.B Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
+static void test_roxr_w_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_w_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, roxr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002A0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 2u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXR.W D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x000002A2u, "pc advances by exactly 2 - no extension word for the register-count form");
+}
+
+static void test_roxr_w_r_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_w_r_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002B0u, roxr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002B0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0xDEAD0002u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0001u, "*** only the low word rotates through X - the upper 16 bits of D0 are "
+          "completely preserved");
+}
+
+static void test_roxr_w_r_shift_zero_reachable_at_multiple_nonzero_orig_shift_values(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_w_r_shift_zero_reachable_at_multiple_nonzero_orig_shift_values\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000002C0u, roxr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 17u; /* orig_shift = 17: 17 % 17 = 0 */
+    cpu.d[0] = 0x00005555u;
+    cpu.sr = AM_CPU_SR_X;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x5555u, "*** orig_shift == 17 (== width+1): a VALUE no-op");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C mirrors X's own current value (SET)");
+
+    am_memory_write16(&memory, 0x000002D0u, roxr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002D0u;
+    cpu.d[1] = 34u; /* orig_shift = 34: 34 % 17 = 0 too */
+    cpu.d[0] = 0x0000AAAAu;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFFFu) == 0xAAAAu, "*** orig_shift == 34 ALSO gives shift == 0");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C mirrors X's own current value (CLEAR) this time");
+}
+
+static void test_roxr_w_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_w_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, roxr_w_r_opcode(1u, 3u));
+    cpu.pc = 0x000002E0u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 10u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[3] & 0xFFFFu) == 5u, "D3 low word = 10 roxr 1 (x=0) = 5");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_roxr_w_r_does_not_misdecode_quick_form_or_roxr_l_r_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxr_w_r_does_not_misdecode_quick_form_or_roxr_l_r_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000002F0u, roxr_w_opcode(1u, 0u));
+    cpu.pc = 0x000002F0u;
+    cpu.d[0] = 2u;
+    cpu.d[1] = 63u;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFFFu) == 1u, "a quick-count-shaped opcode still decodes as a quick rotate-through-X "
+          "by 1");
+
+    am_memory_write16(&memory, 0x00000300u, roxr_l_r_opcode(1u, 0u)); /* R0252's own real ROXR.L Dx,Dy shape */
+    cpu.pc = 0x00000300u;
+    cpu.d[0] = 0x00000002u;
+    cpu.d[1] = 1u;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00000001u, "the ROXR.L Dx,Dy-shaped opcode still decodes through its OWN handler "
+          "(32-bit rotate through X), not ROXR.W's own 16-bit one");
+}
+
+static void test_roxr_w_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_roxr_w_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000310u, roxr_w_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x00000310u, roxr_w_r_opcode(1u, 2u));
+    cpu_a.pc = 0x00000310u;
+    cpu_b.pc = 0x00000310u;
+    cpu_a.d[1] = 3u;
+    cpu_b.d[1] = 3u;
+    cpu_a.d[2] = 9u;
+    cpu_b.d[2] = 9u;
+    cpu_a.sr = 0u;
+    cpu_b.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROXR.W Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
            "(R0248: ROXR.L #<data>,Dn quick-count; R0252: ROXR.L Dx,Dy register-count; "
-           "R0258: ROXR.B/.W #<data>,Dn quick-count) ===\n\n");
+           "R0258: ROXR.B/.W #<data>,Dn quick-count; R0259: ROXR.B/.W Dx,Dy register-count) ===\n\n");
 
     test_roxr_l_returns_ok_and_advances_pc();
     test_roxr_l_old_x_rotates_into_the_vacated_bit();
@@ -932,6 +1280,22 @@ int main(void)
     test_roxr_w_v_is_always_clear();
     test_roxr_w_does_not_misdecode_roxr_l_shaped_opcode();
     test_roxr_w_is_deterministic_across_instances();
+
+    test_roxr_b_r_returns_ok_and_advances_pc();
+    test_roxr_b_r_preserves_upper_24_bits_of_destination();
+    test_roxr_b_r_shift_zero_reachable_at_multiple_nonzero_orig_shift_values();
+    test_roxr_b_r_old_x_rotates_into_bit_seven();
+    test_roxr_b_r_count_register_masked_to_six_bits();
+    test_roxr_b_r_targets_correct_registers_only();
+    test_roxr_b_r_does_not_misdecode_quick_form_or_roxr_w_r_shaped_opcode();
+    test_roxr_b_r_is_deterministic_across_instances();
+
+    test_roxr_w_r_returns_ok_and_advances_pc();
+    test_roxr_w_r_preserves_upper_16_bits_of_destination();
+    test_roxr_w_r_shift_zero_reachable_at_multiple_nonzero_orig_shift_values();
+    test_roxr_w_r_targets_correct_registers_only();
+    test_roxr_w_r_does_not_misdecode_quick_form_or_roxr_l_r_shaped_opcode();
+    test_roxr_w_r_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

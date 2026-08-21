@@ -13136,6 +13136,134 @@
 #define AM_CPU_OPCODE_ROXR_W_DN_MATCH ((uint16_t)0xE050u)
 
 /*
+ * ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR .B/.W Dx,Dy handlers (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0259, the
+ * register-count form's own byte/word "second wave" (mirroring
+ * R0258's own quick-count byte/word batch, the natural symmetric
+ * completion of the Shift/Rotate family's own encoding grid: 8
+ * mnemonics x 2 count forms x 3 sizes, all now complete except for
+ * Memory `<ea>` forms).
+ *
+ * Encoding: `MATCH = <quick-count .B/.W MATCH, R0258> | 0x0020` (bit
+ * 5, the register-count flag) - the SAME bit-5 substitution R0249
+ * already established converting `.L` quick-count into `.L`
+ * register-count, applied here to R0258's own `.B`/`.W` quick-count
+ * MATCH values instead. `MASK = 0xF1F8` unchanged (only the
+ * count-source register field, bits 11-9, is wildcarded). Bit 5 sits
+ * INSIDE `MASK`, so quick-count and register-count rows can never
+ * collide by construction - re-confirmed by the same bit-inspection
+ * argument R0249's own header comment already made for `.L`.
+ *
+ * The count is masked from the SAME 6-bit field (`Dx & 0x3F`, range
+ * 0-63) at every size - re-confirmed directly from Musashi's own
+ * `asr,8,r,.`/`lsr,8,r,.`/`ror,8,r,.`/`roxr,8,r,.` handlers (all read
+ * `DX & 0x3f` verbatim, identical to their own `,32,r,.` siblings),
+ * not narrowed to a smaller field just because the destination is
+ * narrower.
+ *
+ * GENUINE NEW TERRITORY: register-count's own range (0-63) is far
+ * wider than quick-count's own (1-8), so `.B`'s width (8) and `.W`'s
+ * width (16) are reached and exceeded many times over within that
+ * range - unlike quick-count's own R0258 finding, where `data ==
+ * width` was a single narrow boundary point for `.B` alone. Each
+ * mnemonic's own already-established `.L` three-way-branch shape
+ * (R0249-R0252) is re-derived at the narrower widths, confirmed
+ * against Musashi's own `,8,r,.`/`,16,r,.` handlers before any code
+ * was written, and cross-checked by a standalone numerical
+ * pre-verification program (5472 cases: 8 mnemonics x 2 widths x
+ * nineteen representative count values spanning every mnemonic's own
+ * critical thresholds x nine operand patterns x both `X`-starting-
+ * states) before implementation:
+ *
+ * - ASL/LSL: `count < width` uses the general formula; `count >=
+ *   width` collapses to 0, with `C`/`X` gated on `count == width`
+ *   EXACTLY (bit 0 of the original value) and cleared unconditionally
+ *   for any `count > width` - the SAME asymmetry already established
+ *   at `.L` (R0249/R0250), restated here at `width = 8`/`16` instead
+ *   of `32`. ASL's own V-flag additionally reduces to "the original
+ *   value was nonzero" for the entire `count >= width` region,
+ *   unconditional on the exact count - unchanged from `.L`.
+ * - ASR: `count < width` uses the general sign-extending formula;
+ *   `count >= width` collapses to all-1s (if the original value was
+ *   negative) or all-0s (if not), with `C`/`X` gated UNCONDITIONALLY
+ *   on the original sign alone - NOT gated on `count == width`
+ *   exactly, the genuine asymmetry from ASL/LSL/LSR already
+ *   established at `.L` (R0249), directly confirmed unchanged at
+ *   `.B`/`.W` via Musashi's own `asr,8,r,.` handler (its own
+ *   `count >= width` branch checks only `GET_MSB_8(src)`, never the
+ *   exact shift value).
+ * - LSR: mirrors ASL/LSL's own `count == width`-gated collapse
+ *   exactly, substituting bit `(width-1)` of the original value for
+ *   ASL's own bit 0 (the opposite end, matching LSR's own rightward
+ *   direction).
+ * - ROL/ROR: NO collapse branch at all - the shift is reduced
+ *   PERIODICALLY via `orig_shift & (width - 1)` (`& 0x07` for `.B`,
+ *   `& 0x0F` for `.W`; `width` is a power of 2, so a bitmask suffices,
+ *   generalizing the `.L` form's own `& 0x1F`), directly confirmed via
+ *   Musashi's own `ror,8,r,.` handler (`shift = orig_shift & 7`).
+ *   When the reduced `effective_shift` is itself 0 (reachable at
+ *   MULTIPLE `orig_shift` values within the 6-bit range for narrower
+ *   widths - e.g. `orig_shift` = 8, 16, 24, 32, 40, 48, or 56 all give
+ *   `effective_shift == 0` for `.B` - unlike `.L`'s own single such
+ *   value, 32), the destination is a VALUE no-op but `C` is FRESHLY
+ *   RECOMPUTED from a fixed bit of the original value (bit 0 for ROL,
+ *   bit `width-1` for ROR) - restating R0251's own `orig_shift == 32`
+ *   finding, now reachable via SEVERAL distinct `orig_shift` values
+ *   rather than just one.
+ * - ROXL/ROXR: `effective_shift = orig_shift % (width + 1)` (`% 9` for
+ *   `.B`, `% 17` for `.W`, generalizing the `.L` form's own `% 33`),
+ *   directly confirmed via Musashi's own `roxr,8,r,.`/`roxr,16,r,.`
+ *   handlers (`shift = orig_shift % 9` / `% 17` respectively). `C`
+ *   mirrors `X`'s own current value whenever `effective_shift == 0`,
+ *   unchanged from the `.L` form's own established convention.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all sixteen of this
+ * Release's own new MATCH values (`0xE120`/`0xE160`/`0xE020`/`0xE060`/
+ * `0xE128`/`0xE168`/`0xE028`/`0xE068`/`0xE138`/`0xE178`/`0xE038`/
+ * `0xE078`/`0xE130`/`0xE170`/`0xE030`/`0xE070`). Found ZERO existing
+ * constants or handlers in this range.
+ *
+ * `tests/machine/test_cpu_{asl,asr,lsl,lsr,rol,ror,roxl,roxr}.c` are
+ * all EXTENDED IN PLACE (not forked), matching every prior
+ * Shift/Rotate Release's own extension convention.
+ *
+ * No new ADR. See releases/R0259_CPU_Shift_Rotate_Register_Byte_Word/specs/.
+ */
+#define AM_CPU_OPCODE_ASL_B_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASL_B_DN_R_MATCH  ((uint16_t)0xE120u)
+#define AM_CPU_OPCODE_ASL_W_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASL_W_DN_R_MATCH  ((uint16_t)0xE160u)
+#define AM_CPU_OPCODE_ASR_B_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASR_B_DN_R_MATCH  ((uint16_t)0xE020u)
+#define AM_CPU_OPCODE_ASR_W_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASR_W_DN_R_MATCH  ((uint16_t)0xE060u)
+#define AM_CPU_OPCODE_LSL_B_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSL_B_DN_R_MATCH  ((uint16_t)0xE128u)
+#define AM_CPU_OPCODE_LSL_W_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSL_W_DN_R_MATCH  ((uint16_t)0xE168u)
+#define AM_CPU_OPCODE_LSR_B_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSR_B_DN_R_MATCH  ((uint16_t)0xE028u)
+#define AM_CPU_OPCODE_LSR_W_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSR_W_DN_R_MATCH  ((uint16_t)0xE068u)
+#define AM_CPU_OPCODE_ROL_B_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROL_B_DN_R_MATCH  ((uint16_t)0xE138u)
+#define AM_CPU_OPCODE_ROL_W_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROL_W_DN_R_MATCH  ((uint16_t)0xE178u)
+#define AM_CPU_OPCODE_ROR_B_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROR_B_DN_R_MATCH  ((uint16_t)0xE038u)
+#define AM_CPU_OPCODE_ROR_W_DN_R_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROR_W_DN_R_MATCH  ((uint16_t)0xE078u)
+#define AM_CPU_OPCODE_ROXL_B_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXL_B_DN_R_MATCH ((uint16_t)0xE130u)
+#define AM_CPU_OPCODE_ROXL_W_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXL_W_DN_R_MATCH ((uint16_t)0xE170u)
+#define AM_CPU_OPCODE_ROXR_B_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXR_B_DN_R_MATCH ((uint16_t)0xE030u)
+#define AM_CPU_OPCODE_ROXR_W_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXR_W_DN_R_MATCH ((uint16_t)0xE070u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

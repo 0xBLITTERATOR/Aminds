@@ -767,11 +767,370 @@ static void test_lsr_w_is_deterministic_across_instances(void)
           "two independently executed LSR.W #<data>,Dn with identical starting state are byte-for-byte identical");
 }
 
+/* R0259: LSR.B/.W Dx,Dy (register-count byte/word "second wave") */
+
+static uint16_t lsr_b_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_LSR_B_DN_R_MATCH | (count_reg << 9) | dst);
+}
+static uint16_t lsr_w_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_LSR_W_DN_R_MATCH | (count_reg << 9) | dst);
+}
+
+static void test_lsr_b_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, lsr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000200u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "LSR.B D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000202u, "pc advances by exactly 2 - no extension word for the register-count form");
+    CHECK((cpu.d[0] & 0xFFu) == 1u, "D0 low byte = 2 >> 1 = 1");
+}
+
+static void test_lsr_b_r_count_zero_leaves_destination_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_count_zero_leaves_destination_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, lsr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000210u;
+    cpu.d[1] = 0u;
+    cpu.d[0] = 0xDEADBE80u;
+    cpu.sr = AM_CPU_SR_X | AM_CPU_SR_C;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE80u, "*** count == 0: the destination is COMPLETELY UNCHANGED");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is CLEARED even though count == 0");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "*** X is left EXACTLY as it was (SET)");
+}
+
+static void test_lsr_b_r_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, lsr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000220u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0xDEADBE08u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE04u, "*** only the low byte is shifted - the upper 24 bits of D0 are completely "
+          "preserved");
+}
+
+static void test_lsr_b_r_count_eight_collapses_with_carry_from_bit_seven(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_count_eight_collapses_with_carry_from_bit_seven\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, lsr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000230u;
+    cpu.d[1] = 8u;
+    cpu.d[0] = 0x00000080u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x00u, "*** count == 8 (== width): the result COLLAPSES to 0");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == (AM_CPU_SR_C | AM_CPU_SR_X),
+          "C and X are set: at count == 8 exactly, they take bit 7 (the OPPOSITE end from LSL's own bit 0, "
+          "matching LSR's own rightward direction) of the ORIGINAL value (which was 1)");
+}
+
+static void test_lsr_b_r_count_above_eight_always_clears_carry_regardless_of_bit_seven(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_count_above_eight_always_clears_carry_regardless_of_bit_seven\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, lsr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000240u;
+    cpu.d[1] = 20u;
+    cpu.d[0] = 0x000000FFu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x00u, "result is 0");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == 0u,
+          "*** C and X are CLEAR even though bit 7 of the original value was 1 - only count == 8 EXACTLY reads "
+          "that bit");
+}
+
+static void test_lsr_b_r_count_register_masked_to_six_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_count_register_masked_to_six_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, lsr_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000250u;
+    cpu.d[1] = 0x00000043u;
+    cpu.d[0] = 0x00000008u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 1u, "*** D1 = 67 is masked to count = 3, giving 8 >> 3 = 1");
+}
+
+static void test_lsr_b_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, lsr_b_r_opcode(1u, 3u));
+    cpu.pc = 0x00000260u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 10u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[3] & 0xFFu) == 5u, "D3 low byte = 10 >> 1 = 5");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_lsr_b_r_does_not_misdecode_quick_form_or_lsr_w_r_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_b_r_does_not_misdecode_quick_form_or_lsr_w_r_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000270u, lsr_b_opcode(1u, 0u));
+    cpu.pc = 0x00000270u;
+    cpu.d[0] = 8u;
+    cpu.d[1] = 63u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFu) == 4u, "a quick-count-shaped opcode still decodes as a quick shift by 1");
+
+    am_memory_write16(&memory, 0x00000280u, lsr_w_r_opcode(1u, 0u)); /* R0259's own real LSR.W Dx,Dy shape */
+    cpu.pc = 0x00000280u;
+    cpu.d[0] = 0x0000FF00u;
+    cpu.d[1] = 1u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00007F80u, "the LSR.W Dx,Dy-shaped opcode still decodes through its OWN handler "
+          "(16-bit shift), not LSR.B's own 8-bit one");
+}
+
+static void test_lsr_b_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_lsr_b_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000290u, lsr_b_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x00000290u, lsr_b_r_opcode(1u, 2u));
+    cpu_a.pc = 0x00000290u;
+    cpu_b.pc = 0x00000290u;
+    cpu_a.d[1] = 3u;
+    cpu_b.d[1] = 3u;
+    cpu_a.d[2] = 9u;
+    cpu_b.d[2] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed LSR.B Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
+static void test_lsr_w_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, lsr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002A0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "LSR.W D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x000002A2u, "pc advances by exactly 2 - no extension word for the register-count form");
+    CHECK((cpu.d[0] & 0xFFFFu) == 1u, "D0 low word = 2 >> 1 = 1");
+}
+
+static void test_lsr_w_r_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_r_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002B0u, lsr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002B0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0xDEAD0008u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0004u, "*** only the low word is shifted - the upper 16 bits of D0 are completely "
+          "preserved");
+}
+
+static void test_lsr_w_r_count_sixteen_collapses_with_carry_from_bit_fifteen(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_r_count_sixteen_collapses_with_carry_from_bit_fifteen\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, lsr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 16u;
+    cpu.d[0] = 0x00008000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0000u, "*** count == 16 (== width): the result COLLAPSES to 0");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == (AM_CPU_SR_C | AM_CPU_SR_X),
+          "C and X are set: at count == 16 exactly, they take bit 15 of the ORIGINAL value (which was 1)");
+}
+
+static void test_lsr_w_r_count_above_sixteen_always_clears_carry_regardless_of_bit_fifteen(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_r_count_above_sixteen_always_clears_carry_regardless_of_bit_fifteen\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002D0u, lsr_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002D0u;
+    cpu.d[1] = 40u;
+    cpu.d[0] = 0x0000FFFFu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0000u, "result is 0");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == 0u,
+          "*** C and X are CLEAR even though bit 15 of the original value was 1 - only count == 16 EXACTLY "
+          "reads that bit");
+}
+
+static void test_lsr_w_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, lsr_w_r_opcode(1u, 3u));
+    cpu.pc = 0x000002E0u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 10u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[3] & 0xFFFFu) == 5u, "D3 low word = 10 >> 1 = 5");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_lsr_w_r_does_not_misdecode_quick_form_or_lsr_l_r_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_w_r_does_not_misdecode_quick_form_or_lsr_l_r_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000002F0u, lsr_w_opcode(1u, 0u));
+    cpu.pc = 0x000002F0u;
+    cpu.d[0] = 8u;
+    cpu.d[1] = 63u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFFFu) == 4u, "a quick-count-shaped opcode still decodes as a quick shift by 1");
+
+    am_memory_write16(&memory, 0x00000300u, lsr_l_r_opcode(1u, 0u)); /* R0250's own real LSR.L Dx,Dy shape */
+    cpu.pc = 0x00000300u;
+    cpu.d[0] = 0x00000001u;
+    cpu.d[1] = 1u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00000000u, "the LSR.L Dx,Dy-shaped opcode still decodes through its OWN handler "
+          "(32-bit shift), not LSR.W's own 16-bit one");
+}
+
+static void test_lsr_w_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_lsr_w_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000310u, lsr_w_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x00000310u, lsr_w_r_opcode(1u, 2u));
+    cpu_a.pc = 0x00000310u;
+    cpu_b.pc = 0x00000310u;
+    cpu_a.d[1] = 3u;
+    cpu_b.d[1] = 3u;
+    cpu_a.d[2] = 9u;
+    cpu_b.d[2] = 9u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed LSR.W Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
            "(R0246: LSR.L #<data>,Dn quick-count; R0250: LSR.L Dx,Dy register-count; "
-           "R0258: LSR.B/.W #<data>,Dn quick-count) ===\n\n");
+           "R0258: LSR.B/.W #<data>,Dn quick-count; R0259: LSR.B/.W Dx,Dy register-count) ===\n\n");
 
     test_lsr_l_returns_ok_and_advances_pc();
     test_lsr_l_computes_basic_shift();
@@ -810,6 +1169,24 @@ int main(void)
     test_lsr_w_v_is_always_clear();
     test_lsr_w_does_not_misdecode_lsr_l_shaped_opcode();
     test_lsr_w_is_deterministic_across_instances();
+
+    test_lsr_b_r_returns_ok_and_advances_pc();
+    test_lsr_b_r_count_zero_leaves_destination_completely_unchanged();
+    test_lsr_b_r_preserves_upper_24_bits_of_destination();
+    test_lsr_b_r_count_eight_collapses_with_carry_from_bit_seven();
+    test_lsr_b_r_count_above_eight_always_clears_carry_regardless_of_bit_seven();
+    test_lsr_b_r_count_register_masked_to_six_bits();
+    test_lsr_b_r_targets_correct_registers_only();
+    test_lsr_b_r_does_not_misdecode_quick_form_or_lsr_w_r_shaped_opcode();
+    test_lsr_b_r_is_deterministic_across_instances();
+
+    test_lsr_w_r_returns_ok_and_advances_pc();
+    test_lsr_w_r_preserves_upper_16_bits_of_destination();
+    test_lsr_w_r_count_sixteen_collapses_with_carry_from_bit_fifteen();
+    test_lsr_w_r_count_above_sixteen_always_clears_carry_regardless_of_bit_fifteen();
+    test_lsr_w_r_targets_correct_registers_only();
+    test_lsr_w_r_does_not_misdecode_quick_form_or_lsr_l_r_shaped_opcode();
+    test_lsr_w_r_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

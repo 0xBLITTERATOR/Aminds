@@ -836,11 +836,378 @@ static void test_asl_w_is_deterministic_across_instances(void)
           "two independently executed ASL.W #<data>,Dn with identical starting state are byte-for-byte identical");
 }
 
+/* R0259: ASL.B/.W Dx,Dy (register-count byte/word "second wave") */
+
+static uint16_t asl_b_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_ASL_B_DN_R_MATCH | (count_reg << 9) | dst);
+}
+static uint16_t asl_w_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_ASL_W_DN_R_MATCH | (count_reg << 9) | dst);
+}
+
+static void test_asl_b_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, asl_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000200u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 5u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ASL.B D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000202u, "pc advances by exactly 2 - no extension word for the register-count form");
+    CHECK((cpu.d[0] & 0xFFu) == 10u, "D0 low byte = 5 << 1 = 10, confirming the count comes from D1's own value");
+}
+
+static void test_asl_b_r_count_zero_leaves_destination_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_count_zero_leaves_destination_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, asl_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000210u;
+    cpu.d[1] = 0u;
+    cpu.d[0] = 0xDEADBE80u;
+    cpu.sr = AM_CPU_SR_X | AM_CPU_SR_C;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE80u, "*** count == 0: the destination is COMPLETELY UNCHANGED, upper bits included");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is CLEARED even though count == 0");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "*** X is left EXACTLY as it was (SET)");
+}
+
+static void test_asl_b_r_preserves_upper_24_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_preserves_upper_24_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, asl_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000220u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0xDEADBE05u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEADBE0Au, "*** only the low byte is shifted - the upper 24 bits of D0 are completely "
+          "preserved");
+}
+
+static void test_asl_b_r_count_eight_collapses_with_carry_from_bit_zero(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_count_eight_collapses_with_carry_from_bit_zero\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, asl_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000230u;
+    cpu.d[1] = 8u; /* count == width for .B - unreachable via quick-count's own 1-8 field */
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x00u, "*** count == 8 (== width): the result COLLAPSES to 0 - the "
+          "register-count form's own 0-63 range reaches this boundary trivially, unlike quick-count's own "
+          "1-8 field");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == (AM_CPU_SR_C | AM_CPU_SR_X),
+          "C and X are set: at count == 8 exactly, they take bit 0 of the ORIGINAL value (which was 1)");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: the original value was nonzero");
+}
+
+static void test_asl_b_r_count_above_eight_always_clears_carry_regardless_of_bit_zero(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_count_above_eight_always_clears_carry_regardless_of_bit_zero\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, asl_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000240u;
+    cpu.d[1] = 20u; /* count > width */
+    cpu.d[0] = 0x000000FFu; /* bit 0 is 1, yet C must still be clear - only count == 8 exactly reads it */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 0x00u, "result is 0");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == 0u,
+          "*** C and X are CLEAR even though bit 0 of the original value was 1 - only count == 8 EXACTLY reads "
+          "that bit");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: the original value was nonzero");
+}
+
+static void test_asl_b_r_count_register_masked_to_six_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_count_register_masked_to_six_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, asl_b_r_opcode(1u, 0u));
+    cpu.pc = 0x00000250u;
+    cpu.d[1] = 0x00000043u; /* 67 decimal; 67 & 0x3F = 3 */
+    cpu.d[0] = 1u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFu) == 8u, "*** D1 = 67 is masked to count = 67 & 0x3F = 3, giving 1 << 3 = 8 - the "
+          "SAME 6-bit mask as the .L form (R0249), unnarrowed for the byte destination");
+}
+
+static void test_asl_b_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, asl_b_r_opcode(1u, 3u));
+    cpu.pc = 0x00000260u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[3] & 0xFFu) == 10u, "D3 low byte = 5 << 1 = 10");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_asl_b_r_does_not_misdecode_quick_form_or_asl_w_r_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_b_r_does_not_misdecode_quick_form_or_asl_w_r_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000270u, asl_b_opcode(1u, 0u));
+    cpu.pc = 0x00000270u;
+    cpu.d[0] = 5u;
+    cpu.d[1] = 63u; /* if misread as register-count, count would be 63, not 1 */
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFu) == 10u, "a quick-count-shaped opcode (i = 0) still decodes as a quick shift by 1, "
+          "not a register-count shift reading D1's own value");
+
+    am_memory_write16(&memory, 0x00000280u, asl_w_r_opcode(1u, 0u)); /* R0259's own real ASL.W Dx,Dy shape */
+    cpu.pc = 0x00000280u;
+    cpu.d[0] = 0x0000BEEFu;
+    cpu.d[1] = 1u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00007DDEu, "the ASL.W Dx,Dy-shaped opcode still decodes through its OWN handler "
+          "(16-bit shift), not ASL.B's own 8-bit one");
+}
+
+static void test_asl_b_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_asl_b_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000290u, asl_b_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x00000290u, asl_b_r_opcode(1u, 2u));
+    cpu_a.pc = 0x00000290u;
+    cpu_b.pc = 0x00000290u;
+    cpu_a.d[1] = 3u;
+    cpu_b.d[1] = 3u;
+    cpu_a.d[2] = 7u;
+    cpu_b.d[2] = 7u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ASL.B Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
+static void test_asl_w_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, asl_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002A0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 5u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ASL.W D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x000002A2u, "pc advances by exactly 2 - no extension word for the register-count form");
+    CHECK((cpu.d[0] & 0xFFFFu) == 10u, "D0 low word = 5 << 1 = 10");
+}
+
+static void test_asl_w_r_preserves_upper_16_bits_of_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_r_preserves_upper_16_bits_of_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002B0u, asl_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002B0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0xDEAD0005u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD000Au, "*** only the low word is shifted - the upper 16 bits of D0 are completely "
+          "preserved");
+}
+
+static void test_asl_w_r_count_sixteen_collapses_with_carry_from_bit_zero(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_r_count_sixteen_collapses_with_carry_from_bit_zero\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, asl_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 16u; /* count == width for .W */
+    cpu.d[0] = 0x00000001u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0000u, "*** count == 16 (== width): the result COLLAPSES to 0");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == (AM_CPU_SR_C | AM_CPU_SR_X),
+          "C and X are set: at count == 16 exactly, they take bit 0 of the ORIGINAL value (which was 1)");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: the original value was nonzero");
+}
+
+static void test_asl_w_r_count_above_sixteen_always_clears_carry_regardless_of_bit_zero(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_r_count_above_sixteen_always_clears_carry_regardless_of_bit_zero\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002D0u, asl_w_r_opcode(1u, 0u));
+    cpu.pc = 0x000002D0u;
+    cpu.d[1] = 40u;
+    cpu.d[0] = 0x0000FFFFu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[0] & 0xFFFFu) == 0x0000u, "result is 0");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) == 0u,
+          "*** C and X are CLEAR even though bit 0 of the original value was 1 - only count == 16 EXACTLY reads "
+          "that bit");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "V is set: the original value was nonzero");
+}
+
+static void test_asl_w_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, asl_w_r_opcode(1u, 3u));
+    cpu.pc = 0x000002E0u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.d[3] & 0xFFFFu) == 10u, "D3 low word = 5 << 1 = 10");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_asl_w_r_does_not_misdecode_quick_form_or_asl_l_r_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_asl_w_r_does_not_misdecode_quick_form_or_asl_l_r_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000002F0u, asl_w_opcode(1u, 0u));
+    cpu.pc = 0x000002F0u;
+    cpu.d[0] = 5u;
+    cpu.d[1] = 63u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.d[0] & 0xFFFFu) == 10u, "a quick-count-shaped opcode (i = 0) still decodes as a quick shift by 1, "
+          "not a register-count shift reading D1's own value");
+
+    am_memory_write16(&memory, 0x00000300u, asl_l_r_opcode(1u, 0u)); /* R0249's own real ASL.L Dx,Dy shape */
+    cpu.pc = 0x00000300u;
+    cpu.d[0] = 0x80000000u;
+    cpu.d[1] = 1u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00000000u, "the ASL.L Dx,Dy-shaped opcode still decodes through its OWN handler "
+          "(32-bit shift), not ASL.W's own 16-bit one");
+}
+
+static void test_asl_w_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_asl_w_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000310u, asl_w_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x00000310u, asl_w_r_opcode(1u, 2u));
+    cpu_a.pc = 0x00000310u;
+    cpu_b.pc = 0x00000310u;
+    cpu_a.d[1] = 3u;
+    cpu_b.d[1] = 3u;
+    cpu_a.d[2] = 7u;
+    cpu_b.d[2] = 7u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ASL.W Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
            "(R0245: ASL.L #<data>,Dn quick-count; R0249: ASL.L Dx,Dy register-count; "
-           "R0258: ASL.B/.W #<data>,Dn quick-count) ===\n\n");
+           "R0258: ASL.B/.W #<data>,Dn quick-count; R0259: ASL.B/.W Dx,Dy register-count) ===\n\n");
 
     test_asl_l_returns_ok_and_advances_pc();
     test_asl_l_computes_basic_shift();
@@ -882,6 +1249,24 @@ int main(void)
     test_asl_w_v_and_c_can_both_be_set_together();
     test_asl_w_does_not_misdecode_asl_l_shaped_opcode();
     test_asl_w_is_deterministic_across_instances();
+
+    test_asl_b_r_returns_ok_and_advances_pc();
+    test_asl_b_r_count_zero_leaves_destination_completely_unchanged();
+    test_asl_b_r_preserves_upper_24_bits_of_destination();
+    test_asl_b_r_count_eight_collapses_with_carry_from_bit_zero();
+    test_asl_b_r_count_above_eight_always_clears_carry_regardless_of_bit_zero();
+    test_asl_b_r_count_register_masked_to_six_bits();
+    test_asl_b_r_targets_correct_registers_only();
+    test_asl_b_r_does_not_misdecode_quick_form_or_asl_w_r_shaped_opcode();
+    test_asl_b_r_is_deterministic_across_instances();
+
+    test_asl_w_r_returns_ok_and_advances_pc();
+    test_asl_w_r_preserves_upper_16_bits_of_destination();
+    test_asl_w_r_count_sixteen_collapses_with_carry_from_bit_zero();
+    test_asl_w_r_count_above_sixteen_always_clears_carry_regardless_of_bit_zero();
+    test_asl_w_r_targets_correct_registers_only();
+    test_asl_w_r_does_not_misdecode_quick_form_or_asl_l_r_shaped_opcode();
+    test_asl_w_r_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");
