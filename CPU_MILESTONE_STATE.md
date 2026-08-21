@@ -5246,6 +5246,65 @@ and exception handling beyond RESET all remain entirely unscoped, with
 no Gate 0 research done on any of them yet — flagged explicitly here
 so this is not silently forgotten.
 
+## *** MAJOR MILESTONE: WITH R0254's OWN FREEZE, BIT MANIPULATION'S OWN REGISTER-BIT-NUMBER SOURCE SUPPORTS EVERY DATA-ALTERABLE DESTINATION MODE ***
+
+**R0254** — FROZEN (2026-08-21, commits `6fa1d0c` feature + `7a7b3d4`
+freeze). `BTST`/`BCHG`/`BCLR`/`BSET Dn,<ea>` (register bit-number
+source, remaining data-alterable Memory `<ea>` submodes: Post-
+Increment, Pre-Decrement, Displacement, Indexed, Absolute Short,
+Absolute Long) — batches all SIX remaining submodes across all FOUR
+mnemonics in one Release (24 handlers), now that R0253's own Address
+Register Indirect submode proved the "combine Bit Manipulation's own
+register-bit-number source with ADDQ's own Memory `<ea>`
+read-modify-write idiom" pattern with zero test-authoring bugs.
+Matches R0240's own aggressive ADDQ/SUBQ `<ea>` batching precedent.
+Every addressing computation and read/write sequencing copied
+VERBATIM from the corresponding ADDQ.B handler (R0230-R0240),
+substituting bit-test-and-modify for arithmetic. Bit number remains
+modulo 8 (R0253's own finding, unchanged across every submode); Z
+continues to be set from the tested bit's own PRE-modification value;
+N/V/C unaffected. PC-relative control addressing explicitly EXCLUDED
+(cannot serve as a BCHG/BCLR/BSET destination at all; deferred for
+BTST's own dedicated future Gate 0). **With this freeze, Bit
+Manipulation's own register-bit-number source now supports EVERY
+data-alterable destination mode — Dn plus all seven Memory `<ea>`
+submodes.** `tests/machine/test_cpu_btst.c`/`test_cpu_bchg.c`/
+`test_cpu_bclr.c`/`test_cpu_bset.c` EXTENDED IN PLACE (not forked) —
+no new executables. 116 new checks across 48 new tests (29 checks/12
+tests per mnemonic — 2 tests per submode: basic correctness +
+failure path, deliberately lighter than R0253's own first-Memory-
+submode battery since the modulo-8 formula, Z convention, and
+dispatch correctness don't vary by submode). No new ADR. Fifteenth
+consecutive Release in this segment (R0240-R0254) with zero
+test-authoring bugs.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, the ENTIRE quick-count AND register-count `.L` Shift/Rotate
+family, and Bit Manipulation's own register-bit-number source (now
+covering Dn AND every Memory `<ea>` submode) are ALL 100% COMPLETE.
+Per the CPU Architecture Release Optimization Protocol (see the
+"PROTOCOL CHANGE" entry above), the next Release's own scope is
+determined from the actual repository state at that time, not
+prescribed here in advance. Candidates flagged in R0254's own Release
+Document: the immediate-bit-number form's own Memory `<ea>`
+destinations (mirroring this Release's own batch, now that both the
+AI-first-then-batch-the-rest pattern AND the modulo-8 formula are
+proven), the byte/word "second wave" for either Shift/Rotate count
+form, MULU/MULS/DIVU/DIVS, or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Shift-Rotate(both count
+forms, `.L`)/BTST-BCHG-BCLR-BSET(Dn+every-Memory-ea-submode, register-
+bit-number) remains unscoped: the immediate-bit-number form's own
+Memory `<ea>` destinations, BTST's own PC-relative control addressing,
+the rest of Shift/Rotate (byte/word for either count form, Memory
+`<ea>` forms), MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the
+immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE,
+and exception handling beyond RESET all remain entirely unscoped, with
+no Gate 0 research done on any of them yet — flagged explicitly here
+so this is not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
