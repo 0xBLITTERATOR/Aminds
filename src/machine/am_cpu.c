@@ -30219,6 +30219,677 @@ static am_status_t handle_asr_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     return AM_OK;
 }
 
+/*
+ * ASL/ASR.W <ea> handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): the Shift/Rotate family's own first Release
+ * with a fallible Memory operand - genuine read-modify-write, fixed
+ * count of 1, word-only. CCR formulas are the `data=1` special case
+ * of ASL's/ASR's own already-established Dn-only formulas (R0245),
+ * re-derived for the fixed count and narrowed 16-bit width. See
+ * AM_CPU_OPCODE_ASR_W_AI_MASK's own doc comment in am_cpu.h for the
+ * full encoding derivation.
+ *
+ * No new ADR. See releases/R0275_CPU_Shift_Rotate_Asl_Asr_Address/specs/.
+ */
+
+static am_status_t handle_asl_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = (uint16_t)((value << 1u) & 0xFFFFu);
+    is_carry = ((value >> 15) & 0x01u) != 0u;
+    top_bits = value & 0xC000u;
+    is_overflow = !(top_bits == 0u || top_bits == 0xC000u);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An) */
+    return AM_OK;
+}
+
+static am_status_t handle_asl_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = (uint16_t)((value << 1u) & 0xFFFFu);
+    is_carry = ((value >> 15) & 0x01u) != 0u;
+    top_bits = value & 0xC000u;
+    is_overflow = !(top_bits == 0u || top_bits == 0xC000u);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    write_address_register(cpu, reg_an, address + 2u);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An)+ */
+    return AM_OK;
+}
+
+static am_status_t handle_asl_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    uint16_t value;
+    uint16_t result;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - 2u;
+
+    status = am_memory_read16(memory, new_address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = (uint16_t)((value << 1u) & 0xFFFFu);
+    is_carry = ((value >> 15) & 0x01u) != 0u;
+    top_bits = value & 0xC000u;
+    is_overflow = !(top_bits == 0u || top_bits == 0xC000u);
+
+    status = am_memory_write16(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; no ea extension word for -(An) */
+    return AM_OK;
+}
+
+static am_status_t handle_asl_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = (uint16_t)((value << 1u) & 0xFFFFu);
+    is_carry = ((value >> 15) & 0x01u) != 0u;
+    top_bits = value & 0xC000u;
+    is_overflow = !(top_bits == 0u || top_bits == 0xC000u);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asl_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = (uint16_t)((value << 1u) & 0xFFFFu);
+    is_carry = ((value >> 15) & 0x01u) != 0u;
+    top_bits = value & 0xC000u;
+    is_overflow = !(top_bits == 0u || top_bits == 0xC000u);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asl_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = (uint16_t)((value << 1u) & 0xFFFFu);
+    is_carry = ((value >> 15) & 0x01u) != 0u;
+    top_bits = value & 0xC000u;
+    is_overflow = !(top_bits == 0u || top_bits == 0xC000u);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asl_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea address-word read failed */
+    }
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    result = (uint16_t)((value << 1u) & 0xFFFFu);
+    is_carry = ((value >> 15) & 0x01u) != 0u;
+    top_bits = value & 0xC000u;
+    is_overflow = !(top_bits == 0u || top_bits == 0xC000u);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    int is_negative;
+    int is_carry;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    is_negative = (value & 0x8000u) != 0u;
+    result = (uint16_t)(value >> 1u);
+    if (is_negative) {
+        result = (uint16_t)(result | 0x8000u);
+    }
+    is_carry = (value & 0x0001u) != 0u;
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An) */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    int is_negative;
+    int is_carry;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    is_negative = (value & 0x8000u) != 0u;
+    result = (uint16_t)(value >> 1u);
+    if (is_negative) {
+        result = (uint16_t)(result | 0x8000u);
+    }
+    is_carry = (value & 0x0001u) != 0u;
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    write_address_register(cpu, reg_an, address + 2u);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An)+ */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    uint16_t value;
+    uint16_t result;
+    int is_negative;
+    int is_carry;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - 2u;
+
+    status = am_memory_read16(memory, new_address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    is_negative = (value & 0x8000u) != 0u;
+    result = (uint16_t)(value >> 1u);
+    if (is_negative) {
+        result = (uint16_t)(result | 0x8000u);
+    }
+    is_carry = (value & 0x0001u) != 0u;
+
+    status = am_memory_write16(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; no ea extension word for -(An) */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    int is_negative;
+    int is_carry;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    is_negative = (value & 0x8000u) != 0u;
+    result = (uint16_t)(value >> 1u);
+    if (is_negative) {
+        result = (uint16_t)(result | 0x8000u);
+    }
+    is_carry = (value & 0x0001u) != 0u;
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    int is_negative;
+    int is_carry;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    is_negative = (value & 0x8000u) != 0u;
+    result = (uint16_t)(value >> 1u);
+    if (is_negative) {
+        result = (uint16_t)(result | 0x8000u);
+    }
+    is_carry = (value & 0x0001u) != 0u;
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    int is_negative;
+    int is_carry;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    is_negative = (value & 0x8000u) != 0u;
+    result = (uint16_t)(value >> 1u);
+    if (is_negative) {
+        result = (uint16_t)(result | 0x8000u);
+    }
+    is_carry = (value & 0x0001u) != 0u;
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_asr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint16_t value;
+    uint16_t result;
+    int is_negative;
+    int is_carry;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea address-word read failed */
+    }
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    is_negative = (value & 0x8000u) != 0u;
+    result = (uint16_t)(value >> 1u);
+    if (is_negative) {
+        result = (uint16_t)(result | 0x8000u);
+    }
+    is_carry = (value & 0x0001u) != 0u;
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, memory was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + 32-bit absolute address */
+    return AM_OK;
+}
+
 static am_status_t handle_lsl_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
@@ -36739,7 +37410,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - eight hundred and seventy-six entries do not justify a heavier
+ * scanned - eight hundred and ninety entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -37286,6 +37957,20 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ASL_W_DN_MASK,      AM_CPU_OPCODE_ASL_W_DN_MATCH,      handle_asl_w_dn      },
     { AM_CPU_OPCODE_ASR_B_DN_MASK,      AM_CPU_OPCODE_ASR_B_DN_MATCH,      handle_asr_b_dn      },
     { AM_CPU_OPCODE_ASR_W_DN_MASK,      AM_CPU_OPCODE_ASR_W_DN_MATCH,      handle_asr_w_dn      },
+    { AM_CPU_OPCODE_ASL_W_AI_MASK, AM_CPU_OPCODE_ASL_W_AI_MATCH, handle_asl_w_ai },
+    { AM_CPU_OPCODE_ASL_W_PI_MASK, AM_CPU_OPCODE_ASL_W_PI_MATCH, handle_asl_w_pi },
+    { AM_CPU_OPCODE_ASL_W_PD_MASK, AM_CPU_OPCODE_ASL_W_PD_MATCH, handle_asl_w_pd },
+    { AM_CPU_OPCODE_ASL_W_DI_MASK, AM_CPU_OPCODE_ASL_W_DI_MATCH, handle_asl_w_di },
+    { AM_CPU_OPCODE_ASL_W_IX_MASK, AM_CPU_OPCODE_ASL_W_IX_MATCH, handle_asl_w_ix },
+    { AM_CPU_OPCODE_ASL_W_AW_MASK, AM_CPU_OPCODE_ASL_W_AW_MATCH, handle_asl_w_aw },
+    { AM_CPU_OPCODE_ASL_W_AL_MASK, AM_CPU_OPCODE_ASL_W_AL_MATCH, handle_asl_w_al },
+    { AM_CPU_OPCODE_ASR_W_AI_MASK, AM_CPU_OPCODE_ASR_W_AI_MATCH, handle_asr_w_ai },
+    { AM_CPU_OPCODE_ASR_W_PI_MASK, AM_CPU_OPCODE_ASR_W_PI_MATCH, handle_asr_w_pi },
+    { AM_CPU_OPCODE_ASR_W_PD_MASK, AM_CPU_OPCODE_ASR_W_PD_MATCH, handle_asr_w_pd },
+    { AM_CPU_OPCODE_ASR_W_DI_MASK, AM_CPU_OPCODE_ASR_W_DI_MATCH, handle_asr_w_di },
+    { AM_CPU_OPCODE_ASR_W_IX_MASK, AM_CPU_OPCODE_ASR_W_IX_MATCH, handle_asr_w_ix },
+    { AM_CPU_OPCODE_ASR_W_AW_MASK, AM_CPU_OPCODE_ASR_W_AW_MATCH, handle_asr_w_aw },
+    { AM_CPU_OPCODE_ASR_W_AL_MASK, AM_CPU_OPCODE_ASR_W_AL_MATCH, handle_asr_w_al },
     { AM_CPU_OPCODE_LSL_B_DN_MASK,      AM_CPU_OPCODE_LSL_B_DN_MATCH,      handle_lsl_b_dn      },
     { AM_CPU_OPCODE_LSL_W_DN_MASK,      AM_CPU_OPCODE_LSL_W_DN_MATCH,      handle_lsl_w_dn      },
     { AM_CPU_OPCODE_LSR_B_DN_MASK,      AM_CPU_OPCODE_LSR_B_DN_MATCH,      handle_lsr_b_dn      },

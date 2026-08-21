@@ -12699,6 +12699,136 @@
 #define AM_CPU_OPCODE_ASR_L_DN_MATCH ((uint16_t)0xE080u)
 
 /*
+ * ASL/ASR.W <ea> - Memory addressing forms (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0275. The first Shift/Rotate
+ * Release with a fallible Memory operand - every prior Shift/Rotate
+ * Release (R0245-R0258) explicitly documented "No fallible Memory
+ * operation" for its own Dn-destination forms. This is a genuinely
+ * DIFFERENT opcode sub-format from the register forms, not an
+ * offset-ladder extension of a Dn-only base the way every other
+ * memory-form Release in this codebase has been (ADDI/SUBI/ANDI/ORI/
+ * EORI R0269-R0273, CMPI R0267, CLR/NOT R0264, TST R0274) - the
+ * memory form has NO count field at all (the shift/rotate amount is
+ * always exactly 1), is WORD-ONLY (no `.B`/`.L` memory forms exist on
+ * real hardware), and repurposes the register form's own 2-bit `ss`
+ * (size) field - normally `00`/`01`/`10` for B/W/L - to the otherwise-
+ * illegal value `11` as the "this is the memory form" marker:
+ *
+ *   Register form (R0245-R0258): 1110 ccc d ss i tt rrr
+ *   Memory form   (this Release): 1110 0  tt d 11 mmm rrr
+ *
+ * `tt` (bits 10-9 here, vs. bits 4-3 in the register form - SAME
+ * 2-bit type values, DIFFERENT bit position): `00`=AS, `01`=LS,
+ * `10`=ROX, `11`=RO. `d` (bit 8, same position as the register form):
+ * `1`=left, `0`=right. Bits 7-6 fixed to `11` (the memory-form
+ * marker, occupying the register form's own size-field position -
+ * never a valid size value there, so no ambiguity is possible). Bits
+ * 5-0 are the `<ea>` (mode+register), restricted to the seven
+ * memory-alterable forms - Dn is excluded (already has its own
+ * separate encoding above) and An-direct/PC-relative/immediate are
+ * excluded (illegal shift/rotate targets), the identical exclusion
+ * set CLR's/NOT's own R0264 and every subsequent memory-form Release
+ * has established.
+ *
+ * Base MATCH per mnemonic (mode=000 placeholder, not itself reachable
+ * - same convention CLR_B_MATCH/NOT_B_MATCH already established):
+ * ASR=`0xE0C0`, ASL=`0xE1C0`. Applying the SAME `+0x008`-per-mode
+ * offset ladder R0261's own MOVEA first established:
+ *
+ *   ASR.W (An): MASK 0xFFF8, MATCH 0xE0D0
+ *   ASL.W (An): MASK 0xFFF8, MATCH 0xE1D0
+ *   (remaining six forms per mnemonic follow the identical ladder:
+ *   PI +0x08, PD +0x10, DI +0x18, IX +0x20, AW +0x28 (MASK 0xFFFF),
+ *   AL +0x29 (MASK 0xFFFF), relative to the AI form)
+ *
+ * Cross-checked against Musashi's own opcode-info table (secondary
+ * cross-check only, per Manifest Sec 4.3.1's own source-authority
+ * ordering): `asr_16_ea`/`asl_16_ea` etc. use base MASK `0xFFC0`,
+ * MATCH values matching this derivation exactly.
+ *
+ * A GENUINE read-modify-write, unlike every prior Shift/Rotate
+ * Release: read the destination, shift/rotate it by exactly 1, write
+ * the result back to the SAME address - the same read-modify-write
+ * idiom every memory-form Release since R0059 has used, now combined
+ * with Shift/Rotate's own compute step for the first time.
+ *
+ * CCR: the `data=1`, 16-bit-width special case of ASL's/ASR's own
+ * already-established Dn-only formulas (R0245), re-derived (not
+ * assumed) for the fixed count and narrowed width: ASL - N/Z from the
+ * result; `X = C` = original bit 15 (the bit shifted out of the top);
+ * `V` set iff original bit 15 != original bit 14 (the top 2 bits
+ * differ - the `data+1=2`-bit special case of the general "top bits
+ * not all identical" rule). ASR - N/Z from the result; `X = C` =
+ * original bit 0 (the bit shifted out of the bottom); `V` is ALWAYS
+ * CLEAR (arithmetic right shift can never overflow, unchanged from
+ * the Dn-only forms' own already-established finding).
+ *
+ * PC advancement, per form (opcode word + any ea extension width -
+ * uniform across mnemonic, since there is no count field or immediate
+ * operand whose width could vary, the same uniform-per-form shape
+ * TST's own R0274 memory forms established): AI/PI/PD `pc += 2`
+ * (opcode word only, no ea extension word); DI/IX/AW `pc += 4`
+ * (opcode + one 16-bit ea extension word); AL `pc += 6` (opcode +
+ * 32-bit absolute address).
+ *
+ * No adjacency hazard: the entire `1110`-prefixed top nibble
+ * (`0xE000`-`0xEFFF`) is dedicated exclusively to Shift/Rotate on the
+ * plain MC68000 (this project's own reference hardware target) - no
+ * other mnemonic lives anywhere nearby. Opcodes matching
+ * `1110 1?? d 11 mmmrrr` (bit 11 = `1` combined with the memory-form
+ * marker) are unassigned/reserved - not a naming collision with
+ * anything else, simply not decoded by any row in this table, and
+ * would raise Illegal Instruction (vector 4) on real hardware if ever
+ * reached (deferred to the eventual exception-architecture Release's
+ * own Gate 0, flagged here so it is not silently missed).
+ *
+ * LSL/LSR, ROL/ROR, and ROXL/ROXR's own memory forms are deliberately
+ * NOT batched into this Release, mirroring the exact pairing R0245's
+ * own Dn-form precedent already established for ASL+ASR - kept as
+ * their own immediately-following Releases, both to preserve a clean
+ * single-mechanism-per-release audit trail for this family's own
+ * FIRST fallible-memory Release, and because the remaining three
+ * pairs can each be derived by transforming this Release's own
+ * frozen source once the mechanism itself is proven.
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_asl.c` and `tests/machine/test_cpu_asr.c`
+ * in place (the existing Dn-only tests already cover these
+ * mnemonics; the memory forms are added as their own clearly-
+ * separated sections).
+ *
+ * No new ADR. See releases/R0275_CPU_Shift_Rotate_Asl_Asr_Address/specs/.
+ */
+#define AM_CPU_OPCODE_ASR_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASR_W_AI_MATCH ((uint16_t)0xE0D0u)
+#define AM_CPU_OPCODE_ASR_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASR_W_PI_MATCH ((uint16_t)0xE0D8u)
+#define AM_CPU_OPCODE_ASR_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASR_W_PD_MATCH ((uint16_t)0xE0E0u)
+#define AM_CPU_OPCODE_ASR_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASR_W_DI_MATCH ((uint16_t)0xE0E8u)
+#define AM_CPU_OPCODE_ASR_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASR_W_IX_MATCH ((uint16_t)0xE0F0u)
+#define AM_CPU_OPCODE_ASR_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ASR_W_AW_MATCH ((uint16_t)0xE0F8u)
+#define AM_CPU_OPCODE_ASR_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ASR_W_AL_MATCH ((uint16_t)0xE0F9u)
+#define AM_CPU_OPCODE_ASL_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASL_W_AI_MATCH ((uint16_t)0xE1D0u)
+#define AM_CPU_OPCODE_ASL_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASL_W_PI_MATCH ((uint16_t)0xE1D8u)
+#define AM_CPU_OPCODE_ASL_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASL_W_PD_MATCH ((uint16_t)0xE1E0u)
+#define AM_CPU_OPCODE_ASL_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASL_W_DI_MATCH ((uint16_t)0xE1E8u)
+#define AM_CPU_OPCODE_ASL_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ASL_W_IX_MATCH ((uint16_t)0xE1F0u)
+#define AM_CPU_OPCODE_ASL_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ASL_W_AW_MATCH ((uint16_t)0xE1F8u)
+#define AM_CPU_OPCODE_ASL_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ASL_W_AL_MATCH ((uint16_t)0xE1F9u)
+
+/*
  * LSL/LSR #<data>,Dn (Logical Shift Left/Right, quick-immediate
  * count, Dn destination, `.L` size only) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0246, the natural companion to
