@@ -10620,6 +10620,43 @@
 #define AM_CPU_OPCODE_EOR_W_DN_PD_MATCH ((uint16_t)0xB160u)
 
 /*
+ * EOR.L Dn,(d16,An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): EOR's own FOURTH addressing-mode mechanism, Displacement,
+ * its own only direction, mirroring AND's own R0157/OR's own R0190
+ * write-direction establishment pattern at the identical mechanism
+ * (EOR has no separate read-direction Displacement Release, per its
+ * own established single-direction shape).
+ *
+ * From EOR.L Dn,(An)'s own R0211 `MATCH = 0xB190`, Displacement is
+ * ea-mode `101` (`+0x18` step from Address Register Indirect's own
+ * `010`, i.e. three mode-field steps of `+0x08` each) - re-derived
+ * fresh from EOR's own actual `0xB190` base value, cross-checked by
+ * direct bit assembly: `1011 000 110 101 000 = 0xB1A8`. `MATCH =
+ * 0xB1A8`. `MASK = 0xF1F8`, unchanged.
+ *
+ * *** GENUINELY NEW FALLIBLE-OPERATION COUNT, CONFIRMED BY DIRECT
+ * INSPECTION OF AND'S OWN `handle_and_l_dn_di` BEFORE WRITING ANY
+ * CODE: *** EXTENSION-WORD-FIRST READ-MODIFY-WRITE - the 16-bit
+ * displacement extension word is read FIRST (fallible operation #1),
+ * the effective address is computed (`An + sign_extend(displacement)`,
+ * no fallible operation), THEN the destination is read (fallible
+ * operation #2) and written (fallible operation #3) at that SAME
+ * computed address. THREE FALLIBLE MEMORY OPERATIONS - the first time
+ * EOR's own `<ea>` phase has exceeded R0211's own established TWO
+ * (destination read, destination write), because Displacement is the
+ * first EOR mechanism with an extension word at all. On ANY failure,
+ * `cpu` is completely unmodified and `pc` is NOT advanced.
+ *
+ * CCR reuses EOR.L Dn,(An)'s own R0211 formula unchanged. No A7
+ * exception (Displacement has no auto-modify side effect at all -
+ * same finding as AND's/OR's own equivalent Release). `pc += 4`
+ * (opcode word + one 16-bit displacement extension word). No new ADR.
+ * See releases/R0217_CPU_Eor_Displacement/specs/eor_dn_di_semantics.md.
+ */
+#define AM_CPU_OPCODE_EOR_L_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_L_DN_DI_MATCH ((uint16_t)0xB1A8u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
