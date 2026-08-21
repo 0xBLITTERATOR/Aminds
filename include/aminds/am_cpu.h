@@ -169,6 +169,166 @@
 #define AM_CPU_OPCODE_NOT_W_MATCH ((uint16_t)0x4640u)
 
 /*
+ * CLR.B/.W/.L <ea>, NOT.B/.W/.L <ea> - Memory addressing forms
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0264.
+ * Closes CLR's/NOT's own long-standing Dn-only gap (R0006/R0104) -
+ * real hardware supports the full data-alterable `<ea>` set for both:
+ * (An), (An)+, -(An), (d16,An), (d8,An,Xn), (xxx).W, (xxx).L (An-direct
+ * and PC-relative/immediate are NOT legal destinations for either
+ * mnemonic on real hardware, matching every other data-alterable
+ * single-operand mnemonic already in this codebase, e.g. TST's own Dn
+ * form, ASL/ASR/etc's own Dn forms).
+ *
+ * Encoding: CLR/NOT are pure single-operand instructions - unlike
+ * MOVEA/ADDA/SUBA/CMPA (R0261-R0263), there is no separate source
+ * register field anywhere in the opcode. The already-existing Dn-form
+ * MATCH values (`0x4200`/`0x4240`/`0x4280` for CLR.B/W/L, `0x4600`/
+ * `0x4640`/`0x4680` for NOT.B/W/L) already fix mode=000 in bits 5-3;
+ * substituting the SAME +0x008-per-mode offset ladder R0261's own
+ * MOVEA first established (mode field occupies the identical bit
+ * position, bits 5-3, in both instruction shapes) gives every memory
+ * form directly: AI=+0x10, PI=+0x18, PD=+0x20, DI=+0x28, IX=+0x30,
+ * then mode=111: AW=+0x38, AL=+0x39. MASK=0xFFF8 for the five
+ * register-bearing forms; MASK=0xFFFF for AW/AL, matching PEA's own
+ * R0021 precedent (no separate register field survives once mode=111
+ * and the sub-mode is fixed - there is nothing else in the opcode for
+ * a narrower mask to preserve, unlike MOVEA's own `0xF1FF`, which
+ * still preserves a destination-An field elsewhere in the opcode).
+ *
+ *   CLR.B (An): MASK 0xFFF8, MATCH 0x4210   NOT.B (An): MASK 0xFFF8, MATCH 0x4610
+ *   (remaining six forms per mnemonic/size use the offset ladder above)
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all forty-two of this
+ * Release's own new MATCH values. Found ZERO existing constants or
+ * handlers in this range. The `SS=11` sub-range at both mnemonics' own
+ * top byte (`0x42C0`-`0x42FF`, `0x46C0`-`0x46FF`) is real hardware's
+ * own MOVE-to-SR/reserved territory - already structurally excluded
+ * by this Release's own MASK fixing the SS field to `00`/`01`/`10`.
+ *
+ * CCR: IDENTICAL to the already-implemented Dn forms at every size -
+ * confirmed against Musashi's own `clr`/`not` memory-form handlers,
+ * not assumed to transfer automatically. CLR: N=0, Z=1, V=0, C=0
+ * unconditionally; NOT: N/Z from the complemented result, V=C=0. X
+ * unaffected by either mnemonic, at any destination kind.
+ *
+ * *** ARCHITECTURAL DECISION: CLR's own memory destination performs a
+ * genuine (discarded) READ before the WRITE, deviating deliberately
+ * from Musashi. *** Musashi's own `clr,N,.,.` memory-form handlers
+ * issue a BARE write with no read at all - Musashi is a
+ * functional-correctness core and does not model this. Real MC68000
+ * silicon DOES perform a read cycle before the write for CLR's own
+ * memory (not Dn) destination - a well-documented microcode quirk (the
+ * same modify-cycle sequence is reused across every single-operand
+ * instruction in this family, and CLR simply never uses the read
+ * result). This has genuine historical significance for Amiga
+ * preservation specifically: clearing a memory-mapped hardware
+ * register with CLR can trigger that register's own read side effects,
+ * a real, documented gotcha for 68000 systems programming. Given the
+ * Manifest's own "Historical Accuracy Over Convenience" priority (Sec
+ * 4.2) and the Motorola manual's own status as Authorized Technical
+ * Ground Truth (Sec 4.3.1, outranking Musashi, which is an approved
+ * secondary cross-check reference only), this Release's own CLR memory
+ * handlers deliberately issue a read (via the same `am_memory_read8/
+ * 16/32` already used for the address computation itself, discarding
+ * the value) before the write - reusing the SAME "cpu completely
+ * untouched on read failure" convention every other read-modify-write
+ * handler in this file already follows. CLR's own Dn form is
+ * correctly NOT changed to match (register reads have no observable
+ * side effect to model, and R0006's own bare-assignment handler
+ * already matches Musashi exactly for that case).
+ *
+ * New mnemonics' own new addressing surface: extends
+ * `tests/machine/test_cpu_clr.c`/`test_cpu_not.c` in place.
+ *
+ * No new ADR. See releases/R0264_CPU_Clr_Not_Address/specs/.
+ */
+#define AM_CPU_OPCODE_CLR_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_B_AI_MATCH ((uint16_t)0x4210u)
+#define AM_CPU_OPCODE_CLR_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_B_PI_MATCH ((uint16_t)0x4218u)
+#define AM_CPU_OPCODE_CLR_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_B_PD_MATCH ((uint16_t)0x4220u)
+#define AM_CPU_OPCODE_CLR_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_B_DI_MATCH ((uint16_t)0x4228u)
+#define AM_CPU_OPCODE_CLR_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_B_IX_MATCH ((uint16_t)0x4230u)
+#define AM_CPU_OPCODE_CLR_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CLR_B_AW_MATCH ((uint16_t)0x4238u)
+#define AM_CPU_OPCODE_CLR_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CLR_B_AL_MATCH ((uint16_t)0x4239u)
+#define AM_CPU_OPCODE_CLR_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_W_AI_MATCH ((uint16_t)0x4250u)
+#define AM_CPU_OPCODE_CLR_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_W_PI_MATCH ((uint16_t)0x4258u)
+#define AM_CPU_OPCODE_CLR_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_W_PD_MATCH ((uint16_t)0x4260u)
+#define AM_CPU_OPCODE_CLR_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_W_DI_MATCH ((uint16_t)0x4268u)
+#define AM_CPU_OPCODE_CLR_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_W_IX_MATCH ((uint16_t)0x4270u)
+#define AM_CPU_OPCODE_CLR_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CLR_W_AW_MATCH ((uint16_t)0x4278u)
+#define AM_CPU_OPCODE_CLR_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CLR_W_AL_MATCH ((uint16_t)0x4279u)
+#define AM_CPU_OPCODE_CLR_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_L_AI_MATCH ((uint16_t)0x4290u)
+#define AM_CPU_OPCODE_CLR_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_L_PI_MATCH ((uint16_t)0x4298u)
+#define AM_CPU_OPCODE_CLR_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_L_PD_MATCH ((uint16_t)0x42A0u)
+#define AM_CPU_OPCODE_CLR_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_L_DI_MATCH ((uint16_t)0x42A8u)
+#define AM_CPU_OPCODE_CLR_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CLR_L_IX_MATCH ((uint16_t)0x42B0u)
+#define AM_CPU_OPCODE_CLR_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CLR_L_AW_MATCH ((uint16_t)0x42B8u)
+#define AM_CPU_OPCODE_CLR_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CLR_L_AL_MATCH ((uint16_t)0x42B9u)
+#define AM_CPU_OPCODE_NOT_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_B_AI_MATCH ((uint16_t)0x4610u)
+#define AM_CPU_OPCODE_NOT_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_B_PI_MATCH ((uint16_t)0x4618u)
+#define AM_CPU_OPCODE_NOT_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_B_PD_MATCH ((uint16_t)0x4620u)
+#define AM_CPU_OPCODE_NOT_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_B_DI_MATCH ((uint16_t)0x4628u)
+#define AM_CPU_OPCODE_NOT_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_B_IX_MATCH ((uint16_t)0x4630u)
+#define AM_CPU_OPCODE_NOT_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NOT_B_AW_MATCH ((uint16_t)0x4638u)
+#define AM_CPU_OPCODE_NOT_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NOT_B_AL_MATCH ((uint16_t)0x4639u)
+#define AM_CPU_OPCODE_NOT_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_W_AI_MATCH ((uint16_t)0x4650u)
+#define AM_CPU_OPCODE_NOT_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_W_PI_MATCH ((uint16_t)0x4658u)
+#define AM_CPU_OPCODE_NOT_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_W_PD_MATCH ((uint16_t)0x4660u)
+#define AM_CPU_OPCODE_NOT_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_W_DI_MATCH ((uint16_t)0x4668u)
+#define AM_CPU_OPCODE_NOT_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_W_IX_MATCH ((uint16_t)0x4670u)
+#define AM_CPU_OPCODE_NOT_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NOT_W_AW_MATCH ((uint16_t)0x4678u)
+#define AM_CPU_OPCODE_NOT_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NOT_W_AL_MATCH ((uint16_t)0x4679u)
+#define AM_CPU_OPCODE_NOT_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_L_AI_MATCH ((uint16_t)0x4690u)
+#define AM_CPU_OPCODE_NOT_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_L_PI_MATCH ((uint16_t)0x4698u)
+#define AM_CPU_OPCODE_NOT_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_L_PD_MATCH ((uint16_t)0x46A0u)
+#define AM_CPU_OPCODE_NOT_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_L_DI_MATCH ((uint16_t)0x46A8u)
+#define AM_CPU_OPCODE_NOT_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NOT_L_IX_MATCH ((uint16_t)0x46B0u)
+#define AM_CPU_OPCODE_NOT_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NOT_L_AW_MATCH ((uint16_t)0x46B8u)
+#define AM_CPU_OPCODE_NOT_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NOT_L_AL_MATCH ((uint16_t)0x46B9u)
+
+/*
  * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
  * selects the sign-extension width and rrr (bits 2-0) selects the
