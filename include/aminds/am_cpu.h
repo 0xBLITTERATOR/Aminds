@@ -11711,6 +11711,70 @@
 #define AM_CPU_OPCODE_SUBQ_W_IX_MATCH ((uint16_t)0x5170u)
 
 /*
+ * ADDQ/SUBQ #<data>,(xxx).W (Absolute Short) and #<data>,(xxx).L
+ * (Absolute Long), ALL THREE SIZES, BOTH MNEMONICS (Motorola MC68000
+ * Family Programmer's Reference Manual): R0240, closes ADDQ's/SUBQ's
+ * own ENTIRE <ea> phase in one batched Release (Francesco's CPU
+ * Architecture Release Optimization Protocol, 2026-08-21) - the sixth
+ * and seventh of their own seven expected <ea> mechanisms, mirroring
+ * EOR's own R0221-R0224 establishment pattern for these two
+ * mechanisms exactly.
+ *
+ * MASK is 0xF1FF here, NOT 0xF1F8: Absolute Short/Long have NO
+ * register field at all for the destination (mode 111, register
+ * fixed at 000 for AW / 001 for AL) - re-confirmed by direct
+ * subtraction against EOR's own step:
+ * AM_CPU_OPCODE_EOR_B_DN_AW_MASK == 0xF1FF (not 0xF1F8, EOR's own
+ * every prior <ea> mechanism's mask).
+ *
+ * Absolute Short: ONE 16-bit extension word, SIGN-EXTENDED to form
+ * the 32-bit address (re-derived from handle_eor_l_dn_aw's own R0221
+ * source, not assumed - unlike Absolute Long, this one sign-extends).
+ * pc += 4.
+ *
+ * Absolute Long: TWO 16-bit extension words read as ONE 32-bit value
+ * via am_memory_read32 (NO sign-extension needed - it is already a
+ * full 32-bit address), re-derived from handle_eor_l_dn_al's own
+ * R0223 source. pc += 6 - a NEW value, never used before in ADDQ's/
+ * SUBQ's own history (every prior mechanism used pc += 2 or += 4).
+ *
+ * BOTH mechanisms: THREE fallible Memory operations (extension-word
+ * read, destination read, destination write), matching Displacement's
+ * and Indexed's own count. NO register operand of ANY kind for the
+ * destination - no base register, no index register, hence NO A7
+ * aliasing surface whatsoever, the simplest <ea> shape of all seven
+ * mechanisms. CCR reuses R0230's own full-32-bit formula at .L and
+ * R0231's own AI byte/word partial-width idiom at .B/.W, matching
+ * every prior mechanism.
+ *
+ * No new ADR. See releases/R0240_CPU_Addq_Subq_Absolute_Short_Long/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_B_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDQ_B_AW_MATCH ((uint16_t)0x5038u)
+#define AM_CPU_OPCODE_ADDQ_W_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDQ_W_AW_MATCH ((uint16_t)0x5078u)
+#define AM_CPU_OPCODE_ADDQ_L_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDQ_L_AW_MATCH ((uint16_t)0x50B8u)
+#define AM_CPU_OPCODE_SUBQ_B_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBQ_B_AW_MATCH ((uint16_t)0x5138u)
+#define AM_CPU_OPCODE_SUBQ_W_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBQ_W_AW_MATCH ((uint16_t)0x5178u)
+#define AM_CPU_OPCODE_SUBQ_L_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBQ_L_AW_MATCH ((uint16_t)0x51B8u)
+#define AM_CPU_OPCODE_ADDQ_B_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDQ_B_AL_MATCH ((uint16_t)0x5039u)
+#define AM_CPU_OPCODE_ADDQ_W_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDQ_W_AL_MATCH ((uint16_t)0x5079u)
+#define AM_CPU_OPCODE_ADDQ_L_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDQ_L_AL_MATCH ((uint16_t)0x50B9u)
+#define AM_CPU_OPCODE_SUBQ_B_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBQ_B_AL_MATCH ((uint16_t)0x5139u)
+#define AM_CPU_OPCODE_SUBQ_W_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBQ_W_AL_MATCH ((uint16_t)0x5179u)
+#define AM_CPU_OPCODE_SUBQ_L_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBQ_L_AL_MATCH ((uint16_t)0x51B9u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

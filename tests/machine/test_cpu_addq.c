@@ -4316,6 +4316,335 @@ static void test_addq_w_ix_is_deterministic_across_instances(void)
     CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
 }
 
+/* ===================== ADDQ #<data>,(xxx).W / (xxx).L, ALL SIZES (R0240) =====================
+ * Absolute Short/Long have NO register operand at all for the
+ * destination - opcode+extension-word(s) stay in the 0x000-0x0FF
+ * range, destination data stays in the 0x100+ range.
+ */
+
+static uint16_t addq_b_aw_opcode(unsigned data)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_B_AW_MATCH | (field << 9));
+}
+
+static uint16_t addq_w_aw_opcode(unsigned data)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_W_AW_MATCH | (field << 9));
+}
+
+static uint16_t addq_l_aw_opcode(unsigned data)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_L_AW_MATCH | (field << 9));
+}
+
+static uint16_t addq_b_al_opcode(unsigned data)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_B_AL_MATCH | (field << 9));
+}
+
+static uint16_t addq_w_al_opcode(unsigned data)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_W_AL_MATCH | (field << 9));
+}
+
+static uint16_t addq_l_al_opcode(unsigned data)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_ADDQ_L_AL_MATCH | (field << 9));
+}
+
+static void test_addq_aw_returns_ok_and_advances_pc_by_four(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_aw_returns_ok_and_advances_pc_by_four\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, addq_l_aw_opcode(1u));
+    am_memory_write16(&memory, 0x00000012u, 0x0100u); /* absolute address 0x100 */
+    cpu.pc = 0x00000010u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADDQ.L #1,(0x100).W returns AM_OK");
+    CHECK(cpu.pc == 0x00000014u, "pc advances by exactly 4 - opcode word + one 16-bit absolute address");
+}
+
+static void test_addq_al_returns_ok_and_advances_pc_by_six(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_addq_al_returns_ok_and_advances_pc_by_six\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000020u, addq_l_al_opcode(1u));
+    am_memory_write32(&memory, 0x00000022u, 0x00000100u); /* absolute address 0x100, full 32-bit */
+    cpu.pc = 0x00000020u;
+    am_memory_write32(&memory, 0x00000100u, 0u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADDQ.L #1,(0x100).L returns AM_OK");
+    CHECK(cpu.pc == 0x00000026u,
+          "pc advances by exactly 6 - a NEW value, opcode word + FOUR bytes of absolute address");
+}
+
+static void test_addq_aw_writes_result_at_each_size(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_result;
+    uint16_t word_result;
+    uint32_t long_result;
+
+    printf("test_addq_aw_writes_result_at_each_size\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000030u, addq_b_aw_opcode(3u));
+    am_memory_write16(&memory, 0x00000032u, 0x0110u);
+    cpu.pc = 0x00000030u;
+    am_memory_write8(&memory, 0x00000110u, 0xEFu);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read8(&memory, 0x00000110u, &byte_result);
+    CHECK(byte_result == 0xF2u, "ADDQ.B #3,(0x110).W: 0xEF + 3 = 0xF2");
+
+    am_memory_write16(&memory, 0x00000040u, addq_w_aw_opcode(3u));
+    am_memory_write16(&memory, 0x00000042u, 0x0112u);
+    cpu.pc = 0x00000040u;
+    am_memory_write16(&memory, 0x00000112u, 0xBEEFu);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read16(&memory, 0x00000112u, &word_result);
+    CHECK(word_result == 0xBEF2u, "ADDQ.W #3,(0x112).W: 0xBEEF + 3 = 0xBEF2");
+
+    am_memory_write16(&memory, 0x00000050u, addq_l_aw_opcode(3u));
+    am_memory_write16(&memory, 0x00000052u, 0x0114u);
+    cpu.pc = 0x00000050u;
+    am_memory_write32(&memory, 0x00000114u, 10u);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read32(&memory, 0x00000114u, &long_result);
+    CHECK(long_result == 13u, "ADDQ.L #3,(0x114).W: 10 + 3 = 13");
+}
+
+static void test_addq_al_writes_result_at_each_size(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_result;
+    uint16_t word_result;
+    uint32_t long_result;
+
+    printf("test_addq_al_writes_result_at_each_size\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000060u, addq_b_al_opcode(3u));
+    am_memory_write32(&memory, 0x00000062u, 0x00000120u);
+    cpu.pc = 0x00000060u;
+    am_memory_write8(&memory, 0x00000120u, 0xEFu);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read8(&memory, 0x00000120u, &byte_result);
+    CHECK(byte_result == 0xF2u, "ADDQ.B #3,(0x120).L: 0xEF + 3 = 0xF2");
+
+    am_memory_write16(&memory, 0x00000070u, addq_w_al_opcode(3u));
+    am_memory_write32(&memory, 0x00000072u, 0x00000122u);
+    cpu.pc = 0x00000070u;
+    am_memory_write16(&memory, 0x00000122u, 0xBEEFu);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read16(&memory, 0x00000122u, &word_result);
+    CHECK(word_result == 0xBEF2u, "ADDQ.W #3,(0x122).L: 0xBEEF + 3 = 0xBEF2");
+
+    am_memory_write16(&memory, 0x00000080u, addq_l_al_opcode(3u));
+    am_memory_write32(&memory, 0x00000082u, 0x00000124u);
+    cpu.pc = 0x00000080u;
+    am_memory_write32(&memory, 0x00000124u, 10u);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read32(&memory, 0x00000124u, &long_result);
+    CHECK(long_result == 13u, "ADDQ.L #3,(0x124).L: 10 + 3 = 13");
+}
+
+static void test_addq_aw_v_and_c_are_never_both_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned data;
+    int any_both_set = 0;
+
+    printf("test_addq_aw_v_and_c_are_never_both_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    for (data = 1u; data <= 8u; data++) {
+        uint32_t offset;
+        for (offset = 0u; offset < 16u; offset++) {
+            uint32_t a = 0x7FFFFFF8u + offset;
+            am_cpu_init(&cpu);
+            am_memory_write16(&memory, 0x00000090u, addq_l_aw_opcode(data));
+            am_memory_write16(&memory, 0x00000092u, 0x0130u);
+            cpu.pc = 0x00000090u;
+            am_memory_write32(&memory, 0x00000130u, a);
+            am_cpu_execute_instruction(&cpu, &memory);
+            if ((cpu.sr & AM_CPU_SR_V) != 0u && (cpu.sr & AM_CPU_SR_C) != 0u) {
+                any_both_set = 1;
+            }
+        }
+    }
+
+    CHECK(!any_both_set,
+          "V and C are never simultaneously set by ADDQ.L #<data>,(xxx).W, re-confirmed at "
+          "the Absolute Short mechanism");
+}
+
+static void test_addq_al_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_addq_al_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000A0u, addq_l_al_opcode(1u));
+    am_memory_write32(&memory, 0x000000A2u, 0x00000140u);
+    cpu.pc = 0x000000A0u;
+    am_memory_write32(&memory, 0x00000140u, 1u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_addq_aw_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_addq_aw_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, addq_l_aw_opcode(1u));
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the absolute-address extension read fails first, before any destination access");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_addq_al_address_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_addq_al_address_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FCu, addq_l_al_opcode(1u));
+    cpu.pc = 0x000003FCu; /* only 4 bytes remain (0x3FE-0x401): the 32-bit address read overruns */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the 32-bit absolute-address read fails first, before any destination access");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_addq_aw_does_not_misdecode_al_or_ix_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t al_result;
+    uint32_t ix_result;
+
+    printf("test_addq_aw_does_not_misdecode_al_or_ix_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000000B0u, addq_l_al_opcode(1u)); /* R0238/9's own real AL shape */
+    am_memory_write32(&memory, 0x000000B2u, 0x00000150u);
+    cpu.pc = 0x000000B0u;
+    am_memory_write32(&memory, 0x00000150u, 10u);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read32(&memory, 0x00000150u, &al_result);
+    CHECK(al_result == 11u, "the AL-shaped opcode still decodes through its OWN handler, not AW's");
+
+    am_memory_write16(&memory, 0x000000C0u, addq_l_ix_opcode(1u, 0u)); /* R0238's own real IX shape */
+    am_memory_write16(&memory, 0x000000C2u, addq_ix_extension_word(0u, 0u, 1u, 0));
+    cpu.pc = 0x000000C0u;
+    cpu.a[0] = 0x00000154u;
+    cpu.d[0] = 0u;
+    am_memory_write32(&memory, 0x00000154u, 10u);
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read32(&memory, 0x00000154u, &ix_result);
+    CHECK(ix_result == 11u, "the IX-shaped opcode still decodes through its OWN handler, not AW's");
+}
+
+static void test_addq_aw_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_addq_aw_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000000D0u, addq_w_aw_opcode(4u));
+    am_memory_write16(&memory_a, 0x000000D2u, 0x0160u);
+    am_memory_write16(&memory_b, 0x000000D0u, addq_w_aw_opcode(4u));
+    am_memory_write16(&memory_b, 0x000000D2u, 0x0160u);
+    cpu_a.pc = 0x000000D0u;
+    cpu_b.pc = 0x000000D0u;
+    am_memory_write16(&memory_a, 0x00000160u, 7u);
+    am_memory_write16(&memory_b, 0x00000160u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ADDQ.W #<data>,(xxx).W with identical starting state "
+          "are byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
+}
+
+static void test_addq_al_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_addq_al_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000000E0u, addq_w_al_opcode(4u));
+    am_memory_write32(&memory_a, 0x000000E2u, 0x00000170u);
+    am_memory_write16(&memory_b, 0x000000E0u, addq_w_al_opcode(4u));
+    am_memory_write32(&memory_b, 0x000000E2u, 0x00000170u);
+    cpu_a.pc = 0x000000E0u;
+    cpu_b.pc = 0x000000E0u;
+    am_memory_write16(&memory_a, 0x00000170u, 7u);
+    am_memory_write16(&memory_b, 0x00000170u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ADDQ.W #<data>,(xxx).L with identical starting state "
+          "are byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
+}
+
 static void test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape(void)
 {
     am_cpu_t cpu = {0};
@@ -4673,7 +5002,8 @@ int main(void)
            "R0233: ADDQ.B/W #<data>,(An)+, R0234: ADDQ.L #<data>,-(An), "
            "R0235: ADDQ.B/W #<data>,-(An), R0236: ADDQ.L #<data>,(d16,An), "
            "R0237: ADDQ.B/W #<data>,(d16,An), R0238: ADDQ.L #<data>,(d8,An,Xn), "
-           "R0239: ADDQ.B/W #<data>,(d8,An,Xn)) ===\n\n");
+           "R0239: ADDQ.B/W #<data>,(d8,An,Xn), R0240: ADDQ #<data>,(xxx).W/(xxx).L "
+           "ALL SIZES) ===\n\n");
 
     /* ADDQ.L (R0225) */
     test_addq_l_returns_ok_and_advances_pc();
@@ -4881,6 +5211,19 @@ int main(void)
     test_addq_b_ix_extension_word_read_failure_leaves_cpu_completely_unchanged();
     test_addq_b_ix_does_not_misdecode_l_ix_shape();
     test_addq_w_ix_is_deterministic_across_instances();
+
+    /* ADDQ #<data>,(xxx).W / (xxx).L, ALL SIZES (R0240) */
+    test_addq_aw_returns_ok_and_advances_pc_by_four();
+    test_addq_al_returns_ok_and_advances_pc_by_six();
+    test_addq_aw_writes_result_at_each_size();
+    test_addq_al_writes_result_at_each_size();
+    test_addq_aw_v_and_c_are_never_both_set();
+    test_addq_al_leaves_system_byte_unaffected();
+    test_addq_aw_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_addq_al_address_word_read_failure_leaves_cpu_completely_unchanged();
+    test_addq_aw_does_not_misdecode_al_or_ix_shape();
+    test_addq_aw_is_deterministic_across_instances();
+    test_addq_al_is_deterministic_across_instances();
 
     test_addq_does_not_misdecode_addq_to_an_byte_reserved_shape();
     test_addq_does_not_misdecode_addq_to_an_word_shape();
