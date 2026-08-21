@@ -2325,24 +2325,41 @@ PC-relative and Immediate forms are permanently out of scope, since
 - Absolute Short: COMPLETE (R0221-R0222).
 - Absolute Long: COMPLETE (R0223-R0224).
 
-**ADDQ/SUBQ's own addressing-mode surface — NOT YET STARTED, Gate 0
-research performed (see the R0224-freeze "Next Atomic Action" entry
-above for the full findings).** Key facts to carry forward:
+**ADDQ/SUBQ's own addressing-mode surface — OPENED (R0225: `ADDQ.L
+#<data>,Dn`, `Dn` destination, `.L` size only).** Key facts to carry
+forward:
 - Quick 3-bit data field (bits 11-9, values `1`-`8`, `0` means `8`) is
   wildcarded in MASK/MATCH exactly like a register field, yielding the
   same `0xF1F8` shape used throughout this project for a structurally
   different reason (confirmed via direct Musashi inspection, not
-  assumed from the coincidence).
+  assumed from the coincidence). CONFIRMED at R0225, not just
+  predicted.
 - `Dn` destination reuses ADD's/SUB's own byte/word/long CCR formula
-  unchanged (R0009/R0011/R0013/R0014).
+  unchanged (R0009/R0011/R0013/R0014) — CONFIRMED at `.L` size (R0225,
+  reusing R0010's own `handle_add_l_dn_dn` formula directly).
+- **GENUINELY NEW, discovered at R0225's own Gate 0/4, proven by a
+  dedicated boundary-sweep regression test**: because the quick data
+  operand is always positive and small (1-8), V and C can NEVER both
+  be set by ADDQ (unlike general ADD, which can) — the classic
+  "two-large-negative-operands" overflow-and-carry case is
+  structurally unreachable. A finding with no ADD/SUB/CMP/AND/OR/EOR
+  precedent, since none of those mnemonics have an operand
+  permanently restricted to a small positive range.
 - `An` destination is word/long only (no byte form) AND — genuinely
   new for this project — leaves the CCR COMPLETELY UNTOUCHED (not even
   N/Z), an ADDA-shaped behavior never yet implemented; needs its own
-  flag-untouched code path, not a reused CCR helper.
+  flag-untouched code path, not a reused CCR helper. Still NOT YET
+  IMPLEMENTED as of R0225 — deliberately excluded via the MASK's own
+  mode-field fix, the same posture as MOVEA/ADDA, confirmed via direct
+  `grep` across `am_cpu.h` that neither MOVEA nor ADDA has ever
+  actually been implemented in this project (both remain deliberately
+  deferred, not merely unmentioned).
 - `<ea>` memory-destination form is ordinary read-modify-write, same
   CCR shape as `Dn`, expected to need the same seven mechanisms EOR
   needed (PC-relative/Immediate permanently invalid as a destination).
-- SUBQ mirrors ADDQ exactly, substituting SUB's own CCR formula.
+  Still NOT YET STARTED as of R0225.
+- SUBQ mirrors ADDQ exactly, substituting SUB's own CCR formula. Still
+  NOT YET STARTED as of R0225.
 
 Key facts still worth restating for any future non-EOR mnemonic, all
 requiring per-mnemonic
@@ -3429,25 +3446,109 @@ for `addq`, ~9845-9941 for `subq`):
    `handle_*` function's own body, the same reasoning applied to every
    prior first-of-its-kind CCR shape in this project.
 
-**Not yet decided**: exact Release granularity/sequencing (e.g.
-whether `Dn` destination at all three sizes bundles into one Release
-the way ADD.L Dn,Dn (R0009) opened its own family, or splits `.L`
-first then `.B/W` per this project's usual second-wave pattern) — this
-is Gate 0's own remaining open question for **R0225**, to be resolved
-by explicit reasoning (not default mirroring) before any code is
-written, following the same rigor every prior family-opening Release
-in this project applied.
+**R0225** — FROZEN (2026-08-21, commits `bbbd92d` feature + `db876c7`
+freeze). `ADDQ.L #<data>,Dn` — opens the ADDQ/SUBQ family. Resolved
+Gate 0's own open granularity question by explicit reasoning (not
+default mirroring): bundled `Dn` destination at `.L` size ALONE into
+this Release, mirroring ADD.L Dn,Dn's own R0009/R0010 "isolate the new
+mechanism first" precedent, rather than bundling all three sizes or
+bundling `An` destination alongside - `An` destination's own
+"CCR completely untouched" shape is different enough (and, per direct
+inspection, this project has NEVER yet implemented ANY
+address-register-destination arithmetic form: MOVEA and ADDA are both
+still deliberately excluded/deferred gaps, confirmed via `grep` before
+committing to this scope decision) to warrant its own Release, exactly
+the same isolation ADD.L Dn,Dn (R0010) applied to its own new V/C/X
+mechanism versus SUB.L (R0011). Same `0xF1F8` MASK shape;
+`MATCH = 0x5080`. Confirmed via direct Musashi inspection: the 3-bit
+quick data field (bits 11-9) is wildcarded in MASK/MATCH exactly like
+a register field (a field value of `0` means `8`, not `0`) - the SAME
+bit-shape as every prior `<ea>`-Dn MASK, for a genuinely different
+reason (a quick-data field, not a second register, at that position).
+CCR reuses `handle_add_l_dn_dn`'s own formula (R0010) unchanged, with
+the quick data value substituted for the second Dn's own value.
+**GENUINELY NEW STRUCTURAL FACT, discovered and proven (not merely
+argued) via a dedicated boundary-sweep regression test**: V and C can
+NEVER both be set by ADDQ.L, since the quick data operand is always
+positive and small (1-8) - unlike general ADD.L Dn,Dn, which CAN set
+both simultaneously (e.g. `0x80000000+0x80000001`). NO fallible Memory
+operation at all (Dn-direct, `(void)memory`). `pc += 2`. No
+MOVEA/ADDA-style adjacency hazard, but BY DELIBERATE EXCLUSION this
+time (a real mode-field adjacency, unlike ADD's own opmode-based
+exclusion) - mode 001 (ADDQ to An) deliberately left unmatched,
+confirmed via a dedicated regression proving `cpu` is completely
+untouched on rejection. 22 new tests / 44 new checks (a new file,
+`test_cpu_addq.c`), non-collision confirmed against an ADDQ-to-An-
+shaped opcode, ADDQ.B/W-shaped opcodes, a SUBQ.L-shaped opcode, and an
+ADDQ.L `<ea>`-shaped opcode. ONE test-authoring bug caught and fixed
+before the first build attempt: an initial boundary-sweep test used
+`for (a = 0x7FFFFFF8u; a != 0u; a++)`, which would have iterated ~2^31
+times instead of sweeping only the intended 16-value boundary window -
+corrected to a bounded `offset < 16` loop before ever compiling. No
+new ADR.
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ/SUBQ's own
+family has now OPENED (R0225: `ADDQ.L #<data>,Dn`, Dn-direct, `.L`
+size only).
+
+Open Gate 0 for **R0226**: the natural "second wave" for ADDQ's own
+`Dn` destination form, mirroring ADD.L→ADD.B/W's own R0010→R0013
+precedent - `ADDQ.B/W #<data>,Dn`. Key research questions Gate 0 must
+resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1F8` MASK shape as R0225. Expected
+   `MATCH = 0x5000` (byte, size field `000`) and `MATCH = 0x5040`
+   (word, size field `001`) - re-derive fresh from the encoding
+   formula in `specs/addq_semantics.md`, not by pattern-matching
+   ADD.B/W's own numeric values.
+2. **CCR formula**: expected to reuse R0018-shaped byte/word logic -
+   but re-verify against R0013's own `handle_add_b_dn_dn`/
+   `handle_add_w_dn_dn` (NOT R0018, which is EOR's own formula) for
+   the correct partial-width idiom, since ADDQ is an ADD-family
+   instruction, not an EOR-family one. Watch for this exact citation
+   mistake before writing it into any doc.
+3. **Quick data field**: same "0 means 8" rule, unaffected by size -
+   re-confirm, not assume, since the data field's own bit position
+   (11-9) is independent of the size field (7-6).
+4. **ADDQ-to-An adjacency**: re-confirm whether a byte form of
+   "ADDQ to An" exists on real hardware - EXPECTED NO (address
+   registers cannot hold byte quantities, the same fact MOVE.B's own
+   R0009 and ADD.B's own R0013 each already established for their own
+   mnemonics), meaning ADDQ.B's own mode-001 slot may be RESERVED/
+   ILLEGAL rather than a real adjacent mnemonic - re-derive from the
+   Motorola PRM/Musashi source, not assumed from the `.W` case.
+5. **PC advancement**: expected `pc += 2` at both sizes, no extension
+   words, unchanged from R0225.
+6. **V/C reachability**: re-verify whether the "V and C never both set"
+   finding still holds at byte/word width (expected YES, same
+   underlying reason - quick data is always positive and small
+   relative to the narrower width too).
+7. **New ADR needed?** Reason fresh at R0226's own Gate 2 - expected
+   "no".
+
+After ADDQ.B/W, this project's own established sequencing pattern
+suggests the next natural steps are: SUBQ.L/B/W (the mirrored
+instruction, substituting SUB's own CCR formula for ADD's), the
+ADDQ/SUBQ-to-An forms (the project's first-ever address-register-
+destination arithmetic implementation, a genuinely new "CCR completely
+untouched" code path), and then ADDQ/SUBQ's own `<ea>`
+memory-destination form across the same seven mechanisms EOR needed
+(R0211-R0224) - none of these are pre-committed, each Release's own
+Gate 0 decides fresh.
 
 The milestone's own true full scope beyond
-MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ remains unscoped: SUBQ, shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
 MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
 TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten now that
-ADDQ/SUBQ is opening.
+ADDQ/SUBQ is underway.
 
-Proceed through Gate 1-5 exactly as R0025-R0224 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0225 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
