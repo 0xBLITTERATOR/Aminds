@@ -13495,6 +13495,119 @@
 #define AM_CPU_OPCODE_TST_L_MASK  ((uint16_t)0xFFF8u)
 #define AM_CPU_OPCODE_TST_L_MATCH ((uint16_t)0x4A80u)
 
+
+/*
+ * TST.B/.W/.L <ea> - Memory addressing forms (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0274. Closes the Memory `<ea>` gap
+ * TST's own R0260 comment above explicitly flagged in advance - all
+ * seven data-alterable forms, all three sizes, reusing MOVEA's own
+ * `+0x008`-per-mode offset ladder (R0261) applied to TST's own Dn-form
+ * base match values (`0x4A00`/`0x4A40`/`0x4A80`):
+ *
+ *   TST.B (An): MASK 0xFFF8, MATCH 0x4A10   (remaining six forms per
+ *   size follow the identical ladder ADDI's own R0269 comment already
+ *   states in full: PI +0x08, PD +0x10, DI +0x18, IX +0x20, AW +0x28
+ *   (MASK 0xFFFF), AL +0x29 (MASK 0xFFFF), relative to the AI form).
+ *
+ * *** UNLIKE ADDI/SUBI/ANDI/ORI/EORI's OWN MEMORY FORMS (R0269-R0273)
+ * AND LIKE CMPI's OWN MEMORY FORMS (R0267), TST's own memory forms
+ * are READ-ONLY. *** TST reads its own destination and sets flags -
+ * it never writes back, the same "read-only, never store" shape
+ * TST's own Dn-only forms (R0260) already established for a register
+ * destination, and CMPI's own memory forms (R0267) already established
+ * for a memory destination (minus CMPI's own immediate operand: TST
+ * has none - there is no second value to fetch at all, only the
+ * destination itself).
+ *
+ * CCR: identical to TST's own Dn-only forms (R0260) - N/Z from the
+ * value read, V/C UNCONDITIONALLY CLEARED, X UNTOUCHED - the same
+ * simplified shape ANDI's/ORI's/EORI's own memory forms (R0271-R0273)
+ * already established for a non-arithmetic operation. Reused verbatim
+ * from handle_tst_{b,w,l}'s own formula; only the destination changed
+ * from a register to a memory location.
+ *
+ * PC advancement, per form (opcode word + any ea extension width -
+ * there is no immediate width to add, unlike every immediate-group
+ * mnemonic's own R0269-R0273 shape): AI/PI/PD have no ea extension
+ * word at all (`pc += 2`, identical to the Dn-only forms' own
+ * increment); DI/IX/AW have exactly one 16-bit ea extension word
+ * (`pc += 4`); AL has a 32-bit ea extension (`pc += 6`) - all three
+ * increments are UNIFORM ACROSS SIZE (unlike CMPI's own table, where
+ * `.L`'s own 4-byte immediate shifted every increment upward per
+ * size), since TST has no immediate operand whose width could vary.
+ *
+ * Legal addressing modes, confirmed via direct fetch (Motorola/NXP-
+ * derived instruction-set references): Data Register Direct plus the
+ * seven data-alterable Memory `<ea>` forms - Address Register Direct,
+ * Immediate, and PC-relative modes are explicitly illegal for TST on
+ * the original MC68000 (An-direct and PC-relative were only added by
+ * the 68020's own extended TST; this project targets the MC68000
+ * specifically per the Manifest's own reference-hardware scope), the
+ * same exclusion set CLR's/NOT's own R0264 and every immediate-group
+ * memory-form Release (R0267, R0269-R0273) already established.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all twenty-one of this
+ * Release's own new MATCH values, AND the entire test tree. Found
+ * ZERO existing constants, handlers, or literal test opcodes in this
+ * range - including no collision with TAS's own still-unimplemented
+ * `0x4AC0`-`0x4AFF` range (TAS reuses TST's own top byte and opmode,
+ * repurposing the otherwise-illegal size-field value `11`; TST's own
+ * MASK already fixes the size field within each row, so TAS's own
+ * future opcode space is untouched by this Release regardless of
+ * whether TAS is ever implemented).
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_tst.c` in place (the existing Dn-only tests
+ * already cover this mnemonic; the memory forms are added as their
+ * own clearly-separated section, mirroring CMPI's own R0267 and every
+ * immediate-group memory-form Release's own precedent).
+ *
+ * No new ADR. See releases/R0274_CPU_Tst_Address/specs/.
+ */
+#define AM_CPU_OPCODE_TST_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_B_AI_MATCH ((uint16_t)0x4A10u)
+#define AM_CPU_OPCODE_TST_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_B_PI_MATCH ((uint16_t)0x4A18u)
+#define AM_CPU_OPCODE_TST_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_B_PD_MATCH ((uint16_t)0x4A20u)
+#define AM_CPU_OPCODE_TST_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_B_DI_MATCH ((uint16_t)0x4A28u)
+#define AM_CPU_OPCODE_TST_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_B_IX_MATCH ((uint16_t)0x4A30u)
+#define AM_CPU_OPCODE_TST_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TST_B_AW_MATCH ((uint16_t)0x4A38u)
+#define AM_CPU_OPCODE_TST_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TST_B_AL_MATCH ((uint16_t)0x4A39u)
+#define AM_CPU_OPCODE_TST_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_W_AI_MATCH ((uint16_t)0x4A50u)
+#define AM_CPU_OPCODE_TST_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_W_PI_MATCH ((uint16_t)0x4A58u)
+#define AM_CPU_OPCODE_TST_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_W_PD_MATCH ((uint16_t)0x4A60u)
+#define AM_CPU_OPCODE_TST_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_W_DI_MATCH ((uint16_t)0x4A68u)
+#define AM_CPU_OPCODE_TST_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_W_IX_MATCH ((uint16_t)0x4A70u)
+#define AM_CPU_OPCODE_TST_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TST_W_AW_MATCH ((uint16_t)0x4A78u)
+#define AM_CPU_OPCODE_TST_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TST_W_AL_MATCH ((uint16_t)0x4A79u)
+#define AM_CPU_OPCODE_TST_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_L_AI_MATCH ((uint16_t)0x4A90u)
+#define AM_CPU_OPCODE_TST_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_L_PI_MATCH ((uint16_t)0x4A98u)
+#define AM_CPU_OPCODE_TST_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_L_PD_MATCH ((uint16_t)0x4AA0u)
+#define AM_CPU_OPCODE_TST_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_L_DI_MATCH ((uint16_t)0x4AA8u)
+#define AM_CPU_OPCODE_TST_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_L_IX_MATCH ((uint16_t)0x4AB0u)
+#define AM_CPU_OPCODE_TST_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TST_L_AW_MATCH ((uint16_t)0x4AB8u)
+#define AM_CPU_OPCODE_TST_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TST_L_AL_MATCH ((uint16_t)0x4AB9u)
+
 /*
  * MOVEA.W/.L <ea>,An (Motorola MC68000 Family Programmer's Reference
  * Manual): R0261, a new mnemonic - the second following this

@@ -31401,6 +31401,617 @@ static am_status_t handle_tst_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
 }
 
 /*
+ * TST.B/.W/.L <ea> handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): TST's own "second wave," closing the Memory
+ * `<ea>` gap R0260's own comment already flagged in advance. Reuses,
+ * verbatim, the same read-only shape CMPI's own R0267 memory forms
+ * established (read the destination, compute flags, never store),
+ * minus CMPI's own immediate-fetch step entirely - TST has no second
+ * operand to fetch. CCR formula reused verbatim from TST's own
+ * Dn-only forms (R0260): N/Z from the value read, V/C unconditionally
+ * cleared, X untouched.
+ *
+ * PC advancement is uniform across size (unlike every immediate-group
+ * mnemonic's own R0269-R0273 table), since there is no immediate
+ * width to add: AI/PI/PD `pc += 2` (opcode only), DI/IX/AW `pc += 4`
+ * (opcode + one 16-bit ea extension word), AL `pc += 6` (opcode +
+ * 32-bit absolute address).
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_tst.c` in place.
+ *
+ * No new ADR. See releases/R0274_CPU_Tst_Address/specs/.
+ */
+
+static am_status_t handle_tst_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint8_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An) */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint8_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    write_address_register(cpu, reg_an, address + postincrement_byte_amount(reg_an));
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An)+ */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    uint8_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - predecrement_byte_amount(reg_an);
+
+    status = am_memory_read8(memory, new_address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for -(An) */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint8_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint8_t value;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read8(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint8_t value;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea address-word read failed */
+    }
+
+    status = am_memory_read8(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An) */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    write_address_register(cpu, reg_an, address + 2u);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An)+ */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    uint16_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - 2u;
+
+    status = am_memory_read16(memory, new_address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for -(An) */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea address-word read failed */
+    }
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An) */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    write_address_register(cpu, reg_an, address + 4u);
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for (An)+ */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - 4u;
+
+    status = am_memory_read32(memory, new_address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; no ea extension word for -(An) */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea extension-word read failed */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit ea extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint32_t value;
+    am_status_t status;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea address-word read failed */
+    }
+
+    status = am_memory_read32(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + 32-bit absolute address */
+    return AM_OK;
+}
+
+/*
  * MOVEA.W/.L <ea>,An handlers (Motorola MC68000 Family Programmer's
  * Reference Manual): R0261. Each handler reuses its own MOVE sibling's
  * addressing computation verbatim (R0025-R0058), writing the result
@@ -36128,7 +36739,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - eight hundred and fifty-five entries do not justify a heavier
+ * scanned - eight hundred and seventy-six entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -36706,6 +37317,27 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_TST_B_MASK,         AM_CPU_OPCODE_TST_B_MATCH,         handle_tst_b         },
     { AM_CPU_OPCODE_TST_W_MASK,         AM_CPU_OPCODE_TST_W_MATCH,         handle_tst_w         },
     { AM_CPU_OPCODE_TST_L_MASK,         AM_CPU_OPCODE_TST_L_MATCH,         handle_tst_l         },
+    { AM_CPU_OPCODE_TST_B_AI_MASK, AM_CPU_OPCODE_TST_B_AI_MATCH, handle_tst_b_ai },
+    { AM_CPU_OPCODE_TST_B_PI_MASK, AM_CPU_OPCODE_TST_B_PI_MATCH, handle_tst_b_pi },
+    { AM_CPU_OPCODE_TST_B_PD_MASK, AM_CPU_OPCODE_TST_B_PD_MATCH, handle_tst_b_pd },
+    { AM_CPU_OPCODE_TST_B_DI_MASK, AM_CPU_OPCODE_TST_B_DI_MATCH, handle_tst_b_di },
+    { AM_CPU_OPCODE_TST_B_IX_MASK, AM_CPU_OPCODE_TST_B_IX_MATCH, handle_tst_b_ix },
+    { AM_CPU_OPCODE_TST_B_AW_MASK, AM_CPU_OPCODE_TST_B_AW_MATCH, handle_tst_b_aw },
+    { AM_CPU_OPCODE_TST_B_AL_MASK, AM_CPU_OPCODE_TST_B_AL_MATCH, handle_tst_b_al },
+    { AM_CPU_OPCODE_TST_W_AI_MASK, AM_CPU_OPCODE_TST_W_AI_MATCH, handle_tst_w_ai },
+    { AM_CPU_OPCODE_TST_W_PI_MASK, AM_CPU_OPCODE_TST_W_PI_MATCH, handle_tst_w_pi },
+    { AM_CPU_OPCODE_TST_W_PD_MASK, AM_CPU_OPCODE_TST_W_PD_MATCH, handle_tst_w_pd },
+    { AM_CPU_OPCODE_TST_W_DI_MASK, AM_CPU_OPCODE_TST_W_DI_MATCH, handle_tst_w_di },
+    { AM_CPU_OPCODE_TST_W_IX_MASK, AM_CPU_OPCODE_TST_W_IX_MATCH, handle_tst_w_ix },
+    { AM_CPU_OPCODE_TST_W_AW_MASK, AM_CPU_OPCODE_TST_W_AW_MATCH, handle_tst_w_aw },
+    { AM_CPU_OPCODE_TST_W_AL_MASK, AM_CPU_OPCODE_TST_W_AL_MATCH, handle_tst_w_al },
+    { AM_CPU_OPCODE_TST_L_AI_MASK, AM_CPU_OPCODE_TST_L_AI_MATCH, handle_tst_l_ai },
+    { AM_CPU_OPCODE_TST_L_PI_MASK, AM_CPU_OPCODE_TST_L_PI_MATCH, handle_tst_l_pi },
+    { AM_CPU_OPCODE_TST_L_PD_MASK, AM_CPU_OPCODE_TST_L_PD_MATCH, handle_tst_l_pd },
+    { AM_CPU_OPCODE_TST_L_DI_MASK, AM_CPU_OPCODE_TST_L_DI_MATCH, handle_tst_l_di },
+    { AM_CPU_OPCODE_TST_L_IX_MASK, AM_CPU_OPCODE_TST_L_IX_MATCH, handle_tst_l_ix },
+    { AM_CPU_OPCODE_TST_L_AW_MASK, AM_CPU_OPCODE_TST_L_AW_MATCH, handle_tst_l_aw },
+    { AM_CPU_OPCODE_TST_L_AL_MASK, AM_CPU_OPCODE_TST_L_AL_MATCH, handle_tst_l_al },
     { AM_CPU_OPCODE_MOVEA_W_DN_MASK,    AM_CPU_OPCODE_MOVEA_W_DN_MATCH,    handle_movea_w_dn    },
     { AM_CPU_OPCODE_MOVEA_W_AN_MASK,    AM_CPU_OPCODE_MOVEA_W_AN_MATCH,    handle_movea_w_an    },
     { AM_CPU_OPCODE_MOVEA_W_AI_MASK,    AM_CPU_OPCODE_MOVEA_W_AI_MATCH,    handle_movea_w_ai    },
