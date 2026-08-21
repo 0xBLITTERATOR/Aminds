@@ -18905,6 +18905,131 @@ static am_status_t handle_bset_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
 }
 
 /*
+ * BTST #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0244, mirrors handle_btst_dn_dn's own R0243
+ * shape, reading the bit number from an extension word instead of a
+ * source register.
+ */
+static am_status_t handle_btst_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t bit_number;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 32u);
+    bit_is_zero = ((cpu->d[reg_dst] >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + one 16-bit extension word */
+    return AM_OK;
+}
+
+/*
+ * BCHG #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0244, mirrors handle_bchg_dn_dn's own R0243
+ * shape, reading the bit number from an extension word.
+ */
+static am_status_t handle_bchg_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t bit_number;
+    uint32_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 32u);
+    bit_mask = (uint32_t)1u << bit_number;
+    bit_is_zero = (cpu->d[reg_dst] & bit_mask) == 0u;
+
+    cpu->d[reg_dst] ^= bit_mask;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + one 16-bit extension word */
+    return AM_OK;
+}
+
+/*
+ * BCLR #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0244, mirrors handle_bclr_dn_dn's own R0243
+ * shape, reading the bit number from an extension word.
+ */
+static am_status_t handle_bclr_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t bit_number;
+    uint32_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 32u);
+    bit_mask = (uint32_t)1u << bit_number;
+    bit_is_zero = (cpu->d[reg_dst] & bit_mask) == 0u;
+
+    cpu->d[reg_dst] &= ~bit_mask;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + one 16-bit extension word */
+    return AM_OK;
+}
+
+/*
+ * BSET #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0244, mirrors handle_bset_dn_dn's own R0243
+ * shape, reading the bit number from an extension word.
+ */
+static am_status_t handle_bset_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t bit_number;
+    uint32_t bit_mask;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    bit_number = (uint8_t)((ext_word & 0x00FFu) % 32u);
+    bit_mask = (uint32_t)1u << bit_number;
+    bit_is_zero = (cpu->d[reg_dst] & bit_mask) == 0u;
+
+    cpu->d[reg_dst] |= bit_mask;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 4u; /* opcode word + one 16-bit extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -19515,7 +19640,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and fifty-five entries do not justify a heavier
+ * scanned - four hundred and fifty-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -19936,6 +20061,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BCHG_DN_DN_MASK,    AM_CPU_OPCODE_BCHG_DN_DN_MATCH,    handle_bchg_dn_dn   },
     { AM_CPU_OPCODE_BCLR_DN_DN_MASK,    AM_CPU_OPCODE_BCLR_DN_DN_MATCH,    handle_bclr_dn_dn   },
     { AM_CPU_OPCODE_BSET_DN_DN_MASK,    AM_CPU_OPCODE_BSET_DN_DN_MATCH,    handle_bset_dn_dn   },
+    { AM_CPU_OPCODE_BTST_IMM_DN_MASK,   AM_CPU_OPCODE_BTST_IMM_DN_MATCH,   handle_btst_imm_dn  },
+    { AM_CPU_OPCODE_BCHG_IMM_DN_MASK,   AM_CPU_OPCODE_BCHG_IMM_DN_MATCH,   handle_bchg_imm_dn  },
+    { AM_CPU_OPCODE_BCLR_IMM_DN_MASK,   AM_CPU_OPCODE_BCLR_IMM_DN_MATCH,   handle_bclr_imm_dn  },
+    { AM_CPU_OPCODE_BSET_IMM_DN_MASK,   AM_CPU_OPCODE_BSET_IMM_DN_MATCH,   handle_bset_imm_dn  },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

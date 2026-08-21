@@ -11974,6 +11974,49 @@
 #define AM_CPU_OPCODE_BSET_DN_DN_MATCH ((uint16_t)0x01C0u)
 
 /*
+ * BTST/BCHG/BCLR/BSET #<data>,Dn (Bit Manipulation, immediate
+ * bit-number form, Dn destination) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0244, the natural "second wave"
+ * for Bit Manipulation, mirroring R0243's own register-bit-number
+ * establishment - reads the bit number from a 16-bit extension word
+ * (only the low byte is meaningful) instead of a source register.
+ *
+ * Encoding: `0000 1000 oo mmm rrr` - the fixed `0000100 0` (bits
+ * 15-8, note bit 8 = `0` here, distinguishing this form from R0243's
+ * own register form where bit 8 = `1`) replaces R0243's own wildcarded
+ * `sss` bit-number-register field entirely - there is no register
+ * field for the bit number in this form at all, since it comes from
+ * the extension word instead. `mmm rrr` = `000 rrr` (Data Register
+ * Direct, the ONLY destination mode this Release implements, `rrr`
+ * wildcarded). Cross-checked against the well-known real-hardware
+ * opcode value `BTST #0,D0 = 0x0800` - matches this derivation
+ * exactly. `MASK = 0xFFF8` - only the destination register field is
+ * wildcarded now (3 bits), a NEW mask shape for this family (R0243's
+ * own register form wildcarded 6 bits total across two fields).
+ *
+ * `pc += 4` (opcode word + one 16-bit extension word) - a NEW value
+ * for this family, R0243's own register form used `pc += 2`.
+ *
+ * Every other fact re-confirmed unchanged from R0243's own
+ * establishment: Z is set from the tested bit's own PRE-modification
+ * value (reusing `set_z_flag_from_tested_bit` unchanged), N/V/C
+ * unaffected, bit number modulo 32 for the Dn destination width
+ * (re-confirmed, not assumed - the extension word's own bit number is
+ * taken modulo 32 the same way R0243's own register-supplied bit
+ * number was).
+ *
+ * No new ADR. See releases/R0244_CPU_Bit_Manipulation_Immediate/specs/.
+ */
+#define AM_CPU_OPCODE_BTST_IMM_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BTST_IMM_DN_MATCH ((uint16_t)0x0800u)
+#define AM_CPU_OPCODE_BCHG_IMM_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCHG_IMM_DN_MATCH ((uint16_t)0x0840u)
+#define AM_CPU_OPCODE_BCLR_IMM_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCLR_IMM_DN_MATCH ((uint16_t)0x0880u)
+#define AM_CPU_OPCODE_BSET_IMM_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BSET_IMM_DN_MATCH ((uint16_t)0x08C0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

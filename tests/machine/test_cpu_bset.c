@@ -233,10 +233,206 @@ static void test_bset_is_deterministic_across_instances(void)
           "two independently executed BSET Dn,Dn with identical starting state are byte-for-byte identical");
 }
 
+/* ===================== BSET #<data>,Dn (immediate bit-number form) (R0244) ===================== */
+
+static uint16_t bset_imm_opcode(unsigned dst_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BSET_IMM_DN_MATCH | dst_reg);
+}
+
+static void test_bset_imm_returns_ok_and_advances_pc_by_four(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bset_imm_returns_ok_and_advances_pc_by_four\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000A0u, bset_imm_opcode(0u));
+    am_memory_write16(&memory, 0x000000A2u, 0x0003u);
+    cpu.pc = 0x000000A0u;
+    cpu.d[0] = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BSET #3,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x000000A4u,
+          "pc advances by exactly 4 - a NEW value for this family, opcode word plus extension word");
+}
+
+static void test_bset_imm_sets_a_clear_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bset_imm_sets_a_clear_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000B0u, bset_imm_opcode(0u));
+    am_memory_write16(&memory, 0x000000B2u, 0x0003u);
+    cpu.pc = 0x000000B0u;
+    cpu.d[0] = 0x00000000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00000008u, "bit 3 (was 0) is set, other bits untouched");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set: the tested bit's own PRE-modification value (0) was zero");
+}
+
+static void test_bset_imm_leaves_an_already_set_bit_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bset_imm_leaves_an_already_set_bit_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000C0u, bset_imm_opcode(0u));
+    am_memory_write16(&memory, 0x000000C2u, 0x0003u);
+    cpu.pc = 0x000000C0u;
+    cpu.d[0] = 0x0000000Fu;
+    cpu.sr = AM_CPU_SR_Z;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x0000000Fu, "bit 3 (already 1) stays 1");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is cleared: the tested bit's own PRE-modification value (1) was not zero");
+}
+
+static void test_bset_imm_bit_number_taken_modulo_32(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bset_imm_bit_number_taken_modulo_32\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000D0u, bset_imm_opcode(0u));
+    am_memory_write16(&memory, 0x000000D2u, 0x0021u); /* 33 % 32 = 1 */
+    cpu.pc = 0x000000D0u;
+    cpu.d[0] = 0x00000000u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x00000002u, "*** MODULO 32: bit-number 33 wraps to bit 1, which is correctly set");
+}
+
+static void test_bset_imm_does_not_affect_n_v_c(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t nvc_before;
+
+    printf("test_bset_imm_does_not_affect_n_v_c\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000E0u, bset_imm_opcode(0u));
+    am_memory_write16(&memory, 0x000000E2u, 0x0003u);
+    cpu.pc = 0x000000E0u;
+    cpu.d[0] = 0x12345678u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C);
+    nvc_before = (uint16_t)(cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C));
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C)) == nvc_before,
+          "N, V, and C are all completely unaffected - only Z changes");
+}
+
+static void test_bset_imm_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bset_imm_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, bset_imm_opcode(0u));
+    cpu.pc = 0x000003FEu;
+    cpu.d[0] = 0u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** the extension-word READ can fail - a genuinely new failure mode for this family, "
+          "R0243's own register form never reads Memory at all");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_bset_imm_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bset_imm_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000F0u, bset_imm_opcode(3u));
+    am_memory_write16(&memory, 0x000000F2u, 0x0000u);
+    cpu.pc = 0x000000F0u;
+    poison_registers(&cpu);
+    cpu.d[3] = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 1u, "D3's own bit 0 is set");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[7] == 0xDEAD0007u,
+          "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_bset_imm_does_not_misdecode_register_form_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bset_imm_does_not_misdecode_register_form_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, bset_opcode(1u, 0u)); /* R0243's own real register-form shape */
+    cpu.pc = 0x00000100u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.pc == 0x00000102u,
+          "the register-bit-number-shaped opcode still decodes through its OWN handler, not the immediate "
+          "form's - pc only advances by 2, no extension word consumed");
+}
+
+static void test_bset_imm_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_bset_imm_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000110u, bset_imm_opcode(0u));
+    am_memory_write16(&memory_a, 0x00000112u, 0x0002u);
+    am_memory_write16(&memory_b, 0x00000110u, bset_imm_opcode(0u));
+    am_memory_write16(&memory_b, 0x00000112u, 0x0002u);
+    cpu_a.pc = 0x00000110u;
+    cpu_b.pc = 0x00000110u;
+    cpu_a.d[0] = 4u;
+    cpu_b.d[0] = 4u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed BSET #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
-           "(R0243: BSET Dn,Dn - register bit-number form) ===\n\n");
+           "(R0243: BSET Dn,Dn - register bit-number form, "
+           "R0244: BSET #<data>,Dn - immediate bit-number form) ===\n\n");
 
     test_bset_returns_ok_and_advances_pc();
     test_bset_sets_a_clear_bit();
@@ -247,6 +443,16 @@ int main(void)
     test_bset_targets_correct_registers_only();
     test_bset_same_register_source_and_destination();
     test_bset_is_deterministic_across_instances();
+
+    test_bset_imm_returns_ok_and_advances_pc_by_four();
+    test_bset_imm_sets_a_clear_bit();
+    test_bset_imm_leaves_an_already_set_bit_set();
+    test_bset_imm_bit_number_taken_modulo_32();
+    test_bset_imm_does_not_affect_n_v_c();
+    test_bset_imm_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_bset_imm_targets_correct_registers_only();
+    test_bset_imm_does_not_misdecode_register_form_shape();
+    test_bset_imm_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");
