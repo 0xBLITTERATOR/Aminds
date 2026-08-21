@@ -874,12 +874,19 @@ static void test_addq_does_not_misdecode_subq_b_shaped_opcode(void)
     printf("test_addq_does_not_misdecode_subq_b_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* bit 8 set, size 00 (byte), data=1, D0: 0x5300 */
+    /* bit 8 set, size 100 (byte+SUBQ), data=1, D0: 0x5300 - SUBQ.B #1,D0.
+     * Through R0227 this was AM_ERROR_OPCODE_NOT_IMPLEMENTED; as of
+     * R0228 (test_cpu_subq.c) it is a real, legal encoding. */
     am_memory_write16(&memory, 0x00000360u, (uint16_t)0x5300u);
     cpu.pc = 0x00000360u;
+    cpu.d[0] = 10u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a SUBQ.B-shaped opcode (bit 8 set) is rejected, not misdecoded as ADDQ.B");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a SUBQ.B-shaped opcode (0x5300, bit 8 set) is decoded as SUBQ.B's own real effect "
+          "- not misdecoded as ADDQ.B, and no longer AM_ERROR_OPCODE_NOT_IMPLEMENTED as it "
+          "was through R0227 (SUBQ.B became real at R0228, see test_cpu_subq.c)");
+    CHECK(cpu.d[0] == 9u, "D0 = D0 - 1 (10 - 1 = 9) - SUBQ subtracts, ADDQ.B's mask never "
+          "matches this opcode");
 }
 
 static void test_addq_does_not_misdecode_subq_w_shaped_opcode(void)
@@ -890,12 +897,19 @@ static void test_addq_does_not_misdecode_subq_w_shaped_opcode(void)
     printf("test_addq_does_not_misdecode_subq_w_shaped_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* bit 8 set, size 01 (word), data=1, D0: 0x5340 */
+    /* bit 8 set, size 101 (word+SUBQ), data=1, D0: 0x5340 - SUBQ.W #1,D0.
+     * Through R0227 this was AM_ERROR_OPCODE_NOT_IMPLEMENTED; as of
+     * R0228 it is a real, legal encoding. */
     am_memory_write16(&memory, 0x00000370u, (uint16_t)0x5340u);
     cpu.pc = 0x00000370u;
+    cpu.d[0] = 10u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a SUBQ.W-shaped opcode (bit 8 set) is rejected, not misdecoded as ADDQ.W");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a SUBQ.W-shaped opcode (0x5340, bit 8 set) is decoded as SUBQ.W's own real effect "
+          "- not misdecoded as ADDQ.W, and no longer AM_ERROR_OPCODE_NOT_IMPLEMENTED as it "
+          "was through R0227");
+    CHECK(cpu.d[0] == 9u, "D0 = D0 - 1 (10 - 1 = 9) - SUBQ subtracts, ADDQ.W's mask never "
+          "matches this opcode");
 }
 
 static void test_addq_b_w_l_size_field_discriminates(void)

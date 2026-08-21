@@ -11105,6 +11105,49 @@
 #define AM_CPU_OPCODE_SUBQ_L_DN_MATCH ((uint16_t)0x5180u)
 
 /*
+ * SUBQ.B #<data>,Dn / SUBQ.W #<data>,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0228, the natural "second wave"
+ * for SUBQ's own `Dn` destination form, mirroring ADDQ.L->ADDQ.B/W's
+ * own R0225->R0226 precedent exactly. Same general encoding as
+ * SUBQ.L #<data>,Dn (R0227) - only the size field (bits 8-6) differs:
+ * `100`=byte, `101`=word (`110`=long, already used by SUBQ_L_DN).
+ *
+ *   SUBQ.B #<data>,Dn: 0101 ddd 100 000 RRR
+ *   SUBQ.W #<data>,Dn: 0101 ddd 101 000 RRR
+ *
+ * Same `0xF1F8` MASK shape as R0227. `MATCH = 0x5100` (byte) /
+ * `MATCH = 0x5140` (word) - re-derived fresh, cross-checked against
+ * ADDQ.B/W's own actual `0x5000`/`0x5040` (R0226) for the `+0x0100`
+ * bit-8 (SUBQ discriminator) step shape. Verified concretely: SUBQ.B
+ * #1,D3 (data field=001, dst=011) = 0101 001 100 000 011 = 0x5303.
+ * 0x5303 & 0xF1F8 == 0x5100. Y. SUBQ.W #1,D3 = 0x5343.
+ * 0x5343 & 0xF1F8 == 0x5140. Y.
+ *
+ * CCR reuses R0014's own SUB.B/W Dn,Dn formula
+ * (`handle_sub_b_dn_dn`/`handle_sub_w_dn_dn` - NOT R0013's ADD
+ * formula, NOT R0018's EOR formula, the citation trap flagged and
+ * successfully avoided at R0227's own Gate 0) - all arithmetic
+ * computed at the narrow width itself, with the quick data value
+ * substituted for the source Dn's own value.
+ *
+ * NO SUBQ-to-An adjacency at BYTE width at all: address registers
+ * cannot hold byte quantities on real MC68000 hardware, the same fact
+ * ADDQ.B's own R0226 already established for its own mnemonic - mode
+ * 001 at byte size is a RESERVED/ILLEGAL pattern, not a real adjacent
+ * mnemonic. At WORD width, the real "SUBQ to An" adjacency (mirroring
+ * ADDQ's own R0225/R0226 exclusion) applies again - MASK=0xF1F8 fixes
+ * the mode field at exactly 000 for both, so neither matches here.
+ *
+ * NO fallible Memory operation at either size. `pc += 2` at both
+ * sizes. No new ADR.
+ * See releases/R0228_CPU_Subq_Byte_Word/specs/subq_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_SUBQ_B_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_B_DN_MATCH ((uint16_t)0x5100u)
+#define AM_CPU_OPCODE_SUBQ_W_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_W_DN_MATCH ((uint16_t)0x5140u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
