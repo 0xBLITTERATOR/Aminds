@@ -23683,6 +23683,63 @@ static am_status_t handle_roxr_w_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * TST.B/.W/.L Dn handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0260, a new mnemonic. TST reads its own
+ * destination and sets N/Z from it, unconditionally clearing V/C -
+ * it never writes back, unlike every other single-operand mnemonic
+ * in this codebase (CLR/NOT/NEG all modify their own destination;
+ * TST alone does not).
+ */
+
+static am_status_t handle_tst_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint8_t value;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    value = (uint8_t)(cpu->d[reg] & 0x000000FFu);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; TST.B Dn has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint16_t value;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    value = (uint16_t)(cpu->d[reg] & 0x0000FFFFu);
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; TST.W Dn has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_tst_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint32_t value;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    value = cpu->d[reg];
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; TST.L Dn has no extension words */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -24293,7 +24350,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - five hundred and sixty-seven entries do not justify a heavier
+ * scanned - five hundred and seventy entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -24826,6 +24883,9 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ROXL_W_DN_R_MASK,   AM_CPU_OPCODE_ROXL_W_DN_R_MATCH,   handle_roxl_w_dn_r   },
     { AM_CPU_OPCODE_ROXR_B_DN_R_MASK,   AM_CPU_OPCODE_ROXR_B_DN_R_MATCH,   handle_roxr_b_dn_r   },
     { AM_CPU_OPCODE_ROXR_W_DN_R_MASK,   AM_CPU_OPCODE_ROXR_W_DN_R_MATCH,   handle_roxr_w_dn_r   },
+    { AM_CPU_OPCODE_TST_B_MASK,         AM_CPU_OPCODE_TST_B_MATCH,         handle_tst_b         },
+    { AM_CPU_OPCODE_TST_W_MASK,         AM_CPU_OPCODE_TST_W_MATCH,         handle_tst_w         },
+    { AM_CPU_OPCODE_TST_L_MASK,         AM_CPU_OPCODE_TST_L_MATCH,         handle_tst_l         },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

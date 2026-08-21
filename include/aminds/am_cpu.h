@@ -13264,6 +13264,78 @@
 #define AM_CPU_OPCODE_ROXR_W_DN_R_MATCH ((uint16_t)0xE070u)
 
 /*
+ * TST.B/.W/.L Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0260, a new mnemonic - the first following this session's
+ * own comprehensive read-only status assessment of the entire CPU
+ * against the full MC68000 specification, which flagged TST as one of
+ * the highest-frequency real-world 68000 opcodes and, alongside
+ * MOVEA, entirely unimplemented until now.
+ *
+ * Opens a brand-new opcode line (`0100 1010 ss mmm rrr`, top byte
+ * `0x4A`) with zero coupling to the existing MOVE/ADD/SUB/CMP/AND/OR/
+ * EOR/ADDQ/SUBQ/Bit-Manipulation/Shift-Rotate opcode surface - the
+ * safest kind of "new mnemonic" Release, mirroring CLR's/NOT's own
+ * R0006 precedent (a genuinely new single-operand opcode line) rather
+ * than requiring any interaction with an already-frozen family's own
+ * addressing-mode grid.
+ *
+ * Scoped to Dn destination only, all three sizes at once (unlike
+ * CLR/NOT's own two-release B/W-then-L split at R0006/R0104): TST's
+ * own CCR effect is width-independent in exactly the same way CLR's
+ * own is (N/Z from the tested value, sign-extended for narrower
+ * widths using the two-sided partial-width idiom already established
+ * at MOVE.B/W R0009 and ADD.B/W R0013; V and C unconditionally
+ * cleared; X unaffected) - there is no genuinely new per-size
+ * derivation the way NOT's own byte/word forms needed (NOT computes a
+ * fresh bitwise result per width; TST computes nothing at all, only
+ * reads), so splitting this Release by size would not reduce risk the
+ * way it did for CLR/NOT's own original two-release split.
+ *
+ * Encoding: size field (bits 7-6) `00`=byte, `01`=word, `10`=long
+ * (`11` is reserved for TAS, a structurally adjacent but entirely
+ * separate, still-unimplemented mnemonic occupying the SAME `0x4Axx`
+ * top byte at a different size-field value - confirmed via direct bit
+ * construction that TST's own three MATCH values, and TAS's own
+ * eventual fourth, can never collide, since the size field is a
+ * disjoint 2-bit space and `11` is excluded here entirely). Mode field
+ * forced to `000` (Dn direct) for this Release's own Dn-only scope,
+ * matching CLR's/NOT's own R0006 scope choice; register field free
+ * (bits 2-0). `MASK = 0xFFF8` - the SAME tightest-wildcard shape
+ * CLR's/NOT's own R0006 constants already established, only the
+ * register field wildcarded.
+ *
+ *   TST.B Dn: 0100 1010 00 000 rrr  ->  MASK 0xFFF8, MATCH 0x4A00
+ *   TST.W Dn: 0100 1010 01 000 rrr  ->  MASK 0xFFF8, MATCH 0x4A40
+ *   TST.L Dn: 0100 1010 10 000 rrr  ->  MASK 0xFFF8, MATCH 0x4A80
+ *
+ * Real MC68000 hardware's own legal `<ea>` for TST is Dn plus every
+ * data-alterable memory mechanism (An direct, immediate, and
+ * PC-relative are explicitly ILLEGAL as a TST destination - PC-
+ * relative because it is read-only control addressing being asked to
+ * serve a "the destination is examined" role that still requires an
+ * alterable operand class on real silicon, immediate and An direct
+ * because TST's own semantics require a genuine data location to
+ * test, not a compile-time constant or an address register). This
+ * Release covers Dn only; the seven Memory `<ea>` mechanisms remain
+ * out of scope, mirroring CLR's/NOT's own still-open Memory-`<ea>`
+ * gap this session's own status assessment explicitly flagged.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0x4A00`/`0x4A40`/
+ * `0x4A80`. Found ZERO existing constants or handlers in this range.
+ *
+ * New mnemonic, new file: `tests/machine/test_cpu_tst.c`.
+ *
+ * No new ADR. See releases/R0260_CPU_Test_Operand/specs/.
+ */
+#define AM_CPU_OPCODE_TST_B_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_B_MATCH ((uint16_t)0x4A00u)
+#define AM_CPU_OPCODE_TST_W_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_W_MATCH ((uint16_t)0x4A40u)
+#define AM_CPU_OPCODE_TST_L_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TST_L_MATCH ((uint16_t)0x4A80u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
