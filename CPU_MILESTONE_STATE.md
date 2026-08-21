@@ -5987,6 +5987,34 @@ memory-form batch so far), and batching three more mnemonics on top
 R0269's own docs/README.md reasoned through when declining to batch
 ADDI with SUBI. No new ADR. Thirty-first consecutive Release.
 
+**R0271** — FROZEN (2026-08-21, commits `9840d92` feature +
+`0906002` freeze). `ANDI.B/.W/.L <ea>` — closing ANDI's own Dn-only
+gap (R0266) across all seven data-alterable memory forms, matching
+ADDI's own R0269 and SUBI's own R0270 scope exactly (21 handlers: 3
+sizes x 7 forms). **The first of the three write-back memory-form
+Releases whose own transformation DELETED arithmetic logic rather
+than substituting it** - ANDI's own CCR formula (N/Z from the result,
+V/C unconditionally cleared, X untouched) has no carry/overflow
+computation at all, unlike ADDI's/SUBI's own X-mirrors-C formula, so
+the scripted transformation from R0269's own ADDI source removed the
+`is_carry`/`is_overflow` locals and conditional flag-setting entirely
+rather than substituting a different formula - and still asserted the
+complete absence of leftover arithmetic-shaped tokens across its own
+output before any line reached `am_cpu.c`, on the reasoning that a
+deletion can introduce a bug just as easily as a substitution can.
+Confirmed by direct bit-level inspection (not just grep) that the new
+AW/AL constants (register field `000`/`001` at mode `111`) do not
+collide with ANDI's own already-frozen `#imm,CCR` form (R0268,
+register field `100` at the same mode). `tests/machine/test_cpu_andi.c`
+extended in place (19 new tests - one fewer than ADDI's/SUBI's own 20,
+since ANDI needs only a single "X untouched" test rather than the
+two-state when-set/when-clear pair the X-mirrors-C formula required),
+all passing on first run. Zero pre-existing regression tests required
+updating, confirmed via exhaustive collision grep. **Deliberately kept
+solo, not batched with ORI/EORI's own memory forms** - same
+over-large-Release reasoning R0269's and R0270's own docs/README.md
+each already applied. No new ADR. Thirty-second consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -5994,78 +6022,89 @@ PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
 (both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA/
 ADDA/SUBA/CMPA (the entire address-register-arithmetic trio-plus-move,
 all twelve source forms, both sizes each), CLR/NOT (all sizes, Dn AND
-all seven data-alterable memory forms), ANDI/ORI/EORI (Dn-only, all
-three sizes each), CMPI (Dn-only AND all seven data-alterable memory
-forms, all three sizes), ANDI/ORI/EORI to CCR, ADDI (Dn-only AND all
-seven data-alterable memory forms, all three sizes), and now SUBI
-(Dn-only AND all seven data-alterable memory forms, all three sizes)
-are ALL 100% COMPLETE (at their own current scope). Per the CPU
-Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
-entry above), the next Release's own scope is determined from the
-actual repository state at that time, not prescribed here in advance.
-With BOTH ADDI's and SUBI's own memory-form groundwork now proven (two
-independent Releases combining the extension-word-ordering mechanism
-with a genuine write-back), candidates, informed by R0270's own
-Release Document AND this session's own comprehensive status
-assessment (see above): **ANDI/ORI/EORI's own memory `<ea>` forms**
-(the natural next step - a simpler bitwise CCR shape than ADDI's/
-SUBI's own X-mirrors-C formula, no carry/overflow arithmetic to
-re-verify, though likely worth splitting across more than one Release
-given the combined 63-handler size across three mnemonics), Shift/
-Rotate's own Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD,
-CMPM (structurally distinct from CMPA, its own fixed
-predecrement-both-operands shape), TST's own still-open Memory `<ea>`
-forms, or — the assessment's own single highest-significance finding —
-beginning general exception/interrupt architecture (currently ≈2%
-complete: only a bare reset-vector read exists; no general exception
-dispatch, no stack-frame push, no privilege checking, no TRAP/TRAPV/
-CHK/RTE/STOP; the Manifest's own Sec 20.2 explicitly names exception
-handling as a required accuracy dimension, not a stretch goal - and
-real privilege checking is a DIRECT PREREQUISITE for ANDI's/ORI's/
-EORI's own still-deferred SR forms). When a Release is derived by
-MECHANICALLY TRANSFORMING an already-proven sibling Release's own
-source (as R0270 was, from R0269's own ADDI handlers) rather than
-hand-written from scratch, the transformation script itself should
-assert the absence of leftover source-mnemonic-shaped tokens across
-its own output BEFORE any line is spliced into the real source tree -
-R0270's own assertion checks (`is_carry` gone, `~(a ^ b)` gone,
-`handle_addi_` gone) are the concrete lesson motivating this,
-distinguishing a transformation bug in the substituted arithmetic from
-a structural bug in the already-proven addressing logic being reused
-verbatim. When a Release is the first (or second) to combine two (or
-three) already-separately-proven mechanisms for the first time (as
-R0267's own immediate-plus-ea-extension-word-ordering combination did,
-and R0269's/R0270's own extension-word-ordering-plus-write-back
-combination did again, twice), do not assume the combination is
+all seven data-alterable memory forms), ORI/EORI (Dn-only, all three
+sizes each), CMPI (Dn-only AND all seven data-alterable memory forms,
+all three sizes), ANDI/ORI/EORI to CCR, ADDI (Dn-only AND all seven
+data-alterable memory forms, all three sizes), SUBI (Dn-only AND all
+seven data-alterable memory forms, all three sizes), and now ANDI
+(Dn-only AND all seven data-alterable memory forms, all three sizes,
+plus CCR) are ALL 100% COMPLETE (at their own current scope). Per the
+CPU Architecture Release Optimization Protocol (see the "PROTOCOL
+CHANGE" entry above), the next Release's own scope is determined from
+the actual repository state at that time, not prescribed here in
+advance. With ADDI's, SUBI's, and now ANDI's own memory-form
+groundwork all proven (three independent Releases combining the
+extension-word-ordering mechanism with a genuine write-back, one of
+them - ANDI - proving the "deletion, not just substitution" variant of
+the transformation-script discipline), candidates, informed by
+R0271's own Release Document AND this session's own comprehensive
+status assessment (see above): **ORI's own memory `<ea>` forms** (the
+natural next step - a near-identical, low-risk sibling of this
+Release with `|` instead of `&`), EORI's own memory `<ea>` forms (same
+shape again, with `^`, after ORI), Shift/Rotate's own Memory `<ea>`
+forms, MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM (structurally
+distinct from CMPA, its own fixed predecrement-both-operands shape),
+TST's own still-open Memory `<ea>` forms, or — the assessment's own
+single highest-significance finding — beginning general exception/
+interrupt architecture (currently ≈2% complete: only a bare
+reset-vector read exists; no general exception dispatch, no
+stack-frame push, no privilege checking, no TRAP/TRAPV/CHK/RTE/STOP;
+the Manifest's own Sec 20.2 explicitly names exception handling as a
+required accuracy dimension, not a stretch goal - and real privilege
+checking is a DIRECT PREREQUISITE for ANDI's/ORI's/EORI's own
+still-deferred SR forms). When a Release is derived by MECHANICALLY
+TRANSFORMING an already-proven sibling Release's own source (as
+R0270 was from R0269's own ADDI handlers, and R0271 was again, this
+time DELETING logic rather than substituting it since ANDI's own CCR
+shape has no arithmetic at all), the transformation script itself
+should assert the absence of leftover source-mnemonic-shaped AND
+source-formula-shaped tokens across its own output BEFORE any line is
+spliced into the real source tree - a deletion can introduce a bug
+(an accidentally-retained conditional, a dropped clear) just as easily
+as a substitution can, so the same assertion discipline applies to
+both. When a Release is the third (or more) to combine two or three
+already-separately-proven mechanisms (as R0267's own immediate-plus-
+ea-extension-word-ordering combination did first, and R0269's/R0270's/
+R0271's own extension-word-ordering-plus-write-back combination did
+again, three times now), do not assume the combination is
 automatically correct just because each piece is - trace each composed
 piece back to its own specific prior Release and confirm none of their
-own assumptions conflict with each other. When using a code-generation
-or code-transformation script to produce many near-identical handlers,
+own assumptions conflict with each other, even on the third or fourth
+repetition of a now-familiar pattern. When using a code-generation or
+code-transformation script to produce many near-identical handlers,
 read a representative sample of the ACTUAL output directly before
 wiring it into the dispatch table, even on a Release where the
-underlying mechanism is already proven (as R0269 and R0270 both did
-proactively, following R0267's own caught interleaving bug) - this
+underlying mechanism is already proven (as R0269, R0270, and R0271 all
+did proactively, following R0267's own caught interleaving bug) - this
 check is cheap and should be habitual, not reserved only for genuinely
-novel Releases. Any future Release introducing a new opmode/mode value
-inside a densely-populated top-nibble family (as CMP's `0xB` and EOR's
-`0x[8BC]` both are) should run an exhaustive `grep` across the ENTIRE
-test tree for the new opcode's own MATCH values BEFORE the first
-`verify` attempt, not only after a partial failure suggests it —
-R0263's own `test_cpu_eor.c` discovery is the concrete lesson
-motivating this. The milestone's own true full scope beyond
+novel Releases. Before reusing a memory-form's own mode-field offset
+ladder near an already-frozen fixed-mode row (like a `#imm,CCR` form
+at mode `111`, register field `100`), verify the new AW/AL register-
+field values (`000`/`001`) do NOT numerically collide with the
+existing row by direct bit-level inspection, not merely by grep -
+R0271's own explicit ANDI-CCR-vs-AW/AL collision check is the concrete
+lesson motivating this, since register-field values sitting close
+together in hex are easy to miscompare by eye alone. Any future
+Release introducing a new opmode/mode value inside a densely-populated
+top-nibble family (as CMP's `0xB` and EOR's `0x[8BC]` both are) should
+run an exhaustive `grep` across the ENTIRE test tree for the new
+opcode's own MATCH values BEFORE the first `verify` attempt, not only
+after a partial failure suggests it — R0263's own `test_cpu_eor.c`
+discovery is the concrete lesson motivating this. The milestone's own
+true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
 Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA/
 CMPA/CLR(all forms)/NOT(all forms)/CMPI(Dn AND all seven memory
 forms)/ADDI(Dn AND all seven memory forms)/SUBI(Dn AND all seven
-memory forms)/ANDI(Dn-only + CCR)/ORI(Dn-only + CCR)/EORI(Dn-only +
-CCR) remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, ANDI's/
-ORI's/EORI's own Memory `<ea>` forms, NEG/NEGX, TST's own Memory
-`<ea>` forms, ANDI/ORI/EORI to SR, ABCD/SBCD/NBCD, MULU/MULS/DIVU/
-DIVS, Shift/Rotate's own Memory `<ea>` forms, JMP/JSR/LINK/UNLK, MOVE
-to/from SR/CCR/USP, TAS, STOP/RESET(as instruction)/RTE/RTR/TRAP/
-TRAPV/CHK/ILLEGAL(as real exception), the entire exception vector
-table beyond vectors 0/1, exception stack-frame push, privilege
-checking, address-error checking, and the Manifest's own
+memory forms)/ANDI(Dn AND all seven memory forms + CCR)/ORI(Dn-only +
+CCR)/EORI(Dn-only + CCR) remains unscoped: MOVEM/MOVEP/EXG, CMPM,
+ADDX/SUBX, ORI's/EORI's own Memory `<ea>` forms, NEG/NEGX, TST's own
+Memory `<ea>` forms, ANDI/ORI/EORI to SR, ABCD/SBCD/NBCD, MULU/MULS/
+DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms, JMP/JSR/LINK/UNLK,
+MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as instruction)/RTE/RTR/
+TRAP/TRAPV/CHK/ILLEGAL(as real exception), the entire exception
+vector table beyond vectors 0/1, exception stack-frame push,
+privilege checking, address-error checking, and the Manifest's own
 CPU-as-hardware-component/timing/bus integration (Sec 20.1/20.3/20.4,
 interrupts/DMA/bus arbitration) all remain entirely unscoped or
 near-zero, with the exception architecture gap specifically flagged
