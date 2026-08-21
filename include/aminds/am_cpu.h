@@ -12206,6 +12206,80 @@
 #define AM_CPU_OPCODE_ROR_L_DN_MATCH ((uint16_t)0xE098u)
 
 /*
+ * ROXL/ROXR #<data>,Dn (Rotate Left/Right through Extend,
+ * quick-immediate count, Dn destination, `.L` size only) (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0248, the FOURTH
+ * and final Shift/Rotate type at this scope level, reusing
+ * ASL/ASR/LSL/LSR/ROL/ROR's own table shape with `tt = 10`. Scoped
+ * per the CPU Architecture Release Optimization Protocol as its own
+ * isolated Release despite reusing the family's own table shape,
+ * since ROX genuinely introduces new architecture within the family:
+ * unlike ROL/ROR (R0247), the X flag participates IN the rotation
+ * itself, both as an INPUT (the existing X value rotates into the
+ * register) and an OUTPUT (the bit rotated out becomes the new X).
+ *
+ * Encoding: identical shape to the other five Shift/Rotate rows
+ * except `tt` (bits 4-3) = `10`. `MATCH` again holds the quick-count
+ * field wildcarded to `0`. Cross-checked against the well-known
+ * real-hardware opcode value `ROXL.L #1,D0 =
+ * (ROXL_L_DN_MATCH | (1 << 9)) = 0xE390` (already used as an
+ * out-of-scope cross-check at R0247 to confirm the `tt` field
+ * ordering); `ROXR.L #1,D0 = (ROXR_L_DN_MATCH | (1 << 9)) = 0xE290`
+ * follows the same derivation pattern. `MASK = 0xF1F8`, unchanged.
+ *
+ * The rotation is conceptually a rotation of a 33-BIT quantity (the
+ * 32-bit register value plus the X flag as an extra bit), re-derived
+ * directly from Musashi's own `roxl,32,s`/`roxr,32,s` handlers (the
+ * non-64-bit fallback branch specifically, which expresses the
+ * operation as explicit bit masks rather than a 64-bit rotate
+ * primitive) and independently cross-checked by hand-simulating the
+ * single-bit-rotate-through-X operation repeated `data` times for
+ * `data` = 1 and 2, confirming both the resulting value's own bit
+ * layout and Musashi's own `new_x_flag` formula match at each step.
+ *
+ * ROXL: `new_x = bit(32 - data)` of the ORIGINAL value (the bit
+ * rotated out of the top - the SAME position ROL's own `C` uses).
+ * The result's own top `(32 - data)` bits come from the ORIGINAL
+ * value shifted left by `data` (`a << data`); the bottom `data` bits
+ * are built from the OLD X flag (as the most-significant bit of that
+ * group) followed by the original value's own top `(data - 1)` bits
+ * (extracted via `(a >> (32 - data)) >> 1` - deliberately split into
+ * two shifts of at most 31 each to avoid the `a >> 32` undefined-
+ * behavior a single combined shift would hit at `data = 1`).
+ *
+ * ROXR: `new_x = bit(data - 1)` of the ORIGINAL value (the bit
+ * rotated out of the bottom - the SAME position ROR's own `C` uses).
+ * The result's own bottom `(32 - data)` bits come from the ORIGINAL
+ * value shifted right by `data`; the top `data` bits are built from
+ * the original value's own bottom `(data - 1)` bits followed by the
+ * OLD X flag (as the least-significant bit of that group).
+ *
+ * *** GENUINELY NEW: `C` AND `X` ARE SET TO THE SAME NEW VALUE ***
+ * (re-confirmed via Musashi's own `FLAG_C = FLAG_X = ...` assignment
+ * in both handlers) - a THIRD distinct CCR relationship for this
+ * project's own Shift/Rotate family, alongside the shift instructions'
+ * own "X = C, both newly computed" (R0245/R0246) and Rotate's own "X
+ * untouched, only C newly computed" (R0247). Here, both `X` and `C`
+ * are newly computed AND equal to each other, but - unlike ASL/ASR/
+ * LSL/LSR - the OLD `X` value is also consumed as an INPUT to the
+ * rotation itself, not merely overwritten.
+ *
+ * `V` is ALWAYS CLEAR for both (confirmed via Musashi's own
+ * `FLAG_V = VFLAG_CLEAR` in both handlers).
+ *
+ * No fallible Memory operation; `pc += 2`.
+ *
+ * New mnemonic family, new files: `tests/machine/test_cpu_roxl.c` and
+ * `tests/machine/test_cpu_roxr.c`, new executables (CMakeLists.txt).
+ *
+ * No new ADR. See releases/R0248_CPU_Shift_Rotate_Roxl_Roxr_Long/specs/.
+ */
+#define AM_CPU_OPCODE_ROXL_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXL_L_DN_MATCH ((uint16_t)0xE190u)
+#define AM_CPU_OPCODE_ROXR_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXR_L_DN_MATCH ((uint16_t)0xE090u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
