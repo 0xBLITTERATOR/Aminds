@@ -13336,6 +13336,163 @@
 #define AM_CPU_OPCODE_TST_L_MATCH ((uint16_t)0x4A80u)
 
 /*
+ * MOVEA.W/.L <ea>,An (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0261, a new mnemonic - the second following this
+ * session's own comprehensive status assessment, alongside TST
+ * (R0260) one of the highest-frequency real-world 68000 opcodes and
+ * entirely unimplemented until now.
+ *
+ * UNLIKE TST, MOVEA is structurally COUPLED to the already-frozen
+ * MOVE opcode surface: it shares MOVE's own top-level format (`00 SS
+ * DDD ddd sss rrr`), distinguished purely by the destination-mode
+ * field (bits 8-6) = `001` (An direct) - the exact "MOVEA-style
+ * adjacency hazard" every one of MOVE's own R0009/R0025-R0058
+ * releases already anticipated and excluded by construction (their
+ * own MASK values never match destination-mode-001; see this file's
+ * own doc comments at every MOVE definition site, e.g. line 283,
+ * 332, 411, 486, 642, 772, 913, 1044). Re-confirmed here by direct
+ * bit-level review of every existing MOVE constant before writing any
+ * new code: ZERO collision risk, not merely asserted from those
+ * comments but independently re-verified.
+ *
+ * Size field: `11` = word, `10` = long (MOVE's own established, if
+ * unusual, ordering - confirmed against the already-frozen
+ * `AM_CPU_OPCODE_MOVE_L_DN_DN_MATCH = 0x2000` / `MOVE_W_DN_DN_MATCH =
+ * 0x3000`). NO byte form exists on real hardware - an address
+ * register cannot hold a byte-sized quantity, the same fact already
+ * noted at MOVE's own R0009 doc comment (line 232) - so this
+ * Release's own size-field space never touches `00`.
+ *
+ * CCR: MOVEA sets NO FLAGS AT ALL - confirmed directly from Musashi's
+ * own `movea,16,.,.`/`movea,32,.,.` handlers, which contain zero
+ * `FLAG_*` writes of any kind. This makes MOVEA's own CCR derivation
+ * simpler than every prior mnemonic in this codebase, including TST
+ * (which at least computes N/Z) - there is nothing to derive.
+ *
+ * MOVEA.W's own word form SIGN-EXTENDS into the full 32-bit
+ * destination register - confirmed via Musashi's own `AX =
+ * MAKE_INT_16(DY)` - UNLIKE ordinary MOVE.W into Dn, which never
+ * sign-extends (the destination register's own upper 16 bits are
+ * always preserved unchanged for MOVE.W, per the two-sided
+ * partial-width idiom this codebase already established at R0009).
+ * MOVEA.W's own destination An is therefore genuinely different: the
+ * ENTIRE 32-bit register is replaced, not merely its own low word -
+ * because address registers have no "upper bits preserved" concept
+ * on real hardware; every write to An replaces the whole register.
+ *
+ * Source `<ea>`: all twelve legal MOVE source addressing forms - Dn,
+ * An, (An), (An)+, -(An), d16(An), d8(An,Xn), abs.W, abs.L, d16(PC),
+ * d8(PC,Xn), #imm - scoped together in ONE Release (unlike MOVE's own
+ * original R0025-R0058 incremental rollout), since every one of these
+ * addressing-mode READ computations is already fully proven,
+ * unmodified, by MOVE's own existing handlers (R0025-R0058): this
+ * Release reuses each one verbatim, only changing the destination
+ * from `cpu->d[reg_dst]` to `write_address_register(cpu, reg_dst,
+ * ...)` and adding word-form sign-extension. The Release Optimization
+ * Protocol's own "batch aggressively when a pattern is proven"
+ * clause applies at full strength here - there is no genuinely new
+ * addressing computation anywhere in this Release.
+ *
+ * GENUINELY NEW ADDRESSING TERRITORY, despite the above: source An
+ * DIRECT (mode `001`) has NEVER been implemented for ordinary MOVE in
+ * this codebase (confirmed by `grep` - zero `AM_CPU_OPCODE_MOVE_*_AN_
+ * *` constants exist anywhere) - MOVE's own destination cannot be An
+ * (that is exactly MOVEA's own reason to exist), but MOVE's own
+ * SOURCE certainly could legally be An on real hardware, and this
+ * codebase simply never built that source form for MOVE. MOVEA is
+ * therefore the FIRST instruction in this codebase's own history to
+ * read An as a source register via `read_address_register` (correctly
+ * resolving the A7/USP-SSP alias) for anything other than an address
+ * COMPUTATION - here it is the operand's own value being moved, not
+ * a base address being added to. Confirmed correct via direct
+ * inspection of `read_address_register`'s own existing A7-resolution
+ * logic (introduced R0022, reused unmodified here).
+ *
+ * Encoding: `base = (size << 12) | 0x0040 | (srcmode << 3) [|
+ * srcreg for srcmode == 0b111]`, size = `0x3000` (word) or `0x2000`
+ * (long). `MASK = 0xF1F8` for the seven register-based source forms
+ * (Dn/An/(An)/(An)+/-(An)/d16(An)/d8(An,Xn) - only the destination
+ * register, bits 11-9, and source register, bits 2-0, are
+ * wildcarded); `MASK = 0xF1FF` for the five extension-word source
+ * forms (abs.W/abs.L/d16(PC)/d8(PC,Xn)/#imm - only the destination
+ * register is wildcarded, the source's own register field is fixed
+ * since it distinguishes the five sub-forms from each other).
+ *
+ *   MOVEA.W Dn,An:         MASK 0xF1F8, MATCH 0x3040
+ *   MOVEA.W An,An:         MASK 0xF1F8, MATCH 0x3048
+ *   MOVEA.W (An),An:       MASK 0xF1F8, MATCH 0x3050
+ *   MOVEA.W (An)+,An:      MASK 0xF1F8, MATCH 0x3058
+ *   MOVEA.W -(An),An:      MASK 0xF1F8, MATCH 0x3060
+ *   MOVEA.W (d16,An),An:   MASK 0xF1F8, MATCH 0x3068
+ *   MOVEA.W (d8,An,Xn),An: MASK 0xF1F8, MATCH 0x3070
+ *   MOVEA.W (xxx).W,An:    MASK 0xF1FF, MATCH 0x3078
+ *   MOVEA.W (xxx).L,An:    MASK 0xF1FF, MATCH 0x3079
+ *   MOVEA.W (d16,PC),An:   MASK 0xF1FF, MATCH 0x307A
+ *   MOVEA.W (d8,PC,Xn),An: MASK 0xF1FF, MATCH 0x307B
+ *   MOVEA.W #imm,An:       MASK 0xF1FF, MATCH 0x307C
+ *   (MOVEA.L: same offsets, base 0x2040 instead of 0x3040)
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all twenty-four of this
+ * Release's own new MATCH values. Found ZERO existing constants or
+ * handlers in this range - independently re-confirming the "MOVEA
+ * adjacency hazard already excluded" claim every prior MOVE doc
+ * comment already made.
+ *
+ * New mnemonic, new file: `tests/machine/test_cpu_movea.c`.
+ *
+ * No new ADR. See releases/R0261_CPU_Movea/specs/.
+ */
+#define AM_CPU_OPCODE_MOVEA_W_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_W_DN_MATCH   ((uint16_t)0x3040u)
+#define AM_CPU_OPCODE_MOVEA_W_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_W_AN_MATCH   ((uint16_t)0x3048u)
+#define AM_CPU_OPCODE_MOVEA_W_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_W_AI_MATCH   ((uint16_t)0x3050u)
+#define AM_CPU_OPCODE_MOVEA_W_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_W_PI_MATCH   ((uint16_t)0x3058u)
+#define AM_CPU_OPCODE_MOVEA_W_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_W_PD_MATCH   ((uint16_t)0x3060u)
+#define AM_CPU_OPCODE_MOVEA_W_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_W_DI_MATCH   ((uint16_t)0x3068u)
+#define AM_CPU_OPCODE_MOVEA_W_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_W_IX_MATCH   ((uint16_t)0x3070u)
+#define AM_CPU_OPCODE_MOVEA_W_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_W_AW_MATCH   ((uint16_t)0x3078u)
+#define AM_CPU_OPCODE_MOVEA_W_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_W_AL_MATCH   ((uint16_t)0x3079u)
+#define AM_CPU_OPCODE_MOVEA_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_W_PCDI_MATCH ((uint16_t)0x307Au)
+#define AM_CPU_OPCODE_MOVEA_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_W_PCIX_MATCH ((uint16_t)0x307Bu)
+#define AM_CPU_OPCODE_MOVEA_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_W_IMM_MATCH  ((uint16_t)0x307Cu)
+#define AM_CPU_OPCODE_MOVEA_L_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_L_DN_MATCH   ((uint16_t)0x2040u)
+#define AM_CPU_OPCODE_MOVEA_L_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_L_AN_MATCH   ((uint16_t)0x2048u)
+#define AM_CPU_OPCODE_MOVEA_L_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_L_AI_MATCH   ((uint16_t)0x2050u)
+#define AM_CPU_OPCODE_MOVEA_L_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_L_PI_MATCH   ((uint16_t)0x2058u)
+#define AM_CPU_OPCODE_MOVEA_L_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_L_PD_MATCH   ((uint16_t)0x2060u)
+#define AM_CPU_OPCODE_MOVEA_L_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_L_DI_MATCH   ((uint16_t)0x2068u)
+#define AM_CPU_OPCODE_MOVEA_L_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEA_L_IX_MATCH   ((uint16_t)0x2070u)
+#define AM_CPU_OPCODE_MOVEA_L_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_L_AW_MATCH   ((uint16_t)0x2078u)
+#define AM_CPU_OPCODE_MOVEA_L_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_L_AL_MATCH   ((uint16_t)0x2079u)
+#define AM_CPU_OPCODE_MOVEA_L_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_L_PCDI_MATCH ((uint16_t)0x207Au)
+#define AM_CPU_OPCODE_MOVEA_L_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_L_PCIX_MATCH ((uint16_t)0x207Bu)
+#define AM_CPU_OPCODE_MOVEA_L_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVEA_L_IMM_MATCH  ((uint16_t)0x207Cu)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

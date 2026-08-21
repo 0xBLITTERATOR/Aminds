@@ -646,10 +646,12 @@ static void test_move_does_not_misdecode_movea_destination_mode(void)
     cpu.pc = 0x000000E0u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, "
-          "not misdecoded as MOVE.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_is_deterministic_across_instances(void)
@@ -1394,10 +1396,12 @@ static void test_move_w_does_not_misdecode_movea_destination_mode(void)
     cpu.pc = 0x00000340u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, legitimate MOVEA.W) is rejected, "
-          "not misdecoded as MOVE.W Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_is_deterministic_across_instances(void)
@@ -2167,11 +2171,12 @@ static void test_move_l_dn_ai_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "Dn,(An)'s own destination-mode-010 store - reusing R0008's own regression constant "
-          "from this Release's own side too");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_l_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(void)
@@ -3726,11 +3731,12 @@ static void test_move_w_dn_ai_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, legitimate MOVEA.W) is rejected, "
-          "not misdecoded as Dn,(An)'s own destination-mode-010 store - reusing R0009's "
-          "own MOVEA.W regression constant");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(void)
@@ -4482,10 +4488,12 @@ static void test_move_l_dn_pi_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "postincrement's own destination-mode-011 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_l_dn_pi_does_not_misdecode_plain_indirect_shape(void)
@@ -6014,10 +6022,12 @@ static void test_move_w_dn_pi_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, legitimate MOVEA.W) is rejected, "
-          "not misdecoded as postincrement's own destination-mode-011 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_dn_pi_does_not_misdecode_plain_indirect_shape(void)
@@ -6793,10 +6803,12 @@ static void test_move_l_dn_pd_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "predecrement's own destination-mode-100 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_l_dn_pd_does_not_misdecode_plain_indirect_shape(void)
@@ -8444,10 +8456,12 @@ static void test_move_w_dn_pd_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, legitimate MOVEA.W) is rejected, "
-          "not misdecoded as predecrement's own destination-mode-100 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_dn_pd_does_not_misdecode_plain_indirect_shape(void)
@@ -9539,10 +9553,12 @@ static void test_move_l_dn_di_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "this Release's own destination-mode-101 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_l_dn_di_does_not_misdecode_plain_indirect_shape(void)
@@ -10623,10 +10639,12 @@ static void test_move_w_di_dn_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode is rejected, not misdecoded as this Release's own "
-          "source-mode-101 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_di_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -11741,10 +11759,12 @@ static void test_move_w_dn_di_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode is rejected, not misdecoded as this Release's own "
-          "destination-mode-101 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_dn_di_does_not_misdecode_plain_indirect_shape(void)
@@ -13201,10 +13221,12 @@ static void test_move_l_dn_ix_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "this Release's own destination-mode-110 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_l_dn_ix_does_not_misdecode_plain_indirect_shape(void)
@@ -14651,10 +14673,12 @@ static void test_move_w_ix_dn_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode is rejected, not misdecoded as this Release's own "
-          "source-mode-110 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_ix_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -16167,10 +16191,12 @@ static void test_move_w_dn_ix_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode is rejected, not misdecoded as this Release's own "
-          "destination-mode-110 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_dn_ix_does_not_misdecode_plain_indirect_shape(void)
@@ -17134,10 +17160,12 @@ static void test_move_l_dn_aw_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "this Release's own destination-mode-111/register-000 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_l_dn_aw_does_not_misdecode_plain_indirect_shape(void)
@@ -18077,10 +18105,12 @@ static void test_move_w_aw_dn_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, unrelated size field) is rejected, "
-          "not misdecoded as this Release's own mode-111/000 absolute-short word fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_aw_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -18555,10 +18585,12 @@ static void test_move_b_dn_aw_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, unrelated size field) is rejected, "
-          "not misdecoded as this Release's own destination-mode-111/register-000 byte store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_b_dn_aw_does_not_misdecode_plain_indirect_shape(void)
@@ -20047,10 +20079,12 @@ static void test_move_l_dn_al_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "this Release's own destination-mode-111/register-001 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_l_dn_al_does_not_misdecode_plain_indirect_shape(void)
@@ -20996,10 +21030,12 @@ static void test_move_w_al_dn_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, unrelated size field) is rejected, "
-          "not misdecoded as this Release's own mode-111/001 absolute-long word fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_al_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -21475,10 +21511,12 @@ static void test_move_b_dn_al_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001) is rejected, not misdecoded as "
-          "this Release's own destination-mode-111/register-001 byte store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_b_dn_al_does_not_misdecode_plain_indirect_shape(void)
@@ -23448,11 +23486,12 @@ static void test_move_w_pcdi_dn_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a MOVEA-shaped opcode (destination mode 001, unrelated size field) is rejected, "
-          "not misdecoded as this Release's own mode-111/010 PC-relative-displacement "
-          "word fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0261 UPDATE: a MOVEA-shaped opcode (destination mode 001) now correctly decodes "
+          "as its own real MOVEA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction was "
+          "genuinely EXECUTED (MOVEA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_move_w_pcdi_dn_does_not_misdecode_plain_indirect_shape(void)
