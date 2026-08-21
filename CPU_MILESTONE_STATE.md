@@ -5068,6 +5068,64 @@ TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
+**R0251** — FROZEN (2026-08-21, commits `a12cae3` feature + `aaddd6d`
+freeze). `ROL`/`ROR Dx,Dy` (register-count form, Dn destination, `.L`
+size only) — its OWN dedicated Release, unlike R0250's own batched
+LSL/LSR treatment, since R0250's own Gate 0 had already discovered
+ROL/ROR use a genuinely different branch architecture. **CONFIRMED:
+only a TWO-way branch exists, not three** — `orig_shift == 0` is a
+true no-op (C cleared, X untouched); any other `orig_shift` rotates by
+`orig_shift & 0x1F` (Rotate's own periodicity collapses a full
+multiple of 32 to a value no-op, with no separate `count >= 32`
+collapse branch needed at all, unlike every Shift mnemonic).
+**CONFIRMED: a subtle THIRD state hides inside the second branch** —
+`orig_shift == 32` EXACTLY also produces a value no-op IDENTICAL to
+the true `orig_shift == 0` no-op's own RESULT, but `C` is FRESHLY
+RECOMPUTED there (from bit 0 of the original value for ROL, bit 31 for
+ROR) rather than unconditionally cleared — two inputs producing an
+IDENTICAL destination value can produce DIFFERENT `C` outcomes, proven
+via a dedicated same-value test pair per mnemonic. `X` re-confirmed
+NOT TOUCHED AT ALL in either branch (matching ROL's/ROR's own
+quick-count R0247 finding); `V` always clear. Formulas independently
+verified via a 1152-case numeric cross-check against a reference that
+performs the rotation the LONG way (one bit at a time, `orig_shift`
+times, NOT pre-reduced modulo 32), positively CONFIRMING the
+periodicity assumption itself rather than merely assuming it — zero
+mismatches, performed BEFORE any handler code was written.
+`tests/machine/test_cpu_rol.c`/`test_cpu_ror.c` EXTENDED IN PLACE (not
+forked) — no new executables. 50 new checks across 22 new tests
+(25/25). No new ADR.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, Bit Manipulation's own register+immediate forms, and the ENTIRE
+quick-count `.L` Shift/Rotate family (ASL/ASR/LSL/LSR/ROL/ROR/ROXL/
+ROXR) are ALL 100% COMPLETE. ASL's/ASR's/LSL's/LSR's/ROL's/ROR's own
+register-count forms are also now complete. Per the CPU Architecture
+Release Optimization Protocol (see the "PROTOCOL CHANGE" entry above),
+the next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. Candidates flagged
+in R0251's own Release Document: ROXL's/ROXR's own register-count form
+(the LAST remaining register-count Shift/Rotate mnemonic pair —
+likely yet another distinct shape given the 33-bit rotation period; its
+own Gate 0 should re-derive it fresh from Musashi's own `roxl,32,r`/
+`roxr,32,r` handlers, not assume it matches either this Release's own
+two-way branch or ASL/ASR/LSL/LSR's own three-way branch), the
+byte/word "second wave" for the quick-count family, MULU/MULS/DIVU/
+DIVS, Bit Manipulation's own Memory `<ea>` destination forms (modulo-8
+bit numbering), or the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI).
+The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)/
+ASL-ASR-LSL-LSR-ROL-ROR-ROXL-ROXR(L,quick,Dn)/ASL-ASR-LSL-LSR-ROL-ROR(L,register,Dn)
+remains unscoped: the rest of Shift/Rotate (byte/word, ROXL's/ROXR's
+own register-count form, Memory `<ea>` forms), the Bit Manipulation
+Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the
+immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE,
+and exception handling beyond RESET all remain entirely unscoped, with
+no Gate 0 research done on any of them yet — flagged explicitly here
+so this is not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
