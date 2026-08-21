@@ -2391,9 +2391,21 @@ forward:
   that doesn't equal `An` directly) - the lesson was applied
   PROACTIVELY at R0235's own Gate 0 (pre-planned separated address
   ranges), producing zero test-authoring bugs there, a genuinely
-  different outcome from R0234's own reactive discovery. Four
-  mechanisms remain unopened (Displacement, Indexed, Absolute Short,
-  Absolute Long).
+  different outcome from R0234's own reactive discovery.
+- **Displacement is OPEN at `.L` size only (R0236)** — the FOURTH
+  mechanism, byte/word wave deferred to R0237. **The FIRST ADDQ/SUBQ
+  `<ea>` mechanism with an extension word**, confirmed by direct
+  inspection of EOR's own R0217 handler: THREE fallible Memory
+  operations (extension-word read, destination read, destination
+  write) instead of every prior mechanism's two, `pc += 4` instead of
+  `+= 2`, and NO A7 byte-width exception since Displacement has no
+  auto-modify at all — A7 participates only as a base register via
+  `read_address_register`. CCR reuses R0230's own full-32-bit `<ea>`
+  formula unchanged. R0236 pre-applied R0234's own address-collision
+  lesson from the start (Displacement's own `An + displacement`
+  effective address is, like Predecrement's `An - N`, not equal to
+  `An` directly) — zero test-authoring bugs resulted. Three mechanisms
+  remain unopened (Indexed, Absolute Short, Absolute Long).
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -4323,6 +4335,93 @@ questions Gate 0 must resolve, not assume:
 
 After Displacement, three mechanisms remain (Indexed, Absolute Short,
 Absolute Long), each following EOR's own R0219-R0224 pacing.
+
+**R0236** — FROZEN (2026-08-21, commits `86c6bd0` feature + `ad3e9be`
+freeze). `ADDQ.L #<data>,(d16,An)`, `SUBQ.L #<data>,(d16,An)` — opening
+Displacement, ADDQ's/SUBQ's own fourth `<ea>` mechanism, mirroring
+EOR's own R0217 establishment pattern for this identical mechanism
+exactly. `MATCH = 0x50A8` (ADDQ.L), `0x51A8` (SUBQ.L), each R0234's own
+PD MATCH `+0x0008` (mode `101` instead of `100`), re-confirmed against
+EOR's own `AM_CPU_OPCODE_EOR_L_DN_DI_MATCH -
+AM_CPU_OPCODE_EOR_L_DN_PD_MATCH == 0x0008` step. **CONFIRMED: THE
+FIRST ADDQ/SUBQ `<ea>` MECHANISM WITH AN EXTENSION WORD** — re-derived
+by direct inspection of `handle_eor_l_dn_di`'s own R0217 source, not
+assumed. **THREE fallible Memory operations — a genuinely new count**:
+extension-word read (at `pc + 2`, the FIRST fallible operation — on
+failure, `cpu` is completely untouched and `pc` is NOT advanced),
+destination read, destination write, matching EOR's own R0217 finding
+exactly. The displacement is sign-extended
+(`(int32_t)(int16_t)ext_word`) and added to the base address register
+via an `int64_t` intermediate to avoid signed-overflow UB, proven by a
+dedicated negative-displacement test (`0xFFFC` = -4) that confirms the
+effective address is computed by SUBTRACTING, not merely producing
+some numeric result. **`pc += 4` CONFIRMED — a new value**, every
+prior ADDQ/SUBQ mechanism used `pc += 2`. **NO A7 byte-width
+exception CONFIRMED** — Displacement has no auto-modify at all, a
+dedicated test proves the address register itself is bit-for-bit
+unchanged after execution; A7 is used purely as a base-register role
+via `read_address_register`, exercised in both privilege modes. CCR
+reuses R0230's own full-32-bit `<ea>` formula unchanged, matching
+every prior mechanism. Dedicated non-collision regression confirms the
+Predecrement shape (R0234's own real opcode) still decodes through its
+own handler and DECREMENTS its own An, positively distinguishing which
+handler ran. **PROACTIVE cross-file check performed BEFORE writing any
+code, found ZERO collisions**, continuing R0229-R0235's own
+discipline. **ZERO test-authoring bugs** — continuing R0235's own
+proactive application of R0234's own address-collision lesson, every
+test address was pre-planned into strictly separated ranges
+(opcode+extension-word: `0x000-0x0A0`, data: `0x100+`) before any test
+was written, extended here to Displacement's own distinct
+`An + displacement` effective-address shape. 22 new checks in
+`test_cpu_addq.c` (285 total), 22 new checks in `test_cpu_subq.c` (282
+total). No new ADR. **Displacement is now OPEN at `.L` size only for
+both ADDQ and SUBQ — the byte/word second wave is deferred to R0237,
+mirroring EOR's own R0217→R0218 precedent.**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own AND
+SUBQ's own `Dn`-destination AND `An`-destination forms are ALL 100%
+COMPLETE (R0225-R0229). Address Register Indirect (R0230-R0231),
+Postincrement (R0232-R0233), AND Predecrement (R0234-R0235) are ALL
+100% COMPLETE for both mnemonics. Displacement is now OPEN at `.L`
+size only (R0236).
+
+Open Gate 0 for **R0237**: the natural "second wave" for THIS
+mechanism, mirroring EOR's own R0217→R0218 precedent -
+`ADDQ.B/W #<data>,(d16,An)`, `SUBQ.B/W #<data>,(d16,An)`. Key research
+questions Gate 0 must resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1F8` MASK shape. Expected
+   `MATCH = 0x5028` (ADDQ.B), `0x5068` (ADDQ.W), `0x5128` (SUBQ.B),
+   `0x5168` (SUBQ.W) - each R0231's own AI byte/word MATCH `+0x0018`
+   (mode `101` instead of `010`), re-derive fresh, cross-check against
+   EOR's own R0217→R0218 step shape.
+2. **CCR formula**: expected to reuse R0231's own AI byte/word
+   partial-width idiom, NOT R0236's own full-32-bit `.L` formula -
+   re-derive fresh, do not assume merely because Displacement's own
+   `.L` form reused R0230's formula.
+3. **THREE fallible operations persist at byte/word too**: expected to
+   still be extension-word read, destination read, destination write -
+   re-confirm the count doesn't collapse or change at narrower widths.
+4. **No A7 exception, still**: Displacement has no auto-modify at any
+   size, so no byte-width A7 exception is expected at `.B`/`.W`
+   either - re-confirm, not assume merely because R0236's own `.L`
+   form already confirmed it.
+5. **Address-collision risk persists**: the SAME `An + displacement`
+   non-`An`-equal address shape R0236 pre-planned for applies
+   identically at byte/word - continue the proactive separated-range
+   discipline from the start.
+6. **PROACTIVE cross-file check**: `grep` both `test_cpu_addq.c` and
+   `test_cpu_subq.c` for any existing Displacement byte/word-shaped
+   misdecode regression BEFORE writing any code.
+7. **New ADR needed?** Reason fresh at R0237's own Gate 2 - expected
+   "no".
+
+After R0237's own byte/word wave closes Displacement entirely, three
+mechanisms remain (Indexed, Absolute Short, Absolute Long), each
+following EOR's own R0219-R0224 pacing.
 
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
