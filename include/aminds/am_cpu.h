@@ -13493,6 +13493,158 @@
 #define AM_CPU_OPCODE_MOVEA_L_IMM_MATCH  ((uint16_t)0x207Cu)
 
 /*
+ * ADDA.W/.L <ea>,An and SUBA.W/.L <ea>,An (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0262. Two new mnemonics, batched
+ * together since they share an identical shape - both live under
+ * their own family's already-frozen top nibble (ADD = 0xD, SUB =
+ * 0x9), distinguished from every already-implemented Dn/memory-
+ * destination opmode by opmode field (bits 8-6) = `011` (word) or
+ * `111` (long) - values ADD's/SUB's own R0059-R0122 releases never
+ * used (Dn-destination: `000`/`001`/`010`; memory-destination:
+ * `100`/`101`/`110`). Re-confirmed by direct review of ADD's/SUB's
+ * own existing constants before writing any code, mirroring R0261's
+ * own MOVEA-adjacency re-verification discipline: ZERO collision.
+ *
+ * CCR: ADDA/SUBA set NO FLAGS AT ALL - confirmed directly from
+ * Musashi's own `adda,16/32,.,d/a/.`/`suba,16/32,.,d/a/.` handlers,
+ * each a bare `*r_dst = MASK_OUT_ABOVE_32(*r_dst +/- src)` with zero
+ * FLAG_* writes - the SAME "no flags" shape MOVEA (R0261) already
+ * established, NOT assumed to transfer automatically but independently
+ * re-confirmed here since ADDA/SUBA are genuinely different mnemonics
+ * (CMPA, deferred to its own future Release, is different again: it
+ * DOES set N/Z/V/C like ordinary CMP, confirmed via Musashi's own
+ * `cmpa,16/32,.,.` handlers - this Release's own scope deliberately
+ * excludes CMPA precisely because its own CCR shape needs its own
+ * dedicated derivation, not because of any encoding difficulty).
+ *
+ * UNLIKE MOVEA's own word-form sign-extension (which sign-extends the
+ * MOVED VALUE itself before writing it), ADDA.W/SUBA.W sign-extend
+ * ONLY THE SOURCE OPERAND before combining it with An's own EXISTING
+ * value - confirmed via Musashi's own `MAKE_INT_16(src)` appearing
+ * inside the addition/subtraction expression itself, not applied to
+ * the final result. This is a genuine accumulation (`An = An +/-
+ * sign_extend(source)`), not an overwrite - the destination's own
+ * prior value is a real operand, unlike MOVEA where it is discarded
+ * entirely. No `.B` form exists for either mnemonic on real hardware,
+ * same fact as MOVEA's own non-existent byte form.
+ *
+ *   ADDA.W Dn,An: MASK 0xF1F8, MATCH 0xD0C0   ADDA.L Dn,An: MASK 0xF1F8, MATCH 0xD1C0
+ *   SUBA.W Dn,An: MASK 0xF1F8, MATCH 0x90C0   SUBA.L Dn,An: MASK 0xF1F8, MATCH 0x91C0
+ *   (remaining eleven source forms per mnemonic/size: same +0x008
+ *   per-mode offset ladder R0261's own MOVEA already established -
+ *   An/+0x008, (An)/+0x010, (An)+/+0x018, -(An)/+0x020, d16(An)/+0x028,
+ *   d8(An,Xn)/+0x030, then mode=111: abs.W/+0x038, abs.L/+0x039,
+ *   d16(PC)/+0x03A, d8(PC,Xn)/+0x03B, #imm/+0x03C; MASK=0xF1FF for the
+ *   five mode-111 forms)
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all forty-eight of this
+ * Release's own new MATCH values. Found ZERO existing constants or
+ * handlers in this range.
+ *
+ * New mnemonics, new files: `tests/machine/test_cpu_adda.c`,
+ * `tests/machine/test_cpu_suba.c`.
+ *
+ * No new ADR. See releases/R0262_CPU_Add_Sub_Address/specs/.
+ */
+#define AM_CPU_OPCODE_ADDA_W_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_W_DN_MATCH   ((uint16_t)0xD0C0u)
+#define AM_CPU_OPCODE_ADDA_W_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_W_AN_MATCH   ((uint16_t)0xD0C8u)
+#define AM_CPU_OPCODE_ADDA_W_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_W_AI_MATCH   ((uint16_t)0xD0D0u)
+#define AM_CPU_OPCODE_ADDA_W_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_W_PI_MATCH   ((uint16_t)0xD0D8u)
+#define AM_CPU_OPCODE_ADDA_W_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_W_PD_MATCH   ((uint16_t)0xD0E0u)
+#define AM_CPU_OPCODE_ADDA_W_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_W_DI_MATCH   ((uint16_t)0xD0E8u)
+#define AM_CPU_OPCODE_ADDA_W_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_W_IX_MATCH   ((uint16_t)0xD0F0u)
+#define AM_CPU_OPCODE_ADDA_W_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_W_AW_MATCH   ((uint16_t)0xD0F8u)
+#define AM_CPU_OPCODE_ADDA_W_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_W_AL_MATCH   ((uint16_t)0xD0F9u)
+#define AM_CPU_OPCODE_ADDA_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_W_PCDI_MATCH ((uint16_t)0xD0FAu)
+#define AM_CPU_OPCODE_ADDA_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_W_PCIX_MATCH ((uint16_t)0xD0FBu)
+#define AM_CPU_OPCODE_ADDA_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_W_IMM_MATCH  ((uint16_t)0xD0FCu)
+#define AM_CPU_OPCODE_ADDA_L_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_L_DN_MATCH   ((uint16_t)0xD1C0u)
+#define AM_CPU_OPCODE_ADDA_L_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_L_AN_MATCH   ((uint16_t)0xD1C8u)
+#define AM_CPU_OPCODE_ADDA_L_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_L_AI_MATCH   ((uint16_t)0xD1D0u)
+#define AM_CPU_OPCODE_ADDA_L_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_L_PI_MATCH   ((uint16_t)0xD1D8u)
+#define AM_CPU_OPCODE_ADDA_L_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_L_PD_MATCH   ((uint16_t)0xD1E0u)
+#define AM_CPU_OPCODE_ADDA_L_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_L_DI_MATCH   ((uint16_t)0xD1E8u)
+#define AM_CPU_OPCODE_ADDA_L_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDA_L_IX_MATCH   ((uint16_t)0xD1F0u)
+#define AM_CPU_OPCODE_ADDA_L_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_L_AW_MATCH   ((uint16_t)0xD1F8u)
+#define AM_CPU_OPCODE_ADDA_L_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_L_AL_MATCH   ((uint16_t)0xD1F9u)
+#define AM_CPU_OPCODE_ADDA_L_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_L_PCDI_MATCH ((uint16_t)0xD1FAu)
+#define AM_CPU_OPCODE_ADDA_L_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_L_PCIX_MATCH ((uint16_t)0xD1FBu)
+#define AM_CPU_OPCODE_ADDA_L_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_ADDA_L_IMM_MATCH  ((uint16_t)0xD1FCu)
+#define AM_CPU_OPCODE_SUBA_W_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_W_DN_MATCH   ((uint16_t)0x90C0u)
+#define AM_CPU_OPCODE_SUBA_W_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_W_AN_MATCH   ((uint16_t)0x90C8u)
+#define AM_CPU_OPCODE_SUBA_W_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_W_AI_MATCH   ((uint16_t)0x90D0u)
+#define AM_CPU_OPCODE_SUBA_W_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_W_PI_MATCH   ((uint16_t)0x90D8u)
+#define AM_CPU_OPCODE_SUBA_W_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_W_PD_MATCH   ((uint16_t)0x90E0u)
+#define AM_CPU_OPCODE_SUBA_W_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_W_DI_MATCH   ((uint16_t)0x90E8u)
+#define AM_CPU_OPCODE_SUBA_W_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_W_IX_MATCH   ((uint16_t)0x90F0u)
+#define AM_CPU_OPCODE_SUBA_W_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_W_AW_MATCH   ((uint16_t)0x90F8u)
+#define AM_CPU_OPCODE_SUBA_W_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_W_AL_MATCH   ((uint16_t)0x90F9u)
+#define AM_CPU_OPCODE_SUBA_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_W_PCDI_MATCH ((uint16_t)0x90FAu)
+#define AM_CPU_OPCODE_SUBA_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_W_PCIX_MATCH ((uint16_t)0x90FBu)
+#define AM_CPU_OPCODE_SUBA_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_W_IMM_MATCH  ((uint16_t)0x90FCu)
+#define AM_CPU_OPCODE_SUBA_L_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_L_DN_MATCH   ((uint16_t)0x91C0u)
+#define AM_CPU_OPCODE_SUBA_L_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_L_AN_MATCH   ((uint16_t)0x91C8u)
+#define AM_CPU_OPCODE_SUBA_L_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_L_AI_MATCH   ((uint16_t)0x91D0u)
+#define AM_CPU_OPCODE_SUBA_L_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_L_PI_MATCH   ((uint16_t)0x91D8u)
+#define AM_CPU_OPCODE_SUBA_L_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_L_PD_MATCH   ((uint16_t)0x91E0u)
+#define AM_CPU_OPCODE_SUBA_L_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_L_DI_MATCH   ((uint16_t)0x91E8u)
+#define AM_CPU_OPCODE_SUBA_L_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBA_L_IX_MATCH   ((uint16_t)0x91F0u)
+#define AM_CPU_OPCODE_SUBA_L_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_L_AW_MATCH   ((uint16_t)0x91F8u)
+#define AM_CPU_OPCODE_SUBA_L_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_L_AL_MATCH   ((uint16_t)0x91F9u)
+#define AM_CPU_OPCODE_SUBA_L_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_L_PCDI_MATCH ((uint16_t)0x91FAu)
+#define AM_CPU_OPCODE_SUBA_L_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_L_PCIX_MATCH ((uint16_t)0x91FBu)
+#define AM_CPU_OPCODE_SUBA_L_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_SUBA_L_IMM_MATCH  ((uint16_t)0x91FCu)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

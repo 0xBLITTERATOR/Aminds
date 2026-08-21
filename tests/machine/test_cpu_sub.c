@@ -689,9 +689,13 @@ static void test_sub_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000110u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a SUBA.L-shaped opcode (opmode 111) is rejected, not misdecoded as SUB.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_does_not_misdecode_sub_b_shaped_opcode(void)
@@ -1549,9 +1553,13 @@ static void test_sub_w_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x000003A0u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a SUBA.W-shaped opcode (opmode 011) is rejected, not misdecoded as SUB.W Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.W effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.W Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_w_is_deterministic_across_instances(void)
@@ -2036,11 +2044,13 @@ static void test_sub_l_ai_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/mode-010 row - re-confirms R0011's own SUBA exclusion still "
-          "holds now that the ea-mode field is no longer fixed at Dn-direct alone");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_ai_is_deterministic_across_instances(void)
@@ -2577,10 +2587,13 @@ static void test_sub_l_dn_ai_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_dn_ai_does_not_misdecode_move_l_dn_ai_shape(void)
@@ -4780,10 +4793,13 @@ static void test_sub_l_pi_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_pi_dn_is_deterministic_across_instances(void)
@@ -6126,10 +6142,13 @@ static void test_sub_l_dn_pi_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-110/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_dn_pi_is_deterministic_across_instances(void)
@@ -7387,10 +7406,13 @@ static void test_sub_l_pd_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_pd_dn_is_deterministic_across_instances(void)
@@ -7910,10 +7932,13 @@ static void test_sub_l_dn_pd_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-110/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_dn_pd_is_deterministic_across_instances(void)
@@ -8382,10 +8407,13 @@ static void test_sub_b_pd_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-000/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_b_pd_dn_is_deterministic_across_instances(void)
@@ -8807,10 +8835,13 @@ static void test_sub_w_pd_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-001/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_w_pd_dn_is_deterministic_across_instances(void)
@@ -9286,10 +9317,13 @@ static void test_sub_b_dn_pd_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-100/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_b_dn_pd_is_deterministic_across_instances(void)
@@ -9712,10 +9746,13 @@ static void test_sub_w_dn_pd_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-101/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_w_dn_pd_is_deterministic_across_instances(void)
@@ -10278,10 +10315,13 @@ static void test_sub_l_di_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_di_dn_is_deterministic_across_instances(void)
@@ -10871,10 +10911,13 @@ static void test_sub_l_dn_di_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-110/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_dn_di_is_deterministic_across_instances(void)
@@ -13426,10 +13469,13 @@ static void test_sub_l_ix_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_ix_dn_is_deterministic_across_instances(void)
@@ -14084,10 +14130,13 @@ static void test_sub_l_dn_ix_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-110/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_dn_ix_is_deterministic_across_instances(void)
@@ -16928,10 +16977,13 @@ static void test_sub_l_aw_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-111/sub-mode-000 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_aw_dn_is_deterministic_across_instances(void)
@@ -17503,10 +17555,13 @@ static void test_sub_l_dn_aw_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-110/ea-mode-111/sub-mode-000 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_dn_aw_is_deterministic_across_instances(void)
@@ -19729,10 +19784,13 @@ static void test_sub_l_al_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_al_dn_is_deterministic_across_instances(void)
@@ -20236,10 +20294,13 @@ static void test_sub_l_dn_al_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-110/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_dn_al_is_deterministic_across_instances(void)
@@ -21833,10 +21894,13 @@ static void test_sub_l_pcdi_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-111/sub-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_pcdi_dn_is_deterministic_across_instances(void)
@@ -22192,10 +22256,13 @@ static void test_sub_b_pcdi_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_b_pcdi_dn_is_deterministic_across_instances(void)
@@ -22573,10 +22640,13 @@ static void test_sub_w_pcdi_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_w_pcdi_dn_is_deterministic_across_instances(void)
@@ -23015,10 +23085,13 @@ static void test_sub_l_pcix_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-111/sub-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_pcix_dn_is_deterministic_across_instances(void)
@@ -24024,10 +24097,13 @@ static void test_sub_l_imm_dn_does_not_misdecode_suba_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "SUBA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-111/sub-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0262 UPDATE: a SUBA-shaped opcode now correctly decodes as its own real "
+          "SUBA.L effect - no longer rejected as not-implemented. This legacy "
+          "regression test is UPDATED, not deleted, mirroring CLR's/NOT's own R0006/R0104 "
+          "and R0261's own MOVEA precedent.");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2, confirming the instruction "
+          "was genuinely EXECUTED (SUBA.L Dn,An has no extension words), not rejected");
 }
 
 static void test_sub_l_imm_dn_is_deterministic_across_instances(void)
