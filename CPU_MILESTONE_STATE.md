@@ -5534,32 +5534,105 @@ passed the numerical pre-verification) were caught by `[FAIL]` output
 on first run and corrected, breaking the eighteen-Release clean streak
 (R0240-R0257) - recorded plainly rather than omitted.
 
+## *** MAJOR MILESTONE: WITH R0259's OWN FREEZE, THE DN-DESTINATION SHIFT/ROTATE ENCODING GRID (8 MNEMONICS x 2 COUNT FORMS x 3 SIZES) IS 100% COMPLETE ***
+
+**R0259** — FROZEN (2026-08-21, commits `68a4813` feature + `424a6ac`
+freeze). `ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR .B/.W Dx,Dy` - the
+register-count form's own byte/word "second wave", the natural
+symmetric completion of R0258's own quick-count byte/word batch.
+Encoding: `MATCH = <quick-count .B/.W MATCH, R0258> | 0x0020`, the
+same bit-5 substitution R0249 already established for `.L`. Count
+masked from the SAME 6-bit field (`Dx & 0x3F`, 0-63) at every size,
+confirmed against Musashi's own `,8,r,.`/`,16,r,.` handlers. **Every
+mnemonic's own width-boundary shape was RE-DERIVED, not assumed to
+mirror R0258's own quick-count findings** — numerically pre-verified
+(5472 cases: 8 mnemonics x 2 widths x nineteen representative counts
+x nine operand patterns x both `X`-states) BEFORE any handler code,
+finding ZERO mismatches (unlike R0258's own genuine UB hazard) since
+register-count's own collapse-branch formulas (ASL/LSL/LSR: gated on
+`count == width` exactly, checking a FIXED bit; ASR: unconditional on
+sign alone) never carry the `+1` term that caused R0258's own ASL.B
+hazard. **Genuinely new finding**: ROL/ROR's own periodic reduction
+(`& (width-1)`) and ROXL/ROXR's own (`% (width+1)`) reach their
+respective value-no-op boundary at MULTIPLE distinct `orig_shift`
+values per width (e.g. 8, 16, 24, 32, 40, 48, 56 for ROL.B - seven
+values, vs. the `.L` form's own single value, 32) - proven per
+mnemonic with TWO separate such values using different operands, since
+register-count's own wide 0-63 range genuinely exercises this
+multi-value territory the quick-count form's own narrow 1-8 field
+could never reach. ROL/ROR's own `C` is freshly recomputed at every
+such value; ROXL/ROXR's own `C` simply mirrors `X` at every one,
+confirming R0252's own distinction persists across all of them, not
+merely once. 16 new handlers, 16 new table rows, all eight
+`test_cpu_{asl,asr,lsl,lsr,rol,ror,roxl,roxr}.c` files EXTENDED IN
+PLACE - no new executables. 286 new checks across 121 new tests, all
+passing on first run (twentieth consecutive clean Release,
+R0240-R0259). No new ADR. **With this freeze, the Dn-destination
+Shift/Rotate encoding grid is complete in its entirety** — only the
+family's own Memory `<ea>` destination form (word-only, shift-by-1,
+either count form) remains.
+
+**Also this session**: a comprehensive, read-only status assessment of
+the ENTIRE CPU implementation against the full MC68000 specification
+was conducted (2026-08-21, no files modified), independently of
+release count/LOC/roadmap narrative. Key findings, now the standing
+reference for future scope decisions: overall functional completion
+≈47%, instruction-set completion ≈51%, architectural-mechanism
+completion ≈34%, exception/interrupt completion ≈2% (the single
+least-complete area of the entire CPU). Two of the HIGHEST-FREQUENCY
+real-world 68000 opcodes — **TST and MOVEA** — are entirely absent and
+were not previously flagged as a standalone gap in this file's own
+registry (they were only implicitly covered by the generic "unscoped"
+closing sentence each entry below already carries). **CLR and NOT are
+Dn-only** (≈15% of their own real addressing surface) despite reading
+as long-frozen "done" families in a release-count view — real hardware
+supports the full alterable `<ea>` for both. **ABCD/SBCD/NBCD (Binary-
+Coded Decimal) have never been Gate-0-scoped at all** — absent even
+from this file's own prior "remains unscoped" lists, a genuine
+omission now corrected here. Full assessment published as an Artifact;
+these findings are carried forward into this section's own candidate
+list below rather than re-deriving them from scratch next time.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
-PEA's, Bit Manipulation, and the ENTIRE quick-count Shift/Rotate form
-(all three sizes, Dn destination) are ALL 100% COMPLETE. The
-register-count Shift/Rotate form remains `.L`-only (R0249-R0252); its
-own byte/word "second wave" has NOT yet been Gate-0-researched for its
-own equivalent width-boundary questions (whether register-count's own
-existing `count == 0`/`count >= 32`-analog three-way branch needs
-further narrow-width special-casing beyond what R0258 already found
-for the quick-count form is an open question, not yet answered). Per
+PEA's, Bit Manipulation, and the ENTIRE Dn-destination Shift/Rotate
+family (both count forms, all three sizes) are ALL 100% COMPLETE. Per
 the CPU Architecture Release Optimization Protocol (see the "PROTOCOL
 CHANGE" entry above), the next Release's own scope is determined from
 the actual repository state at that time, not prescribed here in
-advance. Candidates flagged in R0258's own Release Document: the
-register-count form's own byte/word "second wave", MULU/MULS/DIVU/
-DIVS, or the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI). The
-milestone's own true full scope beyond
+advance. Candidates, informed by both R0259's own Release Document AND
+this session's own comprehensive status assessment (see above):
+**TST** and **MOVEA** (both currently 0%, both among the highest-
+frequency real 68000 opcodes — plausibly the highest-value next target
+by real-world impact per unit of implementation effort), Shift/
+Rotate's own Memory `<ea>` forms, CLR's/NOT's own memory-operand
+forms (closing their own long-standing Dn-only gap), the
+immediate-to-`<ea>` family (ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus
+ANDI/ORI/EORI to CCR/SR), address-register arithmetic (ADDA/SUBA/
+CMPA), MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, or — the assessment's own
+single highest-significance finding — beginning general exception/
+interrupt architecture (currently ≈2% complete: only a bare
+reset-vector read exists; no general exception dispatch, no
+stack-frame push, no privilege checking, no TRAP/TRAPV/CHK/RTE/STOP;
+the Manifest's own Sec 20.2 explicitly names exception handling as a
+required accuracy dimension, not a stretch goal). The milestone's own
+true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
-Rotate(quick-count, all sizes) remains unscoped: Shift/Rotate's own
-register-count byte/word forms and both count forms' own Memory `<ea>`
-forms, MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the
-immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE,
-and exception handling beyond RESET all remain entirely unscoped, with
-no Gate 0 research done on any of them yet — flagged explicitly here
-so this is not silently forgotten.
+Rotate(Dn, both count forms, all sizes) remains unscoped: TST, MOVEA,
+MOVEM/MOVEP/EXG, ADDA/SUBA/CMPA, ADDI/SUBI/ADDX/SUBX/CMPI/CMPM, NEG/
+NEGX, CLR's/NOT's own memory forms, ANDI/ORI/EORI (both the `<ea>` and
+CCR/SR forms), ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own
+Memory `<ea>` forms, JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS,
+STOP/RESET(as instruction)/RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real
+exception), the entire exception vector table beyond vectors 0/1,
+exception stack-frame push, privilege checking, address-error
+checking, and the Manifest's own CPU-as-hardware-component/timing/bus
+integration (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration) all
+remain entirely unscoped or near-zero, with the exception architecture
+gap specifically flagged as this session's own highest-significance
+finding — flagged explicitly here so none of this is silently
+forgotten.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
