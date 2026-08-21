@@ -10545,6 +10545,39 @@
 #define AM_CPU_OPCODE_EOR_W_DN_PI_MATCH ((uint16_t)0xB158u)
 
 /*
+ * EOR.L Dn,(An)- (Motorola MC68000 Family Programmer's Reference
+ * Manual): EOR's own THIRD addressing-mode mechanism, Predecrement,
+ * its own only direction, mirroring AND's own R0152/OR's own R0186
+ * write-direction establishment pattern at the identical mechanism
+ * (EOR has no separate read-direction Predecrement Release, per its
+ * own established single-direction shape).
+ *
+ * From EOR.L Dn,(An)'s own R0211 `MATCH = 0xB190`, Predecrement is
+ * ea-mode `100` (`+0x10` step from Address Register Indirect's own
+ * `010`) - the identical step AND's own R0145->R0149 (`0xC190` ->
+ * `0xC1A0`) and OR's own R0178->R0186 (`0x8190` -> `0x81A0`) each used
+ * at their own write-direction Predecrement Release, re-derived fresh
+ * from EOR's own actual `0xB190` base value. `MATCH = 0xB1A0`. `MASK =
+ * 0xF1F8`, unchanged.
+ *
+ * DECREMENT-THEN-READ-MODIFY-WRITE, confirmed by direct inspection of
+ * AND's own `handle_and_l_dn_pd`: compute `new_address = An - 4`
+ * FIRST, read the old value at `new_address`, compute the EOR result,
+ * write it back to that SAME `new_address`, THEN commit `An =
+ * new_address` - only after a successful write. If the read or the
+ * write fails, the address register remains completely untouched.
+ * TWO fallible Memory operations (destination read, destination
+ * write). A7 exception NOT APPLICABLE at `.L` size (the `-2` A7
+ * stack-alignment exception only matters for byte-size Postincrement/
+ * Predecrement, reused from AND's/OR's own equivalent finding). CCR
+ * reuses EOR.L Dn,(An)'s own R0211 formula unchanged. `pc += 2`. No
+ * new ADR.
+ * See releases/R0215_CPU_Eor_Predecrement/specs/eor_dn_pd_semantics.md.
+ */
+#define AM_CPU_OPCODE_EOR_L_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_L_DN_PD_MATCH ((uint16_t)0xB1A0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
