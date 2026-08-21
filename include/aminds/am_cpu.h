@@ -14667,6 +14667,100 @@
 #define AM_CPU_OPCODE_ADDI_L_AL_MATCH ((uint16_t)0x06B9u)
 
 /*
+ * EORI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
+ * Family Programmer's Reference Manual): R0273. Closes EORI's own
+ * memory-destination gap the same way R0269/R0270/R0271/R0272 closed
+ * it for ADDI/SUBI/ANDI/ORI - all seven data-alterable forms, all
+ * three sizes, reusing MOVEA's own `+0x008`-per-mode offset ladder
+ * (R0261) applied to EORI's own Dn-form base match values
+ * (`0x0A00`/`0x0A40`/`0x0A80`):
+ *
+ *   EORI.B (An): MASK 0xFFF8, MATCH 0x0A10   (remaining six forms per
+ *   size follow the identical ladder ADDI's own R0269 comment already
+ *   states in full: PI +0x08, PD +0x10, DI +0x18, IX +0x20, AW +0x28
+ *   (MASK 0xFFFF), AL +0x29 (MASK 0xFFFF), relative to the AI form).
+ *
+ * Collision check against EORI's own already-frozen CCR form
+ * (`0x0A3C`, R0268): that form occupies register field `100` at mode
+ * `111`; this Release's own AW/AL forms occupy register fields
+ * `000`/`001` at the same mode (`0x0A38`/`0x0A39`) - fully distinct,
+ * confirmed by direct bit-level inspection, the same check ANDI's own
+ * R0271 and ORI's own R0272 each performed against their own CCR
+ * forms.
+ *
+ * *** LIKE ADDI's, SUBI's, ANDI's, AND ORI's OWN MEMORY FORMS
+ * (R0269-R0272) AND UNLIKE CMPI's OWN MEMORY FORMS (R0267), EORI's
+ * own memory forms GENUINELY WRITE BACK. *** A true read-modify-
+ * write: read the destination, XOR the immediate into it, write the
+ * result back to the SAME address. The extension-word ordering R0267
+ * proved carries over unchanged.
+ *
+ * CCR: identical to EORI's own Dn-only forms (R0266) and to ANDI's/
+ * ORI's own memory-form shape (R0271/R0272) - N/Z from the result,
+ * V/C UNCONDITIONALLY CLEARED, X UNTOUCHED. Reused verbatim from
+ * handle_eori_{b,w,l}_dn's own formula; only the destination changed
+ * from a register to a memory location.
+ *
+ * PC advancement, per form: identical to ADDI's/SUBI's/ANDI's/ORI's
+ * own R0269-R0272 shape.
+ *
+ * This Release closes the entire five-mnemonic immediate memory-form
+ * effort ADDI/SUBI/ANDI/ORI/EORI first opened at R0269 - EORI is the
+ * fifth and final mnemonic in this family to reach full addressing-
+ * mode parity with its own Dn-only forms.
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_eori.c` in place (the existing Dn-only and
+ * CCR tests already cover this mnemonic; the memory forms are added
+ * as their own clearly-separated section, mirroring ORI's own R0272
+ * precedent).
+ *
+ * No new ADR. See releases/R0273_CPU_Eori_Address/specs/.
+ */
+#define AM_CPU_OPCODE_EORI_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_B_AI_MATCH ((uint16_t)0x0A10u)
+#define AM_CPU_OPCODE_EORI_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_B_PI_MATCH ((uint16_t)0x0A18u)
+#define AM_CPU_OPCODE_EORI_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_B_PD_MATCH ((uint16_t)0x0A20u)
+#define AM_CPU_OPCODE_EORI_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_B_DI_MATCH ((uint16_t)0x0A28u)
+#define AM_CPU_OPCODE_EORI_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_B_IX_MATCH ((uint16_t)0x0A30u)
+#define AM_CPU_OPCODE_EORI_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_B_AW_MATCH ((uint16_t)0x0A38u)
+#define AM_CPU_OPCODE_EORI_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_B_AL_MATCH ((uint16_t)0x0A39u)
+#define AM_CPU_OPCODE_EORI_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_W_AI_MATCH ((uint16_t)0x0A50u)
+#define AM_CPU_OPCODE_EORI_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_W_PI_MATCH ((uint16_t)0x0A58u)
+#define AM_CPU_OPCODE_EORI_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_W_PD_MATCH ((uint16_t)0x0A60u)
+#define AM_CPU_OPCODE_EORI_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_W_DI_MATCH ((uint16_t)0x0A68u)
+#define AM_CPU_OPCODE_EORI_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_W_IX_MATCH ((uint16_t)0x0A70u)
+#define AM_CPU_OPCODE_EORI_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_W_AW_MATCH ((uint16_t)0x0A78u)
+#define AM_CPU_OPCODE_EORI_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_W_AL_MATCH ((uint16_t)0x0A79u)
+#define AM_CPU_OPCODE_EORI_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_L_AI_MATCH ((uint16_t)0x0A90u)
+#define AM_CPU_OPCODE_EORI_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_L_PI_MATCH ((uint16_t)0x0A98u)
+#define AM_CPU_OPCODE_EORI_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_L_PD_MATCH ((uint16_t)0x0AA0u)
+#define AM_CPU_OPCODE_EORI_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_L_DI_MATCH ((uint16_t)0x0AA8u)
+#define AM_CPU_OPCODE_EORI_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_L_IX_MATCH ((uint16_t)0x0AB0u)
+#define AM_CPU_OPCODE_EORI_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_L_AW_MATCH ((uint16_t)0x0AB8u)
+#define AM_CPU_OPCODE_EORI_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_L_AL_MATCH ((uint16_t)0x0AB9u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
