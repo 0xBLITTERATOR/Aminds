@@ -19341,6 +19341,136 @@ static am_status_t handle_roxr_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ASL Dx,Dy handler (register-count form) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0249, re-derived from Musashi's
+ * own `asl,32,r` handler. Unlike the quick-count form (whose field is
+ * always 1-8), the register-count form's `count = Dx & 0x3F` spans
+ * 0-63 and branches three ways: `count == 0` leaves the destination
+ * COMPLETELY UNCHANGED with C cleared and X left UNTOUCHED (the only
+ * case in this whole Shift/Rotate family where a Shift instruction
+ * does not set X = C together); `1 <= count < 32` reuses the
+ * quick-count form's own proven formulas unchanged; `count >= 32`
+ * collapses the result to 0, with C/X reduced to a single-bit test on
+ * the ORIGINAL value and V reduced to a simple "original value was
+ * nonzero" test. All inputs (the count register and the destination
+ * register) are read before any write, so `ASL.L Dn,Dn` (same
+ * register in both roles) is handled correctly with no extra code.
+ */
+static am_status_t handle_asl_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_count;
+    uint8_t reg_dst;
+    uint32_t count;
+    uint32_t a;
+    uint32_t result;
+    uint32_t top_bits_mask;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_count = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    count = cpu->d[reg_count] & 0x0000003Fu;
+    a = cpu->d[reg_dst];
+
+    if (count == 0u) {
+        set_nz_flags(cpu, a);
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+        cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+        return AM_OK;
+    }
+
+    if (count < 32u) {
+        result = a << count;
+        is_carry = ((a >> (32u - count)) & 0x01u) != 0u;
+        top_bits_mask = 0xFFFFFFFFu << (32u - (count + 1u));
+        top_bits = a & top_bits_mask;
+        is_overflow = !(top_bits == 0u || top_bits == top_bits_mask);
+    } else {
+        result = 0u;
+        is_carry = (count == 32u) && ((a & 0x01u) != 0u);
+        is_overflow = (a != 0u);
+    }
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+    return AM_OK;
+}
+
+/*
+ * ASR Dx,Dy handler (register-count form) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0249, mirrors handle_asl_l_dn_r's
+ * own shape, re-derived from Musashi's own `asr,32,r` handler. V is
+ * ALWAYS CLEAR in every branch (arithmetic right shift can never
+ * overflow). For `count >= 32`, the result collapses to either
+ * `0xFFFFFFFF` (original value negative - the sign bit has propagated
+ * all the way through) or `0` (original value non-negative), with
+ * C/X taking that same sign bit's own value in both cases.
+ */
+static am_status_t handle_asr_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_count;
+    uint8_t reg_dst;
+    uint32_t count;
+    uint32_t a;
+    uint32_t result;
+    int is_negative;
+    int is_carry;
+
+    (void)memory;
+
+    reg_count = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    count = cpu->d[reg_count] & 0x0000003Fu;
+    a = cpu->d[reg_dst];
+    is_negative = (a & 0x80000000u) != 0u;
+
+    if (count == 0u) {
+        set_nz_flags(cpu, a);
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+        cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+        return AM_OK;
+    }
+
+    if (count < 32u) {
+        result = a >> count;
+        if (is_negative) {
+            result |= 0xFFFFFFFFu << (32u - count);
+        }
+        is_carry = ((a >> (count - 1u)) & 0x01u) != 0u;
+    } else if (is_negative) {
+        result = 0xFFFFFFFFu;
+        is_carry = 1;
+    } else {
+        result = 0u;
+        is_carry = 0;
+    }
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -19951,7 +20081,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and sixty-seven entries do not justify a heavier
+ * scanned - four hundred and sixty-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -20384,6 +20514,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ROR_L_DN_MASK,      AM_CPU_OPCODE_ROR_L_DN_MATCH,      handle_ror_l_dn     },
     { AM_CPU_OPCODE_ROXL_L_DN_MASK,     AM_CPU_OPCODE_ROXL_L_DN_MATCH,     handle_roxl_l_dn    },
     { AM_CPU_OPCODE_ROXR_L_DN_MASK,     AM_CPU_OPCODE_ROXR_L_DN_MATCH,     handle_roxr_l_dn    },
+    { AM_CPU_OPCODE_ASL_L_DN_R_MASK,    AM_CPU_OPCODE_ASL_L_DN_R_MATCH,    handle_asl_l_dn_r   },
+    { AM_CPU_OPCODE_ASR_L_DN_R_MASK,    AM_CPU_OPCODE_ASR_L_DN_R_MATCH,    handle_asr_l_dn_r   },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

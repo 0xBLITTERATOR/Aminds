@@ -12280,6 +12280,98 @@
 #define AM_CPU_OPCODE_ROXR_L_DN_MATCH ((uint16_t)0xE090u)
 
 /*
+ * ASL/ASR Dx,Dy (Arithmetic Shift Left/Right, REGISTER-count, Dn
+ * destination, `.L` size only) (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0249 opens the register-count Shift/Rotate
+ * form - the count comes from a Dn register's own low 6 bits
+ * (`Dx & 0x3F`, range 0-63) instead of a fixed 1-8 quick immediate.
+ * Same `1110 ccc d ss i tt rrr` table shape the entire quick-count
+ * family (R0245-R0248) reused, except bit 5 (`i`) is now `1`
+ * (register count) instead of `0` (quick count); `ccc` (bits 11-9) is
+ * now the SOURCE register holding the count, not a data field.
+ * `MASK = 0xF1F8` unchanged. `MATCH` is each mnemonic's own quick-form
+ * MATCH with bit 5 set: `AM_CPU_OPCODE_ASL_L_DN_R_MATCH =
+ * (AM_CPU_OPCODE_ASL_L_DN_MATCH | 0x0020) = 0xE1A0`,
+ * `AM_CPU_OPCODE_ASR_L_DN_R_MATCH = (AM_CPU_OPCODE_ASR_L_DN_MATCH |
+ * 0x0020) = 0xE0A0`. Cross-checked against a well-known real-hardware
+ * opcode value with the count register explicitly ORed in:
+ * `ASL.L D1,D0 = (0xE1A0 | (1 << 9)) = 0xE3A0`.
+ *
+ * GENUINELY NEW ARCHITECTURE relative to the quick-count family
+ * (R0245's own precedent of scoping conservatively when new CCR
+ * shapes appear applies here too - this Release deliberately covers
+ * ONLY ASL/ASR, not the remaining six register-count mnemonics):
+ * re-derived directly from Musashi's own `asl,32,r`/`asr,32,r`
+ * reference handlers, which branch three ways on the count instead of
+ * the quick-count form's single unconditional path:
+ *
+ * 1. `count == 0` (impossible for the quick-count form, whose field is
+ *    always 1-8): the destination register is left COMPLETELY
+ *    UNCHANGED, `C` is CLEARED, but `X` IS NOT TOUCHED AT ALL - the
+ *    only case in this entire Shift/Rotate family where a Shift
+ *    instruction (which normally always sets `X = C` together)
+ *    leaves `X` alone. `N`/`Z` are still freshly computed from the
+ *    (unchanged) value, and `V` is unconditionally cleared.
+ * 2. `1 <= count < 32`: reuses the quick-count form's own proven
+ *    result/`C`/`X`/`V` formulas unchanged (`C = X` = the bit shifted
+ *    out; ASL's own `V` = "top `(count+1)` bits of the original value
+ *    are not all identical"; ASR's own `V` always clear; ASR's own
+ *    result via explicit sign-extension, not a raw C signed
+ *    right-shift).
+ * 3. `count >= 32` (a genuinely new range the quick-count form's own
+ *    1-8 field can never reach): the result COLLAPSES to a fixed
+ *    value - `0` for ASL, and for ASR either `0` (original value
+ *    non-negative) or `0xFFFFFFFF` (original value negative, i.e. the
+ *    sign bit propagates all the way through). `C`/`X` become a
+ *    single-bit test on the ORIGINAL value (ASL's own: `count == 32 ?
+ *    bit 0 of the original value : 0`; ASR's own: the original value's
+ *    own sign bit, both directions). ASL's own `V` collapses to a
+ *    simple `original value != 0` test (no longer the multi-bit "top
+ *    N bits identical" comparison, since every original bit has now
+ *    been shifted out); ASR's own `V` remains always clear.
+ *
+ * Both formulas independently verified via a standalone 1152-case
+ * numeric cross-check (all 64 possible `count` values 0-63, times 9
+ * representative 32-bit operand patterns, times both directions)
+ * against an independently-coded bit-by-bit reference implementation
+ * (a literal one-bit-at-a-time shift loop, not the same closed-form
+ * arithmetic being verified) - zero mismatches, performed BEFORE any
+ * handler code was written.
+ *
+ * Register-field roles are REVERSED relative to the quick-count form:
+ * bits 11-9 select the SOURCE register holding the count (`DX` in
+ * Musashi's own naming), while bits 2-0 remain the destination
+ * register being shifted (`DY`) - both are ordinary register-field
+ * reads, no new addressing-mode mechanism. When the SAME register
+ * is used for both roles (e.g. `ASL.L D3,D3`), the count must be read
+ * from the register's OWN value BEFORE that register is overwritten
+ * with the shift result - the same "read all inputs before writing
+ * any output" discipline already established by other same-register
+ * cases in this project (e.g. AND's/OR's own same-register "value
+ * no-op" tests).
+ *
+ * No fallible Memory operation: both forms operate purely on
+ * registers, `pc += 2`.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0xE1A0`/`0xE0A0` and
+ * every already-ORed-in real opcode value used in this Release's own
+ * tests. Found ZERO existing constants or handlers in this range.
+ *
+ * `tests/machine/test_cpu_asl.c` and `test_cpu_asr.c` are EXTENDED IN
+ * PLACE (not forked) - same mnemonic, same file, matching the
+ * project's own "one file per mnemonic, extended across releases"
+ * convention already established by, e.g., `test_cpu_and.c` across
+ * R0016/R0019.
+ *
+ * No new ADR. See releases/R0249_CPU_Shift_Rotate_Asl_Asr_Register/specs/.
+ */
+#define AM_CPU_OPCODE_ASL_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASL_L_DN_R_MATCH ((uint16_t)0xE1A0u)
+#define AM_CPU_OPCODE_ASR_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASR_L_DN_R_MATCH ((uint16_t)0xE0A0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
