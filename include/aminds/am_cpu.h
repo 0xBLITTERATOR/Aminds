@@ -10695,6 +10695,40 @@
 #define AM_CPU_OPCODE_EOR_W_DN_DI_MATCH ((uint16_t)0xB168u)
 
 /*
+ * EOR.L Dn,(d8,An,Xn) (Motorola MC68000 Family Programmer's Reference
+ * Manual): EOR's own FIFTH addressing-mode mechanism, Indexed, its own
+ * only direction, mirroring AND's own R0161/OR's own equivalent
+ * write-direction establishment pattern at the identical mechanism
+ * (EOR has no separate read-direction Indexed Release, per its own
+ * established single-direction shape).
+ *
+ * From EOR.L Dn,(An)'s own R0211 `MATCH = 0xB190`, Indexed is ea-mode
+ * `110` (`+0x20` step from Address Register Indirect's own `010`,
+ * i.e. four mode-field steps of `+0x08` each) - re-derived fresh from
+ * EOR's own actual `0xB190` base value, cross-checked against AND's
+ * own actual `AM_CPU_OPCODE_AND_L_DN_IX_MATCH = 0xC1B0` (from
+ * `0xC190`) for the arithmetic step shape. `MATCH = 0xB1B0`. `MASK =
+ * 0xF1F8`, unchanged.
+ *
+ * BRIEF-EXTENSION-WORD INDEX DECODE, confirmed by direct inspection of
+ * AND's own `handle_and_l_dn_ix`: the extension word's own bit 15
+ * selects An (1) or Dn (0) as the index register, bits 14-12 select
+ * the register number, bit 11 selects long (1) or sign-extended-word
+ * (0) index width, and the low byte is a signed 8-bit displacement.
+ * `address = An(base) + index_value + disp8`. Combines R0217's own
+ * THREE-fallible-operation extension-word-first shape with this
+ * index-decode formula. A7 aliasing NOT APPLICABLE to the base role
+ * (Indexed has no auto-modify); APPLICABLE to the index role when
+ * Xn=A7 (re-confirmed independently, not merely assumed to transfer).
+ *
+ * CCR reuses EOR.L Dn,(An)'s own R0211 formula unchanged. `pc += 4`
+ * (opcode word + one brief extension word). No new ADR.
+ * See releases/R0219_CPU_Eor_Indexed/specs/eor_dn_ix_semantics.md.
+ */
+#define AM_CPU_OPCODE_EOR_L_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_L_DN_IX_MATCH ((uint16_t)0xB1B0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
