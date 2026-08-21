@@ -11350,6 +11350,56 @@
 #define AM_CPU_OPCODE_SUBQ_W_AI_MATCH ((uint16_t)0x5150u)
 
 /*
+ * ADDQ.L #<data>,(An)+ / SUBQ.L #<data>,(An)+ (Motorola MC68000
+ * Family Programmer's Reference Manual): R0232, opens ADDQ's/SUBQ's
+ * own second `<ea>` mechanism, Postincrement, mirroring EOR's own
+ * R0213 establishment pattern for this identical mechanism exactly.
+ *
+ * Encoding: mode `011` (Postincrement) instead of `010` (Address
+ * Register Indirect):
+ *
+ *   ADDQ.L #<data>,(An)+: 0101 ddd 010 011 AAA
+ *   SUBQ.L #<data>,(An)+: 0101 ddd 110 011 AAA
+ *
+ * Same `0xF1F8` MASK shape. `MATCH = 0x5098` (ADDQ.L), `0x5198`
+ * (SUBQ.L) - each R0230's own AI MATCH `+0x0008` (mode `011` instead
+ * of `010`), the same `mode_value * 8` step EOR's own R0213
+ * established at this identical mechanism (confirmed via direct
+ * inspection: `AM_CPU_OPCODE_EOR_L_DN_PI_MATCH - AM_CPU_OPCODE_EOR_L_
+ * DN_AI_MATCH == 0x0008`). Verified concretely: ADDQ.L #1,(A3)+ (data
+ * field=001, An=011) = 0101 001 010 011 011 = 0x529B.
+ * 0x529B & 0xF1F8 == 0x5098. Y.
+ *
+ * Read-modify-write at the PRE-increment address, then increment An
+ * by 4 ONLY AFTER a successful write - mirrors EOR's own
+ * `handle_eor_l_dn_pi` exactly: the address register is NOT
+ * incremented if either the destination read or the destination write
+ * fails, re-confirmed rather than assumed from AI's own (no
+ * auto-modify) shape.
+ *
+ * CCR reuses R0010's/R0011's own full-32-bit `handle_add_l_dn_dn`/
+ * `handle_sub_l_dn_dn` formula, matching R0230's own AI finding (full
+ * CCR, NOT the flag-untouched An-direct shape).
+ *
+ * TWO fallible Memory operations (destination read, destination
+ * write; no extension word) - re-confirmed, not assumed, matching
+ * EOR's own R0213 finding at this identical mechanism (the
+ * write-BACK to the address register itself cannot fail).
+ *
+ * A7's own postincrement-by-2-not-1 byte-width exception (established
+ * at MOVE's own R0033) is NOT APPLICABLE at `.L` size - `.L` always
+ * advances by a multiple of 2 regardless, deferred to this
+ * mechanism's own byte/word wave where it first becomes observable.
+ *
+ * `pc += 2`. No new ADR.
+ * See releases/R0232_CPU_Addq_Subq_Postincrement/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_L_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_L_PI_MATCH ((uint16_t)0x5098u)
+#define AM_CPU_OPCODE_SUBQ_L_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_L_PI_MATCH ((uint16_t)0x5198u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
