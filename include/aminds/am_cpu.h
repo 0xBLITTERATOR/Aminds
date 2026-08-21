@@ -11908,6 +11908,72 @@
 #define AM_CPU_OPCODE_PEA_PCIX_MATCH ((uint16_t)0x487Bu)
 
 /*
+ * BTST/BCHG/BCLR/BSET Dn,Dn (Bit Manipulation, register bit-number
+ * form, Dn destination) (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0243, the FIRST Release of a genuinely new
+ * instruction family since LEA/PEA - scoped per the CPU Architecture
+ * Release Optimization Protocol as an isolated release (new
+ * architecture: a bit-level operation with a CCR shape no prior
+ * mnemonic in this project has used), batched across all four
+ * mnemonics at once since they share an identical structure and
+ * differ only in their own 2-bit opmode field and their own
+ * bit-modification rule.
+ *
+ * Encoding: `0000 sss 1 oo mmm rrr` - `sss` (bits 11-9) is the bit-
+ * number SOURCE register (wildcarded), the fixed bit 8 = `1`
+ * distinguishes this register-bit-number form from the immediate-
+ * bit-number form (NOT implemented this Release), `oo` (bits 7-6)
+ * selects the mnemonic (`00`=BTST, `01`=BCHG, `10`=BCLR, `11`=BSET),
+ * `mmm` (bits 5-3) = `000` fixed (Data Register Direct destination
+ * mode, the ONLY destination mode this Release implements), `rrr`
+ * (bits 2-0) is the destination register (wildcarded). Cross-checked
+ * against the well-known real-hardware opcode value
+ * `BTST D1,D0 = 0x0300` (bit-number register = D1, destination = D0)
+ * - matches this derivation exactly. `MASK = 0xF1F8` - the same
+ * wildcard-shape this project has used throughout for "one 3-bit
+ * field at bits 11-9, one 3-bit field at bits 2-0, everything else
+ * fixed", even though here BOTH wildcarded fields are register
+ * numbers rather than a quick-data value and a destination register.
+ *
+ * *** GENUINELY NEW CCR SHAPE: Z is set from the TESTED BIT's own
+ * PRE-MODIFICATION value, not from the result being zero ***. Per the
+ * Programmer's Reference Manual: "Z: Set if the bit tested is zero.
+ * Cleared otherwise. N, V, C: Not affected." This is the first
+ * mnemonic in this project's own history where Z's own definition is
+ * NOT "the result equals zero" - `set_nz_flags` is NOT reused here,
+ * since it would compute Z from the WRONG value (the modified result,
+ * not the tested bit) and would incorrectly touch N (never affected).
+ * A dedicated `set_z_flag_from_tested_bit` helper is introduced
+ * instead.
+ *
+ * The bit number is taken MODULO 32 for a Dn destination (the full
+ * 32-bit register width) - re-confirmed against the Programmer's
+ * Reference Manual's own "modulo the operand length" rule, not
+ * assumed to be modulo 8 (which applies only to Memory `<ea>`
+ * destinations, permanently out of this Release's own scope).
+ *
+ * BTST reads the bit and modifies nothing. BCHG complements the
+ * tested bit. BCLR clears it. BSET sets it - each computed from the
+ * SAME pre-modification bit value Z is set from, ensuring Z always
+ * reflects the ORIGINAL bit even though BCHG/BCLR/BSET also modify
+ * the destination register.
+ *
+ * New mnemonic family, new file: `tests/machine/test_cpu_btst.c` and
+ * separate files per mnemonic (matching the "new mnemonic, new file"
+ * precedent), new executables (CMakeLists.txt).
+ *
+ * No new ADR. See releases/R0243_CPU_Bit_Manipulation_Register/specs/.
+ */
+#define AM_CPU_OPCODE_BTST_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BTST_DN_DN_MATCH ((uint16_t)0x0100u)
+#define AM_CPU_OPCODE_BCHG_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCHG_DN_DN_MATCH ((uint16_t)0x0140u)
+#define AM_CPU_OPCODE_BCLR_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCLR_DN_DN_MATCH ((uint16_t)0x0180u)
+#define AM_CPU_OPCODE_BSET_DN_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BSET_DN_DN_MATCH ((uint16_t)0x01C0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

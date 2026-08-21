@@ -122,6 +122,23 @@ static void set_nz_flags(am_cpu_t *cpu, uint32_t result)
 }
 
 /*
+ * BTST/BCHG/BCLR/BSET's own Z definition (R0243): "Z: Set if the bit
+ * tested is zero. Cleared otherwise. N, V, C: Not affected." - the
+ * FIRST mnemonic family in this project's own history where Z is NOT
+ * "the result equals zero". set_nz_flags is deliberately not reused
+ * here: it would compute Z from the wrong value (the modified result,
+ * not the pre-modification tested bit) and would incorrectly touch N.
+ * File-local: exercised immediately by handle_btst_dn_dn below.
+ */
+static void set_z_flag_from_tested_bit(am_cpu_t *cpu, int bit_is_zero)
+{
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)AM_CPU_SR_Z);
+    if (bit_is_zero) {
+        cpu->sr |= AM_CPU_SR_Z;
+    }
+}
+
+/*
  * Reads an address register's own current value, resolving the A7
  * alias correctly (R0022's am_cpu_get_a7): cpu->a[] holds only A0-A6
  * (7 entries) - indexing it directly with reg==7 would be an
@@ -18771,6 +18788,123 @@ static am_status_t handle_pea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 }
 
 /*
+ * BTST Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0243, opens the Bit Manipulation family. The bit number
+ * is taken modulo 32 (the full Dn destination width). Z is set from
+ * the tested bit's own value; N/V/C are untouched; BTST modifies
+ * nothing in the destination.
+ */
+static am_status_t handle_btst_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_dst;
+    uint8_t bit_number;
+    int bit_is_zero;
+
+    (void)memory;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 32u);
+    bit_is_zero = ((cpu->d[reg_dst] >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; the register bit-number form has no extension word */
+    return AM_OK;
+}
+
+/*
+ * BCHG Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0243, mirrors handle_btst_dn_dn's own bit-number
+ * extraction and Z-flag shape, but complements the tested bit in the
+ * destination.
+ */
+static am_status_t handle_bchg_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_dst;
+    uint8_t bit_number;
+    uint32_t bit_mask;
+    int bit_is_zero;
+
+    (void)memory;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 32u);
+    bit_mask = (uint32_t)1u << bit_number;
+    bit_is_zero = (cpu->d[reg_dst] & bit_mask) == 0u;
+
+    cpu->d[reg_dst] ^= bit_mask;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; the register bit-number form has no extension word */
+    return AM_OK;
+}
+
+/*
+ * BCLR Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0243, mirrors handle_btst_dn_dn's own bit-number
+ * extraction and Z-flag shape, but clears the tested bit in the
+ * destination.
+ */
+static am_status_t handle_bclr_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_dst;
+    uint8_t bit_number;
+    uint32_t bit_mask;
+    int bit_is_zero;
+
+    (void)memory;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 32u);
+    bit_mask = (uint32_t)1u << bit_number;
+    bit_is_zero = (cpu->d[reg_dst] & bit_mask) == 0u;
+
+    cpu->d[reg_dst] &= ~bit_mask;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; the register bit-number form has no extension word */
+    return AM_OK;
+}
+
+/*
+ * BSET Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0243, mirrors handle_btst_dn_dn's own bit-number
+ * extraction and Z-flag shape, but sets the tested bit in the
+ * destination.
+ */
+static am_status_t handle_bset_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t reg_dst;
+    uint8_t bit_number;
+    uint32_t bit_mask;
+    int bit_is_zero;
+
+    (void)memory;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 32u);
+    bit_mask = (uint32_t)1u << bit_number;
+    bit_is_zero = (cpu->d[reg_dst] & bit_mask) == 0u;
+
+    cpu->d[reg_dst] |= bit_mask;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u; /* opcode word only; the register bit-number form has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -19381,7 +19515,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and fifty-one entries do not justify a heavier
+ * scanned - four hundred and fifty-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -19798,6 +19932,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_PEA_AL_MASK,        AM_CPU_OPCODE_PEA_AL_MATCH,        handle_pea_al       },
     { AM_CPU_OPCODE_PEA_PCDI_MASK,      AM_CPU_OPCODE_PEA_PCDI_MATCH,      handle_pea_pcdi     },
     { AM_CPU_OPCODE_PEA_PCIX_MASK,      AM_CPU_OPCODE_PEA_PCIX_MATCH,      handle_pea_pcix     },
+    { AM_CPU_OPCODE_BTST_DN_DN_MASK,    AM_CPU_OPCODE_BTST_DN_DN_MATCH,    handle_btst_dn_dn   },
+    { AM_CPU_OPCODE_BCHG_DN_DN_MASK,    AM_CPU_OPCODE_BCHG_DN_DN_MATCH,    handle_bchg_dn_dn   },
+    { AM_CPU_OPCODE_BCLR_DN_DN_MASK,    AM_CPU_OPCODE_BCLR_DN_DN_MATCH,    handle_bclr_dn_dn   },
+    { AM_CPU_OPCODE_BSET_DN_DN_MASK,    AM_CPU_OPCODE_BSET_DN_DN_MATCH,    handle_bset_dn_dn   },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
