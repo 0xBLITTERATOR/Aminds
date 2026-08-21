@@ -5305,6 +5305,65 @@ and exception handling beyond RESET all remain entirely unscoped, with
 no Gate 0 research done on any of them yet — flagged explicitly here
 so this is not silently forgotten.
 
+**R0255** — FROZEN (2026-08-21, commits `a827d91` feature + `a7570b8`
+freeze). `BTST`/`BCHG`/`BCLR`/`BSET #<data>,(An)` (immediate bit-number
+source, Address Register Indirect Memory destination) — the FIRST
+Release combining Bit Manipulation's own immediate-bit-number mechanic
+(R0244) with its own Memory `<ea>` destination mechanic (R0253).
+Scoped CONSERVATIVELY to ONLY the AI submode, per the Release
+Optimization Protocol's own "scope conservatively when genuinely new
+architecture is introduced" guidance. Re-derived directly from
+Musashi's own `btst,8,s`/`bchg,8,s`/`bclr,8,s`/`bset,8,s` reference
+handlers. **CONFIRMED: TWO extension words, in a specific order** —
+the bit-number word is read BEFORE the `<ea>` is computed, in every
+handler; for AI specifically (no addressing extension word of its
+own), this collapses to a single extension word, matching R0244's own
+Dn-form `pc += 4` by COINCIDENCE of AI's own simplicity, NOT
+independent proof of the ordering — the ordering itself remains
+untested until a submode with its own extension word (DI/IX/AW/AL) is
+implemented, explicitly flagged as deferred rather than assumed.
+**CONFIRMED: two INDEPENDENT fallible steps** — the bit-number
+extension-word read and the destination byte access can each fail
+separately, proven via two dedicated tests per mnemonic that each
+isolate one failure point while holding the other input valid. Bit
+number remains modulo 8 (R0253's own finding); Z/N/V/C unchanged.
+`tests/machine/test_cpu_btst.c`/`test_cpu_bchg.c`/`test_cpu_bclr.c`/
+`test_cpu_bset.c` EXTENDED IN PLACE (not forked) — no new executables.
+65 new checks across 36 new tests (17 checks/9 tests BTST; 16
+checks/9 tests each BCHG/BCLR/BSET). No new ADR. Sixteenth consecutive
+Release in this segment (R0240-R0255) with zero test-authoring bugs.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, the ENTIRE quick-count AND register-count `.L` Shift/Rotate
+family, Bit Manipulation's own register-bit-number source (Dn plus
+every Memory `<ea>` submode), and Bit Manipulation's own immediate-
+bit-number source's own AI submode (both Dn and AI) are ALL 100%
+COMPLETE. Per the CPU Architecture Release Optimization Protocol (see
+the "PROTOCOL CHANGE" entry above), the next Release's own scope is
+determined from the actual repository state at that time, not
+prescribed here in advance. Candidates flagged in R0255's own Release
+Document: the remaining six Memory `<ea>` submodes for the immediate-
+bit-number form (DI/IX/AW/AL specifically will be the FIRST to
+actually exercise the two-extension-word ordering R0255's own AI
+submode could not independently prove — re-derive it fresh from
+Musashi's own source, do not assume it transfers from AI's own
+degenerate case), the byte/word "second wave" for either Shift/Rotate
+count form, MULU/MULS/DIVU/DIVS, or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Shift-Rotate(both count
+forms, `.L`)/Bit-Manipulation(register-bit-number: Dn+all-Memory-
+submodes; immediate-bit-number: Dn+AI-only) remains unscoped: Bit
+Manipulation's own immediate-bit-number Memory `<ea>` submodes beyond
+AI, BTST's own PC-relative control addressing, the rest of Shift/
+Rotate (byte/word for either count form, Memory `<ea>` forms), MULU/
+MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception handling
+beyond RESET all remain entirely unscoped, with no Gate 0 research
+done on any of them yet — flagged explicitly here so this is not
+silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
