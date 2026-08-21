@@ -5794,22 +5794,67 @@ regression tests probing CLR's/NOT's own illegal An-direct mode
 re-examined and correctly continue to assert rejection, unchanged. No
 new ADR. Twenty-fifth consecutive Release.
 
+**R0265** — FROZEN (2026-08-21, commits `bc51761` feature +
+`529870b` freeze). `CMPI.B/.W/.L #imm,Dn` — the FIRST Release in this
+codebase's own history to open the immediate-group opcode nibble (top
+nibble `0000`). Began from a genuine ambiguity, not a settled plan:
+this file's own prior "Next Atomic Action" listed CMPI as unscoped,
+but `test_cpu_cmp.c` already had passing tests named `test_cmp_*_imm_
+dn_*` that read, on the surface, like exactly what CMPI would be.
+Rather than trust either signal blindly, direct encoding inspection
+was run before any code was written. **Result: both were correct, and
+they describe two genuinely different real 68000 opcodes.** The
+existing tests cover CMP's own GENERAL opcode (top nibble `0xB`) with
+its EA field set to immediate addressing mode (mode=111, reg=100) - a
+real, independently legal encoding, since immediate addressing is a
+legal source for CMP's own general opcode (the same mechanism ADD's/
+SUB's/AND's/OR's own already-implemented `_IMM_DN` forms all use).
+CMPI is Motorola's own wholly separate, dedicated opcode (`0000 1100
+ss mmm rrr`) that real assemblers conventionally emit for "CMP
+#imm,Dn" source syntax - never touched by any prior Release. **The
+same check was extended to EOR, unprompted**, to see whether EORI
+might have the same "hiding under the general opcode" property CMP/
+ADD/SUB/AND/OR all share: it does not, since EOR's own general opcode
+is one-directional (Dn is always the source, never able to accept an
+immediate the way an EA-field slot would) - EORI, whenever scoped,
+will introduce a genuinely NEW capability, not a second route to an
+already-reachable one, a distinction now recorded for that future
+Release. 3 handlers (Dn-only, all three sizes), reusing CMP's own
+flag formula verbatim (CCR identical to ordinary CMP - no new formula,
+only a new opcode shape and register-field position). Deliberately
+scoped conservatively per the Protocol's own "new architecture" clause:
+CMPI's own memory `<ea>` forms and the sibling immediate-group
+mnemonics (ADDI/SUBI/ANDI/ORI/EORI, each of which writes back - a
+genuinely different concern from CMPI's own never-writes shape) are
+deferred. 12 new tests in `test_cpu_cmp.c` (EXTENDED IN PLACE, own
+clearly-separated section with its own opcode-builder helpers to avoid
+confusion with the pre-existing `_imm_dn_` tests), all passing on
+first run. Zero pre-existing regression tests required updating,
+confirmed via exhaustive collision grep across the whole test tree
+(continuing R0264's own proactive-verification discipline). No new
+ADR. Twenty-sixth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
 PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
 (both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA/
 ADDA/SUBA/CMPA (the entire address-register-arithmetic trio-plus-move,
-all twelve source forms, both sizes each), and now CLR/NOT (all sizes,
-Dn AND all seven data-alterable memory forms) are ALL 100% COMPLETE
-(at their own current scope). Per the CPU Architecture Release
-Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
-next Release's own scope is determined from the actual repository
-state at that time, not prescribed here in advance. With CLR's/NOT's
-own long-standing Dn-only gap now closed, candidates, informed by
-R0264's own Release Document AND this session's own comprehensive
-status assessment (see above): the immediate-to-`<ea>` family
-(ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus ANDI/ORI/EORI to CCR/SR),
+all twelve source forms, both sizes each), CLR/NOT (all sizes, Dn AND
+all seven data-alterable memory forms), and now CMPI (Dn-only, all
+three sizes - the immediate-group opcode nibble's own first entry) are
+ALL 100% COMPLETE (at their own current scope). Per the CPU
+Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
+entry above), the next Release's own scope is determined from the
+actual repository state at that time, not prescribed here in advance.
+With CMPI's own immediate-group opcode-shape groundwork now proven,
+candidates, informed by R0265's own Release Document AND this
+session's own comprehensive status assessment (see above): ADDI/SUBI/
+ANDI/ORI/EORI Dn-only (batching aggressively behind CMPI's own now-
+proven opcode pattern - EORI specifically introduces a genuinely NEW
+immediate-to-register capability, not a second route to one that
+already exists, per R0265's own finding), CMPI's own memory `<ea>`
+forms, ANDI/ORI/EORI to CCR/SR (a small, self-contained mechanism),
 Shift/Rotate's own Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/
 SBCD/NBCD, CMPM (structurally distinct from CMPA, its own fixed
 predecrement-both-operands shape), TST's own still-open Memory `<ea>`
@@ -5825,13 +5870,18 @@ densely-populated top-nibble family (as CMP's `0xB` and EOR's
 test tree for the new opcode's own MATCH values BEFORE the first
 `verify` attempt, not only after a partial failure suggests it —
 R0263's own `test_cpu_eor.c` discovery is the concrete lesson
-motivating this, and R0264's own zero-collision result shows the
-proactive check is cheap even when it finds nothing. The milestone's
-own true full scope beyond
+motivating this, and R0264's/R0265's own zero-collision results show
+the proactive check is cheap even when it finds nothing. Any future
+Release scoping a "looks similar to something already implemented"
+mnemonic should also directly verify the encoding rather than trust
+either a test name or a milestone note alone — R0265's own CMP-vs-CMPI
+resolution is the concrete lesson motivating this. The milestone's own
+true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
 Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA/
-CMPA/CLR(all forms)/NOT(all forms) remains unscoped: MOVEM/MOVEP/EXG,
-CMPM, ADDI/SUBI/ADDX/SUBX/CMPI, NEG/NEGX, TST's own Memory `<ea>`
+CMPA/CLR(all forms)/NOT(all forms)/CMPI(Dn-only) remains unscoped:
+MOVEM/MOVEP/EXG, CMPM, ADDI/SUBI/ADDX/SUBX (Dn and memory forms),
+CMPI's own Memory `<ea>` forms, NEG/NEGX, TST's own Memory `<ea>`
 forms, ANDI/ORI/EORI (both the `<ea>` and CCR/SR forms), ABCD/SBCD/
 NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms,
 JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
