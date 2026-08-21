@@ -13953,6 +13953,281 @@ static void test_cmp_w_imm_dn_repeated_n_times_is_reproducible(void)
           "repeating the same N-instruction CMP.W #imm,Dn sequence twice is reproducible");
 }
 
+/* ===================== CMPI.B/.W/.L #imm,Dn (R0265) =====================
+ *
+ * A genuinely SEPARATE opcode from CMP.B/W/L #imm,Dn tested above
+ * (top nibble 0000, not 0xB) - see AM_CPU_OPCODE_CMPI_B_DN_MASK's own
+ * doc comment in am_cpu.h for the full derivation of why both
+ * encodings exist independently on real hardware.
+ */
+
+static uint16_t cmpi_b_opcode(unsigned reg) { return (uint16_t)(AM_CPU_OPCODE_CMPI_B_DN_MATCH | reg); }
+static uint16_t cmpi_w_opcode(unsigned reg) { return (uint16_t)(AM_CPU_OPCODE_CMPI_W_DN_MATCH | reg); }
+static uint16_t cmpi_l_opcode(unsigned reg) { return (uint16_t)(AM_CPU_OPCODE_CMPI_L_DN_MATCH | reg); }
+
+static void test_cmpi_l_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_l_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000300u, cmpi_l_opcode(3u));
+    am_memory_write32(&memory, 0x00000302u, 0x00000005u);
+    cpu.pc = 0x00000300u;
+    cpu.d[3] = 0x0000000Au;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "CMPI.L #5,D3 returns AM_OK");
+    CHECK(cpu.pc == 0x00000306u, "pc advances by exactly 6 - opcode word + two 16-bit immediate words");
+    CHECK(cpu.d[3] == 0x0000000Au, "D3 is completely unchanged - CMPI computes for flags only");
+    CHECK((cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_Z | AM_CPU_SR_V | AM_CPU_SR_C)) == 0u,
+          "D3(10) - #5 = 5, positive nonzero, no borrow/overflow: N=Z=V=C=0");
+}
+
+static void test_cmpi_l_v_flag_boundary(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_l_v_flag_boundary\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000310u, cmpi_l_opcode(1u));
+    am_memory_write32(&memory, 0x00000312u, 0xFFFFFFFFu); /* immediate = -1 */
+    cpu.pc = 0x00000310u;
+    cpu.d[1] = 0x7FFFFFFFu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x7FFFFFFFu, "D1 unchanged");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "*** 0x7FFFFFFF - (-1) = 0x80000000: signed overflow, V=1 - the "
+          "same boundary handle_cmp_l_dn_dn's own spec already established, reused verbatim");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C=1: 0x7FFFFFFF < 0xFFFFFFFF unsigned");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N=1: result 0x80000000 has its top bit set");
+}
+
+static void test_cmpi_l_immediate_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_l_immediate_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FCu, cmpi_l_opcode(1u)); /* pc+2 = 0x3FE, +4 = 0x402 > 1024-byte range */
+    cpu.pc = 0x000003FCu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the immediate read fails when it runs past Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_cmpi_l_targets_correct_register_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_l_targets_correct_register_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000320u, cmpi_l_opcode(2u));
+    am_memory_write32(&memory, 0x00000322u, 0x00000001u);
+    cpu.pc = 0x00000320u;
+    poison_registers(&cpu);
+    cpu.d[2] = 0x00000005u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[2] == 0x00000005u, "D2 (the compared-against register) is unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_cmpi_l_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = 0x0010u;
+
+    printf("test_cmpi_l_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000330u, cmpi_l_opcode(1u));
+    am_memory_write32(&memory, 0x00000332u, 0xFFFFFFFFu);
+    cpu.pc = 0x00000330u;
+    cpu.d[1] = 0x00000000u; /* 0 - (-1): borrow via C, X must NOT mirror it */
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set - CMPI does NOT mirror C into X");
+}
+
+static void test_cmpi_l_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_cmpi_l_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000340u, cmpi_l_opcode(1u));
+    am_memory_write32(&memory, 0x00000342u, 0x00000001u);
+    cpu.pc = 0x00000340u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by CMPI.L");
+}
+
+static void test_cmpi_l_does_not_misdecode_general_cmp_imm_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_l_does_not_misdecode_general_cmp_imm_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* R0142's own real CMP.L #imm,Dn shape (top nibble 0xB, opmode 010, ea=immediate) */
+    am_memory_write16(&memory, 0x00000350u, cmp_l_imm_opcode(1));
+    am_memory_write32(&memory, 0x00000352u, 4u);
+    cpu.pc = 0x00000350u;
+    cpu.d[1] = 4u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "the already-implemented CMP-general-opcode-with-immediate-EA "
+          "shape (top nibble 0xB) still decodes to its OWN real effect, unaffected by this Release's own "
+          "new top-nibble-0000 row - the two encodings never collide");
+}
+
+static void test_cmpi_l_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_cmpi_l_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000360u, cmpi_l_opcode(2u));
+    am_memory_write16(&memory_b, 0x00000360u, cmpi_l_opcode(2u));
+    am_memory_write32(&memory_a, 0x00000362u, 5u);
+    am_memory_write32(&memory_b, 0x00000362u, 5u);
+    cpu_a.pc = 0x00000360u;
+    cpu_b.pc = 0x00000360u;
+    cpu_a.d[2] = 10u;
+    cpu_b.d[2] = 10u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed CMPI.L with identical starting state are byte-for-byte identical");
+}
+
+static void test_cmpi_b_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_b_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000370u, cmpi_b_opcode(3u));
+    am_memory_write16(&memory, 0x00000372u, 0x0005u);
+    cpu.pc = 0x00000370u;
+    cpu.d[3] = 0x1234000Au;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "CMPI.B #5,D3 returns AM_OK");
+    CHECK(cpu.pc == 0x00000374u, "pc advances by exactly 4");
+    CHECK(cpu.d[3] == 0x1234000Au, "D3 is completely unchanged, including its own upper 24 bits");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "D3's low byte (0xA) - #5 = 5, nonzero: Z=0");
+}
+
+static void test_cmpi_b_does_not_misdecode_w_l_shapes(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_b_does_not_misdecode_w_l_shapes\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000380u, cmpi_l_opcode(3u));
+    am_memory_write32(&memory, 0x00000382u, 0x0000000Au);
+    cpu.pc = 0x00000380u;
+    cpu.d[3] = 0x0000000Au;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "CMPI.L (size field 10) still decodes to its own real effect, "
+          "unaffected by this Release's own new size-00 row");
+
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000390u, cmpi_w_opcode(3u));
+    am_memory_write16(&memory, 0x00000392u, 0x000Au);
+    cpu.pc = 0x00000390u;
+    cpu.d[3] = 0x0000000Au;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "CMPI.W (size field 01) still decodes to its own real effect, "
+          "unaffected by this Release's own new size-00 row");
+}
+
+static void test_cmpi_w_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_w_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003A0u, cmpi_w_opcode(3u));
+    am_memory_write16(&memory, 0x000003A2u, 0x0005u);
+    cpu.pc = 0x000003A0u;
+    cpu.d[3] = 0x1234000Au;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "CMPI.W #5,D3 returns AM_OK");
+    CHECK(cpu.pc == 0x000003A4u, "pc advances by exactly 4");
+    CHECK(cpu.d[3] == 0x1234000Au, "D3 is completely unchanged, including its own upper 16 bits");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "D3's low word (0xA) - #5 = 5, nonzero: Z=0");
+}
+
+static void test_cmpi_w_does_not_misdecode_b_l_shapes(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_cmpi_w_does_not_misdecode_b_l_shapes\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003B0u, cmpi_l_opcode(3u));
+    am_memory_write32(&memory, 0x000003B2u, 0x0000000Au);
+    cpu.pc = 0x000003B0u;
+    cpu.d[3] = 0x0000000Au;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "CMPI.L (size field 10) still decodes to its own real effect, "
+          "unaffected by this Release's own new size-01 row");
+
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003C0u, cmpi_b_opcode(3u));
+    am_memory_write16(&memory, 0x000003C2u, 0x000Au);
+    cpu.pc = 0x000003C0u;
+    cpu.d[3] = 0x0000000Au;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "CMPI.B (size field 00) still decodes to its own real effect, "
+          "unaffected by this Release's own new size-01 row");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Arithmetic verification "
@@ -14615,6 +14890,21 @@ int main(void)
     test_cmp_w_imm_dn_does_not_misdecode_ai_dn_shape();
     test_cmp_w_imm_dn_is_deterministic_across_instances();
     test_cmp_w_imm_dn_repeated_n_times_is_reproducible();
+
+    test_cmpi_l_basic();
+    test_cmpi_l_v_flag_boundary();
+    test_cmpi_l_immediate_read_failure_leaves_cpu_completely_unchanged();
+    test_cmpi_l_targets_correct_register_only();
+    test_cmpi_l_leaves_x_unaffected_when_set();
+    test_cmpi_l_leaves_system_byte_unaffected();
+    test_cmpi_l_does_not_misdecode_general_cmp_imm_shape();
+    test_cmpi_l_is_deterministic_across_instances();
+
+    test_cmpi_b_basic();
+    test_cmpi_b_does_not_misdecode_w_l_shapes();
+
+    test_cmpi_w_basic();
+    test_cmpi_w_does_not_misdecode_b_l_shapes();
 
     printf("\n");
     if (g_failures == 0) {

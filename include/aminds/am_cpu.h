@@ -13913,6 +13913,85 @@
 #define AM_CPU_OPCODE_CMPA_L_IMM_MATCH  ((uint16_t)0xB1FCu)
 
 /*
+ * CMPI.B/.W/.L #imm,Dn (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0265. The FIRST instruction in this codebase's own history
+ * to open the immediate-group opcode nibble (top nibble `0000`) - a
+ * genuinely new opcode region, entirely distinct from every mnemonic
+ * implemented so far. Scoped conservatively to Dn-only, per the
+ * Release Optimization Protocol's own "scope conservatively when
+ * genuinely new architecture is introduced" clause: CMPI's own memory
+ * `<ea>` forms, and the sibling immediate-group mnemonics (ADDI/SUBI/
+ * ANDI/ORI/EORI, plus ANDI/ORI/EORI to CCR/SR), are deliberately
+ * deferred to their own future Releases once this Release's own
+ * opcode-shape and immediate-fetch-sequencing groundwork is proven.
+ *
+ * *** GENUINELY DIFFERENT FROM THE ALREADY-IMPLEMENTED "CMP #imm,Dn"
+ * SHAPE ***: this codebase already implements
+ * `AM_CPU_OPCODE_CMP_{B,W,L}_IMM_DN` (R0015-era), which is CMP's own
+ * GENERAL opcode (top nibble `0xB`) with its own EA field set to
+ * immediate mode (mode=111, reg=100) - a real, independently legal
+ * 68000 encoding, since immediate addressing is a legal SOURCE for
+ * CMP's own general opcode. CMPI is a WHOLLY SEPARATE, dedicated
+ * opcode (top nibble `0000`, specifically byte `0x0C`) that real
+ * assemblers conventionally emit for "CMP #imm,Dn" source syntax -
+ * confirmed via direct verification (not assumed from the similar
+ * surface effect) that this is a second, genuinely distinct encoding
+ * for a closely related but separately-specified real instruction,
+ * not a redundant re-implementation of the same opcode under a new
+ * name. Both coexist as legal, independently-decoded 68000
+ * instructions.
+ *
+ * Encoding: `0000 1100 ss 000 rrr` (Dn-only this Release: mode field
+ * fixed at `000`). `ss` = 00 (byte) / 01 (word) / 10 (long), the same
+ * size-field position and step-value convention MOVE's own R0009 and
+ * ADD's own R0013 already established.
+ *
+ *   CMPI.B Dn: MASK 0xFFF8, MATCH 0x0C00
+ *   CMPI.W Dn: MASK 0xFFF8, MATCH 0x0C40
+ *   CMPI.L Dn: MASK 0xFFF8, MATCH 0x0C80
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for the `0x0C` opcode byte.
+ * Found ZERO existing constants or handlers anywhere in this range -
+ * confirmed this is virgin territory, not just assumed from the
+ * opcode map. Bit Manipulation's own immediate-bit-number forms
+ * (BTST/BCHG/BCLR/BSET #imm,<ea>, R0254-R0257) live at top byte
+ * `0x08` (`0000 1000 oo mmm rrr`) - a structurally adjacent but
+ * distinct region, confirmed non-colliding by direct bit comparison.
+ *
+ * CCR: identical to CMP's own established formula - N/Z/V/C set from
+ * `Dn - immediate`, X unaffected. Reused verbatim from
+ * handle_cmp_l_imm_dn's own formula (R0015-era), since CMPI's own
+ * real-hardware flag behavior is identical to ordinary CMP's - the
+ * only genuinely new thing this Release introduces is the opcode
+ * SHAPE and its own immediate-fetch sequencing, not a new flag
+ * formula.
+ *
+ * Byte form: only the LOW BYTE of the 16-bit immediate extension word
+ * is used, per the 68000's own never-odd-length-instruction rule -
+ * same convention CMP.B's own immediate form (R0015-era) already
+ * established. Word form uses the full 16-bit extension word. Long
+ * form uses a full 32-bit (two-word) immediate.
+ *
+ * PC advancement: pc += 4 for `.B`/`.W` (opcode word + one 16-bit
+ * immediate extension word), pc += 6 for `.L` (opcode word + two
+ * 16-bit words forming the 32-bit immediate) - same shape CMP's own
+ * immediate form already established.
+ *
+ * New mnemonic, extends `tests/machine/test_cpu_cmp.c` in place (same
+ * file already covers CMP's own immediate-EA form - CMPI's own tests
+ * are added as their own clearly-separated section, not interleaved).
+ *
+ * No new ADR. See releases/R0265_CPU_Cmpi_Register/specs/.
+ */
+#define AM_CPU_OPCODE_CMPI_B_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_B_DN_MATCH ((uint16_t)0x0C00u)
+#define AM_CPU_OPCODE_CMPI_W_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_W_DN_MATCH ((uint16_t)0x0C40u)
+#define AM_CPU_OPCODE_CMPI_L_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_L_DN_MATCH ((uint16_t)0x0C80u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

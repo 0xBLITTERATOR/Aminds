@@ -11887,6 +11887,128 @@ static am_status_t handle_cmp_w_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
 }
 
 /*
+ * CMPI.B/.W/.L #imm,Dn handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0265. Opens the immediate-group opcode nibble
+ * (top nibble 0000) for the first time in this codebase's own
+ * history. Reuses handle_cmp_{b,w,l}_imm_dn's own flag formula
+ * verbatim (CMPI's own real-hardware CCR behavior is identical to
+ * ordinary CMP's) - the only genuinely new thing here is the opcode
+ * SHAPE (destination register in bits 2-0, not bits 11-9, since
+ * CMPI's own encoding has no separate source-register field the way
+ * CMP's general opcode does) and its own dispatch entry. See
+ * AM_CPU_OPCODE_CMPI_B_DN_MASK's own doc comment in am_cpu.h for the
+ * full derivation, including why this is a genuinely distinct opcode
+ * from the already-implemented CMP-general-opcode-with-immediate-EA
+ * shape, not a duplicate.
+ */
+static am_status_t handle_cmpi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    b = (uint8_t)(ext_word & 0x00FFu);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    byte_result = (uint8_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ byte_result) & 0x80u) != 0u;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_cmpi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t b;
+    uint16_t a;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    word_result = (uint16_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ word_result) & 0x8000u) != 0u;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_cmpi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = cpu->d[reg_dst];
+    result = a - b; /* computed for flags only - never stored */
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ result) & 0x80000000u) != 0u;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 6u; /* opcode word + two 16-bit immediate extension words */
+    return AM_OK;
+}
+
+/*
  * AND.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): first Logical-family instruction. ANDs the SOURCE data
  * register (bits 2-0) into the DESTINATION data register (bits 11-9),
@@ -29024,7 +29146,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seven hundred and eight entries do not justify a heavier
+ * scanned - seven hundred and eleven entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -29698,6 +29820,9 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMPA_L_PCDI_MASK, AM_CPU_OPCODE_CMPA_L_PCDI_MATCH, handle_cmpa_l_pcdi },
     { AM_CPU_OPCODE_CMPA_L_PCIX_MASK, AM_CPU_OPCODE_CMPA_L_PCIX_MATCH, handle_cmpa_l_pcix },
     { AM_CPU_OPCODE_CMPA_L_IMM_MASK, AM_CPU_OPCODE_CMPA_L_IMM_MATCH, handle_cmpa_l_imm },
+    { AM_CPU_OPCODE_CMPI_B_DN_MASK,     AM_CPU_OPCODE_CMPI_B_DN_MATCH,     handle_cmpi_b_dn    },
+    { AM_CPU_OPCODE_CMPI_W_DN_MASK,     AM_CPU_OPCODE_CMPI_W_DN_MATCH,     handle_cmpi_w_dn    },
+    { AM_CPU_OPCODE_CMPI_L_DN_MASK,     AM_CPU_OPCODE_CMPI_L_DN_MATCH,     handle_cmpi_l_dn    },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
