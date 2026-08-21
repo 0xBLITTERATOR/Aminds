@@ -12017,6 +12017,89 @@
 #define AM_CPU_OPCODE_BSET_IMM_DN_MATCH ((uint16_t)0x08C0u)
 
 /*
+ * ASL/ASR #<data>,Dn (Arithmetic Shift Left/Right, quick-immediate
+ * count, Dn destination, `.L` size only) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0245, opens the Shift/Rotate
+ * family - the largest remaining unscoped mnemonic family in this
+ * milestone. Scoped per the CPU Architecture Release Optimization
+ * Protocol as a conservative, isolated first Release (new
+ * architecture: shift/rotate CCR rules are genuinely more complex
+ * than any prior mnemonic's own V/C formula), mirroring ADDQ's own
+ * R0225 precedent of opening with `.L` size, quick-immediate count,
+ * Dn destination only - byte/word and the register-count form are
+ * both deliberately deferred to future "second wave" Releases.
+ *
+ * Encoding: `1110 ccc d ss i tt rrr` - `ccc` (bits 11-9) is the quick
+ * shift count (1-8, `0` means `8` - the SAME "quick data" convention
+ * ADDQ's own R0225 established), `d` (bit 8) selects direction
+ * (`1`=left/ASL, `0`=right/ASR), `ss` (bits 7-6) = `10` fixed (long
+ * size, the only size this Release implements), `i` (bit 5) = `0`
+ * fixed (quick-immediate count mode; `1` would select the register-
+ * count form, out of this Release's own scope), `tt` (bits 4-3) = `00`
+ * fixed (Arithmetic Shift; `01`/`10`/`11` select Logical/ROXx/ROx,
+ * all out of this Release's own scope), `rrr` (bits 2-0) is the
+ * destination register (wildcarded). MATCH holds the quick-count
+ * field wildcarded to `0` (the same convention every quick-data
+ * MATCH constant in this project uses, e.g. `AM_CPU_OPCODE_
+ * ADDQ_L_DN_MATCH`), so the real per-count opcode is built by ORing
+ * in `field << 9`. Cross-checked against two well-known real-hardware
+ * opcode values with a data field of 1 explicitly ORed in:
+ * `ASL.L #1,D0 = (ASL_L_DN_MATCH | (1 << 9)) = 0xE380` and
+ * `ASR.L #1,D0 = (ASR_L_DN_MATCH | (1 << 9)) = 0xE280` - both match
+ * this derivation exactly.
+ * `MASK = 0xF1F8` - the same wildcard shape used throughout this
+ * project ("one 3-bit field at bits 11-9, one 3-bit field at bits
+ * 2-0, everything else fixed"), re-confirmed rather than assumed for
+ * this genuinely different opcode class (`1110`-prefixed, never used
+ * before in this project).
+ *
+ * Since the quick count is always 1-8 (never 0), NEITHER handler
+ * needs the "shift count is 0: X unaffected, C cleared" special case
+ * the MC68000 reference defines for the general (register-count)
+ * form - re-confirmed by direct inspection of Musashi's own
+ * `asl/asr,32,s` handlers (the "static"/quick-count form), which have
+ * no such branch at all, unlike their own `,32,r` (register-count)
+ * counterparts.
+ *
+ * ASL's own CCR (re-derived from Musashi's own `asl,32,s` handler,
+ * not assumed to mirror ADD's own formula): N/Z computed from the
+ * result exactly like every arithmetic mnemonic (`set_nz_flags`
+ * reused unchanged); `X = C` = the LAST bit shifted out of the top,
+ * i.e. bit `(32 - data)` of the ORIGINAL value; `V` is set unless the
+ * TOP `(data + 1)` bits of the ORIGINAL value are all identical (all
+ * `0` or all `1`) - "the sign bit changed at some point during the
+ * shift", re-derived from Musashi's own `m68ki_shift_32_table`-based
+ * mask-and-compare idiom, reimplemented here as a direct mask
+ * computation (`0xFFFFFFFFu << (32 - (data + 1))`) rather than a
+ * lookup table, since `.L` size never hits the width-overflow edge
+ * case BYTE size's own static-count form has to special-case (this
+ * Release deliberately excludes `.B`, deferring that edge case to a
+ * future Release's own Gate 0).
+ *
+ * ASR's own CCR: V is ALWAYS CLEAR (arithmetic right shift can never
+ * overflow, confirmed via Musashi's own `FLAG_V = VFLAG_CLEAR`); `X =
+ * C` = bit `(data - 1)` of the ORIGINAL value (the last bit shifted
+ * out of the bottom); the result is computed as an explicit,
+ * portable sign-extending right shift (`(a >> data) | (sign-extension
+ * mask if the original value was negative)`), NOT a raw C signed
+ * right-shift operator (implementation-defined behavior avoided,
+ * matching this project's own established carefulness elsewhere).
+ *
+ * No fallible Memory operation: both forms operate purely on
+ * registers, `pc += 2`.
+ *
+ * New mnemonic family, new files: `tests/machine/test_cpu_asl.c` and
+ * `tests/machine/test_cpu_asr.c` (matching the "new mnemonic, new
+ * file" precedent), new executables (CMakeLists.txt).
+ *
+ * No new ADR. See releases/R0245_CPU_Shift_Rotate_Asl_Asr_Long/specs/.
+ */
+#define AM_CPU_OPCODE_ASL_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASL_L_DN_MATCH ((uint16_t)0xE180u)
+#define AM_CPU_OPCODE_ASR_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ASR_L_DN_MATCH ((uint16_t)0xE080u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

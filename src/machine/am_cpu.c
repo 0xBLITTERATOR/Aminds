@@ -19030,6 +19030,95 @@ static am_status_t handle_bset_imm_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * ASL.L #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0245, opens the Shift/Rotate family. Re-derived
+ * from Musashi's own `asl,32,s` handler, not assumed from any prior
+ * arithmetic mnemonic's own CCR shape. X = C = the last bit shifted
+ * out of the top; V is set unless the top (data+1) bits of the
+ * ORIGINAL value are all identical (the sign bit changed at some
+ * point during the shift).
+ */
+static am_status_t handle_asl_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    uint32_t top_bits_mask;
+    uint32_t top_bits;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst];
+    result = a << data;
+
+    is_carry = ((a >> (32u - data)) & 0x01u) != 0u;
+    top_bits_mask = 0xFFFFFFFFu << (32u - (data + 1u));
+    top_bits = a & top_bits_mask;
+    is_overflow = !(top_bits == 0u || top_bits == top_bits_mask);
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count register form has no extension word */
+    return AM_OK;
+}
+
+/*
+ * ASR.L #<data>,Dn handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0245, mirrors handle_asl_l_dn's own shape,
+ * re-derived from Musashi's own `asr,32,s` handler. V is ALWAYS
+ * CLEAR (arithmetic right shift can never overflow). The result is
+ * computed as an explicit, portable sign-extending right shift rather
+ * than a raw C signed right-shift operator.
+ */
+static am_status_t handle_asr_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t data;
+    uint32_t a;
+    uint32_t result;
+    int is_negative;
+    int is_carry;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    a = cpu->d[reg_dst];
+    is_negative = (a & 0x80000000u) != 0u;
+    result = a >> data;
+    if (is_negative) {
+        result |= 0xFFFFFFFFu << (32u - data);
+    }
+
+    is_carry = ((a >> (data - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the quick-immediate-count register form has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -19640,7 +19729,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and fifty-nine entries do not justify a heavier
+ * scanned - four hundred and sixty-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -20065,6 +20154,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BCHG_IMM_DN_MASK,   AM_CPU_OPCODE_BCHG_IMM_DN_MATCH,   handle_bchg_imm_dn  },
     { AM_CPU_OPCODE_BCLR_IMM_DN_MASK,   AM_CPU_OPCODE_BCLR_IMM_DN_MATCH,   handle_bclr_imm_dn  },
     { AM_CPU_OPCODE_BSET_IMM_DN_MASK,   AM_CPU_OPCODE_BSET_IMM_DN_MATCH,   handle_bset_imm_dn  },
+    { AM_CPU_OPCODE_ASL_L_DN_MASK,      AM_CPU_OPCODE_ASL_L_DN_MATCH,      handle_asl_l_dn     },
+    { AM_CPU_OPCODE_ASR_L_DN_MASK,      AM_CPU_OPCODE_ASR_L_DN_MATCH,      handle_asr_l_dn     },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
