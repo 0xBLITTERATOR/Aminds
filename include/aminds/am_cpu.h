@@ -11500,6 +11500,54 @@
 #define AM_CPU_OPCODE_SUBQ_L_PD_MATCH ((uint16_t)0x51A0u)
 
 /*
+ * ADDQ.B #<data>,-(An) / ADDQ.W #<data>,-(An) / SUBQ.B #<data>,-(An) /
+ * SUBQ.W #<data>,-(An) (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0235, the natural "second wave" for
+ * Predecrement, mirroring EOR's own R0215->R0216 precedent for this
+ * identical mechanism exactly. Closes Predecrement entirely for both
+ * mnemonics, at all three sizes.
+ *
+ * Same general encoding as R0234's own `.L` forms - only the size
+ * field differs:
+ *
+ *   ADDQ.B #<data>,-(An): 0101 ddd 000 100 AAA
+ *   ADDQ.W #<data>,-(An): 0101 ddd 001 100 AAA
+ *   SUBQ.B #<data>,-(An): 0101 ddd 100 100 AAA
+ *   SUBQ.W #<data>,-(An): 0101 ddd 101 100 AAA
+ *
+ * Same `0xF1F8` MASK shape. `MATCH = 0x5020` (ADDQ.B), `0x5060`
+ * (ADDQ.W), `0x5120` (SUBQ.B), `0x5160` (SUBQ.W) - each R0233's own
+ * PI byte/word MATCH `+0x0008` (mode `100` instead of `011`), the
+ * same mode-step arithmetic R0234 established at `.L` size.
+ *
+ * CCR reuses R0233's own PI byte/word partial-width formula - NOT
+ * R0234's own full-32-bit `.L` formula.
+ *
+ * *** A7's own predecrement-by-2-not-1 byte-width exception
+ * (`predecrement_byte_amount`, established at R0035) first becomes
+ * observable for ADDQ/SUBQ here ***, re-derived by direct inspection
+ * of `handle_eor_b_dn_pd`'s own R0216 usage rather than assumed
+ * symmetric to `postincrement_byte_amount`'s own R0233 usage: A7
+ * decrements by 2 at byte width to preserve word alignment; every
+ * other register decrements by exactly 1. `.W` always decrements by
+ * exactly 2 for every register, no exception needed.
+ *
+ * TWO fallible Memory operations per size, matching R0234's own `.L`
+ * finding and EOR's own R0216 finding.
+ *
+ * `pc += 2` at both sizes. No new ADR.
+ * See releases/R0235_CPU_Addq_Subq_Predecrement_Byte_Word/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_B_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_B_PD_MATCH ((uint16_t)0x5020u)
+#define AM_CPU_OPCODE_ADDQ_W_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_W_PD_MATCH ((uint16_t)0x5060u)
+#define AM_CPU_OPCODE_SUBQ_B_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_B_PD_MATCH ((uint16_t)0x5120u)
+#define AM_CPU_OPCODE_SUBQ_W_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_W_PD_MATCH ((uint16_t)0x5160u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

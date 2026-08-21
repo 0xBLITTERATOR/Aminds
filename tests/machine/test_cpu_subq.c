@@ -2592,6 +2592,254 @@ static void test_subq_l_pd_is_deterministic_across_instances(void)
     CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
 }
 
+/* ===================== SUBQ.B/W #<data>,-(An) (R0235) =====================
+ * Opcode addresses stay in the 0x2B0-0x360 range; every data address
+ * stays in the 0x3D0+ range - the same wide separation R0234's own
+ * address-collision bug taught, applied proactively this time.
+ */
+
+static uint16_t subq_b_pd_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_SUBQ_B_PD_MATCH | (field << 9) | an);
+}
+
+static uint16_t subq_w_pd_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_SUBQ_W_PD_MATCH | (field << 9) | an);
+}
+
+static void test_subq_b_pd_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_subq_b_pd_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002B0u, subq_b_pd_opcode(1u, 0u));
+    cpu.pc = 0x000002B0u;
+    cpu.a[0] = 0x000003D1u;
+    am_memory_write8(&memory, 0x000003D0u, 10u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SUBQ.B #1,-(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x000002B2u, "pc advances by exactly 2");
+}
+
+static void test_subq_w_pd_writes_result_and_decrements_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t result;
+
+    printf("test_subq_w_pd_writes_result_and_decrements_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, subq_w_pd_opcode(3u, 0u));
+    cpu.pc = 0x000002C0u;
+    cpu.a[0] = 0x000003D4u;
+    am_memory_write16(&memory, 0x000003D2u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x000003D2u, &result);
+    CHECK(result == 7u, "the value at the new (decremented) address loses 3 (10 - 3 = 7)");
+    CHECK(cpu.a[0] == 0x000003D2u, "A0 is decremented by exactly 2 at word width");
+}
+
+static void test_subq_b_pd_decrements_address_register_by_one(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_subq_b_pd_decrements_address_register_by_one\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002D0u, subq_b_pd_opcode(1u, 3u));
+    cpu.pc = 0x000002D0u;
+    cpu.a[3] = 0x000003D6u;
+    am_memory_write8(&memory, 0x000003D5u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[3] == 0x000003D5u, "A3 (not A7) is decremented by exactly 1 at byte width - "
+          "SUBQ predecrements exactly like ADDQ does");
+}
+
+static void test_subq_b_pd_uses_usp_for_a7_in_user_mode_and_decrements_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_subq_b_pd_uses_usp_for_a7_in_user_mode_and_decrements_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002E0u, subq_b_pd_opcode(1u, 7u));
+    cpu.pc = 0x000002E0u;
+    cpu.sr = 0u;
+    cpu.usp = 0x000003D8u;
+    am_memory_write8(&memory, 0x000003D6u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000003D6u, &result);
+    CHECK(result == 9u, "SUBQ.B #1,-(A7) in user mode writes to the address held in usp, minus 2");
+    CHECK(cpu.usp == 0x000003D6u,
+          "*** THE A7 BYTE-SIZE PREDECREMENT EXCEPTION, OBSERVABLE FOR THE FIRST TIME IN "
+          "SUBQ'S OWN HISTORY: usp is decremented by 2, NOT 1, keeping the stack pointer "
+          "word-aligned");
+}
+
+static void test_subq_b_pd_uses_ssp_for_a7_in_supervisor_mode_and_decrements_by_two(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_subq_b_pd_uses_ssp_for_a7_in_supervisor_mode_and_decrements_by_two\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002F0u, subq_b_pd_opcode(1u, 7u));
+    cpu.pc = 0x000002F0u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x000003DAu;
+    cpu.usp = 0xDEADBEEFu;
+    am_memory_write8(&memory, 0x000003D8u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000003D8u, &result);
+    CHECK(result == 9u, "SUBQ.B #1,-(A7) in supervisor mode writes to the address held in ssp, minus 2");
+    CHECK(cpu.ssp == 0x000003D8u, "ssp is decremented by 2, the same byte-width A7 exception");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_subq_b_pd_v_and_c_are_never_both_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned data;
+    int any_both_set = 0;
+
+    printf("test_subq_b_pd_v_and_c_are_never_both_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    for (data = 1u; data <= 8u; data++) {
+        uint32_t offset;
+        for (offset = 0u; offset < 16u; offset++) {
+            uint8_t a = (uint8_t)(0x80u + offset);
+            am_cpu_init(&cpu);
+            am_memory_write16(&memory, 0x00000300u, subq_b_pd_opcode(data, 0u));
+            cpu.pc = 0x00000300u;
+            cpu.a[0] = 0x000003DBu;
+            am_memory_write8(&memory, 0x000003DAu, a);
+            am_cpu_execute_instruction(&cpu, &memory);
+            if ((cpu.sr & AM_CPU_SR_V) != 0u && (cpu.sr & AM_CPU_SR_C) != 0u) {
+                any_both_set = 1;
+            }
+        }
+    }
+
+    CHECK(!any_both_set,
+          "V and C are never simultaneously set by SUBQ.B #<data>,-(An), re-confirmed at "
+          "the Predecrement mechanism");
+}
+
+static void test_subq_w_pd_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_subq_w_pd_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000310u, subq_w_pd_opcode(1u, 0u));
+    cpu.pc = 0x00000310u;
+    cpu.a[0] = 0x000003DEu;
+    am_memory_write16(&memory, 0x000003DCu, 5u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_subq_b_pd_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_subq_b_pd_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000320u, subq_b_pd_opcode(1u, 0u));
+    cpu.pc = 0x00000320u;
+    cpu.a[0] = 0x00000401u; /* the decremented address (0x400) is out of Memory's own 1024-byte range */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination READ fails when the decremented address is out of Memory's own "
+          "range - A0 is NOT decremented");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_subq_b_pd_does_not_misdecode_pi_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_subq_b_pd_does_not_misdecode_pi_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000330u, subq_b_pi_opcode(1u, 0u)); /* R0233's own real SUBQ.B #1,(A0)+ */
+    cpu.pc = 0x00000330u;
+    cpu.a[0] = 0x000003E0u;
+    am_memory_write8(&memory, 0x000003E0u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000003E0u, &result);
+    CHECK(result == 9u, "the SUBQ.B #<data>,(An)+-shaped opcode still decodes as its OWN "
+          "postincrement mechanism, not misrouted through the new Predecrement handler");
+    CHECK(cpu.a[0] == 0x000003E1u, "A0 is INCREMENTED (postincrement's own effect), not decremented");
+}
+
+static void test_subq_w_pd_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_subq_w_pd_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000340u, subq_w_pd_opcode(4u, 2u));
+    am_memory_write16(&memory_b, 0x00000340u, subq_w_pd_opcode(4u, 2u));
+    cpu_a.pc = 0x00000340u;
+    cpu_b.pc = 0x00000340u;
+    cpu_a.a[2] = 0x000003E4u;
+    cpu_b.a[2] = 0x000003E4u;
+    am_memory_write16(&memory_a, 0x000003E2u, 7u);
+    am_memory_write16(&memory_b, 0x000003E2u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed SUBQ.W #<data>,-(An) with identical starting state "
+          "are byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
+}
+
 static void test_subq_does_not_misdecode_subq_to_an_byte_reserved_shape(void)
 {
     am_cpu_t cpu = {0};
@@ -2897,7 +3145,8 @@ int main(void)
            "(R0227: SUBQ.L #<data>,Dn, R0228: SUBQ.B/W #<data>,Dn, "
            "R0229: SUBQ.W/L #<data>,An, R0230: SUBQ.L #<data>,(An), "
            "R0231: SUBQ.B/W #<data>,(An), R0232: SUBQ.L #<data>,(An)+, "
-           "R0233: SUBQ.B/W #<data>,(An)+, R0234: SUBQ.L #<data>,-(An)) ===\n\n");
+           "R0233: SUBQ.B/W #<data>,(An)+, R0234: SUBQ.L #<data>,-(An), "
+           "R0235: SUBQ.B/W #<data>,-(An)) ===\n\n");
 
     /* SUBQ.L (R0227) */
     test_subq_l_returns_ok_and_advances_pc();
@@ -3027,6 +3276,18 @@ int main(void)
     test_subq_l_pd_read_failure_leaves_cpu_completely_unchanged();
     test_subq_l_pd_does_not_misdecode_pi_shape();
     test_subq_l_pd_is_deterministic_across_instances();
+
+    /* SUBQ.B/W to -(An) - Predecrement byte/word wave (R0235) */
+    test_subq_b_pd_returns_ok_and_advances_pc();
+    test_subq_w_pd_writes_result_and_decrements_by_two();
+    test_subq_b_pd_decrements_address_register_by_one();
+    test_subq_b_pd_uses_usp_for_a7_in_user_mode_and_decrements_by_two();
+    test_subq_b_pd_uses_ssp_for_a7_in_supervisor_mode_and_decrements_by_two();
+    test_subq_b_pd_v_and_c_are_never_both_set();
+    test_subq_w_pd_leaves_system_byte_unaffected();
+    test_subq_b_pd_read_failure_leaves_cpu_completely_unchanged();
+    test_subq_b_pd_does_not_misdecode_pi_shape();
+    test_subq_w_pd_is_deterministic_across_instances();
 
     test_subq_does_not_misdecode_subq_to_an_byte_reserved_shape();
     test_subq_does_not_misdecode_subq_to_an_word_shape();
