@@ -6045,6 +6045,30 @@ over-large-Release reasoning R0269's, R0270's, and R0271's own
 docs/README.md each already applied. No new ADR. Thirty-third
 consecutive Release.
 
+**R0273** — FROZEN (2026-08-21, commits `2b67303` feature +
+`c108249` freeze). `EORI.B/.W/.L <ea>` — closing EORI's own Dn-only
+gap (R0266) across all seven data-alterable memory forms, matching
+ADDI's/SUBI's/ANDI's/ORI's own R0269-R0272 scope exactly (21
+handlers: 3 sizes x 7 forms). **CLOSES THE ENTIRE FIVE-MNEMONIC
+IMMEDIATE MEMORY-FORM EFFORT first opened at R0269** - ADDI, SUBI,
+ANDI, ORI, and now EORI all have complete addressing-mode parity
+between their own Dn-only and seven-form memory-destination shapes.
+Derived by the same scripted transformation approach as ORI's own
+R0272 (`|` substituted for `^` this time, from ORI's own already-
+frozen source), with the same assertion discipline applied
+unconditionally. `tests/machine/test_cpu_eori.c` extended in place
+(19 new tests, mirroring ORI's own R0272 structure), all passing on
+first run. Zero pre-existing regression tests required updating,
+confirmed via exhaustive collision grep - unlike ORI's own R0272
+check, no textual data-literal false positives surfaced this time.
+Confirmed by direct bit-level inspection that the new AW/AL constants
+do not collide with EORI's own already-frozen `#imm,CCR` form. **No
+batching decision was needed** - EORI is the last mnemonic in the
+family, so this Release's own docs explicitly note the absence of a
+sibling to weigh against, rather than silently omitting the
+discussion the other four Releases each included. No new ADR.
+Thirty-fourth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6052,94 +6076,103 @@ PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
 (both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA/
 ADDA/SUBA/CMPA (the entire address-register-arithmetic trio-plus-move,
 all twelve source forms, both sizes each), CLR/NOT (all sizes, Dn AND
-all seven data-alterable memory forms), EORI (Dn-only, all three
-sizes), CMPI (Dn-only AND all seven data-alterable memory forms, all
-three sizes), ANDI/ORI/EORI to CCR, ADDI (Dn-only AND all seven
-data-alterable memory forms, all three sizes), SUBI (Dn-only AND all
-seven data-alterable memory forms, all three sizes), ANDI (Dn-only AND
-all seven data-alterable memory forms, all three sizes, plus CCR), and
-now ORI (Dn-only AND all seven data-alterable memory forms, all three
-sizes, plus CCR) are ALL 100% COMPLETE (at their own current scope).
-Per the CPU Architecture Release Optimization Protocol (see the
-"PROTOCOL CHANGE" entry above), the next Release's own scope is
-determined from the actual repository state at that time, not
-prescribed here in advance. With ADDI's, SUBI's, ANDI's, and now
-ORI's own memory-form groundwork all proven (four independent
-Releases combining the extension-word-ordering mechanism with a
-genuine write-back), candidates, informed by R0272's own Release
-Document AND this session's own comprehensive status assessment (see
-above): **EORI's own memory `<ea>` forms** (the natural next step - a
-near-identical, low-risk sibling of this Release with `^` instead of
-`|`, closing the entire five-mnemonic immediate memory-form effort
-ADDI/SUBI/ANDI/ORI/EORI first opened at R0269), Shift/Rotate's own
+all seven data-alterable memory forms), CMPI (Dn-only AND all seven
+data-alterable memory forms, all three sizes), and — as of this
+freeze — ALL FIVE of ADDI/SUBI/ANDI/ORI/EORI (each: Dn-only AND all
+seven data-alterable memory forms, all three sizes; ANDI/ORI/EORI
+additionally have their own `#imm,CCR` register-direct form) are ALL
+100% COMPLETE (at their own current scope). **This closes the entire
+immediate-instruction memory-form family** that began at R0266
+(Dn-only forms) and R0269 (memory forms) - five consecutive mnemonics
+now share complete addressing-mode parity. Per the CPU Architecture
+Release Optimization Protocol (see the "PROTOCOL CHANGE" entry
+above), the next Release's own scope is determined from the actual
+repository state at that time, not prescribed here in advance. With
+the immediate memory-form family now fully closed, candidates,
+informed by R0273's own Release Document AND this session's own
+comprehensive status assessment (see above): Shift/Rotate's own
 Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM
 (structurally distinct from CMPA, its own fixed
 predecrement-both-operands shape), TST's own still-open Memory `<ea>`
-forms, or — the assessment's own single highest-significance finding —
-beginning general exception/interrupt architecture (currently ≈2%
-complete: only a bare reset-vector read exists; no general exception
-dispatch, no stack-frame push, no privilege checking, no TRAP/TRAPV/
-CHK/RTE/STOP; the Manifest's own Sec 20.2 explicitly names exception
-handling as a required accuracy dimension, not a stretch goal - and
-real privilege checking is a DIRECT PREREQUISITE for ANDI's/ORI's/
-EORI's own still-deferred SR forms). When a Release is derived by
-MECHANICALLY TRANSFORMING an already-proven sibling Release's own
-source, even when the transformation is as small as a single
-operator substitution (as R0272 was from R0271's own ANDI handlers,
-`&` to `|`, since the two mnemonics' own CCR shapes are IDENTICAL),
-the transformation script should still assert the absence of leftover
-source-mnemonic-shaped AND source-operator-shaped tokens across its
-own output BEFORE any line is spliced into the real source tree - a
-one-character substitution missed in one of many near-identical
-handlers is exactly the kind of error "too simple to get wrong" until
-it is wrong, so the assertion discipline does not relax just because
-the diff is small. When a grep-based collision check surfaces hits in
-unrelated files, investigate rather than dismiss them as "obviously
-just comments" - resolve definitively via a zero-regression full
-`verify` run, the same empirical method that resolved R0266's own
-`0x0000` ambiguity and R0272's own `0x0078` ambiguity; grep alone
-cannot distinguish a coincidental textual match from a real opcode
-collision when a hex literal can legitimately appear as either an
-opcode or a data value. When a Release is the fourth (or more) to
-combine two or three already-separately-proven mechanisms (as R0267's
-own immediate-plus-ea-extension-word-ordering combination did first,
-and R0269's/R0270's/R0271's/R0272's own extension-word-ordering-plus-
-write-back combination did again, four times now), do not assume the
-combination is automatically correct just because each piece is -
-trace each composed piece back to its own specific prior Release and
-confirm none of their own assumptions conflict with each other, even
-on the fourth or fifth repetition of a now-familiar pattern. When
-using a code-generation or code-transformation script to produce many
-near-identical handlers, read a representative sample of the ACTUAL
-output directly before wiring it into the dispatch table, even on a
-Release where the underlying mechanism is already proven (as R0269
-through R0272 all did proactively, following R0267's own caught
-interleaving bug) - this check is cheap and should be habitual, not
-reserved only for genuinely novel Releases. Before reusing a
-memory-form's own mode-field offset ladder near an already-frozen
-fixed-mode row (like a `#imm,CCR` form at mode `111`, register field
-`100`), verify the new AW/AL register-field values (`000`/`001`) do
-NOT numerically collide with the existing row by direct bit-level
-inspection, not merely by grep — R0271's own explicit ANDI-CCR-vs-AW/
-AL collision check (reapplied identically by R0272 for ORI's own CCR
-form) is the concrete lesson motivating this. Any future Release
-introducing a new opmode/mode value inside a densely-populated
-top-nibble family (as CMP's `0xB` and EOR's `0x[8BC]` both are) should
-run an exhaustive `grep` across the ENTIRE test tree for the new
-opcode's own MATCH values BEFORE the first `verify` attempt, not only
-after a partial failure suggests it — R0263's own `test_cpu_eor.c`
-discovery is the concrete lesson motivating this. The milestone's own
-true full scope beyond
+forms, **ANDI/ORI/EORI #imm,SR** (now the single largest remaining
+gap SPECIFICALLY within the immediate-instruction family itself,
+still blocked pending real privilege-checking machinery), or — the
+assessment's own single highest-significance finding, unaddressed
+across all five Releases of this now-closed family — beginning
+general exception/interrupt architecture (currently ≈2% complete:
+only a bare reset-vector read exists; no general exception dispatch,
+no stack-frame push, no privilege checking, no TRAP/TRAPV/CHK/RTE/
+STOP; the Manifest's own Sec 20.2 explicitly names exception handling
+as a required accuracy dimension, not a stretch goal - and real
+privilege checking is a DIRECT PREREQUISITE for ANDI's/ORI's/EORI's
+own still-deferred SR forms, meaning beginning exception architecture
+would ALSO unblock that immediate-family gap, not just address its
+own independent significance). When a Release is the LAST in a
+multi-Release family (as R0273 is, closing the five-mnemonic
+ADDI/SUBI/ANDI/ORI/EORI memory-form effort), its own docs should
+explicitly note the absence of a "batch vs. keep solo" decision rather
+than silently omitting a discussion every prior sibling Release in the
+family included - a reader scanning the family's Release Documents in
+sequence should see the reasoning terminate cleanly, not appear to
+have been forgotten. When a Release is derived by MECHANICALLY
+TRANSFORMING an already-proven sibling Release's own source, even
+when the transformation is as small as a single operator substitution
+(as R0272 and R0273 both were, `&`/`|` to `|`/`^` respectively, since
+the mnemonics' own CCR shapes are IDENTICAL within the bitwise
+sub-family), the transformation script should still assert the
+absence of leftover source-mnemonic-shaped AND source-operator-shaped
+tokens across its own output BEFORE any line is spliced into the real
+source tree - a one-character substitution missed in one of many
+near-identical handlers is exactly the kind of error "too simple to
+get wrong" until it is wrong, so the assertion discipline does not
+relax just because the diff is small. When a grep-based collision
+check surfaces hits in unrelated files, investigate rather than
+dismiss them as "obviously just comments" - resolve definitively via
+a zero-regression full `verify` run, the same empirical method that
+resolved R0266's own `0x0000` ambiguity and R0272's own `0x0078`
+ambiguity; grep alone cannot distinguish a coincidental textual match
+from a real opcode collision when a hex literal can legitimately
+appear as either an opcode or a data value. When a Release is the
+fifth (or more) to combine two or three already-separately-proven
+mechanisms (as R0267's own immediate-plus-ea-extension-word-ordering
+combination did first, and R0269's through R0273's own
+extension-word-ordering-plus-write-back combination did again, five
+times now), do not assume the combination is automatically correct
+just because each piece is - trace each composed piece back to its
+own specific prior Release and confirm none of their own assumptions
+conflict with each other, even on the fifth repetition of a
+now-familiar pattern. When using a code-generation or
+code-transformation script to produce many near-identical handlers,
+read a representative sample of the ACTUAL output directly before
+wiring it into the dispatch table, even on a Release where the
+underlying mechanism is already proven (as R0269 through R0273 all
+did proactively, following R0267's own caught interleaving bug) -
+this check is cheap and should be habitual, not reserved only for
+genuinely novel Releases. Before reusing a memory-form's own
+mode-field offset ladder near an already-frozen fixed-mode row (like
+a `#imm,CCR` form at mode `111`, register field `100`), verify the
+new AW/AL register-field values (`000`/`001`) do NOT numerically
+collide with the existing row by direct bit-level inspection, not
+merely by grep — R0271's own explicit ANDI-CCR-vs-AW/AL collision
+check (reapplied identically by R0272 and R0273 for ORI's and EORI's
+own CCR forms) is the concrete lesson motivating this. Any future
+Release introducing a new opmode/mode value inside a densely-
+populated top-nibble family (as CMP's `0xB` and EOR's `0x[8BC]` both
+are) should run an exhaustive `grep` across the ENTIRE test tree for
+the new opcode's own MATCH values BEFORE the first `verify` attempt,
+not only after a partial failure suggests it — R0263's own
+`test_cpu_eor.c` discovery is the concrete lesson motivating this.
+The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
 Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA/
 CMPA/CLR(all forms)/NOT(all forms)/CMPI(Dn AND all seven memory
 forms)/ADDI(Dn AND all seven memory forms)/SUBI(Dn AND all seven
 memory forms)/ANDI(Dn AND all seven memory forms + CCR)/ORI(Dn AND
-all seven memory forms + CCR)/EORI(Dn-only + CCR) remains unscoped:
-MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, EORI's own Memory `<ea>` form,
-NEG/NEGX, TST's own Memory `<ea>` forms, ANDI/ORI/EORI to SR, ABCD/
-SBCD/NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>`
-forms, JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
+all seven memory forms + CCR)/EORI(Dn AND all seven memory forms +
+CCR) remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
+TST's own Memory `<ea>` forms, ANDI/ORI/EORI to SR, ABCD/SBCD/NBCD,
+MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms, JMP/JSR/
+LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
 instruction)/RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real exception), the
 entire exception vector table beyond vectors 0/1, exception
 stack-frame push, privilege checking, address-error checking, and the
