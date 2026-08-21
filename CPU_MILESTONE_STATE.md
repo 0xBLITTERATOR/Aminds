@@ -5655,36 +5655,87 @@ Twenty-second consecutive Release with the underlying implementation
 correct on first try (one test-authoring slip only, immediately caught
 and fixed).
 
+**R0262** — FROZEN (2026-08-21, commits `02a66cc` feature +
+`be379d6` freeze). `ADDA.W/.L <ea>,An` and `SUBA.W/.L <ea>,An` — two
+mnemonics batched together, the third and fourth following this
+session's own comprehensive status assessment, address-register
+arithmetic. Structurally COUPLED to ADD's/SUB's own already-frozen
+opcode surface (their own top nibbles `0xD`/`0x9`), distinguished from
+the ordinary Dn-destination forms purely by opmode `011` (word) /
+`111` (long) — the same adjacency-disambiguation shape MOVEA's own
+destination-mode field `001` established relative to MOVE in R0261.
+Scoped to both sizes x all twelve legal source addressing forms x
+both mnemonics in ONE Release (48 handlers total), reusing MOVEA's own
+already-proven addressing computations verbatim. **Two of three CCR/
+sign-extension questions matched MOVEA's own shape, one did not,
+and a fourth question MOVEA never posed had to be answered from
+scratch** — each independently re-derived against Musashi rather than
+assumed to transfer: NO CCR flags at all (re-confirmed via Musashi's
+own bare-assignment `adda`/`suba` handlers, not assumed to carry over
+from MOVEA — CMPA is the deliberate counter-example, since it DOES set
+N/Z/V/C, which is exactly why CMPA was excluded from this Release
+rather than batched in); the word form sign-extends only the SOURCE
+OPERAND (unlike MOVEA.W's own full-register overwrite), which then
+ACCUMULATES onto An's own existing value rather than replacing it; and
+the genuinely new same-register postincrement/predecrement ordering
+question (e.g. `ADDA.L (A0)+,A0`) was resolved by directly tracing
+Musashi's own C statement evaluation order (the source read, including
+its own postincrement side effect, completes before the destination
+register is dereferenced for accumulation) rather than guessed —
+confirmed via dedicated same-register tests with operand values
+deliberately chosen so the two plausible orderings diverge. New files
+`tests/machine/test_cpu_adda.c` (95 checks, 35 tests, all passing
+first run) and `tests/machine/test_cpu_suba.c` (95 checks, 35 tests,
+one own arithmetic slip caught and fixed), plus two new CMake
+executables. **Fifty pre-existing regression tests across TWO files**
+(`test_cpu_add.c`, 25; `test_cpu_sub.c`, 25) — which asserted ADDA-/
+SUBA-shaped opcodes were rejected as not-implemented, correct when
+written — were UPDATED, not deleted, mirroring MOVEA's own R0261/
+`test_cpu_move.c` precedent. **Process finding worth carrying
+forward**: the `verify` target's own chained `COMMAND` sequence stops
+at the FIRST nonzero exit, so `test_cpu_sub.c`'s own equivalent 25
+failures were silently HIDDEN behind `test_cpu_add.c`'s own earlier
+failure in the very first post-implementation `verify` run — only
+surfaced in a SECOND `verify` run after `test_cpu_add.c` was fixed and
+rebuilt in isolation. A future multi-file regression should not be
+assumed complete after only the first file's failures are visible in
+one `verify` pass. No new ADR. Twenty-third consecutive Release
+(R0240-R0262). CMPA deliberately excluded, not merely deferred: its
+own genuinely different flag-setting CCR shape (N/Z/V/C, like ordinary
+CMP) deserves its own dedicated Release rather than being conflated
+with ADDA's/SUBA's own no-flags-at-all shape in the same batch.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
 PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
-(both count forms, all three sizes), TST (Dn-only, all sizes), and
-MOVEA (all twelve source forms, both sizes) are ALL 100% COMPLETE (at
+(both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA
+(all twelve source forms, both sizes), and ADDA/SUBA (all twelve
+source forms, both sizes, both mnemonics) are ALL 100% COMPLETE (at
 their own current scope). Per the CPU Architecture Release
 Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
 next Release's own scope is determined from the actual repository
-state at that time, not prescribed here in advance. With BOTH of this
-session's own status-assessment-flagged highest-frequency-opcode gaps
-(TST, MOVEA) now closed, candidates, informed by R0261's own Release
-Document AND this session's own comprehensive status assessment (see
-above): CLR's/NOT's own memory-operand forms (closing their own
-long-standing Dn-only gap), the immediate-to-`<ea>` family
-(ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus ANDI/ORI/EORI to CCR/SR),
-address-register arithmetic (ADDA/SUBA/CMPA — now that MOVEA's own
-landing has proven the "An-as-destination" pattern this family would
-also need), Shift/Rotate's own Memory `<ea>` forms, MULU/MULS/DIVU/
-DIVS, ABCD/SBCD/NBCD, or — the assessment's own single highest-
-significance finding — beginning general exception/interrupt
-architecture (currently ≈2% complete: only a bare reset-vector read
-exists; no general exception dispatch, no stack-frame push, no
-privilege checking, no TRAP/TRAPV/CHK/RTE/STOP; the Manifest's own
-Sec 20.2 explicitly names exception handling as a required accuracy
-dimension, not a stretch goal). The milestone's own true full scope
-beyond
+state at that time, not prescribed here in advance. Leading candidate:
+**CMPA** (deliberately excluded from R0262, see above) — now that
+ADDA/SUBA have proven the "An-as-destination, opmode-disambiguated"
+pattern twice over, only CMPA's own genuinely different flag-setting
+CCR shape (N/Z/V/C) needs its own dedicated derivation; the addressing
+computation itself is already fully proven. Other candidates, informed
+by R0262's own Release Document AND this session's own comprehensive
+status assessment (see above): CLR's/NOT's own memory-operand forms
+(closing their own long-standing Dn-only gap), the immediate-to-`<ea>`
+family (ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus ANDI/ORI/EORI to CCR/SR),
+Shift/Rotate's own Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/
+SBCD/NBCD, or — the assessment's own single highest-significance
+finding — beginning general exception/interrupt architecture
+(currently ≈2% complete: only a bare reset-vector read exists; no
+general exception dispatch, no stack-frame push, no privilege
+checking, no TRAP/TRAPV/CHK/RTE/STOP; the Manifest's own Sec 20.2
+explicitly names exception handling as a required accuracy dimension,
+not a stretch goal). The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
-Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA remains
-unscoped: MOVEM/MOVEP/EXG, ADDA/SUBA/CMPA, ADDI/SUBI/ADDX/SUBX/CMPI/
+Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA
+remains unscoped: MOVEM/MOVEP/EXG, CMPA, ADDI/SUBI/ADDX/SUBX/CMPI/
 CMPM, NEG/NEGX, CLR's/NOT's own memory forms, TST's own Memory `<ea>`
 forms, ANDI/ORI/EORI (both the `<ea>` and CCR/SR forms), ABCD/SBCD/
 NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms,
