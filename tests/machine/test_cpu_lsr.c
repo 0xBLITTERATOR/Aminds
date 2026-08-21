@@ -1,0 +1,295 @@
+/*
+ * test_cpu_lsr.c
+ *
+ * Host-Side Automated Validation for the LSR mnemonic: R0246 opens
+ * this file - a new mnemonic, new file, matching the precedent every
+ * prior new-mnemonic Release set. Same tiny dependency-free
+ * [PASS]/[FAIL] style as every prior test_cpu_*.c file.
+ *
+ * LSR.L #<data>,Dn (quick-immediate count, `.L` size only) mirrors
+ * ASR's own R0245 shape, but the result is a plain UNSIGNED right
+ * shift (zero fill, no sign-extension) - re-derived from Musashi's
+ * own `lsr,32,s` handler. V is ALWAYS CLEAR, matching ASR's own
+ * finding. For any quick count 1-8, the zero-filled result's own bit
+ * 31 is always 0, so N is always clear too.
+ *
+ * NULL/uninitialized-argument handling is opcode-independent and
+ * already fully covered by test_cpu_instruction_cycle.c - not
+ * duplicated here.
+ */
+#include "aminds/am_cpu.h"
+#include "aminds/am_memory.h"
+#include <string.h>
+#include <stdio.h>
+
+static int g_failures = 0;
+
+#define CHECK(cond, message) \
+    do { \
+        if (cond) { \
+            printf("  [PASS] %s\n", message); \
+        } else { \
+            printf("  [FAIL] %s\n", message); \
+            g_failures++; \
+        } \
+    } while (0)
+
+static void poison_registers(am_cpu_t *cpu)
+{
+    int i;
+    for (i = 0; i < 8; i++) {
+        cpu->d[i] = 0xDEAD0000u + (uint32_t)i;
+    }
+    for (i = 0; i < 7; i++) {
+        cpu->a[i] = 0xBEEF0000u + (uint32_t)i;
+    }
+    cpu->usp = 0xCAFEBABEu;
+    cpu->ssp = 0xF00DF00Du;
+}
+
+static uint16_t lsr_l_opcode(unsigned data, unsigned dst)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_LSR_L_DN_MATCH | (field << 9) | dst);
+}
+
+static void test_lsr_l_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, lsr_l_opcode(1u, 0u));
+    cpu.pc = 0x00000010u;
+    cpu.d[0] = 8u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "LSR.L #1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2 - no extension word for the quick-count register form");
+    CHECK(cpu.d[0] == 4u, "D0 = 8 >> 1 = 4, confirming the opcode built via the field=0 base MATCH decodes correctly");
+}
+
+static void test_lsr_l_computes_basic_shift(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_computes_basic_shift\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000020u, lsr_l_opcode(3u, 0u));
+    cpu.pc = 0x00000020u;
+    cpu.d[0] = 40u; /* 40 >> 3 = 5 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 5u, "D0 = 40 >> 3 = 5");
+}
+
+static void test_lsr_l_data_field_zero_means_eight(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_data_field_zero_means_eight\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000030u, (uint16_t)(AM_CPU_OPCODE_LSR_L_DN_MATCH | (0u << 9) | 0u));
+    cpu.pc = 0x00000030u;
+    cpu.d[0] = 256u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 1u, "*** field value 0 means shift count 8: 256 >> 8 = 1, matching LSL's own R0246 convention");
+}
+
+static void test_lsr_l_zero_fills_from_top_even_for_negative_original(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_zero_fills_from_top_even_for_negative_original\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000040u, lsr_l_opcode(1u, 0u));
+    cpu.pc = 0x00000040u;
+    cpu.d[0] = 0x80000000u; /* the most negative 32-bit value */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x40000000u,
+          "*** ZERO-FILL, NOT SIGN-EXTENSION: 0x80000000 >> 1 = 0x40000000 - UNLIKE ASR, the vacated "
+          "top bit is filled with 0 regardless of the original sign");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear: the zero-filled result is never negative for a quick count >= 1");
+}
+
+static void test_lsr_l_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000050u, lsr_l_opcode(1u, 0u));
+    cpu.pc = 0x00000050u;
+    cpu.d[0] = 0x80000001u;
+    cpu.sr = AM_CPU_SR_V; /* poison V beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for LSR, matching ASR's own R0245 finding");
+}
+
+static void test_lsr_l_sets_carry_from_last_bit_shifted_out(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_sets_carry_from_last_bit_shifted_out\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000060u, lsr_l_opcode(1u, 0u));
+    cpu.pc = 0x00000060u;
+    cpu.d[0] = 0x80000001u; /* bit 0 is set */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 0 (the last bit shifted out) was 1");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X mirrors C");
+}
+
+static void test_lsr_l_sets_z_for_exact_zero_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_sets_z_for_exact_zero_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000070u, lsr_l_opcode(1u, 0u));
+    cpu.pc = 0x00000070u;
+    cpu.d[0] = 1u; /* 1 >> 1 = 0 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0u, "1 >> 1 = 0");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set");
+}
+
+static void test_lsr_l_targets_correct_register_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_targets_correct_register_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000080u, lsr_l_opcode(1u, 3u));
+    cpu.pc = 0x00000080u;
+    poison_registers(&cpu);
+    cpu.d[3] = 10u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 5u, "D3 = 10 >> 1 = 5");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_lsr_l_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_lsr_l_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000090u, lsr_l_opcode(1u, 0u));
+    cpu.pc = 0x00000090u;
+    cpu.d[0] = 8u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_lsr_l_does_not_misdecode_lsl_or_asr_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_lsr_l_does_not_misdecode_lsl_or_asr_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000000A0u, (uint16_t)(AM_CPU_OPCODE_LSL_L_DN_MATCH | (1u << 9) | 0u));
+    cpu.pc = 0x000000A0u;
+    cpu.d[0] = 4u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 8u, "an LSL-shaped opcode (bit 8 = 1) is decoded as LSL's own real effect (4 << 1 = 8), "
+          "not LSR's own right shift");
+
+    am_memory_write16(&memory, 0x000000B0u, (uint16_t)(AM_CPU_OPCODE_ASR_L_DN_MATCH | (1u << 9) | 0u));
+    cpu.pc = 0x000000B0u;
+    cpu.d[0] = 0x80000000u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0xC0000000u,
+          "an ASR-shaped opcode (tt = 00) still decodes as ASR's own real effect (sign-extended), "
+          "not LSR's own zero-fill handler - LSR.L's mask never matches this opcode");
+}
+
+static void test_lsr_l_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_lsr_l_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000000C0u, lsr_l_opcode(2u, 1u));
+    am_memory_write16(&memory_b, 0x000000C0u, lsr_l_opcode(2u, 1u));
+    cpu_a.pc = 0x000000C0u;
+    cpu_b.pc = 0x000000C0u;
+    cpu_a.d[1] = 28u;
+    cpu_b.d[1] = 28u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed LSR.L #<data>,Dn with identical starting state are byte-for-byte identical");
+}
+
+int main(void)
+{
+    printf("=== Aminds CPU Shift/Rotate verification "
+           "(R0246: LSR.L #<data>,Dn - quick-immediate count, register form) ===\n\n");
+
+    test_lsr_l_returns_ok_and_advances_pc();
+    test_lsr_l_computes_basic_shift();
+    test_lsr_l_data_field_zero_means_eight();
+    test_lsr_l_zero_fills_from_top_even_for_negative_original();
+    test_lsr_l_v_is_always_clear();
+    test_lsr_l_sets_carry_from_last_bit_shifted_out();
+    test_lsr_l_sets_z_for_exact_zero_result();
+    test_lsr_l_targets_correct_register_only();
+    test_lsr_l_leaves_system_byte_unaffected();
+    test_lsr_l_does_not_misdecode_lsl_or_asr_shaped_opcode();
+    test_lsr_l_is_deterministic_across_instances();
+
+    if (g_failures == 0) {
+        printf("\n=== RESULT: ALL CHECKS PASSED ===\n");
+        return 0;
+    }
+    printf("\n=== RESULT: %d CHECK(S) FAILED ===\n", g_failures);
+    return 1;
+}

@@ -12100,6 +12100,55 @@
 #define AM_CPU_OPCODE_ASR_L_DN_MATCH ((uint16_t)0xE080u)
 
 /*
+ * LSL/LSR #<data>,Dn (Logical Shift Left/Right, quick-immediate
+ * count, Dn destination, `.L` size only) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0246, the natural companion to
+ * ASL/ASR (R0245) - same table shape (`tt` = `01` instead of `00`),
+ * re-derived directly from Musashi's own `lsl,32,s`/`lsr,32,s`
+ * handlers, batched together in one Release mirroring R0245's own
+ * ASL+ASR pairing.
+ *
+ * Encoding: identical to ASL/ASR's own R0245 shape except `tt` (bits
+ * 4-3) = `01` (Logical Shift) instead of `00` (Arithmetic Shift).
+ * `MATCH` again holds the quick-count field wildcarded to `0`.
+ * Cross-checked against two well-known real-hardware opcode values
+ * with the quick-count field explicitly ORed in at 1:
+ * `LSL.L #1,D0 = (LSL_L_DN_MATCH | (1 << 9)) = 0xE388`,
+ * `LSR.L #1,D0 = (LSR_L_DN_MATCH | (1 << 9)) = 0xE288` - both match.
+ * `MASK = 0xF1F8`, unchanged from ASL/ASR's own shape.
+ *
+ * LSL's own CCR is IDENTICAL to ASL's own R0245 formula in every
+ * respect EXCEPT `V`, which is ALWAYS CLEAR (re-confirmed via direct
+ * inspection of Musashi's own `lsl,32,s` handler: `FLAG_V =
+ * VFLAG_CLEAR`, no top-bits-uniform check at all) - `X = C` reuses
+ * the exact same "last bit shifted out of the top" bit position ASL
+ * uses.
+ *
+ * LSR's own CCR: `V` is ALWAYS CLEAR (matching ASR's own R0245
+ * finding); `X = C` reuses the exact same "last bit shifted out of
+ * the bottom" bit position ASR uses; the RESULT is a plain UNSIGNED
+ * right shift with ZERO fill (NOT sign-extended, unlike ASR) -
+ * `set_nz_flags` is safely reusable unchanged even though Musashi's
+ * own handler writes a literal `FLAG_N = NFLAG_CLEAR`: re-confirmed by
+ * direct reasoning (not merely assumed to be equivalent) that for any
+ * quick count in 1-8, the zero-filled result's own bit 31 is always
+ * 0, so `set_nz_flags`'s own N computation from the result value
+ * produces the identical N=0 outcome Musashi's own literal constant
+ * does.
+ *
+ * No fallible Memory operation; `pc += 2`.
+ *
+ * New mnemonic family, new files: `tests/machine/test_cpu_lsl.c` and
+ * `tests/machine/test_cpu_lsr.c`, new executables (CMakeLists.txt).
+ *
+ * No new ADR. See releases/R0246_CPU_Shift_Rotate_Lsl_Lsr_Long/specs/.
+ */
+#define AM_CPU_OPCODE_LSL_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSL_L_DN_MATCH ((uint16_t)0xE188u)
+#define AM_CPU_OPCODE_LSR_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSR_L_DN_MATCH ((uint16_t)0xE088u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
