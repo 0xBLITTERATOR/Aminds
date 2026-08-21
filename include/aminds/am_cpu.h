@@ -10657,6 +10657,44 @@
 #define AM_CPU_OPCODE_EOR_L_DN_DI_MATCH ((uint16_t)0xB1A8u)
 
 /*
+ * EOR.B Dn,(d16,An) / EOR.W Dn,(d16,An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): Displacement's own byte/word wave,
+ * its own only direction, mirroring AND's own R0159/OR's own R0192
+ * write-direction establishment pattern at the identical mechanism,
+ * narrowed to EOR's own always-read-modify-write shape (R0217).
+ * Closes EOR's own Displacement mechanism ENTIRELY - a single
+ * mechanism closed in just TWO Releases (R0217-R0218) where AND/OR
+ * each needed FOUR, since EOR has no separate read-direction wave to
+ * also implement.
+ *
+ * From EOR.B/W Dn,(An)'s own R0212 `MATCH = 0xB110`/`0xB150`, the same
+ * `+0x18` ea-mode step R0217 used at `.L` gives `MATCH = 0xB128`
+ * (byte) and `MATCH = 0xB168` (word) - re-derived fresh, cross-checked
+ * against AND's own actual `AM_CPU_OPCODE_AND_B_DN_DI_MATCH = 0xC128`/
+ * `AM_CPU_OPCODE_AND_W_DN_DI_MATCH = 0xC168` for the arithmetic step
+ * shape, not for EOR's own numeric result. `MASK = 0xF1F8` for both
+ * (identical to R0217's own mask, unchanged).
+ *
+ * EXTENSION-WORD-FIRST READ-MODIFY-WRITE at narrow width, combining
+ * R0217's own THREE-fallible-operation shape (extension word,
+ * destination read, destination write) with AND's/OR's own
+ * narrow-width write-direction idiom, reused from AND's own R0159/
+ * OR's own R0192 finding, applied to EOR's own reversed roles. CCR
+ * reuses R0018's own EOR.B/W Dn,Dn formula. NO A7 exception at either
+ * size (Displacement has no auto-modify side effect at all - same
+ * finding as R0217's own `.L` size).
+ *
+ * `pc += 4` at both sizes (opcode word + one 16-bit displacement
+ * extension word, at every size - the extension word's own presence
+ * is independent of operand size). No new ADR.
+ * See releases/R0218_CPU_Eor_Displacement_Byte_Word/specs/eor_dn_di_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_EOR_B_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_B_DN_DI_MATCH ((uint16_t)0xB128u)
+#define AM_CPU_OPCODE_EOR_W_DN_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_W_DN_DI_MATCH ((uint16_t)0xB168u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
