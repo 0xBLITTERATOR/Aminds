@@ -14279,6 +14279,101 @@
 #define AM_CPU_OPCODE_EORI_B_CCR_MATCH ((uint16_t)0x0A3Cu)
 
 /*
+ * SUBI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
+ * Family Programmer's Reference Manual): R0270. Closes SUBI's own
+ * memory-destination gap the same way R0269 closed it for ADDI (and
+ * R0267 closed it for CMPI) - all seven data-alterable forms, all
+ * three sizes, reusing MOVEA's own `+0x008`-per-mode offset ladder
+ * (R0261) applied to SUBI's own Dn-form base match values
+ * (`0x0400`/`0x0440`/`0x0480`):
+ *
+ *   SUBI.B (An): MASK 0xFFF8, MATCH 0x0410   (remaining six forms per
+ *   size follow the identical ladder ADDI's own R0269 comment already
+ *   states in full: PI +0x08, PD +0x10, DI +0x18, IX +0x20, AW +0x28
+ *   (MASK 0xFFFF), AL +0x29 (MASK 0xFFFF), relative to the AI form).
+ *
+ * *** LIKE ADDI's OWN MEMORY FORMS (R0269) AND UNLIKE CMPI's OWN
+ * MEMORY FORMS (R0267), SUBI's own memory forms GENUINELY WRITE
+ * BACK. *** A true read-modify-write: read the destination, subtract
+ * the immediate, write the result back to the SAME address - the
+ * identical shape SUB's own memory-destination forms (R0059-era)
+ * already established, just with an immediate operand instead of a
+ * second register. The extension-word ordering R0267 proved
+ * (immediate fetched FIRST, right after the opcode word, with any ea
+ * extension word following it) carries over unchanged, exactly as it
+ * did for ADDI's own R0269 forms.
+ *
+ * CCR: identical to SUBI's own Dn-only forms (R0266) - N/Z/V/C from
+ * the full subtract, X MIRRORS C exactly. Reused verbatim from
+ * handle_subi_{b,w,l}_dn's own formula (`is_borrow = a < b`, overflow
+ * via `(a ^ b) & (a ^ result)` with no inversion - the mirror image of
+ * ADDI's own addition-shaped `~(a ^ b) & (a ^ result)` formula); only
+ * the destination changed from a register to a memory location.
+ *
+ * PC advancement, per form: identical to ADDI's own R0269 shape
+ * (opcode word + immediate width + ea extension width) - AI/PI/PD
+ * have no ea extension word (`pc += 4` for `.B`/`.W`, `pc += 6` for
+ * `.L`); DI/IX/AW have exactly one 16-bit ea extension word (`pc += 6`
+ * for `.B`/`.W`, `pc += 8` for `.L`); AL has a 32-bit ea extension
+ * (`pc += 8` for `.B`/`.W`, `pc += 10` for `.L`).
+ *
+ * ANDI/ORI/EORI's own memory forms remain the next natural candidate
+ * after this Release - a simpler CCR shape than ADDI's/SUBI's own
+ * X-mirrors-C formula (no carry/overflow arithmetic to re-verify), per
+ * this Release's own Release Document Section 15.
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_subi.c` in place (the existing Dn-only tests
+ * already cover this mnemonic; the memory forms are added as their
+ * own clearly-separated section, mirroring ADDI's own R0269 and
+ * CMPI's own R0267 precedent).
+ *
+ * No new ADR. See releases/R0270_CPU_Subi_Address/specs/.
+ */
+#define AM_CPU_OPCODE_SUBI_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_B_AI_MATCH ((uint16_t)0x0410u)
+#define AM_CPU_OPCODE_SUBI_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_B_PI_MATCH ((uint16_t)0x0418u)
+#define AM_CPU_OPCODE_SUBI_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_B_PD_MATCH ((uint16_t)0x0420u)
+#define AM_CPU_OPCODE_SUBI_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_B_DI_MATCH ((uint16_t)0x0428u)
+#define AM_CPU_OPCODE_SUBI_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_B_IX_MATCH ((uint16_t)0x0430u)
+#define AM_CPU_OPCODE_SUBI_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_SUBI_B_AW_MATCH ((uint16_t)0x0438u)
+#define AM_CPU_OPCODE_SUBI_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_SUBI_B_AL_MATCH ((uint16_t)0x0439u)
+#define AM_CPU_OPCODE_SUBI_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_W_AI_MATCH ((uint16_t)0x0450u)
+#define AM_CPU_OPCODE_SUBI_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_W_PI_MATCH ((uint16_t)0x0458u)
+#define AM_CPU_OPCODE_SUBI_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_W_PD_MATCH ((uint16_t)0x0460u)
+#define AM_CPU_OPCODE_SUBI_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_W_DI_MATCH ((uint16_t)0x0468u)
+#define AM_CPU_OPCODE_SUBI_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_W_IX_MATCH ((uint16_t)0x0470u)
+#define AM_CPU_OPCODE_SUBI_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_SUBI_W_AW_MATCH ((uint16_t)0x0478u)
+#define AM_CPU_OPCODE_SUBI_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_SUBI_W_AL_MATCH ((uint16_t)0x0479u)
+#define AM_CPU_OPCODE_SUBI_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_L_AI_MATCH ((uint16_t)0x0490u)
+#define AM_CPU_OPCODE_SUBI_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_L_PI_MATCH ((uint16_t)0x0498u)
+#define AM_CPU_OPCODE_SUBI_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_L_PD_MATCH ((uint16_t)0x04A0u)
+#define AM_CPU_OPCODE_SUBI_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_L_DI_MATCH ((uint16_t)0x04A8u)
+#define AM_CPU_OPCODE_SUBI_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_L_IX_MATCH ((uint16_t)0x04B0u)
+#define AM_CPU_OPCODE_SUBI_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_SUBI_L_AW_MATCH ((uint16_t)0x04B8u)
+#define AM_CPU_OPCODE_SUBI_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_SUBI_L_AL_MATCH ((uint16_t)0x04B9u)
+
+/*
  * ADDI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
  * Family Programmer's Reference Manual): R0269. Closes ADDI's own
  * Dn-only gap (R0266) across the same seven data-alterable forms
