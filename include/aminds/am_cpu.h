@@ -10729,6 +10729,41 @@
 #define AM_CPU_OPCODE_EOR_L_DN_IX_MATCH ((uint16_t)0xB1B0u)
 
 /*
+ * EOR.B Dn,(d8,An,Xn) / EOR.W Dn,(d8,An,Xn) (Motorola MC68000 Family
+ * Programmer's Reference Manual): Indexed's own byte/word wave, its
+ * own only direction, mirroring AND's own R0163 write-direction
+ * establishment pattern at the identical mechanism, narrowed to EOR's
+ * own always-read-modify-write shape (R0217/R0219). Closes EOR's own
+ * Indexed mechanism ENTIRELY - a single mechanism closed in just TWO
+ * Releases (R0219-R0220) where AND/OR each needed FOUR, since EOR has
+ * no separate read-direction wave to also implement.
+ *
+ * From EOR.B/W Dn,(An)'s own R0212 `MATCH = 0xB110`/`0xB150`, the same
+ * `+0x20` ea-mode step R0219 used at `.L` gives `MATCH = 0xB130`
+ * (byte) and `MATCH = 0xB170` (word) - re-derived fresh, cross-checked
+ * against AND's own actual `AM_CPU_OPCODE_AND_B_DN_IX_MATCH = 0xC130`/
+ * `AM_CPU_OPCODE_AND_W_DN_IX_MATCH = 0xC170` (R0163) for the
+ * arithmetic step shape, not for EOR's own numeric result. `MASK =
+ * 0xF1F8` for both (identical to R0219's own mask, unchanged).
+ *
+ * Combines R0219's own brief-extension-word index-decode shape with
+ * AND's/OR's own narrow-width write-direction idiom, applied to EOR's
+ * own reversed roles. THREE fallible Memory operations per size
+ * (extension word, destination read, destination write). CCR reuses
+ * R0018's own EOR.B/W Dn,Dn formula. NO A7 exception at either size,
+ * at either role (base or index) - Indexed has no auto-modify side
+ * effect at all, same finding as R0219's own `.L` size.
+ *
+ * `pc += 4` at both sizes (opcode word + one brief extension word).
+ * No new ADR.
+ * See releases/R0220_CPU_Eor_Indexed_Byte_Word/specs/eor_dn_ix_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_EOR_B_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_B_DN_IX_MATCH ((uint16_t)0xB130u)
+#define AM_CPU_OPCODE_EOR_W_DN_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_W_DN_IX_MATCH ((uint16_t)0xB170u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
