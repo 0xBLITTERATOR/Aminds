@@ -4786,25 +4786,46 @@ four new executables — the largest single-Release build-target
 addition since R0016 (AND.L+OR.L). 61 checks across 36 tests, zero
 test-authoring bugs on the first run. No new ADR.
 
+**R0244** — FROZEN (2026-08-21, commits `f8bfe15` feature + `9de0ee9`
+freeze). `BTST`/`BCHG`/`BCLR`/`BSET #<data>,Dn` (immediate bit-number
+form, Dn destination) — Bit Manipulation's own natural "second wave",
+mirroring R0243's own register-bit-number establishment. Encoding
+`0000 1000 oo mmm rrr`, `MASK = 0xFFF8` (a NEW mask shape — only the
+destination register is wildcarded now, vs R0243's own two-field
+wildcard), cross-checked against the well-known real opcode value
+`BTST #0,D0 = 0x0800`. **CONFIRMED: a genuinely new failure mode** —
+the extension-word read can fail, the FIRST fallible operation Bit
+Manipulation has ever had (R0243's own register form is guaranteed to
+succeed). `pc += 4`, a new value for this family (R0243's own register
+form used `pc += 2`). `set_z_flag_from_tested_bit` reused unchanged;
+the modulo-32 bit-number wrap re-confirmed (not assumed) at this form
+too. Non-collision with the register form proven by direction of `pc`
+advancement, not just successful decode. Extends the four existing
+R0243 test files in place (no new build target). 64 new checks across
+the four suites (32/31/31/31), zero test-authoring bugs on the first
+run. No new ADR. **Bit Manipulation's own register AND immediate
+bit-number forms are now both complete for the Dn destination; Memory
+`<ea>` destinations (modulo-8 bit numbering) remain deferred.**
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
-PEA's, and Bit Manipulation's own register form are ALL 100% COMPLETE.
-Per the CPU Architecture Release Optimization Protocol (see the
-"PROTOCOL CHANGE" entry above), the next Release's own scope is
-determined from the actual repository state at that time, not
-prescribed here in advance. Candidates flagged in R0243's own Release
-Document: the Shift/Rotate family, MULU/MULS/DIVU/DIVS, Bit
-Manipulation's own "second wave" (immediate bit-number form and/or
-Memory `<ea>` destinations), or the immediate-to-`<ea>` forms
+PEA's, and Bit Manipulation's own register+immediate forms are ALL
+100% COMPLETE (for the Dn destination). Per the CPU Architecture
+Release Optimization Protocol (see the "PROTOCOL CHANGE" entry above),
+the next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. Candidates flagged
+in R0244's own Release Document: the Shift/Rotate family,
+MULU/MULS/DIVU/DIVS, Bit Manipulation's own Memory `<ea>` destination
+forms (modulo-8 bit numbering), or the immediate-to-`<ea>` forms
 (ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
-MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)
-remains unscoped: shifts/rotates, the Bit Manipulation immediate/
-Memory forms, MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the
-immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE,
-and exception handling beyond RESET all remain entirely unscoped, with
-no Gate 0 research done on any of them yet — flagged explicitly here
-so this is not silently forgotten.
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn,
+both bit-number forms) remains unscoped: shifts/rotates, the Bit
+Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, LINK/UNLK,
+MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
+TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
+entirely unscoped, with no Gate 0 research done on any of them yet —
+flagged explicitly here so this is not silently forgotten.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
