@@ -930,6 +930,221 @@ static void test_bchg_al_address_word_read_failure_leaves_cpu_completely_unchang
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
 }
 
+/* ===================== BCHG #<data>,(An) (immediate bit-number, Memory AI destination) (R0255) ===================== */
+
+static uint16_t bchg_imm_ai_opcode(unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_AI_MATCH | an_reg);
+}
+
+static void test_bchg_imm_ai_returns_ok_and_advances_pc_by_four(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bchg_imm_ai_returns_ok_and_advances_pc_by_four\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, bchg_imm_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000252u, 0x0003u);
+    am_memory_write8(&memory, 0x00000300u, 0x00u);
+    cpu.pc = 0x00000250u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BCHG #3,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000254u, "pc advances by exactly 4 - opcode word plus the bit-number extension word "
+          "(AI itself has no extension word of its own)");
+}
+
+static void test_bchg_imm_ai_complements_the_memory_byte_own_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bchg_imm_ai_complements_the_memory_byte_own_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, bchg_imm_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000262u, 0x0003u);
+    am_memory_write8(&memory, 0x00000300u, 0x00u);
+    cpu.pc = 0x00000260u;
+    cpu.a[0] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000300u, &byte_after);
+    CHECK(byte_after == 0x08u, "bit 3 (was 0) is complemented to 1");
+}
+
+static void test_bchg_imm_ai_bit_number_taken_modulo_8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bchg_imm_ai_bit_number_taken_modulo_8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000270u, bchg_imm_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000272u, 0x0009u);
+    am_memory_write8(&memory, 0x00000300u, 0x00u);
+    cpu.pc = 0x00000270u;
+    cpu.a[0] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000300u, &byte_after);
+    CHECK(byte_after == 0x02u,
+          "*** MODULO 8 (not 32, unlike the Dn destination form): bit-number 9 wraps to bit 1");
+}
+
+static void test_bchg_imm_ai_does_not_affect_n_v_c(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t nvc_before;
+
+    printf("test_bchg_imm_ai_does_not_affect_n_v_c\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000280u, bchg_imm_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000282u, 0x0003u);
+    am_memory_write8(&memory, 0x00000300u, 0x00u);
+    cpu.pc = 0x00000280u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C);
+    nvc_before = (uint16_t)(cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C));
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & (AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C)) == nvc_before,
+          "N, V, and C are all completely unaffected - only Z changes");
+}
+
+static void test_bchg_imm_ai_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bchg_imm_ai_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, bchg_imm_ai_opcode(0u));
+    cpu.pc = 0x000003FEu;
+    cpu.a[0] = 0x00000300u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** the bit-number extension-word read fails FIRST, before the destination address is even used");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_bchg_imm_ai_destination_operation_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bchg_imm_ai_destination_operation_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, bchg_imm_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000292u, 0x0003u);
+    cpu.pc = 0x00000290u;
+    cpu.a[0] = 0x00000400u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** the destination byte read fails SEPARATELY, after the extension-word read already succeeded");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_bchg_imm_ai_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bchg_imm_ai_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, bchg_imm_ai_opcode(3u));
+    am_memory_write16(&memory, 0x000002A2u, 0x0001u);
+    am_memory_write8(&memory, 0x00000300u, 0x00u);
+    cpu.pc = 0x000002A0u;
+    poison_registers(&cpu);
+    cpu.a[3] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[1] == 0xDEAD0001u && cpu.d[7] == 0xDEAD0007u,
+          "every D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[1] == 0xBEEF0001u
+              && cpu.a[2] == 0xBEEF0002u && cpu.a[6] == 0xBEEF0006u,
+          "every other A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_bchg_imm_ai_does_not_misdecode_register_form_or_dn_immediate_form(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_bchg_imm_ai_does_not_misdecode_register_form_or_dn_immediate_form\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000002B0u, bchg_ai_opcode(1u, 0u));
+    cpu.pc = 0x000002B0u;
+    cpu.d[1] = 3u;
+    am_memory_write8(&memory, 0x00000300u, 0x00u);
+    cpu.a[0] = 0x00000300u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.pc == 0x000002B2u, "the register-bit-number-shaped opcode (bit 8 = 1) advances pc by only 2, "
+          "confirming it decoded through its OWN handler, not the immediate form's");
+
+    am_memory_write16(&memory, 0x000002C0u, bchg_imm_opcode(0u));
+    am_memory_write16(&memory, 0x000002C2u, 0x0003u);
+    cpu.pc = 0x000002C0u;
+    cpu.d[0] = 0x00000000u;
+    cpu.a[0] = 0x00000400u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "the Dn-destination-shaped opcode (mode = 000) is decoded as BCHG #<data>,Dn, never touching "
+          "Memory at A0's own (invalid) address");
+    CHECK(cpu.d[0] == 0x00000008u, "D0's own bit 3 is complemented, not any memory byte");
+}
+
+static void test_bchg_imm_ai_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_bchg_imm_ai_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000002D0u, bchg_imm_ai_opcode(2u));
+    am_memory_write16(&memory_a, 0x000002D2u, 0x0002u);
+    am_memory_write8(&memory_a, 0x00000300u, 0x04u);
+    am_memory_write16(&memory_b, 0x000002D0u, bchg_imm_ai_opcode(2u));
+    am_memory_write16(&memory_b, 0x000002D2u, 0x0002u);
+    am_memory_write8(&memory_b, 0x00000300u, 0x04u);
+    cpu_a.pc = 0x000002D0u;
+    cpu_b.pc = 0x000002D0u;
+    cpu_a.a[2] = 0x00000300u;
+    cpu_b.a[2] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed BCHG #<data>,(An) with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
@@ -979,6 +1194,16 @@ int main(void)
     test_bchg_aw_extension_word_read_failure_leaves_cpu_completely_unchanged();
     test_bchg_al_uses_full_32_bit_absolute_address();
     test_bchg_al_address_word_read_failure_leaves_cpu_completely_unchanged();
+
+    test_bchg_imm_ai_returns_ok_and_advances_pc_by_four();
+    test_bchg_imm_ai_complements_the_memory_byte_own_bit();
+    test_bchg_imm_ai_bit_number_taken_modulo_8();
+    test_bchg_imm_ai_does_not_affect_n_v_c();
+    test_bchg_imm_ai_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_bchg_imm_ai_destination_operation_failure_leaves_cpu_completely_unchanged();
+    test_bchg_imm_ai_targets_correct_registers_only();
+    test_bchg_imm_ai_does_not_misdecode_register_form_or_dn_immediate_form();
+    test_bchg_imm_ai_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

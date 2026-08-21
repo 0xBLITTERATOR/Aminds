@@ -12202,6 +12202,77 @@
 #define AM_CPU_OPCODE_BSET_AL_MATCH ((uint16_t)0x01F9u)
 
 /*
+ * BTST/BCHG/BCLR/BSET #<data>,(An) (Bit Manipulation, immediate
+ * bit-number form, Address Register Indirect Memory destination)
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0255,
+ * combines R0244's own immediate-bit-number mechanic (bit number read
+ * from a 16-bit extension word, only the low byte meaningful) with
+ * R0253's own Memory `<ea>` destination mechanic - the first Release
+ * where BOTH mechanics apply to the SAME instruction. Scoped
+ * CONSERVATIVELY to ONLY the Address Register Indirect submode (not
+ * all seven Memory `<ea>` submodes at once), per the Release
+ * Optimization Protocol's own "scope conservatively when genuinely
+ * new architecture is introduced" guidance - see below for what is
+ * genuinely new here.
+ *
+ * Encoding: `0000 1000 tt mmm rrr` - the SAME fixed `0000 1000`
+ * pattern (bits 15-8) R0244's own Dn form established (no
+ * bit-number-source register field exists for the immediate form at
+ * all), with the mode field (bits 5-3) now `010` (Address Register
+ * Indirect) instead of `000` (Dn). `AM_CPU_OPCODE_BTST_IMM_AI_MATCH =
+ * (AM_CPU_OPCODE_BTST_IMM_DN_MATCH | 0x0010) = 0x0810`,
+ * `BCHG_IMM_AI_MATCH = 0x0850`, `BCLR_IMM_AI_MATCH = 0x0890`,
+ * `BSET_IMM_AI_MATCH = 0x08D0`. `MASK = 0xFFF8` - the SAME mask R0244's
+ * own Dn form used (only the destination register field, `rrr`, is
+ * wildcarded - here holding `An` instead of `Dn`), since there is no
+ * source-register field to wildcard for the immediate form at all.
+ *
+ * GENUINELY NEW: TWO extension words, in a specific order, re-derived
+ * directly from Musashi's own `btst,8,s`/`bchg,8,s`/`bclr,8,s`/
+ * `bset,8,s` reference handlers (`OPER_I_8()` - the bit-number
+ * extension word - is read BEFORE `M68KMAKE_GET_OPER_AY_8` - the `<ea>`
+ * computation - in every one of the four handlers). The bit-number
+ * extension word ALWAYS immediately follows the opcode word,
+ * regardless of which addressing mode the destination uses - standard
+ * MC68000 convention ("immediate data always immediately follows the
+ * opcode word, before any other extension words"). For the AI submode
+ * specifically (no addressing-mode extension word of its own,
+ * matching R0253's own AI finding), this means exactly ONE extension
+ * word total: `pc += 4` (opcode word + the bit-number extension word),
+ * the SAME `pc` advancement R0244's own Dn form used - a coincidence
+ * of AI's own lack of addressing extension words, not evidence that
+ * the two-extension-word ordering itself is untested; the ordering
+ * fact only becomes independently observable once a submode with its
+ * OWN extension word (Displacement, Indexed, Absolute Short/Long) is
+ * implemented, deferred to a future Release.
+ *
+ * Bit number remains modulo 8 (R0253's own finding, unchanged - the
+ * destination is still a single byte). Z continues to be set from the
+ * tested bit's own PRE-modification value; N/V/C unaffected. The
+ * address itself is computed via `read_address_register` alone (no
+ * addressing extension word of its own), matching R0253's own AI
+ * finding exactly.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0x0810`/`0x0850`/
+ * `0x0890`/`0x08D0`. Found ZERO existing constants or handlers in
+ * this range.
+ *
+ * No new files - `tests/machine/test_cpu_btst.c`/`test_cpu_bchg.c`/
+ * `test_cpu_bclr.c`/`test_cpu_bset.c` are EXTENDED IN PLACE again.
+ *
+ * No new ADR. See releases/R0255_CPU_Bit_Manipulation_Immediate_Memory_Ai/specs/.
+ */
+#define AM_CPU_OPCODE_BTST_IMM_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BTST_IMM_AI_MATCH ((uint16_t)0x0810u)
+#define AM_CPU_OPCODE_BCHG_IMM_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCHG_IMM_AI_MATCH ((uint16_t)0x0850u)
+#define AM_CPU_OPCODE_BCLR_IMM_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BCLR_IMM_AI_MATCH ((uint16_t)0x0890u)
+#define AM_CPU_OPCODE_BSET_IMM_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_BSET_IMM_AI_MATCH ((uint16_t)0x08D0u)
+
+/*
  * ASL/ASR #<data>,Dn (Arithmetic Shift Left/Right, quick-immediate
  * count, Dn destination, `.L` size only) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0245, opens the Shift/Rotate
