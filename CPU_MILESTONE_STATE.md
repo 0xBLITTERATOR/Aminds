@@ -5705,38 +5705,89 @@ own genuinely different flag-setting CCR shape (N/Z/V/C, like ordinary
 CMP) deserves its own dedicated Release rather than being conflated
 with ADDA's/SUBA's own no-flags-at-all shape in the same batch.
 
+**R0263** — FROZEN (2026-08-21, commits `85aa8a6` feature +
+`5a3f24c` freeze). `CMPA.W/.L <ea>,An` — the mnemonic deliberately
+EXCLUDED from R0262's own ADDA/SUBA batch, now given its own dedicated
+Release precisely because its own CCR shape needed its own dedicated
+derivation. Structurally COUPLED to CMP's own already-frozen opcode
+surface (its own top nibble `0xB`), distinguished from CMP's own
+Dn-destination opmodes and from CMPM's own fixed shape by opmode
+`011`(word)/`111`(long) — the SAME two opmode values R0262's own
+ADDA/SUBA already proved collision-free against their own families.
+24 handlers, reusing ADDA's own operand-fetch machinery (R0262)
+verbatim, combined with CMP's own flag formula (R0015) verbatim:
+computes `An - sign_extend(source)` (`.W`) or `An - source` (`.L`)
+purely to derive N/Z/V/C (X unaffected), NEVER writing An back —
+confirmed R0262's own prediction that CMPA is the genuine counter-
+example to ADDA's/SUBA's own no-flags shape. **Genuinely new
+confirmation this Release answered that no prior address-register
+Release had ever posed**: at what bit width does the WORD form compute
+its own flags? Musashi's own `cmpa,16,.,.` handler sign-extends the
+source to a full 32-bit value FIRST, then compares against the FULL
+32-bit An using exclusively `_32`-suffixed flag macros — there is no
+16-bit-width computation anywhere in this codepath, even for the word
+form. Proven with a dedicated differentiator test (`An = 0x00020000`,
+source `= 0x0001`: a WRONG 16-bit-only computation would produce N=1,
+C=1, while the correct 32-bit computation produces N=0, C=0). The
+same-register postincrement-ordering question was NOT re-derived from
+scratch — since this Release's own handlers were mechanically
+generated from R0262's own already-correct ADDA handlers, the ordering
+carries over by construction — but was still independently proven with
+a dedicated test using operand values engineered so a wrong ordering
+would produce a visibly different C-flag outcome. New file
+`tests/machine/test_cpu_cmpa.c` (91 checks, 36 tests, three own
+hand-computed flag-expectation slips caught and fixed BEFORE the first
+run, then all checks passed on the actual first run). **Thirty-four
+pre-existing regression tests across TWO files** (`test_cpu_cmp.c`,
+12; `test_cpu_eor.c`, 22) — which asserted CMPA-shaped opcodes were
+rejected as not-implemented, correct when written — were UPDATED, not
+deleted, mirroring R0261's/R0262's own precedent. **Gate 0 research
+correctly predicted `test_cpu_cmp.c`'s own 12 tests but did NOT
+surface `test_cpu_eor.c`'s own 22** — discovered only after a first
+post-fix `verify` run still failed, the same "chained-command hides
+later failures" shape R0262 already documented, recurring here to
+hide an entire second file Gate 0 had not even flagged as a candidate.
+No new ADR. Twenty-fourth consecutive Release. CMPM remains
+deliberately excluded (a structurally distinct, still-unscoped
+mnemonic); CMPA.B does not exist on real hardware.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
 PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
 (both count forms, all three sizes), TST (Dn-only, all sizes), MOVEA
-(all twelve source forms, both sizes), and ADDA/SUBA (all twelve
-source forms, both sizes, both mnemonics) are ALL 100% COMPLETE (at
-their own current scope). Per the CPU Architecture Release
-Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
-next Release's own scope is determined from the actual repository
-state at that time, not prescribed here in advance. Leading candidate:
-**CMPA** (deliberately excluded from R0262, see above) — now that
-ADDA/SUBA have proven the "An-as-destination, opmode-disambiguated"
-pattern twice over, only CMPA's own genuinely different flag-setting
-CCR shape (N/Z/V/C) needs its own dedicated derivation; the addressing
-computation itself is already fully proven. Other candidates, informed
-by R0262's own Release Document AND this session's own comprehensive
+(all twelve source forms, both sizes), ADDA/SUBA (all twelve source
+forms, both sizes, both mnemonics), and now CMPA (all twelve source
+forms, both sizes) are ALL 100% COMPLETE (at their own current scope).
+Per the CPU Architecture Release Optimization Protocol (see the
+"PROTOCOL CHANGE" entry above), the next Release's own scope is
+determined from the actual repository state at that time, not
+prescribed here in advance. With the entire address-register-arithmetic
+trio (MOVEA/ADDA/SUBA/CMPA) now closed, candidates, informed by
+R0263's own Release Document AND this session's own comprehensive
 status assessment (see above): CLR's/NOT's own memory-operand forms
 (closing their own long-standing Dn-only gap), the immediate-to-`<ea>`
 family (ADDI/SUBI/CMPI/ANDI/ORI/EORI, plus ANDI/ORI/EORI to CCR/SR),
 Shift/Rotate's own Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/
-SBCD/NBCD, or — the assessment's own single highest-significance
-finding — beginning general exception/interrupt architecture
-(currently ≈2% complete: only a bare reset-vector read exists; no
-general exception dispatch, no stack-frame push, no privilege
-checking, no TRAP/TRAPV/CHK/RTE/STOP; the Manifest's own Sec 20.2
-explicitly names exception handling as a required accuracy dimension,
-not a stretch goal). The milestone's own true full scope beyond
+SBCD/NBCD, CMPM (structurally distinct from CMPA, its own fixed
+predecrement-both-operands shape), or — the assessment's own single
+highest-significance finding — beginning general exception/interrupt
+architecture (currently ≈2% complete: only a bare reset-vector read
+exists; no general exception dispatch, no stack-frame push, no
+privilege checking, no TRAP/TRAPV/CHK/RTE/STOP; the Manifest's own
+Sec 20.2 explicitly names exception handling as a required accuracy
+dimension, not a stretch goal). Any future Release introducing a new
+opmode/mode value inside a densely-populated top-nibble family (as
+CMP's `0xB` and EOR's `0x[8BC]` both are) should run an exhaustive
+`grep` across the ENTIRE test tree for the new opcode's own MATCH
+values BEFORE the first `verify` attempt, not only after a partial
+failure suggests it — R0263's own `test_cpu_eor.c` discovery is the
+concrete lesson motivating this. The milestone's own true full scope
+beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
-Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA
-remains unscoped: MOVEM/MOVEP/EXG, CMPA, ADDI/SUBI/ADDX/SUBX/CMPI/
-CMPM, NEG/NEGX, CLR's/NOT's own memory forms, TST's own Memory `<ea>`
+Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA/
+CMPA remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDI/SUBI/ADDX/SUBX/
+CMPI, NEG/NEGX, CLR's/NOT's own memory forms, TST's own Memory `<ea>`
 forms, ANDI/ORI/EORI (both the `<ea>` and CCR/SR forms), ABCD/SBCD/
 NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms,
 JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
