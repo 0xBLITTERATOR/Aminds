@@ -576,9 +576,14 @@ static void test_cmp_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x000000F0u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPA.L-shaped opcode (opmode 111) is rejected, not misdecoded as CMP.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_does_not_misdecode_cmp_b_shaped_opcode(void)
@@ -1413,9 +1418,14 @@ static void test_cmp_w_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000370u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPA.W-shaped opcode (opmode 011) is rejected, not misdecoded as CMP.W Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_w_is_deterministic_across_instances(void)
@@ -1908,11 +1918,14 @@ static void test_cmp_l_ai_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/mode-010 row - re-confirms R0012's own CMPA exclusion still "
-          "holds now that the ea-mode field is no longer fixed at Dn-direct alone");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_ai_is_deterministic_across_instances(void)
@@ -3330,10 +3343,14 @@ static void test_cmp_l_pi_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_pi_dn_is_deterministic_across_instances(void)
@@ -4729,10 +4746,14 @@ static void test_cmp_l_pd_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_pd_dn_is_deterministic_across_instances(void)
@@ -6235,10 +6256,14 @@ static void test_cmp_l_di_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_di_dn_is_deterministic_across_instances(void)
@@ -7642,10 +7667,14 @@ static void test_cmp_l_ix_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's "
-          "own opmode-010/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_ix_dn_is_deterministic_across_instances(void)
@@ -8837,10 +8866,14 @@ static void test_cmp_l_aw_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-000 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_aw_dn_is_deterministic_across_instances(void)
@@ -9884,10 +9917,14 @@ static void test_cmp_l_al_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/register-field-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_al_dn_is_deterministic_across_instances(void)
@@ -10934,10 +10971,14 @@ static void test_cmp_l_pcdi_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/register-field-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_pcdi_dn_is_deterministic_across_instances(void)
@@ -12086,10 +12127,14 @@ static void test_cmp_l_pcix_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/register-field-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_pcix_dn_is_deterministic_across_instances(void)
@@ -13229,10 +13274,14 @@ static void test_cmp_l_imm_dn_does_not_misdecode_cmpa_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "CMPA.L's own opmode-111 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/register-field-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "a CMPA-shaped opcode now genuinely decodes as CMPA (R0263) - AM_OK, not rejected");
+    CHECK(cpu.pc == before.pc + 2u, "pc still advances by exactly 2 (CMPA.L/W Dn,An has no "
+          "extension words)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "A0(0) - D0(0) = 0: Z is set, since both registers start "
+          "at their own reset-state value of zero");
+    CHECK(cpu.a[0] == 0u && cpu.d[0] == 0u, "neither register is written - CMPA computes for "
+          "flags only");
 }
 
 static void test_cmp_l_imm_dn_is_deterministic_across_instances(void)

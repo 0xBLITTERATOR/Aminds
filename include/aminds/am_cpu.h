@@ -13645,6 +13645,114 @@
 #define AM_CPU_OPCODE_SUBA_L_IMM_MATCH  ((uint16_t)0x91FCu)
 
 /*
+ * CMPA.W/.L <ea>,An (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0263. The mnemonic deliberately EXCLUDED from R0262's own
+ * ADDA/SUBA batch precisely because its own CCR shape needed its own
+ * dedicated derivation. Lives under CMP's own already-frozen top
+ * nibble (0xB), distinguished from CMP's own Dn-destination opmodes
+ * (`000`/`001`/`010` byte/word/long) and from CMPM's own fixed
+ * predecrement-both-operands shape (opmode `001`, ea-mode forced to
+ * `001`) by opmode `011` (word) / `111` (long) - the SAME two opmode
+ * values ADDA/SUBA already proved collision-free against their own
+ * families in R0262. CMPM does not exist in this codebase yet (no
+ * `AM_CPU_OPCODE_CMPM_*` constant, confirmed via grep before writing
+ * this block) - ruled out here only as a FUTURE non-collision, since
+ * CMPM's own eventual encoding will use ea-mode `001` specifically,
+ * never reachable through this Release's own general `<ea>` field.
+ *
+ * CCR: CMPA DOES set flags - genuinely different from ADDA's/SUBA's
+ * own no-flags-at-all shape, confirmed via Musashi's own `cmpa,16/32,
+ * .,.` handlers, which compute `res = dst - src` and set N/Z/V/C
+ * through the SAME 32-bit SUB flag formulas `handle_cmp_l_dn_dn`
+ * (R0015) already uses - reused verbatim here, not re-derived from
+ * scratch. X is explicitly NOT touched, matching every CMP handler's
+ * own established convention. **Genuinely new confirmation**: for the
+ * WORD form, Musashi computes flags at FULL 32-BIT width using the
+ * sign-extended 16-bit source against the complete 32-bit An value
+ * (`NFLAG_32`/`VFLAG_SUB_32`/`CFLAG_SUB_32` even in the `,16,` variant)
+ * - CMPA.W does NOT compute flags at 16-bit width the way CMP.W Dn,Dn
+ * does at its own operand width. This is the one true "new question"
+ * this Release answers, since MOVEA/ADDA/SUBA never combined a
+ * partial-width source with a full-width flag computation together.
+ *
+ * Sign-extension / no-writeback: the word form sign-extends ONLY the
+ * SOURCE operand (identical to ADDA's/SUBA's own shape, confirmed via
+ * Musashi's own `MAKE_INT_16(src)` inside the subtraction expression),
+ * but unlike ADDA/SUBA, the computed difference is NEVER stored - An
+ * itself is left completely unmodified, the same "compute for flags
+ * only" discipline `handle_cmp_l_dn_dn` already established. CMPA is
+ * therefore the union of ADDA's own operand-fetch machinery (all
+ * twelve source addressing forms, reused verbatim from R0262) with
+ * CMP's own flag-computation machinery (reused verbatim from R0015) -
+ * no new fetch logic and no new flag formula, only recombination.
+ *
+ *   CMPA.W Dn,An: MASK 0xF1F8, MATCH 0xB0C0   CMPA.L Dn,An: MASK 0xF1F8, MATCH 0xB1C0
+ *   (remaining eleven source forms per size: the SAME +0x008 per-mode
+ *   offset ladder R0261's MOVEA and R0262's ADDA/SUBA already
+ *   established - An/+0x008, (An)/+0x010, (An)+/+0x018, -(An)/+0x020,
+ *   d16(An)/+0x028, d8(An,Xn)/+0x030, then mode=111: abs.W/+0x038,
+ *   abs.L/+0x039, d16(PC)/+0x03A, d8(PC,Xn)/+0x03B, #imm/+0x03C;
+ *   MASK=0xF1FF for the five mode-111 forms)
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all twenty-four of this
+ * Release's own new MATCH values. Found ZERO existing constants or
+ * handlers in this range.
+ *
+ * New mnemonic, new file: `tests/machine/test_cpu_cmpa.c`.
+ *
+ * No new ADR. See releases/R0263_CPU_Cmp_Address/specs/.
+ */
+#define AM_CPU_OPCODE_CMPA_W_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_W_DN_MATCH   ((uint16_t)0xB0C0u)
+#define AM_CPU_OPCODE_CMPA_W_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_W_AN_MATCH   ((uint16_t)0xB0C8u)
+#define AM_CPU_OPCODE_CMPA_W_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_W_AI_MATCH   ((uint16_t)0xB0D0u)
+#define AM_CPU_OPCODE_CMPA_W_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_W_PI_MATCH   ((uint16_t)0xB0D8u)
+#define AM_CPU_OPCODE_CMPA_W_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_W_PD_MATCH   ((uint16_t)0xB0E0u)
+#define AM_CPU_OPCODE_CMPA_W_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_W_DI_MATCH   ((uint16_t)0xB0E8u)
+#define AM_CPU_OPCODE_CMPA_W_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_W_IX_MATCH   ((uint16_t)0xB0F0u)
+#define AM_CPU_OPCODE_CMPA_W_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_W_AW_MATCH   ((uint16_t)0xB0F8u)
+#define AM_CPU_OPCODE_CMPA_W_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_W_AL_MATCH   ((uint16_t)0xB0F9u)
+#define AM_CPU_OPCODE_CMPA_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_W_PCDI_MATCH ((uint16_t)0xB0FAu)
+#define AM_CPU_OPCODE_CMPA_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_W_PCIX_MATCH ((uint16_t)0xB0FBu)
+#define AM_CPU_OPCODE_CMPA_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_W_IMM_MATCH  ((uint16_t)0xB0FCu)
+#define AM_CPU_OPCODE_CMPA_L_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_L_DN_MATCH   ((uint16_t)0xB1C0u)
+#define AM_CPU_OPCODE_CMPA_L_AN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_L_AN_MATCH   ((uint16_t)0xB1C8u)
+#define AM_CPU_OPCODE_CMPA_L_AI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_L_AI_MATCH   ((uint16_t)0xB1D0u)
+#define AM_CPU_OPCODE_CMPA_L_PI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_L_PI_MATCH   ((uint16_t)0xB1D8u)
+#define AM_CPU_OPCODE_CMPA_L_PD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_L_PD_MATCH   ((uint16_t)0xB1E0u)
+#define AM_CPU_OPCODE_CMPA_L_DI_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_L_DI_MATCH   ((uint16_t)0xB1E8u)
+#define AM_CPU_OPCODE_CMPA_L_IX_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPA_L_IX_MATCH   ((uint16_t)0xB1F0u)
+#define AM_CPU_OPCODE_CMPA_L_AW_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_L_AW_MATCH   ((uint16_t)0xB1F8u)
+#define AM_CPU_OPCODE_CMPA_L_AL_MASK    ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_L_AL_MATCH   ((uint16_t)0xB1F9u)
+#define AM_CPU_OPCODE_CMPA_L_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_L_PCDI_MATCH ((uint16_t)0xB1FAu)
+#define AM_CPU_OPCODE_CMPA_L_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_L_PCIX_MATCH ((uint16_t)0xB1FBu)
+#define AM_CPU_OPCODE_CMPA_L_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CMPA_L_IMM_MATCH  ((uint16_t)0xB1FCu)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
