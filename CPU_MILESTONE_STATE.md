@@ -2433,10 +2433,17 @@ forward:
 - **Indexed is 100% COMPLETE at all three sizes (R0238-R0239)** — the
   FIFTH mechanism closed. R0239's own byte/word wave re-confirmed NO
   A7 exception in EITHER register role (base, index), matching
-  Displacement's own outcome. Two mechanisms remain unopened (Absolute
-  Short, Absolute Long) — see the "PROTOCOL CHANGE" entry and its own
-  "Next Atomic Action" for the batched R0240 plan that closes both at
-  once.
+  Displacement's own outcome.
+- **Absolute Short and Absolute Long are BOTH 100% COMPLETE at all
+  three sizes (R0240, batched)** — the SIXTH and SEVENTH mechanisms,
+  closed together in one Release under the new Release Optimization
+  Protocol. `MASK = 0xF1FF` (register field fixed, not wildcarded) -
+  the first ADDQ/SUBQ `<ea>` mechanism where this differs from
+  `0xF1F8`. NEITHER mechanism reads any register at all for the
+  destination address. `pc += 6` for Absolute Long, a new value.
+  **ADDQ's and SUBQ's own ENTIRE instruction surface (Dn/An
+  destinations plus all seven `<ea>` mechanisms) is now 100%
+  COMPLETE.**
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -4671,6 +4678,50 @@ is `0xF1FF` (not `0xF1F8`), since the register field is fully fixed
 ADDQ's/SUBQ's own ENTIRE `<ea>` phase — mirroring EOR's own R0224
 "entire addressing-mode surface complete" milestone marker.
 
+**R0240** — FROZEN (2026-08-21, commits `3fc7a19` feature + `b15bb58`
+freeze). `ADDQ`/`SUBQ #<data>,(xxx).W` (Absolute Short) and
+`#<data>,(xxx).L` (Absolute Long), ALL THREE SIZES, BOTH MNEMONICS,
+batched into ONE Release — the first executed under the new CPU
+Architecture Release Optimization Protocol. Twelve new handlers.
+`MASK = 0xF1FF` confirmed (register field fixed, not wildcarded) via
+direct inspection of EOR's own `AM_CPU_OPCODE_EOR_B_DN_AW_MASK`.
+Absolute Short sign-extends a 16-bit extension word (`pc += 4`);
+Absolute Long reads a full 32-bit extension address directly
+(`pc += 6`, a NEW value never used before in ADDQ's/SUBQ's own
+history). STILL THREE fallible Memory operations at both mechanisms.
+NEITHER mechanism reads any register at all for the destination
+address — no base register, no index register, hence NO A7-aliasing
+surface whatsoever, the simplest `<ea>` shape of all seven. CCR reuses
+R0230's own full-32-bit formula at `.L` and R0231's own byte/word
+partial-width idiom at `.B`/`.W`, both unchanged. A permanent
+test-coverage limitation is documented (not silently assumed covered):
+this project's own 1024-byte flat host Memory model cannot represent
+an address large enough to positively distinguish Absolute Short's own
+sign-extension from zero-extension via any in-bounds test. Proactive
+cross-file check found ZERO collisions across all twelve new opcode
+values. **ZERO test-authoring bugs despite the twelve-handler batched
+scope** — all checks passed on the first build/test run for both
+files. 22 new checks in `test_cpu_addq.c` (390 total), 22 new checks
+in `test_cpu_subq.c` (387 total). No new ADR.
+
+## *** MAJOR MILESTONE: WITH R0240's OWN FREEZE, ADDQ's AND SUBQ's OWN ENTIRE `<ea>` ADDRESSING-MODE PHASE IS 100% COMPLETE ***
+
+All seven expected `<ea>` mechanisms (Address Register Indirect,
+Postincrement, Predecrement, Displacement, Indexed, Absolute Short,
+Absolute Long), at all three sizes, for both mnemonics, are now fully
+implemented and tested. Combined with their own already-complete `Dn`-
+and `An`-destination forms (R0225-R0229), **ADDQ's and SUBQ's own
+entire instruction surface is now 100% COMPLETE** — the 8th and 9th
+mnemonics (after MOVE, ADD, SUB, CMP, AND, OR, EOR) to reach this
+state in this project's own history.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, and SUBQ's
+own instruction surfaces are ALL 100% COMPLETE. Per the CPU
+Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
+entry above), the next Release's own scope is determined from the
+actual repository state at that time, not prescribed here in advance.
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
