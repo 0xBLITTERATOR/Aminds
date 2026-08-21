@@ -12149,6 +12149,63 @@
 #define AM_CPU_OPCODE_LSR_L_DN_MATCH ((uint16_t)0xE088u)
 
 /*
+ * ROL/ROR #<data>,Dn (Rotate Left/Right, quick-immediate count, Dn
+ * destination, `.L` size only) (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0247, the third Shift/Rotate type opened,
+ * reusing ASL/ASR's (R0245) and LSL/LSR's (R0246) own table shape
+ * with `tt = 11` (Rotate) instead of `00`/`01`. Re-derived directly
+ * from Musashi's own `rol,32,s`/`ror,32,s` handlers.
+ *
+ * Encoding: identical shape to ASL/ASR/LSL/LSR's own R0245/R0246
+ * rows except `tt` (bits 4-3) = `11`. `MATCH` again holds the
+ * quick-count field wildcarded to `0`. Cross-checked against two
+ * well-known real-hardware opcode values with the quick-count field
+ * explicitly ORed in at 1: `ROL.L #1,D0 =
+ * (ROL_L_DN_MATCH | (1 << 9)) = 0xE398`,
+ * `ROR.L #1,D0 = (ROR_L_DN_MATCH | (1 << 9)) = 0xE298` - both match.
+ * `MASK = 0xF1F8`, unchanged.
+ *
+ * *** GENUINELY NEW: X IS NOT TOUCHED AT ALL BY ROTATE ***, re-
+ * confirmed by direct inspection of Musashi's own `rol,32,s`/
+ * `ror,32,s` handlers, neither of which assigns `FLAG_X` anywhere -
+ * a real difference from every Shift instruction (ASL/ASR/LSL/LSR),
+ * all four of which set `X = C` together. Rotation only ever affects
+ * `C`, never `X`. The handler therefore must NOT clear `AM_CPU_SR_X`
+ * in its own flag-clearing mask, unlike every prior CCR-affecting
+ * handler in this project, which always explicitly clears and then
+ * conditionally re-sets every flag it touches.
+ *
+ * `V` is ALWAYS CLEAR for both ROL and ROR (confirmed via Musashi's
+ * own `FLAG_V = VFLAG_CLEAR` in both handlers).
+ *
+ * `C` (re-derived independently for each direction, not assumed to
+ * reuse the shift instructions' own formulas merely because the bit-
+ * position tricks look similar): ROL's own `C` = bit `(32 - data)` of
+ * the ORIGINAL value (the bit rotated out of the top - the SAME
+ * position ASL's/LSL's own `C` uses). ROR's own `C` = bit `(data - 1)`
+ * of the ORIGINAL value (the bit rotated out of the bottom - the SAME
+ * position ASR's/LSR's own `C` uses) - re-confirmed, not assumed,
+ * since rotation's own carry could plausibly have differed from a
+ * shift's own carry at the same bit position.
+ *
+ * The rotation itself: `ROL(a, data) = (a << data) | (a >> (32 -
+ * data))`; `ROR(a, data) = (a >> data) | (a << (32 - data))` - safe
+ * for `data` in `1..8` (never `0` or `32`, avoiding any shift-amount
+ * UB).
+ *
+ * No fallible Memory operation; `pc += 2`.
+ *
+ * New mnemonic family, new files: `tests/machine/test_cpu_rol.c` and
+ * `tests/machine/test_cpu_ror.c`, new executables (CMakeLists.txt).
+ *
+ * No new ADR. See releases/R0247_CPU_Shift_Rotate_Rol_Ror_Long/specs/.
+ */
+#define AM_CPU_OPCODE_ROL_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROL_L_DN_MATCH ((uint16_t)0xE198u)
+#define AM_CPU_OPCODE_ROR_L_DN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROR_L_DN_MATCH ((uint16_t)0xE098u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
