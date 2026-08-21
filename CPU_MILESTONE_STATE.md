@@ -4862,25 +4862,47 @@ bugs, all checks passed on the first run for both files. New files
 `test_cpu_lsl.c`/`test_cpu_lsr.c`, two new executables. 39 checks
 across 21 tests (19/20). No new ADR.
 
+**R0247** — FROZEN (2026-08-21, commits `3e3ec3e` feature + `9150075`
+freeze). `ROL`/`ROR #<data>,Dn` (quick-immediate count, Dn destination,
+`.L` size only) — the third Shift/Rotate type opened, reusing
+ASL/ASR/LSL/LSR's own table shape with `tt = 11`. Every CCR fact
+re-derived directly from Musashi's own `rol,32,s`/`ror,32,s` reference
+handlers. **CONFIRMED: X is NOT touched at all by Rotate** — a
+genuinely new finding, since every Shift instruction (ASL/ASR/LSL/LSR)
+sets `X = C` together, while Rotate only ever affects `C`. Proven with
+a TWO-SIDED test pair per mnemonic (X starts clear/rotation sets C →
+X stays clear; X starts set/rotation clears C → X stays set),
+positively ruling out both "X silently mirrors C" and "X gets cleared
+unconditionally". `V` ALWAYS CLEAR for both; `C` reuses the same
+bit-position formulas ASL/LSL and ASR/LSR established, re-confirmed
+independently rather than assumed to transfer. Encoding cross-checked
+against `ROL.L #1,D0 = 0xE398`/`ROR.L #1,D0 = 0xE298`, plus an
+out-of-scope cross-check of `tt = 10` (`ROXL.L #1,D0 = 0xE390`)
+confirming the `tt` field ordering for whichever Release opens
+ROXL/ROXR next. **R0245's own MATCH-constant lesson applied correctly
+for the THIRD consecutive Shift/Rotate Release** — zero test-authoring
+bugs. New files `test_cpu_rol.c`/`test_cpu_ror.c`, two new
+executables. 36 checks across 20 tests (18/18). No new ADR.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
 PEA's, Bit Manipulation's own register+immediate forms, and
-ASL/ASR/LSL/LSR's own quick-count `.L` forms are ALL 100% COMPLETE.
-Per the CPU Architecture Release Optimization Protocol (see the
-"PROTOCOL CHANGE" entry above), the next Release's own scope is
+ASL/ASR/LSL/LSR/ROL/ROR's own quick-count `.L` forms are ALL 100%
+COMPLETE. Per the CPU Architecture Release Optimization Protocol (see
+the "PROTOCOL CHANGE" entry above), the next Release's own scope is
 determined from the actual repository state at that time, not
-prescribed here in advance. Candidates flagged in R0246's own Release
-Document: ROL/ROR (Rotate, no X involvement at all), ROXL/ROXR
-(Rotate through X, the most complex of the four types), the byte/word
-"second wave" for ASL/ASR/LSL/LSR, MULU/MULS/DIVU/DIVS, Bit
-Manipulation's own Memory `<ea>` destination forms (modulo-8 bit
-numbering), or the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI). The
-milestone's own true full scope beyond
+prescribed here in advance. Candidates flagged in R0247's own Release
+Document: ROXL/ROXR (Rotate through Extend, the most complex of the
+four types since X participates IN the rotation itself), the
+byte/word "second wave" for any of ASL/ASR/LSL/LSR/ROL/ROR,
+MULU/MULS/DIVU/DIVS, Bit Manipulation's own Memory `<ea>` destination
+forms (modulo-8 bit numbering), or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)/
-ASL-ASR-LSL-LSR(L,quick,Dn) remains unscoped: the rest of Shift/Rotate
-(byte/word, register-count, ROXL/ROXR, ROL/ROR, Memory `<ea>` forms),
-the Bit Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS,
+ASL-ASR-LSL-LSR-ROL-ROR(L,quick,Dn) remains unscoped: the rest of
+Shift/Rotate (byte/word, register-count, ROXL/ROXR, Memory `<ea>`
+forms), the Bit Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS,
 LINK/UNLK, MOVEM/MOVEP, the immediate-to-`<ea>` forms
 (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception handling
 beyond RESET all remain entirely unscoped, with no Gate 0 research
