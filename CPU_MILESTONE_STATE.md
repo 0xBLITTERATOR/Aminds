@@ -2346,19 +2346,23 @@ forward:
   structurally unreachable. A finding with no ADD/SUB/CMP/AND/OR/EOR
   precedent, since none of those mnemonics have an operand
   permanently restricted to a small positive range.
-- `An` destination is word/long only (no byte form) AND — genuinely
-  new for this project — leaves the CCR COMPLETELY UNTOUCHED (not even
-  N/Z), an ADDA-shaped behavior never yet implemented; needs its own
-  flag-untouched code path, not a reused CCR helper. Still NOT YET
-  IMPLEMENTED as of R0225 — deliberately excluded via the MASK's own
-  mode-field fix, the same posture as MOVEA/ADDA, confirmed via direct
-  `grep` across `am_cpu.h` that neither MOVEA nor ADDA has ever
-  actually been implemented in this project (both remain deliberately
-  deferred, not merely unmentioned).
+- **`An` destination is 100% COMPLETE for BOTH ADDQ and SUBQ, at both
+  word and long size (R0229)** — word/long only (no byte form exists
+  on real hardware), and leaves the CCR COMPLETELY UNTOUCHED (not even
+  N/Z) — this project's own FIRST flag-untouched handler. Confirmed
+  via direct Musashi inspection that `.W` and `.L` compute IDENTICALLY
+  (both update the FULL 32-bit register, not just the low 16 bits at
+  `.W`) — a genuinely new structural fact with no ADD/SUB/CMP/AND/OR/
+  EOR precedent, since no prior mnemonic in this project had an
+  address-register destination at all. MOVEA and ADDA themselves
+  remain deliberately deferred, unchanged posture, confirmed via
+  direct `grep` immediately before R0229 began (not assumed to still
+  hold) — R0229 implements only the simpler quick-immediate An forms.
 - `<ea>` memory-destination form is ordinary read-modify-write, same
   CCR shape as `Dn`, expected to need the same seven mechanisms EOR
   needed (PC-relative/Immediate permanently invalid as a destination).
-  Still NOT YET STARTED as of R0228, for EITHER mnemonic.
+  Still NOT YET STARTED as of R0229, for EITHER mnemonic — the ONLY
+  remaining unstarted ADDQ/SUBQ surface.
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -2373,10 +2377,10 @@ forward:
   defined SUBQ.B/W-shaped regressions, encoded with a different data
   field than `test_cpu_subq.c`'s own placeholders, so a targeted hex-
   literal `grep` at R0227's own Gate 0 did not catch it in advance) -
-  the lesson carried forward into R0229's own Gate 0: search by
-  opcode CONCEPT, not just specific hex literals. `An` destination and
-  `<ea>` form are both still NOT YET STARTED as of R0228, for either
-  mnemonic.
+  the lesson carried forward into R0229's own Gate 0 and successfully
+  applied there: search by opcode CONCEPT, not just specific hex
+  literals, catching all four affected regressions proactively before
+  any code was written (zero reactive Gate-4 corrections at R0229).
 
 Key facts still worth restating for any future non-EOR mnemonic, all
 requiring per-mnemonic
@@ -3762,6 +3766,82 @@ not just specific hex literals - learning from R0228's own experience
 that a same-underlying-cause invalidation can hide behind a
 differently-encoded opcode in a different file.
 
+**R0229** — FROZEN (2026-08-21, commits `b9e88d4` feature + `5261f11`
+freeze). `ADDQ.W/L #<data>,An`, `SUBQ.W/L #<data>,An` — this project's
+FIRST-EVER address-register-destination arithmetic implementation,
+chosen over the `<ea>` memory-destination phase as the smaller-scope
+candidate. MOVEA/ADDA/SUBA re-confirmed (via direct `grep`) still
+deliberately deferred, unchanged posture - this Release does not
+touch that gap. Same `0xF1F8` MASK shape; `MATCH = 0x5048` (ADDQ.W),
+`0x5088` (ADDQ.L), `0x5148` (SUBQ.W), `0x5188` (SUBQ.L), each the
+corresponding Dn-destination MATCH `+0x0008` (mode `001` instead of
+`000`). **TWO mnemonics AND two sizes bundled into ONE Release** - a
+genuine, reasoned departure from every prior ADDQ/SUBQ Release's own
+`.L`-then-`.B/W` sequencing: confirmed via direct Musashi inspection
+that `.W` and `.L` compute IDENTICALLY for the An-destination form
+(`MASK_OUT_ABOVE_32` applied to the full register both times) - the
+size field only selects dispatch, not arithmetic width, so splitting
+them would have been artificial isolation of zero semantic
+difference, unlike every genuine byte/word split before it. **TWO
+GENUINELY NEW STRUCTURAL FACTS, both proven by dedicated tests using
+starting values chosen to trip every relevant boundary**:
+1. **The CCR is COMPLETELY UNTOUCHED - this project's own FIRST
+   handler to write zero flag bits at all**, confirmed via direct
+   Musashi inspection (no `FLAG_*` assignment anywhere in the source
+   handler body).
+2. **The word-size form updates the FULL 32-bit address register, not
+   just its low 16 bits** - unlike every Dn-destination `.W` handler
+   in this project, which preserves the destination's stale upper 16
+   bits.
+Reuses `read_address_register`/`write_address_register` (R0025/R0029)
+unchanged for A7/usp/ssp aliasing, exercised in both privilege modes.
+**PROACTIVE cross-file check performed BEFORE writing any code**,
+directly applying R0228's own documented lesson: `grep`'d both
+`test_cpu_addq.c` and `test_cpu_subq.c` for every "ADDQ/SUBQ-to-An"
+misdecode-regression test by CONCEPT (not hex literal), found and
+fixed all FOUR affected tests (two per file: the byte-shaped tests
+correctly stayed `NOT_IMPLEMENTED`; the word/`.L`-shaped tests now
+assert real effect) as part of THIS SAME Release, not as a later
+Gate-4 surprise - zero cross-file corrections needed reactively this
+time. **ONE test-authoring bug caught during Gate 4, unrelated to the
+new mechanism**: every new test initially used out-of-bounds memory
+addresses (`0x400`-`0x4C0`, exceeding the 1024-byte
+`AM_MEMORY_INTERIM_SIZE`), diagnosed via a standalone scratch
+reproduction isolating the failure to the opcode fetch itself (not
+instruction decode), fixed by moving into the valid `0x000`-`0x0D0`
+range. 26 new checks in `test_cpu_addq.c` (120 total), 22 new checks
+in `test_cpu_subq.c` (116 total). No new ADR. **This completes BOTH
+ADDQ's and SUBQ's own Dn-direct AND An-direct forms - the only
+remaining unstarted ADDQ/SUBQ surface is the `<ea>` memory-destination
+form.**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own AND
+SUBQ's own `Dn`-destination AND `An`-destination forms are ALL 100%
+COMPLETE as of R0229.
+
+Open Gate 0 for **R0230**: not pre-committed - genuine research
+required. The only remaining unstarted ADDQ/SUBQ surface is their own
+`<ea>` memory-destination form (across the same seven mechanisms EOR
+needed, R0211-R0224 - PC-relative/Immediate permanently invalid as a
+destination). This is a natural point to decide, fresh, whether to:
+
+1. **Continue deeper into ADDQ/SUBQ's own surface** - begin the `<ea>`
+   memory-destination phase, likely 14+ Releases per mnemonic if it
+   mirrors EOR's own pacing (28+ combined for both).
+2. **Pivot to a fresh unscoped instruction family** - shifts/rotates,
+   bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
+   MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
+   TRAP/TRAPV/CHK, RTE - none have received any Gate 0 research yet.
+
+Both ADDQ's and SUBQ's own Dn-direct/An-direct completion (R0225-R0229)
+is itself a natural milestone-doc checkpoint - not a foregone
+conclusion which path R0230 takes. Whichever is chosen, **proactively
+`grep` for opcode-shape concepts BEFORE writing code**, per R0229's
+own successfully-applied lesson from R0228.
+
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
@@ -3770,7 +3850,7 @@ TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
-Proceed through Gate 1-5 exactly as R0025-R0228 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0229 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
