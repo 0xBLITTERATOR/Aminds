@@ -10846,6 +10846,51 @@
 #define AM_CPU_OPCODE_EOR_W_DN_AW_MATCH ((uint16_t)0xB178u)
 
 /*
+ * EOR.L Dn,(xxx).L (Motorola MC68000 Family Programmer's Reference
+ * Manual): EOR's own SEVENTH and FINAL addressing-mode mechanism,
+ * Absolute Long, its own only direction, mirroring AND's own R0169
+ * write-direction establishment pattern at this same mechanism. EOR
+ * has no separate read-direction Absolute Long Release to also
+ * implement, per its own established single-direction shape.
+ *
+ * Same `0xF1FF` MASK shape as R0221/R0222 (mode 111's own low 3 bits
+ * remain a fixed sub-mode selector). From EOR.L Dn,(xxx).W's own
+ * R0221 `MATCH = 0xB1B8` (sub-mode `000`), Absolute Long is sub-mode
+ * `001` (`+1` step, flipping only the lowest bit) - re-derived fresh
+ * from EOR's own actual `0xB1B8` base value, cross-checked against
+ * AND's own actual `AM_CPU_OPCODE_AND_L_DN_AL_MATCH = 0xC1B9` (from
+ * `0xC1B8`) for the arithmetic step shape. `MATCH = 0xB1B9`.
+ *
+ * *** RE-VERIFIED, NOT ASSUMED: only TWO fallible Memory operations
+ * for the address computation itself is WRONG - THREE total ***, same
+ * count as every other EOR write-direction `<ea>` form with an
+ * extension word. Confirmed by direct inspection of AND's own
+ * `handle_and_l_dn_al`: the 32-bit absolute address is read with a
+ * SINGLE `am_memory_read32` call at `pc+2` (already big-endian,
+ * most-significant-byte-first, matching the real MC68000's own
+ * instruction-stream convention for a 32-bit value spanning two
+ * consecutive extension words) - NO sign-extension, since the 32-bit
+ * value read directly IS the address (unlike Absolute Short's own
+ * 16-bit value). This is fallible operation #1 (address read),
+ * followed by the destination read (#2) and destination write (#3) -
+ * THREE fallible Memory operations total, identical count to every
+ * prior EOR extension-word mechanism (R0217/R0219/R0221).
+ *
+ * PC advancement: pc += 6 (opcode word + FOUR bytes forming the
+ * 32-bit absolute address) - a NEW advancement amount for EOR, never
+ * used before in EOR's own history (every prior EOR mechanism used
+ * `pc += 2` or `pc += 4`), but already established by AND's own R0169.
+ *
+ * A7 ALIASING: NOT APPLICABLE, same by-construction reason as
+ * Absolute Short (R0221-R0222) - no register operand at all.
+ *
+ * CCR: IDENTICAL formula to R0211's own finding. No new ADR.
+ * See releases/R0223_CPU_Eor_Absolute_Long/specs/eor_dn_al_semantics.md.
+ */
+#define AM_CPU_OPCODE_EOR_L_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_EOR_L_DN_AL_MATCH ((uint16_t)0xB1B9u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
