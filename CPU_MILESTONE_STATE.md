@@ -5421,6 +5421,79 @@ and exception handling beyond RESET all remain entirely unscoped, with
 no Gate 0 research done on any of them yet — flagged explicitly here
 so this is not silently forgotten.
 
+## *** MAJOR MILESTONE: WITH R0257's OWN FREEZE, BIT MANIPULATION IS 100% COMPLETE — EVERY SOURCE, EVERY DESTINATION MODE ***
+
+**R0257** — FROZEN (2026-08-21, commits `182a257` feature + `2d9c644`
+freeze). `BTST Dn,(d16,PC)` / `Dn,(d8,PC,Xn)` / `#<data>,(d16,PC)` /
+`#<data>,(d8,PC,Xn)` — BTST's own PC-relative control addressing, the
+mnemonic's own final gap. `BCHG`/`BCLR`/`BSET` explicitly excluded:
+PC-relative addressing is read-only on real hardware, and those three
+always write back, so none can ever legally target it — confirmed
+directly from Musashi's own `btst,8,r`/`btst,8,s` reference handlers
+(generic templates instantiated across every valid addressing mode
+including PC-relative, with no equivalent instantiation for
+`bchg`/`bclr`/`bset`). No new addressing mechanism introduced: reuses
+LEA's/PEA's own PC-relative base-address formula (R0241/R0242)
+verbatim — `base = address of the extension word actually used for
+the displacement/index calculation`, not the opcode address. The
+register form has no bit-number extension word (the bit number comes
+from a Dn register), so its own base is `cpu->pc + 2u`, exactly
+matching LEA's/PEA's own finding (`pc += 4` total). **The immediate
+form required genuine re-derivation, not assumption**: its own
+bit-number extension word occupies `pc + 2` (the ordering R0255/R0256
+already established), so the displacement/brief word — and therefore
+the PC-relative base — sits at `cpu->pc + 4u`, one extension word
+later than the register form's own convention (`pc += 6` total).
+Confirmed BEFORE any code was written by reading Musashi's own
+`m68ki_get_ea_pcdi`/`m68ki_get_ea_pcix` directly (`old_pc = REG_PC` is
+captured AFTER the immediate word has already been consumed for the
+`,8,s` variant), avoiding what would have been a subtle, plausible-
+looking off-by-one-extension-word bug. Both derivations proven by
+dedicated tests using the extension word's own address (not the
+opcode address) as the expected base, with the immediate-form tests
+additionally using deliberately mismatched bit-number/displacement
+values (mirroring R0255's/R0256's own ordering-proof design) so an
+incorrect base offset would produce an observably wrong result.
+Encoding: mode `111`, reg `010`/`011`, same split as LEA's/PEA's own
+PCDI/PCIX constants; register form `MASK = 0xF1FF` (only the
+bit-number source register wildcarded), immediate form `MASK =
+0xFFFF` (fully fixed). Bit number modulo 8; Z/N/V/C unchanged from
+every prior BTST form. `tests/machine/test_cpu_btst.c` EXTENDED IN
+PLACE (not forked) — no new executable; `test_cpu_bchg.c`/
+`test_cpu_bclr.c`/`test_cpu_bset.c` untouched, since none of the three
+has a PC-relative form. 25 new checks across 12 new tests (151 total
+in `test_cpu_btst`). No new ADR. Eighteenth consecutive Release in
+this segment (R0240-R0257) with zero test-authoring bugs — including
+the immediate form's own genuinely unverified-before-this-Release
+base-address offset, passing on the first build/test run. **With this
+freeze, Bit Manipulation is complete in its entirety**: both
+bit-number sources, every data-alterable destination mode, and BTST's
+own PC-relative control addressing. No further Bit Manipulation gap
+remains.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, the ENTIRE quick-count AND register-count `.L` Shift/Rotate
+family, and Bit Manipulation IN ITS ENTIRETY (both bit-number sources,
+all eight data-alterable destination modes, AND BTST's own PC-relative
+control addressing) are ALL 100% COMPLETE. Per the CPU Architecture
+Release Optimization Protocol (see the "PROTOCOL CHANGE" entry above),
+the next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. Candidates flagged
+in R0256's/R0257's own Release Documents: the byte/word "second wave"
+for either Shift/Rotate count form (quick-count or register-count),
+MULU/MULS/DIVU/DIVS, or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Shift-Rotate(both count
+forms, `.L`)/Bit-Manipulation(complete) remains unscoped: the rest of
+Shift/Rotate (byte/word for either count form, Memory `<ea>` forms),
+MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the immediate-to-`<ea>`
+forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception
+handling beyond RESET all remain entirely unscoped, with no Gate 0
+research done on any of them yet — flagged explicitly here so this is
+not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
