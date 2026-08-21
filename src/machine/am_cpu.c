@@ -15827,6 +15827,112 @@ static am_status_t handle_subq_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ADDQ.W #<data>,An handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0229, this project's first-ever address-
+ * register-destination arithmetic implementation. Confirmed via
+ * direct Musashi inspection (`M68KMAKE_OP(addq, 16, ., a)`): the
+ * FULL 32-bit An value is updated, not just its low 16 bits - real
+ * hardware always manipulates address registers as full 32-bit
+ * values. The CCR is COMPLETELY UNTOUCHED - not even N/Z, the first
+ * handler in this project's own history to write zero flag bits.
+ * Reuses read_address_register/write_address_register (R0025/R0029)
+ * for correct A7/usp/ssp aliasing.
+ */
+static am_status_t handle_addq_w_an(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t data;
+    uint32_t value;
+
+    (void)memory;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    value = read_address_register(cpu, reg_an);
+    write_address_register(cpu, reg_an, value + data);
+
+    cpu->pc += 2u; /* opcode word only; ADDQ.W #<data>,An has no extension words */
+    return AM_OK;
+}
+
+/*
+ * ADDQ.L #<data>,An handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0229, IDENTICAL computation to
+ * handle_addq_w_an (confirmed via direct Musashi inspection: the
+ * size field distinguishes only which opcode bit pattern dispatches
+ * here, not any difference in arithmetic width - both the `.W` and
+ * `.L` forms always update the full 32-bit An value). Kept as its
+ * own handler function, per this project's own consistent "one
+ * handler per table row" convention.
+ */
+static am_status_t handle_addq_l_an(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t data;
+    uint32_t value;
+
+    (void)memory;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    value = read_address_register(cpu, reg_an);
+    write_address_register(cpu, reg_an, value + data);
+
+    cpu->pc += 2u; /* opcode word only; ADDQ.L #<data>,An has no extension words */
+    return AM_OK;
+}
+
+/*
+ * SUBQ.W #<data>,An handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0229, mirrors handle_addq_w_an's own shape
+ * exactly, subtracting instead of adding. CCR completely untouched.
+ */
+static am_status_t handle_subq_w_an(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t data;
+    uint32_t value;
+
+    (void)memory;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    value = read_address_register(cpu, reg_an);
+    write_address_register(cpu, reg_an, value - data);
+
+    cpu->pc += 2u; /* opcode word only; SUBQ.W #<data>,An has no extension words */
+    return AM_OK;
+}
+
+/*
+ * SUBQ.L #<data>,An handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0229, IDENTICAL computation to
+ * handle_subq_w_an, same rationale as handle_addq_l_an's own doc
+ * comment for why the `.W`/`.L` forms are kept as separate handlers
+ * despite computing identically.
+ */
+static am_status_t handle_subq_l_an(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t data;
+    uint32_t value;
+
+    (void)memory;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint32_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    value = read_address_register(cpu, reg_an);
+    write_address_register(cpu, reg_an, value - data);
+
+    cpu->pc += 2u; /* opcode word only; SUBQ.L #<data>,An has no extension words */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -16437,7 +16543,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and ninety-one entries do not justify a heavier
+ * scanned - three hundred and ninety-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -16794,6 +16900,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUBQ_L_DN_MASK,     AM_CPU_OPCODE_SUBQ_L_DN_MATCH,     handle_subq_l_dn    },
     { AM_CPU_OPCODE_SUBQ_B_DN_MASK,     AM_CPU_OPCODE_SUBQ_B_DN_MATCH,     handle_subq_b_dn    },
     { AM_CPU_OPCODE_SUBQ_W_DN_MASK,     AM_CPU_OPCODE_SUBQ_W_DN_MATCH,     handle_subq_w_dn    },
+    { AM_CPU_OPCODE_ADDQ_W_AN_MASK,     AM_CPU_OPCODE_ADDQ_W_AN_MATCH,     handle_addq_w_an    },
+    { AM_CPU_OPCODE_ADDQ_L_AN_MASK,     AM_CPU_OPCODE_ADDQ_L_AN_MATCH,     handle_addq_l_an    },
+    { AM_CPU_OPCODE_SUBQ_W_AN_MASK,     AM_CPU_OPCODE_SUBQ_W_AN_MATCH,     handle_subq_w_an    },
+    { AM_CPU_OPCODE_SUBQ_L_AN_MASK,     AM_CPU_OPCODE_SUBQ_L_AN_MATCH,     handle_subq_l_an    },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

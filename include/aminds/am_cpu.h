@@ -11148,6 +11148,96 @@
 #define AM_CPU_OPCODE_SUBQ_W_DN_MATCH ((uint16_t)0x5140u)
 
 /*
+ * ADDQ.W #<data>,An / ADDQ.L #<data>,An / SUBQ.W #<data>,An /
+ * SUBQ.L #<data>,An (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0229, this project's FIRST-EVER address-register-
+ * destination arithmetic implementation. MOVEA and ADDA have both
+ * been deliberately deferred since R0008/R0010 and remain
+ * unimplemented (re-confirmed via direct `grep` across this file
+ * immediately before this Release, not assumed to still hold) - this
+ * Release does NOT change that posture for MOVEA/ADDA/SUBA
+ * specifically, but DOES finally implement the structurally simpler
+ * "quick" (embedded-immediate) address-register-destination forms,
+ * which real hardware treats identically in spirit (no CCR effect at
+ * all) but with a far simpler source operand (a 3-bit quick-data
+ * field, not a full `<ea>`).
+ *
+ * Encoding: same general ADDQ/SUBQ format, with mode fixed at `001`
+ * (address register direct) instead of `000`:
+ *
+ *   ADDQ.W #<data>,An: 0101 ddd 001 001 AAA
+ *   ADDQ.L #<data>,An: 0101 ddd 010 001 AAA
+ *   SUBQ.W #<data>,An: 0101 ddd 101 001 AAA
+ *   SUBQ.L #<data>,An: 0101 ddd 110 001 AAA
+ *
+ * NO BYTE FORM EXISTS AT ALL (re-confirmed, not assumed, from the
+ * Motorola PRM / Musashi source): address registers cannot hold byte
+ * quantities on real MC68000 hardware, the same fact ADDQ.B's own
+ * R0226 and SUBQ.B's own R0228 already established for their own
+ * mode-001 exclusions - mode `001` at byte size (`000` size field)
+ * remains a RESERVED/ILLEGAL pattern, unrelated to this Release.
+ *
+ * Same `0xF1F8` MASK shape (quick data field and An register field
+ * both wildcarded). `MATCH = 0x5048` (ADDQ.W), `0x5088` (ADDQ.L),
+ * `0x5148` (SUBQ.W), `0x5188` (SUBQ.L) - each derived from the
+ * corresponding Dn-destination MATCH via the `+0x0008` mode-field
+ * step (mode `001` instead of `000`, occupying bits 5-3). Verified
+ * concretely: ADDQ.W #1,A3 (data field=001, An=011) =
+ * 0101 001 001 001 011 = 0x5253. 0x5253 & 0xF1F8 == 0x5048. Y.
+ *
+ * *** GENUINELY NEW STRUCTURAL FACT, confirmed via direct Musashi
+ * inspection (`M68KMAKE_OP(addq, 16, ., a)` / `(., 32, ., a)`, and
+ * the `subq` equivalents): the WORD-size form updates the FULL 32-bit
+ * address register, not just its low 16 bits ***. Unlike every
+ * Dn-destination `.W` handler in this project (which preserves the
+ * destination's stale upper 16 bits), `*r_dst =
+ * MASK_OUT_ABOVE_32(*r_dst + quick_data)` operates on the complete
+ * 32-bit value for BOTH the `.W` and `.L` forms - real MC68000
+ * hardware always manipulates address registers as full 32-bit
+ * values; the size field for address-register-destination arithmetic
+ * distinguishes only whether a `<ea>`-sourced SOURCE operand would
+ * need sign-extension from 16 to 32 bits before the add/subtract, a
+ * question that does not even arise here since the quick data source
+ * is already a small unsigned value. CONSEQUENCE: `handle_addq_w_an`
+ * and `handle_addq_l_an` compute IDENTICALLY - the only difference
+ * between the two table rows is which opcode bit pattern dispatches
+ * to them, not any difference in arithmetic width. Each is still
+ * given its own handler function, per this project's own consistent
+ * "one handler per table row" convention (no two table rows share a
+ * function pointer anywhere else in this file) - not a shared/
+ * parameterized helper, which would be the first instance of that
+ * pattern and is not justified by only two callers (Manifest Sec 4.6).
+ *
+ * *** THE CCR IS COMPLETELY UNTOUCHED - not even N/Z, the first
+ * handler in this project's own history to write ZERO flag bits ***.
+ * Confirmed via direct Musashi inspection: `M68KMAKE_OP(addq, 16, .,
+ * a)`'s own body contains no `FLAG_*` assignment at all, only the
+ * register write. This is the genuinely new mechanism this Release
+ * exists to establish - every prior handler in this project has
+ * always computed N/Z at minimum.
+ *
+ * Reuses `read_address_register`/`write_address_register` (defined at
+ * R0025/R0029) for correct A7/usp/ssp aliasing - the SAME helpers
+ * every `<ea>`-mode instruction touching an An register has used
+ * since MOVE's own `<ea>` phase began, re-confirmed applicable here
+ * unchanged despite this being a destination-register-DIRECT form,
+ * not a memory-addressing mode.
+ *
+ * NO fallible Memory operation at any size (An-direct, no memory
+ * access at all). `pc += 2` at both sizes, both mnemonics - no
+ * extension words. No new ADR.
+ * See releases/R0229_CPU_Addq_Subq_To_An/specs/addq_subq_an_semantics.md.
+ */
+#define AM_CPU_OPCODE_ADDQ_W_AN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_W_AN_MATCH ((uint16_t)0x5048u)
+#define AM_CPU_OPCODE_ADDQ_L_AN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_L_AN_MATCH ((uint16_t)0x5088u)
+#define AM_CPU_OPCODE_SUBQ_W_AN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_W_AN_MATCH ((uint16_t)0x5148u)
+#define AM_CPU_OPCODE_SUBQ_L_AN_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_L_AN_MATCH ((uint16_t)0x5188u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
