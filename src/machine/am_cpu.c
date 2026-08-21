@@ -12009,6 +12009,504 @@ static am_status_t handle_cmpi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ORI.B/.W/.L #imm,Dn handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0266. Reuses handle_cmpi_{b,w,l}_dn's
+ * own immediate-fetch idiom combined with handle_or_l_dn_dn's
+ * own CCR formula (single-sided partial-width write-back, since source
+ * and destination are both Dn here). See AM_CPU_OPCODE_ORI_B_DN_MASK's
+ * own doc comment in am_cpu.h for the full derivation.
+ */
+
+static am_status_t handle_ori_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t a;
+    uint8_t b;
+    uint8_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    b = (uint8_t)(ext_word & 0x00FFu);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    result = (uint8_t)(a | b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_ori_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t a;
+    uint16_t b;
+    uint16_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    result = (uint16_t)(a | b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_ori_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = cpu->d[reg_dst];
+    result = (uint32_t)(a | b);
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + two 16-bit immediate extension words */
+    return AM_OK;
+}
+
+
+/*
+ * ANDI.B/.W/.L #imm,Dn handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0266. Reuses handle_cmpi_{b,w,l}_dn's
+ * own immediate-fetch idiom combined with handle_and_l_dn_dn's
+ * own CCR formula (single-sided partial-width write-back, since source
+ * and destination are both Dn here). See AM_CPU_OPCODE_ANDI_B_DN_MASK's
+ * own doc comment in am_cpu.h for the full derivation.
+ */
+
+static am_status_t handle_andi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t a;
+    uint8_t b;
+    uint8_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    b = (uint8_t)(ext_word & 0x00FFu);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    result = (uint8_t)(a & b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_andi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t a;
+    uint16_t b;
+    uint16_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    result = (uint16_t)(a & b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_andi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = cpu->d[reg_dst];
+    result = (uint32_t)(a & b);
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + two 16-bit immediate extension words */
+    return AM_OK;
+}
+
+
+/*
+ * SUBI.B/.W/.L #imm,Dn handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0266. Reuses handle_cmpi_{b,w,l}_dn's
+ * own immediate-fetch idiom combined with handle_sub_l_dn_dn's
+ * own CCR formula (single-sided partial-width write-back, since source
+ * and destination are both Dn here). See AM_CPU_OPCODE_SUBI_B_DN_MASK's
+ * own doc comment in am_cpu.h for the full derivation.
+ */
+
+static am_status_t handle_subi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t a;
+    uint8_t b;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    b = (uint8_t)(ext_word & 0x00FFu);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    result = (uint8_t)(a - b);
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ result) & 0x80u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_subi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t a;
+    uint16_t b;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    result = (uint16_t)(a - b);
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ result) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_subi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = cpu->d[reg_dst];
+    result = a - b;
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ result) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + two 16-bit immediate extension words */
+    return AM_OK;
+}
+
+
+/*
+ * ADDI.B/.W/.L #imm,Dn handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0266. Reuses handle_cmpi_{b,w,l}_dn's
+ * own immediate-fetch idiom combined with handle_add_l_dn_dn's
+ * own CCR formula (single-sided partial-width write-back, since source
+ * and destination are both Dn here). See AM_CPU_OPCODE_ADDI_B_DN_MASK's
+ * own doc comment in am_cpu.h for the full derivation.
+ */
+
+static am_status_t handle_addi_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t a;
+    uint8_t b;
+    uint8_t result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    b = (uint8_t)(ext_word & 0x00FFu);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    sum = (uint32_t)a + (uint32_t)b;
+    result = (uint8_t)sum;
+    is_carry = sum > 0xFFu;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x80u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_addi_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t a;
+    uint16_t b;
+    uint16_t result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    sum = (uint32_t)a + (uint32_t)b;
+    result = (uint16_t)sum;
+    is_carry = sum > 0xFFFFu;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_addi_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_carry;
+    int is_overflow;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = cpu->d[reg_dst];
+    result = a + b;
+    is_carry = (((uint64_t)a + (uint64_t)b) >> 32) != 0u;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + two 16-bit immediate extension words */
+    return AM_OK;
+}
+
+
+/*
+ * EORI.B/.W/.L #imm,Dn handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0266. Reuses handle_cmpi_{b,w,l}_dn's
+ * own immediate-fetch idiom combined with handle_eor_l_dn_dn's
+ * own CCR formula (single-sided partial-width write-back, since source
+ * and destination are both Dn here). See AM_CPU_OPCODE_EORI_B_DN_MASK's
+ * own doc comment in am_cpu.h for the full derivation.
+ */
+
+static am_status_t handle_eori_b_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t a;
+    uint8_t b;
+    uint8_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    b = (uint8_t)(ext_word & 0x00FFu);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    result = (uint8_t)(a ^ b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_eori_w_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t a;
+    uint16_t b;
+    uint16_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    result = (uint16_t)(a ^ b);
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_eori_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    a = cpu->d[reg_dst];
+    result = (uint32_t)(a ^ b);
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + two 16-bit immediate extension words */
+    return AM_OK;
+}
+
+/*
  * AND.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): first Logical-family instruction. ANDs the SOURCE data
  * register (bits 2-0) into the DESTINATION data register (bits 11-9),
@@ -29146,7 +29644,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seven hundred and eleven entries do not justify a heavier
+ * scanned - seven hundred and twenty-six entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -29823,6 +30321,21 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMPI_B_DN_MASK,     AM_CPU_OPCODE_CMPI_B_DN_MATCH,     handle_cmpi_b_dn    },
     { AM_CPU_OPCODE_CMPI_W_DN_MASK,     AM_CPU_OPCODE_CMPI_W_DN_MATCH,     handle_cmpi_w_dn    },
     { AM_CPU_OPCODE_CMPI_L_DN_MASK,     AM_CPU_OPCODE_CMPI_L_DN_MATCH,     handle_cmpi_l_dn    },
+    { AM_CPU_OPCODE_ORI_B_DN_MASK, AM_CPU_OPCODE_ORI_B_DN_MATCH, handle_ori_b_dn },
+    { AM_CPU_OPCODE_ORI_W_DN_MASK, AM_CPU_OPCODE_ORI_W_DN_MATCH, handle_ori_w_dn },
+    { AM_CPU_OPCODE_ORI_L_DN_MASK, AM_CPU_OPCODE_ORI_L_DN_MATCH, handle_ori_l_dn },
+    { AM_CPU_OPCODE_ANDI_B_DN_MASK, AM_CPU_OPCODE_ANDI_B_DN_MATCH, handle_andi_b_dn },
+    { AM_CPU_OPCODE_ANDI_W_DN_MASK, AM_CPU_OPCODE_ANDI_W_DN_MATCH, handle_andi_w_dn },
+    { AM_CPU_OPCODE_ANDI_L_DN_MASK, AM_CPU_OPCODE_ANDI_L_DN_MATCH, handle_andi_l_dn },
+    { AM_CPU_OPCODE_SUBI_B_DN_MASK, AM_CPU_OPCODE_SUBI_B_DN_MATCH, handle_subi_b_dn },
+    { AM_CPU_OPCODE_SUBI_W_DN_MASK, AM_CPU_OPCODE_SUBI_W_DN_MATCH, handle_subi_w_dn },
+    { AM_CPU_OPCODE_SUBI_L_DN_MASK, AM_CPU_OPCODE_SUBI_L_DN_MATCH, handle_subi_l_dn },
+    { AM_CPU_OPCODE_ADDI_B_DN_MASK, AM_CPU_OPCODE_ADDI_B_DN_MATCH, handle_addi_b_dn },
+    { AM_CPU_OPCODE_ADDI_W_DN_MASK, AM_CPU_OPCODE_ADDI_W_DN_MATCH, handle_addi_w_dn },
+    { AM_CPU_OPCODE_ADDI_L_DN_MASK, AM_CPU_OPCODE_ADDI_L_DN_MATCH, handle_addi_l_dn },
+    { AM_CPU_OPCODE_EORI_B_DN_MASK, AM_CPU_OPCODE_EORI_B_DN_MATCH, handle_eori_b_dn },
+    { AM_CPU_OPCODE_EORI_W_DN_MASK, AM_CPU_OPCODE_EORI_W_DN_MATCH, handle_eori_w_dn },
+    { AM_CPU_OPCODE_EORI_L_DN_MASK, AM_CPU_OPCODE_EORI_L_DN_MATCH, handle_eori_l_dn },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

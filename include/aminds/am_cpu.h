@@ -13992,6 +13992,117 @@
 #define AM_CPU_OPCODE_CMPI_L_DN_MATCH ((uint16_t)0x0C80u)
 
 /*
+ * ORI.B/.W/.L #imm,Dn, ANDI.B/.W/.L #imm,Dn, SUBI.B/.W/.L #imm,Dn,
+ * ADDI.B/.W/.L #imm,Dn, EORI.B/.W/.L #imm,Dn (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0266. Batches five mnemonics
+ * aggressively behind R0265's own now-proven immediate-group opcode
+ * shape (top nibble 0000, mode field fixed at 000 for this Release's
+ * own Dn-only scope, same immediate-fetch-before-EA sequencing CMPI
+ * already established) - per the Release Optimization Protocol's own
+ * "batch aggressively on a proven pattern" clause, since the only
+ * genuinely new question CMPI (R0265) left open was CMPI's own
+ * never-writes-back shape; these five mnemonics all DO write back,
+ * but that write-back is itself a trivial composition of two already
+ * independently-proven idioms (CMPI's own immediate fetch + each
+ * mnemonic's own already-proven Dn,Dn register-form write-back), not
+ * new architecture.
+ *
+ * Top-byte derivation (bits 15-8, spaced by 0x02, matching the real
+ * MC68000 immediate-group opcode map exactly): ORI=0x00, ANDI=0x02,
+ * SUBI=0x04, ADDI=0x06, [0x08=Bit Manipulation's own immediate forms,
+ * R0254-R0257, already occupied], EORI=0x0A, [0x0C=CMPI, R0265,
+ * already implemented], 0x0E reserved/unassigned on real hardware.
+ * Size field `ss` (bits 7-6) and mode field (bits 5-3, fixed `000`
+ * for this Release's own Dn-only scope) occupy the identical position
+ * CMPI's own R0265 already established.
+ *
+ *   ORI.B  Dn: MASK 0xFFF8, MATCH 0x0000   ORI.W  Dn: MATCH 0x0040   ORI.L  Dn: MATCH 0x0080
+ *   ANDI.B Dn: MASK 0xFFF8, MATCH 0x0200   ANDI.W Dn: MATCH 0x0240   ANDI.L Dn: MATCH 0x0280
+ *   SUBI.B Dn: MASK 0xFFF8, MATCH 0x0400   SUBI.W Dn: MATCH 0x0440   SUBI.L Dn: MATCH 0x0480
+ *   ADDI.B Dn: MASK 0xFFF8, MATCH 0x0600   ADDI.W Dn: MATCH 0x0640   ADDI.L Dn: MATCH 0x0680
+ *   EORI.B Dn: MASK 0xFFF8, MATCH 0x0A00   EORI.W Dn: MATCH 0x0A40   EORI.L Dn: MATCH 0x0A80
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all fifteen of this
+ * Release's own new MATCH values, AND the entire test tree (applying
+ * the "check the whole tree, not just the predicted file" lesson
+ * R0263/R0264/R0265 each established). Found ZERO existing constants,
+ * handlers, or literal test opcodes in this range.
+ *
+ * CCR: two distinct, independently-proven formulas, neither
+ * re-derived from scratch here - each verified by direct reading of
+ * its own mnemonic's existing Dn,Dn register-form handler before
+ * being reused:
+ *   - ADDI/SUBI: N/Z/V/C computed from the full add/sub, X MIRRORS C
+ *     exactly - confirmed against handle_add_l_dn_dn's/
+ *     handle_sub_l_dn_dn's own formula (R0010/R0011).
+ *   - ANDI/ORI/EORI: N/Z from the result, V and C UNCONDITIONALLY
+ *     CLEARED, X UNTOUCHED - confirmed against handle_and_l_dn_dn's/
+ *     handle_or_l_dn_dn's/handle_eor_l_dn_dn's own formula
+ *     (R0016/R0017).
+ *
+ * Byte/word forms write back only the LOW byte/word of Dn, preserving
+ * its own stale upper bits - the same two-sided partial-width idiom
+ * ADD.B/W Dn,Dn (R0013) already established, reduced to a single-sided
+ * case here since source and destination are the same register (Dn
+ * itself) rather than two distinct registers.
+ *
+ * PC advancement: pc += 4 for `.B`/`.W`, pc += 6 for `.L` - identical
+ * to CMPI's own already-established immediate-fetch shape.
+ *
+ * EORI is a GENUINELY NEW capability, not a second route to an
+ * already-reachable effect - confirmed in R0265's own research: EOR's
+ * own general opcode is one-directional (Dn is always the source,
+ * never able to accept an immediate the way ADD's/SUB's/AND's/OR's
+ * own general opcodes already do via their own immediate-mode EA
+ * slot), so EORI is the FIRST way to XOR an immediate into a register
+ * at all in this codebase's own history.
+ *
+ * New mnemonics, new files: `tests/machine/test_cpu_addi.c`,
+ * `test_cpu_subi.c`, `test_cpu_andi.c`, `test_cpu_ori.c`,
+ * `test_cpu_eori.c` - one file per mnemonic, matching the
+ * one-file-per-mnemonic precedent test_cpu_add.c/test_cpu_sub.c/
+ * test_cpu_and.c/test_cpu_or.c/test_cpu_eor.c already established
+ * for their own Dn,Dn register forms (not merged into those existing
+ * files, since ADDI/SUBI/ANDI/ORI/EORI are each their own genuinely
+ * distinct opcode from their own mnemonic's existing Dn,Dn form,
+ * mirroring CMPI's own R0265 precedent of a clearly-separated test
+ * section rather than interleaving).
+ *
+ * No new ADR. See releases/R0266_CPU_Immediate_Register/specs/.
+ */
+#define AM_CPU_OPCODE_ORI_B_DN_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ORI_B_DN_MATCH  ((uint16_t)0x0000u)
+#define AM_CPU_OPCODE_ORI_W_DN_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ORI_W_DN_MATCH  ((uint16_t)0x0040u)
+#define AM_CPU_OPCODE_ORI_L_DN_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ORI_L_DN_MATCH  ((uint16_t)0x0080u)
+#define AM_CPU_OPCODE_ANDI_B_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ANDI_B_DN_MATCH ((uint16_t)0x0200u)
+#define AM_CPU_OPCODE_ANDI_W_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ANDI_W_DN_MATCH ((uint16_t)0x0240u)
+#define AM_CPU_OPCODE_ANDI_L_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ANDI_L_DN_MATCH ((uint16_t)0x0280u)
+#define AM_CPU_OPCODE_SUBI_B_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_B_DN_MATCH ((uint16_t)0x0400u)
+#define AM_CPU_OPCODE_SUBI_W_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_W_DN_MATCH ((uint16_t)0x0440u)
+#define AM_CPU_OPCODE_SUBI_L_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_SUBI_L_DN_MATCH ((uint16_t)0x0480u)
+#define AM_CPU_OPCODE_ADDI_B_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_B_DN_MATCH ((uint16_t)0x0600u)
+#define AM_CPU_OPCODE_ADDI_W_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_W_DN_MATCH ((uint16_t)0x0640u)
+#define AM_CPU_OPCODE_ADDI_L_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ADDI_L_DN_MATCH ((uint16_t)0x0680u)
+#define AM_CPU_OPCODE_EORI_B_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_B_DN_MATCH ((uint16_t)0x0A00u)
+#define AM_CPU_OPCODE_EORI_W_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_W_DN_MATCH ((uint16_t)0x0A40u)
+#define AM_CPU_OPCODE_EORI_L_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_EORI_L_DN_MATCH ((uint16_t)0x0A80u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
