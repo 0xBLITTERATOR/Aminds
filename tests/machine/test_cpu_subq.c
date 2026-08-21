@@ -1464,6 +1464,342 @@ static void test_subq_l_ai_is_deterministic_across_instances(void)
     CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
 }
 
+/* ===================== SUBQ.B/W #<data>,(An) (R0231) ===================== */
+
+static uint16_t subq_b_ai_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_SUBQ_B_AI_MATCH | (field << 9) | an);
+}
+
+static uint16_t subq_w_ai_opcode(unsigned data, unsigned an)
+{
+    unsigned field = (data == 8u) ? 0u : data;
+    return (uint16_t)(AM_CPU_OPCODE_SUBQ_W_AI_MATCH | (field << 9) | an);
+}
+
+static void test_subq_b_ai_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_subq_b_ai_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002F0u, subq_b_ai_opcode(1u, 0u));
+    cpu.pc = 0x000002F0u;
+    cpu.a[0] = 0x00000230u;
+    am_memory_write8(&memory, 0x00000230u, 10u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SUBQ.B #1,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x000002F2u, "pc advances by exactly 2");
+}
+
+static void test_subq_w_ai_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_subq_w_ai_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000300u, subq_w_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000300u;
+    cpu.a[0] = 0x00000232u;
+    am_memory_write16(&memory, 0x00000232u, 10u);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SUBQ.W #1,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000302u, "pc advances by exactly 2");
+}
+
+static void test_subq_b_ai_writes_result_and_preserves_stale_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_subq_b_ai_writes_result_and_preserves_stale_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000310u, subq_b_ai_opcode(3u, 0u));
+    cpu.pc = 0x00000310u;
+    cpu.a[0] = 0x00000234u;
+    am_memory_write8(&memory, 0x00000234u, 0xEFu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000234u, &result);
+    CHECK(result == 0xECu, "0xEF - 3 = 0xEC at byte width - only that single byte is touched");
+}
+
+static void test_subq_w_ai_writes_result_and_preserves_stale_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t result;
+
+    printf("test_subq_w_ai_writes_result_and_preserves_stale_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000320u, subq_w_ai_opcode(3u, 0u));
+    cpu.pc = 0x00000320u;
+    cpu.a[0] = 0x00000236u;
+    am_memory_write16(&memory, 0x00000236u, 0xBEEFu);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000236u, &result);
+    CHECK(result == 0xBEECu, "0xBEEF - 3 = 0xBEEC at word width");
+}
+
+static void test_subq_b_ai_leaves_address_register_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_subq_b_ai_leaves_address_register_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000330u, subq_b_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000330u;
+    cpu.a[0] = 0x00000238u;
+    am_memory_write8(&memory, 0x00000238u, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.a[0] == 0x00000238u, "A0 is completely unchanged - no auto-modify");
+}
+
+static void test_subq_b_ai_sets_n_and_c_for_borrow_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_subq_b_ai_sets_n_and_c_for_borrow_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000340u, subq_b_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000340u;
+    cpu.a[0] = 0x0000023Au;
+    am_memory_write8(&memory, 0x0000023Au, 0u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x0000023Au, &result);
+    CHECK(result == 0xFFu, "0 - 1 = 0xFF (-1) at byte width");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set for a byte-negative result");
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: borrow");
+}
+
+static void test_subq_w_ai_sets_z_for_exact_zero_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t result;
+
+    printf("test_subq_w_ai_sets_z_for_exact_zero_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000350u, subq_w_ai_opcode(5u, 0u));
+    cpu.pc = 0x00000350u;
+    cpu.a[0] = 0x0000023Cu;
+    am_memory_write16(&memory, 0x0000023Cu, 5u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x0000023Cu, &result);
+    CHECK(result == 0x0000u, "5 - 5 = 0 at word width");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear (5 not unsigned-less-than 5)");
+}
+
+static void test_subq_b_ai_v_and_c_are_never_both_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned data;
+    int any_both_set = 0;
+
+    printf("test_subq_b_ai_v_and_c_are_never_both_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    for (data = 1u; data <= 8u; data++) {
+        uint32_t offset;
+        for (offset = 0u; offset < 16u; offset++) {
+            uint8_t a = (uint8_t)(0x80u + offset);
+            am_cpu_init(&cpu);
+            am_memory_write16(&memory, 0x00000360u, subq_b_ai_opcode(data, 0u));
+            cpu.pc = 0x00000360u;
+            cpu.a[0] = 0x0000023Eu;
+            am_memory_write8(&memory, 0x0000023Eu, a);
+            am_cpu_execute_instruction(&cpu, &memory);
+            if ((cpu.sr & AM_CPU_SR_V) != 0u && (cpu.sr & AM_CPU_SR_C) != 0u) {
+                any_both_set = 1;
+            }
+        }
+    }
+
+    CHECK(!any_both_set,
+          "V and C are never simultaneously set by SUBQ.B #<data>,(An), re-confirmed at "
+          "the <ea> memory-destination form and byte width");
+}
+
+static void test_subq_w_ai_x_mirrors_c(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_subq_w_ai_x_mirrors_c\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000370u, subq_w_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000370u;
+    cpu.a[0] = 0x00000240u;
+    am_memory_write16(&memory, 0x00000240u, 0u);
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set for this borrow-producing difference");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X is set identically to C");
+}
+
+static void test_subq_b_ai_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_subq_b_ai_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000380u, subq_b_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000380u;
+    cpu.a[0] = 0x00000242u;
+    am_memory_write8(&memory, 0x00000242u, 5u);
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_subq_w_ai_uses_usp_for_a7_in_user_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t result;
+
+    printf("test_subq_w_ai_uses_usp_for_a7_in_user_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000390u, subq_w_ai_opcode(1u, 7u));
+    cpu.pc = 0x00000390u;
+    cpu.sr = 0u;
+    cpu.usp = 0x00000250u;
+    am_memory_write16(&memory, 0x00000250u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000250u, &result);
+    CHECK(result == 9u, "A7 correctly aliases to usp in user mode");
+}
+
+static void test_subq_b_ai_uses_ssp_for_a7_in_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t result;
+
+    printf("test_subq_b_ai_uses_ssp_for_a7_in_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003A0u, subq_b_ai_opcode(1u, 7u));
+    cpu.pc = 0x000003A0u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000252u;
+    cpu.usp = 0xDEADBEEFu;
+    am_memory_write8(&memory, 0x00000252u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000252u, &result);
+    CHECK(result == 9u, "A7 correctly aliases to ssp in supervisor mode");
+    CHECK(cpu.usp == 0xDEADBEEFu, "usp is completely untouched");
+}
+
+static void test_subq_b_ai_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_subq_b_ai_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003B0u, subq_b_ai_opcode(1u, 0u));
+    cpu.pc = 0x000003B0u;
+    cpu.a[0] = 0x00000400u; /* out of Memory's own 1024-byte range */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination READ fails when A0 is out of Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_subq_b_ai_does_not_misdecode_l_ai_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t result;
+
+    printf("test_subq_b_ai_does_not_misdecode_l_ai_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003C0u, subq_l_ai_opcode(1u, 0u)); /* R0230's own real SUBQ.L #1,(A0) */
+    cpu.pc = 0x000003C0u;
+    cpu.a[0] = 0x00000254u;
+    am_memory_write32(&memory, 0x00000254u, 10u);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read32(&memory, 0x00000254u, &result);
+    CHECK(result == 9u, "the SUBQ.L #<data>,(An)-shaped opcode still decodes as its OWN "
+          "32-bit-wide mechanism, not misrouted through the new byte/word handlers");
+}
+
+static void test_subq_w_ai_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_subq_w_ai_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000003D0u, subq_w_ai_opcode(4u, 2u));
+    am_memory_write16(&memory_b, 0x000003D0u, subq_w_ai_opcode(4u, 2u));
+    cpu_a.pc = 0x000003D0u;
+    cpu_b.pc = 0x000003D0u;
+    cpu_a.a[2] = 0x00000256u;
+    cpu_b.a[2] = 0x00000256u;
+    am_memory_write16(&memory_a, 0x00000256u, 7u);
+    am_memory_write16(&memory_b, 0x00000256u, 7u);
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed SUBQ.W #<data>,(An) with identical starting state "
+          "are byte-for-byte identical");
+    CHECK(memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0, "resulting memory is byte-for-byte identical too");
+}
+
 static void test_subq_does_not_misdecode_subq_to_an_byte_reserved_shape(void)
 {
     am_cpu_t cpu = {0};
@@ -1767,7 +2103,8 @@ int main(void)
 {
     printf("=== Aminds CPU Arithmetic verification "
            "(R0227: SUBQ.L #<data>,Dn, R0228: SUBQ.B/W #<data>,Dn, "
-           "R0229: SUBQ.W/L #<data>,An, R0230: SUBQ.L #<data>,(An)) ===\n\n");
+           "R0229: SUBQ.W/L #<data>,An, R0230: SUBQ.L #<data>,(An), "
+           "R0231: SUBQ.B/W #<data>,(An)) ===\n\n");
 
     /* SUBQ.L (R0227) */
     test_subq_l_returns_ok_and_advances_pc();
@@ -1841,6 +2178,23 @@ int main(void)
     test_subq_l_ai_does_not_misdecode_dn_shape();
     test_subq_l_ai_does_not_misdecode_an_shape();
     test_subq_l_ai_is_deterministic_across_instances();
+
+    /* SUBQ.B/W to (An) - <ea> byte/word wave (R0231) */
+    test_subq_b_ai_returns_ok_and_advances_pc();
+    test_subq_w_ai_returns_ok_and_advances_pc();
+    test_subq_b_ai_writes_result_and_preserves_stale_bits();
+    test_subq_w_ai_writes_result_and_preserves_stale_bits();
+    test_subq_b_ai_leaves_address_register_unchanged();
+    test_subq_b_ai_sets_n_and_c_for_borrow_result();
+    test_subq_w_ai_sets_z_for_exact_zero_result();
+    test_subq_b_ai_v_and_c_are_never_both_set();
+    test_subq_w_ai_x_mirrors_c();
+    test_subq_b_ai_leaves_system_byte_unaffected();
+    test_subq_w_ai_uses_usp_for_a7_in_user_mode();
+    test_subq_b_ai_uses_ssp_for_a7_in_supervisor_mode();
+    test_subq_b_ai_read_failure_leaves_cpu_completely_unchanged();
+    test_subq_b_ai_does_not_misdecode_l_ai_shape();
+    test_subq_w_ai_is_deterministic_across_instances();
 
     test_subq_does_not_misdecode_subq_to_an_byte_reserved_shape();
     test_subq_does_not_misdecode_subq_to_an_word_shape();

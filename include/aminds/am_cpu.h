@@ -11293,6 +11293,63 @@
 #define AM_CPU_OPCODE_SUBQ_L_AI_MATCH ((uint16_t)0x5190u)
 
 /*
+ * ADDQ.B #<data>,(An) / ADDQ.W #<data>,(An) / SUBQ.B #<data>,(An) /
+ * SUBQ.W #<data>,(An) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0231, the natural "second wave" for Address Register
+ * Indirect - ADDQ's/SUBQ's own `<ea>` phase first mechanism (R0230) -
+ * mirroring EOR's own R0211->R0212 precedent for this identical
+ * mechanism exactly.
+ *
+ * Same general encoding as R0230's own `.L` forms - only the size
+ * field (bits 8-6) differs: `000`=byte/`001`=word for ADDQ,
+ * `100`=byte/`101`=word for SUBQ (`010`=long/ADDQ, `110`=long/SUBQ,
+ * already used by R0230's own AI constants):
+ *
+ *   ADDQ.B #<data>,(An): 0101 ddd 000 010 AAA
+ *   ADDQ.W #<data>,(An): 0101 ddd 001 010 AAA
+ *   SUBQ.B #<data>,(An): 0101 ddd 100 010 AAA
+ *   SUBQ.W #<data>,(An): 0101 ddd 101 010 AAA
+ *
+ * Same `0xF1F8` MASK shape. `MATCH = 0x5010` (ADDQ.B), `0x5050`
+ * (ADDQ.W), `0x5110` (SUBQ.B), `0x5150` (SUBQ.W) - each the
+ * corresponding Dn-destination byte/word MATCH (R0226/R0228)
+ * `+0x0010` (mode `010` instead of `000`), the same mode-step
+ * arithmetic R0230 established at `.L` size. Verified concretely:
+ * ADDQ.B #1,(A3) (data field=001, An=011) = 0101 001 000 010 011 =
+ * 0x5213. 0x5213 & 0xF1F8 == 0x5010. Y.
+ *
+ * CCR reuses R0013's own ADD.B/W Dn,Dn partial-width formula
+ * (`handle_add_b_dn_dn`/`handle_add_w_dn_dn`) for ADDQ, and R0014's
+ * own SUB.B/W formula (`handle_sub_b_dn_dn`/`handle_sub_w_dn_dn`) for
+ * SUBQ - NOT R0230's own full-32-bit `<ea>` formula, NOT R0018's EOR
+ * formula (the citation trap flagged, and successfully avoided, at
+ * R0230's own Gate 0). All arithmetic computed at the narrow width
+ * itself (byte: sign bit 0x80, width 0xFF; word: sign bit 0x8000,
+ * width 0xFFFF), matching R0226's/R0228's own Dn-direct byte/word
+ * idiom exactly, just now reading/writing through `<ea>` instead of a
+ * register.
+ *
+ * TWO fallible Memory operations per size (destination read,
+ * destination write; no extension word) - re-confirmed, not assumed,
+ * matching EOR's own R0212 finding at this identical mechanism.
+ *
+ * A7 aliasing: NOT APPLICABLE at Address Register Indirect itself (no
+ * auto-modify), but APPLICABLE as the base-register role - reused via
+ * `read_address_register`, re-confirmed at each size.
+ *
+ * `pc += 2` at both sizes, both mnemonics. No new ADR.
+ * See releases/R0231_CPU_Addq_Subq_Address_Register_Indirect_Byte_Word/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_B_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_B_AI_MATCH ((uint16_t)0x5010u)
+#define AM_CPU_OPCODE_ADDQ_W_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_W_AI_MATCH ((uint16_t)0x5050u)
+#define AM_CPU_OPCODE_SUBQ_B_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_B_AI_MATCH ((uint16_t)0x5110u)
+#define AM_CPU_OPCODE_SUBQ_W_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_W_AI_MATCH ((uint16_t)0x5150u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
