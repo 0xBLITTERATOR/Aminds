@@ -10578,6 +10578,48 @@
 #define AM_CPU_OPCODE_EOR_L_DN_PD_MATCH ((uint16_t)0xB1A0u)
 
 /*
+ * EOR.B Dn,-(An) / EOR.W Dn,-(An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): Predecrement's own byte/word wave,
+ * its own only direction, mirroring AND's own R0153/OR's own R0187
+ * write-direction establishment pattern at the identical mechanism,
+ * narrowed to EOR's own always-read-modify-write shape (R0215).
+ * Closes EOR's own Predecrement mechanism ENTIRELY - a single
+ * mechanism closed in just TWO Releases (R0215-R0216) where AND/OR
+ * each needed FOUR, since EOR has no separate read-direction wave to
+ * also implement.
+ *
+ * From EOR.B/W Dn,(An)'s own R0212 `MATCH = 0xB110`/`0xB150`, the same
+ * `+0x10` ea-mode step R0215 used at `.L` gives `MATCH = 0xB120`
+ * (byte) and `MATCH = 0xB160` (word) - re-derived fresh, not assumed
+ * merely because R0215's own step transfers mechanically. `MASK =
+ * 0xF1F8` for both (identical to R0215's own mask, unchanged).
+ *
+ * Combines R0215's own decrement-then-read-modify-write shape with
+ * AND's/OR's own narrow-width write-direction idiom (destination's
+ * stale upper bits preserved, source narrowed to its own low
+ * byte/word before the XOR), reused from AND's own R0153/OR's own
+ * R0187 finding, applied to EOR's own reversed roles. TWO fallible
+ * Memory operations per size (destination read, destination write).
+ * CCR reuses R0018's own EOR.B/W Dn,Dn formula.
+ *
+ * **A7 STACK-ALIGNMENT EXCEPTION, OBSERVABLE FOR THE FIRST TIME IN
+ * EOR'S OWN PREDECREMENT HISTORY**: reuses `predecrement_byte_amount`
+ * unchanged (returns 2 when the target register is A7, 1 otherwise,
+ * per R0033's own established naming discipline of a SEPARATE
+ * function from `postincrement_byte_amount` even though both compute
+ * an identical magnitude) at BYTE size only - `.W`'s own natural
+ * decrement of 2 is already even, so no correction is needed there.
+ *
+ * `pc += 2` at both sizes (no extension word at this mechanism). No
+ * new ADR.
+ * See releases/R0216_CPU_Eor_Predecrement_Byte_Word/specs/eor_dn_pd_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_EOR_B_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_B_DN_PD_MATCH ((uint16_t)0xB120u)
+#define AM_CPU_OPCODE_EOR_W_DN_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EOR_W_DN_PD_MATCH ((uint16_t)0xB160u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
