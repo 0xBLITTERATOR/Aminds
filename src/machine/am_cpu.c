@@ -15484,6 +15484,85 @@ static am_status_t handle_eor_l_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
 }
 
 /*
+ * EOR.B Dn,(xxx).L / EOR.W Dn,(xxx).L handlers (R0224). No base-
+ * register read, no sign-extension, combined with the narrow-width
+ * write idiom - mirrors AND's own `handle_and_b_dn_al`/
+ * `handle_and_w_dn_al` exactly, with EOR's own reversed roles
+ * substituted (`^` in place of `&`). This closes EOR's own ENTIRE
+ * addressing-mode surface. See AM_CPU_OPCODE_EOR_B_DN_AL_MASK's own
+ * doc comment in am_cpu.h for the full derivation and rationale.
+ */
+static am_status_t handle_eor_b_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint8_t src;
+    uint8_t dst;
+    uint8_t byte_result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+    src = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+
+    status = am_memory_read8(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    byte_result = (uint8_t)(dst ^ src);
+
+    status = am_memory_write8(memory, address, byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + FOUR bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_eor_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t src;
+    uint16_t dst;
+    uint16_t word_result;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+    src = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    status = am_memory_read16(memory, address, &dst);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    word_result = (uint16_t)(dst ^ src);
+
+    status = am_memory_write16(memory, address, word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed, Dn was never touched */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + FOUR bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -16094,7 +16173,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - three hundred and eighty-three entries do not justify a heavier
+ * scanned - three hundred and eighty-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -16443,6 +16522,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EOR_B_DN_AW_MASK,   AM_CPU_OPCODE_EOR_B_DN_AW_MATCH,   handle_eor_b_dn_aw  },
     { AM_CPU_OPCODE_EOR_W_DN_AW_MASK,   AM_CPU_OPCODE_EOR_W_DN_AW_MATCH,   handle_eor_w_dn_aw  },
     { AM_CPU_OPCODE_EOR_L_DN_AL_MASK,   AM_CPU_OPCODE_EOR_L_DN_AL_MATCH,   handle_eor_l_dn_al  },
+    { AM_CPU_OPCODE_EOR_B_DN_AL_MASK,   AM_CPU_OPCODE_EOR_B_DN_AL_MATCH,   handle_eor_b_dn_al  },
+    { AM_CPU_OPCODE_EOR_W_DN_AL_MASK,   AM_CPU_OPCODE_EOR_W_DN_AL_MATCH,   handle_eor_w_dn_al  },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

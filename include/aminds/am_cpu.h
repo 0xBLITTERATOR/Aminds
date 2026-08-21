@@ -10891,6 +10891,48 @@
 #define AM_CPU_OPCODE_EOR_L_DN_AL_MATCH ((uint16_t)0xB1B9u)
 
 /*
+ * EOR.B Dn,(xxx).L / EOR.W Dn,(xxx).L (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Long's own byte/word wave,
+ * its own only direction, mirroring AND's own R0171 write-direction
+ * establishment pattern at the identical mechanism, narrowed to EOR's
+ * own always-read-modify-write shape (R0223). Closes EOR's own
+ * Absolute Long mechanism ENTIRELY - a single mechanism closed in
+ * just TWO Releases (R0223-R0224) where AND/OR each needed FOUR,
+ * since EOR has no separate read-direction wave to also implement.
+ *
+ * *** THIS RELEASE CLOSES EOR'S OWN ENTIRE ADDRESSING-MODE SURFACE:
+ * all SEVEN mechanisms (Address Register Indirect, Postincrement,
+ * Predecrement, Displacement, Indexed, Absolute Short, Absolute Long)
+ * are now complete at every size EOR supports - the SIXTH of the CPU
+ * Architecture milestone's own multi-mnemonic `<ea>` surfaces to close
+ * entirely, after MOVE, ADD, SUB, AND, and OR. ***
+ *
+ * Same `0xF1FF` MASK shape as R0221-R0223. From EOR.B/W Dn,(xxx).W's
+ * own R0222 `MATCH = 0xB138`/`0xB178`, the same `+1` sub-mode step
+ * R0223 used at `.L` gives `MATCH = 0xB139` (byte) and `MATCH =
+ * 0xB179` (word) - re-derived fresh, cross-checked against AND's own
+ * actual `AM_CPU_OPCODE_AND_B_DN_AL_MATCH = 0xC139`/
+ * `AM_CPU_OPCODE_AND_W_DN_AL_MATCH = 0xC179` (R0171) for the
+ * arithmetic step shape, not for EOR's own numeric result.
+ *
+ * Combines R0223's own single-32-bit-read no-sign-extension address
+ * computation with the narrow-width write idiom, applied to EOR's own
+ * reversed roles. THREE fallible Memory operations per size (address-
+ * word read, destination read, destination write). CCR reuses R0018's
+ * own EOR.B/W Dn,Dn formula. NO A7 exception at either size, by
+ * construction. NO sign-extension at either size, re-confirmed for
+ * the narrow sizes too.
+ *
+ * `pc += 6` at both sizes - the SAME new advancement amount R0223
+ * introduced, not reverting to `+= 4`. No new ADR.
+ * See releases/R0224_CPU_Eor_Absolute_Long_Byte_Word/specs/eor_dn_al_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_EOR_B_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_EOR_B_DN_AL_MATCH ((uint16_t)0xB139u)
+#define AM_CPU_OPCODE_EOR_W_DN_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_EOR_W_DN_AL_MATCH ((uint16_t)0xB179u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
