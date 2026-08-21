@@ -12,6 +12,19 @@
  * fact for this project: every Shift instruction (ASL/ASR/LSL/LSR)
  * sets X = C together, but Rotate only ever affects C.
  *
+ * R0251 extends this file in place with `ROL.L Dx,Dy` (register-count
+ * form). GENUINELY DIFFERENT architecture from ASL/ASR/LSL/LSR's own
+ * register-count form: only a TWO-way branch exists (`orig_shift ==
+ * 0`: true no-op, C cleared; any other `orig_shift`: rotate by
+ * `orig_shift & 0x1F`, since Rotate's own periodicity makes a full
+ * multiple of 32 a value no-op). A subtle third state hides inside
+ * the second branch: `orig_shift == 32` EXACTLY also produces a value
+ * no-op, but C is FRESHLY RECOMPUTED there (from a single bit of the
+ * ORIGINAL value), unlike `orig_shift == 0`'s own unconditional clear
+ * - two inputs producing the IDENTICAL destination value can produce
+ * DIFFERENT C outcomes. X remains untouched in both branches, matching
+ * the quick-count form's own R0247 finding.
+ *
  * NULL/uninitialized-argument handling is opcode-independent and
  * already fully covered by test_cpu_instruction_cycle.c - not
  * duplicated here.
@@ -259,10 +272,282 @@ static void test_rol_l_is_deterministic_across_instances(void)
           "two independently executed ROL.L #<data>,Dn with identical starting state are byte-for-byte identical");
 }
 
+/* R0251: ROL.L Dx,Dy (register-count form) */
+
+static uint16_t rol_l_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_ROL_L_DN_R_MATCH | (count_reg << 9) | dst);
+}
+
+static void test_rol_l_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rol_l_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000C0u, rol_l_r_opcode(1u, 0u));
+    cpu.pc = 0x000000C0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 1u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROL.L D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x000000C2u, "pc advances by exactly 2 - no extension word for the register-count form");
+    CHECK(cpu.d[0] == 2u, "D0 = rotate_left(1, 1) = 2, confirming the count comes from D1's own value");
+}
+
+static void test_rol_l_r_orig_shift_zero_vs_32_diverge_in_c_despite_identical_destination_value(void)
+{
+    am_cpu_t cpu_zero = {0};
+    am_cpu_t cpu_32 = {0};
+    am_memory_t memory_zero = {0};
+    am_memory_t memory_32 = {0};
+
+    printf("test_rol_l_r_orig_shift_zero_vs_32_diverge_in_c_despite_identical_destination_value\n");
+    am_cpu_init(&cpu_zero);
+    am_memory_init(&memory_zero);
+    am_memory_write16(&memory_zero, 0x000000D0u, rol_l_r_opcode(1u, 0u));
+    cpu_zero.pc = 0x000000D0u;
+    cpu_zero.d[1] = 0u; /* orig_shift = 0: a TRUE no-op */
+    cpu_zero.d[0] = 1u;
+    cpu_zero.sr = AM_CPU_SR_C; /* poison C beforehand */
+
+    am_cpu_execute_instruction(&cpu_zero, &memory_zero);
+
+    CHECK(cpu_zero.d[0] == 1u, "orig_shift == 0: the destination is unchanged");
+    CHECK((cpu_zero.sr & AM_CPU_SR_C) == 0u, "orig_shift == 0: C is unconditionally CLEARED");
+
+    am_cpu_init(&cpu_32);
+    am_memory_init(&memory_32);
+    am_memory_write16(&memory_32, 0x000000E0u, rol_l_r_opcode(1u, 0u));
+    cpu_32.pc = 0x000000E0u;
+    cpu_32.d[1] = 32u; /* orig_shift = 32: also a VALUE no-op, but NOT the same case */
+    cpu_32.d[0] = 1u; /* the SAME destination value as the orig_shift == 0 case above */
+
+    am_cpu_execute_instruction(&cpu_32, &memory_32);
+
+    CHECK(cpu_32.d[0] == 1u, "*** orig_shift == 32: the destination is ALSO unchanged - IDENTICAL to the "
+          "orig_shift == 0 case's own resulting value");
+    CHECK((cpu_32.sr & AM_CPU_SR_C) != 0u,
+          "*** yet C is SET here (bit 0 of the original value, which is 1) - proving orig_shift == 0 and "
+          "orig_shift == 32 are genuinely DIFFERENT cases that merely happen to produce the same destination "
+          "value, not the same case reached two ways");
+}
+
+static void test_rol_l_r_wraps_around_for_effective_shift_in_1_31(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rol_l_r_wraps_around_for_effective_shift_in_1_31\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000F0u, rol_l_r_opcode(1u, 0u));
+    cpu.pc = 0x000000F0u;
+    cpu.d[1] = 3u;
+    cpu.d[0] = 1u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 8u, "D0 = rotate_left(1, 3) = 8");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is clear: bit 29 (the bit rotated out for a 3-bit rotation) was 0");
+}
+
+static void test_rol_l_r_count_register_masked_and_then_reduced_modulo_32(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rol_l_r_count_register_masked_and_then_reduced_modulo_32\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, rol_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000100u;
+    cpu.d[1] = 100u; /* 100 & 0x3F = 36 (outer mask), then 36 & 0x1F = 4 (periodicity reduction) */
+    cpu.d[0] = 1u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 16u,
+          "*** D1 = 100 is masked to orig_shift = 100 & 0x3F = 36, then reduced to effective_shift = 36 & 0x1F "
+          "= 4, giving rotate_left(1, 4) = 16 - both maskings demonstrated together");
+}
+
+static void test_rol_l_r_x_is_never_touched_in_either_branch(void)
+{
+    am_cpu_t cpu_c_set = {0};
+    am_cpu_t cpu_c_clear = {0};
+    am_memory_t memory_c_set = {0};
+    am_memory_t memory_c_clear = {0};
+
+    printf("test_rol_l_r_x_is_never_touched_in_either_branch\n");
+    am_cpu_init(&cpu_c_set);
+    am_memory_init(&memory_c_set);
+    am_memory_write16(&memory_c_set, 0x00000110u, rol_l_r_opcode(1u, 0u));
+    cpu_c_set.pc = 0x00000110u;
+    cpu_c_set.d[1] = 1u;
+    cpu_c_set.d[0] = 0x80000000u; /* this rotation DOES set C */
+    cpu_c_set.sr = 0u; /* X starts CLEAR */
+
+    am_cpu_execute_instruction(&cpu_c_set, &memory_c_set);
+
+    CHECK((cpu_c_set.sr & AM_CPU_SR_C) != 0u, "C IS set by this rotation");
+    CHECK((cpu_c_set.sr & AM_CPU_SR_X) == 0u, "*** X remains CLEAR even though C was just set");
+
+    am_cpu_init(&cpu_c_clear);
+    am_memory_init(&memory_c_clear);
+    am_memory_write16(&memory_c_clear, 0x00000120u, rol_l_r_opcode(1u, 0u));
+    cpu_c_clear.pc = 0x00000120u;
+    cpu_c_clear.d[1] = 1u;
+    cpu_c_clear.d[0] = 0x00000001u; /* this rotation does NOT set C */
+    cpu_c_clear.sr = AM_CPU_SR_X; /* X starts SET */
+
+    am_cpu_execute_instruction(&cpu_c_clear, &memory_c_clear);
+
+    CHECK((cpu_c_clear.sr & AM_CPU_SR_C) == 0u, "C is clear this time");
+    CHECK((cpu_c_clear.sr & AM_CPU_SR_X) != 0u, "*** X remains SET, even though C is now clear");
+}
+
+static void test_rol_l_r_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rol_l_r_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, rol_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000130u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0x80000000u;
+    cpu.sr = AM_CPU_SR_V; /* poison V beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for ROL's register-count form too");
+}
+
+static void test_rol_l_r_same_register_for_count_and_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rol_l_r_same_register_for_count_and_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, rol_l_r_opcode(3u, 3u));
+    cpu.pc = 0x00000140u;
+    cpu.d[3] = 3u; /* serves as BOTH the count (3) and the value being rotated (3) */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 24u,
+          "*** ROL.L D3,D3: the count (3) is read from D3's own ORIGINAL value BEFORE D3 is overwritten with "
+          "the rotation result (rotate_left(3, 3) = 24)");
+}
+
+static void test_rol_l_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rol_l_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, rol_l_r_opcode(1u, 3u));
+    cpu.pc = 0x00000150u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 10u, "D3 = rotate_left(5, 1) = 10");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged by the rotation");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_rol_l_r_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_rol_l_r_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, rol_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000160u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 1u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_rol_l_r_does_not_misdecode_quick_form_or_ror_r_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rol_l_r_does_not_misdecode_quick_form_or_ror_r_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000170u, rol_l_opcode(1u, 0u));
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 1u;
+    cpu.d[1] = 63u; /* if this were misread as a register-count opcode, orig_shift would be 63, not 1 */
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 2u, "a quick-count-shaped opcode (i = 0) is decoded as a quick rotate by 1, not a "
+          "register-count rotate reading D1's own value");
+
+    am_memory_write16(&memory, 0x00000180u, (uint16_t)(AM_CPU_OPCODE_ROR_L_DN_R_MATCH | (1u << 9) | 0u));
+    cpu.pc = 0x00000180u;
+    cpu.d[0] = 0x00000002u;
+    cpu.d[1] = 1u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00000001u, "a ROR register-count-shaped opcode (d = 0) is decoded as ROR's own real "
+          "effect, not ROL's own left rotation");
+}
+
+static void test_rol_l_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_rol_l_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000190u, rol_l_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x00000190u, rol_l_r_opcode(1u, 2u));
+    cpu_a.pc = 0x00000190u;
+    cpu_b.pc = 0x00000190u;
+    cpu_a.d[1] = 5u;
+    cpu_b.d[1] = 5u;
+    cpu_a.d[2] = 7u;
+    cpu_b.d[2] = 7u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROL.L Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
-           "(R0247: ROL.L #<data>,Dn - quick-immediate count, register form) ===\n\n");
+           "(R0247: ROL.L #<data>,Dn quick-count; R0251: ROL.L Dx,Dy register-count) ===\n\n");
 
     test_rol_l_returns_ok_and_advances_pc();
     test_rol_l_wraps_the_top_bit_around_to_the_bottom();
@@ -274,6 +559,18 @@ int main(void)
     test_rol_l_leaves_system_byte_unaffected();
     test_rol_l_does_not_misdecode_ror_or_asl_shaped_opcode();
     test_rol_l_is_deterministic_across_instances();
+
+    test_rol_l_r_returns_ok_and_advances_pc();
+    test_rol_l_r_orig_shift_zero_vs_32_diverge_in_c_despite_identical_destination_value();
+    test_rol_l_r_wraps_around_for_effective_shift_in_1_31();
+    test_rol_l_r_count_register_masked_and_then_reduced_modulo_32();
+    test_rol_l_r_x_is_never_touched_in_either_branch();
+    test_rol_l_r_v_is_always_clear();
+    test_rol_l_r_same_register_for_count_and_destination();
+    test_rol_l_r_targets_correct_registers_only();
+    test_rol_l_r_leaves_system_byte_unaffected();
+    test_rol_l_r_does_not_misdecode_quick_form_or_ror_r_shaped_opcode();
+    test_rol_l_r_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

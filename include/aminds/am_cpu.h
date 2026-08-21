@@ -12435,6 +12435,94 @@
 #define AM_CPU_OPCODE_LSR_L_DN_R_MATCH ((uint16_t)0xE0A8u)
 
 /*
+ * ROL/ROR Dx,Dy (Rotate Left/Right, REGISTER-count, Dn destination,
+ * `.L` size only) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0251, its own dedicated Release (deliberately NOT batched
+ * with LSL's/LSR's own R0250 release, which had already discovered
+ * during its own Gate 0 that ROL/ROR use a GENUINELY DIFFERENT branch
+ * shape from the three-way ASL/ASR/LSL/LSR pattern). Reuses the same
+ * table shape with `tt = 11` (Rotate) instead of `00`/`01`.
+ *
+ * `AM_CPU_OPCODE_ROL_L_DN_R_MATCH = (AM_CPU_OPCODE_ROL_L_DN_MATCH |
+ * 0x0020) = 0xE1B8`, `AM_CPU_OPCODE_ROR_L_DN_R_MATCH =
+ * (AM_CPU_OPCODE_ROR_L_DN_MATCH | 0x0020) = 0xE0B8`. `MASK = 0xF1F8`
+ * unchanged.
+ *
+ * GENUINELY DIFFERENT ARCHITECTURE relative to ASL/ASR/LSL/LSR's own
+ * register-count form, re-derived directly from Musashi's own
+ * `rol,32,r`/`ror,32,r` reference handlers:
+ *
+ * - Only a TWO-way branch exists, not three: `orig_shift == 0` (a
+ *   true no-op - the destination is left COMPLETELY UNCHANGED, `C`
+ *   CLEARED) vs. `orig_shift != 0` (rotation occurs). There is no
+ *   separate `count >= 32` collapse branch at all - Rotate's own
+ *   periodicity makes any count a full multiple of 32 behave
+ *   identically in VALUE to a rotation by its own remainder, so the
+ *   rotation amount is simply reduced modulo 32
+ *   (`effective_shift = orig_shift & 31`) before rotating.
+ * - A subtle THIRD state hides inside "`orig_shift != 0`": when
+ *   `orig_shift == 32` EXACTLY, `effective_shift` reduces to `0`
+ *   (a value no-op, matching a true `orig_shift == 0` no-op's own
+ *   RESULT), but this is NOT the same case as `orig_shift == 0` -
+ *   `C` is FRESHLY RECOMPUTED from a full-rotation formula here
+ *   (reading a single bit of the ORIGINAL value - bit 0 for ROL, bit
+ *   31 for ROR - the bit that would be the "last one rotated out" of
+ *   a complete 32-step rotation), rather than being unconditionally
+ *   cleared the way the true `orig_shift == 0` no-op clears it. Two
+ *   inputs that produce the IDENTICAL destination value can therefore
+ *   produce DIFFERENT `C` outcomes, purely because one arrived via
+ *   `orig_shift == 0` and the other via `orig_shift == 32`.
+ * - `X` is NOT TOUCHED AT ALL, in either branch - re-confirmed by
+ *   direct inspection of Musashi's own handlers (neither assigns
+ *   `FLAG_X` anywhere), matching ROL's/ROR's own quick-count R0247
+ *   finding, extended to the register-count form.
+ * - `V` is ALWAYS CLEAR in both branches.
+ *
+ * Unified closed-form formulas (avoiding the `orig_shift == 0` vs.
+ * `orig_shift == 32` special-case split at the RESULT level, since
+ * both leave the value a no-op; only `C` needs the distinct
+ * treatment): `effective_shift = orig_shift & 0x1F`; if
+ * `effective_shift == 0` (which happens for `orig_shift` in `{0, 32}`
+ * within the 0-63 range this handler ever sees), the result is the
+ * unchanged value and `C` is computed from a single bit of the
+ * ORIGINAL value (ROL: bit 0; ROR: bit 31) - but ONLY when
+ * `orig_shift != 0` in the first place; the `orig_shift == 0` case is
+ * handled as its own distinct early return that clears `C`
+ * unconditionally instead.
+ *
+ * Independently verified via a standalone 1152-case numeric
+ * cross-check BEFORE any handler code was written: the closed-form
+ * formulas above compared against an independently-coded reference
+ * that performs a LITERAL one-bit-at-a-time rotation `orig_shift`
+ * times (i.e. NOT pre-reducing the count modulo 32 in the reference
+ * implementation itself), positively confirming the periodicity
+ * assumption the closed-form formula depends on, not merely assuming
+ * it. Zero mismatches across all 64 possible `orig_shift` values, 9
+ * representative 32-bit operand patterns, and both directions.
+ *
+ * Register-field roles, same-register handling, and the "read all
+ * inputs before writing any output" discipline are identical to
+ * ASL's/ASR's/LSL's/LSR's own register-count shape.
+ *
+ * No fallible Memory operation: both forms operate purely on
+ * registers, `pc += 2`.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0xE1B8`/`0xE0B8`. Found
+ * ZERO existing constants or handlers in this range.
+ *
+ * `tests/machine/test_cpu_rol.c` and `test_cpu_ror.c` are EXTENDED IN
+ * PLACE (not forked), matching R0249's/R0250's own extension
+ * convention.
+ *
+ * No new ADR. See releases/R0251_CPU_Shift_Rotate_Rol_Ror_Register/specs/.
+ */
+#define AM_CPU_OPCODE_ROL_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROL_L_DN_R_MATCH ((uint16_t)0xE1B8u)
+#define AM_CPU_OPCODE_ROR_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROR_L_DN_R_MATCH ((uint16_t)0xE0B8u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
