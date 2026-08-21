@@ -4941,6 +4941,67 @@ beyond RESET all remain entirely unscoped, with no Gate 0 research
 done on any of them yet — flagged explicitly here so this is not
 silently forgotten.
 
+**R0249** — FROZEN (2026-08-21, commits `b76b773` feature + `509e163`
+freeze). `ASL`/`ASR Dx,Dy` (register-count form, Dn destination, `.L`
+size only) — opens the register-count Shift/Rotate form, reusing the
+quick-count family's own `1110 ccc d ss i tt rrr` table shape with bit
+5 (`i`) now `1` (register count) instead of `0` (quick count); bits
+11-9 are now the SOURCE register holding the count (`Dx & 0x3F`, range
+0-63), not a data field. `MASK = 0xF1F8` unchanged; bit 5 is INCLUDED
+in the mask, so quick-count and register-count opcodes structurally
+cannot collide. **Scoped CONSERVATIVELY to ONLY ASL/ASR** (not all
+eight register-count mnemonics), per the Release Optimization
+Protocol's own "scope conservatively when genuinely new architecture
+is introduced" guidance — re-derived directly from Musashi's own
+`asl,32,r`/`asr,32,r` reference handlers, which branch THREE ways on
+the count (impossible for the quick-count form, whose field is always
+1-8). **CONFIRMED: `count == 0` leaves the destination COMPLETELY
+UNCHANGED, clears `C`, but leaves `X` UNTOUCHED** — the only case in
+the entire Shift/Rotate family where a Shift instruction does not set
+`X = C` together, proven via a poisoned-`X`-beforehand test per
+mnemonic. **CONFIRMED: `count >= 32` collapses the result to a fixed
+value, with a genuine divergence between the two mnemonics** — ASL's
+own `C`/`X` depend on `count == 32` EXACTLY (clearing unconditionally
+for any larger count), while ASR's own `C`/`X` depend ONLY on the
+original value's sign bit, identically for every count `>= 32` alike;
+proven with dedicated per-mnemonic tests using a count strictly
+greater than 32. `1 <= count < 32` reuses the quick-count form's own
+proven formulas unchanged. Both formulas independently verified via a
+1152-case numeric cross-check (all 64 count values × 9 operand
+patterns × both directions) against an independently-coded bit-by-bit
+reference implementation, zero mismatches, performed BEFORE any
+handler code was written. `tests/machine/test_cpu_asl.c`/
+`test_cpu_asr.c` EXTENDED IN PLACE (not forked) — no new executables.
+60 new checks across 22 new tests (30/30). No new ADR.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, Bit Manipulation's own register+immediate forms, and the ENTIRE
+quick-count `.L` Shift/Rotate family (ASL/ASR/LSL/LSR/ROL/ROR/ROXL/
+ROXR) are ALL 100% COMPLETE. ASL's/ASR's own register-count form is
+also now complete. Per the CPU Architecture Release Optimization
+Protocol (see the "PROTOCOL CHANGE" entry above), the next Release's
+own scope is determined from the actual repository state at that
+time, not prescribed here in advance. Candidates flagged in R0249's
+own Release Document: the remaining six register-count Shift/Rotate
+mnemonics (LSL/LSR, ROL/ROR, ROXL/ROXR — the three-way-branch pattern
+is now proven and could be batched more aggressively than R0249's own
+conservative two-mnemonic scope, now that the pattern is confirmed
+safe to reuse), the byte/word "second wave" for the quick-count
+family, MULU/MULS/DIVU/DIVS, Bit Manipulation's own Memory `<ea>`
+destination forms (modulo-8 bit numbering), or the immediate-to-`<ea>`
+forms (ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)/
+ASL-ASR-LSL-LSR-ROL-ROR-ROXL-ROXR(L,quick,Dn)/ASL-ASR(L,register,Dn)
+remains unscoped: the rest of Shift/Rotate (byte/word, the remaining
+six register-count mnemonics, Memory `<ea>` forms), the Bit
+Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, LINK/UNLK,
+MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
+TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
+entirely unscoped, with no Gate 0 research done on any of them yet —
+flagged explicitly here so this is not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
