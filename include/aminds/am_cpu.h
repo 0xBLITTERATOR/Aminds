@@ -11238,6 +11238,61 @@
 #define AM_CPU_OPCODE_SUBQ_L_AN_MATCH ((uint16_t)0x5188u)
 
 /*
+ * ADDQ.L #<data>,(An) / SUBQ.L #<data>,(An) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0230, opens ADDQ's and SUBQ's own
+ * `<ea>` memory-destination phase - the only ADDQ/SUBQ surface left
+ * unstarted after R0229's own Dn-direct/An-direct completion. Mirrors
+ * EOR's own R0211 establishment pattern for this identical mechanism
+ * (Address Register Indirect): a single Release opens the mechanism
+ * at `.L` size, both mnemonics bundled together (the same "one shared
+ * mechanism, differing only by operator" rationale R0016/R0019's own
+ * AND+OR bundling and R0229's own ADDQ+SUBQ-to-An bundling already
+ * established).
+ *
+ * Confirmed via direct Musashi inspection (`M68KMAKE_OP(addq, 32, .,
+ * .)` / the `subq` equivalent) that the `<ea>` memory-destination form
+ * is read-modify-write with FULL CCR computation - genuinely DIFFERENT
+ * from R0229's own An-direct form (which left the CCR completely
+ * untouched): `<ea> = <ea> + quick_data` (or `- quick_data` for SUBQ),
+ * with N/Z/V/C/X computed exactly as `handle_add_l_dn_dn`'s/
+ * `handle_sub_l_dn_dn`'s own R0010/R0011 formulas - the "flag
+ * untouched" behavior is specific to the An-DIRECT destination-
+ * register form (R0229), not a general ADDQ/SUBQ quality.
+ *
+ * Encoding: same general format, mode `010` (Address Register
+ * Indirect) instead of `000` (Dn direct) or `001` (An direct):
+ *
+ *   ADDQ.L #<data>,(An): 0101 ddd 010 010 AAA
+ *   SUBQ.L #<data>,(An): 0101 ddd 110 010 AAA
+ *
+ * Same `0xF1F8` MASK shape (quick data field and An register field
+ * both wildcarded, mode fixed). `MATCH = 0x5090` (ADDQ.L), `0x5190`
+ * (SUBQ.L) - each the corresponding Dn-destination MATCH `+0x0010`
+ * (mode `010` instead of `000`, the same mode-step arithmetic EOR's
+ * own R0211 established: `mode_value * 8`). Verified concretely:
+ * ADDQ.L #1,(A3) (data field=001, An=011) = 0101 001 010 010 011 =
+ * 0x5293. 0x5293 & 0xF1F8 == 0x5090. Y.
+ *
+ * TWO fallible Memory operations (destination read, destination
+ * write; no extension word at this mechanism) - the same count EOR's
+ * own R0211 and every prior `<ea>`-write-direction mnemonic
+ * established at Address Register Indirect.
+ *
+ * A7 aliasing: NOT APPLICABLE at Address Register Indirect itself (no
+ * auto-modify), but APPLICABLE as the base-register role (An could be
+ * A7, requiring usp/ssp resolution via `read_address_register`) -
+ * re-confirmed, not assumed, the same shape every prior `<ea>`
+ * mechanism using an An base register established.
+ *
+ * `pc += 2`. No new ADR.
+ * See releases/R0230_CPU_Addq_Subq_Address_Register_Indirect/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_L_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_L_AI_MATCH ((uint16_t)0x5090u)
+#define AM_CPU_OPCODE_SUBQ_L_AI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_L_AI_MATCH ((uint16_t)0x5190u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
