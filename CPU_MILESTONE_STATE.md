@@ -2429,8 +2429,14 @@ forward:
   combinatorial surface no prior mechanism exercised. CCR reuses
   R0230's own full-32-bit `<ea>` formula unchanged. R0238 pre-applied
   R0234's own address-collision lesson from the start — zero
-  test-authoring bugs resulted. Two mechanisms remain unopened
-  (Absolute Short, Absolute Long).
+  test-authoring bugs resulted.
+- **Indexed is 100% COMPLETE at all three sizes (R0238-R0239)** — the
+  FIFTH mechanism closed. R0239's own byte/word wave re-confirmed NO
+  A7 exception in EITHER register role (base, index), matching
+  Displacement's own outcome. Two mechanisms remain unopened (Absolute
+  Short, Absolute Long) — see the "PROTOCOL CHANGE" entry and its own
+  "Next Atomic Action" for the batched R0240 plan that closes both at
+  once.
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -4619,9 +4625,51 @@ research questions Gate 0 must resolve, not assume:
 7. **New ADR needed?** Reason fresh at R0239's own Gate 2 - expected
    "no".
 
-After R0239's own byte/word wave closes Indexed entirely, two
-mechanisms remain (Absolute Short, Absolute Long), each following
-EOR's own R0221-R0224 pacing.
+**R0239** — FROZEN (2026-08-21, commits `f93b34b` feature + `2323083`
+freeze). `ADDQ.B/W`/`SUBQ.B/W #<data>,(d8,An,Xn)` — Indexed's own
+byte/word wave, combining R0238's own brief-extension-word decode with
+R0231's own AI partial-width CCR idiom. NO A7 exception in EITHER
+register role (base or index), re-confirmed via four dedicated tests -
+matching Displacement's own R0237 outcome, not Postincrement's/
+Predecrement's own "exception found" outcome. 31 new checks in each
+suite (368/365 total). No new ADR. **Indexed CLOSES entirely for both
+ADDQ and SUBQ, at all three sizes (R0238-R0239) — the FIFTH of seven
+expected `<ea>` mechanisms.**
+
+## *** PROTOCOL CHANGE (2026-08-21): CPU Architecture Release Optimization Protocol ***
+
+Francesco has adopted an experimental, milestone-scoped protocol
+replacing the fine-grained one-mechanism-per-release cadence used
+through R0239. Full text saved to memory
+(`aminds-cpu-release-optimization-protocol`). Core change: Claude now
+determines release scope dynamically from repo state, batching
+aggressively when patterns are already proven (as with every ADDQ/SUBQ
+`<ea>` mechanism since R0230) and reserving small isolated releases
+for genuinely new architecture/CPU state. Governance, the Definition
+of Done, and all validation requirements are UNCHANGED. Scoped ONLY to
+CPU Architecture; not to be extended to future milestones without
+Francesco's explicit approval, evaluated once this milestone
+completes.
+
+## Next Atomic Action
+
+Two mechanisms remain for ADDQ/SUBQ: Absolute Short (`(xxx).W`) and
+Absolute Long (`(xxx).L`). Per the new protocol, both are batched into
+a SINGLE release (R0240) across all three sizes and both mnemonics (12
+new opcode rows total), since neither introduces new architecture:
+both reuse the already-proven `<ea>` full-32-bit CCR formula (R0230)
+and byte/word partial-width idiom (R0231), both have NO register
+operand at all for the destination (no base register, no index, hence
+no A7-aliasing surface whatsoever - simpler than every prior
+mechanism), and EOR's own R0221-R0224 reference handlers
+(`handle_eor_*_dn_aw`/`_al`) confirm the same three-fallible-operation
+extension-word-first shape throughout (one 16-bit sign-extended
+extension word for Absolute Short, one 32-bit extension for Absolute
+Long, `pc += 4`/`+= 6` respectively). `MASK` for these two mechanisms
+is `0xF1FF` (not `0xF1F8`), since the register field is fully fixed
+(`000` for AW, `001` for AL), not wildcarded. Completing R0240 closes
+ADDQ's/SUBQ's own ENTIRE `<ea>` phase — mirroring EOR's own R0224
+"entire addressing-mode surface complete" milestone marker.
 
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
