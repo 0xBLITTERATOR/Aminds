@@ -12378,6 +12378,84 @@
 #define AM_CPU_OPCODE_BSET_IMM_AL_MATCH ((uint16_t)0x08F9u)
 
 /*
+ * BTST Dn,(d16,PC) / BTST Dn,(d8,PC,Xn) / BTST #<data>,(d16,PC) /
+ * BTST #<data>,(d8,PC,Xn) (Bit Manipulation, PC-relative control
+ * addressing source) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0257, closes Bit Manipulation's own LAST remaining gap.
+ * PC-relative addressing is READ-ONLY - it cannot serve as a
+ * BCHG/BCLR/BSET destination at all, since those mnemonics require a
+ * genuine Memory WRITE (already explicitly excluded from R0254's own
+ * and R0256's own batches). BTST alone never writes back, so it alone
+ * can legally use these two submodes as its own source - confirmed by
+ * Musashi's own `btst,8,r`/`btst,8,s` handlers, which are generic
+ * templates instantiated across every valid addressing mode for BTST,
+ * including PC-relative, unlike BCHG's/BCLR's/BSET's own handlers.
+ *
+ * Reuses LEA's/PEA's own already-proven PC-relative base-address
+ * computation VERBATIM (`base = cpu->pc + 2u`, the address of the
+ * extension word itself, established at R0241/R0242 and re-derived
+ * from MOVE's own R0053/R0055 handlers before that) - no new
+ * addressing mechanism of any kind, only a new mnemonic reusing it.
+ *
+ * Encoding: mode `111`, register `010` (PCDI) or `011` (PCIX) - the
+ * SAME mode/register bit pattern LEA's/PEA's own PCDI/PCIX submodes
+ * use, applied here to Bit Manipulation's own `0000 sss 1 tt mmm rrr`
+ * (register bit-number source) and `0000 1000 tt mmm rrr` (immediate
+ * bit-number source) shapes.
+ *
+ * Register-source form: `AM_CPU_OPCODE_BTST_PCDI_MASK = 0xF1FF`
+ * (only the bit-number source register, bits 11-9, is wildcarded -
+ * there is no destination register field at all for PC-relative
+ * addressing), `AM_CPU_OPCODE_BTST_PCDI_MATCH = 0x013A`
+ * (`AM_CPU_OPCODE_BTST_DN_DN_MATCH | 0x003A`, where `0x003A` is
+ * `(0b111 << 3) | 0b010`). `AM_CPU_OPCODE_BTST_PCIX_MATCH = 0x013B`
+ * (`| 0b011`).
+ *
+ * Immediate-source form: `AM_CPU_OPCODE_BTST_IMM_PCDI_MASK = 0xFFFF`
+ * (fully fixed - there is no bit-number source register field for the
+ * immediate form at all, matching PEA's/R0254's own AW/AL MASK
+ * shape), `AM_CPU_OPCODE_BTST_IMM_PCDI_MATCH = 0x083A`
+ * (`AM_CPU_OPCODE_BTST_IMM_DN_MATCH | 0x003A`).
+ * `AM_CPU_OPCODE_BTST_IMM_PCIX_MATCH = 0x083B`.
+ *
+ * `pc` advancement, re-derived per bit-number source rather than
+ * assumed to match across both: the REGISTER form has no bit-number
+ * extension word at all (the bit number comes from a Dn register), so
+ * `pc += 4` for both PCDI and PCIX (opcode word + one addressing
+ * extension word), matching LEA's/PEA's own R0241/R0242 finding
+ * exactly. The IMMEDIATE form's own bit-number extension word
+ * (R0244's own mechanic) is read FIRST at `pc + 2`, then the
+ * addressing extension word follows at `pc + 4` (R0255's/R0256's own
+ * established ordering), giving `pc += 6` for both PCDI and PCIX
+ * there - one MORE extension word than the register form, for the
+ * same two submodes.
+ *
+ * Bit number remains modulo 8 (matching every Memory `<ea>` form
+ * since R0253); Z is set from the tested bit's own PRE-modification
+ * value; N/V/C unaffected - BTST never writes, so there is no
+ * read-modify-write idiom here, only a read.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0x013A`/`0x013B`/
+ * `0x083A`/`0x083B`. Found ZERO existing constants or handlers in
+ * this range.
+ *
+ * No new files - `tests/machine/test_cpu_btst.c` is EXTENDED IN PLACE
+ * again (the only Bit Manipulation test file touched by this Release,
+ * since BCHG/BCLR/BSET have no PC-relative form at all).
+ *
+ * No new ADR. See releases/R0257_CPU_Bit_Manipulation_Pc_Relative/specs/.
+ */
+#define AM_CPU_OPCODE_BTST_PCDI_MASK      ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BTST_PCDI_MATCH     ((uint16_t)0x013Au)
+#define AM_CPU_OPCODE_BTST_PCIX_MASK      ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BTST_PCIX_MATCH     ((uint16_t)0x013Bu)
+#define AM_CPU_OPCODE_BTST_IMM_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BTST_IMM_PCDI_MATCH ((uint16_t)0x083Au)
+#define AM_CPU_OPCODE_BTST_IMM_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_BTST_IMM_PCIX_MATCH ((uint16_t)0x083Bu)
+
+/*
  * ASL/ASR #<data>,Dn (Arithmetic Shift Left/Right, quick-immediate
  * count, Dn destination, `.L` size only) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0245, opens the Shift/Rotate

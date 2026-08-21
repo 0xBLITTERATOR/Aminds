@@ -4,7 +4,11 @@
  * Host-Side Automated Validation for the BTST mnemonic: R0243 opens
  * this file - a new mnemonic, new file, matching the precedent every
  * prior new-mnemonic Release set. Same tiny dependency-free
- * [PASS]/[FAIL] style as every prior test_cpu_*.c file.
+ * [PASS]/[FAIL] style as every prior test_cpu_*.c file. R0257 extends
+ * this file with BTST's own PC-relative control addressing
+ * ((d16,PC)/(d8,PC,Xn), both bit-number sources) - the mnemonic's own
+ * final gap, since BCHG/BCLR/BSET can never legally target a
+ * read-only PC-relative address.
  *
  * BTST Dn,Dn tests a single bit (bit number = source Dn % 32) in the
  * destination Dn, setting Z from the tested bit's own PRE-
@@ -1393,12 +1397,265 @@ static void test_btst_imm_al_bit_number_extension_word_read_failure_leaves_cpu_c
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
 }
 
+/* ===================== BTST Dn,(d16,PC) (PC-relative Displacement, register bit-number) (R0257) ===================== */
+
+static uint16_t btst_pcdi_opcode(unsigned bitnum_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BTST_PCDI_MATCH | (bitnum_reg << 9));
+}
+static uint16_t btst_pcix_opcode(unsigned bitnum_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BTST_PCIX_MATCH | (bitnum_reg << 9));
+}
+static uint16_t btst_imm_pcdi_opcode(void)
+{
+    return (uint16_t)AM_CPU_OPCODE_BTST_IMM_PCDI_MATCH;
+}
+static uint16_t btst_imm_pcix_opcode(void)
+{
+    return (uint16_t)AM_CPU_OPCODE_BTST_IMM_PCIX_MATCH;
+}
+
+static void test_btst_pcdi_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_pcdi_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, btst_pcdi_opcode(1u));
+    am_memory_write16(&memory, 0x00000152u, 0x0010u); /* displacement = +16 */
+    am_memory_write8(&memory, 0x00000162u, 0x04u); /* bit 2 is 1 */
+    cpu.pc = 0x00000150u;
+    cpu.d[1] = 2u; /* bit number */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D1,(16,PC) returns AM_OK");
+    CHECK(cpu.pc == 0x00000154u, "pc advances by exactly 4 - opcode word plus displacement extension word "
+          "(no bit-number extension word - the register form takes it from D1)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "*** PC-RELATIVE BASE: the base is the address of the EXTENSION WORD "
+          "ITSELF (0x152), not the opcode address (0x150) - 0x152 + 16 = 0x162, whose own bit 2 is 1");
+}
+
+static void test_btst_pcdi_source_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_pcdi_source_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, btst_pcdi_opcode(1u));
+    am_memory_write16(&memory, 0x00000152u, 0x7FFEu); /* displacement pushes the address out of bounds */
+    cpu.pc = 0x00000150u;
+    cpu.d[1] = 2u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the out-of-bounds destination read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged - pc is NOT advanced");
+}
+
+static void test_btst_pcdi_does_not_misdecode_al_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_pcdi_does_not_misdecode_al_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, btst_al_opcode(1u)); /* R0253/R0254's own real AL shape */
+    am_memory_write32(&memory, 0x00000162u, 0x00000170u);
+    am_memory_write8(&memory, 0x00000170u, 0x00u);
+    cpu.pc = 0x00000160u;
+    cpu.d[1] = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "the AL-shaped opcode still decodes through its OWN "
+          "handler, not PCDI's");
+    CHECK(cpu.pc == 0x00000166u, "pc advances by exactly 6, matching AL's own shape - not PCDI's 4");
+}
+
+static void test_btst_pcix_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_pcix_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, btst_pcix_opcode(0u));
+    am_memory_write16(&memory, 0x00000172u, 0x2804u); /* index = D2, long, disp8 = 4 */
+    am_memory_write8(&memory, 0x00000186u, 0x01u); /* bit 0 is 1 */
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 0u; /* bit number */
+    cpu.d[2] = 0x00000010u; /* index register value: 16 */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D0,(4,PC,D2.L) returns AM_OK");
+    CHECK(cpu.pc == 0x00000174u, "pc advances by exactly 4 - opcode word plus brief extension word");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "*** PC-RELATIVE BASE: the base is the address of the EXTENSION WORD "
+          "ITSELF (0x172), not the opcode address (0x170) - 0x172 + D2(16) + disp8(4) = 0x186, whose own bit 0 "
+          "is 1");
+}
+
+static void test_btst_pcix_source_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_pcix_source_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, btst_pcix_opcode(0u));
+    am_memory_write16(&memory, 0x00000172u, 0x0000u); /* index = D0, word, disp8 = 0 */
+    cpu.pc = 0x00000170u;
+    cpu.d[0] = 0x00007FFEu; /* index value pushes the address out of bounds */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the out-of-bounds destination read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged - pc is NOT advanced");
+}
+
+static void test_btst_pcix_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_btst_pcix_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000180u, btst_pcix_opcode(3u));
+    am_memory_write16(&memory_a, 0x00000182u, 0x0002u);
+    am_memory_write8(&memory_a, 0x00000184u, 0x08u);
+    am_memory_write16(&memory_b, 0x00000180u, btst_pcix_opcode(3u));
+    am_memory_write16(&memory_b, 0x00000182u, 0x0002u);
+    am_memory_write8(&memory_b, 0x00000184u, 0x08u);
+    cpu_a.pc = 0x00000180u;
+    cpu_b.pc = 0x00000180u;
+    cpu_a.d[3] = 3u;
+    cpu_b.d[3] = 3u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0, "two identically-initialized instances produce identical "
+          "results");
+}
+
+/* ===================== BTST #<data>,(d16,PC) / #<data>,(d8,PC,Xn) (PC-relative, immediate bit-number) (R0257) ===================== */
+
+static void test_btst_imm_pcdi_uses_second_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pcdi_uses_second_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, btst_imm_pcdi_opcode());
+    am_memory_write16(&memory, 0x00000192u, 0x0002u); /* bit number = 2, read FIRST */
+    am_memory_write16(&memory, 0x00000194u, 0x0010u); /* displacement = +16, read SECOND */
+    am_memory_write8(&memory, 0x000001A4u, 0x04u); /* bit 2 is 1 */
+    cpu.pc = 0x00000190u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST #2,(16,PC) returns AM_OK");
+    CHECK(cpu.pc == 0x00000196u, "pc advances by exactly 6 - opcode word + bit-number word + displacement word");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "*** PC-RELATIVE BASE FOR THE IMMEDIATE FORM: the base is the address of "
+          "the DISPLACEMENT extension word itself (0x194, the SECOND extension word - not 0x192, the first, "
+          "which holds the bit number instead) - 0x194 + 16 = 0x1A4, whose own bit 2 is 1");
+}
+
+static void test_btst_imm_pcdi_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pcdi_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_pcdi_opcode());
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before the displacement word is even read");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_imm_pcix_uses_second_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pcix_uses_second_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, btst_imm_pcix_opcode());
+    am_memory_write16(&memory, 0x000001B2u, 0x0000u); /* bit number = 0, read FIRST */
+    am_memory_write16(&memory, 0x000001B4u, 0x2804u); /* index = D2, long, disp8 = 4, read SECOND */
+    am_memory_write8(&memory, 0x000001C8u, 0x01u); /* bit 0 is 1 */
+    cpu.pc = 0x000001B0u;
+    cpu.d[2] = 0x00000010u; /* index register value: 16 */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST #0,(4,PC,D2.L) returns AM_OK");
+    CHECK(cpu.pc == 0x000001B6u, "pc advances by exactly 6 - opcode word + bit-number word + brief word");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "*** PC-RELATIVE BASE FOR THE IMMEDIATE FORM: the base is the address of "
+          "the BRIEF extension word itself (0x1B4, the SECOND extension word) - 0x1B4 + D2(16) + disp8(4) = "
+          "0x1C8, whose own bit 0 is 1");
+}
+
+static void test_btst_imm_pcix_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pcix_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, btst_imm_pcix_opcode());
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the bit-number extension-word read fails first, before the brief word is even read");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_btst_imm_pcdi_does_not_misdecode_register_form_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_imm_pcdi_does_not_misdecode_register_form_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001C0u, btst_pcdi_opcode(1u)); /* R0257's own register form shape */
+    am_memory_write16(&memory, 0x000001C2u, 0x0010u);
+    am_memory_write8(&memory, 0x000001D2u, 0x00u);
+    cpu.pc = 0x000001C0u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "the register-form-shaped opcode still decodes "
+          "through its OWN handler, not the immediate form's");
+    CHECK(cpu.pc == 0x000001C4u, "pc advances by exactly 4, matching the register form's own shape - not the "
+          "immediate form's 6");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
            "(R0243: BTST Dn,Dn - register bit-number form, "
            "R0244: BTST #<data>,Dn - immediate bit-number form, "
-           "R0253: BTST Dn,(An) - Memory <ea> destination form) ===\n\n");
+           "R0253: BTST Dn,(An) - Memory <ea> destination form, "
+           "R0257: BTST (d16,PC)/(d8,PC,Xn) - PC-relative control addressing) ===\n\n");
 
     test_btst_returns_ok_and_advances_pc();
     test_btst_sets_z_when_tested_bit_is_zero();
@@ -1464,6 +1721,19 @@ int main(void)
     test_btst_imm_aw_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
     test_btst_imm_al_uses_full_32_bit_absolute_address();
     test_btst_imm_al_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+
+    test_btst_pcdi_uses_extension_word_address_as_base();
+    test_btst_pcdi_source_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_pcdi_does_not_misdecode_al_shape();
+    test_btst_pcix_uses_extension_word_address_as_base();
+    test_btst_pcix_source_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_pcix_is_deterministic_across_instances();
+
+    test_btst_imm_pcdi_uses_second_extension_word_address_as_base();
+    test_btst_imm_pcdi_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_imm_pcix_uses_second_extension_word_address_as_base();
+    test_btst_imm_pcix_bit_number_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_btst_imm_pcdi_does_not_misdecode_register_form_shape();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");
