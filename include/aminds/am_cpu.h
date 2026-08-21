@@ -12878,6 +12878,84 @@
 #define AM_CPU_OPCODE_LSR_L_DN_MATCH ((uint16_t)0xE088u)
 
 /*
+ * LSL/LSR.W <ea> - Memory addressing forms (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0276. Closes the memory-form gap
+ * for LSL and LSR the same way R0275 closed it for ASL/ASR - all
+ * seven data-alterable forms, word-only, fixed shift count of 1,
+ * reusing the identical opcode sub-format R0275's own Gate 0 research
+ * derived: `1110 0 tt d 11 mmmrrr`, with `tt=01` (Logical Shift)
+ * instead of `00` (Arithmetic Shift) - the SAME two-bit type value
+ * the register form's own R0246 comment already established for LSL/
+ * LSR, now at bits 10-9 instead of bits 4-3.
+ *
+ * Base MATCH per mnemonic (mode=000 placeholder): LSR=`0xE2C0`,
+ * LSL=`0xE3C0`. Applying the SAME `+0x008`-per-mode offset ladder
+ * R0275's own ASL/ASR comment already states in full:
+ *
+ *   LSR.W (An): MASK 0xFFF8, MATCH 0xE2D0
+ *   LSL.W (An): MASK 0xFFF8, MATCH 0xE3D0
+ *   (remaining six forms per mnemonic follow the identical ladder)
+ *
+ * A genuine read-modify-write, reusing the identical mechanism R0275
+ * proved for ASL/ASR: read the destination, shift it by exactly 1,
+ * write the result back to the SAME address.
+ *
+ * CCR: the `data=1`, 16-bit-width special case of LSL's/LSR's own
+ * already-established Dn-only formulas (R0246), re-derived for the
+ * fixed count and narrowed width: LSL - N/Z from the result; `X = C`
+ * = original bit 15 (the bit shifted out of the top); `V` is ALWAYS
+ * CLEAR (unlike ASL, which computes V from the top two bits - LSL's
+ * own Dn-only forms already established this simpler shape at R0246,
+ * re-confirmed here rather than assumed from ASL's own memory-form
+ * shape). LSR - N/Z from the result; `X = C` = original bit 0 (the
+ * bit shifted out of the bottom); `V` is ALWAYS CLEAR; the result is
+ * a plain UNSIGNED right shift with ZERO fill (NOT sign-extended,
+ * unlike ASR).
+ *
+ * PC advancement, per form: identical to ASL's/ASR's own R0275 shape
+ * (opcode word + any ea extension width, uniform per form).
+ *
+ * ROL/ROR and ROXL/ROXR's own memory forms are deliberately NOT
+ * batched into this Release, mirroring the exact pairing R0247's/
+ * R0248's own Dn-form precedent already established - kept as their
+ * own immediately-following Releases.
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_lsl.c` and `tests/machine/test_cpu_lsr.c`
+ * in place, mirroring ASL's/ASR's own R0275 precedent.
+ *
+ * No new ADR. See releases/R0276_CPU_Shift_Rotate_Lsl_Lsr_Address/specs/.
+ */
+#define AM_CPU_OPCODE_LSR_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSR_W_AI_MATCH ((uint16_t)0xE2D0u)
+#define AM_CPU_OPCODE_LSR_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSR_W_PI_MATCH ((uint16_t)0xE2D8u)
+#define AM_CPU_OPCODE_LSR_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSR_W_PD_MATCH ((uint16_t)0xE2E0u)
+#define AM_CPU_OPCODE_LSR_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSR_W_DI_MATCH ((uint16_t)0xE2E8u)
+#define AM_CPU_OPCODE_LSR_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSR_W_IX_MATCH ((uint16_t)0xE2F0u)
+#define AM_CPU_OPCODE_LSR_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_LSR_W_AW_MATCH ((uint16_t)0xE2F8u)
+#define AM_CPU_OPCODE_LSR_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_LSR_W_AL_MATCH ((uint16_t)0xE2F9u)
+#define AM_CPU_OPCODE_LSL_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSL_W_AI_MATCH ((uint16_t)0xE3D0u)
+#define AM_CPU_OPCODE_LSL_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSL_W_PI_MATCH ((uint16_t)0xE3D8u)
+#define AM_CPU_OPCODE_LSL_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSL_W_PD_MATCH ((uint16_t)0xE3E0u)
+#define AM_CPU_OPCODE_LSL_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSL_W_DI_MATCH ((uint16_t)0xE3E8u)
+#define AM_CPU_OPCODE_LSL_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LSL_W_IX_MATCH ((uint16_t)0xE3F0u)
+#define AM_CPU_OPCODE_LSL_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_LSL_W_AW_MATCH ((uint16_t)0xE3F8u)
+#define AM_CPU_OPCODE_LSL_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_LSL_W_AL_MATCH ((uint16_t)0xE3F9u)
+
+/*
  * ROL/ROR #<data>,Dn (Rotate Left/Right, quick-immediate count, Dn
  * destination, `.L` size only) (Motorola MC68000 Family Programmer's
  * Reference Manual): R0247, the third Shift/Rotate type opened,
