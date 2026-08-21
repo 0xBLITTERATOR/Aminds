@@ -11635,6 +11635,50 @@
 #define AM_CPU_OPCODE_SUBQ_W_DI_MATCH ((uint16_t)0x5168u)
 
 /*
+ * ADDQ.L #<data>,(d8,An,Xn), SUBQ.L #<data>,(d8,An,Xn) (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0238, opens
+ * Indexed, ADDQ's/SUBQ's own fifth `<ea>` mechanism, mirroring EOR's
+ * own R0219 establishment pattern - each R0236's own DI MATCH
+ * `+0x0008` (mode `110` instead of `101`), re-confirmed via direct
+ * subtraction against EOR's own step:
+ * AM_CPU_OPCODE_EOR_L_DN_IX_MATCH - AM_CPU_OPCODE_EOR_L_DN_DI_MATCH ==
+ * 0x0008.
+ *
+ * A MORE COMPLEX "brief extension word" than Displacement's own,
+ * re-derived by direct inspection of `handle_eor_l_dn_ix`'s own R0219
+ * source: bit 15 selects Dn (0) vs An (1) as the index register, bits
+ * 14-12 select which register, bit 11 selects word-sign-extended (0)
+ * vs long (1) index size, and bits 7-0 hold an 8-bit displacement
+ * (NOT the 16-bit displacement Displacement's own extension word
+ * uses). The effective address is `An + index_value + disp8`, computed
+ * via an `int64_t` intermediate to avoid signed-overflow UB, matching
+ * Displacement's own R0236 approach.
+ *
+ * STILL THREE fallible Memory operations (extension-word read,
+ * destination read, destination write) - the address computation
+ * itself (register/immediate arithmetic) is not a Memory operation, so
+ * the count does not grow despite Indexed's own greater complexity.
+ *
+ * CCR reuses R0230's own full-32-bit `<ea>` formula, matching every
+ * prior mechanism.
+ *
+ * NO auto-modify, so NO A7 byte-width exception applies (same
+ * reasoning as Displacement's own R0236/R0237 finding) - A7
+ * participates only as a base-register OR index-register role, never
+ * modified.
+ *
+ * `pc += 4` (opcode word + one 16-bit brief extension word), matching
+ * Displacement's own finding despite the extension word's own greater
+ * internal complexity.
+ *
+ * No new ADR. See releases/R0238_CPU_Addq_Subq_Indexed/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_L_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_L_IX_MATCH ((uint16_t)0x50B0u)
+#define AM_CPU_OPCODE_SUBQ_L_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_L_IX_MATCH ((uint16_t)0x51B0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
