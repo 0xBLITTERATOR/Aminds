@@ -19471,6 +19471,112 @@ static am_status_t handle_asr_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_
 }
 
 /*
+ * LSL Dx,Dy handler (register-count form) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0250, mirrors
+ * handle_asl_l_dn_r's own three-way branch shape (re-confirmed, not
+ * assumed, against Musashi's own `lsl,32,r` handler), except `V` is
+ * ALWAYS CLEAR in every branch - LSL never performs ASL's own
+ * "top bits identical" overflow check at all.
+ */
+static am_status_t handle_lsl_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_count;
+    uint8_t reg_dst;
+    uint32_t count;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_count = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    count = cpu->d[reg_count] & 0x0000003Fu;
+    a = cpu->d[reg_dst];
+
+    if (count == 0u) {
+        set_nz_flags(cpu, a);
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+        cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+        return AM_OK;
+    }
+
+    if (count < 32u) {
+        result = a << count;
+        is_carry = ((a >> (32u - count)) & 0x01u) != 0u;
+    } else {
+        result = 0u;
+        is_carry = (count == 32u) && ((a & 0x01u) != 0u);
+    }
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+    return AM_OK;
+}
+
+/*
+ * LSR Dx,Dy handler (register-count form) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0250, mirrors
+ * handle_lsl_l_dn_r's own shape, re-derived from Musashi's own
+ * `lsr,32,r` handler. `V` is ALWAYS CLEAR. Every nonzero-count branch
+ * produces a plain UNSIGNED right shift with ZERO fill, so `N` is
+ * ALWAYS CLEAR whenever `count != 0` (re-confirmed via
+ * `set_nz_flags` naturally yielding N=0 for any zero-filled-from-the-
+ * top result, not a separate special case in this handler's own code).
+ * For `count >= 32`, `C`/`X` read bit 31 (not bit 0, unlike LSL) of
+ * the ORIGINAL value only when `count == 32` EXACTLY.
+ */
+static am_status_t handle_lsr_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_count;
+    uint8_t reg_dst;
+    uint32_t count;
+    uint32_t a;
+    uint32_t result;
+    int is_carry;
+
+    (void)memory;
+
+    reg_count = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    count = cpu->d[reg_count] & 0x0000003Fu;
+    a = cpu->d[reg_dst];
+
+    if (count == 0u) {
+        set_nz_flags(cpu, a);
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+        cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+        return AM_OK;
+    }
+
+    if (count < 32u) {
+        result = a >> count;
+        is_carry = ((a >> (count - 1u)) & 0x01u) != 0u;
+    } else {
+        result = 0u;
+        is_carry = (count == 32u) && ((a & 0x80000000u) != 0u);
+    }
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -20081,7 +20187,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and sixty-nine entries do not justify a heavier
+ * scanned - four hundred and seventy-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -20516,6 +20622,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ROXR_L_DN_MASK,     AM_CPU_OPCODE_ROXR_L_DN_MATCH,     handle_roxr_l_dn    },
     { AM_CPU_OPCODE_ASL_L_DN_R_MASK,    AM_CPU_OPCODE_ASL_L_DN_R_MATCH,    handle_asl_l_dn_r   },
     { AM_CPU_OPCODE_ASR_L_DN_R_MASK,    AM_CPU_OPCODE_ASR_L_DN_R_MATCH,    handle_asr_l_dn_r   },
+    { AM_CPU_OPCODE_LSL_L_DN_R_MASK,    AM_CPU_OPCODE_LSL_L_DN_R_MATCH,    handle_lsl_l_dn_r   },
+    { AM_CPU_OPCODE_LSR_L_DN_R_MASK,    AM_CPU_OPCODE_LSR_L_DN_R_MATCH,    handle_lsr_l_dn_r   },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

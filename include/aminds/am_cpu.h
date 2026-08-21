@@ -12372,6 +12372,69 @@
 #define AM_CPU_OPCODE_ASR_L_DN_R_MATCH ((uint16_t)0xE0A0u)
 
 /*
+ * LSL/LSR Dx,Dy (Logical Shift Left/Right, REGISTER-count, Dn
+ * destination, `.L` size only) (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0250, the natural companion to ASL/ASR's own
+ * R0249 register-count form, reusing the exact same table shape
+ * (`tt = 01` instead of `00`) and re-derived directly from Musashi's
+ * own `lsl,32,r`/`lsr,32,r` reference handlers - NOT assumed to
+ * mirror ASL/ASR merely because the opcode shape and the
+ * `1 <= count < 32` formula happen to be identical.
+ *
+ * `AM_CPU_OPCODE_LSL_L_DN_R_MATCH = (AM_CPU_OPCODE_LSL_L_DN_MATCH |
+ * 0x0020) = 0xE1A8`, `AM_CPU_OPCODE_LSR_L_DN_R_MATCH =
+ * (AM_CPU_OPCODE_LSR_L_DN_MATCH | 0x0020) = 0xE0A8`. `MASK = 0xF1F8`
+ * unchanged.
+ *
+ * Confirmed by direct comparison against ASL's/ASR's own R0249
+ * formulas: the SAME three-way branch shape applies (`count == 0`:
+ * destination unchanged, `C` cleared, `X` untouched; `1 <= count <
+ * 32`: the quick-count form's own proven formula; `count >= 32`:
+ * result collapses to `0`, with `C`/`X` reading a single bit of the
+ * ORIGINAL value only when `count == 32` EXACTLY, clearing
+ * unconditionally for any larger count - matching ASL's own R0249
+ * shape, not ASR's own sign-dependent shape, since LSR's own zero-fill
+ * result has no "sign" to depend on). The ONE genuine difference from
+ * ASL/ASR: **`V` is ALWAYS CLEAR in every branch for both LSL and
+ * LSR** (confirmed via Musashi's own `FLAG_V = VFLAG_CLEAR`
+ * unconditionally in both handlers - LSL never gets ASL's own
+ * "top bits identical" check at all). **LSR's own result is a plain
+ * UNSIGNED right shift with ZERO fill at every count 1-31, making `N`
+ * ALWAYS CLEAR** for any nonzero count below 32 (re-confirmed via
+ * Musashi's own unconditional `FLAG_N = NFLAG_CLEAR` in that branch,
+ * extending LSR's own quick-count R0246 finding to the full 1-31
+ * range, not just 1-8).
+ *
+ * Both formulas independently verified via the same standalone
+ * 1152-case numeric cross-check methodology R0249 established (all 64
+ * possible `count` values, 9 representative 32-bit operand patterns,
+ * both directions) against an independently-coded bit-by-bit reference
+ * implementation - zero mismatches, performed BEFORE any handler code
+ * was written.
+ *
+ * Register-field roles, same-register handling, and the "read all
+ * inputs before writing any output" discipline are all identical to
+ * ASL's/ASR's own R0249 shape - no new mechanism beyond the CCR
+ * formula re-derivation itself.
+ *
+ * No fallible Memory operation: both forms operate purely on
+ * registers, `pc += 2`.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0xE1A8`/`0xE0A8`. Found
+ * ZERO existing constants or handlers in this range.
+ *
+ * `tests/machine/test_cpu_lsl.c` and `test_cpu_lsr.c` are EXTENDED IN
+ * PLACE (not forked), matching R0249's own extension convention.
+ *
+ * No new ADR. See releases/R0250_CPU_Shift_Rotate_Lsl_Lsr_Register/specs/.
+ */
+#define AM_CPU_OPCODE_LSL_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSL_L_DN_R_MATCH ((uint16_t)0xE1A8u)
+#define AM_CPU_OPCODE_LSR_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_LSR_L_DN_R_MATCH ((uint16_t)0xE0A8u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
