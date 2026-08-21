@@ -10764,6 +10764,53 @@
 #define AM_CPU_OPCODE_EOR_W_DN_IX_MATCH ((uint16_t)0xB170u)
 
 /*
+ * EOR.L Dn,(xxx).W (Motorola MC68000 Family Programmer's Reference
+ * Manual): EOR's own SIXTH addressing-mode mechanism, Absolute Short,
+ * its own only direction, mirroring AND's own R0165 write-direction
+ * establishment pattern at this same mechanism. EOR has no separate
+ * read-direction Absolute Short Release to also implement, per its
+ * own established single-direction shape.
+ *
+ * *** A NEW MASK SHAPE FOR EOR: unlike every prior EOR addressing-mode
+ * row (ea-mode 010 through 110), whose own low 3 bits (the An register
+ * field) were always WILDCARDED, this mode's own low 3 bits are a
+ * SUB-MODE SELECTOR (000 = absolute short, 001 = absolute long, 010/
+ * 011 = PC-relative forms, 100 = immediate) - a FIXED part of the
+ * pattern, not a variable register - re-verified fresh via direct
+ * inspection of AND's own R0164/R0165 finding rather than assumed to
+ * transfer merely because both are AND/EOR. `MASK = 0xF1FF` (not
+ * `0xF1F8`). ***
+ *
+ * From EOR.L Dn,(An)'s own R0211 `MATCH = 0xB190`, Absolute Short is
+ * ea-mode `111`, sub-mode `000` (`+0x28` step from Address Register
+ * Indirect's own `010`, five mode-field steps) - re-derived fresh from
+ * EOR's own actual `0xB190` base value, cross-checked against AND's
+ * own actual `AM_CPU_OPCODE_AND_L_DN_AW_MATCH = 0xC1B8` (from
+ * `0xC190`) for the arithmetic step shape. `MATCH = 0xB1B8`.
+ *
+ * Combines R0217's/R0219's own extension-word-first read-modify-write
+ * ordering with AND's own no-base-register address computation
+ * (effective address = sign-extend(16-bit extension word) to 32
+ * bits - no `read_address_register` call at all, the first EOR
+ * addressing-mode handler with zero register reads for its own
+ * address computation). THREE fallible Memory operations (extension
+ * word, destination read, destination write), identical count to
+ * R0217's/R0219's own finding.
+ *
+ * A7 ALIASING: NOT APPLICABLE. This is the first EOR addressing mode
+ * where this is true by construction (no register operand at all) -
+ * a THIRD distinct reason (after "no auto-modify" for Displacement/
+ * Indexed) for A7-independence, reused from AND's own R0164/R0165
+ * finding.
+ *
+ * CCR reuses EOR.L Dn,(An)'s own R0211 formula unchanged. `pc += 4`
+ * (opcode word + one 16-bit extension word). No new ADR.
+ * See releases/R0221_CPU_Eor_Absolute_Short/specs/eor_dn_aw_semantics.md.
+ */
+#define AM_CPU_OPCODE_EOR_L_DN_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_EOR_L_DN_AW_MATCH ((uint16_t)0xB1B8u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
