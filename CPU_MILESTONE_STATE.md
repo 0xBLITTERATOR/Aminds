@@ -5002,6 +5002,72 @@ TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
+**R0250** — FROZEN (2026-08-21, commits `3ec5ff3` feature + `3464c46`
+freeze). `LSL`/`LSR Dx,Dy` (register-count form, Dn destination, `.L`
+size only) — the natural companion to ASL's/ASR's own R0249
+register-count form, reusing the same table shape (`tt = 01` instead
+of `00`). **BATCHED both mnemonics together in one Release** (unlike
+R0249's own deliberately conservative two-mnemonic-in-isolation
+scope), per the Release Optimization Protocol's own "batch
+aggressively once a pattern is proven" guidance — re-derived
+independently from Musashi's own `lsl,32,r`/`lsr,32,r` reference
+handlers, NOT assumed to mirror ASL/ASR merely because the table shape
+and `1 <= count < 32` formula are identical. **CONFIRMED: the SAME
+three-way branch shape applies** (`count == 0`: destination unchanged,
+`X` untouched; `count >= 32`: result collapses to 0). **CONFIRMED: `V`
+is ALWAYS CLEAR in every branch for both mnemonics** — a genuine
+difference from ASL's own `count >= 32` "nonzero" test. **CONFIRMED: a
+genuine divergence between LSL and LSR at `count >= 32`** — LSL's own
+`C`/`X` match ASL's own count-sensitive shape (depend on `count == 32`
+exactly), but LSR's own `C`/`X` are genuinely DIFFERENT from ASR's own
+R0249 finding: LSR reads bit 31 only at `count == 32` exactly and
+clears unconditionally for any larger count, UNLIKE ASR where the sign
+governs every count `>= 32` alike (LSR's zero-fill result has no
+persistent "sign" the way ASR's sign-extension does) — proven via a
+dedicated `count = 40` test. Both formulas independently verified via
+the same 1152-case numeric cross-check methodology R0249 established,
+zero mismatches. **This Release's own Gate 0 also consulted Musashi's
+own `rol,32,r`/`ror,32,r`/`roxl,32,r`/`roxr,32,r` handlers and
+confirmed they do NOT share this three-way branch shape** — ROL's/
+ROR's own register-count form uses a genuinely different TWO-way
+branch (count reduced modulo 32 via `& 31`, with a subtle distinction
+between `orig_shift == 0`, a true no-op, and `orig_shift == 32`, value
+unchanged but `C` freshly recomputed) — deliberately NOT batched into
+this Release; deferred to a future Release with its own dedicated
+scoping. `tests/machine/test_cpu_lsl.c`/`test_cpu_lsr.c` EXTENDED IN
+PLACE (not forked) — no new executables. 46 new checks across 20 new
+tests (23/23). No new ADR.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, Bit Manipulation's own register+immediate forms, and the ENTIRE
+quick-count `.L` Shift/Rotate family (ASL/ASR/LSL/LSR/ROL/ROR/ROXL/
+ROXR) are ALL 100% COMPLETE. ASL's/ASR's/LSL's/LSR's own register-count
+forms are also now complete. Per the CPU Architecture Release
+Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
+next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. Candidates
+flagged in R0250's own Release Document: ROL's/ROR's own register-count
+form (its OWN dedicated Release, given the genuinely different
+two-way-branch-with-modulo-32-wraparound shape R0250's own Gate 0 just
+discovered — do NOT assume it batches with ROXL/ROXR without
+re-deriving each independently), ROXL's/ROXR's own register-count form
+(likely yet another distinct shape given the 33-bit rotation period),
+the byte/word "second wave" for the quick-count family, MULU/MULS/
+DIVU/DIVS, Bit Manipulation's own Memory `<ea>` destination forms
+(modulo-8 bit numbering), or the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)/
+ASL-ASR-LSL-LSR-ROL-ROR-ROXL-ROXR(L,quick,Dn)/ASL-ASR-LSL-LSR(L,register,Dn)
+remains unscoped: the rest of Shift/Rotate (byte/word, ROL/ROR's and
+ROXL/ROXR's own register-count forms, Memory `<ea>` forms), the Bit
+Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, LINK/UNLK,
+MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
+TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
+entirely unscoped, with no Gate 0 research done on any of them yet —
+flagged explicitly here so this is not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
