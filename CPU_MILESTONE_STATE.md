@@ -5902,6 +5902,34 @@ regression tests required updating, confirmed via exhaustive collision
 grep across the whole test tree. No new ADR. Twenty-eighth consecutive
 Release.
 
+**R0268** — FROZEN (2026-08-21, commits `3977751` feature +
+`36583ec` freeze). `ANDI/ORI/EORI #imm,CCR` — a small,
+self-contained three-handler Release closing part of the long-deferred
+"ANDI/ORI/EORI to CCR/SR" gap. Each mnemonic's own already-established
+top byte (R0266) combined with the fixed low byte `0x3C`
+(register-field-free, `MASK=0xFFFF`, matching CLR's/NOT's own AW/AL
+and CMPI's own AW/AL precedent). **Architecturally distinct from these
+same three mnemonics' own Dn-only forms (R0266): the bitwise-combined
+result BECOMES the new CCR directly** - no N/Z-from-result computation,
+no unconditional V/C clear, covering all five condition bits at once.
+Only the low byte of `cpu->sr` is ever touched; the system byte
+(Trace, Supervisor, IPL) is always preserved. **Deliberately NOT
+implemented by copying the Dn-only handler bodies** - written from the
+Motorola manual's own description directly, specifically because a
+copy-paste would most likely have carried over the Dn-only forms' own
+V/C-clear step by accident. **Each mnemonic got its own dedicated
+proof, not one shared assertion**: three tests (one per mnemonic)
+construct a CCR/immediate pair where the correct "whole byte replaced"
+formula and a wrong "clear V/C afterward" formula produce observably
+different results. SR forms remain deliberately EXCLUDED - this
+codebase has zero privilege-checking/trap-on-privilege-violation
+machinery anywhere, confirmed via grep BEFORE scoping this Release
+(a checked fact, not an assumption). 21 new tests across `test_cpu_
+ori.c`/`test_cpu_andi.c`/`test_cpu_eori.c` (EXTENDED IN PLACE, 7 each),
+all passing on first run. Zero pre-existing regression tests required
+updating, confirmed via exhaustive collision grep. No new ADR.
+Twenty-ninth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -5910,23 +5938,20 @@ PEA's, Bit Manipulation, the ENTIRE Dn-destination Shift/Rotate family
 ADDA/SUBA/CMPA (the entire address-register-arithmetic trio-plus-move,
 all twelve source forms, both sizes each), CLR/NOT (all sizes, Dn AND
 all seven data-alterable memory forms), ADDI/SUBI/ANDI/ORI/EORI
-(Dn-only, all three sizes each), and now CMPI (Dn-only AND all seven
-data-alterable memory forms, all three sizes) are ALL 100% COMPLETE
-(at their own current scope). Per the CPU Architecture Release
-Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
-next Release's own scope is determined from the actual repository
-state at that time, not prescribed here in advance. With CMPI's own
-addressing surface now fully closed, candidates, informed by R0267's
-own Release Document AND this session's own comprehensive status
-assessment (see above): ADDI/SUBI/ANDI/ORI/EORI's own memory `<ea>`
-destination forms (a larger, CLR/NOT-style gap-closing effort - likely
-worth splitting across more than one Release given its own combined
-size, since these five mnemonics DO write back, unlike CMPI's own
-read-only shape just closed), ANDI/ORI/EORI to CCR (the SR forms
-remain BLOCKED pending real privilege-checking machinery, which does
-not yet exist anywhere in this codebase - confirmed via grep, zero
-trap-on-privilege-violation logic), Shift/Rotate's own Memory `<ea>`
-forms, MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM (structurally
+(Dn-only, all three sizes each), CMPI (Dn-only AND all seven
+data-alterable memory forms, all three sizes), and now ANDI/ORI/EORI
+to CCR are ALL 100% COMPLETE (at their own current scope). Per the CPU
+Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
+entry above), the next Release's own scope is determined from the
+actual repository state at that time, not prescribed here in advance.
+With CCR's own gap now closed (SR still blocked), candidates, informed
+by R0268's own Release Document AND this session's own comprehensive
+status assessment (see above): ADDI/SUBI/ANDI/ORI/EORI's own memory
+`<ea>` destination forms (a larger, CLR/NOT-style gap-closing effort -
+likely worth splitting across more than one Release given its own
+combined size, since these five mnemonics DO write back, unlike
+CMPI's own read-only shape already closed), Shift/Rotate's own Memory
+`<ea>` forms, MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM (structurally
 distinct from CMPA, its own fixed predecrement-both-operands shape),
 TST's own still-open Memory `<ea>` forms, or — the assessment's own
 single highest-significance finding — beginning general exception/
@@ -5935,35 +5960,42 @@ reset-vector read exists; no general exception dispatch, no
 stack-frame push, no privilege checking, no TRAP/TRAPV/CHK/RTE/STOP;
 the Manifest's own Sec 20.2 explicitly names exception handling as a
 required accuracy dimension, not a stretch goal - and real privilege
-checking is a DIRECT PREREQUISITE for ANDI's/ORI's/EORI's own SR
-forms, so beginning this work also unblocks that deferred candidate).
-When a Release combines two already-separately-proven mechanisms for
-the first time (as R0267's own immediate-plus-ea-extension-word
+checking is a DIRECT PREREQUISITE for ANDI's/ORI's/EORI's own now-
+twice-deferred SR forms, so beginning this work also unblocks that
+deferred candidate). When a new handler shares almost everything with
+an already-implemented sibling (as R0268's own CCR forms did with
+R0266's own Dn-only forms), do not implement it by copying the
+sibling's own handler body - derive it from the Motorola manual
+directly and prove the ONE place the two forms diverge with a
+dedicated test using values where the two possible formulas produce
+different results, not values that happen to agree either way -
+R0268's own "result becomes CCR directly, not derived from a flag
+formula" distinction is the concrete lesson motivating this. When a
+Release combines two already-separately-proven mechanisms for the
+first time (as R0267's own immediate-plus-ea-extension-word
 combination did), do not assume the combination is automatically
 correct just because each piece is - derive the composition's own
-specific new property (here, extension-word ordering) explicitly and
-prove it with a dedicated test using values where a wrong
-implementation would visibly diverge, not just values that happen to
-pass either way. When using a code-generation script to produce many
-near-identical handlers, read a representative sample of the ACTUAL
-generated output directly before wiring it into the dispatch table -
-R0267's own caught interleaving bug is the concrete lesson motivating
-this. Any future Release introducing a new opmode/mode value inside a
-densely-populated top-nibble family (as CMP's `0xB` and EOR's
-`0x[8BC]` both are) should run an exhaustive `grep` across the ENTIRE
-test tree for the new opcode's own MATCH values BEFORE the first
-`verify` attempt, not only after a partial failure suggests it —
-R0263's own `test_cpu_eor.c` discovery is the concrete lesson
-motivating this. The milestone's own true full scope beyond
+specific new property explicitly and prove it with a dedicated test.
+When using a code-generation script to produce many near-identical
+handlers, read a representative sample of the ACTUAL generated output
+directly before wiring it into the dispatch table - R0267's own caught
+interleaving bug is the concrete lesson motivating this. Any future
+Release introducing a new opmode/mode value inside a densely-populated
+top-nibble family (as CMP's `0xB` and EOR's `0x[8BC]` both are) should
+run an exhaustive `grep` across the ENTIRE test tree for the new
+opcode's own MATCH values BEFORE the first `verify` attempt, not only
+after a partial failure suggests it — R0263's own `test_cpu_eor.c`
+discovery is the concrete lesson motivating this. The milestone's own
+true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
 Rotate(Dn, both count forms, all sizes)/TST(Dn-only)/MOVEA/ADDA/SUBA/
 CMPA/CLR(all forms)/NOT(all forms)/CMPI(Dn AND all seven memory
-forms)/ADDI(Dn-only)/SUBI(Dn-only)/ANDI(Dn-only)/ORI(Dn-only)/
-EORI(Dn-only) remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX,
-ADDI's/SUBI's/ANDI's/ORI's/EORI's own Memory `<ea>` forms, NEG/NEGX,
-TST's own Memory `<ea>` forms, ANDI/ORI/EORI to CCR/SR, ABCD/SBCD/
-NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>` forms,
-JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
+forms)/ADDI(Dn-only)/SUBI(Dn-only)/ANDI(Dn-only + CCR)/ORI(Dn-only +
+CCR)/EORI(Dn-only + CCR) remains unscoped: MOVEM/MOVEP/EXG, CMPM,
+ADDX/SUBX, ADDI's/SUBI's/ANDI's/ORI's/EORI's own Memory `<ea>` forms,
+NEG/NEGX, TST's own Memory `<ea>` forms, ANDI/ORI/EORI to SR, ABCD/
+SBCD/NBCD, MULU/MULS/DIVU/DIVS, Shift/Rotate's own Memory `<ea>`
+forms, JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
 instruction)/RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real exception), the
 entire exception vector table beyond vectors 0/1, exception
 stack-frame push, privilege checking, address-error checking, and the
