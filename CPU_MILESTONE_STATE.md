@@ -2311,12 +2311,41 @@ underlying reason, exactly mirroring AND's own shape):
 - PC-relative Indexed: COMPLETE, its own only direction (R0207-R0208).
 - Immediate: COMPLETE, its own only direction (R0209-R0210).
 
-**EOR's own addressing-mode surface — Dn,Dn COMPLETE (R0017, R0018).
-Address Register Indirect is now established at `.L` size (R0211, the
-FIRST of EOR's own expected SEVEN mechanisms — not ten, since
-PC-relative and Immediate forms are permanently out of scope for EOR;
-its own only direction, confirmed by direct Gate 0 Musashi research)
-— see above.** Key facts to carry forward, all requiring per-mnemonic
+**EOR's own addressing-mode surface: COMPLETE (R0017, R0018,
+R0211-R0224).** All SEVEN mechanisms EOR itself supports (not ten —
+PC-relative and Immediate forms are permanently out of scope, since
+`<ea>` is always EOR's own destination), its own single direction
+(read-modify-write) at every mechanism:
+- Dn,Dn: COMPLETE (R0017, R0018).
+- Address Register Indirect: COMPLETE (R0211-R0212).
+- Postincrement: COMPLETE (R0213-R0214).
+- Predecrement: COMPLETE (R0215-R0216).
+- Displacement: COMPLETE (R0217-R0218).
+- Indexed: COMPLETE (R0219-R0220).
+- Absolute Short: COMPLETE (R0221-R0222).
+- Absolute Long: COMPLETE (R0223-R0224).
+
+**ADDQ/SUBQ's own addressing-mode surface — NOT YET STARTED, Gate 0
+research performed (see the R0224-freeze "Next Atomic Action" entry
+above for the full findings).** Key facts to carry forward:
+- Quick 3-bit data field (bits 11-9, values `1`-`8`, `0` means `8`) is
+  wildcarded in MASK/MATCH exactly like a register field, yielding the
+  same `0xF1F8` shape used throughout this project for a structurally
+  different reason (confirmed via direct Musashi inspection, not
+  assumed from the coincidence).
+- `Dn` destination reuses ADD's/SUB's own byte/word/long CCR formula
+  unchanged (R0009/R0011/R0013/R0014).
+- `An` destination is word/long only (no byte form) AND — genuinely
+  new for this project — leaves the CCR COMPLETELY UNTOUCHED (not even
+  N/Z), an ADDA-shaped behavior never yet implemented; needs its own
+  flag-untouched code path, not a reused CCR helper.
+- `<ea>` memory-destination form is ordinary read-modify-write, same
+  CCR shape as `Dn`, expected to need the same seven mechanisms EOR
+  needed (PC-relative/Immediate permanently invalid as a destination).
+- SUBQ mirrors ADDQ exactly, substituting SUB's own CCR formula.
+
+Key facts still worth restating for any future non-EOR mnemonic, all
+requiring per-mnemonic
 re-verification against Musashi's own C decode logic, never assumed
 from ADD's own finding alone:
 - **EOR's own defining structural quirk, CONFIRMED via direct Musashi
@@ -3262,79 +3291,163 @@ test-authoring bugs. No new ADR. **This opens the FINAL of EOR's own
 seven addressing-mode mechanisms — only the byte/word wave remains
 before EOR's own entire `<ea>` surface reaches 100% completion.**
 
+**R0224** — FROZEN (2026-08-21, commits `04b2f48` feature + `a843d24`
+freeze). `EOR.B/W Dn,(xxx).L` — the byte/word wave closing EOR's own
+SEVENTH and FINAL addressing-mode mechanism, Absolute Long. Same
+`0xF1FF` MASK shape as R0221-R0223; `MATCH = 0xB139` (byte, from
+R0221's own `0xB138` via the same `+1` sub-mode step) and
+`MATCH = 0xB179` (word, from R0221's own `0xB178`), cross-checked
+against AND's own actual `AM_CPU_OPCODE_AND_B_DN_AL_MATCH = 0xC139`/
+`AM_CPU_OPCODE_AND_W_DN_AL_MATCH = 0xC179` (R0171). No new structural
+finding: combines R0223's own single-32-bit-read no-sign-extension
+address computation with AND's/OR's own narrow-width write-direction
+idiom, exactly as predicted at R0223's own Gate 0. THREE fallible
+Memory operations per size (address-word read, destination read,
+destination write). CCR reuses R0018's own EOR.B/W Dn,Dn formula.
+`pc += 6` at both sizes — confirmed to persist from R0223, not revert
+to `+= 4`. NO A7 exception at either size, by construction (Absolute
+Long has no register operand at all). 42 new tests / 76 new checks
+(1012 total in `test_cpu_eor`), non-collision confirmed against EOR.L
+Dn,(xxx).L (R0223), EOR.L Dn,(xxx).W (R0221), EOR.L/B/W Dn,(An)
+(R0211/R0212), EOR.L Dn,Dn (R0017), the CMPA.L-shaped regression, and
+the CMPM.B/W-shaped regressions. ZERO test-authoring bugs — all 42 new
+tests passed on the FIRST full build/test run. No new ADR.
+
+## *** MAJOR MILESTONE: WITH R0224's OWN FREEZE, EOR's OWN ENTIRE
+ADDRESSING-MODE SURFACE REACHES 100% COMPLETION ***
+
+All SEVEN mechanisms EOR supports (plain Address Register Indirect,
+Postincrement, Predecrement, Displacement, Indexed, Absolute Short,
+Absolute Long), every size each supports, EOR's own single direction
+(EOR has NO read-from-`<ea>`-into-Dn direction at all — `<ea>` is
+always its own destination in a read-modify-write, confirmed via
+direct Musashi source inspection at R0211's own Gate 0, and PC-relative
+Displacement, PC-relative Indexed, and Immediate forms are permanently
+out of scope for EOR since a destination can never be PC-relative or
+immediate on real MC68000 hardware). **This is the SIXTH of the CPU
+Architecture milestone's own multi-mnemonic `<ea>` surfaces to close
+entirely**, after MOVE's own (R0025-R0058), ADD's own (R0059-R0086),
+SUB's own (R0087-R0122), AND's own (R0144-R0176), and OR's own
+(R0177-R0210). EOR's own `<ea>` phase ran from R0211 through R0224 (14
+Releases) — closing in exactly HALF the Releases AND's/OR's own
+equivalent phases each needed (33-34 Releases apiece for ten
+mechanisms), since EOR needed only ONE Release per mechanism (or TWO
+for a byte/word wave) where AND/OR each needed TWO (or FOUR). Two
+genuinely new structural findings were discovered mid-phase, each
+re-verified via direct Musashi/AND source inspection before any code
+was written rather than assumed: the `0xF1FF` MASK shape at mode 111
+(R0221, since the low 3 bits there are a fixed sub-mode selector, not
+a wildcarded register field) and the `pc += 6` advancement for a
+32-bit absolute address (R0223, a genuinely new value never used
+before in EOR's own history). `test_cpu_eor` now stands at 1012
+checks.
+
 ## Next Atomic Action
 
-**MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
-100% COMPLETE (R0025-R0058, R0059-R0086, R0087-R0122, and R0012/R0015/
-R0124-R0143 respectively). R0123 (CPU Bare-Metal Bring-Up) delivered
-the milestone's own first-ever successful real-hardware validation.
-AND's own addressing-mode surface is 100% COMPLETE (R0016, R0019,
-R0144-R0176). OR's own addressing-mode surface is 100% COMPLETE
-(R0016, R0019, R0177-R0210) — the FIFTH of the CPU Architecture
-milestone's own multi-mnemonic `<ea>` surfaces to close entirely.
-EOR's own Address Register Indirect, Postincrement, Predecrement,
-Displacement, Indexed, AND Absolute Short mechanisms are ALL 100%
-COMPLETE (R0211-R0212, R0213-R0214, R0215-R0216, R0217-R0218,
-R0219-R0220, R0221-R0222), each closed in HALF the Releases AND/OR
-each needed at the same mechanism. EOR's own Absolute Long mechanism
-is now open at `.L` size (R0223) — the SEVENTH and FINAL of EOR's own
-addressing-mode mechanisms to open.**
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and now EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE** — the entire
+CMP/AND/OR/EOR logical-family plus MOVE/ADD/SUB's own `<ea>` phases are
+finished. This is the natural point to open the CPU Architecture
+milestone's own next unscoped instruction family, none of which have
+received any Gate 0 research until now.
 
-Open Gate 0 for **R0224**: `EOR.B/W Dn,(xxx).L` — Absolute Long's own
-byte/word wave, its own only direction, mirroring AND's own R0171
-write-direction establishment pattern (EOR's own `<ea>` form is always
-a write). **This Release is expected to close EOR's own Absolute Long
-mechanism ENTIRELY, AND — with it — EOR's own ENTIRE addressing-mode
-surface, reaching 100% completion at all SEVEN mechanisms (versus the
-TEN every other data-manipulation mnemonic in this project needed,
-since PC-relative and Immediate forms are permanently out of scope for
-EOR as a destination).** Key research questions Gate 0 must resolve,
-not assume:
+**GENUINE GATE 0 RESEARCH PERFORMED before selecting or committing to
+any encoding**, using the cached Musashi source (`m68k_in.c`) directly
+(`addq`/`subq` opcode handlers, all three sizes, both `Dn`/`An`
+register-direct destinations and the full `<ea>` memory destination
+forms). Selected **ADDQ/SUBQ** (Quick Add/Subtract) as the next family
+to open, over the other unscoped candidates (shifts/rotates, bit
+manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK, MOVEM/MOVEP, the
+immediate-to-`<ea>` forms ANDI/ORI/EORI/CMPI, TRAP/TRAPV/CHK, RTE),
+because it reuses the MOST already-proven project infrastructure of
+any remaining family: the entire `<ea>` dispatch mechanism (ADR-0007)
+built out across R0025-R0224, AND ADD's own byte/word/long CCR formula
+(R0009/R0013) unchanged at the memory-destination and Dn-destination
+forms.
 
-1. **MATCH derivation**: same `0xF1FF` MASK shape as R0223. Expected
-   `MATCH = 0xB139` (byte, from R0221's own `0xB138` via the same `+1`
-   sub-mode step) and `MATCH = 0xB179` (word, from R0221's own
-   `0xB178`) — re-derive fresh, cross-check against AND's own actual
-   `AM_CPU_OPCODE_AND_B_DN_AL_MATCH = 0xC139`/
-   `AM_CPU_OPCODE_AND_W_DN_AL_MATCH = 0xC179` (R0171) for the
-   arithmetic step shape.
-2. **No base-register read, no sign-extension**: expected to persist
-   at byte/word width too (Absolute Long has no register operand at
-   all, and no sign-extension applies, at any size) - re-confirm, not
-   assume.
-3. **Fallible-operation count**: expected THREE per size (address-word
-   read, destination read, destination write), identical to R0223's
-   own `.L` finding.
-4. **CCR formula**: expected to reuse R0018's own EOR.B/W Dn,Dn
-   formula.
-5. **PC advancement**: expected `pc += 6` at both sizes - the SAME new
-   amount R0223 introduced, not reverting to `+= 4`.
-6. **A7 exception**: NOT APPLICABLE at either size, by construction -
-   re-confirm for the narrow sizes too, not assume.
-7. **Release granularity**: expected to bundle byte and word into ONE
-   Release, mirroring EOR's own R0212/R0214/R0216/R0218/R0220/R0222
-   precedent.
-8. **New ADR needed?** Reason fresh at R0224's own Gate 2 — expected
-   "no", continuing the project's own long no-new-ADR streak.
-9. **MILESTONE CLOSURE**: if R0224 confirms as expected, this closes
-   EOR's own entire addressing-mode surface — the SIXTH of the CPU
-   Architecture milestone's own multi-mnemonic `<ea>` surfaces to close
-   entirely, after MOVE (R0025-R0058), ADD (R0059-R0086), SUB
-   (R0087-R0122), AND (R0144-R0176), and OR (R0177-R0210). This should
-   be flagged as a MAJOR MILESTONE marker in this file immediately
-   upon R0224's own freeze, matching the precedent set at every prior
-   mnemonic's own closure.
+Key findings from this first pass over Musashi's own `addq`/`subq`
+handlers, confirmed by direct inspection (`m68k_in.c` lines ~1393-1503
+for `addq`, ~9845-9941 for `subq`):
 
-The milestone's own true full scope beyond CMP/AND/OR/EOR remains
-unscoped: shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS,
-LEA/PEA, LINK/UNLK, MOVEM/MOVEP, ADDQ/SUBQ, the immediate-to-`<ea>`
-forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception handling
-beyond RESET all remain entirely unscoped, with no Gate 0 research done
-on any of them yet — flagged explicitly here so this is not silently
-forgotten now that AND's own and OR's own phases are both done and
-EOR's own phase is underway.
+1. **Encoding**: `0101 DDD 0SS MMM RRR` (`0` fixed at bit 8 for
+   ADDQ/`1` at bit 8 for SUBQ — top nibble `0101` shared, bit 8
+   discriminates the two mnemonics), where `DDD` (bits 11-9) is a
+   3-bit "quick data" field encoding `1`-`8` (`data = (((opcode >> 9)
+   - 1) & 7) + 1` — value `0` in the field means `8`, NOT `0`), `SS`
+   (bits 8-6, but bit 8 is the ADDQ/SUBQ discriminator so effectively
+   bits 7-6 vary: `00`=byte, `01`=word, `10`=long), and `MMM RRR` is an
+   ordinary `<ea>` field.
+2. **GENUINELY NEW MASK-DERIVATION RATIONALE, same `0xF1F8` SHAPE**:
+   for the `Dn` register-direct destination form, `MMM = 000` fixed
+   and `RRR` (destination Dn) is wildcarded exactly like every prior
+   `<ea>`-shaped instruction's own destination/source register field —
+   but here it is the QUICK DATA field (bits 11-9), not a second
+   operand register, that gets wildcarded in that position, since the
+   data value never affects which handler dispatches, only what the
+   handler computes. The resulting bit-shape is `1111 0001 1111 1000`
+   = `0xF1F8` — IDENTICAL to every `<ea>`-Dn MASK already used
+   throughout this project, but for a structurally different reason
+   confirmed fresh here, not assumed from the coincidence.
+3. **`Dn` destination CCR (byte/word/long)**: full ADD-shaped CCR (N/Z
+   data-dependent, V/C data-dependent via the same `VFLAG_ADD`/
+   `CFLAG_ADD` formulas ADD.B/W/L Dn,Dn already established at
+   R0009/R0013, X mirrors C) — confirmed via direct inspection this is
+   pixel-identical to ADD's own Dn,Dn CCR shape, just with the quick
+   immediate value substituted for the second Dn's own value.
+4. **`An` destination is STRUCTURALLY DISTINCT and genuinely new**:
+   word AND long only (NO byte form exists for `An` destination — byte
+   operations on address registers are invalid on real MC68000
+   hardware, mirroring MOVE's/ADD's/SUB's own established "no byte An
+   destination" finding), and **CRITICALLY, the CCR is COMPLETELY
+   UNAFFECTED** — confirmed via direct inspection that `addq_16_.,a`/
+   `addq_32_.,a` write the full 32-bit sum back to `*r_dst` with ZERO
+   flag-register writes at all (not even N/Z), an ADDA-shaped
+   "no-CCR-effect" behavior never yet implemented anywhere in this
+   project (every prior `<ea>` mnemonic's Dn/memory-destination forms
+   always at least computed N/Z). This must NOT be assumed to reuse
+   any existing CCR helper — it needs its own explicitly
+   flag-untouched code path, confirmed and documented at whichever
+   Release opens the `An`-destination form.
+5. **`<ea>` memory-destination form**: ordinary read-modify-write
+   (`dst = read(ea); res = data + dst; write(ea, res)`), same CCR
+   shape as the `Dn` destination form, reusing this project's own
+   already-proven `<ea>` dispatch/fallible-operation-count/A7-aliasing
+   discipline built out across R0025-R0224 — expected to need the SAME
+   set of mechanism Releases (AI/PI/PD/Displacement/Indexed/Absolute
+   Short/Absolute Long — SEVEN mechanisms, since ADDQ/SUBQ's `<ea>` is
+   always a destination, PC-relative and Immediate forms are
+   permanently invalid here exactly as they are for EOR) — to be
+   RE-VERIFIED at each Release's own Gate 0, not assumed from EOR's
+   own count.
+6. **SUBQ mirrors ADDQ exactly**, substituting SUB's own CCR formula
+   (`VFLAG_SUB`/`CFLAG_SUB`, already established at R0011/R0014) for
+   ADD's own, at every one of the above three destination shapes.
+7. **New ADR needed?** Not yet decided — reason fresh at whichever
+   Release first reaches Gate 2. The `An`-destination "CCR completely
+   unaffected" shape is a genuinely new *data-flow* finding but may
+   still not cross the ADR bar (Sec 7.5) if it is confined to a
+   `handle_*` function's own body, the same reasoning applied to every
+   prior first-of-its-kind CCR shape in this project.
 
-Proceed through Gate 1-5 exactly as R0025-R0211 each did (R0123's own
+**Not yet decided**: exact Release granularity/sequencing (e.g.
+whether `Dn` destination at all three sizes bundles into one Release
+the way ADD.L Dn,Dn (R0009) opened its own family, or splits `.L`
+first then `.B/W` per this project's usual second-wave pattern) — this
+is Gate 0's own remaining open question for **R0225**, to be resolved
+by explicit reasoning (not default mirroring) before any code is
+written, following the same rigor every prior family-opening Release
+in this project applied.
+
+The milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
+rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
+MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
+TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
+entirely unscoped, with no Gate 0 research done on any of them yet —
+flagged explicitly here so this is not silently forgotten now that
+ADDQ/SUBQ is opening.
+
+Proceed through Gate 1-5 exactly as R0025-R0224 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
