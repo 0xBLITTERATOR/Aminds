@@ -10811,6 +10811,41 @@
 #define AM_CPU_OPCODE_EOR_L_DN_AW_MATCH ((uint16_t)0xB1B8u)
 
 /*
+ * EOR.B Dn,(xxx).W / EOR.W Dn,(xxx).W (Motorola MC68000 Family
+ * Programmer's Reference Manual): Absolute Short's own byte/word wave,
+ * its own only direction, mirroring AND's own R0167 write-direction
+ * establishment pattern at the identical mechanism, narrowed to EOR's
+ * own always-read-modify-write shape (R0221). Closes EOR's own
+ * Absolute Short mechanism ENTIRELY - a single mechanism closed in
+ * just TWO Releases (R0221-R0222) where AND/OR each needed FOUR,
+ * since EOR has no separate read-direction wave to also implement.
+ *
+ * Same `0xF1FF` MASK shape as R0221 (NOT `0xF1F8` - re-confirmed at
+ * byte/word width too). From EOR.B/W Dn,(An)'s own R0212 `MATCH =
+ * 0xB110`/`0xB150`, the same `+0x28` ea-mode step R0221 used at `.L`
+ * gives `MATCH = 0xB138` (byte) and `MATCH = 0xB178` (word) -
+ * re-derived fresh, cross-checked against AND's own actual
+ * `AM_CPU_OPCODE_AND_B_DN_AW_MATCH = 0xC138`/
+ * `AM_CPU_OPCODE_AND_W_DN_AW_MATCH = 0xC178` (R0167) for the
+ * arithmetic step shape, not for EOR's own numeric result.
+ *
+ * Combines R0221's own no-base-register address computation with the
+ * narrow-width write idiom, applied to EOR's own reversed roles. THREE
+ * fallible Memory operations per size (extension word, destination
+ * read, destination write). CCR reuses R0018's own EOR.B/W Dn,Dn
+ * formula. NO A7 exception at either size, by construction (no
+ * register operand exists at all, at any size).
+ *
+ * `pc += 4` at both sizes (opcode word + one 16-bit extension word).
+ * No new ADR.
+ * See releases/R0222_CPU_Eor_Absolute_Short_Byte_Word/specs/eor_dn_aw_semantics_bw.md.
+ */
+#define AM_CPU_OPCODE_EOR_B_DN_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_EOR_B_DN_AW_MATCH ((uint16_t)0xB138u)
+#define AM_CPU_OPCODE_EOR_W_DN_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_EOR_W_DN_AW_MATCH ((uint16_t)0xB178u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
