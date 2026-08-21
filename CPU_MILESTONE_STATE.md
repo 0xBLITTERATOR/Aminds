@@ -2358,15 +2358,25 @@ forward:
 - `<ea>` memory-destination form is ordinary read-modify-write, same
   CCR shape as `Dn`, expected to need the same seven mechanisms EOR
   needed (PC-relative/Immediate permanently invalid as a destination).
-  Still NOT YET STARTED as of R0227.
-- SUBQ's own `Dn` destination form is OPENED at `.L` size (R0227),
-  substituting SUB's own CCR formula for ADD's, confirmed
-  pixel-identical to `handle_sub_l_dn_dn`'s own R0011 shape. A
-  genuinely new, symmetric "V and C never both set" structural fact
-  was discovered and proven at R0227 - re-derived from SUBQ's own
-  overflow/borrow formulas, not assumed to mirror ADDQ's own R0225
-  finding. SUBQ's own byte/word wave, `An` destination, and `<ea>`
-  form are all still NOT YET STARTED as of R0227.
+  Still NOT YET STARTED as of R0228, for EITHER mnemonic.
+- **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
+  sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
+  R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
+  throughout, confirmed pixel-identical to `handle_sub_l_dn_dn`'s/
+  `handle_sub_b_dn_dn`'s/`handle_sub_w_dn_dn`'s own R0011/R0014
+  shapes. A genuinely new, symmetric "V and C never both set"
+  structural fact was discovered at `.L` (R0227) and re-confirmed at
+  `.B`/`.W` (R0228) - re-derived from SUBQ's own overflow/borrow
+  formulas at each width, never merely assumed to mirror ADDQ's own
+  R0225/R0226 findings. R0228 also surfaced a genuine SECOND cross-
+  file Gate-4 correction (`test_cpu_addq.c`'s own independently-
+  defined SUBQ.B/W-shaped regressions, encoded with a different data
+  field than `test_cpu_subq.c`'s own placeholders, so a targeted hex-
+  literal `grep` at R0227's own Gate 0 did not catch it in advance) -
+  the lesson carried forward into R0229's own Gate 0: search by
+  opcode CONCEPT, not just specific hex literals. `An` destination and
+  `<ea>` form are both still NOT YET STARTED as of R0228, for either
+  mnemonic.
 
 Key facts still worth restating for any future non-EOR mnemonic, all
 requiring per-mnemonic
@@ -3676,6 +3686,82 @@ resolve, not assume:
    advance correction and check proactively at Gate 0 this time,
    not just react at Gate 4.
 
+**R0228** — FROZEN (2026-08-21, commits `899ce31` feature + `70a02dc`
+freeze). `SUBQ.B/W #<data>,Dn` — the deferred "second wave" for
+SUBQ's own `Dn` destination form, mirroring ADDQ.L→ADDQ.B/W's own
+R0225→R0226 precedent exactly. Same `0xF1F8` MASK shape;
+`MATCH = 0x5100` (byte) / `0x5140` (word). CCR reuses R0014's own
+`handle_sub_b_dn_dn`/`handle_sub_w_dn_dn` partial-width formula.
+**GENUINELY NEW research question resolved**: the "SUBQ to An"
+adjacency does NOT exist at byte width - the SAME underlying
+address-register fact ADDQ.B's own R0226 already established (a
+property of the `An` register file itself, not specific to addition
+vs. subtraction), re-confirmed rather than assumed. **RE-CONFIRMED**:
+the "V and C can never both be set" structural fact from R0227 holds
+at byte and word width too, each proven by its own dedicated
+boundary-sweep regression test. **TWO test-authoring corrections
+caught during Gate 4, neither silently absorbed**:
+1. Two new register-isolation tests initially computed expected
+   values via full 32-bit subtraction instead of the correct
+   narrow-width wraparound - caught by the first
+   `./build/test_cpu_subq` run, fixed before the full `verify` target
+   ever ran.
+2. **A SECOND cross-file consequence, NOT anticipated by R0227's own
+   Gate 0 "watch for a repeat surprise" note** (which flagged the risk
+   only in the abstract, not by enumerating every affected file):
+   `test_cpu_addq.c`'s own two SUBQ.B/W-shaped misdecode regressions
+   (`0x5300`/`0x5340`, defined independently at R0226 using a
+   DIFFERENT data-field encoding than `test_cpu_subq.c`'s own
+   `0x5100`/`0x5140` placeholders, which is why a targeted `grep` for
+   the specific hex literals at R0227's own Gate 0 did not catch it)
+   were invalidated by this Release's own new opcodes - caught only
+   by the full `cmake --build build --target verify` run, corrected in
+   place. 51 new checks (94 total in `test_cpu_subq.c`, extended in
+   place). No new ADR. **This closes SUBQ's own Dn-direct family
+   entirely at all three sizes (R0227-R0228), matching ADDQ's own
+   R0225-R0226 completion - BOTH mnemonics' own Dn-direct forms are
+   now fully complete.**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own AND
+SUBQ's own `Dn`-destination forms are BOTH 100% COMPLETE at all three
+sizes (R0225-R0226, R0227-R0228 respectively).
+
+Open Gate 0 for **R0229**: not pre-committed - genuine research
+required to choose between the two remaining viable candidates R0226's
+own Gate 0 already identified (the third, the `<ea>` memory-
+destination phase, remains the largest-scope option and is also still
+viable):
+
+1. **The ADDQ/SUBQ-to-An forms** — this project's first-ever
+   address-register-destination arithmetic implementation. MOVEA and
+   ADDA have both been deliberately deferred since R0008/R0010 and
+   remain unimplemented as of R0228 (re-confirm via direct `grep`
+   before committing, not assumed to still hold). A genuinely new
+   "CCR completely untouched" code path - no prior handler in this
+   project has ever needed to write zero flag bits at all.
+2. **ADDQ/SUBQ's own `<ea>` memory-destination form** — across the
+   same seven mechanisms EOR needed (R0211-R0224). The largest-scope
+   candidate, likely 14+ Releases per mnemonic if it mirrors EOR's own
+   pacing (28+ combined for both ADDQ and SUBQ).
+3. **A fresh instruction family entirely** — now that BOTH ADDQ's and
+   SUBQ's own Dn-direct forms are complete, this is also a natural
+   pause point to reconsider the milestone's own remaining unscoped
+   scope (shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS,
+   LEA/PEA, LINK/UNLK, MOVEM/MOVEP, the immediate-to-`<ea>` forms,
+   TRAP/TRAPV/CHK, RTE) rather than continuing deeper into ADDQ/SUBQ's
+   own surface immediately - not a foregone conclusion either way.
+
+**Before writing any code for whichever candidate is chosen**: proactively
+`grep` across ALL test files (not just the two files touched most
+recently) for opcode SHAPES the new work would make real - by
+CONCEPT (e.g. "any ADDQ/SUBQ-to-An-shaped opcode, any data field"),
+not just specific hex literals - learning from R0228's own experience
+that a same-underlying-cause invalidation can hide behind a
+differently-encoded opcode in a different file.
+
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
@@ -3684,7 +3770,7 @@ TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
-Proceed through Gate 1-5 exactly as R0025-R0227 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0228 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
