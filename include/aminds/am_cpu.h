@@ -13992,6 +13992,113 @@
 #define AM_CPU_OPCODE_CMPI_L_DN_MATCH ((uint16_t)0x0C80u)
 
 /*
+ * CMPI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
+ * Family Programmer's Reference Manual): R0267. Closes CMPI's own
+ * Dn-only gap (R0265) across the same seven data-alterable forms
+ * CLR's/NOT's own R0264 already proved: (An), (An)+, -(An), (d16,An),
+ * (d8,An,Xn), (xxx).W, (xxx).L (An-direct, PC-relative, and immediate
+ * are all illegal ea for CMPI on real hardware, matching CLR's/NOT's
+ * own scope exactly). Reuses the SAME +0x008-per-mode offset ladder
+ * R0261's own MOVEA first established, applied to CMPI's own Dn-form
+ * base match values (`0x0C00`/`0x0C40`/`0x0C80`).
+ *
+ *   CMPI.B (An): MASK 0xFFF8, MATCH 0x0C10   (remaining six forms per
+ *   size use the offset ladder: AI=+0x10, PI=+0x18, PD=+0x20,
+ *   DI=+0x28, IX=+0x30, then mode=111: AW=+0x38, AL=+0x39;
+ *   MASK=0xFFFF for AW/AL, matching CLR's/NOT's own R0264 precedent)
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all twenty-one of this
+ * Release's own new MATCH values. Found ZERO existing constants or
+ * handlers in this range.
+ *
+ * CCR: identical to CMPI's own Dn-only forms (R0265) and to ordinary
+ * CMP's own formula - N/Z/V/C from `<ea> - immediate`, X unaffected.
+ * The read value from `<ea>` is NEVER written back, the same
+ * "compute for flags only" discipline every CMP-family handler in
+ * this codebase already establishes.
+ *
+ * *** GENUINELY NEW QUESTION THIS RELEASE ANSWERS: extension-word
+ * ORDERING when an instruction carries BOTH an immediate operand AND
+ * an addressing-mode extension word. *** No prior handler in this
+ * codebase's own history needed both at once - CMPI's own Dn-only
+ * forms (R0265) need an immediate but no ea extension word (Dn has
+ * none); every existing memory-form handler (ADDA, CMPA, CLR, NOT,
+ * etc.) needs an ea extension word but no immediate. Confirmed via
+ * direct derivation from the Motorola opcode format: the IMMEDIATE
+ * OPERAND always occupies the extension word(s) immediately following
+ * the opcode word (at `pc+2`, one word for `.B`/`.W`, two words for
+ * `.L`), and any ADDRESSING-MODE extension word (displacement, brief
+ * extension word, or absolute address) follows AFTER the immediate,
+ * at `pc + 2 + immediate_width`. This ordering is fixed by the
+ * instruction format itself (the immediate group's own general shape
+ * places `#imm` before `<ea>` in the operand list, and 68000
+ * extension words are always laid out in the SAME left-to-right order
+ * as the operands they belong to) - re-derived explicitly here rather
+ * than guessed, since getting this backwards would silently
+ * misinterpret every multi-extension-word CMPI memory-form opcode.
+ *
+ * PC advancement, per form (opcode word + immediate width + ea
+ * extension width): AI/PI/PD have no ea extension word (`pc += 4` for
+ * `.B`/`.W`, `pc += 6` for `.L`); DI/IX/AW have exactly one 16-bit ea
+ * extension word (`pc += 6` for `.B`/`.W`, `pc += 8` for `.L`); AL has
+ * a 32-bit ea extension (`pc += 8` for `.B`/`.W`, `pc += 10` for
+ * `.L`).
+ *
+ * New mnemonic's own new addressing surface: extends
+ * `tests/machine/test_cpu_cmpi.c` (new file, since CMPI's own Dn-only
+ * tests already live inside `test_cpu_cmp.c` per R0265's own
+ * clearly-separated-section precedent, but CMPI's own memory-form
+ * battery is large enough to warrant its own dedicated file, mirroring
+ * MOVEA's/ADDA's/CMPA's own "new mnemonic, new file" precedent applied
+ * here to CMPI's own second wave).
+ *
+ * No new ADR. See releases/R0267_CPU_Cmpi_Address/specs/.
+ */
+#define AM_CPU_OPCODE_CMPI_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_B_AI_MATCH ((uint16_t)0x0C10u)
+#define AM_CPU_OPCODE_CMPI_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_B_PI_MATCH ((uint16_t)0x0C18u)
+#define AM_CPU_OPCODE_CMPI_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_B_PD_MATCH ((uint16_t)0x0C20u)
+#define AM_CPU_OPCODE_CMPI_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_B_DI_MATCH ((uint16_t)0x0C28u)
+#define AM_CPU_OPCODE_CMPI_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_B_IX_MATCH ((uint16_t)0x0C30u)
+#define AM_CPU_OPCODE_CMPI_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CMPI_B_AW_MATCH ((uint16_t)0x0C38u)
+#define AM_CPU_OPCODE_CMPI_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CMPI_B_AL_MATCH ((uint16_t)0x0C39u)
+#define AM_CPU_OPCODE_CMPI_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_W_AI_MATCH ((uint16_t)0x0C50u)
+#define AM_CPU_OPCODE_CMPI_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_W_PI_MATCH ((uint16_t)0x0C58u)
+#define AM_CPU_OPCODE_CMPI_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_W_PD_MATCH ((uint16_t)0x0C60u)
+#define AM_CPU_OPCODE_CMPI_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_W_DI_MATCH ((uint16_t)0x0C68u)
+#define AM_CPU_OPCODE_CMPI_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_W_IX_MATCH ((uint16_t)0x0C70u)
+#define AM_CPU_OPCODE_CMPI_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CMPI_W_AW_MATCH ((uint16_t)0x0C78u)
+#define AM_CPU_OPCODE_CMPI_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CMPI_W_AL_MATCH ((uint16_t)0x0C79u)
+#define AM_CPU_OPCODE_CMPI_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_L_AI_MATCH ((uint16_t)0x0C90u)
+#define AM_CPU_OPCODE_CMPI_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_L_PI_MATCH ((uint16_t)0x0C98u)
+#define AM_CPU_OPCODE_CMPI_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_L_PD_MATCH ((uint16_t)0x0CA0u)
+#define AM_CPU_OPCODE_CMPI_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_L_DI_MATCH ((uint16_t)0x0CA8u)
+#define AM_CPU_OPCODE_CMPI_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_CMPI_L_IX_MATCH ((uint16_t)0x0CB0u)
+#define AM_CPU_OPCODE_CMPI_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CMPI_L_AW_MATCH ((uint16_t)0x0CB8u)
+#define AM_CPU_OPCODE_CMPI_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_CMPI_L_AL_MATCH ((uint16_t)0x0CB9u)
+
+/*
  * ORI.B/.W/.L #imm,Dn, ANDI.B/.W/.L #imm,Dn, SUBI.B/.W/.L #imm,Dn,
  * ADDI.B/.W/.L #imm,Dn, EORI.B/.W/.L #imm,Dn (Motorola MC68000 Family
  * Programmer's Reference Manual): R0266. Batches five mnemonics
