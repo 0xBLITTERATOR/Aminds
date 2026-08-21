@@ -653,6 +653,283 @@ static void test_bclr_ai_is_deterministic_across_instances(void)
           "two independently executed BCLR Dn,(An) with identical starting state are byte-for-byte identical");
 }
 
+/* ===================== BCLR Dn,<ea> - remaining Memory submodes (R0254) ===================== */
+
+static uint16_t bclr_pi_opcode(unsigned bitnum_reg, unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCLR_PI_MATCH | (bitnum_reg << 9) | an_reg);
+}
+static uint16_t bclr_pd_opcode(unsigned bitnum_reg, unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCLR_PD_MATCH | (bitnum_reg << 9) | an_reg);
+}
+static uint16_t bclr_di_opcode(unsigned bitnum_reg, unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCLR_DI_MATCH | (bitnum_reg << 9) | an_reg);
+}
+static uint16_t bclr_ix_opcode(unsigned bitnum_reg, unsigned an_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCLR_IX_MATCH | (bitnum_reg << 9) | an_reg);
+}
+static uint16_t bclr_aw_opcode(unsigned bitnum_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCLR_AW_MATCH | (bitnum_reg << 9));
+}
+static uint16_t bclr_al_opcode(unsigned bitnum_reg)
+{
+    return (uint16_t)(AM_CPU_OPCODE_BCLR_AL_MATCH | (bitnum_reg << 9));
+}
+
+static void test_bclr_pi_clears_and_postincrements(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_pi_clears_and_postincrements\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001C0u, bclr_pi_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000300u, 0x08u);
+    cpu.pc = 0x000001C0u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BCLR D1,(A0)+ returns AM_OK");
+    am_memory_read8(&memory, 0x00000300u, &byte_after);
+    CHECK(byte_after == 0x00u, "bit 3 (was 1) is cleared");
+    CHECK(cpu.a[0] == 0x00000301u, "*** A0 is postincremented by 1 (byte size) after a successful write");
+}
+
+static void test_bclr_pi_operation_failure_leaves_cpu_and_a0_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bclr_pi_operation_failure_leaves_cpu_and_a0_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001D0u, bclr_pi_opcode(1u, 0u));
+    cpu.pc = 0x000001D0u;
+    cpu.d[1] = 1u;
+    cpu.a[0] = 0xFFFFFFFFu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination byte read fails for an invalid address");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "*** cpu state, including A0, is completely unchanged - "
+          "A0 is NOT incremented when the read fails");
+}
+
+static void test_bclr_pd_predecrements_and_clears(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_pd_predecrements_and_clears\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001E0u, bclr_pd_opcode(1u, 0u));
+    am_memory_write8(&memory, 0x00000300u, 0x08u);
+    cpu.pc = 0x000001E0u;
+    cpu.d[1] = 3u;
+    cpu.a[0] = 0x00000301u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x00000300u, &byte_after);
+    CHECK(byte_after == 0x00u, "*** the address is DECREMENTED before the read/write: A0 - 1 = 0x300, whose "
+          "own bit 3 (was 1) is cleared");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 is predecremented by 1 (byte size)");
+}
+
+static void test_bclr_pd_operation_failure_leaves_cpu_and_a0_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bclr_pd_operation_failure_leaves_cpu_and_a0_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001F0u, bclr_pd_opcode(1u, 0u));
+    cpu.pc = 0x000001F0u;
+    cpu.d[1] = 1u;
+    cpu.a[0] = 0x00000000u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination byte read fails after wraparound");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "*** cpu state, including A0, is completely unchanged - "
+          "A0 is NOT decremented when the read fails");
+}
+
+static void test_bclr_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, bclr_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000212u, 0x0010u);
+    am_memory_write8(&memory, 0x00000310u, 0x04u);
+    cpu.pc = 0x00000210u;
+    cpu.d[1] = 2u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BCLR D1,(16,A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000214u, "pc advances by exactly 4 - opcode word plus displacement extension word");
+    am_memory_read8(&memory, 0x00000310u, &byte_after);
+    CHECK(byte_after == 0x00u, "*** address = A0(0x300) + displacement(16) = 0x310, whose own bit 2 (was 1) "
+          "is cleared");
+}
+
+static void test_bclr_di_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bclr_di_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, bclr_di_opcode(1u, 0u));
+    cpu.pc = 0x000003FEu;
+    cpu.d[1] = 1u;
+    cpu.a[0] = 0u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the displacement extension-word read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_bclr_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, bclr_ix_opcode(0u, 0u));
+    am_memory_write16(&memory, 0x00000222u, 0x2804u);
+    am_memory_write8(&memory, 0x00000314u, 0x01u);
+    cpu.pc = 0x00000220u;
+    cpu.d[0] = 0u;
+    cpu.d[2] = 0x00000010u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BCLR D0,(4,A0,D2.L) returns AM_OK");
+    CHECK(cpu.pc == 0x00000224u, "pc advances by exactly 4 - opcode word plus brief extension word");
+    am_memory_read8(&memory, 0x00000314u, &byte_after);
+    CHECK(byte_after == 0x00u, "*** address = A0(0x300) + D2(16) + disp8(4) = 0x314, whose own bit 0 (was 1) "
+          "is cleared");
+}
+
+static void test_bclr_ix_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bclr_ix_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, bclr_ix_opcode(0u, 0u));
+    cpu.pc = 0x000003FEu;
+    cpu.a[0] = 0u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the brief extension-word read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_bclr_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, bclr_aw_opcode(1u));
+    am_memory_write16(&memory, 0x00000232u, 0x0300u);
+    am_memory_write8(&memory, 0x00000300u, 0x08u);
+    cpu.pc = 0x00000230u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BCLR D1,($300).W returns AM_OK");
+    CHECK(cpu.pc == 0x00000234u, "pc advances by exactly 4 - opcode word plus the 16-bit absolute address");
+    am_memory_read8(&memory, 0x00000300u, &byte_after);
+    CHECK(byte_after == 0x00u, "bit 3 at the absolute address (was 1) is cleared");
+}
+
+static void test_bclr_aw_extension_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bclr_aw_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, bclr_aw_opcode(1u));
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the absolute-address extension-word read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_bclr_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte_after;
+
+    printf("test_bclr_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, bclr_al_opcode(0u));
+    am_memory_write32(&memory, 0x00000242u, 0x00000300u);
+    am_memory_write8(&memory, 0x00000300u, 0x01u);
+    cpu.pc = 0x00000240u;
+    cpu.d[0] = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BCLR D0,($00000300).L returns AM_OK");
+    CHECK(cpu.pc == 0x00000246u, "pc advances by exactly 6 - opcode word plus the 32-bit absolute address");
+    am_memory_read8(&memory, 0x00000300u, &byte_after);
+    CHECK(byte_after == 0x00u, "bit 0 at the absolute address (was 1) is cleared");
+}
+
+static void test_bclr_al_address_word_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_bclr_al_address_word_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, bclr_al_opcode(0u));
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the 32-bit absolute-address read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
@@ -689,6 +966,19 @@ int main(void)
     test_bclr_ai_targets_correct_registers_only();
     test_bclr_ai_does_not_misdecode_dn_form_shaped_opcode();
     test_bclr_ai_is_deterministic_across_instances();
+
+    test_bclr_pi_clears_and_postincrements();
+    test_bclr_pi_operation_failure_leaves_cpu_and_a0_completely_unchanged();
+    test_bclr_pd_predecrements_and_clears();
+    test_bclr_pd_operation_failure_leaves_cpu_and_a0_completely_unchanged();
+    test_bclr_di_uses_an_plus_displacement();
+    test_bclr_di_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_bclr_ix_uses_an_plus_index_plus_disp8();
+    test_bclr_ix_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_bclr_aw_uses_sign_extended_absolute_address();
+    test_bclr_aw_extension_word_read_failure_leaves_cpu_completely_unchanged();
+    test_bclr_al_uses_full_32_bit_absolute_address();
+    test_bclr_al_address_word_read_failure_leaves_cpu_completely_unchanged();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

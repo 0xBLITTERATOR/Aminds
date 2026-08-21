@@ -12091,6 +12091,117 @@
 #define AM_CPU_OPCODE_BSET_AI_MATCH ((uint16_t)0x01D0u)
 
 /*
+ * BTST/BCHG/BCLR/BSET Dn,<ea> - remaining data-alterable Memory `<ea>`
+ * submodes (Post-Increment, Pre-Decrement, Displacement, Indexed,
+ * Absolute Short, Absolute Long) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0254, batches all six remaining
+ * submodes across all four mnemonics in one Release (24 handlers),
+ * now that R0253's own Address Register Indirect submode has proven
+ * the "combine Bit Manipulation's own register-bit-number source with
+ * ADDQ's/SUBQ's own Memory `<ea>` read-modify-write idiom" pattern
+ * with zero test-authoring bugs - matching R0240's own aggressive
+ * ADDQ/SUBQ `<ea>` batching precedent, per the Release Optimization
+ * Protocol's own "batch aggressively once a pattern is proven"
+ * guidance.
+ *
+ * Reuses ADDQ.B's/SUBQ.B's own already-frozen R0230-R0240 mode-field
+ * values and MASK shapes verbatim (the mode field lives at the same
+ * bit position, 5-3, in both instruction families): `PI = 011`,
+ * `PD = 100`, `DI = 101`, `IX = 110`, `AW = 111` with `rrr = 000`
+ * (`MASK = 0xF1FF`, no register field wildcarded), `AL = 111` with
+ * `rrr = 001` (`MASK = 0xF1FF`). `MATCH` for each submode/mnemonic
+ * pair is that mnemonic's own Dn-form MATCH with the mode field's own
+ * bit pattern ORed in, exactly as R0253's own AI submode derived
+ * `0x0010`: `PI` adds `0x0018`, `PD` adds `0x0020`, `DI` adds
+ * `0x0028`, `IX` adds `0x0030`, `AW` adds `0x0038`, `AL` adds
+ * `0x0039`. Cross-checked against a well-known real-hardware opcode
+ * value: `BTST D1,(A0)+ = (0x0100 | 0x0018 | (1 << 9)) = 0x0318`.
+ *
+ * Only two of BCLR/BSET/BCHG/BTST's own five per-submode facts needed
+ * ANY re-derivation beyond R0253's own establishment, and both were
+ * already fully proven there - the addressing computation itself
+ * (base address, displacement, extension-word layout, index scaling,
+ * absolute address width) and the "read destination, compute, write
+ * destination, commit only after both succeed" idiom are copied
+ * VERBATIM from ADDQ.B's own R0230-R0240 handlers for the
+ * corresponding submode, substituting the bit-test-and-modify
+ * computation for the arithmetic one. Bit number remains modulo 8
+ * (R0253's own finding, unchanged - the destination is still always a
+ * single byte for every submode). Z continues to be set from the
+ * tested bit's own PRE-modification value; N/V/C unaffected.
+ *
+ * PC-relative control addressing (`(d16,PC)`, `(d8,PC,Xn)`) is
+ * explicitly EXCLUDED from this batch, matching ADDQ's/SUBQ's own
+ * scope - those modes are read-only and cannot serve as a
+ * BCHG/BCLR/BSET destination at all (only BTST could theoretically
+ * use them, since it never writes back), and are deliberately left
+ * for a future Release's own dedicated Gate 0 rather than assumed
+ * safe to batch here without independent verification.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for all 24 of this Release's
+ * own new opcode values. Found ZERO existing constants or handlers in
+ * this range.
+ *
+ * No new files - `tests/machine/test_cpu_btst.c`/`test_cpu_bchg.c`/
+ * `test_cpu_bclr.c`/`test_cpu_bset.c` are EXTENDED IN PLACE again,
+ * matching R0253's own extension convention.
+ *
+ * No new ADR. See releases/R0254_CPU_Bit_Manipulation_Memory_Ea/specs/.
+ */
+#define AM_CPU_OPCODE_BTST_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BTST_PI_MATCH ((uint16_t)0x0118u)
+#define AM_CPU_OPCODE_BTST_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BTST_PD_MATCH ((uint16_t)0x0120u)
+#define AM_CPU_OPCODE_BTST_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BTST_DI_MATCH ((uint16_t)0x0128u)
+#define AM_CPU_OPCODE_BTST_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BTST_IX_MATCH ((uint16_t)0x0130u)
+#define AM_CPU_OPCODE_BTST_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BTST_AW_MATCH ((uint16_t)0x0138u)
+#define AM_CPU_OPCODE_BTST_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BTST_AL_MATCH ((uint16_t)0x0139u)
+
+#define AM_CPU_OPCODE_BCHG_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCHG_PI_MATCH ((uint16_t)0x0158u)
+#define AM_CPU_OPCODE_BCHG_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCHG_PD_MATCH ((uint16_t)0x0160u)
+#define AM_CPU_OPCODE_BCHG_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCHG_DI_MATCH ((uint16_t)0x0168u)
+#define AM_CPU_OPCODE_BCHG_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCHG_IX_MATCH ((uint16_t)0x0170u)
+#define AM_CPU_OPCODE_BCHG_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BCHG_AW_MATCH ((uint16_t)0x0178u)
+#define AM_CPU_OPCODE_BCHG_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BCHG_AL_MATCH ((uint16_t)0x0179u)
+
+#define AM_CPU_OPCODE_BCLR_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCLR_PI_MATCH ((uint16_t)0x0198u)
+#define AM_CPU_OPCODE_BCLR_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCLR_PD_MATCH ((uint16_t)0x01A0u)
+#define AM_CPU_OPCODE_BCLR_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCLR_DI_MATCH ((uint16_t)0x01A8u)
+#define AM_CPU_OPCODE_BCLR_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BCLR_IX_MATCH ((uint16_t)0x01B0u)
+#define AM_CPU_OPCODE_BCLR_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BCLR_AW_MATCH ((uint16_t)0x01B8u)
+#define AM_CPU_OPCODE_BCLR_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BCLR_AL_MATCH ((uint16_t)0x01B9u)
+
+#define AM_CPU_OPCODE_BSET_PI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BSET_PI_MATCH ((uint16_t)0x01D8u)
+#define AM_CPU_OPCODE_BSET_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BSET_PD_MATCH ((uint16_t)0x01E0u)
+#define AM_CPU_OPCODE_BSET_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BSET_DI_MATCH ((uint16_t)0x01E8u)
+#define AM_CPU_OPCODE_BSET_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_BSET_IX_MATCH ((uint16_t)0x01F0u)
+#define AM_CPU_OPCODE_BSET_AW_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BSET_AW_MATCH ((uint16_t)0x01F8u)
+#define AM_CPU_OPCODE_BSET_AL_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_BSET_AL_MATCH ((uint16_t)0x01F9u)
+
+/*
  * ASL/ASR #<data>,Dn (Arithmetic Shift Left/Right, quick-immediate
  * count, Dn destination, `.L` size only) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0245, opens the Shift/Rotate
