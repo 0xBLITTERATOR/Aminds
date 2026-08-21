@@ -3224,6 +3224,44 @@ confirmed against EOR.L Dn,Dn (R0017), EOR.L Dn,(An) (R0211), the
 CMPA.L-shaped regression, and the CMPM.L-shaped regression. ZERO
 test-authoring bugs. No new ADR.
 
+**R0222** — FROZEN (2026-08-21, commits `94eccde` feature + `2b1830f`
+freeze). `EOR.B/W Dn,(xxx).W` — the byte/word wave completing EOR's
+own SIXTH addressing-mode mechanism, Absolute Short. Same `0xF1FF`
+MASK shape as R0221; `MATCH = 0xB138` (byte) and `MATCH = 0xB178`
+(word), both cross-checked against AND's own actual R0167 matches
+(`0xC138`/`0xC178`). No new structural finding: combines R0221's own
+no-base-register address computation with AND's/OR's own narrow-width
+write-direction idiom. NO A7 exception at either size, by
+construction. `pc += 4` at both sizes. 41 new tests / 77 new checks
+(895 total in `test_cpu_eor`), non-collision confirmed against EOR.L
+Dn,(xxx).W (R0221), EOR.L/B/W Dn,(An) (R0211/R0212), EOR.L Dn,Dn
+(R0017), the CMPA.L-shaped regression, and the CMPM.B/W-shaped
+regressions. ZERO test-authoring bugs. No new ADR. **This closes EOR's
+own Absolute Short mechanism ENTIRELY — in just TWO Releases
+(R0221-R0222), versus AND's/OR's own FOUR apiece.**
+
+**R0223** — FROZEN (2026-08-21, commits `d36159d` feature + `7ebe482`
+freeze). `EOR.L Dn,(xxx).L` — EOR's own SEVENTH and FINAL addressing-
+mode mechanism, Absolute Long, its own only direction. Same `0xF1FF`
+MASK shape as R0221/R0222; `MATCH = 0xB1B9`, from R0221's own `0xB1B8`
+via a `+1` sub-mode step, cross-checked against AND's own actual
+`AM_CPU_OPCODE_AND_L_DN_AL_MATCH = 0xC1B9` (R0169). **RE-VERIFIED, NOT
+ASSUMED, VIA DIRECT INSPECTION OF AND'S OWN `handle_and_l_dn_al`**: a
+SINGLE 32-bit `am_memory_read32` at `pc+2` (no sign-extension, unlike
+Absolute Short's own 16-bit value) is fallible operation #1, followed
+by the destination read (#2) and destination write (#3) — THREE
+fallible Memory operations total, identical count to every prior EOR
+extension-word mechanism. `pc += 6` — a NEW advancement amount for
+EOR, never used before (previously only `+= 2` or `+= 4`). A7 aliasing
+NOT APPLICABLE, by construction. CCR reuses R0211's own formula. 22
+new tests / 41 new checks (936 total in `test_cpu_eor`), non-collision
+confirmed against EOR.L Dn,(xxx).W (R0221, a genuine sibling-mechanism
+adjacency check), EOR.L Dn,(An) (R0211), EOR.L Dn,Dn (R0017), the
+CMPA.L-shaped regression, and the CMPM.L-shaped regression. ZERO
+test-authoring bugs. No new ADR. **This opens the FINAL of EOR's own
+seven addressing-mode mechanisms — only the byte/word wave remains
+before EOR's own entire `<ea>` surface reaches 100% completion.**
+
 ## Next Atomic Action
 
 **MOVE's, ADD's, SUB's and CMP's own addressing-mode surfaces are all
@@ -3235,57 +3273,57 @@ R0144-R0176). OR's own addressing-mode surface is 100% COMPLETE
 (R0016, R0019, R0177-R0210) — the FIFTH of the CPU Architecture
 milestone's own multi-mnemonic `<ea>` surfaces to close entirely.
 EOR's own Address Register Indirect, Postincrement, Predecrement,
-Displacement, AND Indexed mechanisms are ALL 100% COMPLETE
-(R0211-R0212, R0213-R0214, R0215-R0216, R0217-R0218, R0219-R0220),
-each closed in HALF the Releases AND/OR each needed at the same
-mechanism. EOR's own Absolute Short mechanism is now open at `.L` size
-(R0221) — the first EOR mechanism living in MC68000 addressing mode
-111, and EOR's own SIXTH of SEVEN total mechanisms.**
+Displacement, Indexed, AND Absolute Short mechanisms are ALL 100%
+COMPLETE (R0211-R0212, R0213-R0214, R0215-R0216, R0217-R0218,
+R0219-R0220, R0221-R0222), each closed in HALF the Releases AND/OR
+each needed at the same mechanism. EOR's own Absolute Long mechanism
+is now open at `.L` size (R0223) — the SEVENTH and FINAL of EOR's own
+addressing-mode mechanisms to open.**
 
-Open Gate 0 for **R0222**: `EOR.B/W Dn,(xxx).W` — Absolute Short's own
-byte/word wave, its own only direction, mirroring AND's own R0167
+Open Gate 0 for **R0224**: `EOR.B/W Dn,(xxx).L` — Absolute Long's own
+byte/word wave, its own only direction, mirroring AND's own R0171
 write-direction establishment pattern (EOR's own `<ea>` form is always
-a write). This Release is expected to close EOR's own Absolute Short
-mechanism ENTIRELY, and is expected to be EOR's own SECOND-TO-LAST
-Release before the entire addressing-mode surface completes (only
-Absolute Long remains after it). Key research questions Gate 0 must
-resolve, not assume:
+a write). **This Release is expected to close EOR's own Absolute Long
+mechanism ENTIRELY, AND — with it — EOR's own ENTIRE addressing-mode
+surface, reaching 100% completion at all SEVEN mechanisms (versus the
+TEN every other data-manipulation mnemonic in this project needed,
+since PC-relative and Immediate forms are permanently out of scope for
+EOR as a destination).** Key research questions Gate 0 must resolve,
+not assume:
 
-1. **MATCH derivation**: same `0xF1FF` MASK shape as R0221 (NOT
-   `0xF1F8` — re-confirm the mode-111 fixed-sub-mode finding transfers
-   to byte/word, not assume). Expected `MATCH = 0xB138` (byte, from
-   R0212's own `0xB110` via the same `+0x28` ea-mode step) and `MATCH
-   = 0xB178` (word, from R0212's own `0xB150`) — re-derive fresh,
-   cross-check against AND's own actual
-   `AM_CPU_OPCODE_AND_B_DN_AW_MATCH = 0xC138`/
-   `AM_CPU_OPCODE_AND_W_DN_AW_MATCH = 0xC178` (R0167) for the
+1. **MATCH derivation**: same `0xF1FF` MASK shape as R0223. Expected
+   `MATCH = 0xB139` (byte, from R0221's own `0xB138` via the same `+1`
+   sub-mode step) and `MATCH = 0xB179` (word, from R0221's own
+   `0xB178`) — re-derive fresh, cross-check against AND's own actual
+   `AM_CPU_OPCODE_AND_B_DN_AL_MATCH = 0xC139`/
+   `AM_CPU_OPCODE_AND_W_DN_AL_MATCH = 0xC179` (R0171) for the
    arithmetic step shape.
-2. **No base-register read**: expected to persist at byte/word width
-   too (Absolute Short has no register operand at all, at any size) -
-   re-confirm, not assume.
-3. **Fallible-operation count**: expected THREE per size (extension-
-   word read, destination read, destination write), identical to
-   R0221's own `.L` finding.
+2. **No base-register read, no sign-extension**: expected to persist
+   at byte/word width too (Absolute Long has no register operand at
+   all, and no sign-extension applies, at any size) - re-confirm, not
+   assume.
+3. **Fallible-operation count**: expected THREE per size (address-word
+   read, destination read, destination write), identical to R0223's
+   own `.L` finding.
 4. **CCR formula**: expected to reuse R0018's own EOR.B/W Dn,Dn
    formula.
-5. **PC advancement**: expected `pc += 4` at both sizes.
-6. **A7 exception**: NOT APPLICABLE at either size, by construction
-   (no register operand exists at all) - re-confirm for the narrow
-   sizes too, not assume.
+5. **PC advancement**: expected `pc += 6` at both sizes - the SAME new
+   amount R0223 introduced, not reverting to `+= 4`.
+6. **A7 exception**: NOT APPLICABLE at either size, by construction -
+   re-confirm for the narrow sizes too, not assume.
 7. **Release granularity**: expected to bundle byte and word into ONE
-   Release, mirroring EOR's own R0212/R0214/R0216/R0218/R0220
+   Release, mirroring EOR's own R0212/R0214/R0216/R0218/R0220/R0222
    precedent.
-8. **New ADR needed?** Reason fresh at R0222's own Gate 2 — expected
+8. **New ADR needed?** Reason fresh at R0224's own Gate 2 — expected
    "no", continuing the project's own long no-new-ADR streak.
-
-EOR's own full `<ea>` surface is expected to close roughly TWICE AS
-FAST as AND's/OR's own (in Release count) given the confirmed
-single-direction shape. Absolute Short's own byte/word wave now
-opening at R0222; Absolute Long remains as the ONLY further mechanism
-after it closes — the SEVENTH and FINAL EOR mechanism, expected to
-close EOR's own entire `<ea>` surface around R0223-R0224 (PC-relative
-and Immediate forms are permanently out of scope for EOR since `<ea>`
-is always its own destination).
+9. **MILESTONE CLOSURE**: if R0224 confirms as expected, this closes
+   EOR's own entire addressing-mode surface — the SIXTH of the CPU
+   Architecture milestone's own multi-mnemonic `<ea>` surfaces to close
+   entirely, after MOVE (R0025-R0058), ADD (R0059-R0086), SUB
+   (R0087-R0122), AND (R0144-R0176), and OR (R0177-R0210). This should
+   be flagged as a MAJOR MILESTONE marker in this file immediately
+   upon R0224's own freeze, matching the precedent set at every prior
+   mnemonic's own closure.
 
 The milestone's own true full scope beyond CMP/AND/OR/EOR remains
 unscoped: shifts/rotates, bit manipulation, MULU/MULS/DIVU/DIVS,
