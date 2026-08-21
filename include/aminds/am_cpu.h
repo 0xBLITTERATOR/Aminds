@@ -11679,6 +11679,38 @@
 #define AM_CPU_OPCODE_SUBQ_L_IX_MATCH ((uint16_t)0x51B0u)
 
 /*
+ * ADDQ.B/W #<data>,(d8,An,Xn), SUBQ.B/W #<data>,(d8,An,Xn) (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0239, the natural
+ * "second wave" for Indexed, mirroring EOR's own R0219->R0220
+ * precedent - each R0237's own DI byte/word MATCH `+0x0008` (mode
+ * `110` instead of `101`), re-confirmed via direct subtraction against
+ * EOR's own step: AM_CPU_OPCODE_EOR_B_DN_IX_MATCH -
+ * AM_CPU_OPCODE_EOR_B_DN_DI_MATCH == 0x0008.
+ *
+ * Combines R0238's own brief-extension-word index-decode shape
+ * (unchanged at narrower widths - only the destination read/write
+ * width narrows) with R0231's own AI byte/word partial-width CCR
+ * idiom, re-confirmed at this size, not assumed merely because
+ * R0238's own `.L` form reused R0230's formula.
+ *
+ * NO A7 byte-width exception, re-confirmed at byte/word too, in
+ * EITHER role: Indexed has no auto-modify at ANY size, for neither
+ * the base register nor the index register.
+ *
+ * `pc += 4`, matching R0238's own `.L` finding.
+ *
+ * No new ADR. See releases/R0239_CPU_Addq_Subq_Indexed_Byte_Word/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_B_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_B_IX_MATCH ((uint16_t)0x5030u)
+#define AM_CPU_OPCODE_ADDQ_W_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_W_IX_MATCH ((uint16_t)0x5070u)
+#define AM_CPU_OPCODE_SUBQ_B_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_B_IX_MATCH ((uint16_t)0x5130u)
+#define AM_CPU_OPCODE_SUBQ_W_IX_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_W_IX_MATCH ((uint16_t)0x5170u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
