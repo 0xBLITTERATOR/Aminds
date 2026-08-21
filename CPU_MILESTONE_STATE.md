@@ -2358,9 +2358,15 @@ forward:
 - `<ea>` memory-destination form is ordinary read-modify-write, same
   CCR shape as `Dn`, expected to need the same seven mechanisms EOR
   needed (PC-relative/Immediate permanently invalid as a destination).
-  Still NOT YET STARTED as of R0225.
-- SUBQ mirrors ADDQ exactly, substituting SUB's own CCR formula. Still
-  NOT YET STARTED as of R0225.
+  Still NOT YET STARTED as of R0227.
+- SUBQ's own `Dn` destination form is OPENED at `.L` size (R0227),
+  substituting SUB's own CCR formula for ADD's, confirmed
+  pixel-identical to `handle_sub_l_dn_dn`'s own R0011 shape. A
+  genuinely new, symmetric "V and C never both set" structural fact
+  was discovered and proven at R0227 - re-derived from SUBQ's own
+  overflow/borrow formulas, not assumed to mirror ADDQ's own R0225
+  finding. SUBQ's own byte/word wave, `An` destination, and `<ea>`
+  form are all still NOT YET STARTED as of R0227.
 
 Key facts still worth restating for any future non-EOR mnemonic, all
 requiring per-mnemonic
@@ -3594,19 +3600,91 @@ own fresh Gate 0 research before any code is written:
    permanently invalid as a destination). The largest-scope candidate,
    likely 14+ Releases if it mirrors EOR's own pacing.
 
-None of these are pre-committed - R0227's own Gate 0 decides fresh,
-the same discipline every prior family-opening/continuing Release in
-this project applied.
+**R0227** — FROZEN (2026-08-21, commits `99a2a9e` feature + `71fb872`
+freeze). `SUBQ.L #<data>,Dn` — the mirrored instruction to ADDQ.L
+#<data>,Dn (R0225), chosen from R0226's own three open candidates as
+the lowest-research-cost step (reuses the quick-data-field extraction
+and MASK derivation unchanged, only the arithmetic operator and CCR
+formula differ). Same `0xF1F8` MASK shape; `MATCH = 0x5180` (bit 8 set
+as the SUBQ discriminator). **Operand order explicitly re-verified**
+via direct Musashi inspection (`M68KMAKE_OP(subq, 32, ., d)`:
+`res = dst - src`) rather than assumed by analogy with ADDQ's own
+commutative operation: `Dn - data -> Dn`, the same "destination is the
+real accumulator" shape `handle_sub_l_dn_dn` (R0011) already
+established. CCR reuses R0011's own formula unchanged (non-negated
+overflow XOR term, plain unsigned-less-than borrow). **GENUINELY NEW,
+SYMMETRIC STRUCTURAL FACT, re-derived (not assumed) from SUBQ's own
+formulas and proven by a dedicated boundary-sweep regression test**: V
+and C can also never both be set by SUBQ.L - overflow requires a
+NEGATIVE destination (since the quick data operand is always positive
+and small), and a negative destination read as unsigned is always
+`>= 0x80000000`, far exceeding any reachable quick-data value, so
+borrow can never co-occur with overflow (the mirror-image argument to
+R0225's own ADDQ.L finding). NO fallible Memory operation. `pc += 2`.
+No SUBQ-to-An adjacency hazard, by deliberate exclusion (same posture
+as ADDQ's own R0225 exclusion). 21 new tests / 43 new checks (a new
+file, `test_cpu_subq.c`), including a dedicated non-collision
+regression confirming ADDQ.L's own pre-existing real opcode still
+decodes correctly alongside SUBQ's new table row. **ONE genuine
+Gate-4-caught regression, NOT anticipated in advance this time**:
+`test_cpu_addq.c`'s own `OPCODE_SUBQ_L_SHAPE` (`0x5380`) misdecode
+regression was invalidated by SUBQ.L becoming real - caught by the
+full `verify` target (a single `[FAIL]`), then corrected in place
+using the same established "opcode became real" pattern already used
+twice before (`test_cpu_swap.c` R0007, `test_cpu_add.c` R0013). No new
+ADR. **This opens SUBQ alongside ADDQ's own completed Dn-direct family
+(R0225-R0226).**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own
+`Dn`-destination form is 100% COMPLETE at all three sizes
+(R0225-R0226). SUBQ's own `Dn`-destination form is now open at `.L`
+size only (R0227).
+
+Open Gate 0 for **R0228**: the natural "second wave" for SUBQ's own
+`Dn` destination form, mirroring ADDQ.L→ADDQ.B/W's own R0225→R0226
+precedent - `SUBQ.B/W #<data>,Dn`. Key research questions Gate 0 must
+resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1F8` MASK shape as R0227. Expected
+   `MATCH = 0x5100` (byte, size field `100`) and `MATCH = 0x5140`
+   (word, size field `101`) - re-derive fresh, cross-check against
+   ADDQ.B/W's own actual `0x5000`/`0x5040` (R0226) for the `+0x0100`
+   bit-8 step shape.
+2. **CCR formula**: expected to reuse `handle_sub_b_dn_dn`/
+   `handle_sub_w_dn_dn`'s own R0014 partial-width idiom (NOT
+   R0013's ADD formula, NOT R0018's EOR formula) - watch this
+   citation carefully, the same trap flagged (and successfully
+   avoided) at R0225's/R0226's own Gate 0.
+3. **Byte-width "SUBQ to An" adjacency**: expected NO real mnemonic
+   exists at byte width (address registers cannot hold byte
+   quantities), mirroring ADDQ.B's own R0226 finding - re-derive, not
+   assume, from the Motorola PRM/Musashi source.
+4. **V/C reachability**: re-verify whether the "V and C never both
+   set" finding still holds at byte/word width, mirroring ADDQ's own
+   R0226 re-confirmation at narrower widths.
+5. **PC advancement**: expected `pc += 2` at both sizes.
+6. **New ADR needed?** Reason fresh at R0228's own Gate 2 - expected
+   "no".
+7. **Watch for a repeat Gate-4 surprise**: check whether any existing
+   test file (in `test_cpu_addq.c`, `test_cpu_subq.c`, or elsewhere)
+   already defines `0x5100`/`0x5140`-shaped opcodes as
+   "not yet implemented" regressions that this Release's own new
+   opcodes would invalidate - learn from R0227's own uncaught-in-
+   advance correction and check proactively at Gate 0 this time,
+   not just react at Gate 4.
 
 The milestone's own true full scope beyond
-MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ remains unscoped: SUBQ, shifts/
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
 MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
 TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
-Proceed through Gate 1-5 exactly as R0025-R0226 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0227 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
