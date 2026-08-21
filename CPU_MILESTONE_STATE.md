@@ -2358,11 +2358,17 @@ forward:
   remain deliberately deferred, unchanged posture, confirmed via
   direct `grep` immediately before R0229 began (not assumed to still
   hold) — R0229 implements only the simpler quick-immediate An forms.
-- `<ea>` memory-destination form is ordinary read-modify-write, same
-  CCR shape as `Dn`, expected to need the same seven mechanisms EOR
-  needed (PC-relative/Immediate permanently invalid as a destination).
-  Still NOT YET STARTED as of R0229, for EITHER mnemonic — the ONLY
-  remaining unstarted ADDQ/SUBQ surface.
+- **`<ea>` memory-destination form is OPEN as of R0230, at its first
+  mechanism (Address Register Indirect, `.L` size only), for BOTH
+  mnemonics.** Confirmed ordinary read-modify-write, FULL CCR shape
+  identical to `Dn` (genuinely different from `An`'s own flag-
+  untouched shape, re-verified via direct Musashi inspection rather
+  than assumed). Expected to need the same seven mechanisms EOR
+  needed (PC-relative/Immediate permanently invalid as a destination)
+  — six remain unopened (Postincrement, Predecrement, Displacement,
+  Indexed, Absolute Short, Absolute Long), plus this mechanism's own
+  byte/word second wave. Francesco explicitly directed continuing
+  this phase rather than pivoting to a fresh family (2026-08-21).
 - **SUBQ's own `Dn` destination form is 100% COMPLETE at all three
   sizes (R0227: `.L`, R0228: `.B`/`.W`)**, matching ADDQ's own
   R0225-R0226 completion. Substitutes SUB's own CCR formula for ADD's
@@ -3842,6 +3848,95 @@ conclusion which path R0230 takes. Whichever is chosen, **proactively
 `grep` for opcode-shape concepts BEFORE writing code**, per R0229's
 own successfully-applied lesson from R0228.
 
+**Francesco explicitly directed (2026-08-21, chat instruction "go
+depper in ADDQ/SUBQ"): continue deeper into ADDQ/SUBQ's own surface,
+not pivot to a fresh instruction family.** This resolves R0229's own
+open fork in favor of option 1 above.
+
+**R0230** — FROZEN (2026-08-21, commits `dc041e9` feature + `141d613`
+freeze). `ADDQ.L #<data>,(An)`, `SUBQ.L #<data>,(An)` — opens ADDQ's
+and SUBQ's own `<ea>` memory-destination phase, its first mechanism
+(Address Register Indirect), mirroring EOR's own R0211 establishment
+pattern for this identical mechanism exactly (same `0xF1F8` MASK
+shape, same `+0x0010`/`mode_value * 8` mode-field step from the
+Dn-destination MATCH). `MATCH = 0x5090` (ADDQ.L), `0x5190` (SUBQ.L).
+**GENUINELY DIFFERENT CCR shape from R0229's own An-direct form,
+confirmed via direct Musashi inspection rather than assumed to extend
+R0229's own finding**: the `<ea>` memory-destination form computes
+FULL CCR (N/Z/V/C/X), reusing `handle_add_l_dn_dn`'s/
+`handle_sub_l_dn_dn`'s own R0010/R0011 formulas exactly - the
+flag-untouched behavior R0229 established is specific to the
+An-DIRECT destination-register form (mode `001`), not a general
+ADDQ/SUBQ quality. Read-modify-write, single direction (mirroring
+EOR's own R0211 finding: `<ea>` is always ADDQ's/SUBQ's own
+destination, no separate read-into-Dn direction exists). TWO fallible
+Memory operations (destination read, destination write; no extension
+word). A7 aliasing NOT APPLICABLE at Address Register Indirect itself
+but APPLICABLE as the base-register role, re-confirmed in both
+privilege modes. The "V and C never both set" finding (R0225/R0227)
+RE-CONFIRMED at this mechanism too, by dedicated boundary-sweep
+regressions for both mnemonics. **PROACTIVE cross-file check performed
+BEFORE writing any code**, continuing R0229's own successfully-
+established discipline: found and fixed the ONE affected misdecode-
+regression test per file (`OPCODE_ADDQ_L_AI_SHAPE`/
+`OPCODE_SUBQ_L_AI_SHAPE`, previously `NOT_IMPLEMENTED`) as part of
+this same Release. Dedicated non-collision regressions confirm the
+Dn-direct AND An-direct shapes still decode through their OWN
+handlers (the An-direct check additionally re-confirms the CCR stays
+untouched, proving the correct handler ran). 34 new checks in
+`test_cpu_addq.c` (154 total), 34 new checks in `test_cpu_subq.c` (150
+total). **ZERO test-authoring bugs this time** - all checks passed on
+the first build/test run for both files, unlike R0229's own
+out-of-bounds address mistake. No new ADR.
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own AND
+SUBQ's own `Dn`-destination AND `An`-destination forms are ALL 100%
+COMPLETE (R0225-R0229). ADDQ's own AND SUBQ's own `<ea>`
+memory-destination phase is now OPEN at its first mechanism, Address
+Register Indirect, `.L` size only (R0230).
+
+Open Gate 0 for **R0231**: the natural "second wave" for THIS
+mechanism, mirroring EOR's own R0211→R0212 precedent -
+`ADDQ.B/W #<data>,(An)`, `SUBQ.B/W #<data>,(An)`. Key research
+questions Gate 0 must resolve, not assume:
+
+1. **MATCH derivation**: same `0xF1F8` MASK shape. Expected
+   `MATCH = 0x5010` (ADDQ.B), `0x5050` (ADDQ.W), `0x5110` (SUBQ.B),
+   `0x5150` (SUBQ.W) - each the corresponding Dn-destination byte/word
+   MATCH `+0x0010` (mode `010` instead of `000`) - re-derive fresh,
+   cross-check against R0226's/R0228's own actual byte/word Dn-direct
+   values for the step shape.
+2. **CCR formula**: expected to reuse `handle_add_b_dn_dn`/
+   `handle_add_w_dn_dn`'s own R0013 partial-width idiom for ADDQ, and
+   `handle_sub_b_dn_dn`/`handle_sub_w_dn_dn`'s own R0014 idiom for
+   SUBQ - NOT R0230's own full-32-bit `<ea>` formula, NOT R0018's EOR
+   formula. Watch this citation carefully.
+3. **Fallible operations**: expected TWO per size (destination read,
+   destination write) - re-confirm, matching EOR's own R0212 finding
+   at this identical mechanism.
+4. **A7 aliasing**: NOT APPLICABLE at Address Register Indirect itself
+   but APPLICABLE as the base-register role - re-confirm at each
+   size, not assume from `.L`.
+5. **PC advancement**: expected `pc += 2` at both sizes.
+6. **V/C reachability**: re-verify whether "V and C never both set"
+   still holds at byte/word width for the `<ea>` form too, mirroring
+   R0226's/R0228's own re-confirmation at the Dn-direct form.
+7. **PROACTIVE cross-file check**: `grep` both `test_cpu_addq.c` and
+   `test_cpu_subq.c` for any existing byte/word `<ea>`-shaped
+   misdecode regression BEFORE writing any code, continuing R0229's/
+   R0230's own established discipline.
+8. **New ADR needed?** Reason fresh at R0231's own Gate 2 - expected
+   "no".
+
+After R0231, six mechanisms remain to close ADDQ's/SUBQ's own `<ea>`
+phase entirely (Postincrement, Predecrement, Displacement, Indexed,
+Absolute Short, Absolute Long), each following EOR's own R0213-R0224
+pacing (establishment + byte/word wave per mechanism, ~14 Releases per
+mnemonic pair if the pattern holds).
+
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ remains unscoped: shifts/
 rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
@@ -3850,7 +3945,7 @@ TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
 flagged explicitly here so this is not silently forgotten.
 
-Proceed through Gate 1-5 exactly as R0025-R0229 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0230 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
