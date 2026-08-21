@@ -5494,6 +5494,73 @@ handling beyond RESET all remain entirely unscoped, with no Gate 0
 research done on any of them yet — flagged explicitly here so this is
 not silently forgotten.
 
+**R0258** — FROZEN (2026-08-21, commits `8c7061e` feature + `818be60`
+freeze). `ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR .B/.W #<data>,Dn` - the
+quick-count form's own byte/word "second wave" (register-count
+byte/word deferred to a follow-up Release). Pure size-field
+substitution reusing the already-frozen `.L` quick-count encoding and
+CCR shapes (R0245-R0248) for seven of the eight mnemonics. **GENUINE
+NEW EDGE CASE FOUND AND RESOLVED**: quick-count's own maximum data
+value (8) exactly equals `.B`'s own width (8) for the first time in
+this family (never arising at `.W`/`.L`, whose widths comfortably
+exceed 8). ASL's own V-flag formula (`top_bits_mask = mask << (width -
+(data + 1))`) hits an undefined negative shift at exactly this
+boundary - caught by a standalone numerical pre-verification program
+(2304 cases: 8 mnemonics x 2 widths x count 1-8 x nine operand
+patterns x both `X`-states, cross-checked against an independent
+bit-by-bit reference) BEFORE any handler code was written, then
+resolved by consulting Musashi's own `asl,8,s,.` reference handler
+directly - its own V-flag line carries an explicit `&& shift < 8`
+guard found in NO other ASL size variant, confirming a real hardware
+boundary Musashi's own authors already had to special-case.
+`handle_asl_b_dn` branches: `data < 8` uses the general formula;
+`data == 8` sets overflow whenever the original value is nonzero at
+all. ROL.B/ROR.B's own same boundary is a VALUE no-op with `C`
+freshly recomputed (mirroring R0251's own register-count `count == 32`
+finding, restated here for the quick-count form's own byte-width
+boundary; no UB, since neither formula carries ASL's own `+1` term).
+ROXL.B/ROXR.B's own same boundary is explicitly NOT a value no-op
+(their own rotation period is `width + 1`, so `data == 8` is only 8 of
+9 steps in a full period). All three distinct outcomes proven by
+dedicated tests using operand values chosen specifically to
+distinguish the correct formula from the tempting-but-wrong naive
+generalization. All eight `test_cpu_{asl,asr,lsl,lsr,rol,ror,roxl,
+roxr}.c` files EXTENDED IN PLACE (not forked) - no new executables.
+143 new checks across 106 new tests. No new ADR. **Two of my own
+test-authoring arithmetic errors** (wrong hand-computed expected
+values in ASR.W's own misdecode test and ROXL.B's own width-boundary
+test - not handler defects, since both underlying handlers had already
+passed the numerical pre-verification) were caught by `[FAIL]` output
+on first run and corrected, breaking the eighteen-Release clean streak
+(R0240-R0257) - recorded plainly rather than omitted.
+
+## Next Atomic Action
+
+MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
+PEA's, Bit Manipulation, and the ENTIRE quick-count Shift/Rotate form
+(all three sizes, Dn destination) are ALL 100% COMPLETE. The
+register-count Shift/Rotate form remains `.L`-only (R0249-R0252); its
+own byte/word "second wave" has NOT yet been Gate-0-researched for its
+own equivalent width-boundary questions (whether register-count's own
+existing `count == 0`/`count >= 32`-analog three-way branch needs
+further narrow-width special-casing beyond what R0258 already found
+for the quick-count form is an open question, not yet answered). Per
+the CPU Architecture Release Optimization Protocol (see the "PROTOCOL
+CHANGE" entry above), the next Release's own scope is determined from
+the actual repository state at that time, not prescribed here in
+advance. Candidates flagged in R0258's own Release Document: the
+register-count form's own byte/word "second wave", MULU/MULS/DIVU/
+DIVS, or the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI). The
+milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/Shift-
+Rotate(quick-count, all sizes) remains unscoped: Shift/Rotate's own
+register-count byte/word forms and both count forms' own Memory `<ea>`
+forms, MULU/MULS/DIVU/DIVS, LINK/UNLK, MOVEM/MOVEP, the
+immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE,
+and exception handling beyond RESET all remain entirely unscoped, with
+no Gate 0 research done on any of them yet — flagged explicitly here
+so this is not silently forgotten.
+
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
