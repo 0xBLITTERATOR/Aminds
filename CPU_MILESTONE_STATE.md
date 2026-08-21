@@ -2325,8 +2325,9 @@ PC-relative and Immediate forms are permanently out of scope, since
 - Absolute Short: COMPLETE (R0221-R0222).
 - Absolute Long: COMPLETE (R0223-R0224).
 
-**ADDQ/SUBQ's own addressing-mode surface — OPENED (R0225: `ADDQ.L
-#<data>,Dn`, `Dn` destination, `.L` size only).** Key facts to carry
+**ADDQ/SUBQ's own addressing-mode surface — `ADDQ`'s own `Dn`
+destination form is 100% COMPLETE at all three sizes (R0225: `.L`,
+R0226: `.B`/`.W`).** Key facts to carry
 forward:
 - Quick 3-bit data field (bits 11-9, values `1`-`8`, `0` means `8`) is
   wildcarded in MASK/MATCH exactly like a register field, yielding the
@@ -3529,15 +3530,73 @@ resolve, not assume:
 7. **New ADR needed?** Reason fresh at R0226's own Gate 2 - expected
    "no".
 
-After ADDQ.B/W, this project's own established sequencing pattern
-suggests the next natural steps are: SUBQ.L/B/W (the mirrored
-instruction, substituting SUB's own CCR formula for ADD's), the
-ADDQ/SUBQ-to-An forms (the project's first-ever address-register-
-destination arithmetic implementation, a genuinely new "CCR completely
-untouched" code path), and then ADDQ/SUBQ's own `<ea>`
-memory-destination form across the same seven mechanisms EOR needed
-(R0211-R0224) - none of these are pre-committed, each Release's own
-Gate 0 decides fresh.
+**R0226** — FROZEN (2026-08-21, commits `4988859` feature + `8c71a7d`
+freeze). `ADDQ.B/W #<data>,Dn` — the deferred "second wave" for
+ADDQ's own `Dn` destination form, mirroring ADD.L Dn,Dn's own
+R0010→R0013 precedent exactly. Same `0xF1F8` MASK shape;
+`MATCH = 0x5000` (byte) / `0x5040` (word), re-derived fresh from the
+encoding formula. CCR reuses R0013's own `handle_add_b_dn_dn`/
+`handle_add_w_dn_dn` partial-width formula (NOT R0018's EOR formula -
+the citation trap flagged at R0225's own Gate 0 was successfully
+avoided). **GENUINELY NEW research question resolved, not assumed
+from the `.W` case**: the "ADDQ to An" adjacency does NOT exist at
+byte width - address registers cannot hold byte quantities on real
+MC68000 hardware, the same fact MOVE.B's own R0009 and ADD.B's own
+R0013 each already established for their own mnemonics. ADDQ.B's own
+mode-001 slot (`0x5208`) is a RESERVED/ILLEGAL pattern, not a real
+adjacent mnemonic - both this case and the genuine word-width
+ADDQ-to-An form (`0x5248`) surface identically as
+`AM_ERROR_OPCODE_NOT_IMPLEMENTED` here, but the underlying fact
+differs and is now documented precisely. **RE-CONFIRMED, not merely
+assumed to persist**: the "V and C can never both be set" structural
+fact from R0225 holds at byte and word width too, each proven by its
+own dedicated boundary-sweep regression test (byte: `0x78`-`0x87`
+boundary; word: `0x7FF8`-`0x8007` boundary). Two R0225 misdecode
+regressions (`0x5200`/`0x5240`) updated in place to assert real
+effect - a planned, Gate-0-anticipated correction, the same pattern
+`test_cpu_add.c` used for its own R0010→R0013 transition. 51 new
+checks (95 total in `test_cpu_addq.c`, extended in place). ZERO
+test-authoring bugs. No new ADR. **This closes ADDQ's own Dn-direct
+family entirely at all three sizes (R0225-R0226).**
+
+## Next Atomic Action
+
+**MOVE's, ADD's, SUB's, CMP's, AND's, OR's, and EOR's own
+addressing-mode surfaces are ALL 100% COMPLETE.** ADDQ's own
+`Dn`-destination form is now 100% COMPLETE at all three sizes
+(R0225-R0226).
+
+Open Gate 0 for **R0227**: not pre-committed by any prior Release's
+own "Next Release" note - genuine research required to choose among
+several viable candidates, mirroring the same open-choice situation
+R0013's own "Next Release" section left for SUB.B/W vs CMP.B/W vs
+Raspberry Pi bring-up. Viable candidates for R0227, each requiring its
+own fresh Gate 0 research before any code is written:
+
+1. **SUBQ.L/B/W** — the mirrored instruction, substituting SUB's own
+   CCR formula (`handle_sub_l_dn_dn`'s own V/C shape, R0011/R0014) for
+   ADD's. Reuses the MOST already-proven infrastructure of any
+   candidate (identical quick-data-field extraction, identical MASK
+   derivation, only the arithmetic operator and CCR formula differ) -
+   likely the lowest-research-cost next step, closing the ADDQ/SUBQ
+   pair's own Dn-direct family entirely.
+2. **The ADDQ/SUBQ-to-An forms** — this project's first-ever
+   address-register-destination arithmetic implementation (MOVEA and
+   ADDA have both been deliberately deferred since R0008/R0010 and
+   remain unimplemented as of R0226, confirmed via direct `grep`). A
+   genuinely new "CCR completely untouched" code path, no prior
+   handler in this project has ever needed to write zero flag bits at
+   all - a real architectural first, not just a data-flow variant.
+3. **ADDQ/SUBQ's own `<ea>` memory-destination form** — across the
+   same seven mechanisms EOR needed (R0211-R0224: Address Register
+   Indirect, Postincrement, Predecrement, Displacement, Indexed,
+   Absolute Short, Absolute Long - PC-relative/Immediate forms are
+   permanently invalid as a destination). The largest-scope candidate,
+   likely 14+ Releases if it mirrors EOR's own pacing.
+
+None of these are pre-committed - R0227's own Gate 0 decides fresh,
+the same discipline every prior family-opening/continuing Release in
+this project applied.
 
 The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ remains unscoped: SUBQ, shifts/
@@ -3545,10 +3604,9 @@ rotates, bit manipulation, MULU/MULS/DIVU/DIVS, LEA/PEA, LINK/UNLK,
 MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
 TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
 entirely unscoped, with no Gate 0 research done on any of them yet —
-flagged explicitly here so this is not silently forgotten now that
-ADDQ/SUBQ is underway.
+flagged explicitly here so this is not silently forgotten.
 
-Proceed through Gate 1-5 exactly as R0025-R0225 each did (R0123's own
+Proceed through Gate 1-5 exactly as R0025-R0226 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
 above — but the same discipline). Update this file's "Active Release"
 and "Known Architectural Gaps Registry" sections immediately after
