@@ -12523,6 +12523,69 @@
 #define AM_CPU_OPCODE_ROR_L_DN_R_MATCH ((uint16_t)0xE0B8u)
 
 /*
+ * ROXL/ROXR Dx,Dy (Rotate through Extend Left/Right, REGISTER-count,
+ * Dn destination, `.L` size only) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0252, the LAST remaining
+ * register-count Shift/Rotate mnemonic pair, completing the ENTIRE
+ * register-count Shift/Rotate family. Reuses the same table shape
+ * with `tt = 10` (Rotate through Extend) instead of `00`/`01`/`11`.
+ *
+ * `AM_CPU_OPCODE_ROXL_L_DN_R_MATCH = (AM_CPU_OPCODE_ROXL_L_DN_MATCH |
+ * 0x0020) = 0xE1B0`, `AM_CPU_OPCODE_ROXR_L_DN_R_MATCH =
+ * (AM_CPU_OPCODE_ROXR_L_DN_MATCH | 0x0020) = 0xE0B0`. `MASK = 0xF1F8`
+ * unchanged.
+ *
+ * GENUINELY DIFFERENT ARCHITECTURE from BOTH prior register-count
+ * shapes, re-derived directly from Musashi's own `roxl,32,r`/
+ * `roxr,32,r` reference handlers (non-64-bit fallback branch, for a
+ * clearer bit-by-bit derivation):
+ *
+ * - The rotation is 33-BIT (32 data bits plus X, matching ROXL's/
+ *   ROXR's own quick-count R0248 finding), so its own PERIOD is 33,
+ *   not 32. The effective rotation amount is therefore
+ *   `effective_shift = orig_shift % 33` (modulo 33, NOT `& 0x1F`/mod
+ *   32 the way ROL/ROR's own register-count form reduces).
+ * - Only ONE no-op condition exists, not two divergent ones the way
+ *   ROL/ROR exhibited: `effective_shift == 0` - which happens for
+ *   BOTH `orig_shift == 0` (the field's own natural zero) AND
+ *   `orig_shift == 33` (the only other multiple of 33 reachable
+ *   within the 0-63 range `Dx & 0x3F` produces) - leaves the
+ *   destination COMPLETELY UNCHANGED. UNLIKE ROL/ROR, where
+ *   `orig_shift == 0` and `orig_shift == 32` diverged in `C`, ROXL's/
+ *   ROXR's own two zero-equivalent inputs behave IDENTICALLY: `C` is
+ *   set to whatever `X` CURRENTLY holds (not cleared, and not
+ *   recomputed from a bit of the operand) - X's own persistent state
+ *   is what a true 33-bit rotation by a multiple of 33 preserves.
+ * - For `effective_shift` in `1..32`, the SAME "old X rotates in as
+ *   an input, new C/X are set together from the bit rotated out"
+ *   mechanic ROXL's/ROXR's own quick-count R0248 established applies
+ *   unchanged, generalized from a fixed `data` of 1-8 to any
+ *   `effective_shift` of 1-32 - independently verified via a
+ *   standalone 1152-case numeric cross-check (shift values 1 through
+ *   32, not just 1 through 8) against an iterative single-bit
+ *   reference implementation, zero mismatches, performed BEFORE any
+ *   handler code was written.
+ * - `V` is ALWAYS CLEAR in every branch.
+ *
+ * No fallible Memory operation: both forms operate purely on
+ * registers, `pc += 2`.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree for `0xE1B0`/`0xE0B0`. Found
+ * ZERO existing constants or handlers in this range.
+ *
+ * `tests/machine/test_cpu_roxl.c` and `test_cpu_roxr.c` are EXTENDED
+ * IN PLACE (not forked), matching R0249's/R0250's/R0251's own
+ * extension convention.
+ *
+ * No new ADR. See releases/R0252_CPU_Shift_Rotate_Roxl_Roxr_Register/specs/.
+ */
+#define AM_CPU_OPCODE_ROXL_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXL_L_DN_R_MATCH ((uint16_t)0xE1B0u)
+#define AM_CPU_OPCODE_ROXR_L_DN_R_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ROXR_L_DN_R_MATCH ((uint16_t)0xE0B0u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

@@ -17,6 +17,19 @@
  * vacated at the far end), and the NEW C and X are then set TOGETHER
  * to the bit rotated out - a 33-bit rotation, not a 32-bit one.
  *
+ * R0252 extends this file in place with `ROXL.L Dx,Dy` (register-
+ * count form), the LAST remaining register-count Shift/Rotate
+ * mnemonic pair. The rotation is 33-bit (32 data bits plus X), so its
+ * own period is 33: `effective_shift = orig_shift % 33`. UNLIKE
+ * ROL/ROR's own register-count form (R0251), where `orig_shift == 0`
+ * and `orig_shift == 32` diverged in C, ROXL's/ROXR's own two
+ * zero-equivalent inputs (`orig_shift == 0` and `orig_shift == 33`)
+ * behave IDENTICALLY: the destination is unchanged and C simply
+ * mirrors X's own current value in both cases. For `effective_shift`
+ * in 1-32, the same "old X rotates in, new C/X set together" mechanic
+ * this file's own quick-count R0248 tests established generalizes
+ * unchanged.
+ *
  * NULL/uninitialized-argument handling is opcode-independent and
  * already fully covered by test_cpu_instruction_cycle.c - not
  * duplicated here.
@@ -304,10 +317,310 @@ static void test_roxl_l_is_deterministic_across_instances(void)
           "two independently executed ROXL.L #<data>,Dn with identical starting state are byte-for-byte identical");
 }
 
+/* R0252: ROXL.L Dx,Dy (register-count form) */
+
+static uint16_t roxl_l_r_opcode(unsigned count_reg, unsigned dst)
+{
+    return (uint16_t)(AM_CPU_OPCODE_ROXL_L_DN_R_MATCH | (count_reg << 9) | dst);
+}
+
+static void test_roxl_l_r_returns_ok_and_advances_pc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_returns_ok_and_advances_pc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000E0u, roxl_l_r_opcode(1u, 0u));
+    cpu.pc = 0x000000E0u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 1u;
+    cpu.sr = 0u; /* X clear */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.L D1,D0 returns AM_OK");
+    CHECK(cpu.pc == 0x000000E2u, "pc advances by exactly 2 - no extension word for the register-count form");
+    CHECK(cpu.d[0] == 2u, "D0 = roxl(1, x=0, shift=1) = 2, confirming the count comes from D1's own value");
+}
+
+static void test_roxl_l_r_effective_shift_zero_equivalence_for_orig_shift_0_and_33(void)
+{
+    am_cpu_t cpu_zero_x1 = {0};
+    am_cpu_t cpu_33_x1 = {0};
+    am_cpu_t cpu_zero_x0 = {0};
+    am_cpu_t cpu_33_x0 = {0};
+    am_memory_t memory_zero_x1 = {0};
+    am_memory_t memory_33_x1 = {0};
+    am_memory_t memory_zero_x0 = {0};
+    am_memory_t memory_33_x0 = {0};
+
+    printf("test_roxl_l_r_effective_shift_zero_equivalence_for_orig_shift_0_and_33\n");
+
+    am_cpu_init(&cpu_zero_x1);
+    am_memory_init(&memory_zero_x1);
+    am_memory_write16(&memory_zero_x1, 0x000000F0u, roxl_l_r_opcode(1u, 0u));
+    cpu_zero_x1.pc = 0x000000F0u;
+    cpu_zero_x1.d[1] = 0u; /* orig_shift = 0 */
+    cpu_zero_x1.d[0] = 5u;
+    cpu_zero_x1.sr = AM_CPU_SR_X; /* X set */
+    am_cpu_execute_instruction(&cpu_zero_x1, &memory_zero_x1);
+
+    am_cpu_init(&cpu_33_x1);
+    am_memory_init(&memory_33_x1);
+    am_memory_write16(&memory_33_x1, 0x00000100u, roxl_l_r_opcode(1u, 0u));
+    cpu_33_x1.pc = 0x00000100u;
+    cpu_33_x1.d[1] = 33u; /* orig_shift = 33, the ONLY other multiple of 33 reachable */
+    cpu_33_x1.d[0] = 5u; /* the SAME operand */
+    cpu_33_x1.sr = AM_CPU_SR_X; /* the SAME starting X */
+    am_cpu_execute_instruction(&cpu_33_x1, &memory_33_x1);
+
+    CHECK(cpu_zero_x1.d[0] == 5u && cpu_33_x1.d[0] == 5u, "both orig_shift == 0 and orig_shift == 33 leave the "
+          "destination completely unchanged");
+    CHECK((cpu_zero_x1.sr & AM_CPU_SR_C) != 0u && (cpu_33_x1.sr & AM_CPU_SR_C) != 0u,
+          "*** UNLIKE ROL/ROR's own R0251 divergence, both cases produce the SAME C outcome (SET, mirroring "
+          "X = 1) - ROXL's own two zero-equivalent inputs do not diverge");
+
+    am_cpu_init(&cpu_zero_x0);
+    am_memory_init(&memory_zero_x0);
+    am_memory_write16(&memory_zero_x0, 0x00000110u, roxl_l_r_opcode(1u, 0u));
+    cpu_zero_x0.pc = 0x00000110u;
+    cpu_zero_x0.d[1] = 0u;
+    cpu_zero_x0.d[0] = 5u;
+    cpu_zero_x0.sr = 0u; /* X clear */
+    am_cpu_execute_instruction(&cpu_zero_x0, &memory_zero_x0);
+
+    am_cpu_init(&cpu_33_x0);
+    am_memory_init(&memory_33_x0);
+    am_memory_write16(&memory_33_x0, 0x00000120u, roxl_l_r_opcode(1u, 0u));
+    cpu_33_x0.pc = 0x00000120u;
+    cpu_33_x0.d[1] = 33u;
+    cpu_33_x0.d[0] = 5u;
+    cpu_33_x0.sr = 0u;
+    am_cpu_execute_instruction(&cpu_33_x0, &memory_33_x0);
+
+    CHECK((cpu_zero_x0.sr & AM_CPU_SR_C) == 0u && (cpu_33_x0.sr & AM_CPU_SR_C) == 0u,
+          "with X starting CLEAR, both cases produce C CLEAR too - ruling out an implementation that "
+          "unconditionally sets C regardless of X's own current value");
+}
+
+static void test_roxl_l_r_effective_shift_32_boundary(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_effective_shift_32_boundary\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, roxl_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000130u;
+    cpu.d[1] = 32u; /* orig_shift = 32 = effective_shift (32 % 33 = 32), the maximal rotation amount */
+    cpu.d[0] = 1u;
+    cpu.sr = AM_CPU_SR_X; /* X set */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0x80000000u,
+          "*** effective_shift == 32 (the widest possible rotation, avoided-UB boundary in the implementation): "
+          "roxl(1, x=1, shift=32) = 0x80000000 - the old X value has rotated all the way to bit 31");
+    CHECK((cpu.sr & (AM_CPU_SR_C | AM_CPU_SR_X)) != 0u, "new C/X = bit 0 of the original value (1), which is 1");
+}
+
+static void test_roxl_l_r_old_x_rotates_into_a_general_position_not_just_bit_zero(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_old_x_rotates_into_a_general_position_not_just_bit_zero\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, roxl_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000140u;
+    cpu.d[1] = 2u; /* effective_shift = 2, unlike the quick-count form's own shift=1-only tests */
+    cpu.d[0] = 0u;
+    cpu.sr = AM_CPU_SR_X; /* X set */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 2u,
+          "*** with a 2-position rotation, the old X value lands at BIT 1 (not bit 0) - roxl(0, x=1, shift=2) "
+          "= 2, generalizing the quick-count form's own single-position finding to any rotation amount");
+}
+
+static void test_roxl_l_r_count_register_masked_and_reduced_modulo_33(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_count_register_masked_and_reduced_modulo_33\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, roxl_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000150u;
+    cpu.d[1] = 99u; /* 99 & 0x3F = 35 (outer mask), then 35 % 33 = 2 (33-bit periodicity reduction) */
+    cpu.d[0] = 0u;
+    cpu.sr = AM_CPU_SR_X;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 2u,
+          "*** D1 = 99 is masked to orig_shift = 99 & 0x3F = 35, then reduced to effective_shift = 35 % 33 = 2, "
+          "giving roxl(0, x=1, shift=2) = 2 - both maskings demonstrated together");
+}
+
+static void test_roxl_l_r_same_register_for_count_and_destination(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_same_register_for_count_and_destination\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, roxl_l_r_opcode(3u, 3u));
+    cpu.pc = 0x00000160u;
+    cpu.d[3] = 2u; /* serves as BOTH the count (2) and the value being rotated (2) */
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 8u,
+          "*** ROXL.L D3,D3: the count (2) is read from D3's own ORIGINAL value BEFORE D3 is overwritten with "
+          "the rotation result (roxl(2, x=0, shift=2) = 8)");
+}
+
+static void test_roxl_l_r_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000170u, roxl_l_r_opcode(1u, 3u));
+    cpu.pc = 0x00000170u;
+    poison_registers(&cpu);
+    cpu.d[1] = 1u;
+    cpu.d[3] = 5u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 10u, "D3 = roxl(5, x=0, shift=1) = 10");
+    CHECK(cpu.d[1] == 1u, "the count-source register D1 is itself unchanged by the rotation");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[6] == 0xBEEF0006u, "every A register is unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_roxl_l_r_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, roxl_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000180u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 0x80000000u;
+    cpu.sr = AM_CPU_SR_V; /* poison V beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is always clear for ROXL's register-count form too");
+}
+
+static void test_roxl_l_r_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_roxl_l_r_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, roxl_l_r_opcode(1u, 0u));
+    cpu.pc = 0x00000190u;
+    cpu.d[1] = 1u;
+    cpu.d[0] = 1u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged");
+}
+
+static void test_roxl_l_r_does_not_misdecode_quick_form_or_sibling_register_forms(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_l_r_does_not_misdecode_quick_form_or_sibling_register_forms\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x000001A0u, roxl_l_opcode(1u, 0u));
+    cpu.pc = 0x000001A0u;
+    cpu.d[0] = 1u;
+    cpu.d[1] = 63u; /* if this were misread as a register-count opcode, orig_shift would be 63, not 1 */
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 2u, "a quick-count-shaped opcode (i = 0) is decoded as a quick rotate by 1, not a "
+          "register-count rotate reading D1's own value");
+
+    am_memory_write16(&memory, 0x000001B0u, (uint16_t)(AM_CPU_OPCODE_ROXR_L_DN_R_MATCH | (1u << 9) | 0u));
+    cpu.pc = 0x000001B0u;
+    cpu.d[0] = 0x00000002u;
+    cpu.d[1] = 1u;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00000001u, "a ROXR register-count-shaped opcode (d = 0) decodes as ROXR's own real "
+          "effect, not ROXL's own left-rotate-through-X handler");
+
+    am_memory_write16(&memory, 0x000001C0u, (uint16_t)(AM_CPU_OPCODE_ROL_L_DN_R_MATCH | (1u << 9) | 0u));
+    cpu.pc = 0x000001C0u;
+    cpu.d[0] = 0x80000000u;
+    cpu.d[1] = 1u;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[0] == 0x00000001u, "a ROL register-count-shaped opcode (tt = 11) decodes as ROL's own real "
+          "effect (plain rotate, X untouched), not ROXL's own rotate-through-X handler");
+}
+
+static void test_roxl_l_r_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_roxl_l_r_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x000001D0u, roxl_l_r_opcode(1u, 2u));
+    am_memory_write16(&memory_b, 0x000001D0u, roxl_l_r_opcode(1u, 2u));
+    cpu_a.pc = 0x000001D0u;
+    cpu_b.pc = 0x000001D0u;
+    cpu_a.d[1] = 5u;
+    cpu_b.d[1] = 5u;
+    cpu_a.d[2] = 7u;
+    cpu_b.d[2] = 7u;
+    cpu_a.sr = AM_CPU_SR_X;
+    cpu_b.sr = AM_CPU_SR_X;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ROXL.L Dx,Dy with identical starting state are byte-for-byte identical");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
-           "(R0248: ROXL.L #<data>,Dn - quick-immediate count, register form) ===\n\n");
+           "(R0248: ROXL.L #<data>,Dn quick-count; R0252: ROXL.L Dx,Dy register-count) ===\n\n");
 
     test_roxl_l_returns_ok_and_advances_pc();
     test_roxl_l_old_x_rotates_into_the_vacated_bit();
@@ -320,6 +633,18 @@ int main(void)
     test_roxl_l_leaves_system_byte_unaffected();
     test_roxl_l_does_not_misdecode_rol_ror_or_roxr_shaped_opcode();
     test_roxl_l_is_deterministic_across_instances();
+
+    test_roxl_l_r_returns_ok_and_advances_pc();
+    test_roxl_l_r_effective_shift_zero_equivalence_for_orig_shift_0_and_33();
+    test_roxl_l_r_effective_shift_32_boundary();
+    test_roxl_l_r_old_x_rotates_into_a_general_position_not_just_bit_zero();
+    test_roxl_l_r_count_register_masked_and_reduced_modulo_33();
+    test_roxl_l_r_same_register_for_count_and_destination();
+    test_roxl_l_r_targets_correct_registers_only();
+    test_roxl_l_r_v_is_always_clear();
+    test_roxl_l_r_leaves_system_byte_unaffected();
+    test_roxl_l_r_does_not_misdecode_quick_form_or_sibling_register_forms();
+    test_roxl_l_r_is_deterministic_across_instances();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");

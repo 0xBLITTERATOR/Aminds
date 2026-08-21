@@ -19685,6 +19685,120 @@ static am_status_t handle_ror_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_
 }
 
 /*
+ * ROXL Dx,Dy handler (register-count form) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0252, re-derived from Musashi's
+ * own `roxl,32,r` handler (non-64-bit fallback branch). The rotation
+ * is 33-bit (32 data bits plus X), so its own period is 33:
+ * `effective_shift = orig_shift % 33`. When `effective_shift == 0`
+ * (which happens for BOTH `orig_shift == 0` and `orig_shift == 33`,
+ * unlike ROL/ROR where those two cases diverged), the destination is
+ * unchanged and C simply mirrors X's own current value. Otherwise the
+ * same "old X rotates in, new C/X set together from the bit rotated
+ * out" mechanic the quick-count form's own R0248 established applies,
+ * generalized to any effective_shift of 1-32.
+ */
+static am_status_t handle_roxl_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_count;
+    uint8_t reg_dst;
+    uint32_t orig_shift;
+    uint32_t shift;
+    uint32_t a;
+    uint32_t old_x;
+    uint32_t lower_value;
+    uint32_t result;
+    int new_x;
+
+    (void)memory;
+
+    reg_count = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    orig_shift = cpu->d[reg_count] & 0x0000003Fu;
+    shift = orig_shift % 33u;
+    a = cpu->d[reg_dst];
+    old_x = ((cpu->sr & AM_CPU_SR_X) != 0u) ? 1u : 0u;
+
+    if (shift == 0u) {
+        set_nz_flags(cpu, a);
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+        if (old_x != 0u) {
+            cpu->sr |= AM_CPU_SR_C;
+        }
+        cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+        return AM_OK;
+    }
+
+    lower_value = (old_x << (shift - 1u)) | ((a >> (32u - shift)) >> 1u);
+    result = (shift == 32u) ? lower_value : ((a << shift) | lower_value);
+    new_x = ((a >> (32u - shift)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (new_x) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+    return AM_OK;
+}
+
+/*
+ * ROXR Dx,Dy handler (register-count form) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0252, mirrors handle_roxl_l_dn_r's
+ * own shape, re-derived from Musashi's own `roxr,32,r` handler.
+ */
+static am_status_t handle_roxr_l_dn_r(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_count;
+    uint8_t reg_dst;
+    uint32_t orig_shift;
+    uint32_t shift;
+    uint32_t a;
+    uint32_t old_x;
+    uint32_t upper_mask;
+    uint32_t upper_value;
+    uint32_t result;
+    int new_x;
+
+    (void)memory;
+
+    reg_count = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    orig_shift = cpu->d[reg_count] & 0x0000003Fu;
+    shift = orig_shift % 33u;
+    a = cpu->d[reg_dst];
+    old_x = ((cpu->sr & AM_CPU_SR_X) != 0u) ? 1u : 0u;
+
+    if (shift == 0u) {
+        set_nz_flags(cpu, a);
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+        if (old_x != 0u) {
+            cpu->sr |= AM_CPU_SR_C;
+        }
+        cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+        return AM_OK;
+    }
+
+    upper_mask = (shift == 32u) ? 0xFFFFFFFFu : ((1u << (shift - 1u)) - 1u);
+    upper_value = ((a & upper_mask) << 1) | old_x;
+    result = (shift == 32u) ? upper_value : ((a >> shift) | (upper_value << (32u - shift)));
+    new_x = ((a >> (shift - 1u)) & 0x01u) != 0u;
+
+    cpu->d[reg_dst] = result;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (new_x) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; the register-count form has no extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -20295,7 +20409,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and seventy-three entries do not justify a heavier
+ * scanned - four hundred and seventy-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -20734,6 +20848,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_LSR_L_DN_R_MASK,    AM_CPU_OPCODE_LSR_L_DN_R_MATCH,    handle_lsr_l_dn_r   },
     { AM_CPU_OPCODE_ROL_L_DN_R_MASK,    AM_CPU_OPCODE_ROL_L_DN_R_MATCH,    handle_rol_l_dn_r   },
     { AM_CPU_OPCODE_ROR_L_DN_R_MASK,    AM_CPU_OPCODE_ROR_L_DN_R_MATCH,    handle_ror_l_dn_r   },
+    { AM_CPU_OPCODE_ROXL_L_DN_R_MASK,   AM_CPU_OPCODE_ROXL_L_DN_R_MATCH,   handle_roxl_l_dn_r  },
+    { AM_CPU_OPCODE_ROXR_L_DN_R_MASK,   AM_CPU_OPCODE_ROXR_L_DN_R_MATCH,   handle_roxr_l_dn_r  },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
