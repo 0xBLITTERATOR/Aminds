@@ -17003,6 +17003,247 @@ static am_status_t handle_subq_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ADDQ.B #<data>,(d16,An) handler (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0237, combines handle_addq_l_di's
+ * own R0236 extension-word-first three-fallible-operation shape with
+ * handle_addq_b_ai's own R0231 byte-width partial-width CCR idiom.
+ */
+static am_status_t handle_addq_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint8_t data;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    am_status_t status;
+    int is_carry;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    b = data;
+    byte_result = (uint8_t)(a + b);
+
+    is_carry = ((uint32_t)a + (uint32_t)b) > 0xFFu;
+    is_overflow = ((~(a ^ b) & (a ^ byte_result)) & 0x80u) != 0u;
+
+    status = am_memory_write8(memory, address, byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+/*
+ * ADDQ.W #<data>,(d16,An) handler (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0237, identical shape to
+ * handle_addq_b_di, one size class wider.
+ */
+static am_status_t handle_addq_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t data;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    am_status_t status;
+    int is_carry;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    b = data;
+    word_result = (uint16_t)(a + b);
+
+    is_carry = ((uint32_t)a + (uint32_t)b) > 0xFFFFu;
+    is_overflow = ((~(a ^ b) & (a ^ word_result)) & 0x8000u) != 0u;
+
+    status = am_memory_write16(memory, address, word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+/*
+ * SUBQ.B #<data>,(d16,An) handler (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0237, mirrors handle_addq_b_di's
+ * own shape exactly, reusing handle_subq_b_ai's own R0231 idiom.
+ */
+static am_status_t handle_subq_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint8_t data;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    am_status_t status;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint8_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    b = data;
+    byte_result = (uint8_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ byte_result) & 0x80u) != 0u;
+
+    status = am_memory_write8(memory, address, byte_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+/*
+ * SUBQ.W #<data>,(d16,An) handler (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0237, identical shape to
+ * handle_subq_b_di, one size class wider.
+ */
+static am_status_t handle_subq_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t data;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    am_status_t status;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    data = (uint16_t)((((opcode >> 9) - 1u) & 0x07u) + 1u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed - pc is NOT advanced */
+    }
+
+    b = data;
+    word_result = (uint16_t)(a - b);
+
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ word_result) & 0x8000u) != 0u;
+
+    status = am_memory_write16(memory, address, word_result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+/*
  * BRA (Branch Always) handler (Motorola MC68000 Family Programmer's
  * Reference Manual): the first Program Control instruction, and the
  * first handler whose new cpu->pc is a computed branch target rather
@@ -17613,7 +17854,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - four hundred and fifteen entries do not justify a heavier
+ * scanned - four hundred and nineteen entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -17994,6 +18235,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUBQ_W_PD_MASK,     AM_CPU_OPCODE_SUBQ_W_PD_MATCH,     handle_subq_w_pd    },
     { AM_CPU_OPCODE_ADDQ_L_DI_MASK,     AM_CPU_OPCODE_ADDQ_L_DI_MATCH,     handle_addq_l_di    },
     { AM_CPU_OPCODE_SUBQ_L_DI_MASK,     AM_CPU_OPCODE_SUBQ_L_DI_MATCH,     handle_subq_l_di    },
+    { AM_CPU_OPCODE_ADDQ_B_DI_MASK,     AM_CPU_OPCODE_ADDQ_B_DI_MATCH,     handle_addq_b_di    },
+    { AM_CPU_OPCODE_ADDQ_W_DI_MASK,     AM_CPU_OPCODE_ADDQ_W_DI_MATCH,     handle_addq_w_di    },
+    { AM_CPU_OPCODE_SUBQ_B_DI_MASK,     AM_CPU_OPCODE_SUBQ_B_DI_MATCH,     handle_subq_b_di    },
+    { AM_CPU_OPCODE_SUBQ_W_DI_MASK,     AM_CPU_OPCODE_SUBQ_W_DI_MATCH,     handle_subq_w_di    },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },

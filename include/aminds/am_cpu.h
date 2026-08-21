@@ -11599,6 +11599,42 @@
 #define AM_CPU_OPCODE_SUBQ_L_DI_MATCH ((uint16_t)0x51A8u)
 
 /*
+ * ADDQ.B/W #<data>,(d16,An), SUBQ.B/W #<data>,(d16,An) (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0237, the natural
+ * "second wave" for Displacement, mirroring EOR's own R0217->R0218
+ * precedent - each R0231's own AI byte/word MATCH `+0x0018` (three
+ * mode steps: AI(010)->PI(011)->PD(100)->DI(101)), re-confirmed via
+ * direct subtraction against EOR's own step:
+ * AM_CPU_OPCODE_EOR_B_DN_DI_MATCH - AM_CPU_OPCODE_EOR_B_DN_AI_MATCH ==
+ * 0x0018.
+ *
+ * Combines R0236's own extension-word-first, THREE-fallible-operation
+ * shape (extension-word read, destination read, destination write)
+ * with R0231's own AI byte/word partial-width CCR idiom (real N/Z/V/C/
+ * X computation at narrow width) - re-confirmed at this size, not
+ * assumed merely because R0236's own `.L` form reused R0230's formula.
+ *
+ * NO A7 byte-width exception, re-confirmed at byte/word too:
+ * Displacement has no auto-modify at ANY size, so
+ * `postincrement_byte_amount`/`predecrement_byte_amount` do not apply
+ * here at all - A7 participates only as a base register via
+ * `read_address_register`.
+ *
+ * `pc += 4` (opcode word + one 16-bit extension word), matching
+ * R0236's own `.L` finding.
+ *
+ * No new ADR. See releases/R0237_CPU_Addq_Subq_Displacement_Byte_Word/specs/.
+ */
+#define AM_CPU_OPCODE_ADDQ_B_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_B_DI_MATCH ((uint16_t)0x5028u)
+#define AM_CPU_OPCODE_ADDQ_W_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDQ_W_DI_MATCH ((uint16_t)0x5068u)
+#define AM_CPU_OPCODE_SUBQ_B_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_B_DI_MATCH ((uint16_t)0x5128u)
+#define AM_CPU_OPCODE_SUBQ_W_DI_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBQ_W_DI_MATCH ((uint16_t)0x5168u)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's
