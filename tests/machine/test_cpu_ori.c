@@ -474,9 +474,476 @@ static void test_ori_ccr_is_deterministic_across_instances(void)
           "identical");
 }
 
+/* ===================== ORI.L <ea> memory forms (R0272) ===================== */
+
+static uint16_t ori_l_ai_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ORI_L_AI_MATCH | reg_an); }
+static uint16_t ori_l_pi_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ORI_L_PI_MATCH | reg_an); }
+static uint16_t ori_l_pd_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ORI_L_PD_MATCH | reg_an); }
+static uint16_t ori_l_di_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ORI_L_DI_MATCH | reg_an); }
+static uint16_t ori_l_ix_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ORI_L_IX_MATCH | reg_an); }
+static uint16_t ori_l_aw_opcode(void) { return (uint16_t)AM_CPU_OPCODE_ORI_L_AW_MATCH; }
+static uint16_t ori_l_al_opcode(void) { return (uint16_t)AM_CPU_OPCODE_ORI_L_AL_MATCH; }
+
+static uint16_t ori_b_ai_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ORI_B_AI_MATCH | reg_an); }
+static uint16_t ori_w_ai_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ORI_W_AI_MATCH | reg_an); }
+
+static void test_ori_l_ai_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after;
+
+    printf("test_ori_l_ai_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x00000102u, 0x0F0F0F0Fu); /* immediate, right after the opcode word */
+    am_memory_write32(&memory, 0x00000300u, 0xFF00FF00u);
+    cpu.pc = 0x00000100u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F0F0F0F,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000106u, "pc advances by exactly 6 - opcode word + two 16-bit immediate words, "
+          "no ea extension word for (An)");
+    am_memory_read32(&memory, 0x00000300u, &after);
+    CHECK(after == 0xFF0FFF0Fu, "mem(0xFF00FF00) | #0x0F0F0F0F = 0xFF0FFF0F, written back to the SAME "
+          "address");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 itself is unchanged (AI addressing has no side effect)");
+}
+
+static void test_ori_l_ai_clears_v_and_c_unconditionally(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ori_l_ai_clears_v_and_c_unconditionally\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x00000112u, 0x00000001u);
+    am_memory_write32(&memory, 0x00000300u, 0u);
+    cpu.pc = 0x00000110u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is cleared");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is cleared");
+}
+
+static void test_ori_l_ai_leaves_x_unaffected_when_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = 0x0010u;
+
+    printf("test_ori_l_ai_leaves_x_unaffected_when_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x00000122u, 0u);
+    am_memory_write32(&memory, 0x00000300u, 0u);
+    cpu.pc = 0x00000120u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "*** X stays set when it started set, same as the Dn-only forms (R0266)");
+}
+
+static void test_ori_l_ai_immediate_read_failure_leaves_cpu_and_memory_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+    am_memory_t memory_before;
+
+    printf("test_ori_l_ai_immediate_read_failure_leaves_cpu_and_memory_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FCu, ori_l_ai_opcode(0u)); /* pc+2 = 0x3FE, +4 = 0x402 > range */
+    cpu.pc = 0x000003FCu;
+    cpu.a[0] = 0x00000300u;
+    before = cpu;
+    memory_before = memory;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** the immediate read fails FIRST, before the destination is ever touched");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+}
+
+static void test_ori_l_ai_destination_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_ori_l_ai_destination_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x00000132u, 0x00000001u); /* immediate read SUCCEEDS */
+    cpu.pc = 0x00000130u;
+    cpu.a[0] = 0x000003FEu; /* destination address; +4 = 1026 > Memory's own 1024-byte range */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** the immediate read SUCCEEDS but the subsequent destination read fails");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - pc is NOT advanced even though the immediate was already "
+          "successfully read");
+}
+
+static void test_ori_l_ai_targets_correct_memory_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t before_byte;
+    uint8_t after_byte;
+
+    printf("test_ori_l_ai_targets_correct_memory_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x00000142u, 0x000000FFu);
+    am_memory_write32(&memory, 0x00000300u, 0u);
+    am_memory_write8(&memory, 0x000002FFu, 0xAAu);
+    am_memory_write8(&memory, 0x00000304u, 0xBBu);
+    cpu.pc = 0x00000140u;
+    poison_registers(&cpu);
+    cpu.a[0] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000002FFu, &before_byte);
+    am_memory_read8(&memory, 0x00000304u, &after_byte);
+    CHECK(before_byte == 0xAAu, "the byte immediately before the target long word is untouched");
+    CHECK(after_byte == 0xBBu, "the byte immediately after the target long word is untouched");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every D register is unchanged");
+    CHECK(cpu.a[0] == 0x00000300u && cpu.a[1] == 0xBEEF0001u, "A0 and every other A register are unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_ori_l_ai_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_ori_l_ai_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x00000152u, 0u);
+    cpu.pc = 0x00000150u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by ORI.L (An)");
+}
+
+static void test_ori_l_ai_does_not_misdecode_dn_form_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ori_l_ai_does_not_misdecode_dn_form_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, ori_l_opcode(3)); /* R0266's own real ORI.L Dn shape */
+    am_memory_write32(&memory, 0x00000162u, 0x0000000Fu);
+    cpu.pc = 0x00000160u;
+    cpu.d[3] = 0x000000F0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 0x000000FFu, "the Dn-shaped opcode still decodes through its OWN handler (register, "
+          "not memory), unaffected by this Release's own new mode-010 row");
+}
+
+static void test_ori_l_ai_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_ori_l_ai_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000170u, ori_l_ai_opcode(0u));
+    am_memory_write16(&memory_b, 0x00000170u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory_a, 0x00000172u, 0x0Fu);
+    am_memory_write32(&memory_b, 0x00000172u, 0x0Fu);
+    am_memory_write32(&memory_a, 0x00000300u, 0xF0u);
+    am_memory_write32(&memory_b, 0x00000300u, 0xF0u);
+    cpu_a.pc = 0x00000170u;
+    cpu_b.pc = 0x00000170u;
+    cpu_a.a[0] = 0x00000300u;
+    cpu_b.a[0] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0 && memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0,
+          "two independently executed ORI.L (An) with identical starting state are byte-for-byte "
+          "identical");
+}
+
+/* ===================== ORI.L remaining forms - one basic test each ===================== */
+
+static void test_ori_l_pi_writes_back_and_postincrements(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after;
+
+    printf("test_ori_l_pi_writes_back_and_postincrements\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000180u, ori_l_pi_opcode(0u));
+    am_memory_write32(&memory, 0x00000182u, 0x0Fu);
+    am_memory_write32(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x00000180u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,(A0)+ returns AM_OK");
+    am_memory_read32(&memory, 0x00000300u, &after);
+    CHECK(after == 0xFFu, "mem(0xF0) | #0x0F = 0xFF");
+    CHECK(cpu.a[0] == 0x00000304u, "A0 IS postincremented by 4 (long size)");
+}
+
+static void test_ori_l_pd_predecrements_and_writes_back(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after;
+
+    printf("test_ori_l_pd_predecrements_and_writes_back\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000190u, ori_l_pd_opcode(0u));
+    am_memory_write32(&memory, 0x00000192u, 0x0Fu);
+    am_memory_write32(&memory, 0x000002FCu, 0xF0u);
+    cpu.pc = 0x00000190u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,-(A0) returns AM_OK");
+    am_memory_read32(&memory, 0x000002FCu, &after);
+    CHECK(after == 0xFFu, "mem(0xF0) | #0x0F = 0xFF");
+    CHECK(cpu.a[0] == 0x000002FCu, "A0 IS predecremented by 4 (long size) BEFORE the read");
+}
+
+static void test_ori_l_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after;
+
+    printf("test_ori_l_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, ori_l_di_opcode(0u));
+    am_memory_write32(&memory, 0x000001A2u, 0x0Fu); /* immediate: right after the opcode word */
+    am_memory_write16(&memory, 0x000001A6u, 0x0010u); /* ea displacement: right after the immediate */
+    am_memory_write32(&memory, 0x00000310u, 0xF0u);
+    cpu.pc = 0x000001A0u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,(16,A0) returns AM_OK");
+    CHECK(cpu.pc == 0x000001A8u, "pc advances by exactly 8 - opcode + 4-byte immediate + 2-byte "
+          "displacement");
+    am_memory_read32(&memory, 0x00000310u, &after);
+    CHECK(after == 0xFFu, "address = A0(0x300) + 16 = 0x310, mem(0xF0) | #0x0F = 0xFF");
+}
+
+static void test_ori_l_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after;
+
+    printf("test_ori_l_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, ori_l_ix_opcode(0u));
+    am_memory_write32(&memory, 0x000001B2u, 0x0Fu);
+    am_memory_write16(&memory, 0x000001B6u, 0x2004u);
+    am_memory_write32(&memory, 0x00000314u, 0xF0u);
+    cpu.pc = 0x000001B0u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[2] = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,(4,A0,D2.L) returns AM_OK");
+    CHECK(cpu.pc == 0x000001B8u, "pc advances by exactly 8");
+    am_memory_read32(&memory, 0x00000314u, &after);
+    CHECK(after == 0xFFu, "address = A0(0x300) + D2(0x10) + disp8(4) = 0x314, mem(0xF0) | #0x0F = 0xFF");
+}
+
+static void test_ori_l_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after;
+
+    printf("test_ori_l_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001C0u, ori_l_aw_opcode());
+    am_memory_write32(&memory, 0x000001C2u, 0x0Fu);
+    am_memory_write16(&memory, 0x000001C6u, 0x0300u);
+    am_memory_write32(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x000001C0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,($300).W returns AM_OK");
+    CHECK(cpu.pc == 0x000001C8u, "pc advances by exactly 8");
+    am_memory_read32(&memory, 0x00000300u, &after);
+    CHECK(after == 0xFFu, "mem(0xF0) | #0x0F = 0xFF");
+}
+
+static void test_ori_l_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after;
+
+    printf("test_ori_l_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001D0u, ori_l_al_opcode());
+    am_memory_write32(&memory, 0x000001D2u, 0x0Fu);
+    am_memory_write32(&memory, 0x000001D6u, 0x00000300u);
+    am_memory_write32(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x000001D0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,($00000300).L returns AM_OK");
+    CHECK(cpu.pc == 0x000001DAu, "pc advances by exactly 10 - opcode + 4-byte immediate + 4-byte absolute "
+          "address");
+    am_memory_read32(&memory, 0x00000300u, &after);
+    CHECK(after == 0xFFu, "mem(0xF0) | #0x0F = 0xFF");
+}
+
+/* ===================== ORI.B/.W (An) - compact coverage ===================== */
+
+static void test_ori_b_ai_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t after;
+
+    printf("test_ori_b_ai_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001E0u, ori_b_ai_opcode(0u));
+    am_memory_write16(&memory, 0x000001E2u, 0x000Fu);
+    am_memory_write8(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x000001E0u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.B #$0F,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x000001E4u, "pc advances by exactly 4");
+    am_memory_read8(&memory, 0x00000300u, &after);
+    CHECK(after == 0xFFu, "mem(0xF0) | #0x0F = 0xFF");
+}
+
+static void test_ori_b_ai_does_not_misdecode_w_l_shapes(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after_l;
+    uint16_t after_w;
+
+    printf("test_ori_b_ai_does_not_misdecode_w_l_shapes\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001F0u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x000001F2u, 0x0Fu);
+    am_memory_write32(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x000001F0u;
+    cpu.a[0] = 0x00000300u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read32(&memory, 0x00000300u, &after_l);
+    CHECK(after_l == 0xFFu, "ORI.L (An) (size field 10) still decodes to its own real effect, unaffected "
+          "by this Release's own new size-00 row");
+
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, ori_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000202u, 0x0Fu);
+    am_memory_write16(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x00000200u;
+    cpu.a[0] = 0x00000300u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read16(&memory, 0x00000300u, &after_w);
+    CHECK(after_w == 0xFFu, "ORI.W (An) (size field 01) still decodes to its own real effect, unaffected "
+          "by this Release's own new size-00 row");
+}
+
+static void test_ori_w_ai_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_ori_w_ai_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, ori_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000212u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000300u, 0xFF00u);
+    cpu.pc = 0x00000210u;
+    cpu.a[0] = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.W #$00FF,(A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000214u, "pc advances by exactly 4");
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 0xFFFFu, "mem(0xFF00) | #0x00FF = 0xFFFF");
+}
+
+static void test_ori_w_ai_does_not_misdecode_b_l_shapes(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t after_l;
+    uint8_t after_b;
+
+    printf("test_ori_w_ai_does_not_misdecode_b_l_shapes\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, ori_l_ai_opcode(0u));
+    am_memory_write32(&memory, 0x00000222u, 0x0Fu);
+    am_memory_write32(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x00000220u;
+    cpu.a[0] = 0x00000300u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read32(&memory, 0x00000300u, &after_l);
+    CHECK(after_l == 0xFFu, "ORI.L (An) (size field 10) still decodes to its own real effect, unaffected "
+          "by this Release's own new size-01 row");
+
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, ori_b_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000232u, 0x0Fu);
+    am_memory_write8(&memory, 0x00000300u, 0xF0u);
+    cpu.pc = 0x00000230u;
+    cpu.a[0] = 0x00000300u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read8(&memory, 0x00000300u, &after_b);
+    CHECK(after_b == 0xFFu, "ORI.B (An) (size field 00) still decodes to its own real effect, unaffected "
+          "by this Release's own new size-01 row");
+}
+
 int main(void)
 {
-    printf("=== Aminds CPU Or Immediate verification (R0266: ORI.B/.W/.L #imm,Dn, R0268: ORI #imm,CCR) ===\n\n");
+    printf("=== Aminds CPU Or Immediate verification (R0266: ORI.B/.W/.L #imm,Dn, R0268: ORI #imm,CCR, R0272: ORI.B/.W/.L <ea>) ===\n\n");
 
     test_ori_l_basic();
     test_ori_l_clears_v_and_c_unconditionally();
@@ -501,6 +968,28 @@ int main(void)
     test_ori_ccr_does_not_misdecode_dn_shape();
     test_ori_ccr_does_not_misdecode_andi_ccr_shaped_opcode();
     test_ori_ccr_is_deterministic_across_instances();
+
+    test_ori_l_ai_basic();
+    test_ori_l_ai_clears_v_and_c_unconditionally();
+    test_ori_l_ai_leaves_x_unaffected_when_set();
+    test_ori_l_ai_immediate_read_failure_leaves_cpu_and_memory_completely_unchanged();
+    test_ori_l_ai_destination_read_failure_leaves_cpu_completely_unchanged();
+    test_ori_l_ai_targets_correct_memory_only();
+    test_ori_l_ai_leaves_system_byte_unaffected();
+    test_ori_l_ai_does_not_misdecode_dn_form_shape();
+    test_ori_l_ai_is_deterministic_across_instances();
+    test_ori_l_pi_writes_back_and_postincrements();
+    test_ori_l_pd_predecrements_and_writes_back();
+    test_ori_l_di_uses_an_plus_displacement();
+    test_ori_l_ix_uses_an_plus_index_plus_disp8();
+    test_ori_l_aw_uses_sign_extended_absolute_address();
+    test_ori_l_al_uses_full_32_bit_absolute_address();
+
+    test_ori_b_ai_basic();
+    test_ori_b_ai_does_not_misdecode_w_l_shapes();
+
+    test_ori_w_ai_basic();
+    test_ori_w_ai_does_not_misdecode_b_l_shapes();
 
     printf("\n");
     if (g_failures == 0) {
