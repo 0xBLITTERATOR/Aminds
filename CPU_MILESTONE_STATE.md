@@ -4807,25 +4807,62 @@ run. No new ADR. **Bit Manipulation's own register AND immediate
 bit-number forms are now both complete for the Dn destination; Memory
 `<ea>` destinations (modulo-8 bit numbering) remain deferred.**
 
+**R0245** — FROZEN (2026-08-21, commits `640eae0` feature + `e82c2fb`
+freeze). `ASL`/`ASR #<data>,Dn` (quick-immediate count, Dn destination,
+`.L` size only) — opens the Shift/Rotate family, the largest remaining
+unscoped mnemonic family in this milestone, and the second genuinely
+new instruction family (after Bit Manipulation) opened under the
+Release Optimization Protocol. Scoped conservatively, mirroring
+ADDQ's own R0225 precedent (`.L` only, quick count only, Dn
+destination only), since shift/rotate CCR rules are genuinely more
+complex than any prior mnemonic's own V/C formula. Encoding
+`1110 ccc d ss i tt rrr`, `MASK = 0xF1F8`, cross-checked against
+`ASL.L #1,D0 = 0xE380`/`ASR.L #1,D0 = 0xE280`. CCR formulas re-derived
+directly from Musashi's own `asl,32,s`/`asr,32,s` reference handlers
+(the project's own approved secondary cross-check reference), not
+assumed from any prior mnemonic: `X = C` = the last bit shifted out;
+ASL's own `V` set unless the top `(data+1)` bits of the original value
+are all identical (sign changed during the shift); ASR's own `V`
+ALWAYS CLEAR. **CONFIRMED: V and C CAN both be set together for ASL —
+a genuinely DIFFERENT outcome from ADDQ's own R0225 "never both set"
+finding**, proven by a dedicated test (`D0=0x80000000`,
+`ASL.L #1,D0` → Z, C, X, AND V all set). No "shift count is 0" special
+case needed (the quick field is always 1-8, never literally 0),
+re-confirmed via Musashi's own `,32,s` vs `,32,r` handler distinction.
+**A genuine bug caught and fixed during Gate 4**: the initial MATCH
+constants were derived with the quick-count field baked in (data=1)
+instead of wildcarded to 0 (the convention every other quick-data
+MATCH constant in this project uses), causing the opcode-builder's
+own field-OR step to double-count the field and never match the
+dispatch table — every check in the first test run failed, diagnosed
+via a standalone scratch C reproduction and fixed before the clean
+run. New files `test_cpu_asl.c`/`test_cpu_asr.c`, two new executables.
+39 checks across 22 tests (21/18). No new ADR.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
-PEA's, and Bit Manipulation's own register+immediate forms are ALL
-100% COMPLETE (for the Dn destination). Per the CPU Architecture
-Release Optimization Protocol (see the "PROTOCOL CHANGE" entry above),
-the next Release's own scope is determined from the actual repository
-state at that time, not prescribed here in advance. Candidates flagged
-in R0244's own Release Document: the Shift/Rotate family,
-MULU/MULS/DIVU/DIVS, Bit Manipulation's own Memory `<ea>` destination
-forms (modulo-8 bit numbering), or the immediate-to-`<ea>` forms
-(ANDI/ORI/EORI/CMPI). The milestone's own true full scope beyond
-MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn,
-both bit-number forms) remains unscoped: shifts/rotates, the Bit
-Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS, LINK/UNLK,
-MOVEM/MOVEP, the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI),
-TRAP/TRAPV/CHK, RTE, and exception handling beyond RESET all remain
-entirely unscoped, with no Gate 0 research done on any of them yet —
-flagged explicitly here so this is not silently forgotten.
+PEA's, Bit Manipulation's own register+immediate forms, and ASL/ASR's
+own quick-count `.L` form are ALL 100% COMPLETE. Per the CPU
+Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
+entry above), the next Release's own scope is determined from the
+actual repository state at that time, not prescribed here in advance.
+Candidates flagged in R0245's own Release Document: ASL/ASR's own
+byte/word "second wave" (genuinely new width-overflow edge case at
+`shift == 8` for `.B` size), LSL/LSR (simpler V-always-clear CCR
+shape), ROL/ROR (no X involvement), MULU/MULS/DIVU/DIVS, Bit
+Manipulation's own Memory `<ea>` destination forms (modulo-8 bit
+numbering), or the immediate-to-`<ea>` forms (ANDI/ORI/EORI/CMPI). The
+milestone's own true full scope beyond
+MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/BTST-BCHG-BCLR-BSET(Dn)/
+ASL-ASR(L,quick,Dn) remains unscoped: the rest of Shift/Rotate
+(byte/word, register-count, LSL/LSR, ROXL/ROXR, ROL/ROR, Memory `<ea>`
+forms), the Bit Manipulation Memory `<ea>` forms, MULU/MULS/DIVU/DIVS,
+LINK/UNLK, MOVEM/MOVEP, the immediate-to-`<ea>` forms
+(ANDI/ORI/EORI/CMPI), TRAP/TRAPV/CHK, RTE, and exception handling
+beyond RESET all remain entirely unscoped, with no Gate 0 research
+done on any of them yet — flagged explicitly here so this is not
+silently forgotten.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
