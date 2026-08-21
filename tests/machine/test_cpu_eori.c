@@ -355,9 +355,155 @@ static void test_eori_w_does_not_misdecode_b_l_shapes(void)
           "by this Release's own new size-01 row");
 }
 
+/* ===================== EORI #imm,CCR (R0268) ===================== */
+
+static uint16_t eori_ccr_opcode(void) { return (uint16_t)AM_CPU_OPCODE_EORI_B_CCR_MATCH; }
+
+static void test_eori_ccr_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_ccr_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, eori_ccr_opcode());
+    am_memory_write16(&memory, 0x00000102u, 0x0003u); /* immediate = V,C bits */
+    cpu.pc = 0x00000100u;
+    cpu.sr = 0x0011u; /* X and C set */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI #3,CCR returns AM_OK");
+    CHECK(cpu.pc == 0x00000104u, "pc advances by exactly 4");
+    CHECK((cpu.sr & 0x00FFu) == 0x0012u, "CCR = 0x11 ^ 0x03 = 0x12 (X, V set; C cleared)");
+}
+
+static void test_eori_ccr_result_becomes_ccr_directly(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_ccr_result_becomes_ccr_directly\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, eori_ccr_opcode());
+    am_memory_write16(&memory, 0x00000112u, 0x0003u); /* immediate = V,C bits */
+    cpu.pc = 0x00000110u;
+    cpu.sr = 0x0011u; /* X and C set */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & 0x00FFu) == 0x0012u, "*** the bitwise-combined byte BECOMES the new CCR directly "
+          "(0x12: X, V) - a WRONG implementation that reused the Dn-only form's own \"clear V/C "
+          "unconditionally\" step would have instead produced 0x10 (X only)");
+}
+
+static void test_eori_ccr_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_eori_ccr_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, eori_ccr_opcode());
+    am_memory_write16(&memory, 0x00000122u, 0xFFFFu);
+    cpu.pc = 0x00000120u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by EORI #imm,CCR");
+}
+
+static void test_eori_ccr_immediate_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_eori_ccr_immediate_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, eori_ccr_opcode());
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the immediate read fails when it runs past Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_eori_ccr_does_not_misdecode_dn_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_ccr_does_not_misdecode_dn_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, eori_l_opcode(3u)); /* R0266's own real EORI.L Dn shape */
+    am_memory_write32(&memory, 0x00000132u, 0x0000000Fu);
+    cpu.pc = 0x00000130u;
+    cpu.d[3] = 0x000000FFu;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[3] == 0x000000F0u, "the EORI.L Dn-shaped opcode still decodes to its OWN real effect, "
+          "unaffected by this Release's own new fixed-CCR row");
+}
+
+static void test_eori_ccr_does_not_misdecode_addi_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_ccr_does_not_misdecode_addi_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* ADDI.L Dn (top byte 0x06) - the nearest lower immediate-group neighbor of EORI's own 0x0A,
+     * across the Bit Manipulation family's own 0x08 gap - re-confirmed here at EORI's own new
+     * fixed-CCR row too, mirroring R0266's own equivalent Dn-only check */
+    am_memory_write16(&memory, 0x00000140u, (uint16_t)(AM_CPU_OPCODE_ADDI_L_DN_MATCH | 1u));
+    am_memory_write32(&memory, 0x00000142u, 0x00000001u);
+    cpu.pc = 0x00000140u;
+    cpu.d[1] = 0x0000000Au;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[1] == 0x0000000Bu, "the ADDI.L-shaped opcode still decodes to its OWN real effect "
+          "(10 + 1 = 11), not EORI's own");
+}
+
+static void test_eori_ccr_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_eori_ccr_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000150u, eori_ccr_opcode());
+    am_memory_write16(&memory_b, 0x00000150u, eori_ccr_opcode());
+    am_memory_write16(&memory_a, 0x00000152u, 0x0003u);
+    am_memory_write16(&memory_b, 0x00000152u, 0x0003u);
+    cpu_a.pc = 0x00000150u;
+    cpu_b.pc = 0x00000150u;
+    cpu_a.sr = 0x0011u;
+    cpu_b.sr = 0x0011u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed EORI #imm,CCR with identical starting state are byte-for-byte "
+          "identical");
+}
+
 int main(void)
 {
-    printf("=== Aminds CPU Eor Immediate verification (R0266: EORI.B/.W/.L #imm,Dn) ===\n\n");
+    printf("=== Aminds CPU Eor Immediate verification (R0266: EORI.B/.W/.L #imm,Dn, R0268: EORI #imm,CCR) ===\n\n");
 
     test_eori_l_basic();
     test_eori_l_is_first_way_to_xor_immediate_into_a_register();
@@ -375,6 +521,14 @@ int main(void)
 
     test_eori_w_basic();
     test_eori_w_does_not_misdecode_b_l_shapes();
+
+    test_eori_ccr_basic();
+    test_eori_ccr_result_becomes_ccr_directly();
+    test_eori_ccr_leaves_system_byte_unaffected();
+    test_eori_ccr_immediate_read_failure_leaves_cpu_completely_unchanged();
+    test_eori_ccr_does_not_misdecode_dn_shape();
+    test_eori_ccr_does_not_misdecode_addi_shaped_opcode();
+    test_eori_ccr_is_deterministic_across_instances();
 
     printf("\n");
     if (g_failures == 0) {

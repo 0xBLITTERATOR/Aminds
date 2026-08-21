@@ -14210,6 +14210,75 @@
 #define AM_CPU_OPCODE_EORI_L_DN_MATCH ((uint16_t)0x0A80u)
 
 /*
+ * ORI #imm,CCR, ANDI #imm,CCR, EORI #imm,CCR (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0268. A small, self-contained
+ * three-handler Release: each mnemonic's own already-established top
+ * byte (ORI=0x00, ANDI=0x02, EORI=0x0A, R0266) combined with the
+ * FIXED low byte `0x3C` (mode 111, reg 100 - CCR is a special fixed
+ * destination, not addressed via a general `<ea>`). No size field:
+ * CCR is always an 8-bit operand carried in a 16-bit immediate
+ * extension word, the upper byte of which is ignored, per the
+ * Motorola manual. `MASK=0xFFFF` for all three - register-field-free,
+ * matching the same precedent already established for CLR's/NOT's
+ * own AW/AL forms and CMPI's own AW/AL forms (R0264/R0267): there is
+ * no mode/register-selecting field left in the opcode to mask out.
+ *
+ *   ORI  #imm,CCR: MASK 0xFFFF, MATCH 0x003C
+ *   ANDI #imm,CCR: MASK 0xFFFF, MATCH 0x023C
+ *   EORI #imm,CCR: MASK 0xFFFF, MATCH 0x0A3C
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source tree AND the entire test tree for
+ * all three of this Release's own new MATCH values. Found ZERO
+ * existing constants, handlers, or literal test opcodes in this
+ * range.
+ *
+ * *** ARCHITECTURALLY DIFFERENT FROM ANDI'S/ORI'S/EORI'S OWN DN-ONLY
+ * FORMS (R0266): the result BECOMES the new CCR directly - there is
+ * NO "compute N/Z from a result, clear V/C unconditionally" step at
+ * all. *** Confirmed against the Motorola manual: the immediate byte
+ * is bitwise-combined with the CCR's own current low byte using the
+ * mnemonic's own operator, and that combined byte IS the new CCR,
+ * covering all five condition bits (X=0x10, N=0x08, Z=0x04, V=0x02,
+ * C=0x01) directly - not derived from any other operation's own flag
+ * formula. Only the LOW byte of `cpu->sr` may ever change; the upper
+ * byte (Trace, Supervisor, IPL) must be preserved exactly, since this
+ * codebase's own `am_cpu_t.sr` is a single `uint16_t` combining the
+ * system byte and the CCR low byte, with no separate CCR field -
+ * the same two-sided partial-width idiom ADD.B/W Dn,Dn (R0013) and
+ * ANDI's/ORI's/EORI's own R0266 Dn-only handlers already established,
+ * applied here to `cpu->sr` instead of `cpu->d[reg]`.
+ *
+ * The immediate-fetch idiom itself is unchanged from ANDI's/ORI's/
+ * EORI's own R0266 Dn-only forms (16-bit extension word at `pc+2`,
+ * low byte taken as the operand) - reused verbatim, zero adaptation
+ * needed, since CCR's own operand shape is identical.
+ *
+ * ANDI/ORI/EORI to SR are deliberately EXCLUDED from this Release:
+ * this codebase has ZERO privilege-checking/trap-on-privilege-
+ * violation machinery anywhere (confirmed via grep before scoping
+ * this Release) - implementing the SR forms now would mean either
+ * silently skipping privilege enforcement (an accuracy gap the
+ * Manifest's own Sec 4.2/20.2 priorities argue against) or building
+ * throwaway privilege-check logic ahead of the real exception
+ * architecture work. Deferred together with that future work.
+ *
+ * New mnemonics' own new destination surface: extends
+ * `tests/machine/test_cpu_andi.c`/`test_cpu_ori.c`/`test_cpu_eori.c`
+ * in place (each file's own existing Dn-only tests already cover
+ * this mnemonic; the CCR form is added as its own clearly-separated
+ * section per file, mirroring CMPI's own R0265 precedent).
+ *
+ * No new ADR. See releases/R0268_CPU_Immediate_Ccr/specs/.
+ */
+#define AM_CPU_OPCODE_ORI_B_CCR_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ORI_B_CCR_MATCH  ((uint16_t)0x003Cu)
+#define AM_CPU_OPCODE_ANDI_B_CCR_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ANDI_B_CCR_MATCH ((uint16_t)0x023Cu)
+#define AM_CPU_OPCODE_EORI_B_CCR_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_B_CCR_MATCH ((uint16_t)0x0A3Cu)
+
+/*
  * BRA (Branch Always) (Motorola MC68000 Family Programmer's Reference
  * Manual): the CPU Architecture milestone's first Program Control
  * instruction, and the first genuinely new *mechanism* since EOR's

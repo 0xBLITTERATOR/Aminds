@@ -330,9 +330,153 @@ static void test_ori_w_does_not_misdecode_b_l_shapes(void)
           "by this Release's own new size-01 row");
 }
 
+/* ===================== ORI #imm,CCR (R0268) ===================== */
+
+static uint16_t ori_ccr_opcode(void) { return (uint16_t)AM_CPU_OPCODE_ORI_B_CCR_MATCH; }
+
+static void test_ori_ccr_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ori_ccr_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, ori_ccr_opcode());
+    am_memory_write16(&memory, 0x00000102u, 0x0002u); /* immediate = V bit */
+    cpu.pc = 0x00000100u;
+    cpu.sr = 0x0011u; /* X and C set */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI #2,CCR returns AM_OK");
+    CHECK(cpu.pc == 0x00000104u, "pc advances by exactly 4");
+    CHECK((cpu.sr & 0x00FFu) == 0x0013u, "CCR = 0x11 | 0x02 = 0x13 (X, V, C set)");
+}
+
+static void test_ori_ccr_result_becomes_ccr_directly(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ori_ccr_result_becomes_ccr_directly\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, ori_ccr_opcode());
+    am_memory_write16(&memory, 0x00000112u, 0x0002u); /* immediate = V bit */
+    cpu.pc = 0x00000110u;
+    cpu.sr = 0x0011u; /* X and C set */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & 0x00FFu) == 0x0013u, "*** the bitwise-combined byte BECOMES the new CCR directly "
+          "(0x13: X, V, C) - a WRONG implementation that reused the Dn-only form's own \"clear V/C "
+          "unconditionally\" step would have instead produced 0x10 (X only)");
+}
+
+static void test_ori_ccr_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_ori_ccr_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, ori_ccr_opcode());
+    am_memory_write16(&memory, 0x00000122u, 0xFFFFu); /* only the low byte of the extension word matters */
+    cpu.pc = 0x00000120u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits,
+          "Trace, Supervisor and IPL bits are all unchanged by ORI #imm,CCR");
+}
+
+static void test_ori_ccr_immediate_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_ori_ccr_immediate_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, ori_ccr_opcode()); /* pc+2 = 0x400 > 1024-byte range */
+    cpu.pc = 0x000003FEu;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the immediate read fails when it runs past Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_ori_ccr_does_not_misdecode_dn_shape(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ori_ccr_does_not_misdecode_dn_shape\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, ori_l_opcode(3u)); /* R0266's own real ORI.L Dn shape */
+    am_memory_write32(&memory, 0x00000132u, 0x0000000Fu);
+    cpu.pc = 0x00000130u;
+    cpu.d[3] = 0x000000F0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.d[3] == 0x000000FFu, "the ORI.L Dn-shaped opcode still decodes to its OWN real effect, "
+          "unaffected by this Release's own new fixed-CCR row");
+}
+
+static void test_ori_ccr_does_not_misdecode_andi_ccr_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_ori_ccr_does_not_misdecode_andi_ccr_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* ANDI #imm,CCR (top byte 0x02) - structurally adjacent to ORI's own 0x00 */
+    am_memory_write16(&memory, 0x00000140u, AM_CPU_OPCODE_ANDI_B_CCR_MATCH);
+    am_memory_write16(&memory, 0x00000142u, 0x0000u); /* AND with 0 clears every CCR bit */
+    cpu.pc = 0x00000140u;
+    cpu.sr = 0x001Fu; /* every CCR bit set */
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & 0x00FFu) == 0x0000u, "the ANDI-to-CCR-shaped opcode still decodes to its OWN real "
+          "effect, not ORI's own - the two adjacent top bytes never collide");
+}
+
+static void test_ori_ccr_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_ori_ccr_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000150u, ori_ccr_opcode());
+    am_memory_write16(&memory_b, 0x00000150u, ori_ccr_opcode());
+    am_memory_write16(&memory_a, 0x00000152u, 0x0002u);
+    am_memory_write16(&memory_b, 0x00000152u, 0x0002u);
+    cpu_a.pc = 0x00000150u;
+    cpu_b.pc = 0x00000150u;
+    cpu_a.sr = 0x0011u;
+    cpu_b.sr = 0x0011u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ORI #imm,CCR with identical starting state are byte-for-byte "
+          "identical");
+}
+
 int main(void)
 {
-    printf("=== Aminds CPU Or Immediate verification (R0266: ORI.B/.W/.L #imm,Dn) ===\n\n");
+    printf("=== Aminds CPU Or Immediate verification (R0266: ORI.B/.W/.L #imm,Dn, R0268: ORI #imm,CCR) ===\n\n");
 
     test_ori_l_basic();
     test_ori_l_clears_v_and_c_unconditionally();
@@ -349,6 +493,14 @@ int main(void)
 
     test_ori_w_basic();
     test_ori_w_does_not_misdecode_b_l_shapes();
+
+    test_ori_ccr_basic();
+    test_ori_ccr_result_becomes_ccr_directly();
+    test_ori_ccr_leaves_system_byte_unaffected();
+    test_ori_ccr_immediate_read_failure_leaves_cpu_completely_unchanged();
+    test_ori_ccr_does_not_misdecode_dn_shape();
+    test_ori_ccr_does_not_misdecode_andi_ccr_shaped_opcode();
+    test_ori_ccr_is_deterministic_across_instances();
 
     printf("\n");
     if (g_failures == 0) {

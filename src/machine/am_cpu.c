@@ -13610,6 +13610,72 @@ static am_status_t handle_eori_l_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ORI/ANDI/EORI #imm,CCR handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0268. Unlike ANDI's/ORI's/EORI's
+ * own Dn-only forms (R0266), the result BECOMES the new CCR directly
+ * - no N/Z computation, no unconditional V/C clear. Only the low byte
+ * of cpu->sr is ever touched; the upper (system) byte is preserved
+ * exactly. See AM_CPU_OPCODE_ORI_B_CCR_MASK's own doc comment in
+ * am_cpu.h for the full derivation.
+ */
+static am_status_t handle_ori_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint8_t imm;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    imm = (uint8_t)(ext_word & 0x00FFu);
+
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | ((uint8_t)((cpu->sr & 0x00FFu) | imm)));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_andi_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint8_t imm;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    imm = (uint8_t)(ext_word & 0x00FFu);
+
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | ((uint8_t)((cpu->sr & 0x00FFu) & imm)));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_eori_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint8_t imm;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    imm = (uint8_t)(ext_word & 0x00FFu);
+
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | ((uint8_t)((cpu->sr & 0x00FFu) ^ imm)));
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+/*
  * AND.L Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): first Logical-family instruction. ANDs the SOURCE data
  * register (bits 2-0) into the DESTINATION data register (bits 11-9),
@@ -30747,7 +30813,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - seven hundred and forty-seven entries do not justify a heavier
+ * scanned - seven hundred and fifty entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -31460,6 +31526,9 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EORI_B_DN_MASK, AM_CPU_OPCODE_EORI_B_DN_MATCH, handle_eori_b_dn },
     { AM_CPU_OPCODE_EORI_W_DN_MASK, AM_CPU_OPCODE_EORI_W_DN_MATCH, handle_eori_w_dn },
     { AM_CPU_OPCODE_EORI_L_DN_MASK, AM_CPU_OPCODE_EORI_L_DN_MATCH, handle_eori_l_dn },
+    { AM_CPU_OPCODE_ORI_B_CCR_MASK, AM_CPU_OPCODE_ORI_B_CCR_MATCH, handle_ori_b_ccr },
+    { AM_CPU_OPCODE_ANDI_B_CCR_MASK, AM_CPU_OPCODE_ANDI_B_CCR_MATCH, handle_andi_b_ccr },
+    { AM_CPU_OPCODE_EORI_B_CCR_MASK, AM_CPU_OPCODE_EORI_B_CCR_MATCH, handle_eori_b_ccr },
     { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra          },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi          },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls          },
