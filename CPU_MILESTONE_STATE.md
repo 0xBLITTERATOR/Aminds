@@ -7840,6 +7840,76 @@ HALT/double-fault question, requiring a CPU state this codebase does
 not model, genuinely separate architecture). Eighty-fourth
 consecutive Release.
 
+## *** MAJOR MILESTONE: WITH R0324's OWN FREEZE, ADR-0009's OWN ENTIRE
+## TWO-ITEM EXCEPTION-ARCHITECTURE EXTENSION ROADMAP (ADDRESS ERROR +
+## INTERRUPTS/AUTOVECTORING) IS 100% CLOSED ***
+
+**R0324** — FROZEN (2026-08-22, commits `19ff095` feature + `c36e0a9`
+freeze). Introduces `am_cpu_request_autovector_interrupt` — closing
+ADR-0009's own second and last named extension point for this
+codebase's own exception architecture (Address Error, R0310-R0323,
+was the first). **New ADR-0012**, the first new ADR since ADR-0011
+(R0311), and **the first Release in this session requiring Gate 2
+escalation to Opus** (Concurrent Release Protocol, Gate Model Policy
+rule 13) — Gate 0 found this introduces the first external, priority-
+based, maskable exception trigger in the codebase's own history (every
+prior exception trigger is internal and opcode-driven). **TWO Opus
+architecture-review passes**, not one: an initial `gate-architecture-
+review` pass produced ADR-0012's own first draft (PASS WITH
+CONDITIONS); Francesco then requested an independent second pass
+focused specifically on VERIFYING, not merely arguing, that the
+intermediate CPU state between the composed `am_cpu_raise_exception`
+call and the interrupt-mask update is unobservable — the second pass
+traced the actual call chain (`am_memory.c` has no `#include` of
+`am_cpu.h` and no path to CPU state at all; the codebase's only
+function-pointer type is unreachable from `am_cpu_raise_exception`; no
+mutable global state exists; `am_cpu_raise_exception` uses the raw
+`am_memory_*` calls, never ADR-0011's own reentrancy-capable `data_*`
+wrappers, so it cannot recurse back into itself) and confirmed the
+claim true — while also correcting the first draft's own WEAKER stated
+reasoning ("single-threaded, no bus model" — properties on the Roadmap
+to change) to the stronger structural argument. Seven factual/
+evidential corrections came from the second pass (a call-site
+miscount, the reasoning replacement, an explicit implementation
+invariant, a named revisit trigger, citation of two already-frozen
+tests that make duplication impossible without breaking them, an
+SR.IPL wording fix, binding the required test matrix into the ADR
+itself) — none changed the API, signature, or architecture.
+**Composes `am_cpu_raise_exception` VERBATIM** for the same simple
+6-byte Group 1 frame every other exception already uses (confirmed:
+interrupts do NOT use Address Error's own Group-0 frame) — `am_cpu_
+raise_exception` itself is completely unmodified, now with 8 call
+sites (7 pre-existing + this Release's own first INTERNAL one),
+confirmed by two already-frozen tests
+(`test_cpu_exception.c:126-139`, `test_cpu_trap.c:94-113`) that assert
+it preserves the interrupt mask — a property this composition depends
+on rather than needing to introduce. The recognition rule (level 7
+always taken, unconditionally nonmaskable; every other level taken
+only strictly above the current mask; level 0 a valid no-op requiring
+no special-case branch, since it can never exceed a 3-bit mask) is
+performed by the primitive itself, on CPU-owned state only — argued
+and verified against the codebase's own State Ownership rule
+(`am_cpu.h`'s own opening comment: "nothing outside this module may
+read or write [CPU registers] directly"). Gate 3 (Opus, `gate-new-
+mechanism-implementation`): acceptance tests written FIRST, 73 checks
+across 14 test functions in new file `tests/machine/
+test_cpu_interrupt.c`, ALL PASSING ON THE FIRST RUN — no test-
+authoring bug found or corrected, unlike R0323's own PEA fault-address
+correction. **Nothing is wired into any execution loop** — this
+primitive has NO live in-codebase trigger and CANNOT have one (no
+MC68000 instruction raises an autovectored interrupt, no interrupt
+source exists anywhere in this codebase), reachable only from host-
+side tests, the SAME isolation-not-absence posture ADR-0006
+established for `am_cpu_execute_instruction` itself (R0004), now
+applied a third time. Gate 4 (Sonnet, independently re-verified, not
+merely trusted from Gate 3's own report): full suite 88 executables,
+19169 individual checks, **zero `[FAIL]` lines**; zero diff confirmed
+on `am_machine.*`/`am_memory.*`/`am_status.h`/`src/hal/**`. Gate Model
+Policy: Gates 2 and 3 on Opus (twice for Gate 2), Gates 0/1/4/5 on
+Sonnet. **ADR-0009's own entire exception-architecture extension
+roadmap (Address Error, Interrupts/autovectoring) is now 100%
+CLOSED.** Eighty-fifth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -8040,16 +8110,35 @@ push/pop (`am_cpu_raise_exception`/`am_cpu_raise_address_error`)
 remains unchecked by design - a genuine double-fault/HALT question
 requiring CPU state this codebase does not model, confirmed by direct
 inspection at R0323's own Gate 0 to introduce no reentrancy risk from
-leaving it that way. ADR-0009's own Future Implications section named
-two remaining candidates after TRAP/Privilege-Violation closed;
-Address Error is now the second of those two to reach 100% completion
-- only Interrupts/autovectoring remains, blocked until the Machine
-Timing milestone provides a real clock to interleave against
-(Manifest Sec 20.3/20.4, the same reasoning ADR-0006 already
+leaving it that way.
+Interrupts/autovectoring (the MECHANISM): **100% COMPLETE** (R0324) -
+`am_cpu_request_autovector_interrupt` implements the MC68000's own
+interrupt-recognition decision and entry as a standalone, fully
+host-tested primitive, composing `am_cpu_raise_exception` verbatim.
+**ADR-0009's own entire two-item exception-architecture extension
+roadmap (Address Error + Interrupts/autovectoring) is now 100%
+CLOSED** - see the R0324 "MAJOR MILESTONE" entry above for the full
+two-pass Gate 2 review history. What R0324 does NOT close, by its
+own explicit, disclosed design (not a gap discovered later):
+Interrupts/autovectoring's own WIRING - an interrupt-request/pending
+mechanism, the instruction-boundary poll, level-7 edge/transition
+detection, STOP-state exit, exception priority arbitration, the
+interrupt-acknowledge bus cycle, device-vectored interrupts, and
+Spurious/Uninitialized Interrupt vectors - all remain blocked until
+the Machine Timing milestone provides a real clock to interleave
+against (Manifest Sec 20.3/20.4, the same reasoning ADR-0006 already
 established for why `am_cpu_execute_instruction` itself is not wired
 into any running loop). The Manifest's own CPU-as-hardware-component/
 timing/bus integration work (interrupts/DMA/bus arbitration) remains
 unscoped, blocked on the same milestone.
+
+**Every named mnemonic AND every named exception mechanism this CPU
+Architecture milestone's own tracking has EVER carried is now
+addressed to at least the extent achievable without the Machine
+Timing milestone.** The natural next body of work is Machine Timing
+itself - a separate Roadmap milestone, whose opening is Francesco's
+own decision, not an automatic continuation of the CPU Architecture
+Release Optimization Protocol.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
