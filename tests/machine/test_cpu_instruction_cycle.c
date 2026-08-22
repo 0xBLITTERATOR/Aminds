@@ -21,25 +21,25 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* TRAP #0 (opcode 0x4E40): a legally defined MC68000 instruction
- * Aminds has not decoded yet. Used specifically to prove
+/* NBCD Dn, register 0 (opcode 0x4800): a legally defined MC68000
+ * instruction Aminds has not decoded yet. Used specifically to prove
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED is not conflated with the real
- * hardware Illegal Instruction exception - TRAP is not illegal, just
- * unimplemented here (exception/trap handling is a much later
- * milestone than CPU Architecture's own remaining scope).
+ * hardware Illegal Instruction exception - NBCD is not illegal, just
+ * unimplemented here (BCD arithmetic is a later milestone than CPU
+ * Architecture's own remaining scope).
  *
- * R0022 note: this constant was originally RTS (0x4E75), the same
- * "legally defined but not yet decoded" example used since this file
- * was created in R0004. R0022 made RTS real (subroutine return) -
- * this is the first correction of this kind to reach all the way back
- * to R0004, eighteen Releases later. The test's own PURPOSE (prove
+ * R0022 note: this constant was originally RTS (0x4E75) - R0022 made
+ * RTS real, so it moved to TRAP #0 (0x4E40).
+ *
+ * R0280 note: TRAP #0 was made real by R0280 (extending R0279's own
+ * am_cpu_raise_exception - see releases/R0280_CPU_Exception_Trap/),
+ * the second correction of this kind. The test's own PURPOSE (prove
  * atomic rejection of a legal-but-undecoded opcode) is unchanged and
- * still needed; only the EXAMPLE opcode had to move, since unlike
- * every prior "own regression opcode now real" correction, this
- * test's assertion was never actually ABOUT RTS specifically - RTS
- * was just a convenient illustration. See
- * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md. */
-#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x4E40u)
+ * still needed; only the EXAMPLE opcode had to move again, to NBCD
+ * (0x4800), confirmed via grep to be still entirely unimplemented
+ * anywhere in this codebase. See
+ * releases/R0280_CPU_Exception_Trap/specs/. */
+#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x4800u)
 
 static void poison_registers(am_cpu_t *cpu)
 {
@@ -222,7 +222,7 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a legally-defined but undecoded opcode (TRAP #0) returns "
+          "a legally-defined but undecoded opcode (NBCD Dn) returns "
           "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "

@@ -270,21 +270,23 @@ static void test_illegal_pushes_the_address_of_the_illegal_opcode_itself(void)
           "where ILLEGAL never completes normally");
 }
 
-static void test_illegal_does_not_misdecode_trap_shaped_opcode(void)
+static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t memory = {0};
 
-    printf("test_illegal_does_not_misdecode_trap_shaped_opcode\n");
+    printf("test_illegal_does_not_misdecode_unimplemented_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* TRAP #0 (0x4E40) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
-     * encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as illegal */
-    am_memory_write16(&memory, 0x00000100u, 0x4E40u);
+    /* NBCD Dn (0x4800) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
+     * encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as illegal.
+     * R0280 note: this was originally TRAP #0 (0x4E40) until R0280 made TRAP itself real - see
+     * releases/R0280_CPU_Exception_Trap/specs/ for the full cross-file correction record. */
+    am_memory_write16(&memory, 0x00000100u, 0x4800u);
     cpu.pc = 0x00000100u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "*** TRAP #0 (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
+          "*** NBCD Dn (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
           "still returns AM_ERROR_OPCODE_NOT_IMPLEMENTED - AM_ERROR_OPCODE_NOT_IMPLEMENTED's own "
           "\"legal but undecoded\" contract is completely untouched by this Release");
 }
@@ -481,7 +483,7 @@ int main(void)
 
     test_illegal_raises_vector_4();
     test_illegal_pushes_the_address_of_the_illegal_opcode_itself();
-    test_illegal_does_not_misdecode_trap_shaped_opcode();
+    test_illegal_does_not_misdecode_unimplemented_opcode();
     test_illegal_is_deterministic_across_instances();
 
     test_rte_restores_sr_and_pc();

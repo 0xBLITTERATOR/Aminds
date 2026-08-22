@@ -15537,6 +15537,65 @@
 #define AM_CPU_OPCODE_RTE_MATCH ((uint16_t)0x4E73u)
 
 /*
+ * TRAP (Motorola MC68000 Family Programmer's Reference Manual): R0280,
+ * extending R0279's own am_cpu_raise_exception - the smallest of the
+ * four candidates ADR-0009's own Future Implications section named,
+ * chosen first because it reuses the primitive unchanged and requires
+ * no new privilege/alignment machinery.
+ *
+ *   TRAP #<vector>: 0100 1110 0100 vvvv   (fixed single-word opcode,
+ *                    0x4E40-0x4E4F, vv vv = the trap vector's own low
+ *                    nibble, 0-15)
+ *
+ * Vector NUMBER used by am_cpu_raise_exception is `32 + (opcode &
+ * 0xF)` - TRAP #0 through #15 map to exception vectors 32-47, the
+ * MC68000's own dedicated user-trap range, distinct from ILLEGAL's
+ * fixed vector 4. MASK 0xFFF0/MATCH 0x4E40 covers all sixteen vectors
+ * with one dispatch-table row; `handle_trap` extracts the low nibble
+ * from its own opcode argument to compute the vector, the same
+ * "handler owns the opcode's own decode" shape ILLEGAL's own handler
+ * already established.
+ *
+ * *** TRAP's own pushed PC differs from ILLEGAL's own: TRAP always
+ * completes normally (it is a software trap, not a fault), so real
+ * hardware pushes the address of the NEXT instruction, not TRAP's own
+ * address. `handle_trap` therefore advances `cpu->pc` by 2 (TRAP's own
+ * fixed single-word length) BEFORE calling am_cpu_raise_exception -
+ * the opposite order from `handle_illegal`, which never advances pc
+ * at all since ILLEGAL conceptually never "completes." This is the
+ * one genuine behavioral difference between the two handlers; every
+ * other step (push frame, set Supervisor, clear Trace, jump to
+ * handler) is identical, reusing am_cpu_raise_exception verbatim. ***
+ *
+ * *** Regression-test impact, deliberately NOT silent: TRAP #0
+ * (0x4E40) was used as the "legally-defined-but-undecoded" canary
+ * opcode in test_cpu_instruction_cycle.c (established R0004) and in
+ * this Release's own test_cpu_exception.c (R0279), specifically
+ * BECAUSE it was undecoded. With TRAP now real, 0x4E40 decodes to a
+ * genuine effect and can no longer serve as that canary. Both sites
+ * are updated in this same Release to use NBCD Dn (0x4800, register
+ * 0) instead - confirmed via grep to be still entirely unimplemented
+ * anywhere in this codebase - preserving each test's own original
+ * intent (a legally-defined MC68000 instruction this project simply
+ * hasn't decoded yet) without weakening AM_ERROR_OPCODE_NOT_
+ * IMPLEMENTED's own "legal but undecoded" contract itself, which
+ * remains completely unchanged. This is the same "cross-mnemonic
+ * correction, stated explicitly rather than discovered by surprise"
+ * discipline R0018's own EOR.B Release already established.
+ *
+ * No adjacency hazard: distinct nibble range (0x4E40-0x4E4F) from
+ * ILLEGAL (0x4AFC), RTE (0x4E73), RESET (0x4E70), NOP (0x4E71), STOP
+ * (0x4E72), RTS (0x4E75), TRAPV (0x4E76), RTR (0x4E77) - confirmed via
+ * the same proactive collision grep as every prior Release.
+ *
+ * No new ADR - a named, anticipated extension of ADR-0009's own
+ * primitive, not a new architectural boundary. See
+ * releases/R0280_CPU_Exception_Trap/specs/.
+ */
+#define AM_CPU_OPCODE_TRAP_MASK  ((uint16_t)0xFFF0u)
+#define AM_CPU_OPCODE_TRAP_MATCH ((uint16_t)0x4E40u)
+
+/*
  * Scc Dn (Set according to Condition) (Motorola MC68000 Family
  * Programmer's Reference Manual): reuses the same sixteen condition
  * values Bcc's own cccc field uses (R0021), but ALL sixteen are real

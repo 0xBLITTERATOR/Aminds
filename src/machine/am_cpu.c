@@ -38974,6 +38974,32 @@ static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     return AM_OK;
 }
 
+static am_status_t handle_trap(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t original_pc;
+    uint32_t return_pc;
+    uint8_t vector_number;
+    am_status_t status;
+
+    original_pc = cpu->pc;
+    return_pc = original_pc + 2u; /* TRAP always completes normally: real hardware pushes
+                                    * the address of the NEXT instruction, not TRAP's own
+                                    * address - the opposite of ILLEGAL, which never
+                                    * advances pc at all since it conceptually never
+                                    * completes */
+    vector_number = (uint8_t)(32u + (opcode & 0x000Fu)); /* TRAP #0-#15 -> vectors 32-47 */
+
+    cpu->pc = return_pc; /* temporarily set so am_cpu_raise_exception pushes the correct
+                           * return address */
+    status = am_cpu_raise_exception(cpu, memory, vector_number);
+    if (status != AM_OK) {
+        cpu->pc = original_pc; /* restore: cpu completely unchanged on failure, the same
+                                 * invariant every fallible handler in this codebase honors */
+        return status;
+    }
+    return AM_OK;
+}
+
 /*
  * Shared byte-set computation for Scc (Motorola MC68000 Family
  * Programmer's Reference Manual): sets the destination Dn's own low
@@ -39284,7 +39310,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and thirty-four entries do not justify a heavier
+ * scanned - nine hundred and thirty-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -40201,6 +40227,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts          },
     { AM_CPU_OPCODE_ILLEGAL_MASK,       AM_CPU_OPCODE_ILLEGAL_MATCH,       handle_illegal      },
     { AM_CPU_OPCODE_RTE_MASK,           AM_CPU_OPCODE_RTE_MATCH,           handle_rte          },
+    { AM_CPU_OPCODE_TRAP_MASK,          AM_CPU_OPCODE_TRAP_MATCH,          handle_trap         },
     { AM_CPU_OPCODE_ST_MASK,            AM_CPU_OPCODE_ST_MATCH,            handle_st           },
     { AM_CPU_OPCODE_SF_MASK,            AM_CPU_OPCODE_SF_MATCH,            handle_sf           },
     { AM_CPU_OPCODE_SHI_MASK,           AM_CPU_OPCODE_SHI_MATCH,           handle_shi          },
