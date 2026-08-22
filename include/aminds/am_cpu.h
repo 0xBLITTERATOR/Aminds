@@ -15098,6 +15098,136 @@
 #define AM_CPU_OPCODE_MOVE_SR_IMM_MATCH  ((uint16_t)0x46FCu)
 
 /*
+ * MOVE SR,<ea> (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0286, the third and final step of the three-Release plan
+ * R0283's own Gate 0 proposed. Base opcode `0100 0000 11 mmmrrr` =
+ * `0x40C0`.
+ *
+ * *** Encoding cross-check: the fourth slot of an already-partially-
+ * confirmed four-instruction family. *** R0264's own CLR/NOT doc
+ * comment already establishes this row's own four top bytes directly
+ * from this codebase's own frozen constants: NEGX=0x40 (never
+ * implemented), CLR=0x42, NEG=0x44 (repurposed by R0284's own
+ * MOVE <ea>,CCR), NOT=0x46 (repurposed by R0285's own MOVE <ea>,SR) -
+ * the real Motorola `oo` opmode field (00/01/10/11) at bits 9-8 of
+ * `0100 00oo SSmmmrrr`, stepping by `0x0200` (bit 9). R0264's own
+ * comment already documents the `SS=11` sub-range of EVERY one of
+ * these four top bytes as reserved/repurposed real-hardware
+ * territory - R0284 confirmed the `0x44` slot, R0285 confirmed the
+ * `0x46` slot, and by the identical pattern the `0x40` slot (NEGX's
+ * own `SS=11` territory) is `MOVE SR,<ea>` - the fourth and final
+ * member of this same four-slot family, completing the set R0284/
+ * R0285 already partially confirmed.
+ *
+ * DESTINATION set: 8 forms (Dn plus the seven data-alterable memory
+ * forms: AI, PI, PD, DI, IX, AW, AL) - NOT the twelve-form read-only
+ * source set MOVE <ea>,CCR/MOVE <ea>,SR used, since this instruction
+ * WRITES to <ea>. Direct structural copy of CLR's own already-frozen
+ * R0264 destination set and mode-offset ladder (AI=+0x10, PI=+0x18,
+ * PD=+0x20, DI=+0x28, IX=+0x30, AW=+0x38 MASK=0xFFFF, AL=+0x39
+ * MASK=0xFFFF), applied to this Release's own `0x40C0` base. An-direct
+ * is excluded (An can never be a data destination on the MC68000 for
+ * a plain data-alterable <ea> field - this is not a MOVEA-shaped
+ * opcode); immediate/PC-relative are trivially excluded (never legal
+ * write destinations for any instruction).
+ *
+ *   MOVE SR,Dn:        MASK 0xFFF8, MATCH 0x40C0
+ *   MOVE SR,(An):      MASK 0xFFF8, MATCH 0x40D0
+ *   MOVE SR,(An)+:     MASK 0xFFF8, MATCH 0x40D8
+ *   MOVE SR,-(An):     MASK 0xFFF8, MATCH 0x40E0
+ *   MOVE SR,(d16,An):  MASK 0xFFF8, MATCH 0x40E8
+ *   MOVE SR,(d8,An,Xn):MASK 0xFFF8, MATCH 0x40F0
+ *   MOVE SR,(xxx).W:   MASK 0xFFFF, MATCH 0x40F8
+ *   MOVE SR,(xxx).L:   MASK 0xFFFF, MATCH 0x40F9
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source/test tree for the full
+ * `0x40C0`-`0x40FF` range. Found ZERO existing constants, handlers,
+ * or literal test opcodes in this range. CLR's own top bytes are
+ * exactly `0x42`/`0x46` (confirmed via its own already-frozen
+ * constants) - `0x40` is not used by CLR at any size; no NEGX
+ * implementation exists in this codebase at all.
+ *
+ * *** UNPRIVILEGED, confirmed against this codebase's own already-
+ * frozen complete eight-instruction privileged list (R0281's own doc
+ * comment: RTE, MOVE to SR, ANDI/ORI/EORI #imm,SR, RESET-as-
+ * instruction, STOP, MOVE USP) - "MOVE from SR" (this instruction) is
+ * conspicuously absent from that list, the same "MOVE <ea>,CCR is
+ * absent, therefore unprivileged" check R0284's own doc comment
+ * already performed. On real MC68000 hardware this only becomes
+ * privileged starting with the MC68010 - out of scope, this project
+ * targets base MC68000 (Manifest Sec 4.3.1). No privilege-check call
+ * of any kind in any of these eight handlers. ***
+ *
+ * Writes the FULL 16-bit `cpu->sr` to the destination (Trace/
+ * Supervisor/IPL included, not masked) - the mirror image of
+ * MOVE <ea>,SR's own full-word read, in the opposite direction. For
+ * the Dn destination specifically: the two-sided partial-width write
+ * idiom ADD.B/W Dn,Dn (R0013) already established - only the low 16
+ * bits of the 32-bit Dn register are replaced, the upper 16 bits
+ * preserved exactly.
+ *
+ * *** Condition Codes: NOT AFFECTED. *** Confirmed against the
+ * Motorola manual directly - the same "no flags at all" posture
+ * MOVEA's own R0261 doc comment already established for its own
+ * register-to-register data transfer. N/Z/V/C/X are all left exactly
+ * as they were.
+ *
+ * *** ARCHITECTURAL DECISION: memory-destination forms are a CLEAN
+ * WRITE, with NO discarded read-before-write - deliberately NOT
+ * mirroring CLR's own R0264 quirk. *** CLR's own discarded read
+ * exists because CLR shares its own read-modify-write microcode
+ * pathway with NEGX/NEG/NOT (all three of which functionally NEED to
+ * read the destination to compute their own result; CLR alone
+ * discards the read because its own result happens to be a
+ * data-independent constant) - all four of which occupy the SAME
+ * Motorola opcode row this Release's own `SS=11` slot also lives in.
+ * `SS=11` is precisely the escape hatch Motorola used to route the
+ * decoder to a COMPLETELY DIFFERENT instruction with its own
+ * dedicated data-transfer sequencer entry point - the opcode-row
+ * sharing with NEGX/CLR/NEG/NOT is an encoding-space efficiency
+ * artifact of the instruction map, not a shared execution pathway.
+ * MOVE-class instructions (ordinary MOVE, MOVEA, and this entire
+ * SR/CCR/USP transfer family) are architecturally a single
+ * read-then-single-write data path, categorically distinct from the
+ * unary ALU/read-modify-write group CLR belongs to - this
+ * instruction's own destination write value (`cpu->sr`) does not
+ * depend on any read of the destination in any way, unlike CLR's own
+ * shared pathway. No documented erratum analogous to CLR's own is
+ * known to attach to any MOVE-SR/CCR/USP-class instruction. This
+ * reasoning is recorded explicitly, per this project's own R0264
+ * precedent of stating an architectural decision's own reasoning
+ * openly rather than silently picking a side, so a future Release can
+ * challenge it directly if better evidence surfaces.
+ *
+ * Handler naming disambiguates direction explicitly
+ * (`handle_move_sr_dest_*`, not `handle_move_sr_*`) since R0285's own
+ * `handle_move_sr_dn`/`_an`/`_ai`/etc. already exist for the SOURCE
+ * direction (MOVE Dn,SR etc.) - reusing the same suffix pattern for
+ * this Release's own DESTINATION direction would silently collide.
+ *
+ * No new ADR - a named, anticipated extension of the same MOVE-SR/
+ * CCR/USP family ADR-0009 already covers, per R0284's/R0285's own
+ * precedent. See releases/R0286_CPU_Move_Sr_Destination/specs/.
+ */
+#define AM_CPU_OPCODE_MOVE_SR_DEST_DN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_DN_MATCH ((uint16_t)0x40C0u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_AI_MATCH ((uint16_t)0x40D0u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_PI_MATCH ((uint16_t)0x40D8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_PD_MATCH ((uint16_t)0x40E0u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_DI_MATCH ((uint16_t)0x40E8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_IX_MATCH ((uint16_t)0x40F0u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_AW_MATCH ((uint16_t)0x40F8u)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_SR_DEST_AL_MATCH ((uint16_t)0x40F9u)
+
+/*
  * ORI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
  * Family Programmer's Reference Manual): R0272. Closes ORI's own
  * memory-destination gap the same way R0269/R0270/R0271 closed it for
