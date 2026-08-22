@@ -12554,6 +12554,81 @@
 #define AM_CPU_OPCODE_LEA_PCIX_MATCH ((uint16_t)0x41FBu)
 
 /*
+ * CHK.W Dy,Dx (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0298. Occupies opmode `110` in the same `0100 xxx ooo
+ * mmmrrr` row LEA's own opmode `111` already occupies (R0241) -
+ * `xxx` is the DESTINATION register `Dx` (the value being bounds-
+ * checked), `mmmrrr` is the SOURCE `<ea>` (the upper bound). Base
+ * (`Dx`=0, source=`Dy`=0, mode=`000`=Dn-direct): `0100 000 110 000
+ * 000 = 0x4180`. Same `0xF1F8` Dn,Dn mask shape ADD/SUB/AND/OR/ADDX/
+ * SUBX/ABCD/SBCD already established. Confirmed collision-free
+ * against LEA's own lowest populated slot (`AI` at `0x41D0` - LEA has
+ * no Dn-direct source at all, since an address can never be computed
+ * FROM a data register's own value) by a proactive grep before any
+ * code was written.
+ *
+ * **Scoped conservatively to `Dy,Dx` only this Release** - CHK's own
+ * source is architecturally a general READ-ONLY twelve-form `<ea>`
+ * (Dn, An-direct is invalid as a bounds source per the manual, but
+ * every genuine memory/immediate/PC-relative form is legal), the same
+ * breadth CMPA's/MOVEA's own R0261/R0263 source `<ea>` already
+ * proved out - but CHK's own MECHANISM (a conditional trap comparing
+ * a register against zero and an upper bound) is genuinely new,
+ * unrelated to anything already implemented, so per the CPU Release
+ * Optimization Protocol's own "scope conservatively when a genuinely
+ * new mechanism is introduced" clause, this Release proves the
+ * mechanism out on the simplest source form first - the same
+ * "register-direct source first, memory forms later" precedent this
+ * codebase has followed for essentially every multi-form family
+ * (ADD/SUB/AND/OR/CMP all started as `Dn,Dn`).
+ *
+ * Semantics: `value` = the signed low WORD of `Dx` (CHK is always
+ * word-sized on real MC68000 hardware - no `.L` form exists until
+ * 68020+, architecturally out of this project's own target scope, not
+ * a deferral); `bound` = the signed low word of the source. If `value
+ * < 0`, TRAP vector 6 with `N` SET. If `value > bound`, TRAP vector 6
+ * with `N` CLEARED. Otherwise (`0 <= value <= bound`), a genuine
+ * no-op beyond advancing `pc` by 2. Reuses `am_cpu_raise_exception`
+ * and TRAP's/TRAPV's own already-established "push the NEXT
+ * instruction's address" convention when it actually traps.
+ *
+ * **CCR resolution - this codebase's own documented choice for a
+ * conditionally-defined field**: the Motorola manual defines `N`
+ * ONLY in the two trapping cases (as above) and calls it, along with
+ * `Z`/`V`/`C`, "Undefined" in the no-trap case; `Z`/`V`/`C` are
+ * "Undefined" in EVERY case, trap or not; `X` is explicitly "Not
+ * affected" always. Unlike ABCD/SBCD/NBCD's own resolution (R0293),
+ * which actively computed a deterministic value for its own
+ * always-executed CCR update, this Release chooses the OTHER
+ * defensible resolution: `N`/`Z`/`V`/`C` are left COMPLETELY UNTOUCHED
+ * whenever the manual does not give them a defined value for the
+ * ACTUAL outcome that occurred - `N` is written ONLY when a trap
+ * actually fires (matching the manual's own real rule for that case);
+ * in the no-trap case, NOTHING is touched beyond `pc`, treating
+ * "Undefined" the same way `X`'s own explicit "Not affected" is
+ * already treated everywhere else in this codebase. This differs from
+ * ABCD/SBCD/NBCD's own choice because THEIR own CCR update happens on
+ * every single execution regardless of outcome (a value must be
+ * written every time), while CHK's own control flow already has a
+ * natural "sometimes nothing happens" branch ABCD/SBCD/NBCD never had
+ * - "leave it alone" is a coherent option here that was not available
+ * there.
+ *
+ * Full atomicity on the trap path: `N` is computed into a local
+ * variable and only committed to `sr` immediately before calling
+ * `am_cpu_raise_exception`; both `pc` and `sr` are restored to their
+ * own pre-instruction values if the exception raise itself fails (the
+ * vector-table read), preserving the same "cpu completely untouched
+ * on failure" invariant every fallible handler in this codebase
+ * honors.
+ *
+ * NO NEW ADR: reuses `am_cpu_raise_exception` (ADR-0009) and the
+ * dispatch mechanism (ADR-0007) - one more table row.
+ */
+#define AM_CPU_OPCODE_CHK_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CHK_W_MATCH ((uint16_t)0x4180u)
+
+/*
  * PEA <ea> (Push Effective Address) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0242, the natural companion to
  * LEA (R0241) - computes the exact same seven "control" addressing

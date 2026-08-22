@@ -43481,6 +43481,57 @@ static am_status_t handle_trapv(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
 }
 
 /*
+ * CHK.W Dy,Dx handler (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0298. See AM_CPU_OPCODE_CHK_W_MASK's own doc
+ * comment in am_cpu.h for the full derivation and CCR rationale - N
+ * is written only when a trap actually fires; the no-trap path
+ * touches nothing beyond pc.
+ */
+static am_status_t handle_chk_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    int16_t value;
+    int16_t bound;
+    uint16_t original_sr;
+    uint32_t original_pc;
+    uint32_t return_pc;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    value = (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    bound = (int16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    if (value >= 0 && value <= bound) {
+        cpu->pc += 2u; /* in bounds: genuine no-op beyond advancing pc; N/Z/V/C untouched */
+        return AM_OK;
+    }
+
+    original_sr = cpu->sr;
+    original_pc = cpu->pc;
+
+    if (value < 0) {
+        cpu->sr = (uint16_t)(cpu->sr | AM_CPU_SR_N);
+    } else { /* value > bound */
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)AM_CPU_SR_N);
+    }
+
+    return_pc = original_pc + 2u; /* CHK, like TRAP/TRAPV, pushes the address of the NEXT
+                                    * instruction when it actually traps */
+    cpu->pc = return_pc; /* temporarily set so am_cpu_raise_exception pushes the correct
+                           * return address */
+    status = am_cpu_raise_exception(cpu, memory, 6u);
+    if (status != AM_OK) {
+        cpu->pc = original_pc; /* restore: cpu completely unchanged on failure */
+        cpu->sr = original_sr; /* restore: the tentative N update is undone too */
+        return status;
+    }
+    return AM_OK;
+}
+
+/*
  * ORI/ANDI/EORI #imm,SR handlers (R0282): the "second privileged
  * instruction" (times three) R0281's own doc comment for
  * enforce_supervisor_or_raise_privilege_violation anticipated. Each
@@ -44881,7 +44932,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and seventy-three entries do not justify a heavier
+ * scanned - one thousand and seventy-four entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -45413,6 +45464,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_LEA_AL_MASK,        AM_CPU_OPCODE_LEA_AL_MATCH,        handle_lea_al       },
     { AM_CPU_OPCODE_LEA_PCDI_MASK,      AM_CPU_OPCODE_LEA_PCDI_MATCH,      handle_lea_pcdi     },
     { AM_CPU_OPCODE_LEA_PCIX_MASK,      AM_CPU_OPCODE_LEA_PCIX_MATCH,      handle_lea_pcix     },
+    { AM_CPU_OPCODE_CHK_W_MASK,         AM_CPU_OPCODE_CHK_W_MATCH,         handle_chk_w        },
     { AM_CPU_OPCODE_PEA_AI_MASK,        AM_CPU_OPCODE_PEA_AI_MATCH,        handle_pea_ai       },
     { AM_CPU_OPCODE_PEA_DI_MASK,        AM_CPU_OPCODE_PEA_DI_MATCH,        handle_pea_di       },
     { AM_CPU_OPCODE_PEA_IX_MASK,        AM_CPU_OPCODE_PEA_IX_MATCH,        handle_pea_ix       },
