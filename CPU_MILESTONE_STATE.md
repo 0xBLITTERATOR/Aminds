@@ -6426,6 +6426,42 @@ continues to use `<ea>` freely, since only shell-executed `COMMAND`
 strings are affected; worth remembering for any future echo string
 mentioning `<ea>`. No new ADR. Forty-fifth consecutive Release.
 
+**R0285** — FROZEN (2026-08-22, commits `25c516c` feature +
+`9cefd70` freeze). `MOVE <ea>,SR` across all twelve addressing modes -
+the second of the three-Release plan R0283's own Gate 0 proposed,
+kept directly adjacent to R0284 so the freshly-built source-`<ea>`
+pattern was reused immediately. **Encoding derived by direct cross-
+check against R0284's own already-frozen constants, independently
+corroborated a second way**: base opcode `0x46C0` differs from `MOVE
+<ea>,CCR`'s own `0x44C0` in exactly bit 9 (the real Motorola "to CCR"
+vs "to SR" opmode selector bit) - confirmed both against R0284's own
+constants directly AND against this codebase's own already-frozen
+CLR/NOT doc comment (R0264), which independently names this exact
+`0x46C0`-`0x46FF` territory as "real hardware's own MOVE-to-SR/
+reserved territory" from an entirely separate Release written earlier
+in this codebase's own history - two independent sources agreeing,
+not one assumption checked twice. **Privileged**: each handler calls
+`enforce_supervisor_or_raise_privilege_violation` (R0281) as its own
+literal first statement, before the source `<ea>` is decoded or read
+at all - twelve new call sites, still entirely within `am_cpu.c`.
+**The one genuine semantic difference from MOVE <ea>,CCR (R0284)**:
+the FULL 16-bit `sr` is the destination, not just the low byte - the
+source word REPLACES `sr` directly with no masking, the same "full sr
+is the operand" shape ANDI's/ORI's/EORI's own R0282 SR-immediate
+forms already established, **including the identical self-demotion
+consequence, re-verified rather than assumed to transfer** (a
+dedicated test confirms `MOVE <ea>,SR` can genuinely demote the CPU
+out of Supervisor mode, the same property R0282's own `ANDI #imm,SR`
+already demonstrated for a different instruction). Every handler is a
+direct copy-adaptation of its own same-suffixed `handle_move_ccr_*`
+counterpart (R0284) - building on that intermediate adaptation rather
+than re-deriving from MOVEA a second time. New test file
+`tests/machine/test_cpu_move_sr.c`, 40 checks across 18 test
+functions, all passing on first run - **R0284's own CMakeLists.txt
+`<ea>`-in-echo-string shell-escaping lesson was applied proactively**
+(plain "ea" used from the start), avoiding a repeat of that build
+failure. No new ADR. Forty-sixth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6442,53 +6478,49 @@ Dn-destination family - both count forms, all three sizes - PLUS
 their own `.W` Memory `<ea>` forms across all seven data-alterable
 forms) remain ALL 100% COMPLETE (at their own current scope), and —
 as of this freeze — the project's first real MC68000 exception
-mechanism now exists and has been extended four times:
+mechanism now exists and has been extended five times:
 `am_cpu_raise_exception`, `ILLEGAL` (`0x4AFC`), `RTE` (`0x4E73`,
 R0279), `TRAP #0`-`#15` (`0x4E40`-`0x4E4F`, R0280), Privilege
 Violation enforcement on `RTE` (vector 8, R0281), `ANDI/ORI/EORI
 #imm,SR` (R0282, the deferral R0268 explicitly recorded, now closed),
 `MOVE An,USP`/`MOVE USP,An` (R0283, the smallest slice of the
-five-form `MOVE to/from SR/CCR/USP` family), and `MOVE <ea>,CCR`
-(R0284, unprivileged, all twelve source addressing forms). **The
-single highest-significance gap this file flagged across ten
-consecutive Releases (R0269-R0278) is no longer unaddressed** -
-exception architecture has genuinely begun and is now six Releases
-deep, not merely scoped (though R0284 itself is unprivileged - it
-completes the `MOVE to/from SR/CCR` family R0283 began splitting
-apart, not the privilege-check line specifically). Per the CPU
-Architecture Release Optimization Protocol
-(see the "PROTOCOL CHANGE" entry above), the next Release's own scope
-is determined from the actual repository state at that time, not
-prescribed here in advance. ADR-0009's own Future Implications
-section named four concrete candidates for extending or closing gaps
-around `am_cpu_raise_exception`; TRAP and Privilege Violation are
-both closed, leaving two, in increasing order of scope: **Address
-Error** (vector 3 — a materially larger Release, since it requires
-the still-deferred odd-address alignment check this codebase has
-skipped since R0004's own opcode fetch path, touching every fallible
-Memory-access handler, not just adding one table row); and
-**Interrupts/autovectoring** (Manifest Sec 20.3/20.4 — explicitly
+five-form `MOVE to/from SR/CCR/USP` family), `MOVE <ea>,CCR` (R0284,
+unprivileged, all twelve source addressing forms), and `MOVE <ea>,SR`
+(R0285, privileged, all twelve source addressing forms, the FULL
+16-bit `sr` as destination). **The single highest-significance gap
+this file flagged across ten consecutive Releases (R0269-R0278) is no
+longer unaddressed** - exception architecture has genuinely begun and
+is now seven Releases deep, not merely scoped (R0284 was unprivileged
+- it completed the `MOVE to/from SR/CCR` family R0283 began splitting
+apart, not the privilege-check line specifically; R0285 IS privileged
+and does add to that line). Per the CPU Architecture Release
+Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
+next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. ADR-0009's own
+Future Implications section named four concrete candidates for
+extending or closing gaps around `am_cpu_raise_exception`; TRAP and
+Privilege Violation are both closed, leaving two, in increasing order
+of scope: **Address Error** (vector 3 — a materially larger Release,
+since it requires the still-deferred odd-address alignment check this
+codebase has skipped since R0004's own opcode fetch path, touching
+every fallible Memory-access handler, not just adding one table row);
+and **Interrupts/autovectoring** (Manifest Sec 20.3/20.4 — explicitly
 blocked until the Machine Timing milestone provides a real clock to
 interleave against, the same reasoning ADR-0006 already established
 for why `am_cpu_execute_instruction` itself is not wired into any
 running loop). The file-local helper `enforce_supervisor_or_raise_
 privilege_violation` (R0281, in `src/machine/am_cpu.c`, adjacent to
-`handle_rte`/`handle_trap`) now has SIX call sites (`handle_rte`/
+`handle_rte`/`handle_trap`) now has EIGHTEEN call sites (`handle_rte`/
 `handle_ori_w_sr`/`handle_andi_w_sr`/`handle_eori_w_sr`/
-`handle_move_an_usp`/`handle_move_usp_an`), all still within
-`am_cpu.c`, and remains file-local `static` per R0282's own
-established reasoning (promotion should wait until a caller OUTSIDE
-that translation unit genuinely needs it) - R0284 itself adds no new
-call sites, since `MOVE <ea>,CCR` is unprivileged. **R0283's own Gate
-0 proposed a concrete three-Release ordering for the remaining
-`MOVE to/from SR/CCR` forms**, citing R0261's own MOVEA precedent
-(24-handler, both-sizes, 12-source-form single Release) as the sizing
-reference: `MOVE <ea>,CCR` (R0284, now closed) first, then
-**`MOVE <ea>,SR`** (the same 12 source-`<ea>` forms, privileged -
-would become the helper's own SEVENTH call site - kept adjacent to
-R0284 specifically so the freshly-built source-`<ea>` pattern, and
-this Release's own encoding-derivation-by-cross-check-against-MOVEA
-method, are reused immediately rather than going stale), then
+`handle_move_an_usp`/`handle_move_usp_an`/twelve `handle_move_sr_*`
+handlers from R0285), all still within `am_cpu.c`, and remains
+file-local `static` per R0282's own established reasoning (promotion
+should wait until a caller OUTSIDE that translation unit genuinely
+needs it). **R0283's own Gate 0 proposed a concrete three-Release
+ordering for the remaining `MOVE to/from SR/CCR` forms**, citing
+R0261's own MOVEA precedent (24-handler, both-sizes, 12-source-form
+single Release) as the sizing reference: `MOVE <ea>,CCR` (R0284) and
+`MOVE <ea>,SR` (R0285) are both now closed, leaving only
 **`MOVE SR,<ea>`** (8 destination-`<ea>` forms matching CLR's own
 destination set, deliberately LAST since it raises an open question -
 whether real hardware performs CLR's own documented discarded-read
@@ -6551,12 +6583,13 @@ ROXL/ROXR (each: Dn both count forms all sizes + `.W` memory forms)/
 `am_cpu_raise_exception`/ILLEGAL(real exception, vector 4)/RTE/
 TRAP(vectors 32-47, all sixteen)/Privilege Violation(vector 8,
 enforced on RTE)/ANDI/ORI/EORI(#imm,SR, all three)/MOVE An,USP/
-MOVE USP,An/MOVE ea,CCR(all twelve source forms)
+MOVE USP,An/MOVE ea,CCR(all twelve source forms)/MOVE ea,SR(all
+twelve source forms)
 remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
-ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, `MOVE <ea>,SR`/
-`MOVE SR,<ea>` (the two remaining MOVE-SR/CCR forms, an ordered plan
-already proposed by R0283's own Gate 0 - see the "Next Atomic Action"
-section above), TAS,
+ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK,
+`MOVE SR,<ea>` (the one remaining MOVE-SR/CCR form, the final step of
+R0283's own Gate 0 plan - see the "Next Atomic Action" section
+above), TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
@@ -6565,7 +6598,7 @@ Manifest's own CPU-as-hardware-component/timing/bus integration
 blocked until the Machine Timing milestone) all remain unscoped or
 near-zero. Exception architecture has moved from this session's own
 single highest-significance finding to a genuinely started, now
-five-times-extended mechanism with a live extension point
+seven-times-extended mechanism with a live extension point
 (`am_cpu_raise_exception`) and a named, ordered set of next steps
 (ADR-0009's own Future Implications section, now down to two
 remaining candidates: Address Error and Interrupts/autovectoring) —
