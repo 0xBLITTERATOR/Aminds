@@ -7068,6 +7068,54 @@ the remaining eleven `<ea>` source forms are a disclosed future scope
 gap, matching CHK's own Dn,Dn-then-memory-forms precedent (R0298 ->
 R0299). No new ADR. Sixty-third consecutive Release.
 
+**R0303** — FROZEN (2026-08-22, commits `d8e5779` feature + `d1795a0`
+freeze). `MULU.W`/`MULS.W`'s own remaining ten `<ea>` source
+addressing forms (AI, PI, PD, DI, IX, AW, AL, PCDI, PCIX, IMM),
+closing the gap R0302 disclosed explicitly. **`MULU`/`MULS` are now
+100% COMPLETE across every valid source addressing form** - the same
+eleven-form completeness CHK already holds. Encoding derived by
+direct substitution into R0302's own already-frozen `Dy,Dx` base
+MATCH (mode-based offset for AI/PI/PD/DI/IX, mode-111-base-plus-
+register-subfield for AW/AL/PCDI/PCIX/IMM), verified against known
+real-hardware values (`MULU.W (A0),D0 = 0xC0D0`, `MULU.W #imm,D0 =
+0xC0FC`, `MULS.W #imm,D0 = 0xC1FC`) before implementation. No new
+collision-hazard analysis required - opmode `011`/`111` has been
+MULU's/MULS's own exclusive territory within AND's own top nibble
+since R0016, re-confirmed against EXG's own three real rows. **The
+mechanism itself was factored into two new file-local shared
+helpers**, `mulu_w_finish`/`muls_w_finish`, the same "one mechanism,
+many source forms" pattern `chk_check_bounds` (R0299) established -
+the refactor of `handle_mulu_w`/`handle_muls_w` to use these helpers
+was verified behavior-preserving by re-running R0302's own frozen
+34-check suite UNCHANGED before any new coverage was added.
+`test_cpu_mulu_muls.c` extended in place (not forked) with 67 new
+checks across 21 new test functions (101 checks total), all passing
+on the first run - no canary-opcode correction was triggered (a
+proactive grep confirmed all twenty new opcode values were collision-
+free against the entire test tree before the first build attempt).
+No new ADR. Sixty-fourth consecutive Release.
+
+## *** PROCESS NOTE (2026-08-22): Concurrent Release Execution
+protocol added ***
+
+Francesco added `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`,
+extending the CPU Architecture Release Optimization Protocol with
+rules for planning and implementing MULTIPLE releases concurrently
+(separate worktrees/subagents) while keeping integration and freeze
+STRICTLY SERIAL in ID order - governance, validation, ADR, and
+Definition-of-Done requirements are explicitly unchanged per release.
+Key constraints: single-milestone boundary (CPU Architecture only), a
+verified (not eyeballed) pairwise-disjoint touched-region check at
+Gate 0 before any batch opens, a fail-stop integration queue (a
+full-suite failure after a merge halts the entire queue until fixed
+or reverted per Roadmap Sec. 10 Rollback), permanent identifier
+retirement for any abandoned batch member, and a typical batch size
+of 2-4 releases. Scoped only to the CPU Architecture milestone and
+expires with it. Applies starting with the NEXT batch opened after
+this freeze - R0290 through R0303 above were all executed
+sequentially, one release at a time, under the prior protocol
+version.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7136,9 +7184,7 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-`MULU`/`MULS`'s own remaining eleven `<ea>` source forms (a likely
-near-term follow-up, matching CHK's own Dn,Dn-then-memory-forms
-precedent), **`DIVU`/`DIVS`** (note: `DIVU.W Dy,Dx`'s own opcode,
+**`DIVU`/`DIVS`** (note: `DIVU.W Dy,Dx`'s own opcode,
 `0x80C0`, remains the active canary-opcode replacement in two test
 files, R0301's own successor to STOP's former role - the FIRST canary
 chosen from outside the `0x4E70`-`0x4E77` range, and a real
@@ -7249,12 +7295,10 @@ entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
 seven data-alterable memory forms)/RTR/TRAPV/CHK (all eleven valid
 source addressing forms)/EXG (all three register-pair forms)/RESET/
 STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
-COMPLETE/MULU.W, MULS.W (Dy,Dx register-direct source form only) -
-scoped, NOT complete (eleven `<ea>` source forms remain, a disclosed
-future scope gap)
+COMPLETE/MULU.W, MULS.W (all eleven valid source addressing forms) -
+now 100% COMPLETE
 remains unscoped: MOVEM/MOVEP,
-MULU/MULS's own remaining eleven `<ea>` source forms, DIVU/DIVS,
-Address Error (vector 3,
+DIVU/DIVS, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
