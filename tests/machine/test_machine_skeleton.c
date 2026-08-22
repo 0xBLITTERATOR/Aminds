@@ -64,15 +64,24 @@ static void test_reset_is_idempotent(void)
 static void test_step_advances_deterministically(void)
 {
     am_machine_t m = {0};
+    uint64_t after_first;
+    uint64_t after_second;
 
     printf("test_step_advances_deterministically\n");
     am_machine_init(&m);
-    CHECK(m.step_count == 0, "step_count starts at 0");
+    /* Monotonic, not an exact CCK count: how much machine time one step costs
+     * is ADR-0013's decision, asserted exactly - and under condition C7's
+     * declared fragility - by test_timing_master_clock.c, so that R0002's own
+     * lifecycle test survives the Machine Timing milestone unchanged. */
+    CHECK(m.timing.cck == 0, "machine time (timing.cck) starts at 0");
     CHECK(am_machine_step(&m) == AM_OK, "first step returns AM_OK");
-    CHECK(m.step_count == 1, "step_count is 1 after one step");
+    CHECK(m.timing.cck > 0, "machine time has advanced after one step");
+    after_first = m.timing.cck;
     am_machine_step(&m);
+    after_second = m.timing.cck;
     am_machine_step(&m);
-    CHECK(m.step_count == 3, "step_count is 3 after three steps total");
+    CHECK(after_second > after_first && m.timing.cck > after_second,
+          "machine time strictly increases on each further step");
 }
 
 static void test_subsystem_isolation(void)

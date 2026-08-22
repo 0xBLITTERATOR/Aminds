@@ -20,7 +20,7 @@ am_status_t am_machine_init(am_machine_t *machine)
     if (status != AM_OK) {
         return status;
     }
-    status = am_timing_init(&machine->timing);
+    status = am_timing_init(&machine->timing, AM_MACHINE_VIDEO_STANDARD);
     if (status != AM_OK) {
         return status;
     }
@@ -29,7 +29,6 @@ am_status_t am_machine_init(am_machine_t *machine)
         return status;
     }
 
-    machine->step_count = 0;
     machine->initialized = 1;
     return AM_OK;
 }
@@ -62,7 +61,6 @@ am_status_t am_machine_reset(am_machine_t *machine)
         return status;
     }
 
-    machine->step_count = 0;
     return AM_OK;
 }
 
@@ -76,12 +74,11 @@ am_status_t am_machine_step(am_machine_t *machine)
     }
 
     /*
-     * Deliberately abstract placeholder advance. See am_machine.h and
-     * specs/execution_lifecycle.md: this is not yet one CPU instruction
-     * or one historical bus cycle.
+     * One colour clock, and nothing else: ADR-0013 Decision 2's clause
+     * (i), the case where the CPU is not yet driven by the step. See
+     * am_machine.h for the full definition this implements a slice of.
      */
-    machine->step_count += 1;
-    return AM_OK;
+    return am_timing_tick(&machine->timing);
 }
 
 am_status_t am_machine_shutdown(am_machine_t *machine)
