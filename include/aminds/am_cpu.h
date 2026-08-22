@@ -16839,6 +16839,56 @@
 #define AM_CPU_OPCODE_RTE_MATCH ((uint16_t)0x4E73u)
 
 /*
+ * RTR (Motorola MC68000 Family Programmer's Reference Manual): R0296.
+ * Fixed single-word opcode (`0x4E77`, MASK `0xFFFF`), the same
+ * "exact match, no operand fields" shape NOP/RTS/RTE already
+ * established - sitting in the same `0x4E70`-`0x4E77` reserved
+ * single-word-opcode sub-range this codebase's own doc comments have
+ * tracked since early Releases (RESET=`0x4E70`, NOP=`0x4E71`,
+ * STOP=`0x4E72`, RTE=`0x4E73`, `0x4E74` architecturally unassigned on
+ * real MC68000 hardware - RTD, which would occupy it, is 68010+ only
+ * and out of this project's own target scope - RTS=`0x4E75`,
+ * TRAPV=`0x4E76`, RTR=`0x4E77`). Until R0295, `0x4E77` served as this
+ * codebase's own "legally-defined-but-undecoded" test canary; this
+ * Release makes it real, requiring the FIFTH canary-opcode correction
+ * (R0018, R0280, R0294, R0295, now R0296) - see the two corrected
+ * test files' own doc comments for the new canary choice.
+ *
+ * Semantics: pops a 16-bit word from the stack (only its own LOW BYTE
+ * is meaningful - the CCR: X/N/Z/V/C, bits 4-0; the reserved bits 7-5
+ * are always 0 on real hardware) and merges it into the LOW byte of
+ * `sr`, leaving the HIGH byte (Trace/Supervisor/IPL - the "system
+ * byte") completely untouched; then pops a 32-bit longword and loads
+ * it into `pc`. The SAME 6-byte frame shape RTE's own `0x4E73` already
+ * uses (word then longword), but interpreted differently (partial `sr`
+ * merge, not a full replacement) and reached via a DIFFERENT register
+ * access pattern:
+ *
+ * **RTR is UNPRIVILEGED, unlike RTE**: RTE explicitly targets `ssp`
+ * directly (real hardware always pops an exception-return frame from
+ * the supervisor stack, regardless of the CURRENT mode, since RTE can
+ * only be reached FROM supervisor mode after the privilege check
+ * passes). RTR carries no such constraint - it only ever touches
+ * "the current stack," exactly the same `am_cpu_get_a7`/`set_a7`
+ * current-mode alias BSR/PEA/JSR/RTS already use unprivileged. This is
+ * the third genuinely different register-access pattern this codebase
+ * has now catalogued for superficially similar "pop a return frame"
+ * operations (RTE's own direct `ssp`; RTS's/now RTR's own current-mode
+ * alias; MOVE USP's own direct `usp` field access), each verified
+ * independently per R0279's own already-established discipline for
+ * exactly this class of mistake.
+ *
+ * No adjacency hazard: a fixed single-word opcode distinct from every
+ * other already-implemented opcode in this codebase - confirmed via
+ * the same proactive collision grep as every prior Release.
+ *
+ * NO NEW ADR: reuses `am_cpu_get_a7`/`set_a7` (ADR unchanged) and the
+ * dispatch mechanism (ADR-0007) - one more table row.
+ */
+#define AM_CPU_OPCODE_RTR_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_RTR_MATCH ((uint16_t)0x4E77u)
+
+/*
  * TRAP (Motorola MC68000 Family Programmer's Reference Manual): R0280,
  * extending R0279's own am_cpu_raise_exception - the smallest of the
  * four candidates ADR-0009's own Future Implications section named,

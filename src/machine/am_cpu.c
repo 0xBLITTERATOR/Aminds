@@ -43302,6 +43302,45 @@ static am_status_t handle_rts(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
 }
 
 /*
+ * RTR handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0296. See AM_CPU_OPCODE_RTR_MASK's own doc comment in
+ * am_cpu.h for the full derivation - unprivileged, uses the same
+ * current-mode am_cpu_get_a7/set_a7 alias RTS already uses; only the
+ * popped word's own low byte (CCR) is merged into sr, the system byte
+ * is left completely untouched.
+ */
+static am_status_t handle_rtr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t old_a7;
+    uint16_t popped_ccr;
+    uint32_t return_address;
+    am_status_t status;
+
+    (void)opcode; /* RTR has no operand fields at all */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, old_a7, &popped_ccr);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the ccr pop failed before any state change */
+    }
+    status = am_memory_read32(memory, old_a7 + 2u, &return_address);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the pc pop failed before any state change */
+    }
+
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (popped_ccr & 0x00FFu)); /* only the low byte (CCR)
+                                                                          * is restored - the system
+                                                                          * byte is left untouched */
+    cpu->pc = return_address;
+    (void)am_cpu_set_a7(cpu, old_a7 + 6u); /* cannot fail: cpu already validated above */
+    return AM_OK;
+}
+
+/*
  * ILLEGAL, RTE handlers (Motorola MC68000 Family Programmer's
  * Reference Manual): the project's first real exception. See
  * AM_CPU_OPCODE_ILLEGAL_MASK's own doc comment in am_cpu.h and
@@ -44808,7 +44847,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and seventy-one entries do not justify a heavier
+ * scanned - one thousand and seventy-two entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -45861,6 +45900,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts          },
     { AM_CPU_OPCODE_ILLEGAL_MASK,       AM_CPU_OPCODE_ILLEGAL_MATCH,       handle_illegal      },
     { AM_CPU_OPCODE_RTE_MASK,           AM_CPU_OPCODE_RTE_MATCH,           handle_rte          },
+    { AM_CPU_OPCODE_RTR_MASK,           AM_CPU_OPCODE_RTR_MATCH,           handle_rtr          },
     { AM_CPU_OPCODE_TRAP_MASK,          AM_CPU_OPCODE_TRAP_MATCH,          handle_trap         },
     { AM_CPU_OPCODE_ST_MASK,            AM_CPU_OPCODE_ST_MATCH,            handle_st           },
     { AM_CPU_OPCODE_SF_MASK,            AM_CPU_OPCODE_SF_MATCH,            handle_sf           },
