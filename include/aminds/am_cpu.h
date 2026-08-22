@@ -646,6 +646,93 @@
 #define AM_CPU_OPCODE_SUBX_L_PD_MATCH ((uint16_t)0x9188u)
 
 /*
+ * ABCD Dy,Dx AND -(Ay),-(Ax); SBCD Dy,Dx AND -(Ay),-(Ax) (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0293, the remaining
+ * "extend" family members after R0292's own ADDX/SUBX - genuinely
+ * different from binary extend arithmetic (packed BCD decimal
+ * correction, not a plain carry chain), so deliberately NOT bundled
+ * with R0292 itself, the same "split when a genuinely new mechanism
+ * is introduced" reasoning R0290/R0291's own NEG/NEGX split
+ * established. Bundled with EACH OTHER, since SBCD introduces no
+ * mechanism beyond ABCD's own (mirroring ADDX/SUBX's own pairing).
+ * `NBCD` (the single-operand, Dn + seven-memory-form sibling) is
+ * deliberately deferred to its own future Release: unlike ABCD/SBCD,
+ * NBCD's own opcode (`0x4800`) is ALREADY referenced as a canary-
+ * opcode replacement in two pre-existing test files
+ * (`test_cpu_instruction_cycle.c`, `test_cpu_exception.c`, flagged
+ * explicitly in `CPU_MILESTONE_STATE.md` since R0280), so its own
+ * Release needs the "own regression opcode now real" correction this
+ * codebase has applied before (R0018, R0280, R0287) - a distinct
+ * concern from ABCD/SBCD's own clean encoding space.
+ *
+ * BCD arithmetic is ALWAYS byte-sized on real MC68000 hardware - no
+ * size field exists in either mnemonic's own opcode, unlike every
+ * other arithmetic family in this codebase.
+ *
+ * Encoding, both mnemonics: `oooo xxx 1 0000 R yyy`, where `oooo` =
+ * `1100` (ABCD) or `1000` (SBCD) - the SAME top-nibble rows AND
+ * (`1100`) and OR (`1000`) already occupy, mirroring exactly how
+ * ADDX/SUBX (R0292) occupy ADD's/SUB's own rows. `R` (bit 3) selects
+ * `Dy,Dx` (0) or `-(Ay),-(Ax)` (1) - the identical bit-3 R/M position
+ * R0292's own Gate 0 derived for ADDX/SUBX, confirmed collision-free
+ * here the same way: `AM_CPU_OPCODE_ABCD_PD_MATCH = 0xC108` does NOT
+ * collide with the REAL, already-implemented `AND.B Dn,-(An)`
+ * (`AM_CPU_OPCODE_AND_B_DN_PD_MATCH = 0xC120`, mode=`100` in AND's
+ * own `<ea>` terms), since bit 3 alone (mode=`001`, An-direct) is
+ * always excluded from AND's own memory-alterable destination set -
+ * the identical non-collision argument R0292's own header comment
+ * already established for ADDX vs. ADD, confirmed by a proactive
+ * header-wide grep before any code was written.
+ *
+ * Decimal-correction algorithm (packed BCD, two 4-bit digits per
+ * byte), the SAME two-nibble-adjustment shape both mnemonics share,
+ * hand-verified against known decimal examples before being trusted
+ * (see specs/abcd_sbcd_semantics.md for the full worked traces):
+ *
+ *   ABCD: ll = (a&0xF)+(b&0xF)+X; if(ll>9){ll-=10;hh+=1;}
+ *         hh = (a>>4)+(b>>4)[+1 from ll's own carry];
+ *         if(hh>9){hh-=10;carry=1;}else carry=0;
+ *         result = (hh<<4)|ll;
+ *
+ *   SBCD: ll = (a&0xF)-(b&0xF)-X; if(ll<0){ll+=10;hh-=1;}
+ *         hh = (a>>4)-(b>>4)[-1 from ll's own borrow];
+ *         if(hh<0){hh+=10;borrow=1;}else borrow=0;
+ *         result = (hh<<4)|ll;
+ *
+ * **CCR - a genuinely new resolution question this Release had to
+ * make explicitly**: the Motorola manual defines `X`/`Z`/`C` exactly
+ * (X mirrors C; Z is sticky, the same rule R0291's own NEGX
+ * established; C is set on decimal carry/borrow) but defines BOTH `N`
+ * and `V` as "Undefined" - the first genuinely undefined CCR fields
+ * this codebase has encountered. Rather than attempt to bit-precisely
+ * replicate an unspecified real-silicon quirk with no primary-source-
+ * confirmed formula (which would itself be exactly the kind of
+ * undocumented-reason "magic" Manifest Sec 7.2 flags), this Release
+ * makes a deliberate, DOCUMENTED, deterministic choice: `N` is
+ * computed from the result's own sign bit, the same rule every other
+ * flag-setting instruction in this codebase already uses (for
+ * consistency and reproducibility, not a claim about real hardware);
+ * `V` is unconditionally CLEARED (the honest "we do not claim to know
+ * the real undefined value" choice, rather than an unverifiable
+ * bit-trick). This is this Release's own single most significant
+ * judgment call, stated explicitly here rather than silently encoded.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - four
+ * more table rows. A documented resolution of an architecturally
+ * undefined field is a data-flow detail local to this one handler
+ * family, not a new dispatch mechanism.
+ */
+#define AM_CPU_OPCODE_ABCD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ABCD_MATCH   ((uint16_t)0xC100u)
+#define AM_CPU_OPCODE_ABCD_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ABCD_PD_MATCH ((uint16_t)0xC108u)
+
+#define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
+#define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SBCD_PD_MATCH ((uint16_t)0x8108u)
+
+/*
  * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
  * selects the sign-extension width and rrr (bits 2-0) selects the

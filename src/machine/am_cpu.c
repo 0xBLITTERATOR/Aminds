@@ -4783,6 +4783,229 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * ABCD Dy,Dx AND -(Ay),-(Ax); SBCD Dy,Dx AND -(Ay),-(Ax) (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0293. See
+ * AM_CPU_OPCODE_ABCD_MASK's own doc comment in am_cpu.h for the full
+ * encoding derivation, the decimal-correction algorithm, and the
+ * documented resolution of N/V's own architecturally "Undefined"
+ * status (N computed from the result's own sign bit; V unconditionally
+ * cleared).
+ */
+static am_status_t handle_abcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t a;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_carry;
+    uint8_t result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+
+    ll = (int)(a & 0x0Fu) + (int)(b & 0x0Fu) + (int)x_in;
+    hh = (int)(a >> 4) + (int)(b >> 4);
+    if (ll > 9) {
+        ll -= 10;
+        hh += 1;
+    }
+    if (hh > 9) {
+        hh -= 10;
+        is_carry = 1;
+    } else {
+        is_carry = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; ABCD Dy,Dx has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_abcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src_an;
+    uint32_t new_src_address;
+    uint32_t new_dst_address;
+    am_status_t status;
+    uint8_t a;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_carry;
+    uint8_t result;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    new_src_address = read_address_register(cpu, reg_src_an) - predecrement_byte_amount(reg_src_an);
+    status = am_memory_read8(memory, new_src_address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the source read failed first */
+    }
+
+    new_dst_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    status = am_memory_read8(memory, new_dst_address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = (int)(a & 0x0Fu) + (int)(b & 0x0Fu) + (int)x_in;
+    hh = (int)(a >> 4) + (int)(b >> 4);
+    if (ll > 9) {
+        ll -= 10;
+        hh += 1;
+    }
+    if (hh > 9) {
+        hh -= 10;
+        is_carry = 1;
+    } else {
+        is_carry = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, new_dst_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_src_an, new_src_address);
+    write_address_register(cpu, reg_dst_an, new_dst_address);
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_sbcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint8_t a;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint8_t)(cpu->d[reg_dst] & 0x000000FFu);
+    b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+
+    ll = (int)(a & 0x0Fu) - (int)(b & 0x0Fu) - (int)x_in;
+    hh = (int)(a >> 4) - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; SBCD Dy,Dx has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_sbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src_an;
+    uint32_t new_src_address;
+    uint32_t new_dst_address;
+    am_status_t status;
+    uint8_t a;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    new_src_address = read_address_register(cpu, reg_src_an) - predecrement_byte_amount(reg_src_an);
+    status = am_memory_read8(memory, new_src_address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the source read failed first */
+    }
+
+    new_dst_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    status = am_memory_read8(memory, new_dst_address, &a);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = (int)(a & 0x0Fu) - (int)(b & 0x0Fu) - (int)x_in;
+    hh = (int)(a >> 4) - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, new_dst_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_src_an, new_src_address);
+    write_address_register(cpu, reg_dst_an, new_dst_address);
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+/*
  * SWAP handler (Motorola MC68000 Family Programmer's Reference
  * Manual): exchanges the two 16-bit halves of the destination data
  * register. N/Z set from the resulting 32-bit value, V and C
@@ -43889,7 +44112,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and fifty-one entries do not justify a heavier
+ * scanned - one thousand and fifty-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -44014,6 +44237,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SUBX_B_PD_MASK, AM_CPU_OPCODE_SUBX_B_PD_MATCH, handle_subx_b_pd },
     { AM_CPU_OPCODE_SUBX_W_PD_MASK, AM_CPU_OPCODE_SUBX_W_PD_MATCH, handle_subx_w_pd },
     { AM_CPU_OPCODE_SUBX_L_PD_MASK, AM_CPU_OPCODE_SUBX_L_PD_MATCH, handle_subx_l_pd },
+    { AM_CPU_OPCODE_ABCD_MASK,    AM_CPU_OPCODE_ABCD_MATCH,    handle_abcd    },
+    { AM_CPU_OPCODE_ABCD_PD_MASK, AM_CPU_OPCODE_ABCD_PD_MATCH, handle_abcd_pd },
+    { AM_CPU_OPCODE_SBCD_MASK,    AM_CPU_OPCODE_SBCD_MATCH,    handle_sbcd    },
+    { AM_CPU_OPCODE_SBCD_PD_MASK, AM_CPU_OPCODE_SBCD_PD_MATCH, handle_sbcd_pd },
     { AM_CPU_OPCODE_SWAP_MASK,          AM_CPU_OPCODE_SWAP_MATCH,          handle_swap         },
     { AM_CPU_OPCODE_EXT_W_MASK,         AM_CPU_OPCODE_EXT_W_MATCH,         handle_ext_w        },
     { AM_CPU_OPCODE_EXT_L_MASK,         AM_CPU_OPCODE_EXT_L_MATCH,         handle_ext_l        },

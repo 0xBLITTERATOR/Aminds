@@ -906,6 +906,8 @@ add_executable(test_cpu_negx tests/machine/test_cpu_negx.c)
 target_link_libraries(test_cpu_negx PRIVATE aminds_machine)
 add_executable(test_cpu_addx_subx tests/machine/test_cpu_addx_subx.c)
 target_link_libraries(test_cpu_addx_subx PRIVATE aminds_machine)
+add_executable(test_cpu_abcd_sbcd tests/machine/test_cpu_abcd_sbcd.c)
+target_link_libraries(test_cpu_abcd_sbcd PRIVATE aminds_machine)
 
 # --- Verification -----------------------------------------------------------
 enable_testing()
@@ -967,6 +969,7 @@ add_test(NAME cpu_link_unlk COMMAND test_cpu_link_unlk)
 add_test(NAME cpu_neg COMMAND test_cpu_neg)
 add_test(NAME cpu_negx COMMAND test_cpu_negx)
 add_test(NAME cpu_addx_subx COMMAND test_cpu_addx_subx)
+add_test(NAME cpu_abcd_sbcd COMMAND test_cpu_abcd_sbcd)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -1087,10 +1090,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_negx>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Arithmetic - ADDX.B/.W/.L and SUBX.B/.W/.L, Dy,Dx and predecrement forms - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_addx_subx>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Arithmetic - ABCD and SBCD, Dy,Dx and predecrement forms - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_abcd_sbcd>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0292 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0293 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
@@ -1104,4 +1109,5 @@ add_custom_target(verify
             test_cpu_cmpi test_cpu_exception test_cpu_trap test_cpu_move_usp
             test_cpu_move_ccr test_cpu_move_sr test_cpu_cmpm test_cpu_jmp_jsr
             test_cpu_link_unlk test_cpu_neg test_cpu_negx test_cpu_addx_subx
+            test_cpu_abcd_sbcd
 )
