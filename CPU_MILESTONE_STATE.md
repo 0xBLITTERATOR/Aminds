@@ -7790,6 +7790,56 @@ step (R0321/R0322's own out_trapped propagation) correctly recognized
 as needing its own dedicated Release rather than forced through a
 mechanical script.
 
+## *** MAJOR MILESTONE: WITH R0323's OWN FREEZE, ADDRESS ERROR'S OWN
+## ENTIRE SCOPE (INSTRUCTION-FETCH, R0310 + DATA-ACCESS INCLUDING
+## SP-RELATIVE, R0311-R0323) IS 100% COMPLETE ***
+
+**R0323** — FROZEN (2026-08-22, commits `d3f19a4` feature + `6580990`
+freeze). Resolves the SP-relative implicit push/pop scope question
+ADR-0011 flagged at R0311 and R0322 explicitly left open: converts
+PEA's/JSR's/BSR's/RTS's/RTR's/RTE's/LINK's own 21 call sites (implicit
+stack accesses through the current-mode A7 alias, or ssp directly for
+RTE) to the wrapper mechanism. No new ADR - the reentrancy question
+was resolved by DIRECT INSPECTION of `am_cpu_raise_exception`/`am_cpu_
+raise_address_error`'s own source at Gate 0, before any code changed:
+both already push their own exception frame via plain, UNWRAPPED
+`am_memory_*` calls, by deliberate design since R0310/R0311 - the
+trap machinery is never subject to the check it itself implements.
+Converting the 21 sites therefore introduces ZERO NEW reentrancy risk
+- an odd ssp at trap time behaves identically whether the fault came
+from one of these 21 sites or any of the 871 already-converted ones.
+**A conversion-script false positive found and fixed before building**:
+`handle_bsr`'s own extension-word read uses a local variable (`base =
+cpu->pc + 2u`) rather than the literal `cpu->pc` expression, so the
+script's own textual exclusion rule missed it and wrapped a read that
+can never be odd - the FOURTH instance of a shape R0312's own
+inventory had already hand-excluded for `handle_bra`/`resolve_dbcc`/
+`resolve_conditional_branch`, just never previously run through the
+script. Caught via a post-conversion call-count check (`handle_bsr`
+showed 2 conversions where 1 was expected) before the file was even
+built; reverted by hand. **Two genuine regressions found via a
+proactive whole-suite scan** (matching R0310's own discipline, applied
+to every PEA/JSR/BSR/RTS/RTR/RTE/LINK test file): `test_cpu_
+exception.c`'s own RTE sr-pop-failure test and `test_cpu_rtr.c`'s own
+RTR ccr-pop-failure test each used an odd ssp/usp as an arbitrary
+out-of-range address, now correctly intercepted by the new check
+before reaching the intended bounds failure - both corrected to the
+nearest even out-of-range address. Gate Model Policy: Sonnet
+throughout (the reentrancy question was answered by reading existing
+code, not by introducing new architecture). New test file `tests/
+machine/test_cpu_address_error_sp_relative.c`, 20 checks across 7
+test functions, all passing after one test-authoring correction
+(PEA's own fault address is the COMPUTED push address, usp-4, not usp
+itself - caught on the test's own first run). No change to `include/
+aminds/am_cpu.h`/`am_machine.c`/`.h`/`am_status.h`/`am_memory.h`/`.c`.
+**Address Error's own entire scope (instruction-fetch, R0310, plus
+data-access including SP-relative, R0311-R0323) is now 100%
+COMPLETE.** What remains explicitly, deliberately out of scope, not
+by oversight: the trap machinery's own frame-push alignment (a real
+HALT/double-fault question, requiring a CPU state this codebase does
+not model, genuinely separate architecture). Eighty-fourth
+consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7973,40 +8023,33 @@ twenty-eight legal forms combined across R0306/R0307/R0308) - now
 100% COMPLETE/MOVEP.W, MOVEP.L (both directions, all four forms) -
 now 100% COMPLETE. Every named mnemonic this milestone's own
 tracking has EVER carried is now at least minimally addressed./
-Address Error (vector 3): instruction-fetch alignment 100% COMPLETE
-(R0310); DATA-access alignment rollout 100% COMPLETE across its own
-disclosed 871-call-site scope (R0311-R0322, twelve Releases - see the
-"MAJOR MILESTONE" entry above for the full campaign summary). The
-ADR-0011 CPU-level wrapper mechanism now covers every mnemonic family
-with a computed-effective-address Memory access: MOVE (100%, R0311+
-R0320), ADD/SUB, AND/OR, ADDI/SUBI/ANDI/ORI/EORI, CLR/NOT/NEG/NEGX,
-the eight shift/rotate mnemonics, CMP/MOVEA/ADDA/SUBA/CMPA, EOR/ADDQ/
+Address Error (vector 3): **100% COMPLETE** - instruction-fetch
+alignment (R0310) and data-access alignment, including the 871-site
+mnemonic-family campaign (R0311-R0322, twelve Releases) AND the
+21-site SP-relative implicit push/pop family (R0323) - see the "MAJOR
+MILESTONE" entries above for the full campaign summaries. The
+ADR-0011 CPU-level wrapper mechanism covers every Memory access an
+MC68000 instruction can make at a computed or implicit-stack address:
+every mnemonic family (MOVE, ADD/SUB, AND/OR, the immediate family,
+CLR/NOT/NEG/NEGX, shift/rotate, CMP/MOVEA/ADDA/SUBA/CMPA, EOR/ADDQ/
 SUBQ, MULU/MULS/DIVU/DIVS/CHK, CMPI/TST, MOVE to/from CCR/SR, ADDX/
-SUBX/CMPM/UNLK, and MOVEM (all forms, both directions, both sizes,
-via its own 6 shared helpers). Separately, **21 ambiguous SP-relative
-implicit push/pop sites** (PEA/JSR/BSR/RTS/RTR/RTE/LINK) remain an
-explicitly disclosed, still-open scope decision - never part of the
-871-site count this campaign closed, deliberately left for a future
-Release's own Gate 0 to resolve on its own merits (real A7 has no
-alignment enforcement either, making these architecturally in-scope,
-but they are structurally distinct from operand accesses and raise a
-reentrancy question for the trap machinery's own SP-relative pushes)
-remains unscoped: the 21 ambiguous SP-relative
-sites (their own scope decision still pending) in Address Error's own
-data-access story, the
-entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
-Manifest's own CPU-as-hardware-component/timing/bus integration
-(Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
-blocked until the Machine Timing milestone) all remain unscoped or
-near-zero. Exception architecture has moved from this session's own
-single highest-significance finding to a genuinely started, now
-eight-times-extended mechanism with a live extension point
-(`am_cpu_raise_exception`) and a named, ordered set of next steps
-(ADR-0009's own Future Implications section, now down to Address
-Error's own data-access rollout - in progress since R0311, four of
-roughly 1164 call sites converted - and Interrupts/autovectoring) —
-flagged explicitly here so the transition from "flagged gap" to
-"active area with a concrete roadmap" is not silently lost.
+SUBX/CMPM/UNLK, MOVEM) plus PEA/JSR/BSR/RTS/RTR/RTE/LINK's own
+implicit stack accesses. **Deliberately, explicitly out of this
+scope, not by oversight**: the trap machinery's own exception-frame
+push/pop (`am_cpu_raise_exception`/`am_cpu_raise_address_error`)
+remains unchecked by design - a genuine double-fault/HALT question
+requiring CPU state this codebase does not model, confirmed by direct
+inspection at R0323's own Gate 0 to introduce no reentrancy risk from
+leaving it that way. ADR-0009's own Future Implications section named
+two remaining candidates after TRAP/Privilege-Violation closed;
+Address Error is now the second of those two to reach 100% completion
+- only Interrupts/autovectoring remains, blocked until the Machine
+Timing milestone provides a real clock to interleave against
+(Manifest Sec 20.3/20.4, the same reasoning ADR-0006 already
+established for why `am_cpu_execute_instruction` itself is not wired
+into any running loop). The Manifest's own CPU-as-hardware-component/
+timing/bus integration work (interrupts/DMA/bus arbitration) remains
+unscoped, blocked on the same milestone.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
