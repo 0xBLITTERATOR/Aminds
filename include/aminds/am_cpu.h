@@ -15509,18 +15509,23 @@
  *
  * *** RTE's own real-hardware privilege requirement (executing RTE
  * outside Supervisor mode should itself raise a Privilege Violation
- * exception, vector 8) is NOT enforced by this Release *** - real
- * privilege checking does not exist anywhere in this codebase yet
- * (confirmed via grep before scoping this Release, the same
- * still-current finding R0268's own comment already recorded), and
- * introducing SR-write privilege enforcement is explicitly deferred
+ * exception, vector 8) was NOT enforced by this Release *** - real
+ * privilege checking did not exist anywhere in this codebase yet at
+ * the time R0279 was written (confirmed via grep, the same
+ * then-current finding R0268's own comment already recorded), and
+ * introducing SR-write privilege enforcement was explicitly deferred
  * to its own future Release per ADR-0009's own Future Implications
- * section. RTE here unconditionally pops and restores sr/pc from
- * whatever ssp currently points to - a real, stated accuracy
+ * section. RTE here unconditionally popped and restored sr/pc from
+ * whatever ssp currently pointed to - a real, stated accuracy
  * limitation, not a silently overclaimed one, matching this
  * project's own established practice (e.g. R0264's own CLR
  * read-before-write documentation, R0022's own deferred odd-address
  * checking).
+ *
+ * *** R0281 update: this gap is now closed. `handle_rte` checks
+ * Supervisor FIRST, before any of its own pop logic runs - see the
+ * dedicated doc comment immediately above `handle_rte`'s own
+ * definition in am_cpu.c for the full enforcement treatment. ***
  *
  * No adjacency hazard: both are fixed single-word opcodes (MASK
  * 0xFFFF, the same "exact match, no operand fields" shape NOP/RTS

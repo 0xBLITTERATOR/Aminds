@@ -171,6 +171,7 @@ static void test_trap_does_not_misdecode_adjacent_opcodes(void)
     am_memory_write32(&memory, 0x000002FCu, 0x00000050u);
     cpu.pc = 0x00000100u;
     cpu.ssp = 0x000002FAu;
+    cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: RTE now requires Supervisor set */
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK && cpu.pc == 0x00000050u,
           "*** RTE (0x4E73), just outside the TRAP range, still decodes through its OWN handler, "
           "unaffected by this Release's own new 0xFFF0-masked row");

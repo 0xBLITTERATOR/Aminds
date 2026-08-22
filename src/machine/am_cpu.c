@@ -38947,6 +38947,36 @@ static am_status_t handle_illegal(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     return am_cpu_raise_exception(cpu, memory, 4u); /* vector 4: Illegal Instruction */
 }
 
+/*
+ * Shared privilege-check helper (R0281): real MC68000 hardware requires
+ * every privileged instruction (RTE among them) to raise a Privilege
+ * Violation exception (vector 8) when executed outside Supervisor mode,
+ * rather than executing its own effect. Returns 1 (having already
+ * called am_cpu_raise_exception with vector 8, storing its own return
+ * status in *out_status) if Supervisor is clear; returns 0 (cpu
+ * completely untouched) if Supervisor is set, letting the caller
+ * proceed with its own privileged effect. File-local for now since RTE
+ * is the only privileged instruction implemented in this codebase;
+ * promote to a shared am_cpu.h declaration if a second privileged
+ * instruction (MOVE to SR, ANDI/ORI/EORI #imm,SR, RESET-as-instruction,
+ * STOP, MOVE USP) is ever implemented. Privilege Violation reuses
+ * ILLEGAL's own frame shape, not TRAP's: the pushed pc is the FAULTING
+ * instruction's own unadvanced address, since the instruction never
+ * begins executing its own effect. Callers MUST invoke this BEFORE any
+ * of their own logic runs, with cpu->pc still pointing at the
+ * instruction itself - see releases/R0281_CPU_Exception_Privilege_
+ * Violation/specs/ for the full derivation.
+ */
+static int enforce_supervisor_or_raise_privilege_violation(am_cpu_t *cpu, am_memory_t *memory,
+                                                             am_status_t *out_status)
+{
+    if ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) {
+        return 0; /* Supervisor is set: the caller may proceed with its own privileged effect */
+    }
+    *out_status = am_cpu_raise_exception(cpu, memory, 8u); /* vector 8: Privilege Violation */
+    return 1;
+}
+
 static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint32_t old_ssp;
@@ -38955,6 +38985,13 @@ static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     am_status_t status;
 
     (void)opcode; /* RTE has no operand fields at all */
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status; /* Privilege Violation fired: RTE's own pop logic never runs at all -
+                         * the frame that was on the stack when RTE was invoked (whatever put
+                         * it there) is left completely untouched, only the NEW Privilege
+                         * Violation frame is written */
+    }
 
     old_ssp = cpu->ssp; /* RTE always pops from ssp, the same explicit-ssp-targeting
                           * am_cpu_raise_exception's own push already established */

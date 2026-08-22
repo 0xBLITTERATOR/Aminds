@@ -17,6 +17,13 @@
  * NULL/uninitialized-argument handling is opcode-independent and
  * already fully covered by test_cpu_instruction_cycle.c - not
  * duplicated here.
+ *
+ * R0281 extension (extended in place, mirroring RTE's own single-file
+ * ownership shape): a dedicated "Privilege Violation" section covers
+ * RTE's own newly-enforced Supervisor requirement - RTE executed with
+ * Supervisor clear now raises vector 8 instead of performing its own
+ * pop/restore effect. See releases/R0281_CPU_Exception_Privilege_
+ * Violation/specs/.
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
@@ -337,6 +344,9 @@ static void test_rte_restores_sr_and_pc(void)
     am_memory_write32(&memory, 0x000002FCu, 0x00000100u); /* pc at ssp+2 */
     cpu.pc = 0x00000200u;
     cpu.ssp = 0x000002FAu;
+    cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: RTE now requires Supervisor set - overwritten by
+                                     * the restore below, only present so this test still
+                                     * exercises RTE's own pop/restore mechanics */
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "RTE returns AM_OK");
     CHECK(cpu.sr == 0x0015u, "sr is restored from ssp+0");
@@ -356,6 +366,8 @@ static void test_rte_sr_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_write16(&memory, 0x00000200u, rte_opcode());
     cpu.pc = 0x00000200u;
     cpu.ssp = 0x000003FFu; /* > Memory's own 1024-byte range */
+    cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: Supervisor set so this test still exercises the
+                                     * sr-pop failure path, not the Privilege Violation path */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -376,6 +388,8 @@ static void test_rte_pc_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_write16(&memory, 0x000003FCu, 0x0000u); /* sr pop SUCCEEDS */
     cpu.pc = 0x00000200u;
     cpu.ssp = 0x000003FCu; /* +2 = 1022; pc pop (4 bytes from 1022) runs past 1024 */
+    cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: Supervisor set so this test still exercises the
+                                     * pc-pop failure path, not the Privilege Violation path */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -399,6 +413,7 @@ static void test_rte_targets_correct_memory_only(void)
     cpu.ssp = 0x000002FAu;
     poison_registers(&cpu);
     cpu.usp = 0xCAFEBABEu;
+    cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: RTE now requires Supervisor set */
 
     am_cpu_execute_instruction(&cpu, &memory);
 
@@ -429,12 +444,130 @@ static void test_rte_is_deterministic_across_instances(void)
     cpu_b.pc = 0x00000200u;
     cpu_a.ssp = 0x000002FAu;
     cpu_b.ssp = 0x000002FAu;
+    cpu_a.sr = AM_CPU_SR_SUPERVISOR; /* R0281: RTE now requires Supervisor set */
+    cpu_b.sr = AM_CPU_SR_SUPERVISOR;
 
     am_cpu_execute_instruction(&cpu_a, &memory_a);
     am_cpu_execute_instruction(&cpu_b, &memory_b);
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0 && memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0,
           "two independently executed RTE with identical starting state are byte-for-byte identical");
+}
+
+/* ===================== Privilege Violation (R0281: RTE requires Supervisor) ===================== */
+
+static void test_rte_raises_privilege_violation_when_supervisor_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t pushed_pc;
+    uint16_t pushed_sr;
+
+    printf("test_rte_raises_privilege_violation_when_supervisor_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, rte_opcode());
+    am_memory_write32(&memory, 8u * 4u, 0x00000400u); /* vector 8's own handler address */
+    cpu.pc = 0x00000200u;
+    cpu.sr = 0x0000u; /* Supervisor CLEAR */
+    cpu.ssp = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "RTE with Supervisor clear still returns AM_OK - the Privilege Violation itself is "
+          "handled successfully, even though RTE's own effect is rejected");
+    CHECK(cpu.pc == 0x00000400u, "*** pc jumps to vector 8's own handler address, NOT to wherever "
+          "RTE's own frame would have pointed - RTE's own pop logic never ran at all");
+    CHECK((cpu.sr & AM_CPU_SR_SUPERVISOR) != 0u, "Supervisor is set by the Privilege Violation's "
+          "own entry sequence");
+
+    am_memory_read32(&memory, cpu.ssp + 2u, &pushed_pc);
+    am_memory_read16(&memory, cpu.ssp, &pushed_sr);
+    CHECK(pushed_pc == 0x00000200u, "*** the pushed pc is RTE's own (unadvanced) address - Privilege "
+          "Violation reuses ILLEGAL's own frame shape, not TRAP's, since RTE never begins executing "
+          "its own effect");
+    CHECK(pushed_sr == 0x0000u, "the pushed sr is the pre-violation value (Supervisor still clear)");
+}
+
+static void test_rte_privilege_violation_does_not_pop_the_original_frame(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t original_frame_sr;
+    uint32_t original_frame_pc;
+
+    printf("test_rte_privilege_violation_does_not_pop_the_original_frame\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, rte_opcode());
+    am_memory_write32(&memory, 8u * 4u, 0x00000400u);
+    /* an unrelated frame sitting at ssp, exactly as if some earlier exception had pushed it -
+     * this must be left COMPLETELY untouched, since RTE's own pop logic never runs */
+    am_memory_write16(&memory, 0x000002FAu, 0x00FFu);
+    am_memory_write32(&memory, 0x000002FCu, 0x00009999u);
+    cpu.pc = 0x00000200u;
+    cpu.sr = 0x0000u; /* Supervisor CLEAR */
+    cpu.ssp = 0x000002FAu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "RTE returns AM_OK");
+    CHECK(cpu.ssp == 0x000002F4u, "*** ssp is decremented by 6 for the NEW Privilege Violation "
+          "frame - the OLD frame at 0x2FA is left in place, neither popped nor overwritten "
+          "(the new frame is pushed BELOW it, at a lower address)");
+
+    am_memory_read16(&memory, 0x000002FAu, &original_frame_sr);
+    am_memory_read32(&memory, 0x000002FCu, &original_frame_pc);
+    CHECK(original_frame_sr == 0x00FFu && original_frame_pc == 0x00009999u,
+          "*** the unrelated frame that was already sitting at ssp is byte-for-byte untouched - "
+          "RTE's own pop logic genuinely never ran");
+}
+
+static void test_rte_privilege_violation_vector_read_failure_propagates(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0}; /* deliberately NOT am_memory_init'd: the vector 8 read itself fails */
+
+    printf("test_rte_privilege_violation_vector_read_failure_propagates\n");
+    am_cpu_init(&cpu);
+    cpu.pc = 0x00000200u;
+    cpu.sr = 0x0000u; /* Supervisor CLEAR */
+    cpu.ssp = 0x00000300u;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_NOT_INITIALIZED,
+          "*** the underlying am_cpu_raise_exception(vector 8) call's own failure status "
+          "propagates through the privilege check and out of handle_rte unchanged");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_rte_privilege_violation_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_rte_privilege_violation_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000200u, rte_opcode());
+    am_memory_write16(&memory_b, 0x00000200u, rte_opcode());
+    am_memory_write32(&memory_a, 8u * 4u, 0x00000400u);
+    am_memory_write32(&memory_b, 8u * 4u, 0x00000400u);
+    cpu_a.pc = 0x00000200u;
+    cpu_b.pc = 0x00000200u;
+    cpu_a.sr = 0x0000u;
+    cpu_b.sr = 0x0000u;
+    cpu_a.ssp = 0x00000300u;
+    cpu_b.ssp = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0 && memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0,
+          "two independently executed Privilege-Violation-triggering RTE calls with identical "
+          "starting state are byte-for-byte identical");
 }
 
 /* ===================== Round-trip: ILLEGAL then RTE ===================== */
@@ -491,6 +624,11 @@ int main(void)
     test_rte_pc_pop_failure_leaves_cpu_completely_unchanged();
     test_rte_targets_correct_memory_only();
     test_rte_is_deterministic_across_instances();
+
+    test_rte_raises_privilege_violation_when_supervisor_clear();
+    test_rte_privilege_violation_does_not_pop_the_original_frame();
+    test_rte_privilege_violation_vector_read_failure_propagates();
+    test_rte_privilege_violation_is_deterministic_across_instances();
 
     test_illegal_then_rte_round_trip_restores_original_state();
 
