@@ -39477,6 +39477,367 @@ static am_status_t handle_move_ccr_imm(am_cpu_t *cpu, am_memory_t *memory, uint1
 }
 
 /*
+ * MOVE <ea>,SR (R0285): each handler is a direct copy-adaptation of
+ * its own same-suffixed handle_move_ccr_* counterpart (R0284), with
+ * the privilege check prepended and the low-byte-into-sr write
+ * replaced by a full-word sr replace - see
+ * AM_CPU_OPCODE_MOVE_SR_DN_MASK's own doc comment in am_cpu.h for the
+ * full derivation.
+ */
+static am_status_t handle_move_sr_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+    cpu->sr = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    cpu->pc += 2u; /* opcode word only; MOVE Dn,SR has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_an(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+    cpu->sr = (uint16_t)(read_address_register(cpu, reg_src) & 0x0000FFFFu);
+    cpu->pc += 2u; /* opcode word only; MOVE An,SR has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 2u; /* opcode word only; MOVE (An),SR has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src_an;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_src_an);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT incremented */
+    }
+
+    write_address_register(cpu, reg_src_an, address + 2u);
+    cpu->sr = value;
+    cpu->pc += 2u; /* opcode word only; MOVE (An)+,SR has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src_an;
+    uint32_t new_address;
+    uint16_t value;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_src_an) - 2u;
+
+    status = am_memory_read16(memory, new_address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT decremented */
+    }
+
+    write_address_register(cpu, reg_src_an, new_address);
+    cpu->sr = value;
+    cpu->pc += 2u; /* opcode word only; MOVE -(An),SR has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t value;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_move_sr_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t value;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    cpu->sr = value;
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+/*
  * Shared byte-set computation for Scc (Motorola MC68000 Family
  * Programmer's Reference Manual): sets the destination Dn's own low
  * byte to 0xFF (condition_true) or 0x00 (otherwise), preserving the
@@ -39786,7 +40147,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and fifty-two entries do not justify a heavier
+ * scanned - nine hundred and sixty-four entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -40596,6 +40957,18 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_CCR_PCDI_MASK, AM_CPU_OPCODE_MOVE_CCR_PCDI_MATCH, handle_move_ccr_pcdi },
     { AM_CPU_OPCODE_MOVE_CCR_PCIX_MASK, AM_CPU_OPCODE_MOVE_CCR_PCIX_MATCH, handle_move_ccr_pcix },
     { AM_CPU_OPCODE_MOVE_CCR_IMM_MASK,  AM_CPU_OPCODE_MOVE_CCR_IMM_MATCH,  handle_move_ccr_imm  },
+    { AM_CPU_OPCODE_MOVE_SR_DN_MASK,   AM_CPU_OPCODE_MOVE_SR_DN_MATCH,   handle_move_sr_dn   },
+    { AM_CPU_OPCODE_MOVE_SR_AN_MASK,   AM_CPU_OPCODE_MOVE_SR_AN_MATCH,   handle_move_sr_an   },
+    { AM_CPU_OPCODE_MOVE_SR_AI_MASK,   AM_CPU_OPCODE_MOVE_SR_AI_MATCH,   handle_move_sr_ai   },
+    { AM_CPU_OPCODE_MOVE_SR_PI_MASK,   AM_CPU_OPCODE_MOVE_SR_PI_MATCH,   handle_move_sr_pi   },
+    { AM_CPU_OPCODE_MOVE_SR_PD_MASK,   AM_CPU_OPCODE_MOVE_SR_PD_MATCH,   handle_move_sr_pd   },
+    { AM_CPU_OPCODE_MOVE_SR_DI_MASK,   AM_CPU_OPCODE_MOVE_SR_DI_MATCH,   handle_move_sr_di   },
+    { AM_CPU_OPCODE_MOVE_SR_IX_MASK,   AM_CPU_OPCODE_MOVE_SR_IX_MATCH,   handle_move_sr_ix   },
+    { AM_CPU_OPCODE_MOVE_SR_AW_MASK,   AM_CPU_OPCODE_MOVE_SR_AW_MATCH,   handle_move_sr_aw   },
+    { AM_CPU_OPCODE_MOVE_SR_AL_MASK,   AM_CPU_OPCODE_MOVE_SR_AL_MATCH,   handle_move_sr_al   },
+    { AM_CPU_OPCODE_MOVE_SR_PCDI_MASK, AM_CPU_OPCODE_MOVE_SR_PCDI_MATCH, handle_move_sr_pcdi },
+    { AM_CPU_OPCODE_MOVE_SR_PCIX_MASK, AM_CPU_OPCODE_MOVE_SR_PCIX_MATCH, handle_move_sr_pcix },
+    { AM_CPU_OPCODE_MOVE_SR_IMM_MASK,  AM_CPU_OPCODE_MOVE_SR_IMM_MATCH,  handle_move_sr_imm  },
     { AM_CPU_OPCODE_ORI_B_AI_MASK, AM_CPU_OPCODE_ORI_B_AI_MATCH, handle_ori_b_ai },
     { AM_CPU_OPCODE_ORI_B_PI_MASK, AM_CPU_OPCODE_ORI_B_PI_MATCH, handle_ori_b_pi },
     { AM_CPU_OPCODE_ORI_B_PD_MASK, AM_CPU_OPCODE_ORI_B_PD_MATCH, handle_ori_b_pd },

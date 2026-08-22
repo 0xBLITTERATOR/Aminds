@@ -15000,6 +15000,104 @@
 #define AM_CPU_OPCODE_MOVE_CCR_IMM_MATCH  ((uint16_t)0x44FCu)
 
 /*
+ * MOVE <ea>,SR (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0285, the second of the three-Release plan R0283's own
+ * Gate 0 proposed, kept directly adjacent to R0284 so the freshly-
+ * built source-<ea> pattern (and the encoding-derivation-by-cross-
+ * check-against-MOVEA method) are reused immediately. Base opcode
+ * `0100 0110 11 mmmrrr` = `0x46C0` - identical low-6-bit mode/register
+ * structure to MOVE <ea>,CCR's own `0x44C0` base (bit 9, `0x0200`, is
+ * the only difference between the two base opcodes, matching the
+ * real Motorola "to CCR" vs "to SR" opmode selector bit), so the same
+ * per-mode offset ladder applies unchanged (AI=+0x10, PI=+0x18,
+ * PD=+0x20, DI=+0x28, IX=+0x30, AW=+0x38, AL=+0x39, PCDI=+0x3A,
+ * PCIX=+0x3B, IMM=+0x3C). Independently corroborated by this
+ * codebase's own already-frozen CLR/NOT doc comment (R0264), which
+ * explicitly names `0x46C0`-`0x46FF` as "real hardware's own
+ * MOVE-to-SR/reserved territory," structurally excluded from CLR's/
+ * NOT's own long-size opcode range.
+ *
+ *   MOVE Dn,SR:   MASK 0xFFF8, MATCH 0x46C0
+ *   MOVE An,SR:   MASK 0xFFF8, MATCH 0x46C8
+ *   MOVE (An),SR: MASK 0xFFF8, MATCH 0x46D0
+ *   MOVE (An)+,SR:MASK 0xFFF8, MATCH 0x46D8
+ *   MOVE -(An),SR:MASK 0xFFF8, MATCH 0x46E0
+ *   MOVE (d16,An),SR:      MASK 0xFFF8, MATCH 0x46E8
+ *   MOVE (d8,An,Xn),SR:    MASK 0xFFF8, MATCH 0x46F0
+ *   MOVE (xxx).W,SR:       MASK 0xFFFF, MATCH 0x46F8
+ *   MOVE (xxx).L,SR:       MASK 0xFFFF, MATCH 0x46F9
+ *   MOVE (d16,PC),SR:      MASK 0xFFFF, MATCH 0x46FA
+ *   MOVE (d8,PC,Xn),SR:    MASK 0xFFFF, MATCH 0x46FB
+ *   MOVE #imm,SR:          MASK 0xFFFF, MATCH 0x46FC
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source/test tree for all twelve of this
+ * Release's own new MATCH values. Found ZERO existing constants,
+ * handlers, or literal test opcodes in this range - the only prior
+ * mention of this territory anywhere in this codebase is R0264's own
+ * historical doc-comment note above, not an actual opcode use.
+ *
+ * *** PRIVILEGED: each handler calls
+ * `enforce_supervisor_or_raise_privilege_violation` (R0281) as its
+ * own literal FIRST statement, before the source <ea> is decoded or
+ * read at all - the seventh through eighteenth call sites for that
+ * helper (twelve new callers, one per addressing form), still
+ * entirely within am_cpu.c, so it remains file-local `static` per
+ * R0282's own established reasoning. A violating call pushes the
+ * instruction's own unadvanced address (fault-class, matching
+ * ILLEGAL/RTE, not TRAP), and leaves sr and the source <ea>
+ * completely unread. ***
+ *
+ * *** UNLIKE MOVE <ea>,CCR (R0284): the FULL 16-bit sr is the
+ * destination, not just the low byte. *** The source word is read in
+ * its ENTIRETY and REPLACES sr directly (`cpu->sr = value` - no
+ * masking, no preserve-upper-byte step at all, since there is no
+ * "upper byte to preserve" when the whole register is the
+ * destination) - Trace, Supervisor, and the interrupt priority mask
+ * are all live, not preserved-verbatim, the same "full sr is the
+ * operand" shape ANDI's/ORI's/EORI's own R0282 SR-immediate forms
+ * already established. In particular, a source value with bit 13
+ * clear genuinely demotes the CPU to User mode as part of this single
+ * instruction's own effect, real documented MC68000 behavior the
+ * handler does not special-case, the same self-demotion consequence
+ * R0282's own `ANDI #imm,SR` already demonstrated.
+ *
+ * Each handler is a direct copy-adaptation of its own same-suffixed
+ * `handle_move_ccr_*` counterpart (R0284): identical addressing-mode
+ * decode and extension-word/pc-advancement shape, with the
+ * low-byte-into-sr write replaced by a full-word sr replace, and the
+ * privilege check prepended as the first statement.
+ *
+ * No new ADR - a named, anticipated extension of ADR-0009's own
+ * primitive via R0281's own helper, not a new architectural boundary.
+ * See releases/R0285_CPU_Move_Sr/specs/.
+ */
+#define AM_CPU_OPCODE_MOVE_SR_DN_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DN_MATCH   ((uint16_t)0x46C0u)
+#define AM_CPU_OPCODE_MOVE_SR_AN_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_AN_MATCH   ((uint16_t)0x46C8u)
+#define AM_CPU_OPCODE_MOVE_SR_AI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_AI_MATCH   ((uint16_t)0x46D0u)
+#define AM_CPU_OPCODE_MOVE_SR_PI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_PI_MATCH   ((uint16_t)0x46D8u)
+#define AM_CPU_OPCODE_MOVE_SR_PD_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_PD_MATCH   ((uint16_t)0x46E0u)
+#define AM_CPU_OPCODE_MOVE_SR_DI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_DI_MATCH   ((uint16_t)0x46E8u)
+#define AM_CPU_OPCODE_MOVE_SR_IX_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_SR_IX_MATCH   ((uint16_t)0x46F0u)
+#define AM_CPU_OPCODE_MOVE_SR_AW_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_SR_AW_MATCH   ((uint16_t)0x46F8u)
+#define AM_CPU_OPCODE_MOVE_SR_AL_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_SR_AL_MATCH   ((uint16_t)0x46F9u)
+#define AM_CPU_OPCODE_MOVE_SR_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_SR_PCDI_MATCH ((uint16_t)0x46FAu)
+#define AM_CPU_OPCODE_MOVE_SR_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_SR_PCIX_MATCH ((uint16_t)0x46FBu)
+#define AM_CPU_OPCODE_MOVE_SR_IMM_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_SR_IMM_MATCH  ((uint16_t)0x46FCu)
+
+/*
  * ORI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
  * Family Programmer's Reference Manual): R0272. Closes ORI's own
  * memory-destination gap the same way R0269/R0270/R0271 closed it for
