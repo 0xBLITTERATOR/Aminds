@@ -550,6 +550,102 @@
 #define AM_CPU_OPCODE_NEGX_L_AL_MATCH ((uint16_t)0x40B9u)
 
 /*
+ * ADDX.B/.W/.L Dy,Dx AND -(Ay),-(Ax); SUBX.B/.W/.L Dy,Dx AND
+ * -(Ay),-(Ax) (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0292, bundled together following the AND/OR (R0016/R0019)
+ * and CLR/NOT precedent of pairing two mnemonics that share an
+ * IDENTICAL mechanism (here: extend arithmetic with a sticky Z flag,
+ * reusing R0291's own `set_negx_nz_flags` helper verbatim) - unlike
+ * NEG/NEGX, which were deliberately split because NEGX introduced a
+ * genuinely NEW mechanism, ADDX and SUBX introduce the SAME mechanism
+ * as each other (this Release's own genuinely new part, relative to
+ * NEGX, is the two-operand/predecrement-pair shape, not a second new
+ * flag rule), so no such split is warranted here.
+ *
+ * Encoding, both mnemonics: `oooo xxx 1 ss 00 R yyy`, where `oooo` =
+ * `1101` (ADDX) or `1001` (SUBX), `xxx` = destination register Dx/Ax,
+ * `ss` = size, `R` (bit 3) = 0 (Dy,Dx, data-register-direct) or 1
+ * (-(Ay),-(Ax), address-register-indirect-with-predecrement), `yyy` =
+ * source register Dy/Ay. Cross-checked bit-for-bit against ADD's own
+ * already-frozen Dn,Dn constants (`AM_CPU_OPCODE_ADD_B_DN_DN_MATCH`
+ * etc. share the identical `oooo xxx 1 ss` prefix shape) and against
+ * SUB's own equivalents (top nibble `1001`, confirmed via
+ * `AM_CPU_OPCODE_SUB_B_DN_DN_MATCH`'s own already-frozen value).
+ *
+ * **The R/M bit position (bit 3, NOT bit 5) is the one genuinely
+ * load-bearing derivation choice in this Release** - a naive first
+ * guess (bit 5, adjacent to the size field) would have placed the
+ * predecrement form's own `-(An)` encoding at a bit pattern
+ * (`mode=100` in ADD's own general `<ea>` field terms) that DOES
+ * collide with the real, already-implemented `ADD.B Dn,-(An)` memory-
+ * destination form (`AM_CPU_OPCODE_ADD_B_DN_PD_MATCH = 0xD120`).
+ * Deriving from real Motorola opcode tables and confirming directly
+ * against `am_cpu.h`'s own already-frozen `ADD_*_DN_PD`/`ADD_*_PD_DN`
+ * constants shows the correct position is bit 3: this places ADDX's
+ * own predecrement form at the bit pattern corresponding to `mode=001`
+ * (An-direct) in ADD's own `<ea>` terms - a mode ALWAYS excluded from
+ * ADD's own memory-alterable destination set (An-direct is never a
+ * legal write destination), so genuinely never claimed by anything
+ * else. Confirmed empirically by a proactive grep across the entire
+ * header for `0xD100`/`0xD108`/`0x9100`/`0x9108` (and their `.W`/`.L`
+ * counterparts) before any code was written: zero collisions.
+ *
+ * CCR formula: `result = dst + src + X` (ADDX) or `dst - src - X`
+ * (SUBX), reusing ADD's/SUB's own already-proven carry/borrow and
+ * overflow formulas verbatim, extended with the `X` term exactly the
+ * way R0291's own NEGX extended NEG's formula with it. `X` (output)
+ * mirrors `C`. `N` is unconditionally recomputed. `Z` is STICKY,
+ * reusing `set_negx_nz_flags` verbatim - R0291's own naming choice
+ * ("negx") is now a slight misnomer (this helper is genuinely shared
+ * across the entire extend-arithmetic family, not NEGX-specific), but
+ * is left unrenamed this Release per the same "don't rename for a
+ * future caller until it's ACTUALLY shared" discipline this codebase
+ * applies elsewhere - a rename is a trivial follow-up, not a reason to
+ * touch R0291's own already-frozen work.
+ *
+ * Register-commit discipline for the predecrement form deliberately
+ * differs from CMPM's own (R0287) partial-commit-per-successful-read
+ * choice: ADDX/SUBX -(Ay),-(Ax) commit BOTH address registers only
+ * after every fallible step (both reads AND the write) has succeeded,
+ * the same full-atomicity discipline every single-operand memory-form
+ * handler in this codebase (NOT/CLR/NEG/NEGX) already uses - the
+ * deciding factor is that ADDX/SUBX, unlike CMPM, perform a genuine
+ * memory WRITE, so leaving a register partially committed ahead of a
+ * possible write failure would be a materially larger inconsistency
+ * than CMPM's own read-only case ever risked.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - twelve
+ * more table rows. Reusing NEGX's own already-proven sticky-Z helper
+ * on top of ADD's/SUB's own already-proven carry/borrow/overflow
+ * formulas is a data-flow detail, not a new architectural mechanism.
+ */
+#define AM_CPU_OPCODE_ADDX_B_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDX_B_MATCH ((uint16_t)0xD100u)
+#define AM_CPU_OPCODE_ADDX_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDX_W_MATCH ((uint16_t)0xD140u)
+#define AM_CPU_OPCODE_ADDX_L_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDX_L_MATCH ((uint16_t)0xD180u)
+#define AM_CPU_OPCODE_ADDX_B_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDX_B_PD_MATCH ((uint16_t)0xD108u)
+#define AM_CPU_OPCODE_ADDX_W_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDX_W_PD_MATCH ((uint16_t)0xD148u)
+#define AM_CPU_OPCODE_ADDX_L_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADDX_L_PD_MATCH ((uint16_t)0xD188u)
+
+#define AM_CPU_OPCODE_SUBX_B_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBX_B_MATCH ((uint16_t)0x9100u)
+#define AM_CPU_OPCODE_SUBX_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBX_W_MATCH ((uint16_t)0x9140u)
+#define AM_CPU_OPCODE_SUBX_L_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBX_L_MATCH ((uint16_t)0x9180u)
+#define AM_CPU_OPCODE_SUBX_B_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBX_B_PD_MATCH ((uint16_t)0x9108u)
+#define AM_CPU_OPCODE_SUBX_W_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBX_W_PD_MATCH ((uint16_t)0x9148u)
+#define AM_CPU_OPCODE_SUBX_L_PD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUBX_L_PD_MATCH ((uint16_t)0x9188u)
+
+/*
  * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
  * selects the sign-extension width and rrr (bits 2-0) selects the
