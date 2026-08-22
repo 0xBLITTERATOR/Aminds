@@ -34,17 +34,20 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
-**DESIGN PHASE COMPLETE for R0325 — Gate 2 APPROVED by Francesco on
-2026-08-22.** Research complete; architecture design complete; ADR-0013
-**Accepted**; R0325 specified through Gate 1; three independent Fable
-reviews, all PASS WITH CONDITIONS; the merged condition set applied.
-Francesco's decisions: pass A's three-clause `am_machine_step` form; PAL
-confirmed as the provisional reference standard; documents stay in
-R0325's `docs/`; **Gate 3 on Opus via `gate-new-mechanism-
-implementation`**. **Nothing has been implemented yet.** Gate 3 begins on
-Francesco's go (the instruction that opened the milestone stopped at the
-Gate 2 verdict; the session reported and stopped there as it said it
-would).
+**R0325 FROZEN (2026-08-22) — the milestone's first Release is complete
+and the virtual Amiga has a clock.** Design phase (Research →
+architecture → ADR-0013 → three independent Fable Gate 2 reviews →
+Francesco's approval of the merged ten-item condition set) and
+implementation (Gate 3 on Opus, Gate 4 re-verified independently, Gate 5
+freeze) all done. Francesco's Gate 2 decisions, all applied: pass A's
+three-clause `am_machine_step` form; PAL confirmed as the provisional
+reference standard; milestone documents stay in R0325's `docs/`; Gate 3
+on Opus via `gate-new-mechanism-implementation`.
+
+**The machine now measures time in colour clocks:** 70,824
+`am_machine_step` calls advance a PAL machine through exactly one
+historical frame, with the beam counters back at the origin and the CPU,
+Memory and Chipset subsystems byte-for-byte unchanged throughout.
 
 Model confirmation for this phase: `/model fable` acknowledged by the
 harness ("Set model to Fable 5 for this session only");
@@ -57,7 +60,31 @@ the harness's acknowledgement is the evidence relied on.
 ## Active Release
 
 **R0325 — Machine Timing: The CCK Master Clock**
-(`releases/R0325_Machine_Timing_Master_Clock/`). **Status: PLANNED.**
+(`releases/R0325_Machine_Timing_Master_Clock/`). **Status: FROZEN
+(2026-08-22).** The next Release to plan is R0326 — see the sequence
+table below and "Next Atomic Action".
+
+Gate 3–5 outcome, for the record: acceptance tests first (127 checks in
+19 functions, all passing on the first run — no C authoring bug; the one
+authoring bug was a CMake `-E echo` parenthesis that aborted `verify`
+under `/bin/sh`, fixed with the file's own comma punctuation and
+disclosed). Full regression re-run independently by the orchestrating
+session at Gate 4 in a clean build directory: **19,296 `[PASS]`, 0
+`[FAIL]`, 0 warnings, 89 banners, rc 0**; zero-diff list empty; no Hz
+constant used in `src/machine/` arithmetic; ADR-0013 Decision 2 present
+verbatim in `am_machine.h`. Suite-count convention settled once, in
+`host/validation_report_template.md`: **88 test executables + 2 scripts**
+(the banner count is 89 because `verify_repository.sh` prints one and
+`check_no_dynamic_allocation.sh` does not).
+
+Implemented: `am_timing_t` = `{ initialized, standard, cck (uint64),
+hpos, vpos, frame }` with `am_timing_init(timing, standard)`,
+`am_timing_reset`, `am_timing_tick`, `am_timing_line_length`,
+`am_timing_lines_per_frame`; PAL and NTSC constant sets; H-1 isolated in
+one internal `current_line_length` helper (its public face is
+`am_timing_line_length`); `AM_MACHINE_VIDEO_STANDARD = PAL` in
+`am_machine.h`; `step_count` retired; `am_machine_step` =
+`am_timing_tick` (ADR-0013 clause (i)).
 
 - Gate 0 (Fable): genuinely new architecture + new timing state →
   singleton, escalated (Gate Model Policy rules 3, 13). Scope fixed only
@@ -203,7 +230,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 
 | Release | Concept | Notes |
 |---|---|---|
-| R0325 | CCK master clock; `am_machine_step` meaning (ADR-0013) | active |
+| R0325 | CCK master clock; `am_machine_step` meaning (ADR-0013) | **FROZEN 2026-08-22** |
 | R0326 | CPU publishes `n(r/w)` per executed instruction (Manifest Sec 20.3) | new CPU execution state → singleton, rule 13; host tests per form against Section 8 *and* the actual-access-count check; mechanism Release singleton, data rollout may batch under the Optimization Protocol |
 | R0327 | Timed bus path on Memory's bus attachment + CPU wiring (ADR-0014, resolving ADR-0004/0005); `am_machine_step` executing clause; even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together" |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
@@ -280,28 +307,28 @@ New in this milestone:
 
 ## Next Atomic Action
 
-1. **R0325 Gate 3 — on Francesco's go.** Invoke
-   `gate-new-mechanism-implementation` explicitly by name (Opus, per the
-   Gate 2 decision): acceptance tests first — exactly
-   `specs/validation_strategy.md`, with condition C7's declaration in
-   `tests/machine/test_timing_master_clock.c`'s header and the skeleton
-   suite's step test updated in place — then the smallest implementation
-   satisfying `specs/master_clock_semantics.md` (no wrap handling, no
-   extra queries, no derivation of `hpos`/`vpos` from `cck`; H-1 isolated
-   in the line-length function; `am_machine_step`'s doc comment carries
-   ADR-0013 Decision 2 verbatim; `frame` wrap note; stale "Roadmap Sec 8"
-   comment removed). Run the design-phase model switch back: the
-   orchestrating session returns to its normal default before Gate 3
-   (the override ends at Gate 2).
-2. Gate 4 (Sonnet): `cmake --build build --target verify` immediately;
-   zero-diff list of the Release Document Sec 8 via `git diff`; a grep
-   that no Hz constant is used in `src/machine/` arithmetic; state the
-   suite-count convention once in `host/validation_report_template.md`.
-3. Gate 5 (Sonnet): freeze, two-commit pattern, push (the design-phase
-   artifacts — `CLAUDE.md`, this file, ADR-0013, the R0325 folder, the
-   two subagent-definition updates — are untracked and go in with it).
-4. Then R0326's own Gate 0 (Research/design on Fable per the override if
-   new design is needed; it inherits ADR-0013 Decision 3(a)/(c)), with
-   autonomy resumed as for the CPU milestone — stopping only at a
-   bare-metal validation step, a genuinely insurmountable blocker, or a
-   decision this file names as Francesco's.
+**R0326 — CPU Instruction Timing Exposure — Gate 0.** The CPU publishes
+the documented `n(r/w)` of each executed instruction (Manifest Sec 20.3).
+It inherits, as already-decided architecture, ADR-0013 Decision 3(a)
+(**count 16-bit bus cycles, not accessor calls** — a 32-bit access is
+two) and Decision 3(c) (**the total charged is exactly the documented
+`n`**; a negative remainder — STOP is 4(0/0) while its handler performs
+two reads — is a per-form data defect to resolve and disclose, never
+clamp; tabulated maxima, DIVS 158 / DIVU 140, are charged as a recorded
+convention with a disclosed per-form exception list). Source data: the
+Section 8 tables transcribed in R0325's Research record, F-10.
+
+Shape to decide at its own Gate 0: it introduces new CPU execution state,
+so it is a singleton and escalated under Gate Model Policy rule 13; its
+Gate 0 also decides whether it needs an ADR of its own. The mechanism
+Release is a singleton; the per-family data rollout may batch under the
+Optimization Protocol. Design-phase override: if R0326 requires genuinely
+new design work (as opposed to attaching transcribed table data), that
+design runs on Fable at Max per `CLAUDE.md`; its Gate 3 model is decided
+at its own Gate 2.
+
+Then R0327 (timed bus path, ADR-0014 — obligations (a)–(i) are listed in
+ADR-0013's Alternatives C and must all be settled there), with autonomy
+resumed as for the CPU milestone: stop only at a bare-metal validation
+step, a genuinely insurmountable blocker, or a decision this file names
+as Francesco's.
