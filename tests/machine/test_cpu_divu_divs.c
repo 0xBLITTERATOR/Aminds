@@ -1,8 +1,9 @@
 /*
  * test_cpu_divu_divs.c
  *
- * Host-Side Automated Validation for R0304 - CPU DIVU.W Dy,Dx / DIVS.W
- * Dy,Dx. Same tiny dependency-free [PASS]/[FAIL] style as
+ * Host-Side Automated Validation for R0304 (CPU DIVU.W Dy,Dx / DIVS.W
+ * Dy,Dx) and R0305 (the remaining ten `<ea>` source forms per
+ * mnemonic). Same tiny dependency-free [PASS]/[FAIL] style as
  * test_cpu_mulu_muls.c, combining that file's own bundled-pair
  * structure with test_cpu_chk.c's own trap-test setup technique (a
  * valid vector table entry plus enough ssp room for the exception
@@ -47,6 +48,28 @@ static void poison_registers(am_cpu_t *cpu)
 
 static uint16_t divu_w_opcode(unsigned dx, unsigned dy) { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_MATCH | (dx << 9) | dy); }
 static uint16_t divs_w_opcode(unsigned dx, unsigned dy) { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_MATCH | (dx << 9) | dy); }
+
+static uint16_t divu_w_ai_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_AI_MATCH   | (dx << 9) | an); }
+static uint16_t divu_w_pi_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_PI_MATCH   | (dx << 9) | an); }
+static uint16_t divu_w_pd_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_PD_MATCH   | (dx << 9) | an); }
+static uint16_t divu_w_di_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_DI_MATCH   | (dx << 9) | an); }
+static uint16_t divu_w_ix_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_IX_MATCH   | (dx << 9) | an); }
+static uint16_t divu_w_aw_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_AW_MATCH   | (dx << 9)); }
+static uint16_t divu_w_al_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_AL_MATCH   | (dx << 9)); }
+static uint16_t divu_w_pcdi_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_PCDI_MATCH | (dx << 9)); }
+static uint16_t divu_w_pcix_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_PCIX_MATCH | (dx << 9)); }
+static uint16_t divu_w_imm_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_DIVU_W_IMM_MATCH  | (dx << 9)); }
+
+static uint16_t divs_w_ai_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_AI_MATCH   | (dx << 9) | an); }
+static uint16_t divs_w_pi_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_PI_MATCH   | (dx << 9) | an); }
+static uint16_t divs_w_pd_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_PD_MATCH   | (dx << 9) | an); }
+static uint16_t divs_w_di_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_DI_MATCH   | (dx << 9) | an); }
+static uint16_t divs_w_ix_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_IX_MATCH   | (dx << 9) | an); }
+static uint16_t divs_w_aw_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_AW_MATCH   | (dx << 9)); }
+static uint16_t divs_w_al_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_AL_MATCH   | (dx << 9)); }
+static uint16_t divs_w_pcdi_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_PCDI_MATCH | (dx << 9)); }
+static uint16_t divs_w_pcix_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_PCIX_MATCH | (dx << 9)); }
+static uint16_t divs_w_imm_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_DIVS_W_IMM_MATCH  | (dx << 9)); }
 
 /* ---------------------------------------------------------------- */
 /* DIVU.W Dy,Dx                                                      */
@@ -257,6 +280,254 @@ static void test_divu_does_not_misdecode_or_or_divs(void)
           "DIVU.W's own opcode is distinct from DIVS.W's own");
 }
 
+/* ---------------------------------------------------------------- */
+/* DIVU.W - the remaining ten `<ea>` source addressing forms (R0305) */
+/* ---------------------------------------------------------------- */
+
+static void test_divu_ai_reads_word_from_memory_and_divides(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_ai_reads_word_from_memory_and_divides\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, divu_w_ai_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 7u);
+    cpu.pc = 0x00000200u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W (A0),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000202u, "pc advances by exactly 2 - Address Register Indirect has no extension word");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 itself is unchanged (AI addressing has no side effect)");
+}
+
+static void test_divu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+    am_memory_t memory_before;
+
+    printf("test_divu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, divu_w_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000210u;
+    cpu.a[0] = 0x00000400u; /* exactly at Memory's own 1024-byte boundary: invalid */
+    before = cpu;
+    memory_before = memory;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the source read fails before any state change");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+}
+
+static void test_divu_ai_zero_divisor_from_memory_still_traps(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_ai_zero_divisor_from_memory_still_traps\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, divu_w_ai_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 0u); /* divisor read from memory is zero */
+    am_memory_write32(&memory, 5u * 4u, 0x00000360u);
+    cpu.pc = 0x00000220u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 100u;
+    cpu.ssp = 0x00000380u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "the trap itself completes successfully");
+    CHECK(cpu.pc == 0x00000360u, "*** pc is loaded from vector 5's own handler address, even for a memory-sourced divisor");
+}
+
+static void test_divu_pi_postincrements_and_divides(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_pi_postincrements_and_divides\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, divu_w_pi_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 7u);
+    cpu.pc = 0x00000230u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 100u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.a[0] == 0x00000302u, "A0 postincremented by 2 (word width)");
+    CHECK(cpu.pc == 0x00000232u, "pc advances by exactly 2 - Postincrement has no extension word");
+}
+
+static void test_divu_pd_predecrements_and_divides(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_pd_predecrements_and_divides\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, divu_w_pd_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 7u);
+    cpu.pc = 0x00000240u;
+    cpu.a[0] = 0x00000302u;
+    cpu.d[1] = 100u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 predecremented by 2 (word width) before the access");
+    CHECK(cpu.pc == 0x00000242u, "pc advances by exactly 2 - Predecrement has no extension word");
+}
+
+static void test_divu_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, divu_w_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000252u, 0x0010u);
+    am_memory_write16(&memory, 0x00000310u, 7u);
+    cpu.pc = 0x00000250u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W (d16,A0),D1 returns AM_OK: A0+16 holds the divisor word");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000254u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_divu_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_divu_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x00000260u, divu_w_ix_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000262u, ext_word);
+    am_memory_write16(&memory, 0x00000314u, 7u);
+    cpu.pc = 0x00000260u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W (d8,A0,D2),D1 returns AM_OK: A0+D2+4 == 0x314 holds the divisor word");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000264u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_divu_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000270u, divu_w_aw_opcode(1u));
+    am_memory_write16(&memory, 0x00000272u, 0x0320u);
+    am_memory_write16(&memory, 0x00000320u, 7u);
+    cpu.pc = 0x00000270u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W (xxx).W,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000274u, "pc advances by 4: opcode word + one absolute-address extension word");
+}
+
+static void test_divu_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000280u, divu_w_al_opcode(1u));
+    am_memory_write32(&memory, 0x00000282u, 0x00000330u);
+    am_memory_write16(&memory, 0x00000330u, 7u);
+    cpu.pc = 0x00000280u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W (xxx).L,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000286u, "pc advances by 6: opcode word + four address bytes");
+}
+
+static void test_divu_pcdi_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_pcdi_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, divu_w_pcdi_opcode(1u));
+    am_memory_write16(&memory, 0x00000292u, 0x0010u); /* base = pc+2 = 0x292; +16 = 0x2A2 */
+    am_memory_write16(&memory, 0x000002A2u, 7u);
+    cpu.pc = 0x00000290u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W (d16,PC),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000294u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_divu_pcix_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_divu_pcix_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x000002B0u, divu_w_pcix_opcode(1u));
+    am_memory_write16(&memory, 0x000002B2u, ext_word); /* base = pc+2 = 0x2B2; +D2+4 */
+    am_memory_write16(&memory, 0x000002C6u, 7u); /* 0x2B2 + 0x10 + 4 == 0x2C6 */
+    cpu.pc = 0x000002B0u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W (d8,PC,D2),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x000002B4u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_divu_imm_reads_the_divisor_directly_from_the_extension_word(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divu_imm_reads_the_divisor_directly_from_the_extension_word\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, divu_w_imm_opcode(1u));
+    am_memory_write16(&memory, 0x000002C2u, 7u);
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVU.W #7,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x000002C4u, "pc advances by 4: opcode word + one immediate extension word");
+}
+
 static void test_divu_is_deterministic_across_instances(void)
 {
     am_cpu_t cpu1 = {0};
@@ -456,6 +727,229 @@ static void test_divs_x_never_affected(void)
     CHECK((cpu.sr & bit_x) != 0u, "X stays set - DIVS never touches it");
 }
 
+/* ---------------------------------------------------------------- */
+/* DIVS.W - the remaining ten `<ea>` source addressing forms (R0305) */
+/* ---------------------------------------------------------------- */
+
+static void test_divs_ai_reads_word_from_memory_and_treats_it_as_signed(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_ai_reads_word_from_memory_and_treats_it_as_signed\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, divs_w_ai_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 0xFFF9u); /* -7 signed */
+    cpu.pc = 0x00000200u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W (A0),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002FFF2u, "*** 100 / -7 (read from memory) == quotient -14 (0xFFF2), remainder 2 - DIVS.W (A0),D1 DOES treat the memory word as negative");
+    CHECK(cpu.pc == 0x00000202u, "pc advances by exactly 2 - Address Register Indirect has no extension word");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 itself is unchanged (AI addressing has no side effect)");
+}
+
+static void test_divs_pi_postincrements_and_divides(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_pi_postincrements_and_divides\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000210u, divs_w_pi_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 7u);
+    cpu.pc = 0x00000210u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 100u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.a[0] == 0x00000302u, "A0 postincremented by 2 (word width)");
+    CHECK(cpu.pc == 0x00000212u, "pc advances by exactly 2 - Postincrement has no extension word");
+}
+
+static void test_divs_pd_predecrements_and_divides(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_pd_predecrements_and_divides\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000220u, divs_w_pd_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 7u);
+    cpu.pc = 0x00000220u;
+    cpu.a[0] = 0x00000302u;
+    cpu.d[1] = 100u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 predecremented by 2 (word width) before the access");
+    CHECK(cpu.pc == 0x00000222u, "pc advances by exactly 2 - Predecrement has no extension word");
+}
+
+static void test_divs_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, divs_w_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000232u, 0x0010u);
+    am_memory_write16(&memory, 0x00000310u, 7u);
+    cpu.pc = 0x00000230u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W (d16,A0),D1 returns AM_OK: A0+16 holds the divisor word");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000234u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_divs_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_divs_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x00000240u, divs_w_ix_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000242u, ext_word);
+    am_memory_write16(&memory, 0x00000314u, 7u);
+    cpu.pc = 0x00000240u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W (d8,A0,D2),D1 returns AM_OK: A0+D2+4 == 0x314 holds the divisor word");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000244u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_divs_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, divs_w_aw_opcode(1u));
+    am_memory_write16(&memory, 0x00000252u, 0x0320u);
+    am_memory_write16(&memory, 0x00000320u, 7u);
+    cpu.pc = 0x00000250u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W (xxx).W,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000254u, "pc advances by 4: opcode word + one absolute-address extension word");
+}
+
+static void test_divs_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, divs_w_al_opcode(1u));
+    am_memory_write32(&memory, 0x00000262u, 0x00000330u);
+    am_memory_write16(&memory, 0x00000330u, 7u);
+    cpu.pc = 0x00000260u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W (xxx).L,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000266u, "pc advances by 6: opcode word + four address bytes");
+}
+
+static void test_divs_pcdi_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_pcdi_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, divs_w_pcdi_opcode(1u));
+    am_memory_write16(&memory, 0x00000292u, 0x0010u); /* base = pc+2 = 0x292; +16 = 0x2A2 */
+    am_memory_write16(&memory, 0x000002A2u, 7u);
+    cpu.pc = 0x00000290u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W (d16,PC),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x00000294u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_divs_pcix_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_divs_pcix_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x000002B0u, divs_w_pcix_opcode(1u));
+    am_memory_write16(&memory, 0x000002B2u, ext_word); /* base = pc+2 = 0x2B2; +D2+4 */
+    am_memory_write16(&memory, 0x000002C6u, 7u); /* 0x2B2 + 0x10 + 4 == 0x2C6 */
+    cpu.pc = 0x000002B0u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W (d8,PC,D2),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002000Eu, "100 / 7 == quotient 14, remainder 2");
+    CHECK(cpu.pc == 0x000002B4u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_divs_imm_reads_the_divisor_directly_from_the_extension_word(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_divs_imm_reads_the_divisor_directly_from_the_extension_word\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, divs_w_imm_opcode(1u));
+    am_memory_write16(&memory, 0x000002C2u, 0xFFF9u); /* -7 signed */
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "DIVS.W #-7,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0x0002FFF2u, "100 / -7 == quotient -14 (0xFFF2), remainder 2");
+    CHECK(cpu.pc == 0x000002C4u, "pc advances by 4: opcode word + one immediate extension word");
+}
+
+/* ---------------------------------------------------------------- */
+/* Misdecode regression across all twenty new memory-form rows       */
+/* ---------------------------------------------------------------- */
+
+static void test_divu_divs_memory_forms_do_not_misdecode_each_other_or_or(void)
+{
+    printf("test_divu_divs_memory_forms_do_not_misdecode_each_other_or_or\n");
+    CHECK(AM_CPU_OPCODE_DIVU_W_AI_MATCH != AM_CPU_OPCODE_DIVS_W_AI_MATCH,
+          "DIVU.W (An),Dn's own opcode is distinct from DIVS.W's own");
+    CHECK(AM_CPU_OPCODE_DIVU_W_IMM_MATCH != AM_CPU_OPCODE_DIVS_W_IMM_MATCH,
+          "DIVU.W #imm,Dn's own opcode is distinct from DIVS.W's own");
+    CHECK((AM_CPU_OPCODE_OR_L_DN_DN_MATCH & AM_CPU_OPCODE_DIVU_W_AI_MASK) != AM_CPU_OPCODE_DIVU_W_AI_MATCH,
+          "OR.L Dn,Dn's own opcode does not collide with DIVU.W (An),Dn");
+    CHECK((AM_CPU_OPCODE_OR_L_DN_DN_MATCH & AM_CPU_OPCODE_DIVS_W_AI_MASK) != AM_CPU_OPCODE_DIVS_W_AI_MATCH,
+          "OR.L Dn,Dn's own opcode does not collide with DIVS.W (An),Dn");
+}
+
 static void test_divs_does_not_misdecode_divu(void)
 {
     printf("test_divs_does_not_misdecode_divu\n");
@@ -489,7 +983,7 @@ static void test_divs_is_deterministic_across_instances(void)
 
 int main(void)
 {
-    printf("=== Aminds CPU DIVU.W Dy,Dx / DIVS.W Dy,Dx verification (R0304) ===\n");
+    printf("=== Aminds CPU DIVU.W/DIVS.W Dy,Dx and <ea>,Dx verification (R0304/R0305) ===\n");
 
     test_divu_basic();
     test_divu_treats_divisor_as_unsigned();
@@ -515,6 +1009,32 @@ int main(void)
     test_divs_x_never_affected();
     test_divs_does_not_misdecode_divu();
     test_divs_is_deterministic_across_instances();
+
+    test_divu_ai_reads_word_from_memory_and_divides();
+    test_divu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged();
+    test_divu_ai_zero_divisor_from_memory_still_traps();
+    test_divu_pi_postincrements_and_divides();
+    test_divu_pd_predecrements_and_divides();
+    test_divu_di_uses_an_plus_displacement();
+    test_divu_ix_uses_an_plus_index_plus_disp8();
+    test_divu_aw_uses_sign_extended_absolute_address();
+    test_divu_al_uses_full_32_bit_absolute_address();
+    test_divu_pcdi_uses_extension_word_address_as_base();
+    test_divu_pcix_uses_extension_word_address_as_base();
+    test_divu_imm_reads_the_divisor_directly_from_the_extension_word();
+
+    test_divs_ai_reads_word_from_memory_and_treats_it_as_signed();
+    test_divs_pi_postincrements_and_divides();
+    test_divs_pd_predecrements_and_divides();
+    test_divs_di_uses_an_plus_displacement();
+    test_divs_ix_uses_an_plus_index_plus_disp8();
+    test_divs_aw_uses_sign_extended_absolute_address();
+    test_divs_al_uses_full_32_bit_absolute_address();
+    test_divs_pcdi_uses_extension_word_address_as_base();
+    test_divs_pcix_uses_extension_word_address_as_base();
+    test_divs_imm_reads_the_divisor_directly_from_the_extension_word();
+
+    test_divu_divs_memory_forms_do_not_misdecode_each_other_or_or();
 
     if (g_failures == 0) {
         printf("=== RESULT: ALL CHECKS PASSED ===\n");

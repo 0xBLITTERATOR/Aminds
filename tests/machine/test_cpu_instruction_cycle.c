@@ -21,11 +21,13 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* DIVU.W (A0),D0 (opcode 0x80D0): a legally defined MC68000
- * instruction Aminds has not decoded yet. Used specifically to prove
+/* DIVU.W An,D0 (opcode 0x80C8, An-direct source): a bit pattern
+ * legally shaped like an MC68000 instruction but permanently
+ * EXCLUDED from DIVU's own legal source set (an address register's
+ * own contents cannot be a data-value divisor) - no dispatch row is
+ * ever defined for it. Used specifically to prove
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED is not conflated with the real
- * hardware Illegal Instruction exception - DIVU is not illegal, just
- * this particular addressing form is unimplemented here.
+ * hardware Illegal Instruction exception.
  *
  * R0022 note: this constant was originally RTS (0x4E75) - R0022 made
  * RTS real, so it moved to TRAP #0 (0x4E40).
@@ -71,8 +73,20 @@ static int g_failures = 0;
  * extension, `DIVU.W (A0),D0` (0x80D0, mode 010), derived via the
  * identical `MASK/(mode << 3)` formula CHK's own R0299 and MULU's/
  * MULS's own R0303 already proved correct, rather than guessed from
- * an unfamiliar mnemonic's own bit layout. */
-#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x80D0u)
+ * an unfamiliar mnemonic's own bit layout.
+ *
+ * R0305 note: DIVU.W (A0),D0 (0x80D0) was made real by R0305 (see
+ * releases/R0305_CPU_Divu_Divs_Ea_Forms/), completing DIVU's/DIVS's
+ * own entire eleven-form addressing-mode surface - the ninth
+ * correction of this kind. With every DIVU/DIVS source form now
+ * real, no future mnemonic within this same family remains to borrow
+ * a canary from - the constant moved instead to DIVU's own
+ * permanently-EXCLUDED An-direct slot (0x80C8, mode 001), a fact
+ * already established by this same Release's own encoding derivation
+ * rather than a fresh guess. Unlike every prior canary choice, this
+ * slot is architecturally guaranteed to remain unclaimed forever and
+ * will not need a tenth correction. */
+#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x80C8u)
 
 static void poison_registers(am_cpu_t *cpu)
 {
@@ -255,7 +269,7 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a legally-defined but undecoded opcode (DIVU.W (A0),D0) returns "
+          "a legally-defined but undecoded opcode (DIVU.W An,D0, permanently excluded) returns "
           "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "

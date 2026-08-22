@@ -1047,6 +1047,111 @@
 #define AM_CPU_OPCODE_DIVS_W_MASK  ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_DIVS_W_MATCH ((uint16_t)0x81C0u)
 
+/*
+ * DIVU.W/DIVS.W's own remaining ten `<ea>` source addressing forms
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0305,
+ * the natural follow-up R0304's own doc comment named explicitly -
+ * the identical "prove the mechanism on Dn,Dn first, then extend to
+ * every source form" precedent CHK's own R0298 -> R0299 and MULU's/
+ * MULS's own R0302 -> R0303 pairs already established. With this
+ * Release, `DIVU`/`DIVS` reach the same eleven-form addressing-mode
+ * completeness CHK and MULU/MULS already hold.
+ *
+ * Derivation: identical to MULU's/MULS's own R0303 formula, re-
+ * applied to DIVU's/DIVS's own `Dy,Dx` base (`0x80C0`/`0x81C0`)
+ * instead of MULU's/MULS's own (`0xC0C0`/`0xC1C0`) - each submode's
+ * own MATCH is the base plus `(mode << 3)` for AI/PI/PD/DI/IX, or the
+ * mode-111 base (`+0x38`) plus the register sub-field for AW/AL/
+ * PCDI/PCIX/IMM. Verified against the same real-hardware cross-check
+ * shape R0303 used: `DIVU.W (A0),D0 = 0x80D0` (mode 010) and `DIVU.W
+ * #imm,D0 = 0x80FC` (mode 111, register 100) both match this
+ * derivation exactly, as does `DIVS.W #imm,D0 = 0x81FC`. An-direct
+ * (mode `001`) remains permanently EXCLUDED from both mnemonics' own
+ * legal source set, matching CHK's own R0299 and MULU's/MULS's own
+ * R0303 posture - no MASK/MATCH pair is defined for it here.
+ *
+ * Semantics, CCR resolution (the trap-vs-abort distinction, N/Z from
+ * the 16-bit quotient's own bit 15/zero, V/C per outcome, X
+ * unaffected), and the two-independent-failure-path mechanism itself
+ * are ALL identical to R0304's own `Dy,Dx` form - only the SOURCE
+ * operand's own addressing-mode computation differs; the destination
+ * register field (`Dx`, bits 11-9) and the divide-and-flags logic
+ * itself are supplied by R0304's own file-local shared helpers,
+ * `divu_w_finish`/`divs_w_finish`, reused unchanged by all eleven
+ * source forms per mnemonic - the same "one proven mechanism, many
+ * source forms" pattern `chk_check_bounds` (R0299) and `mulu_w_
+ * finish`/`muls_w_finish` (R0303) already established. No refactor
+ * of `handle_divu_w`/`handle_divs_w` is needed this time (unlike
+ * R0303's own refactor of `handle_mulu_w`/`handle_muls_w`): R0304
+ * already wrote `handle_divu_w`/`handle_divs_w` to call the shared
+ * helpers directly from their own first version, anticipating this
+ * exact extension.
+ *
+ * **This Release performs the NINTH "own regression opcode now
+ * real" correction** (R0018, R0280, R0294, R0295, R0296, R0297,
+ * R0301, R0304, now R0305): implementing DIVU.W's own AI form at
+ * `0x80D0` makes `test_cpu_instruction_cycle.c`'s and `test_cpu_
+ * exception.c`'s own `TEST_OPCODE_UNIMPLEMENTED` canary constant
+ * (chosen in R0304 from exactly this future candidate, named
+ * explicitly at the time) describe a real, now-implemented
+ * instruction. Both files are corrected in this same Release to use
+ * a fresh genuinely-unimplemented opcode. Rather than guess at
+ * another unfamiliar mnemonic's own bit layout (the same risk R0304's
+ * own doc comment explicitly flagged), the new canary is DIVU's own
+ * permanently-EXCLUDED An-direct slot (`0x80C8`, mode `001`) - a fact
+ * already established by THIS SAME Release's own encoding derivation
+ * above, not a fresh guess. Unlike every prior canary in this
+ * codebase's own history (each chosen from a real mnemonic that WOULD
+ * eventually become real, requiring its own future correction), this
+ * slot is architecturally guaranteed to remain unclaimed permanently -
+ * DIVU will never accept An-direct as a source, so this canary will
+ * never need correcting again.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - twenty
+ * more table rows.
+ */
+#define AM_CPU_OPCODE_DIVU_W_AI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVU_W_AI_MATCH  ((uint16_t)0x80D0u)
+#define AM_CPU_OPCODE_DIVU_W_PI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVU_W_PI_MATCH  ((uint16_t)0x80D8u)
+#define AM_CPU_OPCODE_DIVU_W_PD_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVU_W_PD_MATCH  ((uint16_t)0x80E0u)
+#define AM_CPU_OPCODE_DIVU_W_DI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVU_W_DI_MATCH  ((uint16_t)0x80E8u)
+#define AM_CPU_OPCODE_DIVU_W_IX_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVU_W_IX_MATCH  ((uint16_t)0x80F0u)
+#define AM_CPU_OPCODE_DIVU_W_AW_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVU_W_AW_MATCH  ((uint16_t)0x80F8u)
+#define AM_CPU_OPCODE_DIVU_W_AL_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVU_W_AL_MATCH  ((uint16_t)0x80F9u)
+#define AM_CPU_OPCODE_DIVU_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVU_W_PCDI_MATCH ((uint16_t)0x80FAu)
+#define AM_CPU_OPCODE_DIVU_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVU_W_PCIX_MATCH ((uint16_t)0x80FBu)
+#define AM_CPU_OPCODE_DIVU_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVU_W_IMM_MATCH  ((uint16_t)0x80FCu)
+
+#define AM_CPU_OPCODE_DIVS_W_AI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVS_W_AI_MATCH  ((uint16_t)0x81D0u)
+#define AM_CPU_OPCODE_DIVS_W_PI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVS_W_PI_MATCH  ((uint16_t)0x81D8u)
+#define AM_CPU_OPCODE_DIVS_W_PD_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVS_W_PD_MATCH  ((uint16_t)0x81E0u)
+#define AM_CPU_OPCODE_DIVS_W_DI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVS_W_DI_MATCH  ((uint16_t)0x81E8u)
+#define AM_CPU_OPCODE_DIVS_W_IX_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVS_W_IX_MATCH  ((uint16_t)0x81F0u)
+#define AM_CPU_OPCODE_DIVS_W_AW_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVS_W_AW_MATCH  ((uint16_t)0x81F8u)
+#define AM_CPU_OPCODE_DIVS_W_AL_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVS_W_AL_MATCH  ((uint16_t)0x81F9u)
+#define AM_CPU_OPCODE_DIVS_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVS_W_PCDI_MATCH ((uint16_t)0x81FAu)
+#define AM_CPU_OPCODE_DIVS_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVS_W_PCIX_MATCH ((uint16_t)0x81FBu)
+#define AM_CPU_OPCODE_DIVS_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_DIVS_W_IMM_MATCH  ((uint16_t)0x81FCu)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)

@@ -5851,6 +5851,583 @@ static am_status_t handle_divs_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 }
 
 /*
+ * DIVU.W/DIVS.W's own remaining ten `<ea>` source addressing forms
+ * (R0305). See AM_CPU_OPCODE_DIVU_W_AI_MASK's own doc comment in
+ * am_cpu.h for the full derivation. Reuses R0304's own divu_w_finish/
+ * divs_w_finish shared cores unchanged - only the source operand's
+ * own addressing-mode computation is new here.
+ */
+static am_status_t handle_divu_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_divu_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    write_address_register(cpu, reg_src, address + 2u);
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_divu_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t new_address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_src) - 2u;
+
+    status = am_memory_read16(memory, new_address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    write_address_register(cpu, reg_src, new_address);
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_divu_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divu_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divu_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divu_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 6u);
+}
+
+static am_status_t handle_divu_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the
+                         * extension word was already read */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divu_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the
+                         * extension word was already read */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divu_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    return divu_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divs_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_divs_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    write_address_register(cpu, reg_src, address + 2u);
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_divs_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t new_address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_src) - 2u;
+
+    status = am_memory_read16(memory, new_address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    write_address_register(cpu, reg_src, new_address);
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_divs_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divs_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divs_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divs_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 6u);
+}
+
+static am_status_t handle_divs_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the
+                         * extension word was already read */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divs_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the
+                         * extension word was already read */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_divs_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t source_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &source_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    return divs_w_finish(cpu, memory, reg_dst, source_word, cpu->pc + 4u);
+}
+
+/*
  * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
  * MC68000 Family Programmer's Reference Manual): R0294. See
  * AM_CPU_OPCODE_NBCD_MASK's own doc comment in am_cpu.h for the full
@@ -46133,7 +46710,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand one hundred and thirteen entries do not justify a heavier
+ * scanned - one thousand one hundred and thirty-three entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -46289,6 +46866,26 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MULS_W_IMM_MASK,  AM_CPU_OPCODE_MULS_W_IMM_MATCH,  handle_muls_w_imm  },
     { AM_CPU_OPCODE_DIVU_W_MASK, AM_CPU_OPCODE_DIVU_W_MATCH, handle_divu_w },
     { AM_CPU_OPCODE_DIVS_W_MASK, AM_CPU_OPCODE_DIVS_W_MATCH, handle_divs_w },
+    { AM_CPU_OPCODE_DIVU_W_AI_MASK,   AM_CPU_OPCODE_DIVU_W_AI_MATCH,   handle_divu_w_ai   },
+    { AM_CPU_OPCODE_DIVU_W_PI_MASK,   AM_CPU_OPCODE_DIVU_W_PI_MATCH,   handle_divu_w_pi   },
+    { AM_CPU_OPCODE_DIVU_W_PD_MASK,   AM_CPU_OPCODE_DIVU_W_PD_MATCH,   handle_divu_w_pd   },
+    { AM_CPU_OPCODE_DIVU_W_DI_MASK,   AM_CPU_OPCODE_DIVU_W_DI_MATCH,   handle_divu_w_di   },
+    { AM_CPU_OPCODE_DIVU_W_IX_MASK,   AM_CPU_OPCODE_DIVU_W_IX_MATCH,   handle_divu_w_ix   },
+    { AM_CPU_OPCODE_DIVU_W_AW_MASK,   AM_CPU_OPCODE_DIVU_W_AW_MATCH,   handle_divu_w_aw   },
+    { AM_CPU_OPCODE_DIVU_W_AL_MASK,   AM_CPU_OPCODE_DIVU_W_AL_MATCH,   handle_divu_w_al   },
+    { AM_CPU_OPCODE_DIVU_W_PCDI_MASK, AM_CPU_OPCODE_DIVU_W_PCDI_MATCH, handle_divu_w_pcdi },
+    { AM_CPU_OPCODE_DIVU_W_PCIX_MASK, AM_CPU_OPCODE_DIVU_W_PCIX_MATCH, handle_divu_w_pcix },
+    { AM_CPU_OPCODE_DIVU_W_IMM_MASK,  AM_CPU_OPCODE_DIVU_W_IMM_MATCH,  handle_divu_w_imm  },
+    { AM_CPU_OPCODE_DIVS_W_AI_MASK,   AM_CPU_OPCODE_DIVS_W_AI_MATCH,   handle_divs_w_ai   },
+    { AM_CPU_OPCODE_DIVS_W_PI_MASK,   AM_CPU_OPCODE_DIVS_W_PI_MATCH,   handle_divs_w_pi   },
+    { AM_CPU_OPCODE_DIVS_W_PD_MASK,   AM_CPU_OPCODE_DIVS_W_PD_MATCH,   handle_divs_w_pd   },
+    { AM_CPU_OPCODE_DIVS_W_DI_MASK,   AM_CPU_OPCODE_DIVS_W_DI_MATCH,   handle_divs_w_di   },
+    { AM_CPU_OPCODE_DIVS_W_IX_MASK,   AM_CPU_OPCODE_DIVS_W_IX_MATCH,   handle_divs_w_ix   },
+    { AM_CPU_OPCODE_DIVS_W_AW_MASK,   AM_CPU_OPCODE_DIVS_W_AW_MATCH,   handle_divs_w_aw   },
+    { AM_CPU_OPCODE_DIVS_W_AL_MASK,   AM_CPU_OPCODE_DIVS_W_AL_MATCH,   handle_divs_w_al   },
+    { AM_CPU_OPCODE_DIVS_W_PCDI_MASK, AM_CPU_OPCODE_DIVS_W_PCDI_MATCH, handle_divs_w_pcdi },
+    { AM_CPU_OPCODE_DIVS_W_PCIX_MASK, AM_CPU_OPCODE_DIVS_W_PCIX_MATCH, handle_divs_w_pcix },
+    { AM_CPU_OPCODE_DIVS_W_IMM_MASK,  AM_CPU_OPCODE_DIVS_W_IMM_MATCH,  handle_divs_w_imm  },
     { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd    },
     { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai },
     { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi },
