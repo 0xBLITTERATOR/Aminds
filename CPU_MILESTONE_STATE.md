@@ -6391,6 +6391,41 @@ across 9 test functions, all passing on first run, including a
 round-trip test confirming the pair are exact inverses. No new ADR.
 Forty-fourth consecutive Release.
 
+**R0284** — FROZEN (2026-08-22, commits `f997972` feature +
+`e451c37` freeze). `MOVE <ea>,CCR` across all twelve addressing
+modes (Dn, An, AI, PI, PD, DI, IX, AW, AL, PCDI, PCIX, IMM) - the
+first of the three-Release plan R0283's own Gate 0 proposed for the
+remaining `MOVE to/from SR/CCR` forms. **Unprivileged, confirmed by
+cross-check against R0281's own already-frozen complete
+eight-instruction privileged list** (this form is absent from it),
+not assumed. **Encoding derived by direct cross-check against
+MOVEA's own already-frozen constants**: base opcode `0x44C0` (no free
+destination-register field - CCR is fixed, unlike MOVEA's own
+bits-11-9 destination-An field), each form's own MATCH equal to
+`0x44C0` plus the identical per-mode offset ladder MOVEA's own R0261
+doc comment established, verified bit-for-bit against MOVEA_W's own
+AW/AL/PCDI/PCIX/IMM MATCH values before any new constant was written.
+**Every handler is a direct copy-adaptation of its own same-suffixed
+`handle_movea_w_*` counterpart** - identical addressing-mode decode
+and extension-word/pc-advancement shape, with only the destination
+step (register write → fixed low-byte-into-sr write) and the sign-
+extension step (removed - CCR has no sign) changed. **The value
+REPLACES CCR directly, not combined via any bitwise operator** -
+distinct from ANDI's/ORI's/EORI's own R0268 combine shape - confirmed
+via a dedicated differentiator test using non-overlapping bit
+patterns specifically so a wrongly-combined result would be visibly
+wrong, not coincidentally correct. New test file `tests/machine/
+test_cpu_move_ccr.c`, 36 checks across 18 test functions (full
+battery on AI, one basic test each for the remaining eleven forms),
+all passing on first run. **One build-system bug caught and fixed
+immediately**: a literal `<ea>` inside a `CMakeLists.txt` `COMMAND
+... echo` string was interpreted by the shell as input redirection
+("cannot open ea: No such file"); corrected to plain "ea" in that one
+string only - every doc comment and spec elsewhere in the codebase
+continues to use `<ea>` freely, since only shell-executed `COMMAND`
+strings are affected; worth remembering for any future echo string
+mentioning `<ea>`. No new ADR. Forty-fifth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6412,12 +6447,16 @@ mechanism now exists and has been extended four times:
 R0279), `TRAP #0`-`#15` (`0x4E40`-`0x4E4F`, R0280), Privilege
 Violation enforcement on `RTE` (vector 8, R0281), `ANDI/ORI/EORI
 #imm,SR` (R0282, the deferral R0268 explicitly recorded, now closed),
-and `MOVE An,USP`/`MOVE USP,An` (R0283, the smallest slice of the
-five-form `MOVE to/from SR/CCR/USP` family). **The single
-highest-significance gap this file flagged across ten consecutive
-Releases (R0269-R0278) is no longer unaddressed** - exception
-architecture has genuinely begun and is now five Releases deep, not
-merely scoped. Per the CPU Architecture Release Optimization Protocol
+`MOVE An,USP`/`MOVE USP,An` (R0283, the smallest slice of the
+five-form `MOVE to/from SR/CCR/USP` family), and `MOVE <ea>,CCR`
+(R0284, unprivileged, all twelve source addressing forms). **The
+single highest-significance gap this file flagged across ten
+consecutive Releases (R0269-R0278) is no longer unaddressed** -
+exception architecture has genuinely begun and is now six Releases
+deep, not merely scoped (though R0284 itself is unprivileged - it
+completes the `MOVE to/from SR/CCR` family R0283 began splitting
+apart, not the privilege-check line specifically). Per the CPU
+Architecture Release Optimization Protocol
 (see the "PROTOCOL CHANGE" entry above), the next Release's own scope
 is determined from the actual repository state at that time, not
 prescribed here in advance. ADR-0009's own Future Implications
@@ -6439,20 +6478,30 @@ privilege_violation` (R0281, in `src/machine/am_cpu.c`, adjacent to
 `handle_move_an_usp`/`handle_move_usp_an`), all still within
 `am_cpu.c`, and remains file-local `static` per R0282's own
 established reasoning (promotion should wait until a caller OUTSIDE
-that translation unit genuinely needs it). **R0283's own Gate 0
-proposed a concrete three-Release ordering for the remaining
+that translation unit genuinely needs it) - R0284 itself adds no new
+call sites, since `MOVE <ea>,CCR` is unprivileged. **R0283's own Gate
+0 proposed a concrete three-Release ordering for the remaining
 `MOVE to/from SR/CCR` forms**, citing R0261's own MOVEA precedent
 (24-handler, both-sizes, 12-source-form single Release) as the sizing
-reference: `MOVE <ea>,CCR` (12 source-`<ea>` forms, unprivileged,
-copy-adapted from MOVEA's own source-`<ea>` template) next, then
-`MOVE <ea>,SR` (same 12 forms, privileged, kept adjacent so the
-freshly-built source-`<ea>` pattern is reused immediately), then
-`MOVE SR,<ea>` (8 destination-`<ea>` forms matching CLR's own
+reference: `MOVE <ea>,CCR` (R0284, now closed) first, then
+**`MOVE <ea>,SR`** (the same 12 source-`<ea>` forms, privileged -
+would become the helper's own SEVENTH call site - kept adjacent to
+R0284 specifically so the freshly-built source-`<ea>` pattern, and
+this Release's own encoding-derivation-by-cross-check-against-MOVEA
+method, are reused immediately rather than going stale), then
+**`MOVE SR,<ea>`** (8 destination-`<ea>` forms matching CLR's own
 destination set, deliberately LAST since it raises an open question -
 whether real hardware performs CLR's own documented discarded-read
 bus quirk for this instruction's own memory destinations too - that
 Gate 0 explicitly declined to resolve with confidence and flagged for
-dedicated investigation rather than uncritical copying). Other
+dedicated investigation rather than uncritical copying). Any future
+Release whose own `COMMAND ... echo` string in `CMakeLists.txt`
+mentions `<ea>` should write it as plain "ea" instead - R0284's own
+first `verify` attempt failed with a shell "cannot open ea" error
+because the shell interpreted the literal `<` as input redirection;
+this is scoped ONLY to shell-executed `COMMAND` strings, every doc
+comment and spec elsewhere in the codebase uses `<ea>` freely and
+should continue to. Other
 standing candidates unrelated to exception architecture remain live:
 MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD (note: NBCD's own opcode,
 `0x4800`, is still referenced as a canary-opcode replacement in two
@@ -6502,12 +6551,12 @@ ROXL/ROXR (each: Dn both count forms all sizes + `.W` memory forms)/
 `am_cpu_raise_exception`/ILLEGAL(real exception, vector 4)/RTE/
 TRAP(vectors 32-47, all sixteen)/Privilege Violation(vector 8,
 enforced on RTE)/ANDI/ORI/EORI(#imm,SR, all three)/MOVE An,USP/
-MOVE USP,An
+MOVE USP,An/MOVE ea,CCR(all twelve source forms)
 remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
-ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, `MOVE <ea>,
-CCR`/`MOVE SR,<ea>`/`MOVE <ea>,SR` (the three remaining MOVE-SR/CCR
-forms, an ordered three-Release plan already proposed by R0283's own
-Gate 0 - see the "Next Atomic Action" section above), TAS,
+ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, `MOVE <ea>,SR`/
+`MOVE SR,<ea>` (the two remaining MOVE-SR/CCR forms, an ordered plan
+already proposed by R0283's own Gate 0 - see the "Next Atomic Action"
+section above), TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
