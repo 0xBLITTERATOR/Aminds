@@ -285,7 +285,7 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
     printf("test_illegal_does_not_misdecode_unimplemented_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* DIVU.W Dy,Dx (0x80C0) - a legally-defined but still-undecoded opcode, NOT the reserved
+    /* DIVU.W (A0),D0 (0x80D0) - a legally-defined but still-undecoded opcode, NOT the reserved
      * ILLEGAL encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as
      * illegal.
      * R0280 note: this was originally TRAP #0 (0x4E40) until R0280 made TRAP itself real, moving
@@ -302,12 +302,16 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
      * R0301 note: RESET and STOP were both made real by R0301 - see
      * releases/R0301_CPU_Reset_Stop/ - closing out the ENTIRE 0x4E70-0x4E77 reserved sub-range.
      * The seventh correction of this kind moves the constant to DIVU.W Dy,Dx (0x80C0),
-     * independently corroborated by test_cpu_or.c's own OPCODE_OR_OPMODE_011_SHAPE constant. */
-    am_memory_write16(&memory, 0x00000100u, 0x80C0u);
+     * independently corroborated by test_cpu_or.c's own OPCODE_OR_OPMODE_011_SHAPE constant.
+     * R0304 note: DIVU.W Dy,Dx was made real by R0304 - see
+     * releases/R0304_CPU_Divu_Divs_Dn_Dn/ - the eighth correction of this kind, moving the
+     * constant to DIVU.W (A0),D0 (0x80D0, mode 010), derived via the same MASK/(mode << 3)
+     * formula CHK's own R0299 and MULU's/MULS's own R0303 already proved correct. */
+    am_memory_write16(&memory, 0x00000100u, 0x80D0u);
     cpu.pc = 0x00000100u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "*** DIVU.W Dy,Dx (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
+          "*** DIVU.W (A0),D0 (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
           "still returns AM_ERROR_OPCODE_NOT_IMPLEMENTED - AM_ERROR_OPCODE_NOT_IMPLEMENTED's own "
           "\"legal but undecoded\" contract is completely untouched by this Release");
 }

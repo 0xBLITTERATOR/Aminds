@@ -604,7 +604,6 @@ static void test_or_leaves_system_byte_unaffected(void)
 static void test_or_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -612,12 +611,13 @@ static void test_or_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000000E0u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x000000E0u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opmode-011-shaped opcode (DIVU.W's territory, not yet decoded) is rejected, "
-          "not misdecoded as OR.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x000000E0u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_is_deterministic_across_instances(void)
@@ -978,7 +978,6 @@ static void test_or_b_leaves_system_byte_unaffected(void)
 static void test_or_b_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -986,12 +985,13 @@ static void test_or_b_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000200u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000200u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opmode-011-shaped opcode (DIVU.W's territory) is rejected, "
-          "not misdecoded as OR.B Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000200u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_is_deterministic_across_instances(void)
@@ -1352,7 +1352,6 @@ static void test_or_w_leaves_system_byte_unaffected(void)
 static void test_or_w_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -1360,12 +1359,13 @@ static void test_or_w_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000320u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000320u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opmode-011-shaped opcode (DIVU.W's territory) is rejected, "
-          "not misdecoded as OR.W Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000320u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_is_deterministic_across_instances(void)
@@ -1771,7 +1771,6 @@ static void test_or_l_ai_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_ai_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -1779,12 +1778,13 @@ static void test_or_l_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_ai_is_deterministic_across_instances(void)
@@ -2229,7 +2229,6 @@ static void test_or_l_dn_ai_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_dn_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_dn_ai_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -2237,12 +2236,13 @@ static void test_or_l_dn_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_dn_ai_is_deterministic_across_instances(void)
@@ -2631,7 +2631,6 @@ static void test_or_b_ai_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_ai_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -2639,12 +2638,13 @@ static void test_or_b_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_ai_is_deterministic_across_instances(void)
@@ -3050,7 +3050,6 @@ static void test_or_w_ai_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_ai_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -3058,12 +3057,13 @@ static void test_or_w_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_ai_is_deterministic_across_instances(void)
@@ -4352,7 +4352,6 @@ static void test_or_l_pi_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_pi_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -4360,13 +4359,13 @@ static void test_or_l_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-011 row - the field being tested here is the OPMODE, a "
-          "different 3-bit field from the EA-MODE this Release's own new row occupies");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_pi_dn_is_deterministic_across_instances(void)
@@ -5272,7 +5271,6 @@ static void test_or_b_pi_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_pi_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -5280,12 +5278,13 @@ static void test_or_b_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_pi_dn_is_deterministic_across_instances(void)
@@ -5717,7 +5716,6 @@ static void test_or_w_pi_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_pi_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -5725,12 +5723,13 @@ static void test_or_w_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_pi_dn_is_deterministic_across_instances(void)
@@ -6230,7 +6229,6 @@ static void test_or_b_dn_pi_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_dn_pi_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_dn_pi_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -6238,12 +6236,13 @@ static void test_or_b_dn_pi_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_dn_pi_is_deterministic_across_instances(void)
@@ -6707,7 +6706,6 @@ static void test_or_w_dn_pi_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_dn_pi_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_dn_pi_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -6715,12 +6713,13 @@ static void test_or_w_dn_pi_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_dn_pi_is_deterministic_across_instances(void)
@@ -7140,7 +7139,6 @@ static void test_or_l_pd_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_pd_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -7148,12 +7146,13 @@ static void test_or_l_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_pd_dn_is_deterministic_across_instances(void)
@@ -7656,7 +7655,6 @@ static void test_or_l_dn_pd_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_dn_pd_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -7664,12 +7662,13 @@ static void test_or_l_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_dn_pd_is_deterministic_across_instances(void)
@@ -8156,7 +8155,6 @@ static void test_or_b_pd_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_pd_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -8164,12 +8162,13 @@ static void test_or_b_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_pd_dn_is_deterministic_across_instances(void)
@@ -8602,7 +8601,6 @@ static void test_or_w_pd_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_pd_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -8610,12 +8608,13 @@ static void test_or_w_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_pd_dn_is_deterministic_across_instances(void)
@@ -9141,7 +9140,6 @@ static void test_or_b_dn_pd_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_dn_pd_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -9149,12 +9147,13 @@ static void test_or_b_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_dn_pd_is_deterministic_across_instances(void)
@@ -9623,7 +9622,6 @@ static void test_or_w_dn_pd_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_dn_pd_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -9631,12 +9629,13 @@ static void test_or_w_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_dn_pd_is_deterministic_across_instances(void)
@@ -10185,7 +10184,6 @@ static void test_or_l_di_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_di_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -10193,12 +10191,13 @@ static void test_or_l_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_di_dn_is_deterministic_across_instances(void)
@@ -10742,7 +10741,6 @@ static void test_or_l_dn_di_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_dn_di_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -10750,12 +10748,13 @@ static void test_or_l_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_dn_di_is_deterministic_across_instances(void)
@@ -11251,7 +11250,6 @@ static void test_or_b_di_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_di_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -11259,12 +11257,13 @@ static void test_or_b_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_di_dn_is_deterministic_across_instances(void)
@@ -11735,7 +11734,6 @@ static void test_or_w_di_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_di_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -11743,12 +11741,13 @@ static void test_or_w_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_di_dn_is_deterministic_across_instances(void)
@@ -12305,7 +12304,6 @@ static void test_or_b_dn_di_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_dn_di_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -12313,12 +12311,13 @@ static void test_or_b_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_dn_di_is_deterministic_across_instances(void)
@@ -12833,7 +12832,6 @@ static void test_or_w_dn_di_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_dn_di_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -12841,12 +12839,13 @@ static void test_or_w_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_dn_di_is_deterministic_across_instances(void)
@@ -13422,7 +13421,6 @@ static void test_or_l_ix_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_ix_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -13430,12 +13428,13 @@ static void test_or_l_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_ix_dn_is_deterministic_across_instances(void)
@@ -14039,7 +14038,6 @@ static void test_or_l_dn_ix_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_dn_ix_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -14047,12 +14045,13 @@ static void test_or_l_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-110/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_dn_ix_is_deterministic_across_instances(void)
@@ -14593,7 +14592,6 @@ static void test_or_b_ix_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_ix_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -14601,12 +14599,13 @@ static void test_or_b_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_ix_dn_is_deterministic_across_instances(void)
@@ -15076,7 +15075,6 @@ static void test_or_w_ix_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_ix_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -15084,12 +15082,13 @@ static void test_or_w_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_ix_dn_is_deterministic_across_instances(void)
@@ -15695,7 +15694,6 @@ static void test_or_b_dn_ix_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_dn_ix_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -15703,12 +15701,13 @@ static void test_or_b_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_dn_ix_is_deterministic_across_instances(void)
@@ -16269,7 +16268,6 @@ static void test_or_w_dn_ix_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_dn_ix_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -16277,12 +16275,13 @@ static void test_or_w_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_dn_ix_is_deterministic_across_instances(void)
@@ -16687,7 +16686,6 @@ static void test_or_l_aw_dn_does_not_misdecode_ai_dn_shape(void)
 static void test_or_l_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_aw_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -16695,12 +16693,13 @@ static void test_or_l_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_aw_dn_is_deterministic_across_instances(void)
@@ -17168,7 +17167,6 @@ static void test_or_l_dn_aw_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_dn_aw_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -17176,12 +17174,13 @@ static void test_or_l_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-110/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_dn_aw_is_deterministic_across_instances(void)
@@ -17593,7 +17592,6 @@ static void test_or_b_aw_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_aw_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -17601,12 +17599,13 @@ static void test_or_b_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_aw_dn_is_deterministic_across_instances(void)
@@ -18012,7 +18011,6 @@ static void test_or_w_aw_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_aw_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -18020,12 +18018,13 @@ static void test_or_w_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_aw_dn_is_deterministic_across_instances(void)
@@ -18463,7 +18462,6 @@ static void test_or_b_dn_aw_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_dn_aw_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -18471,12 +18469,13 @@ static void test_or_b_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_dn_aw_is_deterministic_across_instances(void)
@@ -18918,7 +18917,6 @@ static void test_or_w_dn_aw_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_dn_aw_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -18926,12 +18924,13 @@ static void test_or_w_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_dn_aw_is_deterministic_across_instances(void)
@@ -19353,7 +19352,6 @@ static void test_or_l_al_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_al_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -19361,12 +19359,13 @@ static void test_or_l_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_al_dn_is_deterministic_across_instances(void)
@@ -19859,7 +19858,6 @@ static void test_or_l_dn_al_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_dn_al_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -19867,12 +19865,13 @@ static void test_or_l_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-110/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_dn_al_is_deterministic_across_instances(void)
@@ -20307,7 +20306,6 @@ static void test_or_b_al_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_al_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -20315,12 +20313,13 @@ static void test_or_b_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_al_dn_is_deterministic_across_instances(void)
@@ -20727,7 +20726,6 @@ static void test_or_w_al_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_al_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -20735,12 +20733,13 @@ static void test_or_w_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_al_dn_is_deterministic_across_instances(void)
@@ -21214,7 +21213,6 @@ static void test_or_b_dn_al_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_dn_al_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -21222,12 +21220,13 @@ static void test_or_b_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_dn_al_is_deterministic_across_instances(void)
@@ -21673,7 +21672,6 @@ static void test_or_w_dn_al_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_dn_al_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -21681,12 +21679,13 @@ static void test_or_w_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_dn_al_is_deterministic_across_instances(void)
@@ -22156,7 +22155,6 @@ static void test_or_l_pcdi_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -22164,12 +22162,13 @@ static void test_or_l_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_pcdi_dn_is_deterministic_across_instances(void)
@@ -22604,7 +22603,6 @@ static void test_or_b_pcdi_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -22612,12 +22610,13 @@ static void test_or_b_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_pcdi_dn_is_deterministic_across_instances(void)
@@ -23047,7 +23046,6 @@ static void test_or_w_pcdi_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -23055,12 +23053,13 @@ static void test_or_w_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_pcdi_dn_is_deterministic_across_instances(void)
@@ -23616,7 +23615,6 @@ static void test_or_l_pcix_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -23624,12 +23622,13 @@ static void test_or_l_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_pcix_dn_is_deterministic_across_instances(void)
@@ -24029,7 +24028,6 @@ static void test_or_b_pcix_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -24037,12 +24035,13 @@ static void test_or_b_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_pcix_dn_is_deterministic_across_instances(void)
@@ -24464,7 +24463,6 @@ static void test_or_w_pcix_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -24472,12 +24470,13 @@ static void test_or_w_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_pcix_dn_is_deterministic_across_instances(void)
@@ -24943,7 +24942,6 @@ static void test_or_l_imm_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_l_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_l_imm_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -24951,12 +24949,13 @@ static void test_or_l_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_l_imm_dn_is_deterministic_across_instances(void)
@@ -25336,7 +25335,6 @@ static void test_or_b_imm_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_b_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_b_imm_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -25344,12 +25342,13 @@ static void test_or_b_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_b_imm_dn_is_deterministic_across_instances(void)
@@ -25727,7 +25726,6 @@ static void test_or_w_imm_dn_does_not_misdecode_dn_dn_shape(void)
 static void test_or_w_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_or_w_imm_dn_does_not_misdecode_opmode_011_shaped_opcode\n");
@@ -25735,12 +25733,13 @@ static void test_or_w_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_OR_OPMODE_011_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.d[0] = 5u; /* nonzero: R0304 made DIVU.W D0,D0 real - no longer a NOT_IMPLEMENTED probe */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "DIVU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0304 correction: DIVU.W D0,D0 is now REAL - the opmode-011-shaped opcode no "
+          "longer misdecodes here, it genuinely divides");
+    CHECK(cpu.d[0] == 1u, "5 / 5 == 1 (quotient in the low word, remainder 0 in the high word)");
+    CHECK(cpu.pc == 0x00000010u + 2u, "pc advances by exactly 2 - DIVU.W Dy,Dx has no extension words");
 }
 
 static void test_or_w_imm_dn_is_deterministic_across_instances(void)

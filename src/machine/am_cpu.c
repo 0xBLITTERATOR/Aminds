@@ -5722,6 +5722,135 @@ static am_status_t handle_muls_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 }
 
 /*
+ * DIVU.W Dy,Dx / DIVS.W Dy,Dx handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0304. See AM_CPU_OPCODE_DIVU_W_
+ * MASK's own doc comment in am_cpu.h for the full derivation, CCR
+ * rationale, and the trap-vs-abort distinction. divu_w_finish/
+ * divs_w_finish are file-local shared cores, the same "one mechanism,
+ * many source forms" shape chk_check_bounds/mulu_w_finish/muls_w_
+ * finish already established, anticipating the memory-form follow-up
+ * these two mnemonics' own R0302->R0303 siblings already set the
+ * precedent for.
+ */
+static am_status_t divu_w_finish(am_cpu_t *cpu, am_memory_t *memory, uint8_t reg_dst,
+                                  uint16_t divisor_word, uint32_t pc_after_operand)
+{
+    uint32_t dividend;
+    uint32_t divisor;
+    uint32_t quotient;
+    uint32_t remainder;
+    uint32_t original_pc;
+    am_status_t status;
+
+    dividend = cpu->d[reg_dst];
+    divisor = (uint32_t)divisor_word;
+
+    if (divisor == 0u) {
+        original_pc = cpu->pc;
+        cpu->pc = pc_after_operand; /* temporarily set so am_cpu_raise_exception pushes
+                                      * the correct return address */
+        status = am_cpu_raise_exception(cpu, memory, 5u); /* vector 5: Zero Divide */
+        if (status != AM_OK) {
+            cpu->pc = original_pc; /* restore: cpu completely unchanged on failure */
+            return status;
+        }
+        return AM_OK;
+    }
+
+    quotient = dividend / divisor;
+    remainder = dividend % divisor;
+
+    if (quotient > 0x0000FFFFu) {
+        cpu->sr = (uint16_t)((cpu->sr | AM_CPU_SR_V) & ~(uint16_t)AM_CPU_SR_C);
+        cpu->pc = pc_after_operand; /* overflow: Dx completely unchanged, N/Z left
+                                      * untouched - no data value exists to reflect */
+        return AM_OK;
+    }
+
+    cpu->d[reg_dst] = (remainder << 16) | (quotient & 0x0000FFFFu);
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)(uint16_t)quotient);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc = pc_after_operand;
+    return AM_OK;
+}
+
+static am_status_t divs_w_finish(am_cpu_t *cpu, am_memory_t *memory, uint8_t reg_dst,
+                                  uint16_t divisor_word, uint32_t pc_after_operand)
+{
+    uint32_t dividend_bits;
+    int32_t dividend;
+    int32_t divisor;
+    int32_t quotient;
+    int32_t remainder;
+    uint32_t original_pc;
+    am_status_t status;
+
+    dividend_bits = cpu->d[reg_dst];
+    divisor = (int32_t)(int16_t)divisor_word;
+
+    if (divisor == 0) {
+        original_pc = cpu->pc;
+        cpu->pc = pc_after_operand; /* temporarily set so am_cpu_raise_exception pushes
+                                      * the correct return address */
+        status = am_cpu_raise_exception(cpu, memory, 5u); /* vector 5: Zero Divide */
+        if (status != AM_OK) {
+            cpu->pc = original_pc; /* restore: cpu completely unchanged on failure */
+            return status;
+        }
+        return AM_OK;
+    }
+
+    if (dividend_bits == 0x80000000u && divisor == -1) {
+        /* the most-negative dividend divided by -1: guaranteed overflow, detected via
+         * a bit-pattern comparison (the same house style CLR's/NEG's own boundary
+         * checks already use) to avoid the C-level undefined behavior INT32_MIN / -1
+         * would otherwise invoke */
+        cpu->sr = (uint16_t)((cpu->sr | AM_CPU_SR_V) & ~(uint16_t)AM_CPU_SR_C);
+        cpu->pc = pc_after_operand;
+        return AM_OK;
+    }
+
+    dividend = (int32_t)dividend_bits;
+    quotient = dividend / divisor;
+    remainder = dividend % divisor;
+
+    if (quotient > 32767 || quotient < -32768) {
+        cpu->sr = (uint16_t)((cpu->sr | AM_CPU_SR_V) & ~(uint16_t)AM_CPU_SR_C);
+        cpu->pc = pc_after_operand; /* overflow: Dx completely unchanged, N/Z left
+                                      * untouched - no data value exists to reflect */
+        return AM_OK;
+    }
+
+    cpu->d[reg_dst] = ((uint32_t)(uint16_t)remainder << 16) | (uint32_t)(uint16_t)quotient;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)(uint16_t)quotient);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc = pc_after_operand;
+    return AM_OK;
+}
+
+static am_status_t handle_divu_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    return divu_w_finish(cpu, memory, reg_dst, (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu), cpu->pc + 2u);
+}
+
+static am_status_t handle_divs_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    return divs_w_finish(cpu, memory, reg_dst, (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu), cpu->pc + 2u);
+}
+
+/*
  * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
  * MC68000 Family Programmer's Reference Manual): R0294. See
  * AM_CPU_OPCODE_NBCD_MASK's own doc comment in am_cpu.h for the full
@@ -46004,7 +46133,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand one hundred and eleven entries do not justify a heavier
+ * scanned - one thousand one hundred and thirteen entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -46158,6 +46287,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MULS_W_PCDI_MASK, AM_CPU_OPCODE_MULS_W_PCDI_MATCH, handle_muls_w_pcdi },
     { AM_CPU_OPCODE_MULS_W_PCIX_MASK, AM_CPU_OPCODE_MULS_W_PCIX_MATCH, handle_muls_w_pcix },
     { AM_CPU_OPCODE_MULS_W_IMM_MASK,  AM_CPU_OPCODE_MULS_W_IMM_MATCH,  handle_muls_w_imm  },
+    { AM_CPU_OPCODE_DIVU_W_MASK, AM_CPU_OPCODE_DIVU_W_MATCH, handle_divu_w },
+    { AM_CPU_OPCODE_DIVS_W_MASK, AM_CPU_OPCODE_DIVS_W_MATCH, handle_divs_w },
     { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd    },
     { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai },
     { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi },

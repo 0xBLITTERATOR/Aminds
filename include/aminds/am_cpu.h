@@ -940,6 +940,113 @@
 #define AM_CPU_OPCODE_MULS_W_IMM_MASK   ((uint16_t)0xF1FFu)
 #define AM_CPU_OPCODE_MULS_W_IMM_MATCH  ((uint16_t)0xC1FCu)
 
+/*
+ * DIVU.W Dy,Dx / DIVS.W Dy,Dx (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0304, scoped conservatively to the register-
+ * direct source form only, the same "prove the mechanism on Dn,Dn
+ * first" precedent R0298's own CHK Release and R0302's own MULU/MULS
+ * Release already established. Occupies OR's own top-nibble (`1000`)
+ * opmode `011` (DIVU) and `111` (DIVS) - the exact mirror-image
+ * territory MULU's/MULS's own R0302 doc comment already named for
+ * OR's top nibble, and the same value (`0x80C0`) this codebase's own
+ * "legally-defined-but-undecoded" canary opcode has held continuously
+ * since R0301's own STOP-to-DIVU migration. `DIVU.W Dy,Dx = 0x80C0`,
+ * `DIVS.W Dy,Dx = 0x81C0` - confirmed by the identical opmode-bit-8
+ * substitution MULU->MULS's own `0xC0C0`->`0xC1C0` shift already
+ * established (opmode `111` vs `011` differs only in bit 8, adding
+ * `0x0100`).
+ *
+ * Semantics: a genuine 32-bit-by-16-bit division producing a 16-bit
+ * quotient (low word of `Dx`) and a 16-bit remainder (high word of
+ * `Dx`) - the FIRST instruction in this codebase's own history that
+ * can both TRAP on one specific operand value (divisor `0`, vector 5,
+ * "Zero Divide") and independently ABORT WITHOUT TRAPPING on a
+ * different specific condition (quotient overflow: the true
+ * mathematical quotient does not fit in 16 bits). These are
+ * genuinely different outcomes: division by zero is architecturally
+ * undefined and MUST trap (matching CHK's/TRAPV's own "cannot
+ * proceed" trap posture); quotient overflow is architecturally
+ * DEFINED to simply abort the write and set `V`, no trap at all - the
+ * FIRST instruction in this codebase's own history with two
+ * independent non-trap-vs-trap failure paths for the same operation,
+ * rather than one.
+ *
+ * `DIVU` treats both the dividend (`Dx`, full 32 bits) and the
+ * divisor (`Dy`, low word) as UNSIGNED; `DIVS` treats both as SIGNED
+ * (the divisor sign-extended to 32 bits before dividing). Truncating
+ * division (toward zero) is used for `DIVS`, matching the C language's
+ * own `/`/`%` operators since C99 - the remainder's own sign always
+ * matches the dividend's own sign, requiring no manual adjustment.
+ * `DIVS`'s own most-negative-dividend-by-`-1` case (`Dx == 0x80000000`,
+ * `Dy == -1`) is detected and treated as a GUARANTEED overflow via a
+ * bit-pattern comparison BEFORE any signed division is performed -
+ * the same house style CLR's/NEG's own `0x80000000u`-masked boundary
+ * checks already established - avoiding the C-level undefined
+ * behavior `INT32_MIN / -1` would otherwise invoke.
+ *
+ * CCR: on a successful division, `N`/`Z` are set from the 16-bit
+ * quotient's own sign/zero (bit 15, NOT the packed register's own bit
+ * 31 - the remainder occupies the upper word, so `set_nz_flags` is
+ * called on the quotient SIGN-EXTENDED to 32 bits, not on the raw
+ * packed result), `V`/`C` unconditionally cleared. On quotient
+ * overflow: `V` is set, `C` cleared, `Dx` is left COMPLETELY
+ * UNCHANGED (a genuine value no-op, the identical shape CHK's own
+ * in-bounds path already established) - `N`/`Z` are therefore left
+ * completely UNTOUCHED too, the same R0298 "no data value exists to
+ * reflect, so leave the field alone" resolution, deliberately NOT
+ * R0293's own "compute something deterministic" resolution, since
+ * unlike ABCD/SBCD/NBCD's own always-executing CCR update, DIVU/DIVS
+ * genuinely has nothing to report on this path. On divide-by-zero:
+ * the trap fires with NO prior CCR update at all (no data value of
+ * any kind exists to derive N from, unlike CHK's own in-range-value
+ * case) - the closest existing precedent is TRAPV's own "no CCR
+ * write on either path" shape, not CHK's own "N written only when
+ * trapping" shape. `X` is not affected on any path.
+ *
+ * **Scoped conservatively to `Dy,Dx` only this Release**: DIVU's/
+ * DIVS's own real source is a general read-only twelve-form `<ea>`
+ * (the same breadth MULU's/MULS's own R0302/R0303 pair already proved
+ * out for a DIFFERENT genuinely-new mechanism), deliberately deferred
+ * here so the trap-vs-abort mechanism gets its own dedicated
+ * verification before combining it with eleven more addressing-mode
+ * variations - the identical CHK-Dn,Dn-then-memory-forms and
+ * MULU/MULS-Dy,Dx-then-memory-forms precedent, re-applied a third
+ * time.
+ *
+ * **This Release performs the TENTH "own regression opcode now
+ * real" correction** (R0018, R0280, R0294, R0295, R0296, R0297,
+ * R0301, R0302, now R0304): implementing DIVU.W at `0x80C0` makes
+ * `test_cpu_instruction_cycle.c`'s and `test_cpu_exception.c`'s own
+ * `TEST_OPCODE_UNIMPLEMENTED` canary constant describe a real,
+ * now-implemented instruction. Both files are corrected in this same
+ * Release to use a fresh genuinely-unimplemented opcode. This
+ * correction is explicitly the "less automatic" one R0301's own doc
+ * comment anticipated: unlike every correction since R0280 (all flat,
+ * zero-operand-field opcodes within the now-closed `0x4E70`-`0x4E77`
+ * range), `0x80C0` is a real multi-field opcode. Rather than guess at
+ * an unfamiliar mnemonic's own exact bit layout from memory (an
+ * MOVEM/MOVEP candidate was considered and deliberately rejected
+ * here: this codebase has no already-verified derivation for either
+ * on record, and a wrong claim baked into a permanent doc comment is
+ * worse than a boring but certain one), the new canary is chosen from
+ * DIVU's own NEXT addressing-mode extension instead - `DIVU.W
+ * (A0),D0` (`0x80D0`, mode `010`) - using the exact same `MASK/(mode
+ * << 3)` derivation formula already proven correct twice (CHK's own
+ * R0299, MULU's/MULS's own R0303), so its correctness is mechanical,
+ * not recalled, and it stays narratively honest: DIVU's/DIVS's own
+ * remaining ten `<ea>` source forms are this codebase's own genuine
+ * next standing candidate for this exact family, the same follow-up
+ * shape R0302 -> R0303 already established.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged and
+ * `am_cpu_raise_exception` (ADR-0009) is reused verbatim for the
+ * divide-by-zero trap - two more table rows.
+ */
+#define AM_CPU_OPCODE_DIVU_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVU_W_MATCH ((uint16_t)0x80C0u)
+#define AM_CPU_OPCODE_DIVS_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_DIVS_W_MATCH ((uint16_t)0x81C0u)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)

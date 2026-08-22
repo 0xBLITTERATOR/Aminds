@@ -21,11 +21,11 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* DIVU.W Dy,Dx (opcode 0x80C0): a legally defined MC68000 instruction
- * Aminds has not decoded yet. Used specifically to prove
+/* DIVU.W (A0),D0 (opcode 0x80D0): a legally defined MC68000
+ * instruction Aminds has not decoded yet. Used specifically to prove
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED is not conflated with the real
  * hardware Illegal Instruction exception - DIVU is not illegal, just
- * unimplemented here.
+ * this particular addressing form is unimplemented here.
  *
  * R0022 note: this constant was originally RTS (0x4E75) - R0022 made
  * RTS real, so it moved to TRAP #0 (0x4E40).
@@ -63,8 +63,16 @@ static int g_failures = 0;
  * corroborated by test_cpu_or.c's own already-existing
  * OPCODE_OR_OPMODE_011_SHAPE regression constant, which already
  * treats this exact value as DIVU's own unclaimed territory for a
- * different reason. */
-#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x80C0u)
+ * different reason.
+ *
+ * R0304 note: DIVU.W Dy,Dx (0x80C0) was made real by R0304 (see
+ * releases/R0304_CPU_Divu_Divs_Dn_Dn/), the eighth correction of this
+ * kind - the constant moved to DIVU's own NEXT addressing-mode
+ * extension, `DIVU.W (A0),D0` (0x80D0, mode 010), derived via the
+ * identical `MASK/(mode << 3)` formula CHK's own R0299 and MULU's/
+ * MULS's own R0303 already proved correct, rather than guessed from
+ * an unfamiliar mnemonic's own bit layout. */
+#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x80D0u)
 
 static void poison_registers(am_cpu_t *cpu)
 {
@@ -247,7 +255,7 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a legally-defined but undecoded opcode (DIVU.W Dy,Dx) returns "
+          "a legally-defined but undecoded opcode (DIVU.W (A0),D0) returns "
           "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "
