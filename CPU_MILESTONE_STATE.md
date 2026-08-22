@@ -7498,6 +7498,24 @@ scope). This Release converts 92 of those 871, leaving **779 word/
 long data-access call sites** (across roughly 516 remaining functions)
 unconverted after this freeze. Seventy-third consecutive Release.
 
+**R0313** — FROZEN (2026-08-22, commits `214ec56` feature + `c37da55`
+freeze). The rollout campaign's own THIRD slice: AND's and OR's entire
+memory-form family, 63 handlers, 91 call sites (AND has one fewer
+handler than a fully symmetric family would, due to a pre-existing,
+unrelated gap: `handle_and_w_pcdi_dn` was never implemented - noted,
+not filled, by this Release). No new ADR - reuses ADR-0011 unchanged;
+no new script-correctness check needed - R0312's own scratch-copy
+review already proved the transform correct for exactly this shape
+(plain AI, DI, PCDI). Gate Model Policy: Sonnet throughout. Zero
+regressions (full `verify` run immediately after the scripted
+conversion, before any new test). New test file `tests/machine/
+test_cpu_address_error_and_or.c`, 21 checks across 7 test functions,
+all passing on the first run, restating R0312's own DI/PCDI-
+distinction coverage for AND/OR. No change to `include/aminds/
+am_cpu.h`/`am_machine.c`/`.h`/`am_status.h`/`am_memory.h`/`.c`. **688
+word/long data-access call sites remain unconverted** (779 - 91 = 688)
+after this freeze. Seventy-fourth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7682,29 +7700,30 @@ twenty-eight legal forms combined across R0306/R0307/R0308) - now
 now 100% COMPLETE. Every named mnemonic this milestone's own
 tracking has EVER carried is now at least minimally addressed./
 Address Error (vector 3): instruction-fetch alignment 100% COMPLETE
-(R0310); DATA-access alignment rollout IN PROGRESS (R0311+R0312) - 68
-handlers converted so far (MOVE's own 4 plain-AI forms, R0311; ADD's
-and SUB's own entire 64-handler memory-form family, R0312) via the
-ADR-0011 CPU-level wrapper mechanism, proven to generalize across
-plain Address Register Indirect, Displacement, and PC-relative
-addressing. A full inventory (R0312 Gate 0) found 871 call sites
-across 580 functions still needing conversion as of the R0311 freeze;
-92 of those are now done (R0312), leaving 779 across roughly 516
-functions - grouped by family and ordered by call-site count for
-future batching: AND/OR (91), CLR/NOT/NEG/NEGX (112), ADDI/SUBI/
-ANDI/ORI/EORI (140), EOR/ADDQ/SUBQ (84), MOVE's own remaining 28
-forms (28), CMP/MOVEA/ADDA/SUBA/CMPA (90), CMPI/TST (28), the eight
-shift/rotate mnemonics (112), MULU/MULS/DIVU/DIVS/CHK (45), MOVE to/
-from CCR/SR (25), MOVEM's own 6 shared helpers (7, transitively fixes
-28 opcode handlers), ADDX/SUBX/CMPM/UNLK (17) - plus 21 further
-ambiguous SP-relative implicit push/pop sites (PEA/JSR/BSR/RTS/RTR/
-RTE/LINK) flagged as needing their own explicit scope decision (real
-A7 has no alignment enforcement either, so these are architecturally
-in-scope, but structurally distinct from operand accesses and raise a
-reentrancy question for the trap machinery's own SP-relative pushes)
-before any future Release folds them into the campaign - a disclosed,
-tracked, mechanical rollout, NOT a silent gap
-remains unscoped: the remaining 779
+(R0310); DATA-access alignment rollout IN PROGRESS (R0311+R0312+
+R0313) - 131 handlers converted so far (MOVE's own 4 plain-AI forms,
+R0311; ADD's and SUB's own entire 64-handler memory-form family,
+R0312; AND's and OR's own entire 63-handler memory-form family,
+R0313) via the ADR-0011 CPU-level wrapper mechanism, proven to
+generalize across plain Address Register Indirect, Displacement, and
+PC-relative addressing. A full inventory (R0312 Gate 0) found 871
+call sites across 580 functions still needing conversion as of the
+R0311 freeze; 183 of those are now done (92 in R0312, 91 in R0313),
+leaving **688** across roughly 453 functions - grouped by family and
+ordered by call-site count for future batching: CLR/NOT/NEG/NEGX
+(112), ADDI/SUBI/ANDI/ORI/EORI (140), EOR/ADDQ/SUBQ (84), MOVE's own
+remaining 28 forms (28), CMP/MOVEA/ADDA/SUBA/CMPA (90), CMPI/TST (28),
+the eight shift/rotate mnemonics (112), MULU/MULS/DIVU/DIVS/CHK (45),
+MOVE to/from CCR/SR (25), MOVEM's own 6 shared helpers (7,
+transitively fixes 28 opcode handlers), ADDX/SUBX/CMPM/UNLK (17) -
+plus 21 further ambiguous SP-relative implicit push/pop sites (PEA/
+JSR/BSR/RTS/RTR/RTE/LINK) flagged as needing their own explicit scope
+decision (real A7 has no alignment enforcement either, so these are
+architecturally in-scope, but structurally distinct from operand
+accesses and raise a reentrancy question for the trap machinery's own
+SP-relative pushes) before any future Release folds them into the
+campaign - a disclosed, tracked, mechanical rollout, NOT a silent gap
+remains unscoped: the remaining 688
 call sites (plus the 21 ambiguous ones, pending their own scope
 decision) in Address Error's own data-access rollout, the
 entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
