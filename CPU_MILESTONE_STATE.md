@@ -7609,6 +7609,29 @@ handlers ever write. No change to `include/aminds/am_cpu.h`/
 data-access call sites remain unconverted** (324 - 90 = 234) after
 this freeze. Seventy-eighth consecutive Release.
 
+**R0318** — FROZEN (2026-08-22, commits `54acc95` feature + `f26d099`
+freeze). The rollout campaign's own EIGHTH slice: EOR's own reversed-
+role memory-form family (Dn is always the source, ea is always the
+destination - the opposite of AND's/OR's own forward role) and ADDQ's/
+SUBQ's own opcode-embedded-count memory-form family (a 3-bit
+immediate baked into the opcode itself, no extension word, no
+register read for the "source" operand), 42 handlers, 84 call sites.
+No new ADR - reuses ADR-0011 unchanged. **Confirms the wrapper's own
+concern (the computed effective address) is fully decoupled from how
+the OTHER operand is derived** - two structurally different
+derivation mechanics (role reversal; opcode-embedded literal)
+converted in the same batch, both producing the identical read-
+modify-write Memory-access shape every prior slice already proved,
+with zero adjustment to the wrapper or the script. Gate Model Policy:
+Sonnet throughout. Zero regressions (full `verify` run immediately
+after the scripted conversion, before any new test). New test file
+`tests/machine/test_cpu_address_error_eor_addq_subq.c`, 15 checks
+across 6 test functions, all passing on the first run. No change to
+`include/aminds/am_cpu.h`/`am_machine.c`/`.h`/`am_status.h`/
+`am_memory.h`/`.c`. **150 word/long data-access call sites remain
+unconverted** (234 - 84 = 150) after this freeze. Seventy-ninth
+consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7793,8 +7816,8 @@ twenty-eight legal forms combined across R0306/R0307/R0308) - now
 now 100% COMPLETE. Every named mnemonic this milestone's own
 tracking has EVER carried is now at least minimally addressed./
 Address Error (vector 3): instruction-fetch alignment 100% COMPLETE
-(R0310); DATA-access alignment rollout IN PROGRESS (R0311-R0317) -
-403 handlers converted so far (MOVE's own 4 plain-AI forms, R0311;
+(R0310); DATA-access alignment rollout IN PROGRESS (R0311-R0318) -
+445 handlers converted so far (MOVE's own 4 plain-AI forms, R0311;
 ADD's and SUB's own entire 64-handler memory-form family, R0312;
 AND's and OR's own entire 63-handler memory-form family, R0313;
 ADDI's/SUBI's/ANDI's/ORI's/EORI's own entire 70-handler memory-form
@@ -7802,34 +7825,36 @@ family, R0314; CLR's/NOT's/NEG's/NEGX's own entire 56-handler
 memory-form family, R0315; the eight shift/rotate mnemonics' own
 entire 56-handler Memory `<ea>` form, word-only, R0316; CMP's/
 MOVEA's/ADDA's/SUBA's/CMPA's own entire 90-handler memory-form
-family, all read-only, R0317) via the ADR-0011 CPU-level wrapper
-mechanism, proven to generalize across plain Address Register
-Indirect, Displacement, PC-relative, two-extension-word,
-discarded-read (CLR), word-only-single-bit (shift/rotate), and
-zero-write (R0317) addressing/access shapes. **R0315 caught and fixed
-a latent conversion-script bug** (a multi-line trailing comment on
-CLR's own read-failure path was invisible to the original single-
+family, all read-only, R0317; EOR's own reversed-role family and
+ADDQ's/SUBQ's own opcode-embedded-count family, 42 handlers, R0318)
+via the ADR-0011 CPU-level wrapper mechanism, proven to generalize
+across plain Address Register Indirect, Displacement, PC-relative,
+two-extension-word, discarded-read (CLR), word-only-single-bit
+(shift/rotate), zero-write (R0317), reversed-role, and opcode-
+embedded-operand (R0318) addressing/access shapes. **R0315 caught and
+fixed a latent conversion-script bug** (a multi-line trailing comment
+on CLR's own read-failure path was invisible to the original single-
 line-comment regex) and confirmed via full re-scan that R0311-R0314
 were unaffected - CLR is the only family with that comment shape;
 R0316's own Gate 0 confirmed none of the eight shift/rotate mnemonics
 use that shape either, so the fix was precautionary there. A full
 inventory (R0312 Gate 0) found 871 call sites across 580 functions
-still needing conversion as of the R0311 freeze; 637 of those are now
+still needing conversion as of the R0311 freeze; 721 of those are now
 done (92 in R0312, 91 in R0313, 140 in R0314, 112 in R0315, 112 in
-R0316, 90 in R0317), leaving **234** across roughly 181 functions -
-grouped by family and ordered by call-site count for future batching:
-EOR/ADDQ/SUBQ (84), MULU/MULS/DIVU/DIVS/CHK (45), MOVE's own
-remaining 28 forms (28), CMPI/TST (28), MOVE to/from CCR/SR (25),
-MOVEM's own 6 shared helpers (7, transitively fixes 28 opcode
-handlers), ADDX/SUBX/CMPM/UNLK (17) - plus 21 further ambiguous
-SP-relative implicit push/pop sites (PEA/JSR/BSR/RTS/RTR/RTE/LINK)
-flagged as needing their own explicit scope decision (real A7 has no
-alignment enforcement either, so these are architecturally in-scope,
-but structurally distinct from operand accesses and raise a
-reentrancy question for the trap machinery's own SP-relative pushes)
-before any future Release folds them into the campaign - a disclosed,
-tracked, mechanical rollout, NOT a silent gap
-remains unscoped: the remaining 234
+R0316, 90 in R0317, 84 in R0318), leaving **150** across roughly 139
+functions - grouped by family and ordered by call-site count for
+future batching: MULU/MULS/DIVU/DIVS/CHK (45), MOVE's own remaining
+28 forms (28), CMPI/TST (28), MOVE to/from CCR/SR (25), MOVEM's own 6
+shared helpers (7, transitively fixes 28 opcode handlers), ADDX/SUBX/
+CMPM/UNLK (17) - plus 21 further ambiguous SP-relative implicit push/
+pop sites (PEA/JSR/BSR/RTS/RTR/RTE/LINK) flagged as needing their own
+explicit scope decision (real A7 has no alignment enforcement either,
+so these are architecturally in-scope, but structurally distinct from
+operand accesses and raise a reentrancy question for the trap
+machinery's own SP-relative pushes) before any future Release folds
+them into the campaign - a disclosed, tracked, mechanical rollout, NOT
+a silent gap
+remains unscoped: the remaining 150
 call sites (plus the 21 ambiguous ones, pending their own scope
 decision) in Address Error's own data-access rollout, the
 entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
