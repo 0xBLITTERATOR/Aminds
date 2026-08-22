@@ -6974,6 +6974,34 @@ identical shared decision logic and only the address computation
 itself carries new risk. `CHK` is now 100% COMPLETE across every
 valid source form. No new ADR. Sixtieth consecutive Release.
 
+**R0300** — FROZEN (2026-08-22, commits `c433961` feature + `1190802`
+freeze) - the three-hundredth Release overall in this project's own
+numbering. `EXG Dx,Dy` / `EXG Ax,Ay` / `EXG Dx,Ay` - a genuine
+register swap, shares ABCD's own top nibble (`1100`) but occupies a
+genuinely different, wider FIVE-bit opmode field distinguishing the
+three forms (`0xC140`/`0xC148`/`0xC188`). **No adjacency hazard
+against AND's own opmode-based reverse forms, verified using the
+identical bit-field reasoning applied for the THIRD time** (after
+R0292's ADDX/ADD and R0293's ABCD/AND): EXG's own fixed mode-field
+bits always correspond to Dn-direct or An-direct in AND's own `<ea>`
+terms, both permanently excluded from AND's own memory-alterable
+destination set - re-verified against the actual opcode values
+involved each time, never assumed to transfer automatically from the
+prior instance. `Dx,Ay` is the ONLY MC68000 instruction that ever
+writes a 32-bit data-register-shaped value directly into an address
+register, or vice versa, with no addressing-mode computation at all -
+both `Ax,Ay` and `Dx,Ay` correctly reuse `read_address_register`/
+`write_address_register` for A7's own current-mode aliasing, confirmed
+via dedicated tests in both User and Supervisor mode. EXG affects NO
+CCR bits whatsoever - not even an unconditional clear, stronger than
+every prior "unaffected" instance in this codebase. **The second
+instruction in this project's own history (after LEA's own AI form)
+where a successful decode is GUARANTEED never to fail** - no Memory
+access exists anywhere in EXG's own execution. New test file
+`tests/machine/test_cpu_exg.c`, 24 checks across 10 test functions,
+all passing on the first run. No new ADR. Sixty-first consecutive
+Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7042,7 +7070,7 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, and `RESET`-as-
+MULU/MULS/DIVU/DIVS, MOVEM/MOVEP, and `RESET`-as-
 instruction/**`STOP`** (note: STOP's own opcode, `0x4E72`, is now
 referenced as the canary-opcode replacement in two test files, R0297's
 own successor to TRAPV's former role - RESET and STOP are both still
@@ -7093,7 +7121,10 @@ bounds mechanism (vector 6). **`CHK` is now 100% COMPLETE across
 every valid source form (R0299)** - the remaining ten forms reuse the
 mechanism via a shared `chk_check_bounds` helper, verified behavior-
 preserving against R0298's own unchanged test suite before any new
-coverage was added.
+coverage was added. **`EXG` is now CLOSED (R0300)** - all three
+register-pair forms, no CCR effect at all, no fallible operation
+anywhere (the second such instruction in this codebase's own history,
+after LEA's own AI form).
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -7146,8 +7177,9 @@ SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
 all seven data-alterable memory forms) - now 100% COMPLETE (the
 entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
 seven data-alterable memory forms)/RTR/TRAPV/CHK (all eleven valid
-source addressing forms) - now 100% COMPLETE
-remains unscoped: MOVEM/MOVEP/EXG,
+source addressing forms)/EXG (all three register-pair forms) - now
+100% COMPLETE
+remains unscoped: MOVEM/MOVEP,
 MULU/MULS/DIVU/DIVS,
 STOP/RESET(as instruction), Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
