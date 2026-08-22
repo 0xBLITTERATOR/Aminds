@@ -7202,6 +7202,50 @@ place with 60 new checks across 21 new test functions (121 checks
 total), all passing after the address fix. No new ADR. Sixty-sixth
 consecutive Release.
 
+**R0306** — FROZEN (2026-08-22, commits `e7ab296` feature + `c34cd27`
+freeze). `MOVEM.W <ea>,register-list`, scoped to the memory-to-
+register (read) direction, word size only, across eight addressing
+forms (AI, PI, DI, IX, AW, AL, PCDI, PCIX). **This codebase's own
+FIRST genuinely new mechanism since DIVU's/DIVS's own R0304 trap-vs-
+abort split**: an instruction that transfers a VARIABLE NUMBER of
+registers (0-16) in one execution, selected by a 16-bit register-list
+mask read as its own first extension word. **A verified-not-guessed
+encoding**: cross-checked directly against Musashi's own cached
+opcode table and `M68KMAKE_OP(movem, 16, er, ...)` handler source
+BEFORE any constant was written, with two entries (`pcdi`=`0x4CBA`,
+`pcix`=`0x4CBB`) verified byte-for-byte against Musashi's own
+explicit fixed-pattern rows before trusting the general `mode << 3`
+derivation for the rest - directly resolving R0304's own explicit
+warning against guessing MOVEM's own bit layout from memory. Confirms
+structurally that mode `000` (Dn-direct) lies outside MOVEM's own
+legal `<ea>` set (permanently EXT.W's own, R0007), so the earlier
+discarded `0x4880` guess never actually collided - MOVEM's own usable
+range starts at mode `010` (`0x4C90`). Encoding follows PEA's/JMP's
+own `0xFFF8`/`0xFFFF` MASK shape (no destination-register field of
+its own), NOT CHK's/MULU's/DIVU's own `0xF1F8`/`0xF1FF` shape. PD is
+excluded for a genuinely different reason than CHK's/MULU's/DIVU's
+own An-direct exclusion: predecrement is not a legal `<ea>` for the
+READ direction at all (confirmed: Musashi's own table has no `movem
+16 er pd` row). **The FIRST instruction with a two-extension-word
+ordering** (register-list at `pc+2`, the `<ea>`'s own extension word
+at `pc+4`) - PCDI's/PCIX's own PC-relative base is therefore `pc+4`,
+verified directly against Musashi's own `m68ki_get_ea_pcdi`. **A
+genuinely new atomicity question, resolved and disclosed explicitly**:
+unlike every prior instruction (cpu completely unchanged on any
+failure), MOVEM can perform up to sixteen fallible reads - a failure
+partway through does NOT roll back registers already loaded,
+matching real MC68000 hardware's own non-atomic behavior; `pc` and
+postincrement's own `An` update remain the two exceptions kept fully
+atomic (committed only on full success). New test file
+`tests/machine/test_cpu_movem.c`, 40 checks across 16 test functions,
+all passing after a pre-test-file sanity check via a standalone debug
+program (learning directly from R0305's own address-range-bug
+lesson) and one shell-quoting bug in `CMakeLists.txt`'s own new echo
+string (an unescaped literal parenthesis - the same class of bug
+R0284's own `<ea>` lesson already documented, a different
+metacharacter this time). No new ADR. Sixty-seventh consecutive
+Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7270,16 +7314,16 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-**`MOVEM`/`MOVEP`** (each a genuinely new mechanism - any future
-Release deriving either's own encoding must cross-check the result
-against the current `k_opcode_table` or an authoritative reference
-BEFORE writing it into a permanent doc comment, per R0304's own
-explicit lesson: a first attempt to recall MOVEM's own base opcode
-from memory turned out to already belong to EXT.W; the active canary
-is now `DIVU.W An,D0`, `0x80C8`, DIVU's own permanently-excluded
-An-direct slot, architecturally guaranteed to remain unclaimed
-forever so it will not need correcting when either mechanism lands).
-**`LINK`/`UNLK` are now CLOSED
+`MOVEM`'s own remaining scope (`.L` size, and the WRITE direction
+with its own predecrement REVERSED-bit-order sub-mechanism - both
+natural, now de-risked follow-ups given R0306's own verified encoding
+and mechanism), `MOVEP` (a separate, unrelated mechanism - any future
+Release deriving its own encoding must cross-check the result against
+the current `k_opcode_table` or an authoritative reference BEFORE
+writing it into a permanent doc comment, per R0304's/R0306's own
+explicit lesson; the active canary remains `DIVU.W An,D0`, `0x80C8`,
+architecturally guaranteed to remain unclaimed forever). **`LINK`/
+`UNLK` are now CLOSED
 (R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
@@ -7386,8 +7430,12 @@ source addressing forms)/EXG (all three register-pair forms)/RESET/
 STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
 COMPLETE/MULU.W, MULS.W (all eleven valid source addressing forms) -
 now 100% COMPLETE/DIVU.W, DIVS.W (all eleven valid source addressing
-forms) - now 100% COMPLETE
-remains unscoped: MOVEM/MOVEP, Address Error
+forms) - now 100% COMPLETE/MOVEM.W <ea>,register-list (memory-to-
+register direction, AI/PI/DI/IX/AW/AL/PCDI/PCIX) - scoped, NOT
+complete (.L size and the entire write direction remain, a disclosed
+future scope gap)
+remains unscoped: MOVEM.L, MOVEM's own write
+direction, MOVEP, Address Error
 (vector 3, blocked on the still-deferred odd-address alignment
 check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
