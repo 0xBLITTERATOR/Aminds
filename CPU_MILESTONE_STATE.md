@@ -6160,6 +6160,31 @@ precedent (shared `tt=01` "logical" type) - ROL/ROR and ROXL/ROXR
 each remain their own future Release. No new ADR. Thirty-seventh
 consecutive Release.
 
+**R0277** — FROZEN (2026-08-22, commits `e96b57e` feature +
+`a7c9a22` freeze). `ROL/ROR.W <ea>` — closing the memory-form gap for
+ROL and ROR across all seven data-alterable forms (14 handlers: 2
+mnemonics x 7 forms), reusing R0275's own already-derived opcode
+sub-format (`tt=11`) with no new bit-level research needed.
+**Deliberately generated fresh per-form templates rather than
+transforming R0276's own source** - ROL's/ROR's own CCR-clear mask
+omits X ENTIRELY (not merely leaves it unset by a conditional, the
+way R0276's own LSL/LSR transformation did relative to ASL/ASR),
+so a text-substitution transformation risked silently reintroducing
+Shift-family X-mirrors-C behavior into a Rotate-family handler;
+writing fresh templates that reuse R0247's own already-proven
+`cpu->sr & ~(V | C)` mask verbatim removed that risk by construction.
+`tests/machine/test_cpu_rol.c` and `test_cpu_ror.c` each extended in
+place (14 new tests each, 28 total), all passing on first run,
+including a dedicated "X is genuinely never touched, even when C is
+freshly set" differentiator test for each mnemonic. Zero pre-existing
+regression tests required updating, confirmed via exhaustive
+collision grep. **Deliberately scoped to ROL/ROR alone**, mirroring
+R0247's own Dn-form pairing precedent - ROXL/ROXR's own memory forms
+remain their own future Release, their own X-consumed-as-an-input
+rotate-through-extend mechanic having no memory-form precedent yet
+anywhere in this codebase. No new ADR. Thirty-eighth consecutive
+Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6171,36 +6196,32 @@ forms, all three sizes), ADDI/SUBI/ANDI/ORI/EORI (each: Dn-only AND
 all seven data-alterable memory forms, all three sizes; ANDI/ORI/EORI
 additionally have their own `#imm,CCR` register-direct form), TST
 (Dn-only AND all seven data-alterable memory forms, all three sizes),
-ASL/ASR (the ENTIRE Dn-destination family - both count forms, all
-three sizes - PLUS their own `.W` Memory `<ea>` forms across all
-seven data-alterable forms), and now LSL/LSR (the ENTIRE Dn-
-destination family - both count forms, all three sizes - PLUS their
-own `.W` Memory `<ea>` forms across all seven data-alterable forms)
-are ALL 100% COMPLETE (at their own current scope). Per the CPU
-Architecture Release Optimization Protocol (see the "PROTOCOL CHANGE"
-entry above), the next Release's own scope is determined from the
-actual repository state at that time, not prescribed here in advance.
-With ASL/ASR AND LSL/LSR's own memory-form groundwork both now proven
-(two consecutive Releases confirming the transformation-script
-discipline works cleanly a second time once R0275's own dedicated
-research settled the family's own opcode sub-format), candidates,
-informed by R0276's own Release Document AND this session's own
-comprehensive status assessment (see above): **ROL/ROR's own memory
-`<ea>` forms** (the natural next step - X untouched, only C newly
-set, a genuinely different CCR shape from both AS and LS - reusing
-R0247's/R0248's own already-established "no X = C" register-form
-formula, transformable from either ASL's/ASR's or LSL's/LSR's own
-frozen source for the addressing computation alone), ROXL/ROXR's own
-memory forms (X consumed as an input to the rotate - the most
-structurally distinct of the remaining pairs, with no memory-form
-precedent yet for "X as an input," deserving its own careful
-re-derivation rather than a blind transformation), MULU/MULS/DIVU/
-DIVS, ABCD/SBCD/NBCD, CMPM (structurally distinct from CMPA, its own
-fixed predecrement-both-operands shape), **ANDI/ORI/EORI #imm,SR**
-(the single largest remaining gap specifically within the immediate-
+and ASL/ASR/LSL/LSR/ROL/ROR (each: the ENTIRE Dn-destination family -
+both count forms, all three sizes - PLUS their own `.W` Memory `<ea>`
+forms across all seven data-alterable forms) are ALL 100% COMPLETE
+(at their own current scope). Per the CPU Architecture Release
+Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
+next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. With three of
+the four Shift/Rotate type-pairs' own memory forms now proven (ASL/
+ASR via dedicated research, LSL/LSR via transformation, ROL/ROR via
+fresh templates chosen deliberately over transformation for CCR-
+safety reasons), candidates, informed by R0277's own Release Document
+AND this session's own comprehensive status assessment (see above):
+**ROXL/ROXR's own memory `<ea>` forms** (the natural next step - and
+the LAST pair in the Shift/Rotate memory-form family, closing the
+entire eight-mnemonic effort first opened at R0275 - X is CONSUMED as
+an input to the rotate-through-extend, not ignored (ROL/ROR) or
+mirrored (ASL/ASR/LSL/LSR), a third genuinely distinct CCR shape with
+no memory-form precedent yet, warranting fresh templates derived
+directly from ROXL's/ROXR's own already-frozen Dn-only formula rather
+than any transformation), MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM
+(structurally distinct from CMPA, its own fixed
+predecrement-both-operands shape), **ANDI/ORI/EORI #imm,SR** (the
+single largest remaining gap specifically within the immediate-
 instruction family, still blocked pending real privilege-checking
 machinery), or — the assessment's own single highest-significance
-finding, unaddressed across eight consecutive addressing-mode-closure
+finding, unaddressed across nine consecutive addressing-mode-closure
 Releases now — beginning general exception/interrupt architecture
 (currently ≈2% complete: only a bare reset-vector read exists; no
 general exception dispatch, no stack-frame push, no privilege
@@ -6208,45 +6229,44 @@ checking, no TRAP/TRAPV/CHK/RTE/STOP; the Manifest's own Sec 20.2
 explicitly names exception handling as a required accuracy dimension,
 not a stretch goal - and real privilege checking is a DIRECT
 PREREQUISITE for ANDI's/ORI's/EORI's own still-deferred SR forms).
-When a memory-form Release's own opcode sub-format was ALREADY
-derived by a prior sibling Release's own dedicated Gate 0 research
-(as R0275 derived the entire Shift/Rotate memory-form family's own
-type-field position, not just ASL's/ASR's own two values), later
-Releases within that SAME family should reuse the derivation directly
-rather than re-deriving or re-researching it - R0276's own reuse of
-R0275's own `tt` field position for LSL/LSR (substituting only the
-2-bit type value) is the concrete lesson motivating this; the
-dedicated-research cost is paid once per family, not once per
-mnemonic. When a transformation-based Release's own CCR-formula
-change is asymmetric between its own two paired mnemonics (as R0276's
-own LSL-deletes-V-computation vs. LSR-replaces-sign-extension both
-were, unlike R0271's/R0272's/R0273's own single-shape transformations
-applied uniformly across their own three-mnemonic bitwise family),
-verify each mnemonic's own transformed formula independently against
-its own already-established Dn-only precedent rather than assuming a
-shared family shape applies uniformly - do not let the pair's own
-surface-level symmetry (same opcode ladder, same read-modify-write
-shape) obscure that each mnemonic's own CCR formula may still need
-its own independent verification. Any future Release introducing a
-new opmode/mode value inside a densely-populated top-nibble family
-(as CMP's `0xB` and EOR's `0x[8BC]` both are) should run an
-exhaustive `grep` across the ENTIRE test tree for the new opcode's
-own MATCH values BEFORE the first `verify` attempt, not only after a
-partial failure suggests it — R0263's own `test_cpu_eor.c` discovery
-is the concrete lesson motivating this. The milestone's own true full
-scope beyond
+When a transformation-based approach's own preconditions do NOT hold
+for a specific pair within an otherwise-transformable family (as
+ROL's/ROR's own CCR-clear mask genuinely differs in KIND, not just in
+which flags get conditionally re-set, from every prior Shift/Rotate
+memory-form transformation), choose fresh templates deliberately and
+STATE why the transformation approach was rejected for this specific
+case, rather than either (a) forcing a transformation with a bespoke
+one-off special case, or (b) silently reverting to fresh templates
+without explaining the judgment call - R0277's own explicit reasoning
+in its own docs/README.md and accuracy_classification.md is the
+concrete lesson motivating this; future Releases facing a similar
+"almost but not quite transformable" precedent should make the same
+kind of reasoned, stated choice rather than defaulting to either
+extreme. When a CCR distinction is subtle enough that getting it
+wrong would not fail loudly (e.g. a stray flag left in a clear mask
+still compiles and still passes every test that doesn't specifically
+probe that flag), write a DEDICATED differentiator test that exercises
+exactly that distinction, matching the same style R0268's own "CCR
+forms" and R0271's own "memory forms" tests already established for
+other families - R0277's own "X is genuinely never touched, even when
+C is freshly set" tests for ROL/ROR are the concrete lesson motivating
+this. Any future Release introducing a new opmode/mode value inside a
+densely-populated top-nibble family (as CMP's `0xB` and EOR's
+`0x[8BC]` both are) should run an exhaustive `grep` across the ENTIRE
+test tree for the new opcode's own MATCH values BEFORE the first
+`verify` attempt, not only after a partial failure suggests it —
+R0263's own `test_cpu_eor.c` discovery is the concrete lesson
+motivating this. The milestone's own true full scope beyond
 MOVE/ADD/SUB/CMP/AND/OR/EOR/ADDQ/SUBQ/LEA/PEA/Bit-Manipulation/MOVEA/
 ADDA/SUBA/CMPA/CLR(all forms)/NOT(all forms)/CMPI(Dn AND all seven
 memory forms)/ADDI(Dn AND all seven memory forms)/SUBI(Dn AND all
 seven memory forms)/ANDI(Dn AND all seven memory forms + CCR)/ORI(Dn
 AND all seven memory forms + CCR)/EORI(Dn AND all seven memory forms
-+ CCR)/TST(Dn AND all seven memory forms)/ASL(Dn both count forms all
-sizes + `.W` memory forms)/ASR(Dn both count forms all sizes + `.W`
-memory forms)/LSL(Dn both count forms all sizes + `.W` memory
-forms)/LSR(Dn both count forms all sizes + `.W` memory forms) remains
++ CCR)/TST(Dn AND all seven memory forms)/ASL/ASR/LSL/LSR/ROL/ROR
+(each: Dn both count forms all sizes + `.W` memory forms) remains
 unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX, ANDI/ORI/EORI
-to SR, ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, ROL/ROR/ROXL/ROXR's own
-Memory `<ea>` forms, JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS,
+to SR, ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, ROXL/ROXR's own Memory
+`<ea>` forms, JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS,
 STOP/RESET(as instruction)/RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real
 exception), the entire exception vector table beyond vectors 0/1,
 exception stack-frame push, privilege checking, address-error
