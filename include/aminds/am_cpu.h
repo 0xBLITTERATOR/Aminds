@@ -14908,6 +14908,98 @@
 #define AM_CPU_OPCODE_MOVE_USP_AN_MATCH ((uint16_t)0x4E68u)
 
 /*
+ * MOVE <ea>,CCR (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0284, the first of the three remaining MOVE-SR/CCR forms
+ * R0283's own Gate 0 research ordered (MOVE <ea>,CCR first, MOVE
+ * <ea>,SR second - kept adjacent so this Release's own freshly-built
+ * source-<ea> pattern is reused immediately - MOVE SR,<ea> last).
+ * Unprivileged: CCR is user-accessible on real hardware, confirmed
+ * both by the Motorola manual and by this codebase's own already-
+ * frozen R0281 doc comment, whose own complete eight-instruction
+ * privileged list does not include this form.
+ *
+ * Fixed destination (CCR), general READ-ONLY source <ea> across ALL
+ * TWELVE addressing modes (Dn, An, AI, PI, PD, DI, IX, AW, AL, PCDI,
+ * PCIX, IMM) - unlike a write-only destination <ea> (CLR's own seven
+ * data-alterable forms), a read-only source may legally be any
+ * addressing mode, including An-direct, PC-relative, and immediate,
+ * the same twelve-form set MOVEA's own R0261 source <ea> already
+ * established. Base opcode `0100 0100 11 mmmrrr` = `0x44C0`, with
+ * mode (bits 5-3) and register (bits 2-0) embedded directly in the
+ * low 6 bits - NO free destination-register field exists in this
+ * opcode at all (CCR is fixed, not opcode-selected), unlike MOVEA's
+ * own shape which has a free bits-11-9 destination-An field. Each
+ * form's own MATCH is therefore `0x44C0` plus the identical per-mode
+ * offset ladder MOVEA's own R0261 doc comment already established
+ * (AI=+0x10, PI=+0x18, PD=+0x20, DI=+0x28, IX=+0x30, AW=+0x38
+ * MASK=0xFFFF, AL=+0x39 MASK=0xFFFF, PCDI=+0x3A MASK=0xFFFF,
+ * PCIX=+0x3B MASK=0xFFFF, IMM=+0x3C MASK=0xFFFF), cross-checked
+ * directly against MOVEA_W's own already-frozen AW/AL/PCDI/PCIX/IMM
+ * MATCH values (`0x3078`/`0x3079`/`0x307A`/`0x307B`/`0x307C`) to
+ * confirm the low-byte numbering matches bit-for-bit.
+ *
+ *   MOVE Dn,CCR:   MASK 0xFFF8, MATCH 0x44C0
+ *   MOVE An,CCR:   MASK 0xFFF8, MATCH 0x44C8
+ *   MOVE (An),CCR: MASK 0xFFF8, MATCH 0x44D0
+ *   MOVE (An)+,CCR:MASK 0xFFF8, MATCH 0x44D8
+ *   MOVE -(An),CCR:MASK 0xFFF8, MATCH 0x44E0
+ *   MOVE (d16,An),CCR:      MASK 0xFFF8, MATCH 0x44E8
+ *   MOVE (d8,An,Xn),CCR:    MASK 0xFFF8, MATCH 0x44F0
+ *   MOVE (xxx).W,CCR:       MASK 0xFFFF, MATCH 0x44F8
+ *   MOVE (xxx).L,CCR:       MASK 0xFFFF, MATCH 0x44F9
+ *   MOVE (d16,PC),CCR:      MASK 0xFFFF, MATCH 0x44FA
+ *   MOVE (d8,PC,Xn),CCR:    MASK 0xFFFF, MATCH 0x44FB
+ *   MOVE #imm,CCR:          MASK 0xFFFF, MATCH 0x44FC
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source/test tree for all twelve of this
+ * Release's own new MATCH values. Found ZERO existing constants,
+ * handlers, or literal test opcodes in this range.
+ *
+ * The source operand is a WORD read (matching MOVEA.W's own read
+ * width), but only the LOW BYTE is used - the read value REPLACES
+ * CCR directly (`cpu->sr = (cpu->sr & 0xFF00u) | (value & 0x00FFu)`),
+ * not combined via any bitwise operator - a straight load, distinct
+ * from ANDI's/ORI's/EORI's own R0268 combine-with-current-CCR shape.
+ * The upper (system) byte of `cpu->sr` is always preserved exactly,
+ * the same two-sided partial-width idiom the CCR-immediate forms
+ * already established.
+ *
+ * Each handler is a direct copy-adaptation of its own same-suffixed
+ * `handle_movea_w_*` counterpart (R0261): identical addressing-mode
+ * decode and extension-word/pc-advancement shape, with the "decode
+ * reg_dst, write_address_register" destination step replaced by the
+ * fixed low-byte-into-sr write above, and the sign-extension step
+ * removed (CCR has no sign, only the low byte is ever used).
+ *
+ * No new ADR. See releases/R0284_CPU_Move_Ccr/specs/.
+ */
+#define AM_CPU_OPCODE_MOVE_CCR_DN_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_CCR_DN_MATCH   ((uint16_t)0x44C0u)
+#define AM_CPU_OPCODE_MOVE_CCR_AN_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_CCR_AN_MATCH   ((uint16_t)0x44C8u)
+#define AM_CPU_OPCODE_MOVE_CCR_AI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_CCR_AI_MATCH   ((uint16_t)0x44D0u)
+#define AM_CPU_OPCODE_MOVE_CCR_PI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_CCR_PI_MATCH   ((uint16_t)0x44D8u)
+#define AM_CPU_OPCODE_MOVE_CCR_PD_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_CCR_PD_MATCH   ((uint16_t)0x44E0u)
+#define AM_CPU_OPCODE_MOVE_CCR_DI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_CCR_DI_MATCH   ((uint16_t)0x44E8u)
+#define AM_CPU_OPCODE_MOVE_CCR_IX_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_CCR_IX_MATCH   ((uint16_t)0x44F0u)
+#define AM_CPU_OPCODE_MOVE_CCR_AW_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_CCR_AW_MATCH   ((uint16_t)0x44F8u)
+#define AM_CPU_OPCODE_MOVE_CCR_AL_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_CCR_AL_MATCH   ((uint16_t)0x44F9u)
+#define AM_CPU_OPCODE_MOVE_CCR_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_CCR_PCDI_MATCH ((uint16_t)0x44FAu)
+#define AM_CPU_OPCODE_MOVE_CCR_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_CCR_PCIX_MATCH ((uint16_t)0x44FBu)
+#define AM_CPU_OPCODE_MOVE_CCR_IMM_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_CCR_IMM_MATCH  ((uint16_t)0x44FCu)
+
+/*
  * ORI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
  * Family Programmer's Reference Manual): R0272. Closes ORI's own
  * memory-destination gap the same way R0269/R0270/R0271 closed it for
