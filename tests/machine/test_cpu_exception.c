@@ -285,18 +285,22 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
     printf("test_illegal_does_not_misdecode_unimplemented_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* TAS.B Dn (0x4AC0) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
+    /* RTR (0x4E77) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
      * encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as illegal.
      * R0280 note: this was originally TRAP #0 (0x4E40) until R0280 made TRAP itself real, moving
      * the constant to NBCD (0x4800) - see releases/R0280_CPU_Exception_Trap/specs/ for the full
      * cross-file correction record.
      * R0294 note: NBCD was made real by R0294 - see releases/R0294_CPU_Nbcd_Byte/ - moving the
-     * constant to TAS.B Dn (0x4AC0), the third correction of this kind. */
-    am_memory_write16(&memory, 0x00000100u, 0x4AC0u);
+     * constant to TAS.B Dn (0x4AC0), the third correction of this kind.
+     * R0295 note: TAS was made real by R0295 - see releases/R0295_CPU_Tas_Byte/ - moving the
+     * constant to RTR (0x4E77), the fourth correction of this kind - deliberately chosen as a
+     * more stable canary, since RTR has no size/register/addressing-mode fields to ever be
+     * "partially" implemented one form at a time. */
+    am_memory_write16(&memory, 0x00000100u, 0x4E77u);
     cpu.pc = 0x00000100u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "*** TAS.B Dn (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
+          "*** RTR (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
           "still returns AM_ERROR_OPCODE_NOT_IMPLEMENTED - AM_ERROR_OPCODE_NOT_IMPLEMENTED's own "
           "\"legal but undecoded\" contract is completely untouched by this Release");
 }

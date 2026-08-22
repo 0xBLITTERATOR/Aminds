@@ -798,6 +798,85 @@
 #define AM_CPU_OPCODE_NBCD_AL_MATCH ((uint16_t)0x4839u)
 
 /*
+ * TAS.B Dn AND all seven data-alterable `<ea>` memory forms (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0295. Reuses TST's
+ * own top byte (`0x4A`) and mode ladder, repurposing the otherwise-
+ * illegal size-field value `11` (TST itself only ever uses `00`/`01`/
+ * `10`) - confirmed genuinely unclaimed by direct inspection of
+ * `AM_CPU_OPCODE_TST_B_MASK`'s own already-frozen constants (base
+ * `0x4A00`; TAS's own base is `0x4A00 | 0xC0 = 0x4AC0`), the exact
+ * relationship this codebase's own `test_cpu_instruction_cycle.c`/
+ * `test_cpu_exception.c` doc comments have already documented since
+ * R0294 (`0x4AC0`-`0x4AFF` was TAS's own reserved range, used as their
+ * own canary opcode until this Release makes it real). Same `+0x10`-
+ * per-addressing-mode ladder as every other single-operand family in
+ * this codebase, restricted to the SAME seven data-alterable forms
+ * CLR/NOT/NEG/NEGX/NBCD already use (no PC-relative or immediate
+ * forms - TAS's own destination must be legally writable). The
+ * highest slot this ladder reaches, `(xxx).L` at `0x4AF9`, sits safely
+ * below the already-frozen `ILLEGAL` opcode (`0x4AFC`, R0279) with
+ * `0x4AFA`-`0x4AFB` genuinely unused by either - confirmed by a
+ * proactive grep before any code was written.
+ *
+ * **This Release performs the FOURTH "own regression opcode now
+ * real" correction this codebase has needed** (R0018, R0280, R0294,
+ * now R0295): TAS's own opcode (`0x4AC0`) has served as the
+ * "legally-defined-but-undecoded" canary value in
+ * `test_cpu_instruction_cycle.c`/`test_cpu_exception.c` since R0294's
+ * own NBCD correction. Replaced with `RTR` (`0x4E77`) - a single
+ * fixed-value instruction with no size/register/addressing-mode
+ * fields at all, deliberately chosen as a MORE STABLE canary than
+ * TAS's own multi-form opcode was: RTR can never be "partially"
+ * implemented one addressing mode at a time the way TAS/NBCD/CLR/etc.
+ * can, so a future canary-opcode correction can only ever be triggered
+ * by RTR's own single, all-or-nothing implementation - confirmed
+ * genuinely unimplemented (no `AM_CPU_OPCODE_RTR_*` constant exists
+ * anywhere) by a proactive grep before this choice was made.
+ *
+ * Semantics: TAS tests the operand's own CURRENT (pre-modification)
+ * value - setting N/Z from it exactly like TST already does (the
+ * SAME non-sticky `set_nz_flags` helper, not NEGX's own sticky-Z
+ * variant: TAS has no "extend" relationship to any other instruction)
+ * - then unconditionally sets bit 7 of that same operand and writes
+ * it back. `V`/`C` are unconditionally cleared; `X` is left
+ * completely UNAFFECTED - the same "X unaffected" CCR shape CLR's/
+ * NOT's own R0006/R0104 doc comment already established, not a new
+ * mechanism.
+ *
+ * Known simplification (see `specs/tas_semantics.md`): real MC68000
+ * hardware performs TAS's own read-modify-write as an INDIVISIBLE
+ * locked bus cycle specifically so TAS remains safe as a
+ * multiprocessor test-and-set primitive. This codebase does not model
+ * bus arbitration or multiprocessor contention at all (Manifest Sec
+ * 20.1/20.3, blocked until a much later milestone), so this
+ * indivisibility guarantee is not represented - functionally
+ * identical for single-CPU emulation, the same posture every prior
+ * Release's own "no bus-cycle timing modeled" disclosure already
+ * takes.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - eight
+ * more table rows. Reusing TST's own non-sticky N/Z formula combined
+ * with R0264's own clean-write memory-form template is a data-flow
+ * detail, not a new mechanism.
+ */
+#define AM_CPU_OPCODE_TAS_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TAS_MATCH   ((uint16_t)0x4AC0u)
+#define AM_CPU_OPCODE_TAS_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TAS_AI_MATCH ((uint16_t)0x4AD0u)
+#define AM_CPU_OPCODE_TAS_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TAS_PI_MATCH ((uint16_t)0x4AD8u)
+#define AM_CPU_OPCODE_TAS_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TAS_PD_MATCH ((uint16_t)0x4AE0u)
+#define AM_CPU_OPCODE_TAS_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TAS_DI_MATCH ((uint16_t)0x4AE8u)
+#define AM_CPU_OPCODE_TAS_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_TAS_IX_MATCH ((uint16_t)0x4AF0u)
+#define AM_CPU_OPCODE_TAS_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TAS_AW_MATCH ((uint16_t)0x4AF8u)
+#define AM_CPU_OPCODE_TAS_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TAS_AL_MATCH ((uint16_t)0x4AF9u)
+
+/*
  * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
  * selects the sign-extension width and rrr (bits 2-0) selects the
