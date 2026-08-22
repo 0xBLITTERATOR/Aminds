@@ -7571,6 +7571,26 @@ No change to `include/aminds/am_cpu.h`/`am_machine.c`/`.h`/
 sites remain unconverted** (548 - 112 = 436) after this freeze.
 Seventy-sixth consecutive Release.
 
+**R0316** — FROZEN (2026-08-22, commits `cd1a270` feature + `43a2e54`
+freeze). The rollout campaign's own SIXTH slice: the eight shift/
+rotate mnemonics' own entire Memory `<ea>` form (ASL/ASR/LSL/LSR/ROL/
+ROR/ROXL/ROXR), 56 handlers, 112 call sites, word-only (real hardware
+has no byte/long memory-operand shift/rotate, and no register-count
+field for the memory form - always exactly one bit). No new ADR -
+reuses ADR-0011 unchanged; uses R0315's own corrected script. Gate 0
+explicitly checked whether any of the eight mnemonics' own handlers
+used the multi-line-comment shape R0315 fixed for CLR - confirmed
+none do (all use the standard single-line convention), so the fix was
+precautionary here, not load-bearing; the corrected script was still
+used as the safer default. Gate Model Policy: Sonnet throughout. Zero
+regressions (full `verify` run immediately after the scripted
+conversion, before any new test). New test file `tests/machine/
+test_cpu_address_error_shift_rotate.c`, 17 checks across 7 test
+functions, all passing on the first run. No change to `include/
+aminds/am_cpu.h`/`am_machine.c`/`.h`/`am_status.h`/`am_memory.h`/`.c`.
+**324 word/long data-access call sites remain unconverted** (436 -
+112 = 324) after this freeze. Seventy-seventh consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7755,38 +7775,41 @@ twenty-eight legal forms combined across R0306/R0307/R0308) - now
 now 100% COMPLETE. Every named mnemonic this milestone's own
 tracking has EVER carried is now at least minimally addressed./
 Address Error (vector 3): instruction-fetch alignment 100% COMPLETE
-(R0310); DATA-access alignment rollout IN PROGRESS (R0311-R0315) -
-257 handlers converted so far (MOVE's own 4 plain-AI forms, R0311;
+(R0310); DATA-access alignment rollout IN PROGRESS (R0311-R0316) -
+313 handlers converted so far (MOVE's own 4 plain-AI forms, R0311;
 ADD's and SUB's own entire 64-handler memory-form family, R0312;
 AND's and OR's own entire 63-handler memory-form family, R0313;
 ADDI's/SUBI's/ANDI's/ORI's/EORI's own entire 70-handler memory-form
 family, R0314; CLR's/NOT's/NEG's/NEGX's own entire 56-handler
-memory-form family, R0315) via the ADR-0011 CPU-level wrapper
-mechanism, proven to generalize across plain Address Register
-Indirect, Displacement, PC-relative, two-extension-word, and
-discarded-read (CLR) addressing/access shapes. **R0315 also caught and
-fixed a latent conversion-script bug** (a multi-line trailing comment
-on CLR's own read-failure path was invisible to the original single-
+memory-form family, R0315; the eight shift/rotate mnemonics' own
+entire 56-handler Memory `<ea>` form, word-only, R0316) via the
+ADR-0011 CPU-level wrapper mechanism, proven to generalize across
+plain Address Register Indirect, Displacement, PC-relative,
+two-extension-word, discarded-read (CLR), and word-only-single-bit
+(shift/rotate) addressing/access shapes. **R0315 caught and fixed a
+latent conversion-script bug** (a multi-line trailing comment on
+CLR's own read-failure path was invisible to the original single-
 line-comment regex) and confirmed via full re-scan that R0311-R0314
-were unaffected - CLR is the only family with that comment shape. A
-full inventory (R0312 Gate 0) found 871 call sites across 580
-functions still needing conversion as of the R0311 freeze; 435 of
-those are now done (92 in R0312, 91 in R0313, 140 in R0314, 112 in
-R0315), leaving **436** across roughly 327 functions - grouped by
-family and ordered by call-site count for future batching: the eight
-shift/rotate mnemonics (112), CMP/MOVEA/ADDA/SUBA/CMPA (90), EOR/ADDQ/
-SUBQ (84), MOVE's own remaining 28 forms (28), CMPI/TST (28), MULU/
-MULS/DIVU/DIVS/CHK (45), MOVE to/from CCR/SR (25), MOVEM's own 6
-shared helpers (7, transitively fixes 28 opcode handlers), ADDX/SUBX/
-CMPM/UNLK (17) - plus 21 further ambiguous SP-relative implicit push/
-pop sites (PEA/JSR/BSR/RTS/RTR/RTE/LINK) flagged as needing their own
-explicit scope decision (real A7 has no alignment enforcement either,
-so these are architecturally in-scope, but structurally distinct from
-operand accesses and raise a reentrancy question for the trap
-machinery's own SP-relative pushes) before any future Release folds
-them into the campaign - a disclosed, tracked, mechanical rollout, NOT
-a silent gap
-remains unscoped: the remaining 436
+were unaffected - CLR is the only family with that comment shape;
+R0316's own Gate 0 confirmed none of the eight shift/rotate mnemonics
+use that shape either, so the fix was precautionary there. A full
+inventory (R0312 Gate 0) found 871 call sites across 580 functions
+still needing conversion as of the R0311 freeze; 547 of those are now
+done (92 in R0312, 91 in R0313, 140 in R0314, 112 in R0315, 112 in
+R0316), leaving **324** across roughly 271 functions - grouped by
+family and ordered by call-site count for future batching: CMP/
+MOVEA/ADDA/SUBA/CMPA (90), EOR/ADDQ/SUBQ (84), MOVE's own remaining
+28 forms (28), CMPI/TST (28), MULU/MULS/DIVU/DIVS/CHK (45), MOVE to/
+from CCR/SR (25), MOVEM's own 6 shared helpers (7, transitively fixes
+28 opcode handlers), ADDX/SUBX/CMPM/UNLK (17) - plus 21 further
+ambiguous SP-relative implicit push/pop sites (PEA/JSR/BSR/RTS/RTR/
+RTE/LINK) flagged as needing their own explicit scope decision (real
+A7 has no alignment enforcement either, so these are architecturally
+in-scope, but structurally distinct from operand accesses and raise a
+reentrancy question for the trap machinery's own SP-relative pushes)
+before any future Release folds them into the campaign - a disclosed,
+tracked, mechanical rollout, NOT a silent gap
+remains unscoped: the remaining 324
 call sites (plus the 21 ambiguous ones, pending their own scope
 decision) in Address Error's own data-access rollout, the
 entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
