@@ -13013,6 +13013,86 @@
 #define AM_CPU_OPCODE_ROR_L_DN_MATCH ((uint16_t)0xE098u)
 
 /*
+ * ROL/ROR.W <ea> - Memory addressing forms (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0277. Closes the memory-form gap
+ * for ROL and ROR the same way R0275/R0276 closed it for ASL/ASR and
+ * LSL/LSR - all seven data-alterable forms, word-only, fixed rotate
+ * count of 1, reusing the identical opcode sub-format R0275's own
+ * Gate 0 research derived: `1110 0 tt d 11 mmmrrr`, with `tt=11`
+ * (Rotate) instead of `00`/`01` - the SAME two-bit type value the
+ * register form's own R0247 comment already established for ROL/ROR,
+ * now at bits 10-9 instead of bits 4-3.
+ *
+ * Base MATCH per mnemonic (mode=000 placeholder): ROR=`0xE6C0`,
+ * ROL=`0xE7C0`. Applying the SAME `+0x008`-per-mode offset ladder:
+ *
+ *   ROR.W (An): MASK 0xFFF8, MATCH 0xE6D0
+ *   ROL.W (An): MASK 0xFFF8, MATCH 0xE7D0
+ *   (remaining six forms per mnemonic follow the identical ladder)
+ *
+ * A genuine read-modify-write, reusing the identical mechanism
+ * R0275/R0276 proved: read the destination, rotate it by exactly 1,
+ * write the result back to the SAME address.
+ *
+ * CCR: the `data=1`, 16-bit-width special case of ROL's/ROR's own
+ * already-established Dn-only formulas (R0247), re-derived for the
+ * fixed count and narrowed width: N/Z from the result; `V` is ALWAYS
+ * CLEAR; `C` = the bit rotated out (original bit 15 for ROL, original
+ * bit 0 for ROR) - `X` is DELIBERATELY LEFT ENTIRELY UNTOUCHED (not
+ * even cleared), the SAME genuinely-new-relative-to-Shift finding
+ * ROL's/ROR's own R0247 comment already established: rotate
+ * instructions never touch X at all, unlike every Shift instruction
+ * (ASL/ASR/LSL/LSR), which all set X = C together.
+ *
+ * PC advancement, per form: identical to ASL's/ASR's/LSL's/LSR's own
+ * R0275/R0276 shape (opcode word + any ea extension width, uniform
+ * per form).
+ *
+ * ROXL/ROXR's own memory forms are deliberately NOT batched into this
+ * Release, mirroring the exact pairing R0248's own Dn-form precedent
+ * already established - kept as its own immediately-following
+ * Release, since ROXL's/ROXR's own X-consumed-as-an-input mechanic
+ * has no memory-form precedent yet and deserves its own careful
+ * re-derivation rather than a blind transformation from this
+ * Release's own frozen source.
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_rol.c` and `tests/machine/test_cpu_ror.c`
+ * in place, mirroring ASL's/ASR's own R0275 and LSL's/LSR's own R0276
+ * precedent.
+ *
+ * No new ADR. See releases/R0277_CPU_Shift_Rotate_Rol_Ror_Address/specs/.
+ */
+#define AM_CPU_OPCODE_ROR_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROR_W_AI_MATCH ((uint16_t)0xE6D0u)
+#define AM_CPU_OPCODE_ROR_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROR_W_PI_MATCH ((uint16_t)0xE6D8u)
+#define AM_CPU_OPCODE_ROR_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROR_W_PD_MATCH ((uint16_t)0xE6E0u)
+#define AM_CPU_OPCODE_ROR_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROR_W_DI_MATCH ((uint16_t)0xE6E8u)
+#define AM_CPU_OPCODE_ROR_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROR_W_IX_MATCH ((uint16_t)0xE6F0u)
+#define AM_CPU_OPCODE_ROR_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROR_W_AW_MATCH ((uint16_t)0xE6F8u)
+#define AM_CPU_OPCODE_ROR_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROR_W_AL_MATCH ((uint16_t)0xE6F9u)
+#define AM_CPU_OPCODE_ROL_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROL_W_AI_MATCH ((uint16_t)0xE7D0u)
+#define AM_CPU_OPCODE_ROL_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROL_W_PI_MATCH ((uint16_t)0xE7D8u)
+#define AM_CPU_OPCODE_ROL_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROL_W_PD_MATCH ((uint16_t)0xE7E0u)
+#define AM_CPU_OPCODE_ROL_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROL_W_DI_MATCH ((uint16_t)0xE7E8u)
+#define AM_CPU_OPCODE_ROL_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROL_W_IX_MATCH ((uint16_t)0xE7F0u)
+#define AM_CPU_OPCODE_ROL_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROL_W_AW_MATCH ((uint16_t)0xE7F8u)
+#define AM_CPU_OPCODE_ROL_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROL_W_AL_MATCH ((uint16_t)0xE7F9u)
+
+/*
  * ROXL/ROXR #<data>,Dn (Rotate Left/Right through Extend,
  * quick-immediate count, Dn destination, `.L` size only) (Motorola
  * MC68000 Family Programmer's Reference Manual): R0248, the FOURTH
