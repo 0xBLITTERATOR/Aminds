@@ -177,6 +177,58 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
     return AM_OK;
 }
 
+am_status_t am_cpu_request_autovector_interrupt(am_cpu_t *cpu, am_memory_t *memory,
+                                                 uint8_t interrupt_level, int *out_taken)
+{
+    am_status_t status;
+    uint8_t current_mask;
+    uint8_t vector_number;
+    int taken;
+
+    if (cpu == NULL || out_taken == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cpu->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (interrupt_level > 7u) {
+        return AM_ERROR_INVALID_ARGUMENT; /* three request lines cannot encode a level above 7 */
+    }
+
+    /* The MC68000's own recognition rule (M68000 User's Manual Sec 6.3.2): level 7
+     * "cannot be inhibited by the interrupt priority mask"; every other level is
+     * inhibited "for all priority levels less than or equal to the current
+     * priority". Level 0 ("all lines negated indicates no interrupt request")
+     * needs no special case - it can never be strictly above a 3-bit mask. */
+    current_mask = (uint8_t)((cpu->sr & AM_CPU_SR_IPL_MASK) >> AM_CPU_SR_IPL_SHIFT);
+    taken = (interrupt_level == 7u) || (interrupt_level > current_mask);
+    if (!taken) {
+        *out_taken = 0;
+        return AM_OK; /* cpu AND memory both completely untouched: execution continues */
+    }
+
+    vector_number = (uint8_t)(24u + interrupt_level); /* Table 6-2: levels 1-7 -> vectors 25-31 */
+
+    /* Composed VERBATIM (ADR-0012): interrupts are a Group 1 exception and use the
+     * SAME simple 6-byte (PC, SR) frame this primitive already pushes - the sr it
+     * pushes is the PRE-interrupt one, mask included, which is what RTE restores. */
+    status = am_cpu_raise_exception(cpu, memory, vector_number);
+    if (status != AM_OK) {
+        *out_taken = 0;
+        return status; /* NO mask update: entry did not complete */
+    }
+    /* IMPLEMENTATION INVARIANT (ADR-0012, "Implementation invariant"): this mask
+     * update MUST remain the statement IMMEDIATELY following the AM_OK check above,
+     * with nothing whatsoever executed in between. The intermediate sr (Supervisor
+     * set, Trace clear, OLD mask) is unobservable only because no call of any kind
+     * separates the frame push from this update. Any future edit that inserts
+     * anything here breaks the ordering-fidelity argument. */
+    cpu->sr = (uint16_t)((cpu->sr & ~(uint16_t)AM_CPU_SR_IPL_MASK)
+                         | (uint16_t)((uint16_t)interrupt_level << AM_CPU_SR_IPL_SHIFT));
+    *out_taken = 1;
+    return AM_OK;
+}
+
 am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
                                size_t buffer_size)
 {

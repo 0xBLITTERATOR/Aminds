@@ -18435,6 +18435,134 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
                                         uint8_t is_write, uint8_t is_instruction);
 
 /*
+ * Presents an autovectored interrupt request at `interrupt_level` to
+ * the CPU and lets the CPU ITSELF decide whether to take it - R0324,
+ * ADR-0012. Ground truth: M68000 8-/16-/32-Bit Microprocessors User's
+ * Manual (Motorola/Freescale, ninth edition), Sec 6 "Exception
+ * Processing" and Sec 2.1.3 "Status Register", consulted directly
+ * before any code was written. (The Manifest Sec 4.3.1 Programmer's
+ * Reference Manual is an instruction-set reference and does not cover
+ * exception processing at this depth; the User's Manual is the same
+ * vendor's own documentation and the canonical locus - disclosed in
+ * ADR-0012 rather than silently substituted.)
+ *
+ * `request_`, not `raise_`, deliberately: the two am_cpu_raise_*
+ * primitives enter unconditionally, this one MAY DECLINE. `autovector`
+ * is in the name so that the deliberate exclusion of device-vectored
+ * interrupts is visible in the API itself, the same discipline that
+ * kept `vector_number` out of am_cpu_raise_address_error.
+ *
+ * RECOGNITION RULE (Sec 6.3.2 - performed here, inside the CPU, on
+ * CPU-owned state only, because that is where real hardware performs
+ * it and because `sr` may not be read from outside this module):
+ *
+ *     current_mask = (sr & AM_CPU_SR_IPL_MASK) >> AM_CPU_SR_IPL_SHIFT
+ *     taken = (interrupt_level == 7) || (interrupt_level > current_mask)
+ *
+ * - Level 7 is ALWAYS taken: it "cannot be inhibited by the interrupt
+ *   priority mask, thus providing a 'nonmaskable interrupt'
+ *   capability".
+ * - Every other level is taken only STRICTLY above the mask:
+ *   "interrupts are inhibited for all priority levels less than or
+ *   equal to the current priority".
+ * - Level 0 is a VALID, guaranteed no-op, not an error: "all lines
+ *   negated indicates no interrupt request". It needs no special case -
+ *   0 can never be strictly greater than a 3-bit mask.
+ *
+ * When NOT taken: *out_taken = 0, AM_OK, and cpu AND memory are both
+ * left completely untouched - the manual's own "execution continues
+ * with the next instruction".
+ *
+ * WHEN TAKEN, in order:
+ *   1. vector_number = 24 + interrupt_level (Table 6-2 / Sec 5: level
+ *      1 = vector $19 at $064 ... level 7 = vector $1F at $07C).
+ *   2. am_cpu_raise_exception is COMPOSED VERBATIM - interrupts are a
+ *      Group 1 exception (Table 6-3) and use the SIMPLE 6-byte (PC,
+ *      SR) frame (Figure 6-5), byte-for-byte the frame that primitive
+ *      has pushed since R0279, NOT Address Error's Group-0 frame. It
+ *      reads the handler address from `vector_number * 4`, pushes the
+ *      frame onto ssp explicitly, sets Supervisor, clears Trace, and
+ *      loads pc. The PUSHED sr therefore carries the PRE-interrupt
+ *      interrupt mask - exactly what RTE must restore.
+ *   3. On any failure from that call: that status is returned
+ *      immediately, *out_taken = 0, and NO mask update is applied.
+ *      am_cpu_raise_exception's own disclosed failure contract is
+ *      inherited unchanged and restated here rather than silently
+ *      relied upon: cpu is left completely untouched, but on a failing
+ *      SECOND frame write the pc half already sits in memory.
+ *   4. On AM_OK the interrupt mask (sr bits 10-8, Figure 2-4) is set
+ *      to the acknowledged level - Sec 6.2.5 "for the reset and
+ *      interrupt exceptions, the interrupt priority mask is also
+ *      updated appropriately", Sec 6.3.2 "the processor priority level
+ *      is set to the level of the interrupt being acknowledged". This
+ *      is the first time any field of `sr` other than Supervisor is
+ *      READ to gate behavior or SELECTIVELY WRITTEN by exception
+ *      entry. Supervisor and Trace were already handled by step 2; all
+ *      five CCR bits (X/N/Z/V/C) are untouched throughout.
+ *   5. *out_taken = 1, AM_OK.
+ *
+ * ORDERING, DISCLOSED: real hardware copies sr, THEN sets S / clears T
+ * / sets the mask, THEN pushes the copy. This implementation pushes
+ * the pre-interrupt sr (correct) and applies the mask afterwards. The
+ * FINAL state is identical to hardware in every field; the
+ * intermediate sr (S set, T clear, OLD mask) is unobservable for a
+ * structural reason verified against the code, not merely assumed -
+ * see ADR-0012's own "Ordering fidelity" section, which also names the
+ * exact future changes (a Machine Bus, a per-access cycle model, an sr
+ * write hook) that would require re-examining it.
+ *
+ * NO pc ADJUSTMENT is performed, unlike handle_trap: there is no
+ * instruction length to account for. Sec 6.3.2: "the saved value of
+ * the program counter is the address of the instruction that would
+ * have been executed had the interrupt not been taken" - so the caller
+ * must invoke this at an instruction boundary, with pc already
+ * pointing at the next instruction. Stated, not enforceable here.
+ *
+ * NOT MODELED, deliberately (ADR-0012's own scope boundary, each
+ * requiring machinery this codebase does not have): level 7's
+ * EDGE-TRIGGERED path (hardware also interrupts on a transition from a
+ * lower level to 7 - that needs a sampler, hence a polling loop); any
+ * interrupt SOURCE or pending-request mechanism; the instruction-
+ * boundary poll; the interrupt-acknowledge bus cycle; device-vectored
+ * interrupts; Spurious (vector 24) and Uninitialized (vector 15)
+ * Interrupt; exception priority arbitration; STOP-state exit. This
+ * primitive models the CPU's RESPONSE to a request, never its arrival,
+ * persistence or withdrawal. Nothing calls it from any loop - the same
+ * ADR-0006 mechanism-without-wiring posture am_cpu_execute_instruction
+ * itself has carried since R0004.
+ *
+ * The frame push is NOT alignment-checked at an odd ssp, inheriting
+ * R0323's own deliberate boundary for the trap machinery's own pushes.
+ *
+ * Requires cpu to already be initialized (AM_ERROR_NOT_INITIALIZED
+ * otherwise).
+ *
+ * Params: cpu - the CPU the request is presented to; sr is READ (for
+ *               the recognition decision) and, on a taken interrupt,
+ *               sr/pc/ssp are updated.
+ *         memory - the Memory subsystem the vector is read from and
+ *                  the frame is pushed to. Must already be
+ *                  initialized. Untouched entirely when the request is
+ *                  not taken.
+ *         interrupt_level - the level presented on IPL2-IPL0, 0-7. 0
+ *               is the valid idle encoding; anything above 7 cannot be
+ *               encoded on three lines and is rejected.
+ *         out_taken - MANDATORY (never NULL): set to 1 if the
+ *               interrupt was taken and entry completed, 0 otherwise
+ *               (inhibited, idle, or a failed entry).
+ * Returns: AM_OK (whether or not the interrupt was taken - declining is
+ *          not an error), AM_ERROR_INVALID_ARGUMENT (NULL cpu, NULL
+ *          out_taken, interrupt_level above 7),
+ *          AM_ERROR_NOT_INITIALIZED (cpu not initialized), or any
+ *          status propagated verbatim from the composed
+ *          am_cpu_raise_exception call.
+ *
+ * See releases/R0324_CPU_Interrupt_Autovector/specs/.
+ */
+am_status_t am_cpu_request_autovector_interrupt(am_cpu_t *cpu, am_memory_t *memory,
+                                                 uint8_t interrupt_level, int *out_taken);
+
+/*
  * Formats cpu's registers (D0-D7, A0-A6, SSP, USP, PC, SR) as
  * human-readable hexadecimal text into buffer, for Host-Side test
  * output and debugging (Manifest Sec 23.1, Observability). No dynamic
