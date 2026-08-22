@@ -845,6 +845,101 @@
 #define AM_CPU_OPCODE_MULS_W_MASK  ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_MULS_W_MATCH ((uint16_t)0xC1C0u)
 
+/*
+ * MULU.W/MULS.W's own remaining ten `<ea>` source addressing forms
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0303,
+ * the natural follow-up R0302's own doc comment named explicitly -
+ * the identical "prove the mechanism on Dn,Dn first, then extend to
+ * every source form" precedent CHK's own R0298 -> R0299 pair already
+ * established. With this Release, `MULU`/`MULS` reach the same
+ * eleven-form addressing-mode completeness CHK already holds.
+ *
+ * Derivation: each submode's own MATCH is `AM_CPU_OPCODE_MULU_W_
+ * DN_DN_MATCH` (`0xC0C0`) / `..._MULS_W..._MATCH` (`0xC1C0`) plus
+ * `(mode << 3)` for AI/PI/PD/DI/IX (mode values 2/3/4/5/6
+ * respectively), or the mode-111 base (`+0x38`) plus the register
+ * sub-field (0/1/2/3/4) for AW/AL/PCDI/PCIX/IMM - the identical
+ * derivation rule CHK's own R0299 doc comment established, re-applied
+ * fresh here rather than assumed to transfer automatically. Verified
+ * against real known-hardware values before implementation: `MULU.W
+ * (A0),D0 = 0xC0D0` (mode 010) and `MULU.W #imm,D0 = 0xC0FC` (mode
+ * 111, register 100) both match this derivation exactly, as does
+ * `MULS.W #imm,D0 = 0xC1FC`. An-direct (mode `001`) is permanently
+ * EXCLUDED from both mnemonics' own legal source set, the same
+ * "address register contents are not a valid data operand" posture
+ * CHK's own R0299 doc comment already established for its own bounds
+ * value - no MASK/MATCH pair is defined for it here.
+ *
+ * No new collision-hazard analysis is required beyond what R0302's
+ * own doc comment already established: opmode `011`/`111` has been
+ * MULU's/MULS's own exclusive, permanently unclaimed territory within
+ * AND's own top nibble since R0016, regardless of which mode/register
+ * bits follow it in the opcode's own low six bits - re-confirmed
+ * directly against EXG's own three real rows (`0xC140`/`0xC148`/
+ * `0xC188`, R0300), whose own effective opmode-position bits (`101`/
+ * `101`/`110`) are each distinct from both `011` and `111`.
+ *
+ * Semantics, CCR resolution (N/Z from the full 32-bit result, V/C
+ * unconditionally cleared, X unaffected), and the width-widening
+ * multiply itself are ALL identical to R0302's own `Dy,Dx` form -
+ * only the SOURCE operand's own addressing-mode computation differs;
+ * the destination register field (`Dx`, bits 11-9) and the multiply-
+ * and-flags logic itself are factored into two new file-local shared
+ * helpers, `mulu_w_finish`/`muls_w_finish`, reused by all eleven
+ * source forms per mnemonic - the same "one proven mechanism, many
+ * source forms" pattern CMPA's/MOVEA's own memory-form waves and
+ * CHK's own `chk_check_bounds` (R0299) already established. The
+ * refactor of `handle_mulu_w`/`handle_muls_w` to call these new
+ * helpers was verified behavior-preserving by re-running R0302's own
+ * frozen `test_cpu_mulu_muls` suite UNCHANGED before any new coverage
+ * was added - the same "prove the refactor first, build on top of it
+ * second" discipline R0299 established.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - twenty
+ * more table rows.
+ */
+#define AM_CPU_OPCODE_MULU_W_AI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULU_W_AI_MATCH  ((uint16_t)0xC0D0u)
+#define AM_CPU_OPCODE_MULU_W_PI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULU_W_PI_MATCH  ((uint16_t)0xC0D8u)
+#define AM_CPU_OPCODE_MULU_W_PD_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULU_W_PD_MATCH  ((uint16_t)0xC0E0u)
+#define AM_CPU_OPCODE_MULU_W_DI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULU_W_DI_MATCH  ((uint16_t)0xC0E8u)
+#define AM_CPU_OPCODE_MULU_W_IX_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULU_W_IX_MATCH  ((uint16_t)0xC0F0u)
+#define AM_CPU_OPCODE_MULU_W_AW_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULU_W_AW_MATCH  ((uint16_t)0xC0F8u)
+#define AM_CPU_OPCODE_MULU_W_AL_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULU_W_AL_MATCH  ((uint16_t)0xC0F9u)
+#define AM_CPU_OPCODE_MULU_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULU_W_PCDI_MATCH ((uint16_t)0xC0FAu)
+#define AM_CPU_OPCODE_MULU_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULU_W_PCIX_MATCH ((uint16_t)0xC0FBu)
+#define AM_CPU_OPCODE_MULU_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULU_W_IMM_MATCH  ((uint16_t)0xC0FCu)
+
+#define AM_CPU_OPCODE_MULS_W_AI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULS_W_AI_MATCH  ((uint16_t)0xC1D0u)
+#define AM_CPU_OPCODE_MULS_W_PI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULS_W_PI_MATCH  ((uint16_t)0xC1D8u)
+#define AM_CPU_OPCODE_MULS_W_PD_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULS_W_PD_MATCH  ((uint16_t)0xC1E0u)
+#define AM_CPU_OPCODE_MULS_W_DI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULS_W_DI_MATCH  ((uint16_t)0xC1E8u)
+#define AM_CPU_OPCODE_MULS_W_IX_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULS_W_IX_MATCH  ((uint16_t)0xC1F0u)
+#define AM_CPU_OPCODE_MULS_W_AW_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULS_W_AW_MATCH  ((uint16_t)0xC1F8u)
+#define AM_CPU_OPCODE_MULS_W_AL_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULS_W_AL_MATCH  ((uint16_t)0xC1F9u)
+#define AM_CPU_OPCODE_MULS_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULS_W_PCDI_MATCH ((uint16_t)0xC1FAu)
+#define AM_CPU_OPCODE_MULS_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULS_W_PCIX_MATCH ((uint16_t)0xC1FBu)
+#define AM_CPU_OPCODE_MULS_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MULS_W_IMM_MATCH  ((uint16_t)0xC1FCu)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)

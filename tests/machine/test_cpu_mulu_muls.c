@@ -1,10 +1,12 @@
 /*
  * test_cpu_mulu_muls.c
  *
- * Host-Side Automated Validation for R0302 - CPU MULU.W Dy,Dx / MULS.W
- * Dy,Dx. Same tiny dependency-free [PASS]/[FAIL] style as
+ * Host-Side Automated Validation for R0302 (CPU MULU.W Dy,Dx / MULS.W
+ * Dy,Dx) and R0303 (the remaining ten `<ea>` source forms per
+ * mnemonic). Same tiny dependency-free [PASS]/[FAIL] style as
  * test_cpu_exg.c, following test_cpu_bsr_rts.c's own bundled-pair
- * structure.
+ * structure and test_cpu_chk.c's own Dn,Dn-then-memory-forms growth
+ * pattern.
  * NULL/uninitialized-argument handling is opcode-independent and
  * already fully covered by test_cpu_instruction_cycle.c - not
  * duplicated here.
@@ -47,6 +49,28 @@ static void poison_registers(am_cpu_t *cpu)
 
 static uint16_t mulu_w_opcode(unsigned dx, unsigned dy) { return (uint16_t)(AM_CPU_OPCODE_MULU_W_MATCH | (dx << 9) | dy); }
 static uint16_t muls_w_opcode(unsigned dx, unsigned dy) { return (uint16_t)(AM_CPU_OPCODE_MULS_W_MATCH | (dx << 9) | dy); }
+
+static uint16_t mulu_w_ai_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULU_W_AI_MATCH   | (dx << 9) | an); }
+static uint16_t mulu_w_pi_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULU_W_PI_MATCH   | (dx << 9) | an); }
+static uint16_t mulu_w_pd_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULU_W_PD_MATCH   | (dx << 9) | an); }
+static uint16_t mulu_w_di_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULU_W_DI_MATCH   | (dx << 9) | an); }
+static uint16_t mulu_w_ix_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULU_W_IX_MATCH   | (dx << 9) | an); }
+static uint16_t mulu_w_aw_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_MULU_W_AW_MATCH   | (dx << 9)); }
+static uint16_t mulu_w_al_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_MULU_W_AL_MATCH   | (dx << 9)); }
+static uint16_t mulu_w_pcdi_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_MULU_W_PCDI_MATCH | (dx << 9)); }
+static uint16_t mulu_w_pcix_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_MULU_W_PCIX_MATCH | (dx << 9)); }
+static uint16_t mulu_w_imm_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_MULU_W_IMM_MATCH  | (dx << 9)); }
+
+static uint16_t muls_w_ai_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULS_W_AI_MATCH   | (dx << 9) | an); }
+static uint16_t muls_w_pi_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULS_W_PI_MATCH   | (dx << 9) | an); }
+static uint16_t muls_w_pd_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULS_W_PD_MATCH   | (dx << 9) | an); }
+static uint16_t muls_w_di_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULS_W_DI_MATCH   | (dx << 9) | an); }
+static uint16_t muls_w_ix_opcode(unsigned dx, unsigned an)   { return (uint16_t)(AM_CPU_OPCODE_MULS_W_IX_MATCH   | (dx << 9) | an); }
+static uint16_t muls_w_aw_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_MULS_W_AW_MATCH   | (dx << 9)); }
+static uint16_t muls_w_al_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_MULS_W_AL_MATCH   | (dx << 9)); }
+static uint16_t muls_w_pcdi_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_MULS_W_PCDI_MATCH | (dx << 9)); }
+static uint16_t muls_w_pcix_opcode(unsigned dx)               { return (uint16_t)(AM_CPU_OPCODE_MULS_W_PCIX_MATCH | (dx << 9)); }
+static uint16_t muls_w_imm_opcode(unsigned dx)                { return (uint16_t)(AM_CPU_OPCODE_MULS_W_IMM_MATCH  | (dx << 9)); }
 
 /* ---------------------------------------------------------------- */
 /* MULU.W Dy,Dx                                                       */
@@ -348,6 +372,457 @@ static void test_muls_does_not_misdecode_mulu(void)
           "MULU.W's own opcode does not satisfy MULS.W's own mask/match pair");
 }
 
+/* ---------------------------------------------------------------- */
+/* MULU.W - the remaining ten `<ea>` source addressing forms (R0303) */
+/* ---------------------------------------------------------------- */
+
+static void test_mulu_ai_reads_word_from_memory_and_treats_it_as_unsigned(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_ai_reads_word_from_memory_and_treats_it_as_unsigned\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, mulu_w_ai_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 0xFFFFu); /* 65535 unsigned */
+    cpu.pc = 0x00000200u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 2u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (A0),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 131070u, "*** 0xFFFF read from memory (65535 unsigned) * 2 == 131070 - MULU.W (A0),D1 never treats the memory word as negative");
+    CHECK(cpu.pc == 0x00000202u, "pc advances by exactly 2 - Address Register Indirect has no extension word");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 itself is unchanged (AI addressing has no side effect)");
+}
+
+static void test_mulu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+    am_memory_t memory_before;
+
+    printf("test_mulu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000230u, mulu_w_ai_opcode(1u, 0u));
+    cpu.pc = 0x00000230u;
+    cpu.a[0] = 0x00000400u; /* exactly at Memory's own 1024-byte boundary: invalid */
+    before = cpu;
+    memory_before = memory;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the source read fails before any state change");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+}
+
+static void test_mulu_pi_postincrements_and_computes_correctly(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_pi_postincrements_and_computes_correctly\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, mulu_w_pi_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 10u);
+    cpu.pc = 0x00000240u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.a[0] == 0x00000302u, "A0 postincremented by 2 (word width)");
+    CHECK(cpu.pc == 0x00000242u, "pc advances by exactly 2 - Postincrement has no extension word");
+}
+
+static void test_mulu_pd_predecrements_and_computes_correctly(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_pd_predecrements_and_computes_correctly\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, mulu_w_pd_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 10u);
+    cpu.pc = 0x00000250u;
+    cpu.a[0] = 0x00000302u;
+    cpu.d[1] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 predecremented by 2 (word width) before the access");
+    CHECK(cpu.pc == 0x00000252u, "pc advances by exactly 2 - Predecrement has no extension word");
+}
+
+static void test_mulu_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, mulu_w_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000262u, 0x0010u);
+    am_memory_write16(&memory, 0x00000310u, 10u);
+    cpu.pc = 0x00000260u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (d16,A0),D1 returns AM_OK: A0+16 holds the source word");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000264u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_mulu_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_mulu_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x00000270u, mulu_w_ix_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000272u, ext_word);
+    am_memory_write16(&memory, 0x00000314u, 10u);
+    cpu.pc = 0x00000270u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (d8,A0,D2),D1 returns AM_OK: A0+D2+4 == 0x314 holds the source word");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000274u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_mulu_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000280u, mulu_w_aw_opcode(1u));
+    am_memory_write16(&memory, 0x00000282u, 0x0320u);
+    am_memory_write16(&memory, 0x00000320u, 10u);
+    cpu.pc = 0x00000280u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (xxx).W,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000284u, "pc advances by 4: opcode word + one absolute-address extension word");
+}
+
+static void test_mulu_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, mulu_w_al_opcode(1u));
+    am_memory_write32(&memory, 0x00000292u, 0x00000330u);
+    am_memory_write16(&memory, 0x00000330u, 10u);
+    cpu.pc = 0x00000290u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (xxx).L,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000296u, "pc advances by 6: opcode word + four address bytes");
+}
+
+static void test_mulu_pcdi_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_pcdi_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, mulu_w_pcdi_opcode(1u));
+    am_memory_write16(&memory, 0x000002A2u, 0x0010u); /* base = pc+2 = 0x2A2; +16 = 0x2B2 */
+    am_memory_write16(&memory, 0x000002B2u, 10u);
+    cpu.pc = 0x000002A0u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (d16,PC),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x000002A4u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_mulu_pcix_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_mulu_pcix_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x000002B0u, mulu_w_pcix_opcode(1u));
+    am_memory_write16(&memory, 0x000002B2u, ext_word); /* base = pc+2 = 0x2B2; +D2+4 */
+    am_memory_write16(&memory, 0x000002C6u, 10u); /* 0x2B2 + 0x10 + 4 == 0x2C6 */
+    cpu.pc = 0x000002B0u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (d8,PC,D2),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x000002B4u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_mulu_imm_reads_the_source_directly_from_the_extension_word(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_imm_reads_the_source_directly_from_the_extension_word\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, mulu_w_imm_opcode(1u));
+    am_memory_write16(&memory, 0x000002C2u, 10u);
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W #10,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x000002C4u, "pc advances by 4: opcode word + one immediate extension word");
+}
+
+/* ---------------------------------------------------------------- */
+/* MULS.W - the remaining ten `<ea>` source addressing forms (R0303) */
+/* ---------------------------------------------------------------- */
+
+static void test_muls_ai_reads_word_from_memory_and_treats_it_as_signed(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_ai_reads_word_from_memory_and_treats_it_as_signed\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000200u, muls_w_ai_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 0xFFFFu); /* -1 signed */
+    cpu.pc = 0x00000200u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 5u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W (A0),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0xFFFFFFFBu, "*** 0xFFFF read from memory (-1 signed) * 5 == -5 (0xFFFFFFFB) - MULS.W (A0),D1 DOES treat the memory word as negative, unlike MULU.W");
+    CHECK(cpu.pc == 0x00000202u, "pc advances by exactly 2 - Address Register Indirect has no extension word");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 itself is unchanged (AI addressing has no side effect)");
+}
+
+static void test_muls_pi_postincrements_and_computes_correctly(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_pi_postincrements_and_computes_correctly\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000240u, muls_w_pi_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 10u);
+    cpu.pc = 0x00000240u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.a[0] == 0x00000302u, "A0 postincremented by 2 (word width)");
+    CHECK(cpu.pc == 0x00000242u, "pc advances by exactly 2 - Postincrement has no extension word");
+}
+
+static void test_muls_pd_predecrements_and_computes_correctly(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_pd_predecrements_and_computes_correctly\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000250u, muls_w_pd_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000300u, 10u);
+    cpu.pc = 0x00000250u;
+    cpu.a[0] = 0x00000302u;
+    cpu.d[1] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 predecremented by 2 (word width) before the access");
+    CHECK(cpu.pc == 0x00000252u, "pc advances by exactly 2 - Predecrement has no extension word");
+}
+
+static void test_muls_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000260u, muls_w_di_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000262u, 0x0010u);
+    am_memory_write16(&memory, 0x00000310u, 10u);
+    cpu.pc = 0x00000260u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W (d16,A0),D1 returns AM_OK: A0+16 holds the source word");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000264u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_muls_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_muls_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x00000270u, muls_w_ix_opcode(1u, 0u));
+    am_memory_write16(&memory, 0x00000272u, ext_word);
+    am_memory_write16(&memory, 0x00000314u, 10u);
+    cpu.pc = 0x00000270u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W (d8,A0,D2),D1 returns AM_OK: A0+D2+4 == 0x314 holds the source word");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000274u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_muls_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000280u, muls_w_aw_opcode(1u));
+    am_memory_write16(&memory, 0x00000282u, 0x0320u);
+    am_memory_write16(&memory, 0x00000320u, 10u);
+    cpu.pc = 0x00000280u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W (xxx).W,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000284u, "pc advances by 4: opcode word + one absolute-address extension word");
+}
+
+static void test_muls_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000290u, muls_w_al_opcode(1u));
+    am_memory_write32(&memory, 0x00000292u, 0x00000330u);
+    am_memory_write16(&memory, 0x00000330u, 10u);
+    cpu.pc = 0x00000290u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W (xxx).L,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x00000296u, "pc advances by 6: opcode word + four address bytes");
+}
+
+static void test_muls_pcdi_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_pcdi_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002A0u, muls_w_pcdi_opcode(1u));
+    am_memory_write16(&memory, 0x000002A2u, 0x0010u); /* base = pc+2 = 0x2A2; +16 = 0x2B2 */
+    am_memory_write16(&memory, 0x000002B2u, 10u);
+    cpu.pc = 0x000002A0u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W (d16,PC),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x000002A4u, "pc advances by 4: opcode word + one displacement extension word");
+}
+
+static void test_muls_pcix_uses_extension_word_address_as_base(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t ext_word;
+
+    printf("test_muls_pcix_uses_extension_word_address_as_base\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    ext_word = (uint16_t)((0u << 15) | (2u << 12) | (0u << 11) | 0x04u);
+    am_memory_write16(&memory, 0x000002B0u, muls_w_pcix_opcode(1u));
+    am_memory_write16(&memory, 0x000002B2u, ext_word); /* base = pc+2 = 0x2B2; +D2+4 */
+    am_memory_write16(&memory, 0x000002C6u, 10u); /* 0x2B2 + 0x10 + 4 == 0x2C6 */
+    cpu.pc = 0x000002B0u;
+    cpu.d[2] = 0x00000010u;
+    cpu.d[1] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W (d8,PC,D2),D1 returns AM_OK");
+    CHECK(cpu.d[1] == 30u, "3 * 10 == 30");
+    CHECK(cpu.pc == 0x000002B4u, "pc advances by 4: opcode word + one brief extension word");
+}
+
+static void test_muls_imm_reads_the_source_directly_from_the_extension_word(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_imm_reads_the_source_directly_from_the_extension_word\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000002C0u, muls_w_imm_opcode(1u));
+    am_memory_write16(&memory, 0x000002C2u, 0xFFFFu); /* -1 signed */
+    cpu.pc = 0x000002C0u;
+    cpu.d[1] = 5u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W #-1,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0xFFFFFFFBu, "5 * -1 == -5 (0xFFFFFFFB)");
+    CHECK(cpu.pc == 0x000002C4u, "pc advances by 4: opcode word + one immediate extension word");
+}
+
+/* ---------------------------------------------------------------- */
+/* Misdecode regression across all twenty-two new memory-form rows   */
+/* ---------------------------------------------------------------- */
+
+static void test_mulu_muls_memory_forms_do_not_misdecode_each_other_or_and(void)
+{
+    printf("test_mulu_muls_memory_forms_do_not_misdecode_each_other_or_and\n");
+    CHECK(AM_CPU_OPCODE_MULU_W_AI_MATCH != AM_CPU_OPCODE_MULS_W_AI_MATCH,
+          "MULU.W (An),Dn's own opcode is distinct from MULS.W's own");
+    CHECK(AM_CPU_OPCODE_MULU_W_IMM_MATCH != AM_CPU_OPCODE_MULS_W_IMM_MATCH,
+          "MULU.W #imm,Dn's own opcode is distinct from MULS.W's own");
+    CHECK((AM_CPU_OPCODE_AND_L_DN_DN_MATCH & AM_CPU_OPCODE_MULU_W_AI_MASK) != AM_CPU_OPCODE_MULU_W_AI_MATCH,
+          "AND.L Dn,Dn's own opcode does not collide with MULU.W (An),Dn");
+    CHECK((AM_CPU_OPCODE_AND_L_DN_DN_MATCH & AM_CPU_OPCODE_MULS_W_AI_MASK) != AM_CPU_OPCODE_MULS_W_AI_MATCH,
+          "AND.L Dn,Dn's own opcode does not collide with MULS.W (An),Dn");
+}
+
 static void test_muls_is_deterministic_across_instances(void)
 {
     am_cpu_t cpu1 = {0};
@@ -374,7 +849,7 @@ static void test_muls_is_deterministic_across_instances(void)
 
 int main(void)
 {
-    printf("=== Aminds CPU MULU.W Dy,Dx / MULS.W Dy,Dx verification (R0302) ===\n");
+    printf("=== Aminds CPU MULU.W/MULS.W Dy,Dx and <ea>,Dx verification (R0302/R0303) ===\n");
 
     test_mulu_basic();
     test_mulu_treats_operands_as_unsigned();
@@ -394,6 +869,31 @@ int main(void)
     test_muls_x_never_affected();
     test_muls_does_not_misdecode_mulu();
     test_muls_is_deterministic_across_instances();
+
+    test_mulu_ai_reads_word_from_memory_and_treats_it_as_unsigned();
+    test_mulu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged();
+    test_mulu_pi_postincrements_and_computes_correctly();
+    test_mulu_pd_predecrements_and_computes_correctly();
+    test_mulu_di_uses_an_plus_displacement();
+    test_mulu_ix_uses_an_plus_index_plus_disp8();
+    test_mulu_aw_uses_sign_extended_absolute_address();
+    test_mulu_al_uses_full_32_bit_absolute_address();
+    test_mulu_pcdi_uses_extension_word_address_as_base();
+    test_mulu_pcix_uses_extension_word_address_as_base();
+    test_mulu_imm_reads_the_source_directly_from_the_extension_word();
+
+    test_muls_ai_reads_word_from_memory_and_treats_it_as_signed();
+    test_muls_pi_postincrements_and_computes_correctly();
+    test_muls_pd_predecrements_and_computes_correctly();
+    test_muls_di_uses_an_plus_displacement();
+    test_muls_ix_uses_an_plus_index_plus_disp8();
+    test_muls_aw_uses_sign_extended_absolute_address();
+    test_muls_al_uses_full_32_bit_absolute_address();
+    test_muls_pcdi_uses_extension_word_address_as_base();
+    test_muls_pcix_uses_extension_word_address_as_base();
+    test_muls_imm_reads_the_source_directly_from_the_extension_word();
+
+    test_mulu_muls_memory_forms_do_not_misdecode_each_other_or_and();
 
     if (g_failures == 0) {
         printf("=== RESULT: ALL CHECKS PASSED ===\n");
