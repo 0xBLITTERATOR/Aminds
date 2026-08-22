@@ -7112,9 +7112,54 @@ or reverted per Roadmap Sec. 10 Rollback), permanent identifier
 retirement for any abandoned batch member, and a typical batch size
 of 2-4 releases. Scoped only to the CPU Architecture milestone and
 expires with it. Applies starting with the NEXT batch opened after
-this freeze - R0290 through R0303 above were all executed
+R0303's own freeze above - R0290 through R0303 were all executed
 sequentially, one release at a time, under the prior protocol
-version.
+version. R0304 below is the first Release opened after this addition.
+
+**R0304** — FROZEN (2026-08-22, commits `c5ac0a5` feature + `59e7067`
+freeze). `DIVU.W Dy,Dx`/`DIVS.W Dy,Dx`, scoped to the register-direct
+source form only. **The FIRST instruction family in this codebase's
+own history with TWO independent failure paths for the same
+operation**: divide-by-zero TRAPS (vector 5, Zero Divide, reuses
+`am_cpu_raise_exception` verbatim), while quotient overflow ABORTS
+WITHOUT TRAPPING (`Dx` left completely unchanged, only `V` set - no
+trap at all). Encoding derived via the identical opmode-bit-8
+substitution MULU's/MULS's own R0302 already proved, applied to OR's
+own top nibble (`0x80C0`/`0x81C0`, the mirror-image of MULU's/MULS's
+own `0xC0C0`/`0xC1C0` in AND's top nibble). On overflow, `N`/`Z` are
+left completely UNTOUCHED - deliberately matching CHK's own R0298
+"no data value exists to reflect" resolution, NOT ABCD's own R0293
+"compute something deterministic" resolution, since `Dx` genuinely
+does not change on this path. `N`/`Z` on success reflect the 16-bit
+QUOTIENT's own bit 15/zero, not the packed 32-bit register's own bit
+31 (the remainder occupies the upper word) - verified with a
+dedicated test where the two would disagree. DIVS's own most-
+negative-dividend-by-`-1` case is detected via a bit-pattern
+comparison BEFORE any signed division, avoiding the C-level undefined
+behavior `INT32_MIN / -1` would otherwise invoke. **This Release
+performed the EIGHTH "own regression opcode now real" correction**
+(R0018, R0280, R0294, R0295, R0296, R0297, R0301, now R0304):
+implementing DIVU.W at `0x80C0` made `TEST_OPCODE_UNIMPLEMENTED`
+(`test_cpu_instruction_cycle.c`/`test_cpu_exception.c`) AND
+`OPCODE_OR_OPMODE_011_SHAPE` (`test_cpu_or.c`, 51 dedicated
+misdecode-regression functions) both describe a real instruction. The
+new canary is `DIVU.W (A0),D0` (`0x80D0`), derived mechanically via
+the same `MASK/(mode << 3)` formula CHK's own R0299 and MULU's/
+MULS's own R0303 already proved - **a first, incorrect attempt to
+recall `MOVEM`'s own base opcode from memory (`0x4880`) was caught
+via direct cross-check against the current `k_opcode_table` BEFORE
+landing in any file** (it was already `EXT.W`'s own real opcode,
+R0007) and discarded in favor of the mechanically-derivable value,
+recorded explicitly as the concrete lesson: never write a specific
+real-hardware opcode claim into a permanent doc comment without
+verifying it first. New test file `tests/machine/test_cpu_divu_divs.c`,
+61 checks across 23 test functions, all passing on the first run. No
+new ADR. Sixty-fifth consecutive Release, and the first opened after
+the Concurrent Release Execution protocol extension above -
+evaluated at Gate 0 and found not viable for a batch this time, since
+every remaining candidate (DIVU/DIVS, MOVEM, MOVEP, Address Error)
+introduces genuinely new architecture and the protocol's own rule 3
+requires those stay singleton releases.
 
 ## Next Atomic Action
 
@@ -7184,13 +7229,15 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-**`DIVU`/`DIVS`** (note: `DIVU.W Dy,Dx`'s own opcode,
-`0x80C0`, remains the active canary-opcode replacement in two test
-files, R0301's own successor to STOP's former role - the FIRST canary
-chosen from outside the `0x4E70`-`0x4E77` range, and a real
-multi-field opcode rather than a flat one, so implementing DIVU will
-trigger a tenth canary correction expected to be less "automatic"
-than the last several were), MOVEM, MOVEP. **`LINK`/`UNLK` are now CLOSED
+`DIVU`/`DIVS`'s own remaining ten `<ea>` source forms (a likely
+near-term follow-up, matching MULU's/MULS's own R0302 -> R0303
+precedent; the active canary is now `DIVU.W (A0),D0`, `0x80D0`),
+**`MOVEM`/`MOVEP`** (each a genuinely new mechanism - any future
+Release deriving either's own encoding must cross-check the result
+against the current `k_opcode_table` or an authoritative reference
+BEFORE writing it into a permanent doc comment, per R0304's own
+explicit lesson: a first attempt to recall MOVEM's own base opcode
+from memory turned out to already belong to EXT.W). **`LINK`/`UNLK` are now CLOSED
 (R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
@@ -7296,10 +7343,13 @@ seven data-alterable memory forms)/RTR/TRAPV/CHK (all eleven valid
 source addressing forms)/EXG (all three register-pair forms)/RESET/
 STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
 COMPLETE/MULU.W, MULS.W (all eleven valid source addressing forms) -
-now 100% COMPLETE
+now 100% COMPLETE/DIVU.W, DIVS.W (Dy,Dx register-direct source form
+only) - scoped, NOT complete (ten `<ea>` source forms remain, a
+disclosed future scope gap)
 remains unscoped: MOVEM/MOVEP,
-DIVU/DIVS, Address Error (vector 3,
-blocked on the still-deferred odd-address alignment check), the
+DIVU/DIVS's own remaining ten `<ea>` source forms, Address Error
+(vector 3, blocked on the still-deferred odd-address alignment
+check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
 (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
