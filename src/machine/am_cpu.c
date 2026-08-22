@@ -43447,6 +43447,40 @@ static am_status_t handle_trap(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 }
 
 /*
+ * TRAPV handler (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0297. See AM_CPU_OPCODE_TRAPV_MASK's own doc comment in
+ * am_cpu.h for the full derivation - a genuine no-op when V is clear,
+ * otherwise reuses am_cpu_raise_exception (vector 7) exactly like
+ * handle_trap's own already-established pattern.
+ */
+static am_status_t handle_trapv(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t original_pc;
+    uint32_t return_pc;
+    am_status_t status;
+
+    (void)opcode; /* TRAPV has no operand fields at all */
+
+    if ((cpu->sr & AM_CPU_SR_V) == 0u) {
+        cpu->pc += 2u; /* V clear: genuine no-op beyond advancing pc */
+        return AM_OK;
+    }
+
+    original_pc = cpu->pc;
+    return_pc = original_pc + 2u; /* TRAPV, like TRAP, pushes the address of the NEXT
+                                    * instruction when it actually traps */
+
+    cpu->pc = return_pc; /* temporarily set so am_cpu_raise_exception pushes the correct
+                           * return address */
+    status = am_cpu_raise_exception(cpu, memory, 7u);
+    if (status != AM_OK) {
+        cpu->pc = original_pc; /* restore: cpu completely unchanged on failure */
+        return status;
+    }
+    return AM_OK;
+}
+
+/*
  * ORI/ANDI/EORI #imm,SR handlers (R0282): the "second privileged
  * instruction" (times three) R0281's own doc comment for
  * enforce_supervisor_or_raise_privilege_violation anticipated. Each
@@ -44847,7 +44881,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and seventy-two entries do not justify a heavier
+ * scanned - one thousand and seventy-three entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -45902,6 +45936,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_RTE_MASK,           AM_CPU_OPCODE_RTE_MATCH,           handle_rte          },
     { AM_CPU_OPCODE_RTR_MASK,           AM_CPU_OPCODE_RTR_MATCH,           handle_rtr          },
     { AM_CPU_OPCODE_TRAP_MASK,          AM_CPU_OPCODE_TRAP_MATCH,          handle_trap         },
+    { AM_CPU_OPCODE_TRAPV_MASK,         AM_CPU_OPCODE_TRAPV_MATCH,         handle_trapv        },
     { AM_CPU_OPCODE_ST_MASK,            AM_CPU_OPCODE_ST_MATCH,            handle_st           },
     { AM_CPU_OPCODE_SF_MASK,            AM_CPU_OPCODE_SF_MATCH,            handle_sf           },
     { AM_CPU_OPCODE_SHI_MASK,           AM_CPU_OPCODE_SHI_MATCH,           handle_shi          },

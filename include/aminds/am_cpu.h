@@ -16948,6 +16948,47 @@
 #define AM_CPU_OPCODE_TRAP_MATCH ((uint16_t)0x4E40u)
 
 /*
+ * TRAPV (Motorola MC68000 Family Programmer's Reference Manual):
+ * R0297. Fixed single-word opcode (`0x4E76`, MASK `0xFFFF`), the same
+ * "exact match, no operand fields" shape NOP/RTS/RTE/RTR already
+ * established, in the `0x4E70`-`0x4E77` reserved sub-range this
+ * codebase's own doc comments have tracked since early Releases
+ * (RESET=`0x4E70`, NOP=`0x4E71`, STOP=`0x4E72`, RTE=`0x4E73`, `0x4E74`
+ * architecturally unassigned, RTS=`0x4E75`, TRAPV=`0x4E76`,
+ * RTR=`0x4E77`). RESET and STOP remain genuinely unimplemented in this
+ * same range (both privileged, deliberately deferred - see
+ * `CPU_MILESTONE_STATE.md`'s own standing candidate list), so a future
+ * canary correction can still draw from this range at least once more.
+ * Until R0296, `0x4E76` served as this codebase's own "legally-
+ * defined-but-undecoded" test canary; this Release makes it real,
+ * requiring the SIXTH canary-opcode correction (R0018, R0280, R0294,
+ * R0295, R0296, now R0297) - see the two corrected test files' own doc
+ * comments for the new choice.
+ *
+ * Semantics: TRAPV tests the V (overflow) flag. If `V` is CLEAR, TRAPV
+ * is a genuine no-op beyond advancing `pc` by 2 - no exception frame
+ * is written, no vector fetch occurs. If `V` is SET, TRAPV raises
+ * vector 7 via the SAME `am_cpu_raise_exception` primitive TRAP
+ * (R0280) already reuses, pushing the address of the instruction
+ * AFTER TRAPV itself (matching TRAP's own already-established
+ * "software trap pushes the NEXT instruction's address" convention,
+ * the opposite of ILLEGAL's own "never completes, pushes its own
+ * address" behavior). TRAPV is UNPRIVILEGED - reaching vector 7's own
+ * handler always transitions to Supervisor mode as part of
+ * `am_cpu_raise_exception` itself, the same way TRAP already does;
+ * TRAPV carries no separate privilege check of its own (unlike RTE).
+ *
+ * No adjacency hazard: a fixed single-word opcode distinct from every
+ * other already-implemented opcode in this codebase - confirmed via
+ * the same proactive collision grep as every prior Release.
+ *
+ * NO NEW ADR: reuses `am_cpu_raise_exception` (ADR-0009) and the
+ * dispatch mechanism (ADR-0007) - one more table row.
+ */
+#define AM_CPU_OPCODE_TRAPV_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_TRAPV_MATCH ((uint16_t)0x4E76u)
+
+/*
  * Scc Dn (Set according to Condition) (Motorola MC68000 Family
  * Programmer's Reference Manual): reuses the same sixteen condition
  * values Bcc's own cccc field uses (R0021), but ALL sixteen are real

@@ -285,7 +285,7 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
     printf("test_illegal_does_not_misdecode_unimplemented_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* TRAPV (0x4E76) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
+    /* STOP (0x4E72) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
      * encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as illegal.
      * R0280 note: this was originally TRAP #0 (0x4E40) until R0280 made TRAP itself real, moving
      * the constant to NBCD (0x4800) - see releases/R0280_CPU_Exception_Trap/specs/ for the full
@@ -295,13 +295,15 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
      * R0295 note: TAS was made real by R0295 - see releases/R0295_CPU_Tas_Byte/ - moving the
      * constant to RTR (0x4E77), the fourth correction of this kind.
      * R0296 note: RTR was made real by R0296 - see releases/R0296_CPU_Rtr/ - moving the constant
-     * to TRAPV (0x4E76), the fifth correction of this kind - the sole remaining fixed-value
-     * opcode in this same 0x4E70-0x4E77 reserved sub-range. */
-    am_memory_write16(&memory, 0x00000100u, 0x4E76u);
+     * to TRAPV (0x4E76), the fifth correction of this kind.
+     * R0297 note: TRAPV was made real by R0297 - see releases/R0297_CPU_Trapv/ - moving the
+     * constant to STOP (0x4E72), the sixth correction of this kind - still within the same
+     * 0x4E70-0x4E77 reserved sub-range, since RESET/STOP both remain genuinely unimplemented. */
+    am_memory_write16(&memory, 0x00000100u, 0x4E72u);
     cpu.pc = 0x00000100u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "*** TRAPV (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
+          "*** STOP (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
           "still returns AM_ERROR_OPCODE_NOT_IMPLEMENTED - AM_ERROR_OPCODE_NOT_IMPLEMENTED's own "
           "\"legal but undecoded\" contract is completely untouched by this Release");
 }

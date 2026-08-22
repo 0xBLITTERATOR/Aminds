@@ -21,11 +21,12 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* TRAPV (opcode 0x4E76): a legally defined MC68000 instruction Aminds
+/* STOP (opcode 0x4E72): a legally defined MC68000 instruction Aminds
  * has not decoded yet. Used specifically to prove
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED is not conflated with the real
- * hardware Illegal Instruction exception - TRAPV is not illegal, just
- * unimplemented here.
+ * hardware Illegal Instruction exception - STOP is not illegal, just
+ * unimplemented here (it is privileged and deliberately deferred -
+ * see CPU_MILESTONE_STATE.md's own standing candidate list).
  *
  * R0022 note: this constant was originally RTS (0x4E75) - R0022 made
  * RTS real, so it moved to TRAP #0 (0x4E40).
@@ -41,19 +42,22 @@ static int g_failures = 0;
  *
  * R0295 note: TAS was made real by R0295 (see
  * releases/R0295_CPU_Tas_Byte/), the fourth correction of this kind,
- * moving the constant to RTR (0x4E77) - chosen for its own stable,
- * fixed-value shape.
+ * moving the constant to RTR (0x4E77).
  *
  * R0296 note: RTR was made real by R0296 (see
- * releases/R0296_CPU_Rtr/), the fifth correction of this kind. The
+ * releases/R0296_CPU_Rtr/), the fifth correction of this kind, moving
+ * the constant to TRAPV (0x4E76).
+ *
+ * R0297 note: TRAPV was made real by R0297 (see
+ * releases/R0297_CPU_Trapv/), the sixth correction of this kind. The
  * test's own PURPOSE (prove atomic rejection of a legal-but-undecoded
  * opcode) is unchanged and still needed; only the EXAMPLE opcode had
- * to move again, to TRAPV (0x4E76) - the sole remaining fixed-value
- * opcode in this same 0x4E70-0x4E77 reserved sub-range, sharing RTR's
- * own "no size/register/addressing-mode fields" stability, confirmed
- * via grep to be still entirely unimplemented anywhere in this
- * codebase. */
-#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x4E76u)
+ * to move again, to STOP (0x4E72) - still within the same
+ * 0x4E70-0x4E77 reserved sub-range (RESET and STOP both remain
+ * genuinely unimplemented, privileged instructions deliberately
+ * deferred), confirmed via grep to be still entirely unimplemented
+ * anywhere in this codebase. */
+#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x4E72u)
 
 static void poison_registers(am_cpu_t *cpu)
 {
@@ -236,7 +240,7 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a legally-defined but undecoded opcode (TRAPV) returns "
+          "a legally-defined but undecoded opcode (STOP) returns "
           "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "
