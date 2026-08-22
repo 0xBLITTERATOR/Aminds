@@ -6888,6 +6888,31 @@ passing on the first run; both corrected files re-verified passing
 with the new canary value. No new ADR. Fifty-seventh consecutive
 Release.
 
+**R0297** — FROZEN (2026-08-22, commits `4138a55` feature + `e6922cd`
+freeze). `TRAPV` - a fixed single-word opcode (`0x4E76`) that tests
+the `V` flag: a genuine no-op (confirmed by a dedicated test showing
+the stack pointer is completely untouched) when `V` is clear;
+otherwise reuses `am_cpu_raise_exception` (vector 7) exactly like
+TRAP's own already-established pattern (R0280), pushing the address
+of the NEXT instruction. **This Release's own genuine correctness
+work was verifying BOTH branches with equal rigor** - the V-set path's
+own test reads back the ACTUAL pushed frame bytes from memory, not
+just the final `pc`/`sr`, the same "verify actual memory contents"
+discipline this codebase has applied since its earliest Releases.
+**This Release performed the SIXTH "own regression opcode now real"
+correction** (R0018, R0280, R0294, R0295, R0296, now R0297): TRAPV's
+own opcode moved to `STOP` (`0x4E72`) in `test_cpu_instruction_
+cycle.c`/`test_cpu_exception.c`. **This correction also fixed an
+inaccuracy in R0296's own doc comment**, which had incorrectly claimed
+TRAPV was "the last fixed-value opcode" in the `0x4E70`-`0x4E77`
+reserved sub-range - `RESET` and `STOP` both remain genuinely
+unimplemented (privileged, deliberately deferred) and were still
+available; the inaccurate claim was corrected directly in `am_cpu.h`
+rather than propagated. New test file `tests/machine/test_cpu_trapv.c`,
+13 checks across 4 test functions, all passing on the first run; both
+corrected files re-verified passing with the new canary value. No new
+ADR. Fifty-eighth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6956,15 +6981,15 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`TRAPV`** (note: its own
-opcode, `0x4E76`, is now referenced as the canary-opcode replacement
-in two test files, R0296's own successor to RTR's former role, the
-LAST fixed-value opcode remaining in the `0x4E70`-`0x4E77` reserved
-sub-range - once TRAPV is implemented, a future canary will need to be
-chosen from OUTSIDE this range entirely), `CHK`, and `RESET`-as-
-instruction/`STOP` (each its own separate
-mnemonic-introduction Gate 0, each privileged and ready to reuse
-R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
+MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, `CHK`, and `RESET`-as-
+instruction/**`STOP`** (note: STOP's own opcode, `0x4E72`, is now
+referenced as the canary-opcode replacement in two test files, R0297's
+own successor to TRAPV's former role - RESET and STOP are both still
+genuinely unimplemented and privileged, ready to reuse R0281's own
+helper once implemented; once STOP is implemented, a future canary
+will need to be chosen from OUTSIDE the `0x4E70`-`0x4E77` range
+entirely, since RESET alone would remain and is likely to be
+implemented in the same Release as STOP). **`LINK`/`UNLK` are now CLOSED
 (R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
@@ -6994,9 +7019,13 @@ modification result, its own fourth canary-opcode correction moving
 the constant to `RTR` (`0x4E77`). **`RTR` is now CLOSED (R0296)** -
 unprivileged, uses the current-mode a7 alias rather than `ssp`
 directly (confirmed by deliberately poisoning `ssp`), its own fifth
-canary-opcode correction moving the constant to `TRAPV` (`0x4E76`),
-the LAST fixed-value opcode remaining in the `0x4E70`-`0x4E77`
-reserved sub-range.
+canary-opcode correction moving the constant to `TRAPV` (`0x4E76`).
+**`TRAPV` is now CLOSED (R0297)** - a genuine no-op when `V` is
+clear, otherwise reuses `am_cpu_raise_exception` (vector 7) exactly
+like TRAP's own pattern; its own sixth canary-opcode correction moved
+the constant to `STOP` (`0x4E72`), correcting R0296's own inaccurate
+"last fixed-value opcode" claim in the process - `RESET` and `STOP`
+both remain genuinely unimplemented in the same reserved sub-range.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -7048,10 +7077,10 @@ SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
 100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax))/NBCD (Dn AND
 all seven data-alterable memory forms) - now 100% COMPLETE (the
 entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
-seven data-alterable memory forms)/RTR - now 100% COMPLETE
+seven data-alterable memory forms)/RTR/TRAPV - now 100% COMPLETE
 remains unscoped: MOVEM/MOVEP/EXG,
 MULU/MULS/DIVU/DIVS,
-STOP/RESET(as instruction)/TRAPV/CHK, Address Error (vector 3,
+STOP/RESET(as instruction)/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
