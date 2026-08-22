@@ -7034,6 +7034,40 @@ address-planning mistake this codebase has hit before, caught on the
 first test run and corrected). No new ADR. Sixty-second consecutive
 Release.
 
+**R0302** — FROZEN (2026-08-22, commits `6904697` feature + `1867f33`
+freeze). `MULU.W Dy,Dx` and `MULS.W Dy,Dx`, scoped to the register-
+direct source form only. **The first instruction family in this
+codebase's own history whose result WIDENS beyond either operand's
+own width** (16-bit x 16-bit -> 32-bit). Encoding derived from AND's
+own already-documented opmode territory: the `1100` top nibble is
+AND's own; opmode `011` (MULU) / `111` (MULS) were already named -
+but deliberately left unclaimed - in AND's own R0016 doc comment and
+independently corroborated by `test_cpu_and.c`'s own pre-existing
+`OPCODE_AND_OPMODE_011_SHAPE` regression constant. V and C are
+unconditionally cleared - a 16x16 product can never overflow 32 bits,
+verified at each mnemonic's own widest-magnitude operand pair
+(`0xFFFF * 0xFFFF` for MULU, `0x8000 * 0x8000` for MULS) - so unlike
+ADD/SUB/CMP there is no boundary case to compute. X is not affected.
+**DIVU/DIVS deliberately excluded** - division introduces its own new
+divide-by-zero/quotient-overflow trap mechanism (vector 5) that
+multiplication has no equivalent of, matching the NEG/NEGX and
+ADDX/ABCD split precedent; DIVU.W Dy,Dx's own canary opcode
+(`0x80C0`, active since R0301) is untouched. **This Release performed
+the NINTH "own regression opcode now real" correction** (R0018,
+R0280, R0294, R0295, R0296, R0297, R0301, now R0302): implementing
+MULU.W at `0xC0C0` made all 49 sites in `test_cpu_and.c` using
+`OPCODE_AND_OPMODE_011_SHAPE` describe a real, now-implemented
+instruction (every site shares an identical fresh-`am_cpu_init`
+setup, so `D0 == 0` at execution time, meaning `MULU.W D0,D0` is a
+genuine value no-op but `Z` newly becomes set) - corrected via a
+Python regex script matching the exact two-CHECK assertion block
+uniformly across all 49 sites. New test file `tests/machine/
+test_cpu_mulu_muls.c`, 34 checks across 17 test functions, all
+passing on the first run. **Scoped deliberately to `Dy,Dx` only** -
+the remaining eleven `<ea>` source forms are a disclosed future scope
+gap, matching CHK's own Dn,Dn-then-memory-forms precedent (R0298 ->
+R0299). No new ADR. Sixty-third consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7102,13 +7136,15 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-**`MULU`/`MULS`/`DIVU`/`DIVS`** (note: `DIVU.W Dy,Dx`'s own opcode,
-`0x80C0`, is now referenced as the canary-opcode replacement in two
-test files, R0301's own successor to STOP's former role - the FIRST
-canary chosen from outside the `0x4E70`-`0x4E77` range, and a real
-multi-field opcode rather than a flat one, so this correction is
-expected to be less "automatic" than the last several were), MOVEM,
-MOVEP. **`LINK`/`UNLK` are now CLOSED
+`MULU`/`MULS`'s own remaining eleven `<ea>` source forms (a likely
+near-term follow-up, matching CHK's own Dn,Dn-then-memory-forms
+precedent), **`DIVU`/`DIVS`** (note: `DIVU.W Dy,Dx`'s own opcode,
+`0x80C0`, remains the active canary-opcode replacement in two test
+files, R0301's own successor to STOP's former role - the FIRST canary
+chosen from outside the `0x4E70`-`0x4E77` range, and a real
+multi-field opcode rather than a flat one, so implementing DIVU will
+trigger a tenth canary correction expected to be less "automatic"
+than the last several were), MOVEM, MOVEP. **`LINK`/`UNLK` are now CLOSED
 (R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
@@ -7213,9 +7249,12 @@ entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
 seven data-alterable memory forms)/RTR/TRAPV/CHK (all eleven valid
 source addressing forms)/EXG (all three register-pair forms)/RESET/
 STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
-COMPLETE
+COMPLETE/MULU.W, MULS.W (Dy,Dx register-direct source form only) -
+scoped, NOT complete (eleven `<ea>` source forms remain, a disclosed
+future scope gap)
 remains unscoped: MOVEM/MOVEP,
-MULU/MULS/DIVU/DIVS, Address Error (vector 3,
+MULU/MULS's own remaining eleven `<ea>` source forms, DIVU/DIVS,
+Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
