@@ -15,6 +15,23 @@ Concurrent Release Protocol's Gate Model Policy, rule 13). Do not
 second-guess that Gate 0 finding; your job is the review itself, not
 re-litigating whether escalation was warranted.
 
+## Machine Timing milestone override
+
+When this Gate is invoked as part of the Machine Timing milestone's
+own design phase (research, design, technical specification, and this
+Gate's own approval review — see `CLAUDE.md`, "Machine Timing
+milestone — design-phase model override"), the frontmatter
+`model: opus` above does NOT apply. The invoking session must instead
+pass `model: fable` explicitly (the Agent tool's model-override
+parameter), at effort Max. If Fable is confirmed unavailable for this
+specific invocation, fall back to `model: opus` at effort Max instead,
+and record the substitution and its reason explicitly in this Gate's
+own output — never fall back pre-emptively or silently, per the Gate
+Model Policy's own no-silent-escalation rule
+(`CONCURRENT_RELEASE_PROTOCOL.md`, rule 14). Outside the Machine
+Timing milestone's design phase, this Gate reverts to its ordinary
+frontmatter default (Opus) and the Gate Model Policy's normal rules.
+
 ## Before you begin
 
 Read, in this order:

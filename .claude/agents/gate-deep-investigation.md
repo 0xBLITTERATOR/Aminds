@@ -14,6 +14,23 @@ handlers.
 You are not re-running the whole Gate. You are answering one bounded
 question so the release's own Gate 3/4 can resume.
 
+## Machine Timing milestone override
+
+When this agent is invoked in support of the Machine Timing
+milestone's own design phase (research, design, technical
+specification, or approval review — see `CLAUDE.md`, "Machine Timing
+milestone — design-phase model override"), the frontmatter
+`model: fable` above already matches the required primary model — no
+change needed there. What this override adds is the effort level and
+the fallback: run at effort Max, and if Fable is confirmed unavailable
+for this specific invocation, fall back to `model: opus` at effort Max
+instead (the Agent tool's model-override parameter), recording the
+substitution and its reason explicitly in this finding's own output —
+never fall back pre-emptively or silently, per the Gate Model Policy's
+own no-silent-escalation rule (`CONCURRENT_RELEASE_PROTOCOL.md`, rule
+14). Outside the Machine Timing milestone's design phase, this agent's
+existing behavior (Fable, no defined fallback) is unchanged.
+
 ## Before you begin
 
 Read the specific finding as handed to you (the failing test, the

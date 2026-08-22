@@ -1,0 +1,307 @@
+# Machine Timing Milestone — Persistent State
+
+This file is the resumption point for work on the "Machine Timing"
+milestone (Aminds Strategic Roadmap v1.3, Sec 9), opened on 2026-08-22 at
+Francesco's instruction after the CPU Architecture milestone reached the
+end of what it could do without a clock (see `CPU_MILESTONE_STATE.md`,
+closing state after R0324 — that file is now closed history, kept for
+precedent). On any restart or new session, read this file together with
+`CLAUDE.md`, the Manifest, the Roadmap, every ADR (0001–0013),
+`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` (including the Gate Model
+Policy), and the active Release's own folder, then resume from "Next
+Atomic Action" below.
+
+**Standing rules that do not change with the milestone:** Francesco's
+COMPREHENSIVE AUTONOMY grant applies once oriented; the one exception with
+no exceptions is Bare-Metal Target Validation on physical Raspberry Pi 4
+hardware — Francesco alone, never attempted or simulated; stop and hand
+off cleanly when a Release reaches it. No Fabricated Knowledge
+(Manifest Sec 6.4): what the primary sources do not settle is a recorded
+hypothesis, never a silent fact.
+
+**Milestone-specific rule — design-phase model override (`CLAUDE.md`,
+"Machine Timing milestone — design-phase model override"):** research,
+design, technical specification and the Gate 2 review of this milestone's
+design phase run on **Fable 5 at effort Max** (`/model fable` in the
+orchestrating session for Gates 0–1; `gate-architecture-review` invoked
+explicitly with `model: fable` for Gate 2). Fallback, only if Fable is
+confirmed unavailable for a specific invocation: Opus at Max, with the
+substitution recorded in that Gate's own output (Gate Model Policy rule
+14 — no silent escalation). Gate 3 is *not* covered by the override: it
+is decided per Release at Gate 2 and recorded in the Release Document.
+
+---
+
+## Milestone status
+
+**DESIGN PHASE COMPLETE for R0325 — Gate 2 APPROVED by Francesco on
+2026-08-22.** Research complete; architecture design complete; ADR-0013
+**Accepted**; R0325 specified through Gate 1; three independent Fable
+reviews, all PASS WITH CONDITIONS; the merged condition set applied.
+Francesco's decisions: pass A's three-clause `am_machine_step` form; PAL
+confirmed as the provisional reference standard; documents stay in
+R0325's `docs/`; **Gate 3 on Opus via `gate-new-mechanism-
+implementation`**. **Nothing has been implemented yet.** Gate 3 begins on
+Francesco's go (the instruction that opened the milestone stopped at the
+Gate 2 verdict; the session reported and stopped there as it said it
+would).
+
+Model confirmation for this phase: `/model fable` acknowledged by the
+harness ("Set model to Fable 5 for this session only");
+`~/.claude/settings.json` carries `"effortLevel": "max"`. Disclosed
+honestly: the orchestrating session cannot introspect its own weights;
+the harness's acknowledgement is the evidence relied on.
+
+---
+
+## Active Release
+
+**R0325 — Machine Timing: The CCK Master Clock**
+(`releases/R0325_Machine_Timing_Master_Clock/`). **Status: PLANNED.**
+
+- Gate 0 (Fable): genuinely new architecture + new timing state →
+  singleton, escalated (Gate Model Policy rules 3, 13). Scope fixed only
+  after Research and the milestone design existed.
+- Gate 1 (Fable): Release Document, `specs/master_clock_semantics.md`,
+  `specs/accuracy_classification.md`, `specs/validation_strategy.md`,
+  ADR-0013 (Proposed).
+- Gate 2 (Fable, `gate-architecture-review` with explicit `model: fable`):
+  **COMPLETE — three independent Fable reviews, all converging on PASS WITH
+  CONDITIONS / APPROVE WITH REQUIRED CHANGES, all recommending Gate 3 on
+  Opus, PAL as the provisional default, and keeping the milestone documents
+  in R0325's `docs/`.** No Fable-unavailability fallback occurred in any of
+  them. Recorded verbatim in `releases/R0325_Machine_Timing_Master_Clock/docs/`:
+  - `gate2_architecture_review_pass2.md` — pass "A": nine REQUIRED items
+    (W1–W5, W8–W10, C7).
+  - `gate2_architecture_review.md` — pass "B" (run in parallel by another
+    session): two conditions, a strict subset of A's.
+  - `adr0013_independent_review.md` — the independent, structured review
+    Francesco specified (blind to A and B until its verdict was frozen):
+    findings F-01…F-11, seven required changes, plus a reconciliation
+    appendix against A and B.
+  **Merged REQUIRED condition set (union, de-duplicated) — to apply before
+  ADR-0013 moves to Accepted; none touches `specs/master_clock_semantics.md`,
+  R0325's tests or its zero-diff list:**
+  1. Bus-cycle unit is the 16-bit word transfer: a 32-bit access is two
+     separately granted bus cycles; R0326 counts word cycles, not accessor
+     calls (IR F-01; A W8, W5d).
+  2. Grant is a per-CCK decision made after that CCK's participants have
+     run — Timing first, participants in AHRM priority order (F-6), the
+     68000 last — never predicted from stale chipset state (IR F-02; A
+     W1/W2/W9).
+  3. `am_machine_step`'s idle clause is a function of machine state
+     (stopped / halted / not yet driven), never caller choice; strike
+     "between two instructions with nothing to do" from the design; a
+     taken exception entry has its documented duration. Francesco chooses
+     the form: pass A's three-clause definition (exception-processing
+     sequence is its own step; interrupts sampled at step start) or the
+     independent review's form (entry included in the step that takes it,
+     "smallest/consistent" dropped) (IR F-03; A W3/W7; B Condition 2).
+  4. Charging rule: the documented total n is charged exactly — bus cycles
+     when they occur, the remainder at instruction end; a negative
+     remainder (STOP, 4(0/0)) is a per-form data defect for R0326 to
+     resolve and disclose; DIVS/DIVU maxima are a recorded convention.
+     Accuracy claim qualified: instruction totals and boundary-event
+     placement cycle-accurate; intra-instruction placement, the number of
+     even-slot phase waits, and exception-entry duration event-accurate
+     (IR F-04/F-05; A 2.1(b)/W2).
+  5. Register H-6 (autovectored IACK duration and E-clock phase convention —
+     User's Manual §3.7, §5, Appendix B to be consulted at R0327) and H-7
+     (IPL sample point, Figure 5-11) (IR F-05).
+  6. C3: the attachment times CPU bus-cycle accesses only; an untimed
+     storage path exists for DMA participants, test seeding and observation
+     (Manifest §15.7); ADR-0014 decides its form (IR F-06; A W5a).
+  7. Decisions 5 and 6 reworded to "closed at design level; structural
+     confirmation owed at R0327 against the implemented bus path"; reopen
+     conditions: a prefetch queue, any bus-originated exception, any change
+     to ADR-0011's Group 0 pushed-PC convention; mirror in this file's
+     registry (IR F-07; A 2.5/W6; B Condition 1).
+  8. Prefetch: its *existence* is a disclosed simplification (§17.6), only
+     its *placement* is hypothesis H-2; the Consequences remedy sentence
+     names a prefetch queue as a CPU-internal refinement that leaves the
+     bus path and step contract intact (A W4/W10; IR F-08/F-11).
+  9. Declare in `validation_strategy.md`, `tests/README.md` and the new
+     test's header that the composed-machine exact-CCK assertions encode
+     the idle clause and will be revised by the Release implementing the
+     executing clause (A C7).
+  10. Alternatives C becomes "direction recorded here; decided by
+     ADR-0014", with ADR-0014's obligations (a)–(g) listed, while the
+     principles of items 1, 2 and 6 stay in Decision 3 (A W5; IR §5).
+  RECOMMENDED (Francesco's discretion): Machine Configuration Baseline line
+  in the Release Document (A R1); `frame` wrap note and the stale "Roadmap
+  Sec 8" comment (B §7); initiation-vs-ownership sentence (IR §8); H-8
+  fetch-ahead functional trigger (IR F-11); reset-order / RESET bus cycles
+  as an ADR-0014 item (IR F-09); R0327's Gate 0 to weigh splitting STOP +
+  poll into R0328 (IR F-10); rule 13 heading vs bullets (A R5); suite-count
+  convention at Gate 4 (A R7); standard-range check precedes `memset` (A R8).
+    **Francesco's decisions (2026-08-22): all ten applied; item 3 in pass
+  A's three-clause form; PAL confirmed; documents stay in R0325's
+  `docs/`; Gate 3 on Opus via `gate-new-mechanism-implementation`.
+  ADR-0013 set to Accepted. Applied in: ADR-0013 (Status, Alternatives
+  A3/B4/C, Decisions 2–6, Consequences, Future Implications); the design
+  document (Secs 2, 4, 5, 6, 7, 8, 12, 14); the Research record (H-2
+  reworded, H-6/H-7 and S-1 added, F-11 caveat); `validation_strategy.md`
+  and `tests/README.md` (C7); `master_clock_semantics.md` 4.1 (R8); the
+  Release Document (Status, baseline line, Gate 2/3 entries, Sec 16);
+  `docs/README.md`; this file's registers below.**
+- Gate 3–5: NOT STARTED. Awaiting Francesco's approval of the Gate 2
+  verdict before Gate 3 begins (this milestone's own explicit stop
+  condition).
+
+Scope in one line: `am_timing_t` becomes the real CCK master clock
+(64-bit CCK counter; `hpos`/`vpos`/`frame`; PAL and NTSC constant sets;
+`am_timing_tick`); `am_machine_step` = one CCK (ADR-0013's idle clause);
+`step_count` removed; zero diff on CPU/Memory/Chipset/status/HAL; one new
+host suite; skeleton suite's step test updated in place. Target
+validation N/A.
+
+---
+
+## Where the milestone's knowledge lives
+
+- **Research record (primary sources only):**
+  `releases/R0325_Machine_Timing_Master_Clock/docs/research_machine_timing_ground_truth.md`
+  — findings F-1…F-13 (clock ratio; line/field structure; DMA slot
+  allocation with the first source-read transcription of AHRM Figure 6-9;
+  priorities and the 68000 even-cycle rule; 68000 bus cycle and wait
+  states; every M68000 User's Manual Section 8 timing table; interrupt
+    pending semantics; blitter cycle cost; the AHRM's own odd/even naming
+  inconsistency between Ch. 2 and Ch. 6), hypotheses H-1…H-7 and the
+  disclosed simplification S-1.
+- **Architecture design (milestone-wide):**
+  `releases/R0325_Machine_Timing_Master_Clock/docs/machine_timing_architecture.md`.
+- **Normative decisions:** `docs/adr/0013-cck-master-clock-and-machine-step.md`
+  (Accepted 2026-08-22). Scheduled: ADR-0014 (R0327, the timed bus path); R0326's
+  Gate 0 decides on its own ADR.
+
+## The execution model, in five sentences (so a compacted session keeps it)
+
+Time is a CCK counter owned by `am_timing_t`; the 68000 clock is exactly
+2 × CCK; no frequency is used inside the machine. Instruction handlers
+stay atomic; every CPU bus cycle (a 16-bit word transfer — a 32-bit
+access is two, each separately granted) is timed: the machine advances
+one CCK at a time — Timing first, then every participant in AHRM
+priority order, the 68000 last — and at each CCK the arbiter decides,
+with the chipset's state as of that CCK, whether the access may complete
+there (a grant is decided at the CCK it applies to, never predicted);
+bus cycles are charged when they occur and the remainder of the
+documented total `n` (User's Manual Section 8) at instruction end, so
+the total charged is exactly `n`. The chipset is caught up lazily at each
+bus cycle and each instruction boundary; pending interrupts are sampled
+at the start of each step (User's Manual 6.3.2). `am_machine_step` is a
+quiescence boundary conditioned on machine state, never the caller: one
+CCK when the CPU is not executing (not yet driven / stopped / halted);
+one exception-processing sequence when one is recognised at the
+boundary; otherwise one instruction, CCK-exact. Accuracy: instruction
+totals (exact where tabulated; maxima a recorded convention) and the
+placement of boundary events are cycle-accurate; intra-instruction
+placement, the count of even-slot phase waits, and exception-entry
+duration are event-accurate (H-2, H-3, H-6, H-7) until bus-trace
+evidence exists. The CPU initiates clock advance; Timing owns the clock.
+
+## Planned Release sequence (each gets its own Gate 0; not commitments)
+
+| Release | Concept | Notes |
+|---|---|---|
+| R0325 | CCK master clock; `am_machine_step` meaning (ADR-0013) | active |
+| R0326 | CPU publishes `n(r/w)` per executed instruction (Manifest Sec 20.3) | new CPU execution state → singleton, rule 13; host tests per form against Section 8 *and* the actual-access-count check; mechanism Release singleton, data rollout may batch under the Optimization Protocol |
+| R0327 | Timed bus path on Memory's bus attachment + CPU wiring (ADR-0014, resolving ADR-0004/0005); `am_machine_step` executing clause; even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together" |
+| R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
+| (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface R0327 defines |
+| (Platform-layer Release) | real-time pacing against a HAL hardware tick — first Target-Side-applicable Release since R0123 | Francesco performs the hardware step |
+
+## Hypotheses register (must be carried, never silently promoted)
+
+| ID | Open question | Convention in force | Verify at |
+|---|---|---|---|
+| H-1 | Which NTSC lines are 228 CCK long (phase of the alternation) | odd `vpos` → long; line 0 short | Custom Chipset beam-counter work / any primary-source statement |
+| H-2 | Intra-instruction placement of bus cycles and idle clocks (Section 8 gives totals only) | handler access order, earliest grant; remainder of the documented n charged at instruction end | bus-trace evidence (Visual68000-style track, later, separate) |
+| H-3 | CPU bus-cycle phase vs the even CCK slot; wait when mis-phased | first CPU-eligible free slot ≥ start; mis-phase waits exactly one CCK | same as H-2; first DMA channel |
+| H-4 | ROM/fast accesses phase-aligned to even slots or unconditioned | none needed until regions exist | Memory System milestone |
+| H-5 | Exact refresh slot indices within $00–$07 | none needed until refresh DMA exists | Custom Chipset refresh Release |
+| H-6 | Autovectored interrupt-acknowledge duration and E-clock phase (Table 8-14's 44(5/3) assumes a 4-clock IACK; Amiga IACK is VPA/E-synchronised; E phase undefined at power-on) | none needed before R0327; E phase to be fixed by a documented convention | R0327/ADR-0014: consult User's Manual Sec 3.7, Sec 5, Appendix B |
+| H-7 | IPL sample point relative to the instruction's last bus cycle (Figure 5-11) | sample at the start of the step, same CCK as the previous boundary (ADR-0013 Decision 2) | bus-trace evidence; Figure 5-11 re-read at R0327 |
+| S-1 (disclosed simplification, Sec 17.6 — not a hypothesis) | The 68000's fetch-ahead is documented to exist (Section 8, Table 8-9, Table 8-14) but is not modelled | none — totals are exact without it; consequence: stale-fetch semantics for code modifying the following word(s) | Historical Validation failure attributable to stale fetch, or bus-trace evidence; remedy is a CPU-internal prefetch queue (ADR-0013 Decision 5's reopen condition) |
+
+## Known Architectural Gaps Registry (this milestone)
+
+Inherited from `CPU_MILESTONE_STATE.md`, with their new status:
+
+- **Interrupts, DMA, bus arbitration/contention, cycle-accurate timing** —
+  now *this* milestone's job; decomposed into R0326/R0327/R0328+ above.
+- **A Machine Bus abstraction (ADR-0004/0005)** — to be introduced by
+  R0327 as the timed access path (ADR-0014), earlier than ADR-0005's
+  own predicted trigger, for the reason given in
+  `machine_timing_architecture.md` Sec 6.
+- **PC ownership / transient state (`instruction_pc`/`next_pc`)** —
+  **closed at design level by ADR-0013 (Decision 5); structural
+  confirmation owed at R0327/ADR-0014** (no participant reachable from
+  the catch-up loop has any path to `am_cpu_t`, traced in code). No new
+  CPU state. Reopen if a prefetch queue, any bus-originated exception, or
+  a change to ADR-0011's Group 0 pushed-PC convention is ever introduced.
+- **ADR-0012's re-examination trigger ("a per-access cycle or bus-cycle
+  accounting model")** — **re-examined at design level by ADR-0013
+  (Decision 6) and standing; structural confirmation owed at
+  R0327/ADR-0014, R0324-style, against the implemented bus path** (bus
+  path carries no CPU state; ADR-0012's mask-update-immediately-follows
+  invariant still holds with the attachment present on `am_memory_t`).
+- **The historical Amiga Chip RAM / full memory map** — unchanged; Memory
+  System milestone (after this one). Consequence for this milestone: the
+  only region that exists is historically chip RAM, so R0327's arbiter
+  treats every access as a chip-bus access, correctly.
+- **Raspberry Pi 4 bare-metal work beyond R0123** — unchanged; the
+  real-time pacer is the first Target-Side-applicable Release.
+
+New in this milestone:
+
+- **Interlace / long fields (LOF), VHPOSR encoding** — Custom Chipset;
+  `am_timing_t` will gain an explicit line-count interface then.
+- **`AM_MACHINE_VIDEO_STANDARD = PAL`** — provisional machine-profile
+  choice (Manifest Sec 15.2) pending Francesco's confirmation and the
+  profile mechanism.
+- **Placement of milestone-wide documents inside R0325's `docs/`** —
+  **confirmed by Francesco 2026-08-22** (no `docs/architecture/`;
+  repository structure unchanged, Manifest Sec 6.3).
+- **`AM_MACHINE_VIDEO_STANDARD = PAL`** — **confirmed by Francesco
+  2026-08-22** as the provisional reference configuration (supersedes the
+  "pending confirmation" entry above); still to be absorbed by the
+  machine-profile mechanism.
+- **ADR-0014's obligations (a)–(i)** (ADR-0013, Alternatives C) and the
+  recommended items not yet applied: the `frame` wrap note and the stale
+  "Roadmap Sec 8" placeholder comment (Gate 3 housekeeping); rule 13's
+  heading ("across Gates 2–4") vs its bullets (Gates 2–3) in the
+  protocol document (Francesco to clarify at leisure); the suite-count
+  convention to be stated once in R0325's Gate 4 report.
+- **Open transcription checks** in the Research record (two MOVEM cells
+  and one MOVE.L cell printed oddly in the source text) — re-check
+  against the page image at the Releases that implement those timings.
+
+---
+
+## Next Atomic Action
+
+1. **R0325 Gate 3 — on Francesco's go.** Invoke
+   `gate-new-mechanism-implementation` explicitly by name (Opus, per the
+   Gate 2 decision): acceptance tests first — exactly
+   `specs/validation_strategy.md`, with condition C7's declaration in
+   `tests/machine/test_timing_master_clock.c`'s header and the skeleton
+   suite's step test updated in place — then the smallest implementation
+   satisfying `specs/master_clock_semantics.md` (no wrap handling, no
+   extra queries, no derivation of `hpos`/`vpos` from `cck`; H-1 isolated
+   in the line-length function; `am_machine_step`'s doc comment carries
+   ADR-0013 Decision 2 verbatim; `frame` wrap note; stale "Roadmap Sec 8"
+   comment removed). Run the design-phase model switch back: the
+   orchestrating session returns to its normal default before Gate 3
+   (the override ends at Gate 2).
+2. Gate 4 (Sonnet): `cmake --build build --target verify` immediately;
+   zero-diff list of the Release Document Sec 8 via `git diff`; a grep
+   that no Hz constant is used in `src/machine/` arithmetic; state the
+   suite-count convention once in `host/validation_report_template.md`.
+3. Gate 5 (Sonnet): freeze, two-commit pattern, push (the design-phase
+   artifacts — `CLAUDE.md`, this file, ADR-0013, the R0325 folder, the
+   two subagent-definition updates — are untracked and go in with it).
+4. Then R0326's own Gate 0 (Research/design on Fable per the override if
+   new design is needed; it inherits ADR-0013 Decision 3(a)/(c)), with
+   autonomy resumed as for the CPU milestone — stopping only at a
+   bare-metal validation step, a genuinely insurmountable blocker, or a
+   decision this file names as Francesco's.
