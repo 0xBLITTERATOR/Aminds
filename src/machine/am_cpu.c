@@ -39752,6 +39752,101 @@ static am_status_t handle_eori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * LINK An,#<displacement> / UNLK An (R0289): see
+ * AM_CPU_OPCODE_LINK_MASK's own doc comment in am_cpu.h for the full
+ * derivation, including why UNLK's own pop is attempted before either
+ * state mutation (deliberately not a byte-for-byte mirror of "undo
+ * LINK's own steps in reverse order").
+ */
+static am_status_t handle_link(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint32_t old_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    reg = (uint8_t)(opcode & 0x07u);
+    old_an = read_address_register(cpu, reg);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the displacement-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, old_an);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7); /* commit the push's own stack-pointer decrement - the
+                                        * SAME universal step every push instruction in this
+                                        * codebase (BSR/PEA/JSR) already performs, unconditional
+                                        * on which register is being linked */
+    write_address_register(cpu, reg, new_a7); /* An becomes the frame pointer - a SEPARATE
+                                                 * assignment; harmlessly redundant when reg==7,
+                                                 * since it re-writes the same value the line
+                                                 * above already committed */
+    (void)am_cpu_set_a7(cpu, new_a7 + (uint32_t)displacement); /* reserve the frame's own space,
+                                                                  * a further, separate
+                                                                  * adjustment to the real stack
+                                                                  * pointer */
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_unlk(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint32_t an_value;
+    uint32_t old_an;
+    uint32_t current_a7;
+    am_status_t status;
+
+    reg = (uint8_t)(opcode & 0x07u);
+    an_value = read_address_register(cpu, reg);
+
+    status = am_memory_read32(memory, an_value, &old_an);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the pop failed before any state change -
+                         * deliberately attempted before A7 is touched at all, see this
+                         * handler's own doc comment in am_cpu.h */
+    }
+
+    (void)am_cpu_set_a7(cpu, an_value); /* "SP <- An", the real-hardware first step, performed
+                                          * UNCONDITIONALLY (harmlessly redundant when reg==7,
+                                          * writing the same value already there) - this matters
+                                          * specifically for UNLK A7, where An and A7 are the
+                                          * SAME underlying storage: the next line's own write
+                                          * must land on top of THIS value, not silently discard
+                                          * a separately-computed one */
+    write_address_register(cpu, reg, old_an); /* An (and, when reg==7, A7 too, being the same
+                                                 * storage) is restored to its own exact pre-LINK
+                                                 * value */
+    (void)am_cpu_get_a7(cpu, &current_a7); /* cannot fail: cpu already validated above. For
+                                              * reg==7 this now correctly reflects old_an (just
+                                              * written above); for reg!=7 it still reflects
+                                              * an_value (untouched by the write above, since An
+                                              * and A7 are different storage in that case) */
+    (void)am_cpu_set_a7(cpu, current_a7 + 4u); /* the stack advances past the popped word - for
+                                                  * UNLK A7 this correctly yields old_an + 4, not
+                                                  * old_an, matching real hardware's own sequential
+                                                  * "SP <- An; An <- (SP); SP <- SP + 4" behavior
+                                                  * when An and SP are the same register */
+    cpu->pc += 2u; /* opcode word only; UNLK has no extension words */
+    return AM_OK;
+}
+
+/*
  * MOVE An,USP / MOVE USP,An (R0283): pure register-to-register, no
  * <ea> decoding at all. `usp` is referenced directly (not through
  * am_cpu_get_a7/set_a7's own current-mode alias), while the An side
@@ -40977,7 +41072,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and eighty-nine entries do not justify a heavier
+ * scanned - nine hundred and ninety-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -41790,6 +41885,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ORI_W_SR_MASK,   AM_CPU_OPCODE_ORI_W_SR_MATCH,   handle_ori_w_sr   },
     { AM_CPU_OPCODE_ANDI_W_SR_MASK,  AM_CPU_OPCODE_ANDI_W_SR_MATCH,  handle_andi_w_sr  },
     { AM_CPU_OPCODE_EORI_W_SR_MASK,  AM_CPU_OPCODE_EORI_W_SR_MATCH,  handle_eori_w_sr  },
+    { AM_CPU_OPCODE_LINK_MASK, AM_CPU_OPCODE_LINK_MATCH, handle_link },
+    { AM_CPU_OPCODE_UNLK_MASK, AM_CPU_OPCODE_UNLK_MATCH, handle_unlk },
     { AM_CPU_OPCODE_MOVE_AN_USP_MASK, AM_CPU_OPCODE_MOVE_AN_USP_MATCH, handle_move_an_usp },
     { AM_CPU_OPCODE_MOVE_USP_AN_MASK, AM_CPU_OPCODE_MOVE_USP_AN_MATCH, handle_move_usp_an },
     { AM_CPU_OPCODE_MOVE_CCR_DN_MASK,   AM_CPU_OPCODE_MOVE_CCR_DN_MATCH,   handle_move_ccr_dn   },

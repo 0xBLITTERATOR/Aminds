@@ -15097,6 +15097,96 @@
  * primitive via R0281's own privilege-check helper, not a new
  * architectural boundary. See releases/R0283_CPU_Move_Usp/specs/.
  */
+/*
+ * LINK An,#<displacement>, UNLK An (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0289, the natural next step of
+ * R0288's own Program Control family - JMP/JSR compute a general
+ * `<ea>`, LINK/UNLK instead build/tear down a stack frame using a
+ * fixed displacement, a genuinely different mechanism, deliberately
+ * not bundled with JMP/JSR for that reason. Bundled with EACH OTHER
+ * following the same "complementary pair in one Release" precedent
+ * BSR+RTS (R0022), ILLEGAL+RTE (R0279), and JMP+JSR (R0288) already
+ * established.
+ *
+ *   LINK An,#<displacement>: 0100 1110 0101 0rrr   (0x4E50 + An)
+ *   UNLK An:                 0100 1110 0101 1rrr   (0x4E58 + An)
+ *
+ * Occupies the `0x4E50`-`0x4E5F` gap between TRAP's own `0x4E40`-
+ * `0x4E4F` (R0280) and MOVE USP's own `0x4E60`-`0x4E6F` (R0283) -
+ * genuinely untouched territory, confirmed via a proactive collision
+ * grep across the entire header/source/test tree for the full
+ * `0x4E50`-`0x4E5F` range BEFORE writing any code (zero hits).
+ *
+ * UNPRIVILEGED - unlike MOVE USP (which references `usp` DIRECTLY,
+ * bypassing the current-mode alias, the specific reason it requires
+ * Supervisor mode on real hardware), LINK/UNLK only ever touch
+ * "the current stack" via the ordinary `am_cpu_get_a7`/`set_a7`
+ * alias, the same mechanism BSR/PEA/JSR already use unprivileged.
+ * Neither handler calls `enforce_supervisor_or_raise_privilege_
+ * violation`.
+ *
+ * LINK's own four ordered steps: (1) push the CURRENT value of An
+ * (captured via `read_address_register` before ANY mutation) onto
+ * the current stack, exactly like PEA's own push - the real stack
+ * pointer (ssp/usp) is decremented by 4 via `am_cpu_get_a7`, the push
+ * address computed, then the value written; (2) on success,
+ * `am_cpu_set_a7(cpu, new_a7)` COMMITS that decrement into the real
+ * stack pointer - the same universal step every push instruction in
+ * this codebase (BSR/PEA/JSR) already performs unconditionally,
+ * regardless of which register is being linked; (3) SEPARATELY,
+ * `write_address_register(cpu, reg, new_a7)` - An becomes the frame
+ * pointer, aimed at its own just-pushed old value (harmlessly
+ * redundant when reg==7, since it re-writes the exact value step (2)
+ * already committed to the same underlying storage); (4)
+ * `am_cpu_set_a7(cpu, new_a7 + displacement)` - a further, separate
+ * adjustment to the real stack pointer, reserving the frame's own
+ * space. *** LINK A7,#<displacement> (the frame pointer being
+ * established IS A7 itself) is well-defined: steps (2) and (3) both
+ * write the identical value into the identical underlying storage
+ * (harmless redundancy, not a bug), and step (4) then adjusts that
+ * value further by the displacement - nothing is lost, since the
+ * value pushed in step (1) was captured before any mutation at all.
+ * Both paths (reg==7 and reg!=7) reuse the existing accessors
+ * unchanged, no new register-resolution logic needed. ***
+ *
+ * UNLK's own two ordered steps are the exact inverse of LINK's own
+ * two register-affecting steps (not of LINK's own displacement
+ * reservation - UNLK never needs to know what displacement LINK
+ * used, since collapsing A7 straight to An's own current value
+ * discards the entire reserved region in one step regardless of its
+ * own size): (1) pop a 32-bit value from the address An currently
+ * points to; (2) on success, `am_cpu_set_a7(cpu, an_value + 4u)` (the
+ * stack collapses to just past the popped word) and
+ * `write_address_register(cpu, reg, popped_value)` (An is restored to
+ * its own exact pre-LINK value).
+ *
+ * *** THE FALLIBLE POP IS PERFORMED BEFORE EITHER STATE MUTATION -
+ * deliberately NOT a byte-for-byte mirror of the naive "set A7 from
+ * An first, then pop into An" description a first reading of "UNLK
+ * inverts LINK's own steps" might suggest. *** Setting A7 from An's
+ * own value FIRST and only then attempting the pop would leave A7
+ * already collapsed even if the pop itself subsequently failed - a
+ * genuine partial-update hazard this codebase's own universal
+ * non-partial-update convention forbids. The pop is attempted from
+ * `an_value` as a plain local address, with `cpu` completely
+ * untouched until AFTER it succeeds; only then are A7 and An updated
+ * together. The externally observable result of a SUCCESSFUL UNLK is
+ * unaffected by this reordering - only the internal step order
+ * relative to the fallible operation changes, the same "commit only
+ * after success" discipline every fallible handler in this codebase
+ * already honors.
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * confirmed above. No new ADR - a named, anticipated extension of
+ * this codebase's own established push/pop and A7-alias idioms, not
+ * a new architectural boundary. See
+ * releases/R0289_CPU_Program_Control_Link_Unlk/specs/.
+ */
+#define AM_CPU_OPCODE_LINK_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_LINK_MATCH ((uint16_t)0x4E50u)
+#define AM_CPU_OPCODE_UNLK_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_UNLK_MATCH ((uint16_t)0x4E58u)
+
 #define AM_CPU_OPCODE_MOVE_AN_USP_MASK  ((uint16_t)0xFFF8u)
 #define AM_CPU_OPCODE_MOVE_AN_USP_MATCH ((uint16_t)0x4E60u)
 #define AM_CPU_OPCODE_MOVE_USP_AN_MASK  ((uint16_t)0xFFF8u)
