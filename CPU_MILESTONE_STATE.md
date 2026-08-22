@@ -7682,6 +7682,43 @@ change to `include/aminds/am_cpu.h`/`am_machine.c`/`.h`/
 sites remain unconverted** (105 - 56 = 49) after this freeze.
 Eighty-first consecutive Release.
 
+**R0321** — FROZEN (2026-08-22, commits `cc6eefa` feature + `7673244`
+freeze). The rollout campaign's own ELEVENTH slice: MOVE to/from
+CCR/SR's own entire memory-form family plus ADDX's/SUBX's own
+`-(Ay),-(Ax)` memory forms, CMPM's own `(Ay)+,(Ax)+` forms, and
+UNLK's own single Memory pop, 32 handlers, 42 call sites. No new ADR
+- reuses ADR-0011 unchanged. **MOVE SR's own existing privilege gate
+(`enforce_supervisor_or_raise_privilege_violation`, R0281) confirmed
+correctly ordered BEFORE the new alignment check** - exercised
+explicitly in Supervisor mode so the alignment trap, not a privilege
+violation, is what the test actually proves. **ADDX's/SUBX's own
+`-(Ay),-(Ax)` and CMPM's own `(Ay)+,(Ax)+` forms are the first in the
+campaign to touch Memory on BOTH operand sides** - an odd address on
+EITHER side traps, confirmed by separate source-side and destination-
+side tests; CMPM's own postincrement confirmed not committed on a
+trap, matching R0320's own MOVE precedent. **MOVEM's own 6 shared
+transfer-loop helpers are DELIBERATELY DEFERRED**, identified by
+direct signature inspection at Gate 0 (not discovered as a script
+failure): their signature doesn't match the scripted conversion's own
+assumed shape, and more importantly, a trap inside the helper's own
+loop must be signaled back through the CALLING handler (which has its
+own `cpu->pc +=` advance AFTER the helper returns) - the established
+in-handler `return AM_OK` idiom would let the caller silently
+overwrite the trap's own already-redirected pc, a genuine correctness
+bug if forced through unmodified. Fixing this needs an `out_trapped`
+parameter threaded through the helper and all 28 calling handlers - a
+small design step, deferred to its own dedicated Release rather than
+rushed into this one. Gate Model Policy: Sonnet throughout. Zero
+regressions (full `verify` run immediately after the scripted
+conversion, before any new test). New test file `tests/machine/
+test_cpu_address_error_ccr_sr_extend.c`, 18 checks across 8 test
+functions, all passing on the first run. No change to `include/
+aminds/am_cpu.h`/`am_machine.c`/`.h`/`am_status.h`/`am_memory.h`/`.c`.
+**7 word/long data-access call sites remain unconverted** (49 - 42 =
+7, all six MOVEM helpers) after this freeze - the LAST piece of the
+campaign's own disclosed 871-site scope, plus the still-separate 21
+ambiguous SP-relative sites. Eighty-second consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7866,8 +7903,8 @@ twenty-eight legal forms combined across R0306/R0307/R0308) - now
 now 100% COMPLETE. Every named mnemonic this milestone's own
 tracking has EVER carried is now at least minimally addressed./
 Address Error (vector 3): instruction-fetch alignment 100% COMPLETE
-(R0310); DATA-access alignment rollout IN PROGRESS (R0311-R0320) -
-546 handlers converted so far (MOVE's own 4 plain-AI forms, R0311;
+(R0310); DATA-access alignment rollout IN PROGRESS (R0311-R0321) -
+578 handlers converted so far (MOVE's own 4 plain-AI forms, R0311;
 ADD's and SUB's own entire 64-handler memory-form family, R0312;
 AND's and OR's own entire 63-handler memory-form family, R0313;
 ADDI's/SUBI's/ANDI's/ORI's/EORI's own entire 70-handler memory-form
@@ -7880,50 +7917,58 @@ ADDQ's/SUBQ's own opcode-embedded-count family, 42 handlers, R0318;
 MULU's/MULS's/DIVU's/DIVS's/CHK's own entire 45-handler memory-form
 family, all read-only, word-only, R0319; MOVE's own remaining
 28-handler addressing-mode set plus CMPI's/TST's own entire
-memory-form family, 56 handlers, R0320) via the ADR-0011 CPU-level
-wrapper mechanism, proven to generalize across plain Address
-Register Indirect, Displacement, PC-relative, two-extension-word,
-discarded-read (CLR), word-only-single-bit (shift/rotate), zero-write
-(R0317), reversed-role, opcode-embedded-operand (R0318),
-different-downstream-exception (CHK, R0319), and auto-modify-not-
-committed-on-trap (MOVE Postincrement/Predecrement, R0320)
-addressing/access shapes. **MOVE's own data-access alignment coverage
-is now 100% COMPLETE across every addressing mode.** **R0315 caught
-and fixed a latent conversion-script bug** (a multi-line trailing
-comment on CLR's own read-failure path was invisible to the original
-single-line-comment regex) and confirmed via full re-scan that
-R0311-R0314 were unaffected - CLR is the only family with that
-comment shape; R0316's own Gate 0 confirmed none of the eight
-shift/rotate mnemonics use that shape either, so the fix was
-precautionary there. **R0319 confirmed CHK's own two-trap ordering**:
-an odd-address source read raises Address Error (vector 3) and
-correctly preempts CHK's own separate bounds-violation trap (vector
-6, R0298/R0299) by construction. **R0320 confirmed MOVE's own
+memory-form family, 56 handlers, R0320; MOVE to/from CCR/SR's own
+entire family plus ADDX's/SUBX's own `-(Ay),-(Ax)` forms, CMPM's own
+`(Ay)+,(Ax)+` forms, and UNLK, 32 handlers, R0321) via the ADR-0011
+CPU-level wrapper mechanism, proven to generalize across plain
+Address Register Indirect, Displacement, PC-relative,
+two-extension-word, discarded-read (CLR), word-only-single-bit
+(shift/rotate), zero-write (R0317), reversed-role, opcode-embedded-
+operand (R0318), different-downstream-exception (CHK, R0319),
+auto-modify-not-committed-on-trap (MOVE Postincrement/Predecrement,
+R0320), pre-existing-privilege-gate-ordering, and two-sided-Memory-
+access (ADDX/SUBX/CMPM, R0321) addressing/access shapes. **MOVE's own
+data-access alignment coverage is now 100% COMPLETE across every
+addressing mode.** **R0315 caught and fixed a latent conversion-
+script bug** (a multi-line trailing comment on CLR's own read-failure
+path was invisible to the original single-line-comment regex) and
+confirmed via full re-scan that R0311-R0314 were unaffected - CLR is
+the only family with that comment shape; R0316's own Gate 0 confirmed
+none of the eight shift/rotate mnemonics use that shape either, so
+the fix was precautionary there. **R0319 confirmed CHK's own two-trap
+ordering**: an odd-address source read raises Address Error (vector
+3) and correctly preempts CHK's own separate bounds-violation trap
+(vector 6, R0298/R0299) by construction. **R0320 confirmed MOVE's own
 Postincrement/Predecrement auto-modify side effects do NOT commit on
-a trap** - direct inspection of `handle_move_w_pi_dn`'s own source
-confirmed the address-register write happens strictly after the
-wrapper's own trapped-check early return, before the corresponding
-test was written. A full inventory (R0312 Gate 0) found 871 call
-sites across 580 functions still needing conversion as of the R0311
-freeze; 822 of those are now done (92 in R0312, 91 in R0313, 140 in
-R0314, 112 in R0315, 112 in R0316, 90 in R0317, 84 in R0318, 45 in
-R0319, 56 in R0320), leaving **49** across roughly 38 functions -
-grouped by family and ordered by call-site count for future
-batching: MOVE to/from CCR/SR (25), MOVEM's own 6 shared helpers (7,
-transitively fixes 28 opcode handlers), ADDX/SUBX/CMPM/UNLK (17) -
-plus 21 further ambiguous SP-relative implicit push/pop sites (PEA/
-JSR/BSR/RTS/RTR/RTE/LINK) flagged as needing their own explicit scope
+a trap.** **R0321 confirmed MOVE SR's own existing privilege gate
+correctly precedes the new alignment check**, and identified (by
+direct signature inspection at Gate 0, BEFORE attempting conversion)
+that **MOVEM's own 6 shared transfer-loop helpers need a genuinely
+different propagation shape** - their signature doesn't match the
+scripted conversion's own assumed form, and a trap inside the
+helper's own per-register loop must be signaled back through the
+CALLING handler's own separate `cpu->pc +=` advance, which the
+established in-handler `return AM_OK` idiom cannot safely do without
+an `out_trapped` parameter threaded through the helper and its own 28
+calling handlers - deliberately deferred to its own dedicated
+Release rather than forced through. A full inventory (R0312 Gate 0)
+found 871 call sites across 580 functions still needing conversion as
+of the R0311 freeze; 864 of those are now done (92 in R0312, 91 in
+R0313, 140 in R0314, 112 in R0315, 112 in R0316, 90 in R0317, 84 in
+R0318, 45 in R0319, 56 in R0320, 42 in R0321), leaving **7** - ALL SIX
+of MOVEM's own shared helpers (7 call sites among them) - the LAST
+piece of the campaign's own disclosed 871-site scope. Separately, 21
+further ambiguous SP-relative implicit push/pop sites (PEA/JSR/BSR/
+RTS/RTR/RTE/LINK) remain flagged as needing their own explicit scope
 decision (real A7 has no alignment enforcement either, so these are
 architecturally in-scope, but structurally distinct from operand
 accesses and raise a reentrancy question for the trap machinery's own
-SP-relative pushes) before any future Release folds them into the
-campaign - a disclosed, tracked, mechanical rollout, NOT a silent
-gap. The remaining slices are small enough (49 call sites total) to
-close the campaign's own 871-site scope in one more Release, leaving
-only the 21 ambiguous sites' own scope decision open
-remains unscoped: the remaining 49
-call sites (plus the 21 ambiguous ones, pending their own scope
-decision) in Address Error's own data-access rollout, the
+SP-relative pushes) - NOT part of the 871 count, a disclosed,
+separate, still-open question
+remains unscoped: the remaining 7
+call sites (MOVEM's own helpers, needing an out_trapped propagation
+design step first) plus the 21 ambiguous ones (their own scope
+decision still pending) in Address Error's own data-access rollout, the
 entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
 (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
