@@ -39118,6 +39118,47 @@ static am_status_t handle_eori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 }
 
 /*
+ * MOVE An,USP / MOVE USP,An (R0283): pure register-to-register, no
+ * <ea> decoding at all. `usp` is referenced directly (not through
+ * am_cpu_get_a7/set_a7's own current-mode alias), while the An side
+ * goes through read_address_register/write_address_register, whose
+ * own existing reg==7 resolution already produces the correct
+ * real-hardware "A7 means the current stack pointer, i.e. ssp while
+ * privileged" semantics at this call site - see
+ * AM_CPU_OPCODE_MOVE_AN_USP_MASK's own doc comment in am_cpu.h for
+ * the full derivation.
+ */
+static am_status_t handle_move_an_usp(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg = (uint8_t)(opcode & 0x07u);
+    cpu->usp = read_address_register(cpu, reg);
+    cpu->pc += 2u; /* single fixed-length opcode word, no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_move_usp_an(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    am_status_t status;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    reg = (uint8_t)(opcode & 0x07u);
+    write_address_register(cpu, reg, cpu->usp);
+    cpu->pc += 2u; /* single fixed-length opcode word, no extension words */
+    return AM_OK;
+}
+
+/*
  * Shared byte-set computation for Scc (Motorola MC68000 Family
  * Programmer's Reference Manual): sets the destination Dn's own low
  * byte to 0xFF (condition_true) or 0x00 (otherwise), preserving the
@@ -39427,7 +39468,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and thirty-eight entries do not justify a heavier
+ * scanned - nine hundred and forty entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -40223,6 +40264,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ORI_W_SR_MASK,   AM_CPU_OPCODE_ORI_W_SR_MATCH,   handle_ori_w_sr   },
     { AM_CPU_OPCODE_ANDI_W_SR_MASK,  AM_CPU_OPCODE_ANDI_W_SR_MATCH,  handle_andi_w_sr  },
     { AM_CPU_OPCODE_EORI_W_SR_MASK,  AM_CPU_OPCODE_EORI_W_SR_MATCH,  handle_eori_w_sr  },
+    { AM_CPU_OPCODE_MOVE_AN_USP_MASK, AM_CPU_OPCODE_MOVE_AN_USP_MATCH, handle_move_an_usp },
+    { AM_CPU_OPCODE_MOVE_USP_AN_MASK, AM_CPU_OPCODE_MOVE_USP_AN_MATCH, handle_move_usp_an },
     { AM_CPU_OPCODE_ORI_B_AI_MASK, AM_CPU_OPCODE_ORI_B_AI_MATCH, handle_ori_b_ai },
     { AM_CPU_OPCODE_ORI_B_PI_MASK, AM_CPU_OPCODE_ORI_B_PI_MATCH, handle_ori_b_pi },
     { AM_CPU_OPCODE_ORI_B_PD_MASK, AM_CPU_OPCODE_ORI_B_PD_MATCH, handle_ori_b_pd },

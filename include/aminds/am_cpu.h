@@ -14846,6 +14846,68 @@
 #define AM_CPU_OPCODE_EORI_W_SR_MATCH ((uint16_t)0x0A7Cu)
 
 /*
+ * MOVE An,USP / MOVE USP,An (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0283, the smallest of the five real MC68000
+ * MOVE-to/from-SR/CCR/USP forms (the other four - MOVE <ea>,CCR,
+ * MOVE SR,<ea>, MOVE <ea>,SR, and MOVE SR,<ea>'s own destination
+ * forms - each require general effective-address decoding this
+ * codebase has never abstracted into a shared dispatcher; every
+ * addressing form is its own copy-adapted handler, per the established
+ * MOVEA/CLR/NOT precedent, so those four are deliberately deferred to
+ * their own future Releases rather than bundled here). This pair is
+ * pure register-to-register - no <ea> decoding, no extension words -
+ * and is bundled together following the same "exact inverses paired
+ * in one Release" precedent BSR+RTS (R0022) and ILLEGAL+RTE (R0279)
+ * already established.
+ *
+ *   MOVE An,USP: 0100 1110 0110 0rrr   (0x4E60 + An, direction bit=0)
+ *   MOVE USP,An: 0100 1110 0110 1rrr   (0x4E68 + An, direction bit=1)
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source/test tree for the full
+ * `0x4E60`-`0x4E6F` range. Found ZERO existing constants, handlers, or
+ * literal test opcodes in this range. Nearest neighbors: NOT.L's own
+ * memory forms top out at `0x46B9` (a different top nibble entirely,
+ * no risk); the fixed single-word opcodes RESET/NOP/STOP/RTE/RTS/
+ * TRAPV/RTR occupy `0x4E70`-`0x4E77`, safely above this range.
+ *
+ * *** PRIVILEGED: both directions call
+ * `enforce_supervisor_or_raise_privilege_violation` (R0281) as their
+ * own literal FIRST statement - the fifth and sixth call sites for
+ * that helper, still entirely within am_cpu.c, so it remains
+ * file-local `static` (see R0282's own reasoning for why eager
+ * promotion to a header declaration was declined). ***
+ *
+ * *** `usp` is referenced DIRECTLY, not through `am_cpu_get_a7`/
+ * `set_a7`'s own current-mode-dependent alias: real hardware treats
+ * `usp` as a distinct, explicitly-named register these instructions
+ * always target regardless of the CURRENT Supervisor state (which is
+ * guaranteed set at this point anyway, since the privilege check
+ * already passed). The `An` side, however, DOES go through
+ * `read_address_register`/`write_address_register` (R0022/R0029),
+ * whose own existing `reg==7` resolution already does the right thing
+ * here: since Supervisor is guaranteed set by the time this code runs,
+ * `read_address_register(cpu, 7)`/`write_address_register(cpu, 7,
+ * ...)` correctly resolve to `cpu->ssp` - "A7" genuinely means "the
+ * current stack pointer," which while privileged IS `ssp`. No new
+ * register-resolution logic was needed; the existing alias already
+ * produces the correct real-hardware semantics for this specific
+ * call site. ***
+ *
+ * `cpu->pc += 2u` only - single fixed-length opcode word, no
+ * extension words of any kind (register-to-register, no immediate,
+ * no <ea>).
+ *
+ * No new ADR - a named, anticipated extension of ADR-0009's own
+ * primitive via R0281's own privilege-check helper, not a new
+ * architectural boundary. See releases/R0283_CPU_Move_Usp/specs/.
+ */
+#define AM_CPU_OPCODE_MOVE_AN_USP_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_AN_USP_MATCH ((uint16_t)0x4E60u)
+#define AM_CPU_OPCODE_MOVE_USP_AN_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVE_USP_AN_MATCH ((uint16_t)0x4E68u)
+
+/*
  * ORI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000
  * Family Programmer's Reference Manual): R0272. Closes ORI's own
  * memory-destination gap the same way R0269/R0270/R0271 closed it for
