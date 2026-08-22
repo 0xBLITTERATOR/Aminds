@@ -37658,6 +37658,158 @@ static am_status_t handle_cmpa_l_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 }
 
 /*
+ * CMPM.B/.W/.L (Ay)+,(Ax)+ (R0287): Ay (source) is read and
+ * postincremented FIRST, then Ax (destination) is read and
+ * postincremented SECOND - each commits independently immediately
+ * after its own successful read, so a failed Ax read leaves Ay's own
+ * postincrement standing (correct by construction, not a bug). Reuses
+ * handle_cmp_{b,w,l}_dn_dn's own exact N/Z/V/C formula verbatim - see
+ * AM_CPU_OPCODE_CMPM_B_MASK's own doc comment in am_cpu.h for the
+ * full derivation, including the same-register (`CMPM.W
+ * (A3)+,(A3)+`) correctness risk this shape introduces.
+ */
+static am_status_t handle_cmpm_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_ax;
+    uint8_t reg_src_ay;
+    uint32_t address_ay;
+    uint32_t address_ax;
+    uint8_t a;
+    uint8_t b;
+    uint8_t byte_result;
+    am_status_t status;
+    int is_borrow;
+    int is_overflow;
+
+    reg_dst_ax = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_ay = (uint8_t)(opcode & 0x07u);
+
+    address_ay = read_address_register(cpu, reg_src_ay);
+    status = am_memory_read8(memory, address_ay, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the source read failed before any state change */
+    }
+    write_address_register(cpu, reg_src_ay, address_ay + postincrement_byte_amount(reg_src_ay));
+
+    address_ax = read_address_register(cpu, reg_dst_ax);
+    status = am_memory_read8(memory, address_ax, &a);
+    if (status != AM_OK) {
+        return status; /* Ay's own postincrement already stands, deliberately not rolled back -
+                         * see this handler's own doc comment in am_cpu.h */
+    }
+    write_address_register(cpu, reg_dst_ax, address_ax + postincrement_byte_amount(reg_dst_ax));
+
+    byte_result = (uint8_t)(a - b); /* computed for flags only - never stored */
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ byte_result) & 0x80u) != 0u;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; CMPM.B has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_cmpm_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_ax;
+    uint8_t reg_src_ay;
+    uint32_t address_ay;
+    uint32_t address_ax;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    am_status_t status;
+    int is_borrow;
+    int is_overflow;
+
+    reg_dst_ax = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_ay = (uint8_t)(opcode & 0x07u);
+
+    address_ay = read_address_register(cpu, reg_src_ay);
+    status = am_memory_read16(memory, address_ay, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the source read failed before any state change */
+    }
+    write_address_register(cpu, reg_src_ay, address_ay + 2u);
+
+    address_ax = read_address_register(cpu, reg_dst_ax);
+    status = am_memory_read16(memory, address_ax, &a);
+    if (status != AM_OK) {
+        return status; /* Ay's own postincrement already stands, deliberately not rolled back -
+                         * see this handler's own doc comment in am_cpu.h */
+    }
+    write_address_register(cpu, reg_dst_ax, address_ax + 2u);
+
+    word_result = (uint16_t)(a - b); /* computed for flags only - never stored */
+    is_borrow = a < b;
+    is_overflow = ((a ^ b) & (a ^ word_result) & 0x8000u) != 0u;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; CMPM.W has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_cmpm_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_ax;
+    uint8_t reg_src_ay;
+    uint32_t address_ay;
+    uint32_t address_ax;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    am_status_t status;
+    int is_borrow;
+    int is_overflow;
+
+    reg_dst_ax = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_ay = (uint8_t)(opcode & 0x07u);
+
+    address_ay = read_address_register(cpu, reg_src_ay);
+    status = am_memory_read32(memory, address_ay, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the source read failed before any state change */
+    }
+    write_address_register(cpu, reg_src_ay, address_ay + 4u);
+
+    address_ax = read_address_register(cpu, reg_dst_ax);
+    status = am_memory_read32(memory, address_ax, &a);
+    if (status != AM_OK) {
+        return status; /* Ay's own postincrement already stands, deliberately not rolled back -
+                         * see this handler's own doc comment in am_cpu.h */
+    }
+    write_address_register(cpu, reg_dst_ax, address_ax + 4u);
+
+    result = a - b; /* computed for flags only - never stored */
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only; CMPM.L has no extension words */
+    return AM_OK;
+}
+
+/*
  * EORI.B/.W/.L <ea> handlers (Motorola MC68000 Family Programmer's
  * Reference Manual): EORI's own "second wave," closing the memory
  * `<ea>` gap the same way ADDI's, SUBI's, ANDI's, and ORI's own
@@ -40343,7 +40495,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and seventy-two entries do not justify a heavier
+ * scanned - nine hundred and seventy-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -41094,6 +41246,9 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMPA_L_PCDI_MASK, AM_CPU_OPCODE_CMPA_L_PCDI_MATCH, handle_cmpa_l_pcdi },
     { AM_CPU_OPCODE_CMPA_L_PCIX_MASK, AM_CPU_OPCODE_CMPA_L_PCIX_MATCH, handle_cmpa_l_pcix },
     { AM_CPU_OPCODE_CMPA_L_IMM_MASK, AM_CPU_OPCODE_CMPA_L_IMM_MATCH, handle_cmpa_l_imm },
+    { AM_CPU_OPCODE_CMPM_B_MASK, AM_CPU_OPCODE_CMPM_B_MATCH, handle_cmpm_b },
+    { AM_CPU_OPCODE_CMPM_W_MASK, AM_CPU_OPCODE_CMPM_W_MATCH, handle_cmpm_w },
+    { AM_CPU_OPCODE_CMPM_L_MASK, AM_CPU_OPCODE_CMPM_L_MATCH, handle_cmpm_l },
     { AM_CPU_OPCODE_CMPI_B_DN_MASK,     AM_CPU_OPCODE_CMPI_B_DN_MATCH,     handle_cmpi_b_dn    },
     { AM_CPU_OPCODE_CMPI_W_DN_MASK,     AM_CPU_OPCODE_CMPI_W_DN_MATCH,     handle_cmpi_w_dn    },
     { AM_CPU_OPCODE_CMPI_L_DN_MASK,     AM_CPU_OPCODE_CMPI_L_DN_MATCH,     handle_cmpi_l_dn    },

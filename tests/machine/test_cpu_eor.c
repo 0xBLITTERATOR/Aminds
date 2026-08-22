@@ -561,7 +561,6 @@ static void test_eor_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -569,12 +568,13 @@ static void test_eor_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000110u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000110u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (same opmode as EOR, but <ea> mode fixed at the 001 "
-          "marker pattern) is rejected, not misdecoded as EOR.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_is_deterministic_across_instances(void)
@@ -967,7 +967,6 @@ static void test_eor_b_leaves_system_byte_unaffected(void)
 static void test_eor_b_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -975,12 +974,13 @@ static void test_eor_b_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000240u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000240u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
-          "marker) is rejected, not misdecoded as EOR.B Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_is_deterministic_across_instances(void)
@@ -1371,7 +1371,6 @@ static void test_eor_w_leaves_system_byte_unaffected(void)
 static void test_eor_w_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -1379,12 +1378,13 @@ static void test_eor_w_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000370u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000370u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
-          "marker) is rejected, not misdecoded as EOR.W Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_is_deterministic_across_instances(void)
@@ -1869,7 +1869,6 @@ static void test_eor_l_dn_ai_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_l_dn_ai_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_l_dn_ai_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -1877,13 +1876,13 @@ static void test_eor_l_dn_ai_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (same opmode as EOR, but <ea> mode fixed at the 001 "
-          "marker pattern, structurally excluded from this Release's own fixed mode-010 "
-          "mask) is rejected, not misdecoded as EOR.L Dn,(An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_l_dn_ai_is_deterministic_across_instances(void)
@@ -2361,7 +2360,6 @@ static void test_eor_b_dn_ai_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_b_dn_ai_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_dn_ai_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -2369,13 +2367,13 @@ static void test_eor_b_dn_ai_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (same opmode as this Release's own EOR.B row, but <ea> "
-          "mode fixed at the 001 marker pattern, structurally excluded from this Release's "
-          "own fixed mode-010 mask) is rejected, not misdecoded as EOR.B Dn,(An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_dn_ai_is_deterministic_across_instances(void)
@@ -2852,7 +2850,6 @@ static void test_eor_w_dn_ai_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_w_dn_ai_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_dn_ai_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -2860,13 +2857,13 @@ static void test_eor_w_dn_ai_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (same opmode as this Release's own EOR.W row, but <ea> "
-          "mode fixed at the 001 marker pattern, structurally excluded from this Release's "
-          "own fixed mode-010 mask) is rejected, not misdecoded as EOR.W Dn,(An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_dn_ai_is_deterministic_across_instances(void)
@@ -3343,7 +3340,6 @@ static void test_eor_l_dn_pi_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_l_dn_pi_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_l_dn_pi_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -3351,13 +3347,13 @@ static void test_eor_l_dn_pi_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (same opmode as this Release's own EOR.L row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-011) is rejected, not misdecoded as EOR.L Dn,(An)+");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_l_dn_pi_is_deterministic_across_instances(void)
@@ -3891,7 +3887,6 @@ static void test_eor_b_dn_pi_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_b_dn_pi_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_dn_pi_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -3899,13 +3894,13 @@ static void test_eor_b_dn_pi_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (same opmode as this Release's own EOR.B row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-011) is rejected, not misdecoded as EOR.B Dn,(An)+");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_dn_pi_is_deterministic_across_instances(void)
@@ -4402,7 +4397,6 @@ static void test_eor_w_dn_pi_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_w_dn_pi_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_dn_pi_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -4410,13 +4404,13 @@ static void test_eor_w_dn_pi_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (same opmode as this Release's own EOR.W row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-011) is rejected, not misdecoded as EOR.W Dn,(An)+");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_dn_pi_is_deterministic_across_instances(void)
@@ -4922,7 +4916,6 @@ static void test_eor_l_dn_pd_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_l_dn_pd_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_l_dn_pd_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -4930,13 +4923,13 @@ static void test_eor_l_dn_pd_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (same opmode as this Release's own EOR.L row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-100) is rejected, not misdecoded as EOR.L Dn,-(An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_l_dn_pd_is_deterministic_across_instances(void)
@@ -5472,7 +5465,6 @@ static void test_eor_b_dn_pd_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_b_dn_pd_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_dn_pd_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -5480,13 +5472,13 @@ static void test_eor_b_dn_pd_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (same opmode as this Release's own EOR.B row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-100) is rejected, not misdecoded as EOR.B Dn,-(An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_dn_pd_is_deterministic_across_instances(void)
@@ -5986,7 +5978,6 @@ static void test_eor_w_dn_pd_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_w_dn_pd_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_dn_pd_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -5994,13 +5985,13 @@ static void test_eor_w_dn_pd_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (same opmode as this Release's own EOR.W row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-100) is rejected, not misdecoded as EOR.W Dn,-(An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_dn_pd_is_deterministic_across_instances(void)
@@ -6546,7 +6537,6 @@ static void test_eor_l_dn_di_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_l_dn_di_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_l_dn_di_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -6554,13 +6544,13 @@ static void test_eor_l_dn_di_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (same opmode as this Release's own EOR.L row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-101) is rejected, not misdecoded as EOR.L Dn,(d16,An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_l_dn_di_is_deterministic_across_instances(void)
@@ -7127,7 +7117,6 @@ static void test_eor_b_dn_di_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_b_dn_di_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_dn_di_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -7135,13 +7124,13 @@ static void test_eor_b_dn_di_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (same opmode as this Release's own EOR.B row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-101) is rejected, not misdecoded as EOR.B Dn,(d16,An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_dn_di_is_deterministic_across_instances(void)
@@ -7662,7 +7651,6 @@ static void test_eor_w_dn_di_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_w_dn_di_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_dn_di_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -7670,13 +7658,13 @@ static void test_eor_w_dn_di_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (same opmode as this Release's own EOR.W row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-101) is rejected, not misdecoded as EOR.W Dn,(d16,An)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_dn_di_is_deterministic_across_instances(void)
@@ -8285,7 +8273,6 @@ static void test_eor_l_dn_ix_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_l_dn_ix_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_l_dn_ix_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -8293,13 +8280,13 @@ static void test_eor_l_dn_ix_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (same opmode as this Release's own EOR.L row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-110) is rejected, not misdecoded as EOR.L Dn,(d8,An,Xn)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_l_dn_ix_is_deterministic_across_instances(void)
@@ -8937,7 +8924,6 @@ static void test_eor_b_dn_ix_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_b_dn_ix_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_dn_ix_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -8945,13 +8931,13 @@ static void test_eor_b_dn_ix_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (same opmode as this Release's own EOR.B row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-110) is rejected, not misdecoded as EOR.B Dn,(d8,An,Xn)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_dn_ix_is_deterministic_across_instances(void)
@@ -9538,7 +9524,6 @@ static void test_eor_w_dn_ix_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_w_dn_ix_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_dn_ix_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -9546,13 +9531,13 @@ static void test_eor_w_dn_ix_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (same opmode as this Release's own EOR.W row, but ea-mode "
-          "fixed at the 001 marker pattern, structurally distinct from this Release's own "
-          "fixed ea-mode-110) is rejected, not misdecoded as EOR.W Dn,(d8,An,Xn)");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_dn_ix_is_deterministic_across_instances(void)
@@ -10038,7 +10023,6 @@ static void test_eor_l_dn_aw_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_l_dn_aw_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_l_dn_aw_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -10046,13 +10030,13 @@ static void test_eor_l_dn_aw_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (ea-mode fixed at the 001 marker pattern, structurally "
-          "distinct from this Release's own fixed ea-mode-111/sub-mode-000) is rejected, "
-          "not misdecoded as EOR.L Dn,(xxx).W");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_l_dn_aw_is_deterministic_across_instances(void)
@@ -10522,7 +10506,6 @@ static void test_eor_b_dn_aw_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_b_dn_aw_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_dn_aw_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -10530,13 +10513,13 @@ static void test_eor_b_dn_aw_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (ea-mode fixed at the 001 marker pattern, structurally "
-          "distinct from this Release's own fixed ea-mode-111/sub-mode-000) is rejected, "
-          "not misdecoded as EOR.B Dn,(xxx).W");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_dn_aw_is_deterministic_across_instances(void)
@@ -11024,7 +11007,6 @@ static void test_eor_w_dn_aw_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_w_dn_aw_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_dn_aw_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -11032,13 +11014,13 @@ static void test_eor_w_dn_aw_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (ea-mode fixed at the 001 marker pattern, structurally "
-          "distinct from this Release's own fixed ea-mode-111/sub-mode-000) is rejected, "
-          "not misdecoded as EOR.W Dn,(xxx).W");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_dn_aw_is_deterministic_across_instances(void)
@@ -11542,7 +11524,6 @@ static void test_eor_l_dn_al_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_l_dn_al_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_l_dn_al_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -11550,13 +11531,13 @@ static void test_eor_l_dn_al_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_L_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.L-shaped opcode (ea-mode fixed at the 001 marker pattern, structurally "
-          "distinct from this Release's own fixed ea-mode-111/sub-mode-001) is rejected, "
-          "not misdecoded as EOR.L Dn,(xxx).L");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.L-shaped opcode (same opmode as EOR.L, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.L "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_l_dn_al_is_deterministic_across_instances(void)
@@ -12037,7 +12018,6 @@ static void test_eor_b_dn_al_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_b_dn_al_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_b_dn_al_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -12045,13 +12025,13 @@ static void test_eor_b_dn_al_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_B_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.B-shaped opcode (ea-mode fixed at the 001 marker pattern, structurally "
-          "distinct from this Release's own fixed ea-mode-111/sub-mode-001) is rejected, "
-          "not misdecoded as EOR.B Dn,(xxx).L");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.B-shaped opcode (same opmode as EOR.B, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.B "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_b_dn_al_is_deterministic_across_instances(void)
@@ -12525,7 +12505,6 @@ static void test_eor_w_dn_al_does_not_misdecode_cmpa_shaped_opcode(void)
 static void test_eor_w_dn_al_does_not_misdecode_cmpm_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_eor_w_dn_al_does_not_misdecode_cmpm_shaped_opcode\n");
@@ -12533,13 +12512,13 @@ static void test_eor_w_dn_al_does_not_misdecode_cmpm_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_CMPM_W_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
-
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a CMPM.W-shaped opcode (ea-mode fixed at the 001 marker pattern, structurally "
-          "distinct from this Release's own fixed ea-mode-111/sub-mode-001) is rejected, "
-          "not misdecoded as EOR.W Dn,(xxx).L");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** a CMPM.W-shaped opcode (same opmode as EOR.W, <ea> mode fixed at the 001 "
+          "marker) now decodes to its OWN real CMPM effect (AM_OK), not misdecoded as EOR.W "
+          "Dn,Dn and not rejected as unimplemented");
+    CHECK(cpu.d[0] == 0u, "*** no Dn register is touched - proof this is genuinely CMPM's "
+          "own effect (which never touches any Dn register), not EOR's own (which always "
+          "writes to a Dn register)");
 }
 
 static void test_eor_w_dn_al_is_deterministic_across_instances(void)

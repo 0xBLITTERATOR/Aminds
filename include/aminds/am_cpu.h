@@ -14398,6 +14398,86 @@
 #define AM_CPU_OPCODE_CMPA_L_IMM_MATCH  ((uint16_t)0xB1FCu)
 
 /*
+ * CMPM.B/.W/.L (Ay)+,(Ax)+ (Compare Memory to Memory) (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0287. Structurally
+ * DISTINCT from CMPA despite the similar name - CMPM has exactly ONE
+ * addressing shape, architecturally fixed (always both operands
+ * postincrement-addressed), not a general `<ea>` field - so there is
+ * no "seven data-alterable forms" dimension the way CLR/TST/CMPI
+ * have. All three sizes fit in one small, self-contained Release.
+ *
+ *   1011 xxx 1 ss 001 yyy   (xxx=Ax destination, ss=size, yyy=Ay source)
+ *
+ * Lives WITHIN EOR's own opmode range (top nibble 0xB, opmode values
+ * 4/5/6 shared between EOR and CMPM) but is disambiguated by mode
+ * field bits 5-3 fixed at `001` - "An-direct" is never a legal EOR
+ * destination (EOR's own destination must be data-alterable), so
+ * Motorola repurposed this otherwise-unreachable mode value as CMPM's
+ * own discriminator. Confirmed via bit-level derivation AND
+ * independently corroborated by two regression canaries already
+ * living in this codebase's own history: `test_cpu_eor.c`'s own
+ * `OPCODE_CMPM_{B,W,L}_SHAPE` constants (0xB108/0xB148/0xB188,
+ * originally written to assert these exact values return
+ * AM_ERROR_OPCODE_NOT_IMPLEMENTED through EOR's own dispatch) and
+ * `test_cpu_cmp.c`'s own discussion of this same opmode/mode
+ * boundary. This Release makes those two constants real for the
+ * first time - see the "own regression opcode now real" correction
+ * this necessitates in `test_cpu_eor.c`, the same R0018/R0263
+ * precedent.
+ *
+ *   CMPM.B (Ay)+,(Ax)+: MASK 0xF1F8, MATCH 0xB108
+ *   CMPM.W (Ay)+,(Ax)+: MASK 0xF1F8, MATCH 0xB148
+ *   CMPM.L (Ay)+,(Ax)+: MASK 0xF1F8, MATCH 0xB188
+ *
+ * Semantics: computes `Ax_value - Ay_value` (destination minus
+ * source, the same direction ordinary CMP/CMPA already use) for
+ * flags ONLY - the result is never stored, the same "compute but
+ * never write back" shape CMP/CMPA already established. Reuses
+ * handle_cmp_{b,w,l}_dn_dn's own exact N/Z/V/C formula verbatim - X
+ * is explicitly NOT touched, the defining CMP-family (not ADD/SUB-
+ * family) distinction those handlers already established.
+ *
+ * *** Side effect, unconditional on the compare result: BOTH address
+ * registers are postincremented by the operand's own size in bytes
+ * (byte=`postincrement_byte_amount` per-register, honoring the A7-
+ * stays-word-aligned exception; word=+2; long=+4). Ay (source) is
+ * read and postincremented FIRST, then Ax (destination) is read and
+ * postincremented SECOND - the same "source's own side effect
+ * happens first" ordering CMPA's own postincrement handlers already
+ * establish. Each postincrement commits independently, immediately
+ * after its own successful read - the same "commit only after
+ * success" idiom every postincrement handler in this codebase already
+ * honors - so a second-read (Ax) failure leaves Ay's own already-
+ * committed postincrement standing, deliberately NOT rolled back:
+ * this is not a partial-failure bug to guard against, it is the
+ * architecturally correct behavior by construction, the same real-
+ * hardware "each operand fetch is its own committed bus cycle" shape.
+ * ***
+ *
+ * *** THE FIRST INSTRUCTION IN THIS CODEBASE TO PERFORM TWO
+ * INDEPENDENT FALLIBLE MEMORY READS, EACH WITH ITS OWN ADDRESS-
+ * REGISTER SIDE EFFECT, WITHIN A SINGLE INSTRUCTION EXECUTION. ***
+ * Every existing MOVE handler anchors one side to Dn (register-
+ * direct); CMPA's own postincrement handlers postincrement only the
+ * SOURCE, with the destination a plain register read. This makes the
+ * same-register case (`CMPM.W (A3)+,(A3)+`, legal on real hardware)
+ * a genuinely new correctness risk worth its own dedicated test: Ay
+ * is read from A3's ORIGINAL address and A3 is incremented once, THEN
+ * Ax is read from A3's NOW-ALREADY-INCREMENTED address and A3 is
+ * incremented a second time - the destination read genuinely observes
+ * the source read's own side effect, and A3 ends up advanced by
+ * TWICE the operand size, not once.
+ *
+ * No new ADR. See releases/R0287_CPU_Compare_Memory/specs/.
+ */
+#define AM_CPU_OPCODE_CMPM_B_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPM_B_MATCH ((uint16_t)0xB108u)
+#define AM_CPU_OPCODE_CMPM_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPM_W_MATCH ((uint16_t)0xB148u)
+#define AM_CPU_OPCODE_CMPM_L_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMPM_L_MATCH ((uint16_t)0xB188u)
+
+/*
  * CMPI.B/.W/.L #imm,Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): R0265. The FIRST instruction in this codebase's own history
  * to open the immediate-group opcode nibble (top nibble `0000`) - a
