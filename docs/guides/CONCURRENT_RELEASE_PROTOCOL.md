@@ -104,5 +104,92 @@ expires with it, together with the protocol it extends. Extending it to
 future milestones requires Francesco's explicit approval, evaluated once
 this milestone completes.
 
+## Gate Model Policy
+
+Extends the Concurrent Release Extension above with a policy for model
+selection across Gates 0–5. This policy does not change what each Gate
+requires (Manifest Part V); it only decides which model executes it.
+
+10. **One model decision per release, made at Gate 0.** Model selection
+    is not re-decided at each Gate. It is made once, as part of Gate 0's
+    existing scope and dependency analysis, and recorded in that
+    release's Gate 0 notes alongside the dependency analysis rule 3
+    already requires. The decision holds for every Gate of that release
+    unless a Gate 4 finding triggers the single exception in rule 13.
+
+11. **Default: Sonnet, for every Gate, for every release.** Sonnet is
+    the default model for Gates 0 through 5 of any release that reuses
+    an established pattern — proven MASK/MATCH shapes, reused CCR
+    formulas, reused fallible-operation counts, a direct reference
+    handler to derive the specification from. This is the common case:
+    per this project's own history, the large majority of releases are
+    exactly this, and no model switch occurs across any of their Gates.
+
+12. **Batches are always Sonnet, by construction.** Every member of a
+    concurrent batch (rule 3 above) is, by that rule's own definition,
+    a release that introduces no genuinely new architecture or CPU
+    state. No batch member is therefore ever eligible for escalation
+    under rule 13. This is not a separate restriction; it follows
+    directly from rule 3, and is stated here only to remove any
+    ambiguity between the two policies.
+
+13. **Escalation: decided once at Gate 0, applied across Gates 2–4.**
+    A release escalates away from the Sonnet default ONLY when Gate 0's
+    own dependency analysis concludes the release introduces genuinely
+    new architecture or new CPU state (the same finding that, per rule
+    3, already forces it to be a singleton release, never a batch
+    member). When that finding is made:
+    - Gate 2 (Architecture Review) and Gate 3 (Acceptance Tests +
+      Implementation) run on **Opus**.
+    - If Gate 3 or Gate 4 then surfaces a finding that is not merely a
+      new pattern but a genuinely subtle question of machine behavior —
+      the kind of finding the Manifest's Authorized Technical Ground
+      Truth (§4.3.1) would require investigating against primary
+      documentation rather than resolving by pattern-matching — the
+      release may escalate further to **Fable** for that finding only,
+      with the reason recorded in the release's own documentation
+      (Gate 4 validation notes, or an ADR if the finding rises to that
+      level).
+    - Gates 0, 1, and 5 stay on Sonnet even in an escalated release:
+      planning, specification transcription, and freeze are the same
+      mechanical shape regardless of how hard Gate 2/3/4 turn out to
+      be.
+
+14. **No silent escalation.** A model switch away from the Sonnet
+    default is never inferred from a Gate's own content mid-Gate. It is
+    either the Gate 0 decision (rule 13) or an explicit, documented
+    Gate 4 finding (rule 13's second bullet). This mirrors the
+    Manifest's No Magic Principle (§7.2): the model in use for a Gate
+    must be as traceable to a documented reason as any other
+    engineering decision.
+
+15. **Mechanism.** Two implementations are available and may be used
+    together:
+    - **Protocol-level (default):** the acting Claude Code session runs
+      `/model sonnet` (or the already-active default) at Gate 0 and,
+      only for an escalated release, `/model opus` before Gate 2 and
+      back to `/model sonnet` before Gate 5. This is the ONLY mechanism
+      for the non-escalated common case — no model switch at all occurs
+      across Gates 0–5 for a Sonnet-default release, so its cache stays
+      warm end-to-end.
+    - **Subagent-level (escalated releases only):** the subagent
+      definitions `gate-architecture-review` (Opus), `gate-new-
+      mechanism-implementation` (Opus), and `gate-deep-investigation`
+      (Fable) may be invoked explicitly by name at Gate 2, Gate 3, or
+      on a specific Gate 3/4 finding, instead of switching the main
+      session's own model. This keeps the orchestrating session's cache
+      and model untouched, at the cost of the subagent's own cold
+      5-minute-TTL cache for that Gate. Prefer this when the main
+      session is mid-batch on other concurrent releases and a model
+      switch there would be more expensive than a subagent's cold
+      start.
+
+    Neither mechanism is invoked automatically by a hook or by
+    description-matching. Rule 14 requires the escalation to be a
+    documented decision, and Claude Code has no mechanism to switch a
+    session's own model from a hook; a subagent's `description` field
+    is therefore an invitation to delegate deliberately, not a trigger
+    to rely on.
+
 Begin now: derive the next batch from the repository state, record the
-dependency analysis, and proceed.
+dependency analysis and the Gate Model Policy decision, and proceed.

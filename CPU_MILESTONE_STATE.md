@@ -2,11 +2,12 @@
 
 This file is the resumption point for autonomous work on the "CPU
 Architecture" milestone (Aminds Strategic Roadmap v1.3, Sec 7-9), per
-Francesco's standing COMPREHENSIVE AUTONOMY grant. On any restart or
-new session, read this file together with the Manifest, Roadmap, ADRs,
-and the frozen release history, then resume from "Next Atomic Action"
-below without asking for confirmation (the sole named exception being
-an actual bare-metal Raspberry Pi 4 target-validation step).
+Francesco's standing COMPREHENSIVE AUTONOMY grant. On any restart 
+or new session, read this file together with the Manifest, Roadmap, 
+ADRs, CONCURRENT_RELEASE_PROTOCOL.md, and the frozen release history,
+then resume from "Next Atomic Action" below without asking for confirmation 
+(the sole named exception being an actual bare-metal Raspberry Pi 4 
+target-validation step).
 
 Do not stop to report between individual releases. Only stop when the
 entire CPU Architecture milestone reaches 100% completion (final
