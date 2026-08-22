@@ -7186,21 +7186,27 @@ static void movem_w_write_register(am_cpu_t *cpu, uint8_t index, uint16_t word_v
 }
 
 static am_status_t movem_w_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                        uint32_t ea, uint32_t *out_final_ea)
+                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped)
 {
     uint8_t i;
     uint16_t word_value;
     am_status_t status;
     uint32_t address;
+    int trapped;
 
+    *out_trapped = 0;
     address = ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
-            status = am_memory_read16(memory, address, &word_value);
+            status = data_read16(cpu, memory, address, &word_value, &trapped);
             if (status != AM_OK) {
                 return status; /* registers already transferred before this failure remain
                                  * transferred - see AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK's own doc
                                  * comment for the full disclosed atomicity rationale */
+            }
+            if (trapped) {
+                *out_trapped = 1;
+                return AM_OK; /* the Address Error trap consumed this instruction */
             }
             movem_w_write_register(cpu, i, word_value);
             address += 2u;
@@ -7217,6 +7223,7 @@ static am_status_t handle_movem_w_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -7227,9 +7234,12 @@ static am_status_t handle_movem_w_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 4u; /* opcode word + register-list extension word; AI has no ea-specific extension word */
@@ -7243,6 +7253,7 @@ static am_status_t handle_movem_w_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -7253,9 +7264,12 @@ static am_status_t handle_movem_w_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src, final_ea); /* postincrement committed only after full success,
@@ -7275,6 +7289,7 @@ static am_status_t handle_movem_w_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -7292,9 +7307,12 @@ static am_status_t handle_movem_w_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u; /* opcode word + register-list word + one displacement extension word */
@@ -7315,6 +7333,7 @@ static am_status_t handle_movem_w_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -7345,9 +7364,12 @@ static am_status_t handle_movem_w_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -7361,6 +7383,7 @@ static am_status_t handle_movem_w_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -7375,9 +7398,12 @@ static am_status_t handle_movem_w_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
     ea = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -7390,6 +7416,7 @@ static am_status_t handle_movem_w_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -7403,9 +7430,12 @@ static am_status_t handle_movem_w_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
         return status;
     }
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 8u; /* opcode word + register-list word + four address bytes */
@@ -7421,6 +7451,7 @@ static am_status_t handle_movem_w_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -7439,9 +7470,12 @@ static am_status_t handle_movem_w_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
                            * itself, NOT pc+2 - the register-list word sits at pc+2, ahead of it */
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status; /* pc is NOT advanced even though both extension words were already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -7461,6 +7495,7 @@ static am_status_t handle_movem_w_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -7491,9 +7526,12 @@ static am_status_t handle_movem_w_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     base = cpu->pc + 4u; /* PC-relative base = the address of the brief extension word itself */
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -7536,21 +7574,27 @@ static uint32_t movem_w_read_register(const am_cpu_t *cpu, uint8_t index)
 }
 
 static am_status_t movem_w_re_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                        uint32_t ea, uint32_t *out_final_ea)
+                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped)
 {
     uint8_t i;
     uint32_t value;
     am_status_t status;
     uint32_t address;
+    int trapped;
 
+    *out_trapped = 0;
     address = ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
             value = movem_w_read_register(cpu, i);
-            status = am_memory_write16(memory, address, (uint16_t)(value & 0x0000FFFFu));
+            status = data_write16(cpu, memory, address, (uint16_t)(value & 0x0000FFFFu), &trapped);
             if (status != AM_OK) {
                 return status; /* writes already committed before this failure remain committed -
                                  * see AM_CPU_OPCODE_MOVEM_W_RE_AI_MASK's own doc comment */
+            }
+            if (trapped) {
+                *out_trapped = 1;
+                return AM_OK; /* the Address Error trap consumed this instruction */
             }
             address += 2u;
         }
@@ -7560,23 +7604,29 @@ static am_status_t movem_w_re_transfer(am_cpu_t *cpu, am_memory_t *memory, uint1
 }
 
 static am_status_t movem_w_re_pd_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                           uint32_t starting_ea, uint32_t *out_final_ea)
+                                           uint32_t starting_ea, uint32_t *out_final_ea, int *out_trapped)
 {
     uint8_t i;
     uint32_t value;
     am_status_t status;
     uint32_t address;
     uint8_t reg_index;
+    int trapped;
 
+    *out_trapped = 0;
     address = starting_ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
             address -= 2u; /* decrement BEFORE the write, unlike every ascending-order form */
             reg_index = (uint8_t)(15u - i); /* REVERSED: bit 0 = A7, ..., bit 15 = D0 */
             value = movem_w_read_register(cpu, reg_index);
-            status = am_memory_write16(memory, address, (uint16_t)(value & 0x0000FFFFu));
+            status = data_write16(cpu, memory, address, (uint16_t)(value & 0x0000FFFFu), &trapped);
             if (status != AM_OK) {
                 return status;
+            }
+            if (trapped) {
+                *out_trapped = 1;
+                return AM_OK; /* the Address Error trap consumed this instruction */
             }
         }
     }
@@ -7591,6 +7641,7 @@ static am_status_t handle_movem_w_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -7601,9 +7652,12 @@ static am_status_t handle_movem_w_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_dst);
 
-    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 4u; /* opcode word + register-list extension word; AI has no ea-specific extension word */
@@ -7617,6 +7671,7 @@ static am_status_t handle_movem_w_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -7627,9 +7682,12 @@ static am_status_t handle_movem_w_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_dst);
 
-    status = movem_w_re_pd_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_re_pd_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_dst, final_ea); /* predecrement committed only after full success */
@@ -7647,6 +7705,7 @@ static am_status_t handle_movem_w_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -7664,9 +7723,12 @@ static am_status_t handle_movem_w_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_dst);
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u; /* opcode word + register-list word + one displacement extension word */
@@ -7687,6 +7749,7 @@ static am_status_t handle_movem_w_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -7717,9 +7780,12 @@ static am_status_t handle_movem_w_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_dst);
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -7733,6 +7799,7 @@ static am_status_t handle_movem_w_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -7747,9 +7814,12 @@ static am_status_t handle_movem_w_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
     ea = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -7762,6 +7832,7 @@ static am_status_t handle_movem_w_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -7775,9 +7846,12 @@ static am_status_t handle_movem_w_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
         return status;
     }
 
-    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_w_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 8u; /* opcode word + register-list word + four address bytes */
@@ -7808,21 +7882,27 @@ static void movem_l_write_register(am_cpu_t *cpu, uint8_t index, uint32_t value)
 }
 
 static am_status_t movem_l_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                        uint32_t ea, uint32_t *out_final_ea)
+                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped)
 {
     uint8_t i;
     uint32_t value;
     am_status_t status;
     uint32_t address;
+    int trapped;
 
+    *out_trapped = 0;
     address = ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
-            status = am_memory_read32(memory, address, &value);
+            status = data_read32(cpu, memory, address, &value, &trapped);
             if (status != AM_OK) {
                 return status; /* registers already transferred before this failure remain
                                  * transferred - the same disclosed non-atomic policy R0306
                                  * established */
+            }
+            if (trapped) {
+                *out_trapped = 1;
+                return AM_OK; /* the Address Error trap consumed this instruction */
             }
             movem_l_write_register(cpu, i, value);
             address += 4u;
@@ -7833,20 +7913,26 @@ static am_status_t movem_l_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint1
 }
 
 static am_status_t movem_l_re_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                        uint32_t ea, uint32_t *out_final_ea)
+                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped)
 {
     uint8_t i;
     uint32_t value;
     am_status_t status;
     uint32_t address;
+    int trapped;
 
+    *out_trapped = 0;
     address = ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
             value = movem_w_read_register(cpu, i);
-            status = am_memory_write32(memory, address, value);
+            status = data_write32(cpu, memory, address, value, &trapped);
             if (status != AM_OK) {
                 return status;
+            }
+            if (trapped) {
+                *out_trapped = 1;
+                return AM_OK; /* the Address Error trap consumed this instruction */
             }
             address += 4u;
         }
@@ -7856,14 +7942,16 @@ static am_status_t movem_l_re_transfer(am_cpu_t *cpu, am_memory_t *memory, uint1
 }
 
 static am_status_t movem_l_re_pd_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                           uint32_t starting_ea, uint32_t *out_final_ea)
+                                           uint32_t starting_ea, uint32_t *out_final_ea, int *out_trapped)
 {
     uint8_t i;
     uint32_t value;
     am_status_t status;
     uint32_t address;
     uint8_t reg_index;
+    int trapped;
 
+    *out_trapped = 0;
     address = starting_ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
@@ -7873,13 +7961,21 @@ static am_status_t movem_l_re_pd_transfer(am_cpu_t *cpu, am_memory_t *memory, ui
             /* Musashi's own real write ORDER: low word (ea+2) first, high word (ea) second -
              * preserved exactly, not simplified to a single 32-bit write, since a mid-transfer
              * failure's own observable partial state depends on it */
-            status = am_memory_write16(memory, address + 2u, (uint16_t)(value & 0x0000FFFFu));
+            status = data_write16(cpu, memory, address + 2u, (uint16_t)(value & 0x0000FFFFu), &trapped);
             if (status != AM_OK) {
                 return status;
             }
-            status = am_memory_write16(memory, address, (uint16_t)((value >> 16) & 0x0000FFFFu));
+            if (trapped) {
+                *out_trapped = 1;
+                return AM_OK; /* the Address Error trap consumed this instruction */
+            }
+            status = data_write16(cpu, memory, address, (uint16_t)((value >> 16) & 0x0000FFFFu), &trapped);
             if (status != AM_OK) {
                 return status; /* the low word above was already committed - disclosed, not rolled back */
+            }
+            if (trapped) {
+                *out_trapped = 1;
+                return AM_OK; /* the Address Error trap consumed this instruction - the low word above was already committed */
             }
         }
     }
@@ -7894,6 +7990,7 @@ static am_status_t handle_movem_l_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -7904,9 +8001,12 @@ static am_status_t handle_movem_l_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 4u;
@@ -7920,6 +8020,7 @@ static am_status_t handle_movem_l_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -7930,9 +8031,12 @@ static am_status_t handle_movem_l_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src, final_ea);
@@ -7950,6 +8054,7 @@ static am_status_t handle_movem_l_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -7967,9 +8072,12 @@ static am_status_t handle_movem_l_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -7990,6 +8098,7 @@ static am_status_t handle_movem_l_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -8020,9 +8129,12 @@ static am_status_t handle_movem_l_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -8036,6 +8148,7 @@ static am_status_t handle_movem_l_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -8050,9 +8163,12 @@ static am_status_t handle_movem_l_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
     ea = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -8065,6 +8181,7 @@ static am_status_t handle_movem_l_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -8078,9 +8195,12 @@ static am_status_t handle_movem_l_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
         return status;
     }
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 8u;
@@ -8096,6 +8216,7 @@ static am_status_t handle_movem_l_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -8113,9 +8234,12 @@ static am_status_t handle_movem_l_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
     base = cpu->pc + 4u;
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -8135,6 +8259,7 @@ static am_status_t handle_movem_l_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -8165,9 +8290,12 @@ static am_status_t handle_movem_l_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     base = cpu->pc + 4u;
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -8181,6 +8309,7 @@ static am_status_t handle_movem_l_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -8191,9 +8320,12 @@ static am_status_t handle_movem_l_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_dst);
 
-    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 4u;
@@ -8207,6 +8339,7 @@ static am_status_t handle_movem_l_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -8217,9 +8350,12 @@ static am_status_t handle_movem_l_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_dst);
 
-    status = movem_l_re_pd_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_re_pd_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_dst, final_ea);
@@ -8237,6 +8373,7 @@ static am_status_t handle_movem_l_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -8254,9 +8391,12 @@ static am_status_t handle_movem_l_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_dst);
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -8277,6 +8417,7 @@ static am_status_t handle_movem_l_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)(opcode & 0x07u);
 
@@ -8307,9 +8448,12 @@ static am_status_t handle_movem_l_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_dst);
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -8323,6 +8467,7 @@ static am_status_t handle_movem_l_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -8337,9 +8482,12 @@ static am_status_t handle_movem_l_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
     ea = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u;
@@ -8352,6 +8500,7 @@ static am_status_t handle_movem_l_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t ea;
     uint32_t final_ea;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -8365,9 +8514,12 @@ static am_status_t handle_movem_l_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
         return status;
     }
 
-    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea);
+    status = movem_l_re_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
     if (status != AM_OK) {
         return status;
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 8u;
