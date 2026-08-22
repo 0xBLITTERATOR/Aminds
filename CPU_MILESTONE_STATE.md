@@ -6258,6 +6258,41 @@ documented as a real, tracked limitation in both the handler's own
 doc comment and ADR-0009's own Consequences section, not hidden.
 Fortieth consecutive Release.
 
+**R0280** — FROZEN (2026-08-22, commits `f5f2eb2` feature +
+`9c033b1` freeze). `TRAP #0`-`#15` (`0x4E40`-`0x4E4F`) — the second
+Release extending R0279's own `am_cpu_raise_exception`, chosen first
+among ADR-0009's own four named candidates (TRAP, Privilege
+Violation, Address Error, Interrupts) specifically because it reuses
+the primitive completely unchanged, requiring no new privilege or
+alignment machinery. `handle_trap` derives `vector_number = 32 +
+(opcode & 0xF)` from its own opcode argument, covering all sixteen
+vectors with one `0xFFF0`-masked dispatch-table row. **The one
+genuine behavioral difference from ILLEGAL**: TRAP always completes
+normally (a software trap, not a fault), so the pushed pc must be the
+address of the NEXT instruction, not TRAP's own — `handle_trap`
+temporarily advances `pc` by 2 before calling
+`am_cpu_raise_exception`, and correctly rolls this back if the call
+fails, confirmed via a dedicated test
+(`test_trap_via_dispatch_leaves_cpu_completely_unchanged_on_failure`)
+specifically because a wrong rollback here would not fail loudly - it
+would silently corrupt the NEXT fetch instead of this one. **A
+planned, not reactive, cross-file canary-opcode correction**: making
+TRAP #0 real invalidated its own prior role as the "legally-defined-
+but-undecoded" canary in `test_cpu_instruction_cycle.c` (R0004,
+itself already once corrected from RTS at R0022) and
+`test_cpu_exception.c` (R0279); a proactive grep for `0x4E4` across
+the entire header/source/test tree, run BEFORE any handler code was
+written, surfaced both sites in advance, and both were corrected to
+NBCD Dn (`0x4800`, confirmed via grep still entirely unimplemented)
+in this same Release. `tests/machine/test_cpu_trap.c` — **NEW FILE**,
+21 tests, all passing on first run, including a round-trip test
+(`TRAP #0` then `RTE`) confirming pc returns to exactly
+`original_pc + 2`, distinguishing TRAP's own normal-completion
+semantics from ILLEGAL's own fault semantics (which returns to
+`original_pc` exactly) at the round-trip level. No new ADR - a named,
+anticipated extension of ADR-0009's own primitive, not a new
+architectural boundary. Forty-first consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6274,22 +6309,21 @@ Dn-destination family - both count forms, all three sizes - PLUS
 their own `.W` Memory `<ea>` forms across all seven data-alterable
 forms) remain ALL 100% COMPLETE (at their own current scope), and —
 as of this freeze — the project's first real MC68000 exception
-mechanism now exists: `am_cpu_raise_exception`, `ILLEGAL` (`0x4AFC`),
-and `RTE` (`0x4E73`). **The single highest-significance gap this file
-has flagged across ten consecutive Releases (R0269-R0278) is no
-longer unaddressed** - exception architecture has genuinely begun,
-not merely been scoped. Per the CPU Architecture Release Optimization
-Protocol (see the "PROTOCOL CHANGE" entry above), the next Release's
-own scope is determined from the actual repository state at that
-time, not prescribed here in advance. ADR-0009's own Future
-Implications section names four concrete candidates for extending or
-closing gaps around `am_cpu_raise_exception` specifically, in
-increasing order of scope: **TRAP** (`0100 1110 0100 vvvv`, vector =
-32 + v — structurally the smallest next extension, calling the same
-primitive with a vector derived from the opcode's own low nibble
-instead of a fixed constant, likely a single-Release addition);
-**Privilege Violation** (vector 8 — requires introducing the still-
-nonexistent SR-write privilege check this Release explicitly
+mechanism now exists and has been extended once:
+`am_cpu_raise_exception`, `ILLEGAL` (`0x4AFC`), `RTE` (`0x4E73`,
+R0279), and `TRAP #0`-`#15` (`0x4E40`-`0x4E4F`, R0280). **The single
+highest-significance gap this file flagged across ten consecutive
+Releases (R0269-R0278) is no longer unaddressed** - exception
+architecture has genuinely begun and is now two Releases deep, not
+merely scoped. Per the CPU Architecture Release Optimization Protocol
+(see the "PROTOCOL CHANGE" entry above), the next Release's own scope
+is determined from the actual repository state at that time, not
+prescribed here in advance. ADR-0009's own Future Implications
+section named four concrete candidates for extending or closing gaps
+around `am_cpu_raise_exception`; TRAP (the smallest) is now closed,
+leaving three, in increasing order of scope: **Privilege Violation**
+(vector 8 — requires introducing the still-nonexistent SR-write
+privilege check every prior exception Release has explicitly
 deferred; RTE's own missing enforcement, documented as a real gap in
 both `handle_rte`'s own doc comment and R0279's own
 `specs/accuracy_classification.md`, should be closed in the SAME
@@ -6303,17 +6337,22 @@ blocked until the Machine Timing milestone provides a real clock to
 interleave against, the same reasoning ADR-0006 already established
 for why `am_cpu_execute_instruction` itself is not wired into any
 running loop). Other standing candidates unrelated to exception
-architecture remain live: MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM
-(structurally distinct from CMPA, its own fixed predecrement-both-
-operands shape), and **ANDI/ORI/EORI #imm,SR** (still blocked
-pending the SAME real privilege-checking machinery Privilege
-Violation would introduce — closing Privilege Violation first would
-unblock this too). A future Release's own Gate 0 should weigh these
-against each other on their own merits, not default to momentum in
-either direction (neither "keep extending exceptions because that's
-what's fresh" nor "go back to addressing-mode work because that's
-proven" is automatically correct — decide from the actual state).
-When a family's own
+architecture remain live: MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD (note:
+NBCD's own opcode, `0x4800`, is now referenced as a canary-opcode
+replacement in two test files - its own eventual implementation will
+require yet another canary-opcode correction, worth anticipating
+explicitly in that Release's own Gate 0, the same way R0280's own
+Gate 0 anticipated the TRAP #0 correction via a proactive grep before
+writing any handler code), CMPM (structurally distinct from CMPA, its
+own fixed predecrement-both-operands shape), and **ANDI/ORI/EORI
+#imm,SR** (still blocked pending the SAME real privilege-checking
+machinery Privilege Violation would introduce — closing Privilege
+Violation first would unblock this too). A future Release's own
+Gate 0 should weigh these against each other on their own merits, not
+default to momentum in either direction (neither "keep extending
+exceptions because that's what's fresh" nor "go back to addressing-
+mode work because that's proven" is automatically correct — decide
+from the actual state). When a family's own
 final pair requires an approach genuinely different from every prior
 pair in that same family (as ROXL's/ROXR's own input-reading data-
 flow shape required fresh templates where NO transformation source
@@ -6343,21 +6382,23 @@ seven memory forms)/ANDI(Dn AND all seven memory forms + CCR)/ORI(Dn
 AND all seven memory forms + CCR)/EORI(Dn AND all seven memory forms
 + CCR)/TST(Dn AND all seven memory forms)/ASL/ASR/LSL/LSR/ROL/ROR/
 ROXL/ROXR (each: Dn both count forms all sizes + `.W` memory forms)/
-`am_cpu_raise_exception`/ILLEGAL(real exception, vector 4)/RTE
+`am_cpu_raise_exception`/ILLEGAL(real exception, vector 4)/RTE/
+TRAP(vectors 32-47, all sixteen)
 remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
 ANDI/ORI/EORI to SR (blocked on Privilege Violation's own
 privilege-checking machinery), ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS,
 JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
-instruction)/RTR/TRAP/TRAPV/CHK, Privilege Violation (vector 8, and
+instruction)/RTR/TRAPV/CHK, Privilege Violation (vector 8, and
 RTE's own still-missing privilege enforcement alongside it), Address
 Error (vector 3, blocked on the still-deferred odd-address alignment
-check), the entire exception vector table beyond vectors 0/1/4, and
-the Manifest's own CPU-as-hardware-component/timing/bus integration
-(Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
-blocked until the Machine Timing milestone) all remain unscoped or
-near-zero. Exception architecture has moved from this session's own
-single highest-significance finding to a genuinely started mechanism
-with a live extension point (`am_cpu_raise_exception`) and a named,
+check), the entire exception vector table beyond vectors 0/1/4/32-47,
+and the Manifest's own CPU-as-hardware-component/timing/bus
+integration (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration,
+explicitly blocked until the Machine Timing milestone) all remain
+unscoped or near-zero. Exception architecture has moved from this
+session's own single highest-significance finding to a genuinely
+started, now twice-extended mechanism with a live extension point
+(`am_cpu_raise_exception`) and a named,
 ordered set of next steps (ADR-0009's own Future Implications
 section) — flagged explicitly here so the transition from "flagged
 gap" to "active area with a concrete roadmap" is not silently lost.
