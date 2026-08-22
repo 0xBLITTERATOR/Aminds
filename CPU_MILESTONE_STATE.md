@@ -6793,6 +6793,41 @@ codebase has applied before (R0018, R0280, R0287) - a distinct,
 separable concern from ABCD/SBCD's own clean encoding space. No new
 ADR. Fifty-fourth consecutive Release.
 
+**R0294** — FROZEN (2026-08-22, commits `e1269dd` feature + `f07aaab`
+freeze). `NBCD`, Dn AND all seven data-alterable `<ea>` memory forms -
+the deferred single-operand sibling of R0293's own ABCD/SBCD, and the
+LAST member of the entire "extend" family (ADDX/SUBX, ABCD/SBCD,
+NEGX, NBCD) to be implemented. Occupies opmode `00` in the same
+`0100 1000 oo mmmrrr` row SWAP (`01`) and EXT.W/EXT.L (`10`/`11`)
+already share - confirmed genuinely unclaimed by direct inspection of
+`AM_CPU_OPCODE_EXT_W_MASK`'s own doc comment, extended across the
+full seven-form data-alterable memory ladder CLR/NEG/NOT/NEGX already
+established. Semantics: `result = 0 -BCD operand -BCD X`, R0293's own
+SBCD algorithm applied with the minuend fixed at 0 - the identical
+relationship NEGX has to SUBX, now completing the pattern for the BCD
+side of the extend family; CCR resolution identical to ABCD/SBCD
+(Z sticky, N from result sign, V unconditionally cleared). **This
+Release performed the THIRD "own regression opcode now real"
+correction this codebase has needed** (R0018, R0280, now R0294):
+NBCD's own opcode (`0x4800`) had served as the canary value for
+`AM_ERROR_OPCODE_NOT_IMPLEMENTED` coverage in `test_cpu_instruction_
+cycle.c` and `test_cpu_exception.c` since R0280 - both corrected to
+use `TAS.B Dn` (`0x4AC0`) instead, confirmed still genuinely
+unimplemented by direct inspection of TST's own doc comment (which
+already documented TAS's own untouched `0x4AC0`-`0x4AFF` range) and a
+proactive grep. Unlike the first two canary corrections, this one was
+NOT a surprise: `CPU_MILESTONE_STATE.md` flagged it explicitly since
+R0280, four Releases in advance - the concrete payoff of this
+codebase's own standing "exhaustive grep before the first `verify`
+attempt" discipline (R0263) applied as planned Gate 0 work rather
+than reactive cleanup. New test file `tests/machine/test_cpu_nbcd.c`,
+40 checks across 16 test functions, all passing on the first run; the
+two corrected files also re-verified passing with the new canary
+value. **The entire "extend" family (ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)
+is now 100% COMPLETE** - the first complete instruction family this
+milestone has closed out across more than two Releases (R0291-R0294,
+four Releases). No new ADR. Fifty-fifth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6861,14 +6896,11 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, **`NBCD`** (the sole remaining extend-family
-sibling, deliberately deferred by R0293's own Gate 0; note: its own
-opcode, `0x4800`, is still referenced as a canary-opcode replacement
-in two test files - its own eventual implementation will require yet
-another canary-opcode correction, worth anticipating explicitly in
-that Release's own Gate 0, the same way R0280's own Gate 0
-anticipated the TRAP #0 correction via a proactive grep before
-writing any handler code), MOVEM/MOVEP/EXG, TAS, RTR/TRAPV/
+MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`TAS`** (note: its own opcode,
+`0x4AC0`, is now referenced as the canary-opcode replacement in two
+test files, R0294's own successor to NBCD's former role - its own
+eventual implementation will require yet another canary-opcode
+correction, the fourth of this class), RTR/TRAPV/
 CHK, and `RESET`-as-instruction/`STOP` (each its own separate
 mnemonic-introduction Gate 0, each privileged and ready to reuse
 R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
@@ -6889,10 +6921,13 @@ arithmetic mechanism verbatim. **`ABCD`/`SBCD` (Dy,Dx AND
 -(Ay),-(Ax)) are now CLOSED (R0293)** - the first architecturally
 UNDEFINED CCR fields (N/V) this codebase has ever encountered,
 resolved with an explicit documented choice rather than an
-unverifiable real-silicon replication attempt. `NBCD` alone remains
-open in the extend family, deliberately deferred (its own opcode
-`0x4800` is already a canary-opcode replacement in two pre-existing
-test files).
+unverifiable real-silicon replication attempt. **`NBCD` is now CLOSED
+(R0294)** - the LAST member of the extend family, completing it: the
+entire ADDX/SUBX/ABCD/SBCD/NEGX/NBCD family is now 100% COMPLETE. Its
+own opcode-canary correction (the third of this class: R0018, R0280,
+R0294) moved the "legally-defined-but-undecoded" test opcode from
+`0x4800` to `TAS.B Dn` (`0x4AC0`) in `test_cpu_instruction_cycle.c`
+and `test_cpu_exception.c`.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -6941,10 +6976,11 @@ family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)/the entire
 NOT.B/.W/.L, NEGX.B/.W/.L (each: Dn AND all seven data-alterable
 memory forms, all three sizes) - now 100% COMPLETE/ADDX.B/.W/.L,
 SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
-100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax)) - now 100%
-COMPLETE
+100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax))/NBCD (Dn AND
+all seven data-alterable memory forms) - now 100% COMPLETE (the
+entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)
 remains unscoped: MOVEM/MOVEP/EXG,
-NBCD, MULU/MULS/DIVU/DIVS, TAS,
+MULU/MULS/DIVU/DIVS, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
