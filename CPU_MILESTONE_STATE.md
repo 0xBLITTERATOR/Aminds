@@ -6828,6 +6828,38 @@ is now 100% COMPLETE** - the first complete instruction family this
 milestone has closed out across more than two Releases (R0291-R0294,
 four Releases). No new ADR. Fifty-fifth consecutive Release.
 
+**R0295** — FROZEN (2026-08-22, commits `75fb9e1` feature + `1023cad`
+freeze). `TAS`, Dn AND all seven data-alterable `<ea>` memory forms -
+Test And Set, reusing TST's own top byte (`0x4A`) and mode ladder,
+repurposing the otherwise-illegal size-field value `11`. Semantics:
+`N`/`Z` set from the operand's own CURRENT (pre-modification) value -
+the plain non-sticky `set_nz_flags`, matching TST's own convention,
+NOT the extend family's sticky-Z rule (TAS has no relationship to
+NEGX's own family) - then bit 7 is unconditionally set and written
+back; `V`/`C` unconditionally cleared, `X` left completely unaffected
+(the same shape CLR/NOT already established). A dedicated test
+(`test_tas_flags_reflect_original_value_not_result`) exists
+specifically to catch the easy mistake of computing flags from the
+POST-modification value instead, which would silently force `N=1` for
+every operand. **Known, explicitly disclosed simplification**: real
+hardware performs TAS's own read-modify-write as an indivisible
+locked bus cycle (a multiprocessor test-and-set safety guarantee);
+this codebase performs it as two ordinary separately-fallible steps,
+functionally identical for single-CPU emulation, outside this
+milestone's own scope to model bus arbitration at all. **This Release
+performed the FOURTH "own regression opcode now real" correction**
+(R0018, R0280, R0294, now R0295): TAS's own opcode (`0x4AC0`) moved to
+`RTR` (`0x4E77`) in `test_cpu_instruction_cycle.c`/`test_cpu_
+exception.c` - deliberately chosen as a MORE STABLE canary than every
+prior choice, since RTR has no size/register/addressing-mode fields
+at all and so can never be "partially" implemented one form at a
+time, breaking the cycle of ever-more-frequent canary corrections
+future Releases would otherwise keep triggering. New test file
+`tests/machine/test_cpu_tas.c`, 42 checks across 17 test functions,
+all passing on the first run; both corrected files re-verified
+passing with the new canary value. No new ADR. Fifty-sixth
+consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6896,11 +6928,13 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`TAS`** (note: its own opcode,
-`0x4AC0`, is now referenced as the canary-opcode replacement in two
-test files, R0294's own successor to NBCD's former role - its own
-eventual implementation will require yet another canary-opcode
-correction, the fourth of this class), RTR/TRAPV/
+MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`RTR`** (note: its own opcode,
+`0x4E77`, is now referenced as the canary-opcode replacement in two
+test files, R0295's own successor to TAS's former role, deliberately
+chosen for maximum future stability since RTR has no size/register/
+addressing-mode fields at all - its own eventual implementation will
+require yet another canary-opcode correction, the fifth of this
+class, but no earlier than RTR's own dedicated Release), TRAPV/
 CHK, and `RESET`-as-instruction/`STOP` (each its own separate
 mnemonic-introduction Gate 0, each privileged and ready to reuse
 R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
@@ -6978,9 +7012,10 @@ memory forms, all three sizes) - now 100% COMPLETE/ADDX.B/.W/.L,
 SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
 100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax))/NBCD (Dn AND
 all seven data-alterable memory forms) - now 100% COMPLETE (the
-entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)
+entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
+seven data-alterable memory forms) - now 100% COMPLETE
 remains unscoped: MOVEM/MOVEP/EXG,
-MULU/MULS/DIVU/DIVS, TAS,
+MULU/MULS/DIVU/DIVS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
