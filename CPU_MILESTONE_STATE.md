@@ -6506,6 +6506,48 @@ the last step of an already-committed three-Release plan, the same
 sibling" practice R0273/R0278 already established. No new ADR.
 Forty-seventh consecutive Release.
 
+**R0287** — FROZEN (2026-08-22, commits `06b475f` feature +
+`0616c6a` freeze). `CMPM.B/.W/.L (Ay)+,(Ax)+` (Compare Memory to
+Memory) - structurally distinct from CMPA despite the similar name:
+exactly ONE addressing shape, architecturally fixed (always both
+operands postincrement-addressed, NOT predecrement - this file's own
+prior candidate-list wording was corrected during this Release's own
+Gate 0), so all three sizes fit in one small Release with no
+addressing-mode fan-out. **Encoding confirmed via convergence across
+THREE independent sources** - a fresh bit-level derivation, PLUS two
+pre-existing regression canaries already living in this codebase's
+own history (`test_cpu_eor.c`'s own `OPCODE_CMPM_{B,W,L}_SHAPE`
+constants and `test_cpu_cmp.c`'s own discussion of the same opmode/
+mode boundary, both written in earlier Releases specifically
+anticipating this exact collision risk before CMPM itself existed) -
+disambiguated from EOR (same top nibble, same opmode values 4/5/6) by
+the `<ea>` mode field fixed at `001`, a value EOR's own destination
+can never legally reach. Reuses `handle_cmp_{b,w,l}_dn_dn`'s own
+exact N/Z/V/C formula verbatim, X unaffected. **The FIRST instruction
+in this codebase to perform two independent fallible memory reads,
+each with its own address-register side effect, in one instruction**:
+Ay (source) read and postincremented first, Ax (destination) read and
+postincremented second, each committing independently immediately
+after its own successful read - the existing "commit only after
+success" idiom, applied twice in sequence, handles the partial-
+failure case (destination read fails after source already succeeded)
+correctly BY CONSTRUCTION, reasoned through explicitly rather than
+assumed, then confirmed by a dedicated test. **The same-register case
+(`CMPM.W (A3)+,(A3)+`) identified as the one genuinely new
+correctness risk this shape introduces** and tested directly with
+hand-verified values: the destination read must genuinely observe the
+source read's own already-incremented address, and the register ends
+up advanced by TWICE the operand size. **A real cross-file regression
+correction, planned during Gate 0 via proactive grep, not discovered
+by a failing run**: 24 pre-existing `test_cpu_eor.c` sites that
+asserted CMPM-shaped opcodes were rejected as unimplemented are now
+corrected to assert CMPM's own real effect (confirmed via "no Dn
+register touched," since CMPM never writes to any Dn register while
+EOR always does) - the same R0018/R0263 "own regression opcode now
+real" precedent. New test file `tests/machine/test_cpu_cmpm.c`, 15
+tests, all passing on first run alongside all 24 corrected EOR
+assertions. No new ADR. Forty-eighth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6580,11 +6622,10 @@ test files - its own eventual implementation will require yet another
 canary-opcode correction, worth anticipating explicitly in that
 Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
 TRAP #0 correction via a proactive grep before writing any handler
-code), CMPM (structurally distinct from CMPA, its own fixed
-predecrement-both-operands shape), and `RESET`-as-instruction/`STOP`
-(each its own separate mnemonic-introduction Gate 0, each privileged
-and ready to reuse R0281's own helper once implemented). A future
-Release's own
+code), MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX, JMP/JSR/LINK/UNLK, TAS,
+RTR/TRAPV/CHK, and `RESET`-as-instruction/`STOP` (each its own
+separate mnemonic-introduction Gate 0, each privileged and ready to
+reuse R0281's own helper once implemented). A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
 exceptions because that's what's fresh" nor "go back to addressing-
@@ -6624,8 +6665,9 @@ TRAP(vectors 32-47, all sixteen)/Privilege Violation(vector 8,
 enforced on RTE)/ANDI/ORI/EORI(#imm,SR, all three)/the ENTIRE
 five-form MOVE to/from SR/CCR/USP family(MOVE An,USP/MOVE USP,An/
 MOVE ea,CCR all twelve source forms/MOVE ea,SR all twelve source
-forms/MOVE SR,ea all eight destination forms - 100% COMPLETE)
-remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
+forms/MOVE SR,ea all eight destination forms - 100% COMPLETE)/
+CMPM.B/W/L (Ay)+,(Ax)+
+remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX,
 ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
