@@ -4940,6 +4940,7 @@ static am_status_t handle_addx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint32_t new_src_address;
     uint32_t new_dst_address;
     am_status_t status;
+    int trapped;
     uint16_t a;
     uint16_t b;
     uint8_t x_in;
@@ -4952,24 +4953,33 @@ static am_status_t handle_addx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
     new_src_address = read_address_register(cpu, reg_src_an) - 2u;
-    status = am_memory_read16(memory, new_src_address, &b);
+    status = data_read16(cpu, memory, new_src_address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed first */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
 
     new_dst_address = read_address_register(cpu, reg_dst_an) - 2u;
-    status = am_memory_read16(memory, new_dst_address, &a);
+    status = data_read16(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     sum = (uint32_t)a + (uint32_t)b + (uint32_t)x_in;
     word_result = (uint16_t)sum;
 
-    status = am_memory_write16(memory, new_dst_address, word_result);
+    status = data_write16(cpu, memory, new_dst_address, word_result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, new_src_address);
@@ -4997,6 +5007,7 @@ static am_status_t handle_addx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint32_t new_src_address;
     uint32_t new_dst_address;
     am_status_t status;
+    int trapped;
     uint32_t a;
     uint32_t b;
     uint8_t x_in;
@@ -5008,23 +5019,32 @@ static am_status_t handle_addx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
     new_src_address = read_address_register(cpu, reg_src_an) - 4u;
-    status = am_memory_read32(memory, new_src_address, &b);
+    status = data_read32(cpu, memory, new_src_address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed first */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
 
     new_dst_address = read_address_register(cpu, reg_dst_an) - 4u;
-    status = am_memory_read32(memory, new_dst_address, &a);
+    status = data_read32(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = a + b + (uint32_t)x_in;
 
-    status = am_memory_write32(memory, new_dst_address, result);
+    status = data_write32(cpu, memory, new_dst_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, new_src_address);
@@ -5218,6 +5238,7 @@ static am_status_t handle_subx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint32_t new_src_address;
     uint32_t new_dst_address;
     am_status_t status;
+    int trapped;
     uint16_t a;
     uint16_t b;
     uint8_t x_in;
@@ -5229,23 +5250,32 @@ static am_status_t handle_subx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
     new_src_address = read_address_register(cpu, reg_src_an) - 2u;
-    status = am_memory_read16(memory, new_src_address, &b);
+    status = data_read16(cpu, memory, new_src_address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed first */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
 
     new_dst_address = read_address_register(cpu, reg_dst_an) - 2u;
-    status = am_memory_read16(memory, new_dst_address, &a);
+    status = data_read16(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     word_result = (uint16_t)((uint16_t)(a - b) - x_in);
 
-    status = am_memory_write16(memory, new_dst_address, word_result);
+    status = data_write16(cpu, memory, new_dst_address, word_result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, new_src_address);
@@ -5273,6 +5303,7 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint32_t new_src_address;
     uint32_t new_dst_address;
     am_status_t status;
+    int trapped;
     uint32_t a;
     uint32_t b;
     uint8_t x_in;
@@ -5284,23 +5315,32 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
     new_src_address = read_address_register(cpu, reg_src_an) - 4u;
-    status = am_memory_read32(memory, new_src_address, &b);
+    status = data_read32(cpu, memory, new_src_address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed first */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
 
     new_dst_address = read_address_register(cpu, reg_dst_an) - 4u;
-    status = am_memory_read32(memory, new_dst_address, &a);
+    status = data_read32(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (a - b) - (uint32_t)x_in;
 
-    status = am_memory_write32(memory, new_dst_address, result);
+    status = data_write32(cpu, memory, new_dst_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, new_src_address);
@@ -47803,6 +47843,7 @@ static am_status_t handle_cmpm_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint16_t b;
     uint16_t word_result;
     am_status_t status;
+    int trapped;
     int is_borrow;
     int is_overflow;
 
@@ -47810,17 +47851,23 @@ static am_status_t handle_cmpm_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     reg_src_ay = (uint8_t)(opcode & 0x07u);
 
     address_ay = read_address_register(cpu, reg_src_ay);
-    status = am_memory_read16(memory, address_ay, &b);
+    status = data_read16(cpu, memory, address_ay, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
     write_address_register(cpu, reg_src_ay, address_ay + 2u);
 
     address_ax = read_address_register(cpu, reg_dst_ax);
-    status = am_memory_read16(memory, address_ax, &a);
+    status = data_read16(cpu, memory, address_ax, &a, &trapped);
     if (status != AM_OK) {
         return status; /* Ay's own postincrement already stands, deliberately not rolled back -
                          * see this handler's own doc comment in am_cpu.h */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
     write_address_register(cpu, reg_dst_ax, address_ax + 2u);
 
@@ -47850,6 +47897,7 @@ static am_status_t handle_cmpm_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t b;
     uint32_t result;
     am_status_t status;
+    int trapped;
     int is_borrow;
     int is_overflow;
 
@@ -47857,17 +47905,23 @@ static am_status_t handle_cmpm_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     reg_src_ay = (uint8_t)(opcode & 0x07u);
 
     address_ay = read_address_register(cpu, reg_src_ay);
-    status = am_memory_read32(memory, address_ay, &b);
+    status = data_read32(cpu, memory, address_ay, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
     write_address_register(cpu, reg_src_ay, address_ay + 4u);
 
     address_ax = read_address_register(cpu, reg_dst_ax);
-    status = am_memory_read32(memory, address_ax, &a);
+    status = data_read32(cpu, memory, address_ax, &a, &trapped);
     if (status != AM_OK) {
         return status; /* Ay's own postincrement already stands, deliberately not rolled back -
                          * see this handler's own doc comment in am_cpu.h */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
     write_address_register(cpu, reg_dst_ax, address_ax + 4u);
 
@@ -50021,15 +50075,19 @@ static am_status_t handle_unlk(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     uint32_t old_an;
     uint32_t current_a7;
     am_status_t status;
+    int trapped;
 
     reg = (uint8_t)(opcode & 0x07u);
     an_value = read_address_register(cpu, reg);
 
-    status = am_memory_read32(memory, an_value, &old_an);
+    status = data_read32(cpu, memory, an_value, &old_an, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the pop failed before any state change -
                          * deliberately attempted before A7 is touched at all, see this
                          * handler's own doc comment in am_cpu.h */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, an_value); /* "SP <- An", the real-hardware first step, performed
@@ -50138,13 +50196,17 @@ static am_status_t handle_move_ccr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_src);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
@@ -50158,13 +50220,17 @@ static am_status_t handle_move_ccr_pi(am_cpu_t *cpu, am_memory_t *memory, uint16
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_src_an);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT incremented */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, address + 2u);
@@ -50179,13 +50245,17 @@ static am_status_t handle_move_ccr_pd(am_cpu_t *cpu, am_memory_t *memory, uint16
     uint32_t new_address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_src_an) - 2u;
 
-    status = am_memory_read16(memory, new_address, &value);
+    status = data_read16(cpu, memory, new_address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT decremented */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, new_address);
@@ -50203,6 +50273,7 @@ static am_status_t handle_move_ccr_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
@@ -50215,9 +50286,12 @@ static am_status_t handle_move_ccr_di(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = read_address_register(cpu, reg_src_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
@@ -50238,6 +50312,7 @@ static am_status_t handle_move_ccr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
@@ -50263,9 +50338,12 @@ static am_status_t handle_move_ccr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = read_address_register(cpu, reg_src_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
@@ -50279,6 +50357,7 @@ static am_status_t handle_move_ccr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50288,9 +50367,12 @@ static am_status_t handle_move_ccr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
@@ -50303,6 +50385,7 @@ static am_status_t handle_move_ccr_al(am_cpu_t *cpu, am_memory_t *memory, uint16
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50311,9 +50394,12 @@ static am_status_t handle_move_ccr_al(am_cpu_t *cpu, am_memory_t *memory, uint16
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
@@ -50329,6 +50415,7 @@ static am_status_t handle_move_ccr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50341,9 +50428,12 @@ static am_status_t handle_move_ccr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
@@ -50363,6 +50453,7 @@ static am_status_t handle_move_ccr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50388,9 +50479,12 @@ static am_status_t handle_move_ccr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
@@ -50459,6 +50553,7 @@ static am_status_t handle_move_sr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
         return status;
@@ -50467,9 +50562,12 @@ static am_status_t handle_move_sr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_src);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = value;
@@ -50483,6 +50581,7 @@ static am_status_t handle_move_sr_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
         return status;
@@ -50491,9 +50590,12 @@ static am_status_t handle_move_sr_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_src_an);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT incremented */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, address + 2u);
@@ -50508,6 +50610,7 @@ static am_status_t handle_move_sr_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_
     uint32_t new_address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
         return status;
@@ -50516,9 +50619,12 @@ static am_status_t handle_move_sr_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_
     reg_src_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_src_an) - 2u;
 
-    status = am_memory_read16(memory, new_address, &value);
+    status = data_read16(cpu, memory, new_address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change - the address register is NOT decremented */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_src_an, new_address);
@@ -50536,6 +50642,7 @@ static am_status_t handle_move_sr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
         return status;
@@ -50552,9 +50659,12 @@ static am_status_t handle_move_sr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
     base = read_address_register(cpu, reg_src_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = value;
@@ -50575,6 +50685,7 @@ static am_status_t handle_move_sr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
         return status;
@@ -50604,9 +50715,12 @@ static am_status_t handle_move_sr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     base = read_address_register(cpu, reg_src_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = value;
@@ -50620,6 +50734,7 @@ static am_status_t handle_move_sr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50633,9 +50748,12 @@ static am_status_t handle_move_sr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = value;
@@ -50648,6 +50766,7 @@ static am_status_t handle_move_sr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50660,9 +50779,12 @@ static am_status_t handle_move_sr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = value;
@@ -50678,6 +50800,7 @@ static am_status_t handle_move_sr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50694,9 +50817,12 @@ static am_status_t handle_move_sr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = value;
@@ -50716,6 +50842,7 @@ static am_status_t handle_move_sr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
     uint32_t address;
     uint16_t value;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50745,9 +50872,12 @@ static am_status_t handle_move_sr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &value);
+    status = data_read16(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = value;
@@ -50802,13 +50932,17 @@ static am_status_t handle_move_sr_dest_ai(am_cpu_t *cpu, am_memory_t *memory, ui
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_write16(memory, address, cpu->sr);
+    status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 2u; /* opcode word only; MOVE SR,(An) has no extension words */
@@ -50820,13 +50954,17 @@ static am_status_t handle_move_sr_dest_pi(am_cpu_t *cpu, am_memory_t *memory, ui
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_write16(memory, address, cpu->sr);
+    status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed - the address register is NOT incremented */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 2u);
@@ -50839,13 +50977,17 @@ static am_status_t handle_move_sr_dest_pd(am_cpu_t *cpu, am_memory_t *memory, ui
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 2u;
 
-    status = am_memory_write16(memory, new_address, cpu->sr);
+    status = data_write16(cpu, memory, new_address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed - the address register is NOT decremented */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -50861,6 +51003,7 @@ static am_status_t handle_move_sr_dest_di(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
@@ -50873,9 +51016,12 @@ static am_status_t handle_move_sr_dest_di(am_cpu_t *cpu, am_memory_t *memory, ui
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_write16(memory, address, cpu->sr);
+    status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
@@ -50894,6 +51040,7 @@ static am_status_t handle_move_sr_dest_ix(am_cpu_t *cpu, am_memory_t *memory, ui
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
@@ -50919,9 +51066,12 @@ static am_status_t handle_move_sr_dest_ix(am_cpu_t *cpu, am_memory_t *memory, ui
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_write16(memory, address, cpu->sr);
+    status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
@@ -50933,6 +51083,7 @@ static am_status_t handle_move_sr_dest_aw(am_cpu_t *cpu, am_memory_t *memory, ui
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50942,9 +51093,12 @@ static am_status_t handle_move_sr_dest_aw(am_cpu_t *cpu, am_memory_t *memory, ui
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_write16(memory, address, cpu->sr);
+    status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
@@ -50955,6 +51109,7 @@ static am_status_t handle_move_sr_dest_al(am_cpu_t *cpu, am_memory_t *memory, ui
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -50963,9 +51118,12 @@ static am_status_t handle_move_sr_dest_al(am_cpu_t *cpu, am_memory_t *memory, ui
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_write16(memory, address, cpu->sr);
+    status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the address word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
