@@ -7285,6 +7285,45 @@ fourteen legal forms combined across R0306 and R0307) - only `.L`
 size remains before MOVEM's own entire scope closes. No new ADR.
 Sixty-eighth consecutive Release.
 
+**R0308** — FROZEN (2026-08-22, commits `7c7e202` feature + `0275cbd`
+freeze). `MOVEM.L`, both directions, all fourteen forms, extending
+R0306's/R0307's own already-proven word-size mechanism to 32-bit
+transfers. **The FIRST MOVEM Release to batch rather than split**:
+unlike R0306/R0307's own deliberate two-Release split (justified
+specifically to isolate predecrement's own then-unproven reversed-
+bit-order sub-mechanism), this Release covers all fourteen forms in
+one pass, confirmed via direct inspection of Musashi's own `movem,
+32, ...` handlers that no genuinely new mechanism exists - matching
+the CPU Release Optimization Protocol's own "batch aggressively once
+proven" guidance. Encoding: every `.L` MATCH is its `.W` sibling's own
+MATCH `+0x40` (the size bit), re-verified against Musashi's own
+compact table for two representative general-base rows before
+trusting the substitution. `MOVEM.L register-list,-(An)` at register 7
+(`0x48E7`) is the well-known real-world "save all registers" constant
+- now independently corroborated through TWO separate derivation
+paths (this formula AND direct Musashi table lookup), directly
+vindicating the intuition behind R0304's own earlier discarded,
+unverified `0x4880` guess. **The one genuinely distinct quirk this
+Release exists to prove**: predecrement's own long-size write is NOT
+a single 32-bit write - it performs TWO SEPARATE 16-bit writes, LOW
+word at `ea+2` FIRST, HIGH word at `ea` SECOND (opposite of address
+order), confirmed directly against Musashi's own `movem, 32, re, pd`
+handler and preserved exactly (not simplified) because it changes the
+OBSERVABLE partial-failure state under this codebase's own disclosed
+non-atomic policy - proven with a dedicated test that places an
+invalid boundary at exactly the low word's own address while leaving
+the high word's own address independently valid, then confirms the
+high word's own slot was never touched. `movem_w_read_register`
+(R0307) reused UNCHANGED for the write direction's own source read at
+both sizes. New test file `tests/machine/test_cpu_movem_long.c`, 47
+checks across 18 test functions, all passing on the first run after
+both mechanisms were sanity-checked via standalone debug programs
+first. **With this Release, MOVEM reaches its own COMPLETE scope**:
+both sizes, both directions, every legal addressing form (twenty-
+eight total table rows across R0306/R0307/R0308) - no remaining
+addressing-mode or size gap of any kind. No new ADR. Sixty-ninth
+consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7353,9 +7392,9 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-`MOVEM.L` (both directions - the LAST remaining MOVEM scope gap, now
-fully de-risked given both directions' own mechanisms are proven at
-word size, R0306/R0307), `MOVEP` (a separate, unrelated mechanism - any future
+`MOVEP` (the sole remaining named "not yet started" mnemonic in this
+file's own longstanding tracking list - a separate, unrelated
+mechanism from MOVEM despite the naming similarity - any future
 Release deriving its own encoding must cross-check the result against
 the current `k_opcode_table` or an authoritative reference BEFORE
 writing it into a permanent doc comment, per R0304's/R0306's own
@@ -7468,11 +7507,10 @@ source addressing forms)/EXG (all three register-pair forms)/RESET/
 STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
 COMPLETE/MULU.W, MULS.W (all eleven valid source addressing forms) -
 now 100% COMPLETE/DIVU.W, DIVS.W (all eleven valid source addressing
-forms) - now 100% COMPLETE/MOVEM.W (both directions - <ea>,register-
-list AND register-list,<ea> - all fourteen legal forms combined) -
-now 100% COMPLETE at word size (only .L size remains, a disclosed
-future scope gap)
-remains unscoped: MOVEM.L, MOVEP, Address Error
+forms) - now 100% COMPLETE/MOVEM (both sizes, both directions, all
+twenty-eight legal forms combined across R0306/R0307/R0308) - now
+100% COMPLETE
+remains unscoped: MOVEP, Address Error
 (vector 3, blocked on the still-deferred odd-address alignment
 check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
