@@ -727,6 +727,67 @@
 #define AM_CPU_OPCODE_ABCD_PD_MASK  ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_ABCD_PD_MATCH ((uint16_t)0xC108u)
 
+/*
+ * EXG Dx,Dy / EXG Ax,Ay / EXG Dx,Ay (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0300. Shares ABCD's own top
+ * nibble (`1100`) but occupies a genuinely different, wider opmode
+ * field: `1100 xxx 1 ooooo yyy`, a fixed FIVE-bit opmode (bits 7-3,
+ * not the 3-bit field AND's own opmode-based dispatch uses) selecting
+ * which of the three register-pair forms applies - `01000`=`Dx,Dy`
+ * (`0xC140`), `01001`=`Ax,Ay` (`0xC148`), `10001`=`Dx,Ay` (`0xC188`).
+ * Cross-checked against three well-known real-hardware opcode values
+ * matching this derivation exactly.
+ *
+ * **No adjacency hazard against AND's own opmode-based reverse
+ * forms, verified by the identical bit-field reasoning R0292's own
+ * ADDX/ADD non-collision check and R0293's own ABCD/AND non-collision
+ * check already established**: in AND's own 3-bit-opmode terms (bits
+ * 8-6), all three EXG forms fall into AND's own "reverse" (memory-
+ * destination) opmode territory (`100`/`110`), but EXG's own fixed
+ * mode-field bits (bits 5-3, always `000` for `Dx,Dy`/`Dx,Ay` or
+ * `001` for `Ax,Ay`) correspond to Dn-direct or An-direct in AND's
+ * own `<ea>` terms - BOTH permanently excluded from AND's own
+ * memory-alterable destination set, the exact same non-collision
+ * argument already used twice before in this codebase's own history.
+ * Confirmed by a proactive grep across the entire header for all
+ * three new MATCH values before any code was written.
+ *
+ * MASK `0xF1F8` - the same tightest-wildcard shape (`Rx` bits 11-9,
+ * `Ry` bits 2-0 both free; everything else, including the full 5-bit
+ * opmode, fixed) every other Dn,Dn-shaped family in this codebase
+ * already uses.
+ *
+ * Semantics: a genuine SWAP of the two full 32-bit register values -
+ * `Dx,Dy`/`Ax,Ay` swap two same-kind registers; `Dx,Ay` swaps a data
+ * register with an address register (the ONLY MC68000 instruction
+ * that ever writes a 32-bit data-register-shaped value directly into
+ * an address register, or vice versa, without going through any
+ * addressing-mode computation at all). EXG affects NO CCR bits
+ * whatsoever - re-confirmed via Musashi: not even the "unconditional
+ * clear" shape CLR/NOT/NEGX's own memory forms use, genuinely
+ * "not affected" across all five flags, the same "computes nothing,
+ * moves data only" posture LEA's own R0241 doc comment already
+ * established for address computation, now extended to a pure
+ * register-to-register data move.
+ *
+ * `Ax,Ay`/`Dx,Ay` both use `read_address_register`/`write_address_
+ * register` (correct usp/ssp aliasing in either privilege mode) for
+ * their own An-side operand; `Dx,Dy` and the D-side of `Dx,Ay` use
+ * `cpu->d[]` directly. No fallible operation exists anywhere in EXG's
+ * own execution - the second instruction in this project's own
+ * history (after LEA's own AI form, R0241) where a successful decode
+ * can be GUARANTEED never to fail.
+ *
+ * NO NEW ADR: reuses the dispatch mechanism (ADR-0007) and the
+ * already-proven An-register access idioms - three more table rows.
+ */
+#define AM_CPU_OPCODE_EXG_DD_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EXG_DD_MATCH ((uint16_t)0xC140u)
+#define AM_CPU_OPCODE_EXG_AA_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EXG_AA_MATCH ((uint16_t)0xC148u)
+#define AM_CPU_OPCODE_EXG_DA_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_EXG_DA_MATCH ((uint16_t)0xC188u)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)

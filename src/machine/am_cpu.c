@@ -5006,6 +5006,74 @@ static am_status_t handle_sbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 }
 
 /*
+ * EXG Dx,Dy / EXG Ax,Ay / EXG Dx,Ay handlers (Motorola MC68000
+ * Family Programmer's Reference Manual): R0300. See
+ * AM_CPU_OPCODE_EXG_DD_MASK's own doc comment in am_cpu.h for the
+ * full derivation - a genuine register swap, no CCR effect at all,
+ * no fallible operation anywhere in execution.
+ */
+static am_status_t handle_exg_dd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_x;
+    uint8_t reg_y;
+    uint32_t temp;
+
+    (void)memory;
+
+    reg_x = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_y = (uint8_t)(opcode & 0x07u);
+
+    temp = cpu->d[reg_x];
+    cpu->d[reg_x] = cpu->d[reg_y];
+    cpu->d[reg_y] = temp;
+
+    cpu->pc += 2u; /* opcode word only; EXG has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_exg_aa(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_x;
+    uint8_t reg_y;
+    uint32_t x_value;
+    uint32_t y_value;
+
+    (void)memory;
+
+    reg_x = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_y = (uint8_t)(opcode & 0x07u);
+
+    x_value = read_address_register(cpu, reg_x);
+    y_value = read_address_register(cpu, reg_y);
+    write_address_register(cpu, reg_x, y_value);
+    write_address_register(cpu, reg_y, x_value);
+
+    cpu->pc += 2u; /* opcode word only; EXG has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_exg_da(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_x;
+    uint8_t reg_y;
+    uint32_t d_value;
+    uint32_t a_value;
+
+    (void)memory;
+
+    reg_x = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_y = (uint8_t)(opcode & 0x07u);
+
+    d_value = cpu->d[reg_x];
+    a_value = read_address_register(cpu, reg_y);
+    cpu->d[reg_x] = a_value;
+    write_address_register(cpu, reg_y, d_value);
+
+    cpu->pc += 2u; /* opcode word only; EXG has no extension words */
+    return AM_OK;
+}
+
+/*
  * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
  * MC68000 Family Programmer's Reference Manual): R0294. See
  * AM_CPU_OPCODE_NBCD_MASK's own doc comment in am_cpu.h for the full
@@ -45242,7 +45310,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and eighty-four entries do not justify a heavier
+ * scanned - one thousand and eighty-seven entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -45371,6 +45439,9 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ABCD_PD_MASK, AM_CPU_OPCODE_ABCD_PD_MATCH, handle_abcd_pd },
     { AM_CPU_OPCODE_SBCD_MASK,    AM_CPU_OPCODE_SBCD_MATCH,    handle_sbcd    },
     { AM_CPU_OPCODE_SBCD_PD_MASK, AM_CPU_OPCODE_SBCD_PD_MATCH, handle_sbcd_pd },
+    { AM_CPU_OPCODE_EXG_DD_MASK, AM_CPU_OPCODE_EXG_DD_MATCH, handle_exg_dd },
+    { AM_CPU_OPCODE_EXG_AA_MASK, AM_CPU_OPCODE_EXG_AA_MATCH, handle_exg_aa },
+    { AM_CPU_OPCODE_EXG_DA_MASK, AM_CPU_OPCODE_EXG_DA_MATCH, handle_exg_da },
     { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd    },
     { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai },
     { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi },
