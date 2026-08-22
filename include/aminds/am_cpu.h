@@ -440,6 +440,116 @@
 #define AM_CPU_OPCODE_NEG_L_AL_MATCH ((uint16_t)0x44B9u)
 
 /*
+ * NEGX.B/.W/.L Dn AND all seven data-alterable `<ea>` memory forms
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0291, the
+ * fourth and final sibling in the `0100 0dd0` single-operand family
+ * (`dd`=`00`) - CLR (`01`), NEG (`10`), NOT (`11`) are already fully
+ * occupied; this row (`0x4000`-`0x40BF`) was confirmed genuinely
+ * unclaimed by a proactive grep before any code was written (its own
+ * size=`11` slot, `0x40C0`-`0x40FF`, already belongs to `MOVE SR,<ea>`,
+ * R0286, the same non-collision shape NEG's own row already
+ * demonstrated against `MOVE <ea>,CCR`). Same `+0x40`-per-size,
+ * `+0x10`-per-addressing-mode ladder as CLR/NEG/NOT, base `0x4000`.
+ *
+ * NEGX is architecturally distinct from NEG in one specific way: it
+ * consumes the INCOMING X flag as a genuine input to its own
+ * computation (`result = 0 - operand - X`), not merely mirroring C on
+ * output - the first "extend" instruction in this codebase, the same
+ * family ADDX/SUBX/ABCD/SBCD/NBCD all belong to. R0290's own Gate 0
+ * deliberately deferred NEGX to this dedicated Release rather than
+ * bundling it with NEG, precisely so this new mechanism could be
+ * given its own explicit derivation rather than being absorbed as
+ * an afterthought into an otherwise purely mechanical batching
+ * Release.
+ *
+ * CCR formula (Motorola manual, verified against the known "extended
+ * arithmetic" convention every 68000-family implementation shares):
+ * `is_borrow = (operand != 0) || (x_in != 0)` - a borrow occurs unless
+ * BOTH the operand and the incoming X are zero, since `0 - 0 - 0 = 0`
+ * is the only case with no borrow at all; `is_overflow = (operand &
+ * result & sign_bit) != 0` - the identical NEG-shaped formula, applied
+ * to the X-adjusted result; `C` and `X` both set from `is_borrow`
+ * (`X: Set the same as the carry bit`); `N` set unconditionally from
+ * the result's own sign bit, exactly like every other flag-setting
+ * instruction in this codebase.
+ *
+ * `Z` is genuinely new territory for this entire codebase: NEGX's own
+ * Z is STICKY - "Cleared if the result is nonzero; UNCHANGED
+ * otherwise" (Motorola manual, verbatim) - the first flag in this
+ * project's history that is ever conditionally left alone rather than
+ * unconditionally overwritten from the current result. This exists so
+ * that a multi-word (software-extended-precision) NEGX chain across
+ * several registers correctly accumulates "was the ENTIRE multi-word
+ * result zero" into a single final Z value: each intermediate word
+ * clears Z if it is itself nonzero, but a zero intermediate word must
+ * NOT force Z back to 1 and erase an earlier word's own nonzero
+ * finding. `set_nz_flags` (used by every prior single-operand
+ * handler) is deliberately NOT reused here, the same "family has a
+ * genuinely different CCR definition, so a dedicated file-local
+ * helper is warranted" precedent BTST/BCHG/BCLR/BSET's own R0243 Z
+ * definition already established.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - twenty-
+ * four more table rows. A new per-instruction CCR computation (the
+ * sticky Z bit) is a data-flow detail local to this one handler
+ * family, not a change to the opcode-dispatch architecture itself -
+ * the same reasoning class BTST's own R0243 Z redefinition already
+ * established for exactly this kind of "new flag rule, same dispatch
+ * mechanism" distinction.
+ */
+#define AM_CPU_OPCODE_NEGX_B_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_B_MATCH ((uint16_t)0x4000u)
+#define AM_CPU_OPCODE_NEGX_W_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_W_MATCH ((uint16_t)0x4040u)
+#define AM_CPU_OPCODE_NEGX_L_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_L_MATCH ((uint16_t)0x4080u)
+
+#define AM_CPU_OPCODE_NEGX_B_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_B_AI_MATCH ((uint16_t)0x4010u)
+#define AM_CPU_OPCODE_NEGX_B_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_B_PI_MATCH ((uint16_t)0x4018u)
+#define AM_CPU_OPCODE_NEGX_B_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_B_PD_MATCH ((uint16_t)0x4020u)
+#define AM_CPU_OPCODE_NEGX_B_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_B_DI_MATCH ((uint16_t)0x4028u)
+#define AM_CPU_OPCODE_NEGX_B_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_B_IX_MATCH ((uint16_t)0x4030u)
+#define AM_CPU_OPCODE_NEGX_B_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NEGX_B_AW_MATCH ((uint16_t)0x4038u)
+#define AM_CPU_OPCODE_NEGX_B_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NEGX_B_AL_MATCH ((uint16_t)0x4039u)
+
+#define AM_CPU_OPCODE_NEGX_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_W_AI_MATCH ((uint16_t)0x4050u)
+#define AM_CPU_OPCODE_NEGX_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_W_PI_MATCH ((uint16_t)0x4058u)
+#define AM_CPU_OPCODE_NEGX_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_W_PD_MATCH ((uint16_t)0x4060u)
+#define AM_CPU_OPCODE_NEGX_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_W_DI_MATCH ((uint16_t)0x4068u)
+#define AM_CPU_OPCODE_NEGX_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_W_IX_MATCH ((uint16_t)0x4070u)
+#define AM_CPU_OPCODE_NEGX_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NEGX_W_AW_MATCH ((uint16_t)0x4078u)
+#define AM_CPU_OPCODE_NEGX_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NEGX_W_AL_MATCH ((uint16_t)0x4079u)
+
+#define AM_CPU_OPCODE_NEGX_L_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_L_AI_MATCH ((uint16_t)0x4090u)
+#define AM_CPU_OPCODE_NEGX_L_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_L_PI_MATCH ((uint16_t)0x4098u)
+#define AM_CPU_OPCODE_NEGX_L_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_L_PD_MATCH ((uint16_t)0x40A0u)
+#define AM_CPU_OPCODE_NEGX_L_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_L_DI_MATCH ((uint16_t)0x40A8u)
+#define AM_CPU_OPCODE_NEGX_L_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NEGX_L_IX_MATCH ((uint16_t)0x40B0u)
+#define AM_CPU_OPCODE_NEGX_L_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NEGX_L_AW_MATCH ((uint16_t)0x40B8u)
+#define AM_CPU_OPCODE_NEGX_L_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NEGX_L_AL_MATCH ((uint16_t)0x40B9u)
+
+/*
  * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
  * selects the sign-extension width and rrr (bits 2-0) selects the

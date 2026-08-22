@@ -164,6 +164,28 @@ static void set_nz_flags(am_cpu_t *cpu, uint32_t result)
 }
 
 /*
+ * NEGX's own N/Z definition (R0291): N is set unconditionally from
+ * the result's own sign bit, exactly like set_nz_flags - but Z is
+ * STICKY: "Cleared if the result is nonzero; unchanged otherwise"
+ * (Motorola manual, verbatim). set_nz_flags is deliberately not
+ * reused here: it would unconditionally force Z to 1 for a zero
+ * result, erasing an earlier extended-precision word's own nonzero
+ * finding. See AM_CPU_OPCODE_NEGX_B_MASK's own doc comment in
+ * am_cpu.h for the full rationale.
+ */
+static void set_negx_nz_flags(am_cpu_t *cpu, uint32_t result)
+{
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)AM_CPU_SR_N);
+    if ((result & 0x80000000u) != 0u) {
+        cpu->sr |= AM_CPU_SR_N;
+    }
+    if (result != 0u) {
+        cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)AM_CPU_SR_Z);
+    }
+    /* result == 0: Z is left completely untouched - NEGX's own sticky-Z rule */
+}
+
+/*
  * BTST/BCHG/BCLR/BSET's own Z definition (R0243): "Z: Set if the bit
  * tested is zero. Cleared otherwise. N, V, C: Not affected." - the
  * FIRST mnemonic family in this project's own history where Z is NOT
@@ -3041,6 +3063,1141 @@ static am_status_t handle_neg_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     is_overflow = (operand & result & 0x80000000u) != 0u;
 
     set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+/*
+ * NEGX.B/.W/.L Dn AND all seven data-alterable `<ea>` memory forms
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0291. See
+ * AM_CPU_OPCODE_NEGX_B_MASK's own doc comment in am_cpu.h for the
+ * full encoding derivation and CCR formula rationale (X consumed as a
+ * genuine input; Z is sticky - cleared on nonzero, left untouched on
+ * zero, via set_negx_nz_flags). Memory forms follow the same clean-
+ * write template every prior single-operand memory-form handler in
+ * this family already uses.
+ */
+static am_status_t handle_negx_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t byte_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    operand = (uint8_t)(cpu->d[reg] & 0x000000FFu);
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    byte_result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & byte_result & 0x80u) != 0u;
+
+    cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | byte_result;
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; NEGX.B Dn has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    operand = (uint16_t)(cpu->d[reg] & 0x0000FFFFu);
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    word_result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & word_result & 0x8000u) != 0u;
+
+    cpu->d[reg] = (cpu->d[reg] & 0xFFFF0000u) | word_result;
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; NEGX.W Dn has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    operand = cpu->d[reg];
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    cpu->d[reg] = result;
+    set_negx_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; NEGX.L Dn has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, address + postincrement_byte_amount(reg_an));
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    am_status_t status;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - predecrement_byte_amount(reg_an);
+
+    status = am_memory_read8(memory, new_address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    status = am_memory_write8(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    am_status_t status;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    am_status_t status;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    am_status_t status;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read8(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    am_status_t status;
+    uint8_t operand;
+    uint8_t x_in;
+    uint8_t result;
+    int is_borrow;
+    int is_overflow;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read8(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint8_t)((uint8_t)(0u - operand) - x_in);
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x8000u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read16(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, address + 2u);
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x8000u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    am_status_t status;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - 2u;
+
+    status = am_memory_read16(memory, new_address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    status = am_memory_write16(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x8000u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    am_status_t status;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x8000u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    am_status_t status;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x8000u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    am_status_t status;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x8000u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    am_status_t status;
+    uint16_t operand;
+    uint8_t x_in;
+    uint16_t result;
+    int is_borrow;
+    int is_overflow;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read16(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (uint16_t)((uint16_t)(0u - operand) - x_in);
+
+    status = am_memory_write16(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x8000u) != 0u;
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read32(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    set_negx_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read32(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, address + 4u);
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    set_negx_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    am_status_t status;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - 4u;
+
+    status = am_memory_read32(memory, new_address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    status = am_memory_write32(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    set_negx_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    am_status_t status;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read32(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    set_negx_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    am_status_t status;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read32(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    set_negx_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    am_status_t status;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read32(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    set_negx_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_negx_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    am_status_t status;
+    uint32_t operand;
+    uint8_t x_in;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read32(memory, address, &operand);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    result = (0u - operand) - x_in;
+
+    status = am_memory_write32(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    is_borrow = (operand != 0u) || (x_in != 0u);
+    is_overflow = (operand & result & 0x80000000u) != 0u;
+
+    set_negx_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
     if (is_overflow) {
         cpu->sr |= AM_CPU_SR_V;
@@ -42159,7 +43316,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and fifteen entries do not justify a heavier
+ * scanned - one thousand and thirty-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -42248,6 +43405,30 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_NEG_L_IX_MASK, AM_CPU_OPCODE_NEG_L_IX_MATCH, handle_neg_l_ix },
     { AM_CPU_OPCODE_NEG_L_AW_MASK, AM_CPU_OPCODE_NEG_L_AW_MATCH, handle_neg_l_aw },
     { AM_CPU_OPCODE_NEG_L_AL_MASK, AM_CPU_OPCODE_NEG_L_AL_MATCH, handle_neg_l_al },
+    { AM_CPU_OPCODE_NEGX_B_MASK,    AM_CPU_OPCODE_NEGX_B_MATCH,    handle_negx_b    },
+    { AM_CPU_OPCODE_NEGX_W_MASK,    AM_CPU_OPCODE_NEGX_W_MATCH,    handle_negx_w    },
+    { AM_CPU_OPCODE_NEGX_L_MASK,    AM_CPU_OPCODE_NEGX_L_MATCH,    handle_negx_l    },
+    { AM_CPU_OPCODE_NEGX_B_AI_MASK, AM_CPU_OPCODE_NEGX_B_AI_MATCH, handle_negx_b_ai },
+    { AM_CPU_OPCODE_NEGX_B_PI_MASK, AM_CPU_OPCODE_NEGX_B_PI_MATCH, handle_negx_b_pi },
+    { AM_CPU_OPCODE_NEGX_B_PD_MASK, AM_CPU_OPCODE_NEGX_B_PD_MATCH, handle_negx_b_pd },
+    { AM_CPU_OPCODE_NEGX_B_DI_MASK, AM_CPU_OPCODE_NEGX_B_DI_MATCH, handle_negx_b_di },
+    { AM_CPU_OPCODE_NEGX_B_IX_MASK, AM_CPU_OPCODE_NEGX_B_IX_MATCH, handle_negx_b_ix },
+    { AM_CPU_OPCODE_NEGX_B_AW_MASK, AM_CPU_OPCODE_NEGX_B_AW_MATCH, handle_negx_b_aw },
+    { AM_CPU_OPCODE_NEGX_B_AL_MASK, AM_CPU_OPCODE_NEGX_B_AL_MATCH, handle_negx_b_al },
+    { AM_CPU_OPCODE_NEGX_W_AI_MASK, AM_CPU_OPCODE_NEGX_W_AI_MATCH, handle_negx_w_ai },
+    { AM_CPU_OPCODE_NEGX_W_PI_MASK, AM_CPU_OPCODE_NEGX_W_PI_MATCH, handle_negx_w_pi },
+    { AM_CPU_OPCODE_NEGX_W_PD_MASK, AM_CPU_OPCODE_NEGX_W_PD_MATCH, handle_negx_w_pd },
+    { AM_CPU_OPCODE_NEGX_W_DI_MASK, AM_CPU_OPCODE_NEGX_W_DI_MATCH, handle_negx_w_di },
+    { AM_CPU_OPCODE_NEGX_W_IX_MASK, AM_CPU_OPCODE_NEGX_W_IX_MATCH, handle_negx_w_ix },
+    { AM_CPU_OPCODE_NEGX_W_AW_MASK, AM_CPU_OPCODE_NEGX_W_AW_MATCH, handle_negx_w_aw },
+    { AM_CPU_OPCODE_NEGX_W_AL_MASK, AM_CPU_OPCODE_NEGX_W_AL_MATCH, handle_negx_w_al },
+    { AM_CPU_OPCODE_NEGX_L_AI_MASK, AM_CPU_OPCODE_NEGX_L_AI_MATCH, handle_negx_l_ai },
+    { AM_CPU_OPCODE_NEGX_L_PI_MASK, AM_CPU_OPCODE_NEGX_L_PI_MATCH, handle_negx_l_pi },
+    { AM_CPU_OPCODE_NEGX_L_PD_MASK, AM_CPU_OPCODE_NEGX_L_PD_MATCH, handle_negx_l_pd },
+    { AM_CPU_OPCODE_NEGX_L_DI_MASK, AM_CPU_OPCODE_NEGX_L_DI_MATCH, handle_negx_l_di },
+    { AM_CPU_OPCODE_NEGX_L_IX_MASK, AM_CPU_OPCODE_NEGX_L_IX_MATCH, handle_negx_l_ix },
+    { AM_CPU_OPCODE_NEGX_L_AW_MASK, AM_CPU_OPCODE_NEGX_L_AW_MATCH, handle_negx_l_aw },
+    { AM_CPU_OPCODE_NEGX_L_AL_MASK, AM_CPU_OPCODE_NEGX_L_AL_MATCH, handle_negx_l_al },
     { AM_CPU_OPCODE_SWAP_MASK,          AM_CPU_OPCODE_SWAP_MATCH,          handle_swap         },
     { AM_CPU_OPCODE_EXT_W_MASK,         AM_CPU_OPCODE_EXT_W_MATCH,         handle_ext_w        },
     { AM_CPU_OPCODE_EXT_L_MASK,         AM_CPU_OPCODE_EXT_L_MATCH,         handle_ext_l        },
