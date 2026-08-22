@@ -7403,6 +7403,54 @@ test_cpu_address_error.c`, 26 checks across 11 test functions, all
 passing after a pre-test-file debug-program sanity check first. No
 change to `am_machine.c`/`.h`. Seventy-first consecutive Release.
 
+**R0311** — FROZEN (2026-08-22, commits `774b7b6` feature + `f870525`
+freeze). Address Error's own DATA-access alignment rollout **begins**:
+the "materially larger" work R0310/ADR-0010 explicitly deferred. **A
+NEW ADR, ADR-0011, the second consecutive new ADR** (after ADR-0010),
+documents the chosen mechanism - a CPU-level wrapper layer, NOT a
+Memory-level status code. Four new file-local `static` functions in
+`am_cpu.c` (`data_read16`, `data_read32`, `data_write16`,
+`data_write32`, plus a small `data_access_function_code` helper) each
+check a computed effective address for oddness BEFORE delegating to
+the corresponding `am_memory_*` call, raising R0310's own `am_cpu_
+raise_address_error` (reused verbatim, zero changes) with the DATA-
+space function codes (5=supervisor, 1=user - distinct from R0310's
+own program-space 6/2) when odd, signaling "this instruction is
+consumed" back to the calling handler via an explicit `out_trapped`
+flag. **Extension-word and vector-table reads correctly need no
+wrapping**: every extension-word read happens at `cpu->pc + even
+offset` (pc itself guaranteed even at handler entry by R0310's own
+check), and vector-table reads happen at `vector * 4` - only a
+COMPUTED effective address (An-derived, displacement-derived,
+indexed, absolute, or immediate) can ever be odd. **Exactly FOUR
+handlers converted as the first proof slice**: `handle_move_w_ai_dn`,
+`handle_move_l_ai_dn`, `handle_move_w_dn_ai`, `handle_move_l_dn_ai` -
+MOVE's own OLDEST addressing-mode family (R0025-R0028), deliberately
+chosen because it covers BOTH directions (read and write) and BOTH
+checkable sizes (word and long) in one small family, closing the
+"does the mechanism actually generalize" question in a single
+Release. The conversion pattern is a uniform three lines per call
+site (`status = data_read16(...); if (status != AM_OK) return status;
+if (trapped) return AM_OK;`), now mechanical for future Releases to
+replicate. **The pushed `pc` is a disclosed deterministic choice**:
+since these handlers never advance `pc` before their own access
+succeeds, the frame's own pushed `pc` is always exactly the faulting
+instruction's own address - more debuggable than, and explicitly
+disclosed as differing from, real hardware's own less-deterministic
+mid-instruction value (Musashi itself pushes its own mid-instruction
+`REG_PC`). **Zero regressions found**: unlike R0310's own two, the
+full `verify` target run IMMEDIATELY after the implementation change
+(before any new test was written) found no pre-existing test that
+used an odd data address for any of the four converted handlers. New
+test file `tests/machine/test_cpu_address_error_data.c`, 22 checks
+across 8 test functions, all passing on the first run. **No change to
+`include/aminds/am_cpu.h`** - the four wrapper functions are file-
+local, needing no header declaration; `am_machine.c`/`.h`, `am_status.h`,
+`am_memory.h`/`.c` are all zero-diff, verified. Roughly **1160 word/
+long data-access call sites remain unconverted** - a disclosed,
+named, tracked, mechanical rollout campaign for future Releases, NOT
+a silent gap. Seventy-second consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7586,11 +7634,15 @@ twenty-eight legal forms combined across R0306/R0307/R0308) - now
 100% COMPLETE/MOVEP.W, MOVEP.L (both directions, all four forms) -
 now 100% COMPLETE. Every named mnemonic this milestone's own
 tracking has EVER carried is now at least minimally addressed./
-Address Error (vector 3, instruction-fetch alignment only) - scoped,
-NOT complete (word/long DATA-access alignment remains, a disclosed
-future scope gap)
-remains unscoped: Address Error's own
-data-access rollout, the
+Address Error (vector 3): instruction-fetch alignment 100% COMPLETE
+(R0310); DATA-access alignment rollout BEGUN (R0311) - four MOVE AI
+handlers converted (`handle_move_w_ai_dn`/`handle_move_l_ai_dn`/
+`handle_move_w_dn_ai`/`handle_move_l_dn_ai`) via the new ADR-0011
+CPU-level wrapper mechanism, roughly 1160 word/long data-access call
+sites remain unconverted - a disclosed, tracked, mechanical rollout
+campaign, NOT a silent gap
+remains unscoped: the remaining ~1160
+call sites in Address Error's own data-access rollout, the
 entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
 (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
@@ -7599,8 +7651,9 @@ near-zero. Exception architecture has moved from this session's own
 single highest-significance finding to a genuinely started, now
 eight-times-extended mechanism with a live extension point
 (`am_cpu_raise_exception`) and a named, ordered set of next steps
-(ADR-0009's own Future Implications section, now down to two
-remaining candidates: Address Error and Interrupts/autovectoring) —
+(ADR-0009's own Future Implications section, now down to Address
+Error's own data-access rollout - in progress since R0311, four of
+roughly 1164 call sites converted - and Interrupts/autovectoring) —
 flagged explicitly here so the transition from "flagged gap" to
 "active area with a concrete roadmap" is not silently lost.
 
