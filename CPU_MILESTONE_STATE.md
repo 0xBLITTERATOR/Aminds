@@ -6710,13 +6710,17 @@ test files - its own eventual implementation will require yet another
 canary-opcode correction, worth anticipating explicitly in that
 Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
 TRAP #0 correction via a proactive grep before writing any handler
-code), MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX, **`LINK`/`UNLK`** (the
-natural next step of R0288's own Program Control family - JMP/JSR are
-now closed, LINK/UNLK remain, a distinct stack-frame mechanism rather
-than an `<ea>`-computation one, deliberately not bundled with JMP/JSR
-for that reason), TAS, RTR/TRAPV/CHK, and `RESET`-as-instruction/
-`STOP` (each its own separate mnemonic-introduction Gate 0, each
-privileged and ready to reuse R0281's own helper once implemented).
+code), MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX, TAS, RTR/TRAPV/CHK, and
+`RESET`-as-instruction/`STOP` (each its own separate mnemonic-
+introduction Gate 0, each privileged and ready to reuse R0281's own
+helper once implemented). **`LINK`/`UNLK` are now CLOSED (R0289)** -
+the natural next step of R0288's own Program Control family, now
+100% complete: both mnemonics correctly handle the `An == A7`
+self-referential case in both directions (two genuine bugs caught and
+fixed via hand-tracing/a debug harness before any test existed), and
+the `LINK A7`/`UNLK A7` non-round-trip property is documented as
+verified real hardware behavior rather than asserted as a false round
+trip.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -6759,9 +6763,10 @@ five-form MOVE to/from SR/CCR/USP family(MOVE An,USP/MOVE USP,An/
 MOVE ea,CCR all twelve source forms/MOVE ea,SR all twelve source
 forms/MOVE SR,ea all eight destination forms - 100% COMPLETE)/
 CMPM.B/W/L (Ay)+,(Ax)+/JMP ea/JSR ea(all seven control-addressing
-forms each)
+forms each)/LINK An,#displacement/UNLK An(the entire Program Control
+family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)
 remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX,
-ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, LINK/UNLK, TAS,
+ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
