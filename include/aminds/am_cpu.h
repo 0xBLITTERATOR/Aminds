@@ -1395,6 +1395,93 @@
 #define AM_CPU_OPCODE_MOVEM_W_RE_AL_MASK   ((uint16_t)0xFFFFu)
 #define AM_CPU_OPCODE_MOVEM_W_RE_AL_MATCH  ((uint16_t)0x48B9u)
 
+/*
+ * MOVEM.L `<ea>`,register-list AND MOVEM.L register-list,`<ea>`
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0308,
+ * extending R0306's/R0307's own already-proven mechanism (both
+ * directions, word size) to 32-bit transfers. Batched as ONE Release
+ * covering all fourteen forms (unlike R0306/R0307's own two-Release
+ * split): confirmed via direct inspection of Musashi's own `movem,
+ * 32, ...` handlers that NO genuinely new mechanism is introduced -
+ * only the size bit and the per-register transfer width change,
+ * matching the CPU Release Optimization Protocol's own "batch
+ * aggressively once a mechanism is proven" guidance, in contrast to
+ * R0306/R0307's own deliberate split (which existed specifically to
+ * isolate predecrement's own then-unproven reversed-bit-order
+ * sub-mechanism).
+ *
+ * Encoding: identical `mode << 3` derivation, with the SIZE bit (bit
+ * 6) set (`+0x40` relative to each word-size MATCH already frozen by
+ * R0306/R0307) - re-verified against Musashi's own compact table for
+ * two representative rows before trusting the general `+0x40`
+ * substitution: `movem 32 re .` (general write base) = `0x48C0`
+ * (word-size base `0x4880` + `0x40`), and `movem 32 er .` (general
+ * read base) = `0x4CC0` (word-size base `0x4C80` + `0x40`) - both
+ * exact matches. `MOVEM.L register-list,-(An)`'s own PD form lands at
+ * `0x48E0` (`0x48A0` + `0x40`) - at register 7 (`0x48E7`), this is
+ * the well-known real-world `MOVEM.L D0-D7/A0-A6,-(SP)` constant
+ * ("save all registers"), now independently corroborated through TWO
+ * separate derivation paths (this formula AND direct Musashi table
+ * lookup) rather than recalled from memory alone.
+ *
+ * Semantics: identical to R0306's/R0307's own word-size mechanism in
+ * every respect (register-list bit order, ascending vs. predecrement's
+ * own reversal, the two-extension-word ordering, the disclosed non-
+ * atomic failure policy, zero CCR effect) EXCEPT the per-register
+ * transfer width (32 bits, `am_memory_read32`/`am_memory_write32`,
+ * `+4` per register instead of `+2`) and ONE genuinely distinct
+ * quirk, confirmed directly against Musashi's own `movem, 32, re, pd`
+ * handler and preserved exactly: **predecrement's own long-size write
+ * is NOT a single 32-bit write** - it performs TWO SEPARATE 16-bit
+ * writes, the LOW word at `ea+2` FIRST, then the HIGH word at `ea`
+ * SECOND (the opposite of address order) - not the generic
+ * `am_memory_write32` idiom every other write-direction handler in
+ * this codebase uses. This ordering is preserved deliberately (not
+ * simplified to a single 32-bit write) because it changes the
+ * OBSERVABLE partial-failure state under this Release's own
+ * established non-atomic disclosure policy: if the SECOND write (the
+ * high word, at the lower address) fails, the LOW word at `ea+2` was
+ * ALREADY committed. Every other addressing form (read direction in
+ * full; write direction's own AI/DI/IX/AW/AL) uses a single plain
+ * `am_memory_read32`/`am_memory_write32` call per register, matching
+ * every prior `.L`-sized Memory access precedent in this codebase.
+ *
+ * With this Release, MOVEM reaches its own COMPLETE scope: both
+ * sizes, both directions, every legal addressing form.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged -
+ * fourteen more table rows.
+ */
+#define AM_CPU_OPCODE_MOVEM_L_ER_AI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_AI_MATCH  ((uint16_t)0x4CD0u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_PI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_PI_MATCH  ((uint16_t)0x4CD8u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_DI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_DI_MATCH  ((uint16_t)0x4CE8u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_IX_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_IX_MATCH  ((uint16_t)0x4CF0u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_AW_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_L_ER_AW_MATCH  ((uint16_t)0x4CF8u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_AL_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_L_ER_AL_MATCH  ((uint16_t)0x4CF9u)
+#define AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MATCH ((uint16_t)0x4CFAu)
+#define AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MATCH ((uint16_t)0x4CFBu)
+
+#define AM_CPU_OPCODE_MOVEM_L_RE_AI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_AI_MATCH  ((uint16_t)0x48D0u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_PD_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_PD_MATCH  ((uint16_t)0x48E0u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_DI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_DI_MATCH  ((uint16_t)0x48E8u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_IX_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_IX_MATCH  ((uint16_t)0x48F0u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_AW_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_L_RE_AW_MATCH  ((uint16_t)0x48F8u)
+#define AM_CPU_OPCODE_MOVEM_L_RE_AL_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH  ((uint16_t)0x48F9u)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)
