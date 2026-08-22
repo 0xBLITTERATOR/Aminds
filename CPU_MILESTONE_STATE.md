@@ -6360,6 +6360,37 @@ three mnemonics - no memory-form ever exists. 22 new tests across
 three extended files (8 ORI, 8 ANDI, 7 EORI), all passing on first
 run. No new ADR. Forty-third consecutive Release.
 
+**R0283** — FROZEN (2026-08-22, commits `ed89a2c` feature +
+`dec4544` freeze). `MOVE An,USP` / `MOVE USP,An` — the smallest of
+the real MC68000's own five-form `MOVE to/from SR/CCR/USP` family,
+confirmed via dedicated Gate 0 research to require ZERO effective-
+address decoding (pure register-to-register); the other four forms
+(`MOVE <ea>,CCR`, `MOVE SR,<ea>`, `MOVE <ea>,SR`) each require general
+`<ea>` decoding this codebase has never abstracted into a shared
+dispatcher, and are deliberately deferred to their own future
+Releases - directly following the precedent R0268/R0282 already set
+by splitting the CCR-immediate and SR-immediate forms into separate
+Releases despite a one-bit encoding difference. **`usp` is referenced
+DIRECTLY, not through the current-mode-dependent `am_cpu_get_a7`/
+`set_a7` alias** - a real correctness distinction, not a style choice
+(the alias answers "what does A7 currently mean," these instructions
+ask "what is the value of the register explicitly named usp,"
+conflating the two would silently break the instruction's own defined
+behavior in exactly the case it exists to handle). **`reg==7` (A7) on
+the An side needed NO new logic**: since the privilege check
+(R0281's own helper, reused verbatim, fifth and sixth call sites) has
+already succeeded by the time either handler runs, Supervisor is
+guaranteed set, so the EXISTING `read_address_register`/
+`write_address_register`'s own `reg==7` resolution already produces
+the correct real-hardware result (`ssp`) - verified by direct
+reasoning from the call site's own guaranteed precondition, then
+confirmed by a dedicated test per direction, not merely assumed.
+New test file `tests/machine/test_cpu_move_usp.c` (mirroring RTE/
+TRAP's own new-file-for-privileged-mechanism precedent), 22 checks
+across 9 test functions, all passing on first run, including a
+round-trip test confirming the pair are exact inverses. No new ADR.
+Forty-fourth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6376,55 +6407,64 @@ Dn-destination family - both count forms, all three sizes - PLUS
 their own `.W` Memory `<ea>` forms across all seven data-alterable
 forms) remain ALL 100% COMPLETE (at their own current scope), and —
 as of this freeze — the project's first real MC68000 exception
-mechanism now exists and has been extended three times:
+mechanism now exists and has been extended four times:
 `am_cpu_raise_exception`, `ILLEGAL` (`0x4AFC`), `RTE` (`0x4E73`,
 R0279), `TRAP #0`-`#15` (`0x4E40`-`0x4E4F`, R0280), Privilege
-Violation enforcement on `RTE` (vector 8, R0281), and `ANDI/ORI/EORI
-#imm,SR` (R0282, the deferral R0268 explicitly recorded, now closed).
-**The single highest-significance gap this file flagged across ten
-consecutive Releases (R0269-R0278) is no longer unaddressed** -
-exception architecture has genuinely begun and is now four Releases
-deep, not merely scoped. Per the CPU Architecture Release
-Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
-next Release's own scope is determined from the actual repository
-state at that time, not prescribed here in advance. ADR-0009's own
-Future Implications section named four concrete candidates for
-extending or closing gaps around `am_cpu_raise_exception`; TRAP and
-Privilege Violation are both closed, leaving two, in increasing order
-of scope: **Address Error** (vector 3 — a materially larger Release,
-since it requires the still-deferred odd-address alignment check this
-codebase has skipped since R0004's own opcode fetch path, touching
-every fallible Memory-access handler, not just adding one table row);
-and **Interrupts/autovectoring** (Manifest Sec 20.3/20.4 — explicitly
+Violation enforcement on `RTE` (vector 8, R0281), `ANDI/ORI/EORI
+#imm,SR` (R0282, the deferral R0268 explicitly recorded, now closed),
+and `MOVE An,USP`/`MOVE USP,An` (R0283, the smallest slice of the
+five-form `MOVE to/from SR/CCR/USP` family). **The single
+highest-significance gap this file flagged across ten consecutive
+Releases (R0269-R0278) is no longer unaddressed** - exception
+architecture has genuinely begun and is now five Releases deep, not
+merely scoped. Per the CPU Architecture Release Optimization Protocol
+(see the "PROTOCOL CHANGE" entry above), the next Release's own scope
+is determined from the actual repository state at that time, not
+prescribed here in advance. ADR-0009's own Future Implications
+section named four concrete candidates for extending or closing gaps
+around `am_cpu_raise_exception`; TRAP and Privilege Violation are
+both closed, leaving two, in increasing order of scope: **Address
+Error** (vector 3 — a materially larger Release, since it requires
+the still-deferred odd-address alignment check this codebase has
+skipped since R0004's own opcode fetch path, touching every fallible
+Memory-access handler, not just adding one table row); and
+**Interrupts/autovectoring** (Manifest Sec 20.3/20.4 — explicitly
 blocked until the Machine Timing milestone provides a real clock to
 interleave against, the same reasoning ADR-0006 already established
 for why `am_cpu_execute_instruction` itself is not wired into any
 running loop). The file-local helper `enforce_supervisor_or_raise_
 privilege_violation` (R0281, in `src/machine/am_cpu.c`, adjacent to
-`handle_rte`/`handle_trap`) now has FOUR call sites
-(`handle_rte`/`handle_ori_w_sr`/`handle_andi_w_sr`/`handle_eori_w_sr`)
-and is available for any future privileged instruction implemented
-WITHIN `am_cpu.c` (`MOVE to SR`, `RESET`-as-instruction, `STOP`,
-`MOVE USP` — none implemented yet) without further changes - R0282
-deliberately kept it file-local `static` rather than promoting it to
-a shared `am_cpu.h` declaration, reasoning that promotion should wait
-until a caller OUTSIDE that translation unit genuinely needs it, not
-merely because "a second caller" (within the same file) exists; this
-refines R0281's own doc-comment language, which a literal reading
-could have been mistaken as calling for an eager header promotion -
-worth remembering for any future Release deciding whether to widen a
-helper's own visibility. Other standing candidates unrelated to
-exception architecture remain live: MULU/MULS/DIVU/DIVS, ABCD/SBCD/
-NBCD (note: NBCD's own opcode, `0x4800`, is still referenced as a
-canary-opcode replacement in two test files - its own eventual
-implementation will require yet another canary-opcode correction,
-worth anticipating explicitly in that Release's own Gate 0, the same
-way R0280's own Gate 0 anticipated the TRAP #0 correction via a
-proactive grep before writing any handler code), CMPM (structurally
-distinct from CMPA, its own fixed predecrement-both-operands shape),
-and `MOVE to/from SR/CCR/USP`/`RESET`-as-instruction/`STOP` (each its
-own separate mnemonic-introduction Gate 0, each privileged and ready
-to reuse R0281's own helper once implemented). A future Release's own
+`handle_rte`/`handle_trap`) now has SIX call sites (`handle_rte`/
+`handle_ori_w_sr`/`handle_andi_w_sr`/`handle_eori_w_sr`/
+`handle_move_an_usp`/`handle_move_usp_an`), all still within
+`am_cpu.c`, and remains file-local `static` per R0282's own
+established reasoning (promotion should wait until a caller OUTSIDE
+that translation unit genuinely needs it). **R0283's own Gate 0
+proposed a concrete three-Release ordering for the remaining
+`MOVE to/from SR/CCR` forms**, citing R0261's own MOVEA precedent
+(24-handler, both-sizes, 12-source-form single Release) as the sizing
+reference: `MOVE <ea>,CCR` (12 source-`<ea>` forms, unprivileged,
+copy-adapted from MOVEA's own source-`<ea>` template) next, then
+`MOVE <ea>,SR` (same 12 forms, privileged, kept adjacent so the
+freshly-built source-`<ea>` pattern is reused immediately), then
+`MOVE SR,<ea>` (8 destination-`<ea>` forms matching CLR's own
+destination set, deliberately LAST since it raises an open question -
+whether real hardware performs CLR's own documented discarded-read
+bus quirk for this instruction's own memory destinations too - that
+Gate 0 explicitly declined to resolve with confidence and flagged for
+dedicated investigation rather than uncritical copying). Other
+standing candidates unrelated to exception architecture remain live:
+MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD (note: NBCD's own opcode,
+`0x4800`, is still referenced as a canary-opcode replacement in two
+test files - its own eventual implementation will require yet another
+canary-opcode correction, worth anticipating explicitly in that
+Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
+TRAP #0 correction via a proactive grep before writing any handler
+code), CMPM (structurally distinct from CMPA, its own fixed
+predecrement-both-operands shape), and `RESET`-as-instruction/`STOP`
+(each its own separate mnemonic-introduction Gate 0, each privileged
+and ready to reuse R0281's own helper once implemented). A future
+Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
 exceptions because that's what's fresh" nor "go back to addressing-
@@ -6461,25 +6501,27 @@ AND all seven memory forms + CCR)/EORI(Dn AND all seven memory forms
 ROXL/ROXR (each: Dn both count forms all sizes + `.W` memory forms)/
 `am_cpu_raise_exception`/ILLEGAL(real exception, vector 4)/RTE/
 TRAP(vectors 32-47, all sixteen)/Privilege Violation(vector 8,
-enforced on RTE)/ANDI/ORI/EORI(#imm,SR, all three)
+enforced on RTE)/ANDI/ORI/EORI(#imm,SR, all three)/MOVE An,USP/
+MOVE USP,An
 remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
-ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, MOVE to/from
-SR/CCR/USP (privilege enforcement ready for these via R0281's own
-helper once implemented), TAS, STOP/RESET(as instruction)/RTR/
-TRAPV/CHK, Address Error (vector 3, blocked on the still-deferred
-odd-address alignment check), the entire exception vector table
-beyond vectors 0/1/4/8/32-47, and the Manifest's own CPU-as-hardware-
-component/timing/bus integration (Sec 20.1/20.3/20.4, interrupts/DMA/
-bus arbitration, explicitly blocked until the Machine Timing
-milestone) all remain unscoped or near-zero. Exception architecture
-has moved from this session's own single highest-significance finding
-to a genuinely started, now four-times-extended mechanism with a
-live extension point (`am_cpu_raise_exception`) and a named,
-ordered set of next steps (ADR-0009's own Future Implications
-section, now down to two remaining candidates: Address Error and
-Interrupts/autovectoring) — flagged explicitly here so the transition
-from "flagged gap" to "active area with a concrete roadmap" is not
-silently lost.
+ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, `MOVE <ea>,
+CCR`/`MOVE SR,<ea>`/`MOVE <ea>,SR` (the three remaining MOVE-SR/CCR
+forms, an ordered three-Release plan already proposed by R0283's own
+Gate 0 - see the "Next Atomic Action" section above), TAS,
+STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
+blocked on the still-deferred odd-address alignment check), the
+entire exception vector table beyond vectors 0/1/4/8/32-47, and the
+Manifest's own CPU-as-hardware-component/timing/bus integration
+(Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
+blocked until the Machine Timing milestone) all remain unscoped or
+near-zero. Exception architecture has moved from this session's own
+single highest-significance finding to a genuinely started, now
+five-times-extended mechanism with a live extension point
+(`am_cpu_raise_exception`) and a named, ordered set of next steps
+(ADR-0009's own Future Implications section, now down to two
+remaining candidates: Address Error and Interrupts/autovectoring) —
+flagged explicitly here so the transition from "flagged gap" to
+"active area with a concrete roadmap" is not silently lost.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
