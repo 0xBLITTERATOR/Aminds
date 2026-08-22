@@ -6675,6 +6675,45 @@ operand for borrow-without-overflow; each width's own most-negative
 value for borrow-with-overflow; an ordinary mid-range value), all
 passing on the first run. No new ADR. Fifty-first consecutive Release.
 
+**R0291** — FROZEN (2026-08-22, commits `5f6e4a5` feature + `0853980`
+freeze). `NEGX.B/.W/.L`, Dn AND all seven data-alterable `<ea>` memory
+forms - the fourth and final sibling in the `0100 0dd0` single-operand
+family, deliberately deferred from R0290's own NEG batching Release
+because it introduces a genuinely new mechanism: NEGX is the FIRST
+"extend" instruction in this codebase, consuming the incoming X flag
+as a real computational input (`result = 0 - operand - X`), not merely
+mirroring C on output - the same family ADDX/SUBX/ABCD/SBCD/NBCD all
+belong to. Encoding derived by the same direct cross-check discipline
+(base `0x4000`, confirmed genuinely unclaimed by a proactive grep
+across `0x4000`-`0x40BF` before any code was written; the row's own
+size=`11` slot, `0x40C0`-`0x40FF`, already belongs to `MOVE SR,<ea>`,
+R0286, the identical non-collision shape NEG's own row already
+demonstrated). **Introduces this codebase's first STICKY flag**: "Z:
+Cleared if the result is nonzero; unchanged otherwise" (Motorola
+manual, verbatim) - the first flag ever conditionally left alone
+rather than unconditionally overwritten from the current result. A new
+file-local helper, `set_negx_nz_flags`, was introduced rather than
+reusing `set_nz_flags`, the same "family has a genuinely different CCR
+definition, so a dedicated helper is warranted" precedent BTST's own
+R0243 Z redefinition already established. A dedicated two-instruction
+chain test proves the rule is not decorative: a low word's own nonzero
+result clears Z and sets X (the carry); a subsequent zero-operand high
+word, chained via that same X, still produces a NONzero final result
+(absorbing the incoming borrow) - and even in the case where a chained
+word's own RESULT would be zero, sticky-Z guarantees an earlier word's
+own nonzero finding is never erased. **A non-obvious real-hardware
+property, proven algebraically before being encoded as a test**:
+overflow can NEVER occur when X=1 on entry, for ANY width - negating a
+negative-signed operand with the extra `-1` from an incoming X always
+lands the result back in non-negative range, a structural
+impossibility, not an implementation gap; confirmed by direct test
+against the width's own most-negative operand at both X=0 (overflows,
+matching NEG's own known boundary) and X=1 (never overflows). New test
+file `tests/machine/test_cpu_negx.c`, 65 checks across 25 test
+functions, all passing on the first run. **The entire `0100 0dd0`
+single-operand family (CLR/NEG/NOT/NEGX) is now 100% COMPLETE.** No
+new ADR. Fifty-second consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6749,12 +6788,8 @@ test files - its own eventual implementation will require yet another
 canary-opcode correction, worth anticipating explicitly in that
 Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
 TRAP #0 correction via a proactive grep before writing any handler
-code), MOVEM/MOVEP/EXG, ADDX/SUBX, **`NEGX`** (the one remaining
-sibling in NEG's own four-slot single-operand family, `0100 000 0`,
-deliberately deferred by R0290's own Gate 0 - the first "extend"
-instruction this codebase would implement, consuming the incoming X
-flag as a genuine input rather than merely mirroring C on output, the
-same family ADDX/SUBX/ABCD/SBCD/NBCD all belong to), TAS, RTR/TRAPV/
+code), MOVEM/MOVEP/EXG, ADDX/SUBX (now free to reuse
+`set_negx_nz_flags`'s own sticky-Z pattern, R0291), TAS, RTR/TRAPV/
 CHK, and `RESET`-as-instruction/`STOP` (each its own separate
 mnemonic-introduction Gate 0, each privileged and ready to reuse
 R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
@@ -6765,8 +6800,10 @@ self-referential case in both directions (two genuine bugs caught and
 fixed via hand-tracing/a debug harness before any test existed), and
 the `LINK A7`/`UNLK A7` non-round-trip property is documented as
 verified real hardware behavior rather than asserted as a false round
-trip. **`NEG` (Dn AND all seven memory forms, all three sizes) is now
-CLOSED (R0290)** - `NEGX` alone remains open in this four-slot family.
+trip. **The entire `0100 0dd0` single-operand family (CLR/NEG/NOT/
+NEGX) is now 100% CLOSED (R0290/R0291)** - NEGX introduced this
+codebase's first sticky flag (Z: cleared on nonzero, unchanged
+otherwise), a mechanism ADDX/SUBX/ABCD/SBCD/NBCD will all reuse.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -6810,10 +6847,11 @@ MOVE ea,CCR all twelve source forms/MOVE ea,SR all twelve source
 forms/MOVE SR,ea all eight destination forms - 100% COMPLETE)/
 CMPM.B/W/L (Ay)+,(Ax)+/JMP ea/JSR ea(all seven control-addressing
 forms each)/LINK An,#displacement/UNLK An(the entire Program Control
-family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)/NEG.B/.W/.L
-(Dn AND all seven data-alterable memory forms, all three sizes - 100%
-COMPLETE)
-remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX, NEGX,
+family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)/the entire
+`0100 0dd0` single-operand family - CLR.B/.W/.L, NEG.B/.W/.L,
+NOT.B/.W/.L, NEGX.B/.W/.L (each: Dn AND all seven data-alterable
+memory forms, all three sizes) - now 100% COMPLETE
+remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX,
 ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
