@@ -7246,6 +7246,45 @@ R0284's own `<ea>` lesson already documented, a different
 metacharacter this time). No new ADR. Sixty-seventh consecutive
 Release.
 
+**R0307** — FROZEN (2026-08-22, commits `46c189e` feature + `9667829`
+freeze). `MOVEM.W register-list,<ea>`, the register-to-memory (write)
+direction counterpart to R0306's own read direction, word size only,
+across six addressing forms (AI, PD, DI, IX, AW, AL). **The genuinely
+distinct sub-mechanism this Release exists to prove**: predecrement's
+own REVERSED register-list bit order (bit 0 = A7, ..., bit 15 = D0,
+confirmed via Musashi's own `REG_DA[15-i]` indexing - the exact
+opposite of every other MOVEM form) combined with decrement-before-
+write ordering. Encoding derived by R0306's own already-proven
+formula, with ONE genuinely different finding stated explicitly
+rather than assumed: the write direction's own general base
+(`0x4880`, mode `000`) is the EXACT SAME bit pattern as EXT.W's own
+real opcode - not merely structurally excluded the way the read
+direction's own distinct base (`0x4C80`) was. `PD`'s own MATCH
+(`0x48A0`) verified byte-for-byte against Musashi's own explicit
+fixed-pattern row. `PI`/`PCDI`/`PCIX`/`IMM` confirmed absent from the
+write direction's own legal `<ea>` set (no corresponding Musashi
+opcode-table rows exist), a genuinely different exclusion shape than
+the read direction's own PD-only exclusion. **A subtle correctness
+question resolved by construction, not special-casing**: if the
+addressing register itself is included in its own predecrement list,
+the value written is its own ORIGINAL pre-instruction value, not a
+partially-decremented one - this falls out naturally from reading the
+register file directly each iteration and deferring the address-
+register commit to the very end, verified with a dedicated test
+rather than assumed safe. Verified via two standalone debug programs
+before the test file was written - the SECOND of which caught its own
+setup mistake (A7's default User-mode aliasing to `usp`, not `ssp`)
+before any test assertion was committed, the same "verify the
+mechanism in isolation first" discipline R0305's/R0306's own lessons
+already established, this time catching a test-harness error rather
+than an implementation one. New test file `tests/machine/
+test_cpu_movem_write.c`, 39 checks across 14 test functions, all
+passing on the first run. **With this Release, MOVEM.W reaches its
+own COMPLETE addressing surface at word size** (both directions, all
+fourteen legal forms combined across R0306 and R0307) - only `.L`
+size remains before MOVEM's own entire scope closes. No new ADR.
+Sixty-eighth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7314,10 +7353,9 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-`MOVEM`'s own remaining scope (`.L` size, and the WRITE direction
-with its own predecrement REVERSED-bit-order sub-mechanism - both
-natural, now de-risked follow-ups given R0306's own verified encoding
-and mechanism), `MOVEP` (a separate, unrelated mechanism - any future
+`MOVEM.L` (both directions - the LAST remaining MOVEM scope gap, now
+fully de-risked given both directions' own mechanisms are proven at
+word size, R0306/R0307), `MOVEP` (a separate, unrelated mechanism - any future
 Release deriving its own encoding must cross-check the result against
 the current `k_opcode_table` or an authoritative reference BEFORE
 writing it into a permanent doc comment, per R0304's/R0306's own
@@ -7430,12 +7468,11 @@ source addressing forms)/EXG (all three register-pair forms)/RESET/
 STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
 COMPLETE/MULU.W, MULS.W (all eleven valid source addressing forms) -
 now 100% COMPLETE/DIVU.W, DIVS.W (all eleven valid source addressing
-forms) - now 100% COMPLETE/MOVEM.W <ea>,register-list (memory-to-
-register direction, AI/PI/DI/IX/AW/AL/PCDI/PCIX) - scoped, NOT
-complete (.L size and the entire write direction remain, a disclosed
+forms) - now 100% COMPLETE/MOVEM.W (both directions - <ea>,register-
+list AND register-list,<ea> - all fourteen legal forms combined) -
+now 100% COMPLETE at word size (only .L size remains, a disclosed
 future scope gap)
-remains unscoped: MOVEM.L, MOVEM's own write
-direction, MOVEP, Address Error
+remains unscoped: MOVEM.L, MOVEP, Address Error
 (vector 3, blocked on the still-deferred odd-address alignment
 check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
