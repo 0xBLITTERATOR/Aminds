@@ -6591,6 +6591,51 @@ genuine fetch/read/write target must be checked against Memory's own
 bound, not just treated as "a plausible-looking hex value." No new
 ADR. Forty-ninth consecutive Release.
 
+**R0289** — FROZEN (2026-08-22, commits `5a02a76` feature +
+`ce4f43e` freeze). `LINK An,#<displacement>` and `UNLK An` - the
+natural next step of R0288's own Program Control family, occupying
+the genuinely untouched `0x4E50`-`0x4E5F` gap between TRAP's own
+`0x4E40`-`0x4E4F` and MOVE USP's own `0x4E60`-`0x4E6F`. Unprivileged
+- unlike MOVE USP, LINK/UNLK only ever touch "the current stack" via
+the ordinary `am_cpu_get_a7`/`set_a7` alias, never `usp`/`ssp` by
+name. **Two genuine implementation bugs caught and fixed via direct
+hand-tracing and a standalone debug harness BEFORE the test file was
+even written** - the same discipline this session has now applied
+multiple times (R0281's own privilege-check-first ordering, R0287's
+own dual-postincrement partial-failure reasoning), here catching two
+real bugs rather than merely confirming correct reasoning: (1) LINK's
+own initial draft never committed the push's own stack-pointer
+decrement into the REAL A7 for the non-A7 case (only writing the
+post-push value into An itself), which would have left the
+displacement-reservation step reading a stale pre-push A7 value -
+caught by hand-tracing `LINK A3,#-8`; (2) UNLK's own initial draft
+set A7 directly to `an_value + 4` and then separately wrote An's own
+restored value, which for `UNLK A7` specifically (An and A7 being the
+SAME storage) silently overwrote the `+4` and left A7 at the popped
+value instead of popped-value-plus-4 - caught via a standalone debug
+harness observing the actual output disagree with the hand-derived
+expected value. **Both bugs share the same root cause**: any step
+that independently computes "the new An value" and "the new A7
+value" as separate quantities gets the `An == A7` self-referential
+case wrong unless later steps correctly observe earlier steps' own
+mutations when they target the same storage - this is why this
+Release's own Gate 0 treated `An == A7` as the central correctness
+question, not a peripheral edge case. **A real hardware property,
+verified before being written into any test rather than assumed**:
+`LINK A7,#<displacement>` then `UNLK A7` does NOT round-trip to the
+original stack pointer, even with displacement 0 (confirmed via the
+same debug harness: `usp=0x300` -> after `LINK A7,#0` -> `0x2FC` ->
+after `UNLK A7` -> `0x304`, not `0x300`) - genuine, correct MC68000
+behavior (UNLK's own final `+4` step compounds on top of whatever the
+pop just restored, since An and SP are the same physical register),
+not an emulation bug; the test file documents this explicitly instead
+of asserting a false round trip for the A7 case, while still testing
+a clean round trip for a non-A7 register. New test file
+`tests/machine/test_cpu_link_unlk.c`, 26 checks across 10 test
+functions, all passing on the first run of the FINISHED file (the two
+bugs above were both caught and fixed earlier, during implementation
+itself). No new ADR. Fiftieth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
