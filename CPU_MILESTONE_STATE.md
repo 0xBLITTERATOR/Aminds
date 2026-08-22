@@ -6214,6 +6214,50 @@ note the absence of a sibling to weigh against, matching the same
 practice R0273's own closure of the immediate memory-form family
 already established. No new ADR. Thirty-ninth consecutive Release.
 
+**R0279** — FROZEN (2026-08-22, commits `ef29304` feature +
+`94532a4` freeze). `am_cpu_raise_exception`, `ILLEGAL` (`0x4AFC`),
+`RTE` (`0x4E73`) — **THE PROJECT'S FIRST REAL MC68000 EXCEPTION
+MECHANISM**, ending the ten-consecutive-Release gap (R0269-R0278)
+this file's own prior entry flagged as the milestone's single
+highest-significance remaining gap. **The first new ADR since
+ADR-0008 (R0123)**: `docs/adr/0009-cpu-exception-entry-primitive.md`
+records the full Context/Alternatives/Decision/Rationale/
+Consequences/Future Implications treatment. `am_cpu_raise_exception`
+is a new, isolated CPU-level primitive (ADR-0006-style): reads the
+handler address from `vector_number * 4`, pushes the real 6-byte
+frame (PC then SR, the real hardware push order) onto `ssp`
+EXPLICITLY (never through the current-mode-dependent
+`am_cpu_get_a7`/`set_a7` alias BSR/RTS use, since an exception raised
+from user mode must still target `ssp`), sets Supervisor, clears
+Trace. Deliberately scoped to exactly ONE unambiguous trigger
+(`0x4AFC`, the one opcode the MC68000 ISA itself reserves as
+always-illegal-by-definition) rather than reinterpreting "any
+unmatched opcode" as illegal — that broader rule was explicitly
+rejected (see ADR-0009's own Alternatives Considered) because most
+currently-unmatched opcodes in this codebase are legally defined
+MC68000 instructions not yet decoded, and reclassifying them would
+have silently broken `AM_ERROR_OPCODE_NOT_IMPLEMENTED`'s own
+established "legal but undecoded" contract (R0004) for dozens of
+already-frozen regression tests — re-verified untouched via a
+dedicated TRAP #0 regression test. **RTE bundled with ILLEGAL in this
+same Release**, a deliberate scope-widening judgment call made
+directly from the BSR+RTS/R0022 precedent of pairing a push mechanism
+with its own matching pop mechanism, rather than the background
+research's own more conservative two-phase suggestion — confirmed as
+exact inverses via a dedicated `ILLEGAL`-then-`RTE` round-trip test.
+`tests/machine/test_cpu_exception.c` — **NEW FILE** (unlike every
+R0269-R0278 Release, which extended an existing test file), 18 tests,
+all passing after one authoring-time test-data bug (an out-of-bounds
+fetch address, `0x00000400` sitting exactly at Memory's own
+1024-byte bound) was caught by the first test run and corrected — no
+production-code rework required. RTE's own real-hardware
+privilege-violation enforcement (executing RTE outside Supervisor
+mode should itself raise Privilege Violation) is explicitly NOT
+implemented — no privilege-checking machinery exists anywhere yet;
+documented as a real, tracked limitation in both the handler's own
+doc comment and ADR-0009's own Consequences section, not hidden.
+Fortieth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6225,46 +6269,51 @@ forms, all three sizes), ADDI/SUBI/ANDI/ORI/EORI (each: Dn-only AND
 all seven data-alterable memory forms, all three sizes; ANDI/ORI/EORI
 additionally have their own `#imm,CCR` register-direct form), TST
 (Dn-only AND all seven data-alterable memory forms, all three sizes),
-and — as of this freeze — ALL EIGHT of ASL/ASR/LSL/LSR/ROL/ROR/ROXL/
-ROXR (each: the ENTIRE Dn-destination family - both count forms, all
-three sizes - PLUS their own `.W` Memory `<ea>` forms across all
-seven data-alterable forms) are ALL 100% COMPLETE (at their own
-current scope). **This closes the entire Shift/Rotate instruction
-family** that began at R0245 (the first Dn-only quick-count forms)
-and R0275 (the first memory forms) - eight consecutive mnemonics now
-share complete addressing-mode parity, the second entire-family
-closure this session has reached (after the five-mnemonic immediate
-memory-form family at R0273). Per the CPU Architecture Release
-Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
-next Release's own scope is determined from the actual repository
-state at that time, not prescribed here in advance. With the
-Shift/Rotate memory-form family now fully closed, candidates,
-informed by R0278's own Release Document AND this session's own
-comprehensive status assessment (see above): MULU/MULS/DIVU/DIVS,
-ABCD/SBCD/NBCD, CMPM (structurally distinct from CMPA, its own fixed
-predecrement-both-operands shape), **ANDI/ORI/EORI #imm,SR** (the
-single largest remaining gap specifically within the immediate-
-instruction family, still blocked pending real privilege-checking
-machinery), or — the assessment's own single highest-significance
-finding, unaddressed across TEN consecutive addressing-mode/family-
-closure Releases now (R0269-R0278) — beginning general exception/
-interrupt architecture (currently ≈2% complete: only a bare
-reset-vector read exists; no general exception dispatch, no
-stack-frame push, no privilege checking, no TRAP/TRAPV/CHK/RTE/STOP;
-the Manifest's own Sec 20.2 explicitly names exception handling as a
-required accuracy dimension, not a stretch goal - and real privilege
-checking is a DIRECT PREREQUISITE for ANDI's/ORI's/EORI's own
-still-deferred SR forms). **This is now the strongest point in the
-milestone's own history to seriously weigh beginning exception
-architecture** - two entire multi-mnemonic families (five-mnemonic
-immediate memory-forms, eight-mnemonic Shift/Rotate memory-forms)
-have both closed cleanly, the proven-pattern well of remaining
-addressing-mode-closure work is measurably shallower than it was at
-the start of this session, and the assessment's own single
-highest-significance finding has now gone unaddressed across ten
-consecutive Releases; a future Release's own Gate 0 should weigh this
-explicitly rather than defaulting to another proven-pattern
-addressing-mode closure purely out of momentum. When a family's own
+and ALL EIGHT of ASL/ASR/LSL/LSR/ROL/ROR/ROXL/ROXR (each: the ENTIRE
+Dn-destination family - both count forms, all three sizes - PLUS
+their own `.W` Memory `<ea>` forms across all seven data-alterable
+forms) remain ALL 100% COMPLETE (at their own current scope), and —
+as of this freeze — the project's first real MC68000 exception
+mechanism now exists: `am_cpu_raise_exception`, `ILLEGAL` (`0x4AFC`),
+and `RTE` (`0x4E73`). **The single highest-significance gap this file
+has flagged across ten consecutive Releases (R0269-R0278) is no
+longer unaddressed** - exception architecture has genuinely begun,
+not merely been scoped. Per the CPU Architecture Release Optimization
+Protocol (see the "PROTOCOL CHANGE" entry above), the next Release's
+own scope is determined from the actual repository state at that
+time, not prescribed here in advance. ADR-0009's own Future
+Implications section names four concrete candidates for extending or
+closing gaps around `am_cpu_raise_exception` specifically, in
+increasing order of scope: **TRAP** (`0100 1110 0100 vvvv`, vector =
+32 + v — structurally the smallest next extension, calling the same
+primitive with a vector derived from the opcode's own low nibble
+instead of a fixed constant, likely a single-Release addition);
+**Privilege Violation** (vector 8 — requires introducing the still-
+nonexistent SR-write privilege check this Release explicitly
+deferred; RTE's own missing enforcement, documented as a real gap in
+both `handle_rte`'s own doc comment and R0279's own
+`specs/accuracy_classification.md`, should be closed in the SAME
+Release that introduces this check, not left dangling further);
+**Address Error** (vector 3 — a materially larger Release, since it
+requires the still-deferred odd-address alignment check this codebase
+has skipped since R0004's own opcode fetch path, touching every
+fallible Memory-access handler, not just adding one table row); and
+**Interrupts/autovectoring** (Manifest Sec 20.3/20.4 — explicitly
+blocked until the Machine Timing milestone provides a real clock to
+interleave against, the same reasoning ADR-0006 already established
+for why `am_cpu_execute_instruction` itself is not wired into any
+running loop). Other standing candidates unrelated to exception
+architecture remain live: MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD, CMPM
+(structurally distinct from CMPA, its own fixed predecrement-both-
+operands shape), and **ANDI/ORI/EORI #imm,SR** (still blocked
+pending the SAME real privilege-checking machinery Privilege
+Violation would introduce — closing Privilege Violation first would
+unblock this too). A future Release's own Gate 0 should weigh these
+against each other on their own merits, not default to momentum in
+either direction (neither "keep extending exceptions because that's
+what's fresh" nor "go back to addressing-mode work because that's
+proven" is automatically correct — decide from the actual state).
+When a family's own
 final pair requires an approach genuinely different from every prior
 pair in that same family (as ROXL's/ROXR's own input-reading data-
 flow shape required fresh templates where NO transformation source
@@ -6293,19 +6342,25 @@ memory forms)/ADDI(Dn AND all seven memory forms)/SUBI(Dn AND all
 seven memory forms)/ANDI(Dn AND all seven memory forms + CCR)/ORI(Dn
 AND all seven memory forms + CCR)/EORI(Dn AND all seven memory forms
 + CCR)/TST(Dn AND all seven memory forms)/ASL/ASR/LSL/LSR/ROL/ROR/
-ROXL/ROXR (each: Dn both count forms all sizes + `.W` memory forms)
+ROXL/ROXR (each: Dn both count forms all sizes + `.W` memory forms)/
+`am_cpu_raise_exception`/ILLEGAL(real exception, vector 4)/RTE
 remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
-ANDI/ORI/EORI to SR, ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/
-LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
-instruction)/RTE/RTR/TRAP/TRAPV/CHK/ILLEGAL(as real exception), the
-entire exception vector table beyond vectors 0/1, exception
-stack-frame push, privilege checking, address-error checking, and the
-Manifest's own CPU-as-hardware-component/timing/bus integration
-(Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration) all remain
-entirely unscoped or near-zero, with the exception architecture gap
-specifically flagged as this session's own highest-significance
-finding — flagged explicitly here so none of this is silently
-forgotten.
+ANDI/ORI/EORI to SR (blocked on Privilege Violation's own
+privilege-checking machinery), ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS,
+JMP/JSR/LINK/UNLK, MOVE to/from SR/CCR/USP, TAS, STOP/RESET(as
+instruction)/RTR/TRAP/TRAPV/CHK, Privilege Violation (vector 8, and
+RTE's own still-missing privilege enforcement alongside it), Address
+Error (vector 3, blocked on the still-deferred odd-address alignment
+check), the entire exception vector table beyond vectors 0/1/4, and
+the Manifest's own CPU-as-hardware-component/timing/bus integration
+(Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
+blocked until the Machine Timing milestone) all remain unscoped or
+near-zero. Exception architecture has moved from this session's own
+single highest-significance finding to a genuinely started mechanism
+with a live extension point (`am_cpu_raise_exception`) and a named,
+ordered set of next steps (ADR-0009's own Future Implications
+section) — flagged explicitly here so the transition from "flagged
+gap" to "active area with a concrete roadmap" is not silently lost.
 
 Proceed through Gate 1-5 exactly as R0025-R0235 each did (R0123's own
 Gate 4/5 had a genuinely different, Target-Side-applicable shape — see
