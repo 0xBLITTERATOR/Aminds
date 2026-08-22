@@ -5006,6 +5006,445 @@ static am_status_t handle_sbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 }
 
 /*
+ * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0294. See
+ * AM_CPU_OPCODE_NBCD_MASK's own doc comment in am_cpu.h for the full
+ * encoding derivation and CCR resolution (SBCD's own two-nibble
+ * decimal-correction algorithm applied with the minuend fixed at 0).
+ */
+static am_status_t handle_nbcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    (void)memory;
+
+    reg = (uint8_t)(opcode & 0x0007u);
+    b = (uint8_t)(cpu->d[reg] & 0x000000FFu);
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | result;
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; NBCD Dn has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_nbcd_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_nbcd_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t address;
+    am_status_t status;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_an);
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, address + postincrement_byte_amount(reg_an));
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_nbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint32_t new_address;
+    am_status_t status;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+    new_address = read_address_register(cpu, reg_an) - predecrement_byte_amount(reg_an);
+
+    status = am_memory_read8(memory, new_address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, new_address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    write_address_register(cpu, reg_an, new_address);
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_nbcd_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    am_status_t status;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_nbcd_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_an;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    am_status_t status;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+
+    reg_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_nbcd_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    am_status_t status;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_nbcd_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    am_status_t status;
+    uint8_t b;
+    uint8_t x_in;
+    int ll;
+    int hh;
+    int is_borrow;
+    uint8_t result;
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
+    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
+    hh = 0 - (int)(b >> 4);
+    if (ll < 0) {
+        ll += 10;
+        hh -= 1;
+    }
+    if (hh < 0) {
+        hh += 10;
+        is_borrow = 1;
+    } else {
+        is_borrow = 0;
+    }
+    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+
+    status = am_memory_write8(memory, address, result);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination write failed */
+    }
+
+    set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    return AM_OK;
+}
+
+/*
  * SWAP handler (Motorola MC68000 Family Programmer's Reference
  * Manual): exchanges the two 16-bit halves of the destination data
  * register. N/Z set from the resulting 32-bit value, V and C
@@ -44112,7 +44551,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and fifty-five entries do not justify a heavier
+ * scanned - one thousand and sixty-three entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -44241,6 +44680,14 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ABCD_PD_MASK, AM_CPU_OPCODE_ABCD_PD_MATCH, handle_abcd_pd },
     { AM_CPU_OPCODE_SBCD_MASK,    AM_CPU_OPCODE_SBCD_MATCH,    handle_sbcd    },
     { AM_CPU_OPCODE_SBCD_PD_MASK, AM_CPU_OPCODE_SBCD_PD_MATCH, handle_sbcd_pd },
+    { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd    },
+    { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai },
+    { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi },
+    { AM_CPU_OPCODE_NBCD_PD_MASK, AM_CPU_OPCODE_NBCD_PD_MATCH, handle_nbcd_pd },
+    { AM_CPU_OPCODE_NBCD_DI_MASK, AM_CPU_OPCODE_NBCD_DI_MATCH, handle_nbcd_di },
+    { AM_CPU_OPCODE_NBCD_IX_MASK, AM_CPU_OPCODE_NBCD_IX_MATCH, handle_nbcd_ix },
+    { AM_CPU_OPCODE_NBCD_AW_MASK, AM_CPU_OPCODE_NBCD_AW_MATCH, handle_nbcd_aw },
+    { AM_CPU_OPCODE_NBCD_AL_MASK, AM_CPU_OPCODE_NBCD_AL_MATCH, handle_nbcd_al },
     { AM_CPU_OPCODE_SWAP_MASK,          AM_CPU_OPCODE_SWAP_MATCH,          handle_swap         },
     { AM_CPU_OPCODE_EXT_W_MASK,         AM_CPU_OPCODE_EXT_W_MATCH,         handle_ext_w        },
     { AM_CPU_OPCODE_EXT_L_MASK,         AM_CPU_OPCODE_EXT_L_MATCH,         handle_ext_l        },

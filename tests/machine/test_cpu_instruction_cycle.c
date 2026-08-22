@@ -21,25 +21,29 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* NBCD Dn, register 0 (opcode 0x4800): a legally defined MC68000
+/* TAS.B Dn, register 0 (opcode 0x4AC0): a legally defined MC68000
  * instruction Aminds has not decoded yet. Used specifically to prove
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED is not conflated with the real
- * hardware Illegal Instruction exception - NBCD is not illegal, just
- * unimplemented here (BCD arithmetic is a later milestone than CPU
- * Architecture's own remaining scope).
+ * hardware Illegal Instruction exception - TAS is not illegal, just
+ * unimplemented here.
  *
  * R0022 note: this constant was originally RTS (0x4E75) - R0022 made
  * RTS real, so it moved to TRAP #0 (0x4E40).
  *
  * R0280 note: TRAP #0 was made real by R0280 (extending R0279's own
  * am_cpu_raise_exception - see releases/R0280_CPU_Exception_Trap/),
- * the second correction of this kind. The test's own PURPOSE (prove
- * atomic rejection of a legal-but-undecoded opcode) is unchanged and
- * still needed; only the EXAMPLE opcode had to move again, to NBCD
- * (0x4800), confirmed via grep to be still entirely unimplemented
- * anywhere in this codebase. See
- * releases/R0280_CPU_Exception_Trap/specs/. */
-#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x4800u)
+ * the second correction of this kind, moving the constant to NBCD
+ * (0x4800).
+ *
+ * R0294 note: NBCD was made real by R0294 (see
+ * releases/R0294_CPU_Nbcd_Byte/), the third correction of this kind.
+ * The test's own PURPOSE (prove atomic rejection of a legal-but-
+ * undecoded opcode) is unchanged and still needed; only the EXAMPLE
+ * opcode had to move again, to TAS.B Dn (0x4AC0), confirmed via grep
+ * to be still entirely unimplemented anywhere in this codebase (see
+ * AM_CPU_OPCODE_TST_*'s own doc comment in am_cpu.h, which already
+ * documents TAS's own untouched 0x4AC0-0x4AFF range). */
+#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x4AC0u)
 
 static void poison_registers(am_cpu_t *cpu)
 {
@@ -222,7 +226,7 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a legally-defined but undecoded opcode (NBCD Dn) returns "
+          "a legally-defined but undecoded opcode (TAS.B Dn) returns "
           "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "

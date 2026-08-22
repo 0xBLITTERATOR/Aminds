@@ -733,6 +733,71 @@
 #define AM_CPU_OPCODE_SBCD_PD_MATCH ((uint16_t)0x8108u)
 
 /*
+ * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
+ * MC68000 Family Programmer's Reference Manual): R0294, the deferred
+ * single-operand sibling of R0293's own ABCD/SBCD - the last member
+ * of the entire "extend" family (ADDX/SUBX/ABCD/SBCD/NEGX/NBCD) to be
+ * implemented. Occupies opmode `00` in the `0100 1000 oo mmmrrr` row
+ * SWAP (`01`, R0006) and EXT.W/EXT.L (`10`/`11`, R0007) already share
+ * - confirmed genuinely unclaimed by direct inspection of
+ * `AM_CPU_OPCODE_EXT_W_MASK`'s own doc comment above, which already
+ * documents SWAP=`01`/EXT.W=`10`/EXT.L=`11` and leaves `00`
+ * unassigned. Unlike SWAP/EXT (register-direct only), NBCD extends
+ * across the full seven-form data-alterable memory ladder, the same
+ * `+0x10`-per-mode shape CLR/NEG/NOT/NEGX already established -
+ * confirmed collision-free by a proactive grep across the entire
+ * header for `0x4810`-`0x483F` before any code was written.
+ *
+ * NBCD is ALWAYS byte-sized (packed BCD), like ABCD/SBCD - no size
+ * field exists, and unlike CLR/NEG/NOT/NEGX's own three-size ladder,
+ * NBCD occupies only ONE opcode per addressing mode.
+ *
+ * **This Release required correcting NBCD's own opcode (`0x4800`) out
+ * of two pre-existing test files**, where it had served as the
+ * "legally-defined-but-undecoded" canary opcode since R0280 (moved
+ * there when R0280 made TRAP #0 real) - `test_cpu_instruction_cycle.c`
+ * and `test_cpu_exception.c`, both explicitly flagged in
+ * `CPU_MILESTONE_STATE.md` since R0280 anticipating exactly this
+ * correction. Replaced with `TAS.B Dn` (`0x4AC0`), confirmed via
+ * direct inspection of `AM_CPU_OPCODE_TST_*`'s own doc comment
+ * (which already documents TAS's own untouched `0x4AC0`-`0x4AFF`
+ * range) and a proactive grep to still be genuinely unimplemented -
+ * the third correction of this "own regression opcode now real"
+ * class this codebase has applied (R0018, R0280, R0287).
+ *
+ * Semantics: `result = 0 -BCD operand -BCD X`, the SAME two-nibble
+ * decimal-correction algorithm R0293's own SBCD established, applied
+ * with the minuend fixed at 0 - the identical "subtraction from a
+ * fixed zero minuend" relationship NEGX (R0291) has to SUBX, now
+ * completing the same pattern for the BCD side of the extend family.
+ * CCR: identical resolution to ABCD/SBCD (Z sticky via `set_negx_nz_
+ * flags`; `N` from the result's own sign bit and `V` unconditionally
+ * cleared, this codebase's own documented resolution of the Motorola
+ * manual's "Undefined" status for both fields, established by R0293).
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - eight
+ * more table rows. Applying R0293's own already-proven BCD algorithm
+ * with a fixed zero minuend, combined with R0264's own clean-write
+ * memory-form template, is a data-flow detail, not a new mechanism.
+ */
+#define AM_CPU_OPCODE_NBCD_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NBCD_MATCH   ((uint16_t)0x4800u)
+#define AM_CPU_OPCODE_NBCD_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NBCD_AI_MATCH ((uint16_t)0x4810u)
+#define AM_CPU_OPCODE_NBCD_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NBCD_PI_MATCH ((uint16_t)0x4818u)
+#define AM_CPU_OPCODE_NBCD_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NBCD_PD_MATCH ((uint16_t)0x4820u)
+#define AM_CPU_OPCODE_NBCD_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NBCD_DI_MATCH ((uint16_t)0x4828u)
+#define AM_CPU_OPCODE_NBCD_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_NBCD_IX_MATCH ((uint16_t)0x4830u)
+#define AM_CPU_OPCODE_NBCD_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NBCD_AW_MATCH ((uint16_t)0x4838u)
+#define AM_CPU_OPCODE_NBCD_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_NBCD_AL_MATCH ((uint16_t)0x4839u)
+
+/*
  * EXT.W Dn, EXT.L Dn (Motorola MC68000 Family Programmer's Reference
  * Manual): encoding 0100 1000 opmode 000 rrr, where opmode (bits 7-6)
  * selects the sign-extension width and rrr (bits 2-0) selects the

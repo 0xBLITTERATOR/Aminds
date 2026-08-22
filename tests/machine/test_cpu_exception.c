@@ -285,15 +285,18 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
     printf("test_illegal_does_not_misdecode_unimplemented_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* NBCD Dn (0x4800) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
+    /* TAS.B Dn (0x4AC0) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
      * encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as illegal.
-     * R0280 note: this was originally TRAP #0 (0x4E40) until R0280 made TRAP itself real - see
-     * releases/R0280_CPU_Exception_Trap/specs/ for the full cross-file correction record. */
-    am_memory_write16(&memory, 0x00000100u, 0x4800u);
+     * R0280 note: this was originally TRAP #0 (0x4E40) until R0280 made TRAP itself real, moving
+     * the constant to NBCD (0x4800) - see releases/R0280_CPU_Exception_Trap/specs/ for the full
+     * cross-file correction record.
+     * R0294 note: NBCD was made real by R0294 - see releases/R0294_CPU_Nbcd_Byte/ - moving the
+     * constant to TAS.B Dn (0x4AC0), the third correction of this kind. */
+    am_memory_write16(&memory, 0x00000100u, 0x4AC0u);
     cpu.pc = 0x00000100u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "*** NBCD Dn (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
+          "*** TAS.B Dn (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
           "still returns AM_ERROR_OPCODE_NOT_IMPLEMENTED - AM_ERROR_OPCODE_NOT_IMPLEMENTED's own "
           "\"legal but undecoded\" contract is completely untouched by this Release");
 }
