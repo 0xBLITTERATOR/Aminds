@@ -6950,6 +6950,30 @@ the "ssp too small for the push" technique `test_cpu_trap.c`'s own
 via-dispatch failure test already established). No new ADR.
 Fifty-ninth consecutive Release.
 
+**R0299** — FROZEN (2026-08-22, commit `23c9812` feature + `0382d0a`
+freeze). `CHK.W <ea>,Dx` - the remaining ten valid source addressing
+forms, closing out CHK's own scope now that R0298 already proved the
+conditional-trap-on-bounds mechanism. Same `+0x10`-per-mode ladder
+CMPA's own R0263 constants already established, applied to CHK's own
+`0x4180` base; An-direct remains permanently excluded (not a deferral
+- a bounds value must be an actual data value). **The bounds-check-
+and-trap core was factored into a shared helper**, `chk_check_bounds`
+- `handle_chk_w` itself was refactored to call it, and R0298's own
+already-frozen 26-check test suite was re-run UNCHANGED immediately
+after the refactor, BEFORE writing a single new test, confirming the
+extraction did not alter `Dy,Dx`'s own observable behavior - the same
+"prove the refactor first, build on top of it second" discipline this
+codebase applies whenever release-specific logic gets promoted to
+shared status. `test_cpu_chk.c` extended (not forked) with 35 new
+checks (61 total): full depth via `(An)` alone (in-bounds, both trap
+directions, fallible read), one basic correctness test per remaining
+form confirming its own addressing math only - the same "full depth
+once, economy for the rest" pattern this codebase's own large memory-
+form batches already established, since every form delegates to the
+identical shared decision logic and only the address computation
+itself carries new risk. `CHK` is now 100% COMPLETE across every
+valid source form. No new ADR. Sixtieth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7018,9 +7042,7 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`CHK`'s own remaining eleven
-source addressing forms** (now that the conditional-trap mechanism is
-proven via `Dy,Dx`, R0298), and `RESET`-as-
+MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, and `RESET`-as-
 instruction/**`STOP`** (note: STOP's own opcode, `0x4E72`, is now
 referenced as the canary-opcode replacement in two test files, R0297's
 own successor to TRAPV's former role - RESET and STOP are both still
@@ -7067,9 +7089,11 @@ the constant to `STOP` (`0x4E72`), correcting R0296's own inaccurate
 both remain genuinely unimplemented in the same reserved sub-range.
 **`CHK.W Dy,Dx` is now CLOSED (R0298)** - scoped deliberately to the
 register-direct source only, proving out the conditional-trap-on-
-bounds mechanism (vector 6); the remaining eleven source addressing
-forms are an explicit, disclosed scope gap for a future batch
-Release, not a hidden limitation.
+bounds mechanism (vector 6). **`CHK` is now 100% COMPLETE across
+every valid source form (R0299)** - the remaining ten forms reuse the
+mechanism via a shared `chk_check_bounds` helper, verified behavior-
+preserving against R0298's own unchanged test suite before any new
+coverage was added.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -7121,12 +7145,11 @@ SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
 100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax))/NBCD (Dn AND
 all seven data-alterable memory forms) - now 100% COMPLETE (the
 entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
-seven data-alterable memory forms)/RTR/TRAPV/CHK(Dy,Dx source form
-only - 100% COMPLETE at that scope, eleven more source forms remain)
+seven data-alterable memory forms)/RTR/TRAPV/CHK (all eleven valid
+source addressing forms) - now 100% COMPLETE
 remains unscoped: MOVEM/MOVEP/EXG,
 MULU/MULS/DIVU/DIVS,
-STOP/RESET(as instruction)/CHK(its own remaining eleven source
-forms), Address Error (vector 3,
+STOP/RESET(as instruction), Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
