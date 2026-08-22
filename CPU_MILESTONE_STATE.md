@@ -6714,6 +6714,42 @@ functions, all passing on the first run. **The entire `0100 0dd0`
 single-operand family (CLR/NEG/NOT/NEGX) is now 100% COMPLETE.** No
 new ADR. Fifty-second consecutive Release.
 
+**R0292** — FROZEN (2026-08-22, commits `45be74d` feature + `b845762`
+freeze). `ADDX.B/.W/.L` and `SUBX.B/.W/.L`, each across `Dy,Dx` and
+`-(Ay),-(Ax)` - bundled together in ONE Release, following the AND/OR
+and CLR/NOT precedent for two mnemonics sharing an IDENTICAL
+mechanism, unlike NEG/NEGX's own deliberate split (NEGX introduced a
+genuinely new mechanism; ADDX/SUBX both reuse R0291's own extend-
+arithmetic shape verbatim and differ only in add vs. subtract, the
+same relationship ADD/SUB already have). **The one genuinely load-
+bearing derivation this Release made**: the R/M bit's own position
+(bit 3, not the more "natural"-seeming bit 5) - a bit-5 guess would
+have collided with the REAL, already-implemented `ADD.B Dn,-(An)`
+memory-destination opcode (`0xD120`); bit 3 correctly places ADDX's
+own predecrement form at the `<ea>` mode value (An-direct) always
+excluded from ADD's own memory-alterable destination set, confirmed
+via a proactive header-wide grep before any code was written and
+permanently encoded as a regression test. CCR formula: ADD's/SUB's
+own already-proven carry/borrow/overflow formula extended with the X
+term (the same technique R0291's own NEGX applied to NEG's formula);
+`Z` reuses R0291's own `set_negx_nz_flags` helper verbatim (a rename
+to a family-generic name is a trivial future follow-up, deliberately
+not done this Release). The `-(Ay),-(Ax)` forms commit BOTH address
+registers only after every fallible step (both reads AND the write)
+succeeds - full atomicity, deliberately chosen over CMPM's own (R0287)
+partial-commit-per-successful-read precedent, since ADDX/SUBX perform
+a genuine memory write CMPM never does; two dedicated tests confirm a
+destination-read failure leaves even an already-successfully-read
+source register uncommitted. New test file
+`tests/machine/test_cpu_addx_subx.c`, 62 checks across 26 test
+functions, following `test_cpu_bsr_rts.c`'s own bundled-pair
+structure, all passing on the first run. One unrelated build-system
+issue was caught and fixed during this Release's own first `verify`
+attempt: a literal `-(Ay),-(Ax)` in a `CMakeLists.txt` `COMMAND ...
+echo` string broke the shell - the same class of bug R0284's own
+`<ea>` lesson already flagged, reworded to avoid parentheses entirely.
+No new ADR. Fifty-third consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6788,8 +6824,7 @@ test files - its own eventual implementation will require yet another
 canary-opcode correction, worth anticipating explicitly in that
 Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
 TRAP #0 correction via a proactive grep before writing any handler
-code), MOVEM/MOVEP/EXG, ADDX/SUBX (now free to reuse
-`set_negx_nz_flags`'s own sticky-Z pattern, R0291), TAS, RTR/TRAPV/
+code), MOVEM/MOVEP/EXG, TAS, RTR/TRAPV/
 CHK, and `RESET`-as-instruction/`STOP` (each its own separate
 mnemonic-introduction Gate 0, each privileged and ready to reuse
 R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
@@ -6803,7 +6838,12 @@ verified real hardware behavior rather than asserted as a false round
 trip. **The entire `0100 0dd0` single-operand family (CLR/NEG/NOT/
 NEGX) is now 100% CLOSED (R0290/R0291)** - NEGX introduced this
 codebase's first sticky flag (Z: cleared on nonzero, unchanged
-otherwise), a mechanism ADDX/SUBX/ABCD/SBCD/NBCD will all reuse.
+otherwise), a mechanism ADDX/SUBX/ABCD/SBCD/NBCD all share. **`ADDX`/
+`SUBX` (Dy,Dx AND -(Ay),-(Ax), all three sizes each) are now CLOSED
+(R0292)** - bundled together since both reuse R0291's own extend-
+arithmetic mechanism verbatim; ABCD/SBCD/NBCD remain the only open
+members of the extend family (genuinely different BCD mechanism, not
+binary arithmetic).
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -6850,8 +6890,10 @@ forms each)/LINK An,#displacement/UNLK An(the entire Program Control
 family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)/the entire
 `0100 0dd0` single-operand family - CLR.B/.W/.L, NEG.B/.W/.L,
 NOT.B/.W/.L, NEGX.B/.W/.L (each: Dn AND all seven data-alterable
-memory forms, all three sizes) - now 100% COMPLETE
-remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX,
+memory forms, all three sizes) - now 100% COMPLETE/ADDX.B/.W/.L,
+SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
+100% COMPLETE
+remains unscoped: MOVEM/MOVEP/EXG,
 ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
