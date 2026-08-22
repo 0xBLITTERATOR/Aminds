@@ -6326,6 +6326,40 @@ confirmed to already have Supervisor set by the time RTE runs and
 needed no change. 4 new tests added to `test_cpu_exception.c`, all
 passing on first run. No new ADR. Forty-second consecutive Release.
 
+**R0282** — FROZEN (2026-08-22, commits `9245059` feature +
+`c74aebf` freeze). `ANDI/ORI/EORI #imm,SR` — closing the deferral
+R0268's own doc comment explicitly recorded ("this codebase has ZERO
+privilege-checking... machinery anywhere... Deferred together with
+that future work") using the exact mechanism R0281 built to unblock
+it: each new handler calls `enforce_supervisor_or_raise_privilege_
+violation` (R0281) as its own literal FIRST statement, the "second
+privileged instruction" (times three) that helper's own doc comment
+anticipated. **Encoding derived by direct cross-check, not
+re-derivation from scratch**: the CCR and SR forms differ in exactly
+ONE bit (bit 6, the size field's high bit) - `0x003C/0x023C/0x0A3C`
+(CCR, R0268) become `0x007C/0x027C/0x0A7C` (SR) - confirmed against
+both the Motorola manual and this codebase's own already-frozen CCR
+constants. **The one genuine semantic difference from the CCR forms**:
+the FULL 16-bit `sr` is the operand (Trace/Supervisor/IPL all live),
+not just the CCR low byte - confirmed via dedicated differentiator
+tests per mnemonic, including a test proving `ANDI #imm,SR` can
+genuinely demote the CPU out of Supervisor mode as part of its own
+single effect (real, documented MC68000 behavior, not special-cased
+or rejected by the handler). **A deliberate deviation from the Gate 0
+research's own suggestion**: `enforce_supervisor_or_raise_privilege_
+violation` was kept file-local `static` rather than promoted to a
+shared `am_cpu.h` declaration, since all four of its call sites live
+in the same translation unit - promoting it would have added public
+API surface with zero external callers, contradicting this project's
+own "no speculative abstraction" discipline; this reasoning is stated
+explicitly in both the header doc comment and the release's own
+`accuracy_classification.md` rather than silently diverging from the
+research's own recommendation. **Zero addressing-mode dimension**:
+confirmed SR is always register-implicit on real hardware for these
+three mnemonics - no memory-form ever exists. 22 new tests across
+three extended files (8 ORI, 8 ANDI, 7 EORI), all passing on first
+run. No new ADR. Forty-third consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6342,51 +6376,58 @@ Dn-destination family - both count forms, all three sizes - PLUS
 their own `.W` Memory `<ea>` forms across all seven data-alterable
 forms) remain ALL 100% COMPLETE (at their own current scope), and —
 as of this freeze — the project's first real MC68000 exception
-mechanism now exists and has been extended twice:
+mechanism now exists and has been extended three times:
 `am_cpu_raise_exception`, `ILLEGAL` (`0x4AFC`), `RTE` (`0x4E73`,
-R0279), `TRAP #0`-`#15` (`0x4E40`-`0x4E4F`, R0280), and Privilege
-Violation enforcement on `RTE` (vector 8, R0281). **The single
-highest-significance gap this file flagged across ten consecutive
-Releases (R0269-R0278) is no longer unaddressed** - exception
-architecture has genuinely begun and is now three Releases deep, not
-merely scoped. Per the CPU Architecture Release Optimization Protocol
-(see the "PROTOCOL CHANGE" entry above), the next Release's own scope
-is determined from the actual repository state at that time, not
-prescribed here in advance. ADR-0009's own Future Implications
-section named four concrete candidates for extending or closing gaps
-around `am_cpu_raise_exception`; TRAP and Privilege Violation are now
-both closed, leaving two, in increasing order of scope: **Address
-Error** (vector 3 — a materially larger Release, since it requires
-the still-deferred odd-address alignment check this codebase has
-skipped since R0004's own opcode fetch path, touching every fallible
-Memory-access handler, not just adding one table row); and
-**Interrupts/autovectoring** (Manifest Sec 20.3/20.4 — explicitly
+R0279), `TRAP #0`-`#15` (`0x4E40`-`0x4E4F`, R0280), Privilege
+Violation enforcement on `RTE` (vector 8, R0281), and `ANDI/ORI/EORI
+#imm,SR` (R0282, the deferral R0268 explicitly recorded, now closed).
+**The single highest-significance gap this file flagged across ten
+consecutive Releases (R0269-R0278) is no longer unaddressed** -
+exception architecture has genuinely begun and is now four Releases
+deep, not merely scoped. Per the CPU Architecture Release
+Optimization Protocol (see the "PROTOCOL CHANGE" entry above), the
+next Release's own scope is determined from the actual repository
+state at that time, not prescribed here in advance. ADR-0009's own
+Future Implications section named four concrete candidates for
+extending or closing gaps around `am_cpu_raise_exception`; TRAP and
+Privilege Violation are both closed, leaving two, in increasing order
+of scope: **Address Error** (vector 3 — a materially larger Release,
+since it requires the still-deferred odd-address alignment check this
+codebase has skipped since R0004's own opcode fetch path, touching
+every fallible Memory-access handler, not just adding one table row);
+and **Interrupts/autovectoring** (Manifest Sec 20.3/20.4 — explicitly
 blocked until the Machine Timing milestone provides a real clock to
 interleave against, the same reasoning ADR-0006 already established
 for why `am_cpu_execute_instruction` itself is not wired into any
-running loop). The new file-local helper
-`enforce_supervisor_or_raise_privilege_violation` (R0281, in
-`src/machine/am_cpu.c`, adjacent to `handle_rte`) is available for
-any future privileged instruction (`MOVE to SR`, `ANDI/ORI/EORI
-#imm,SR`, `RESET`-as-instruction, `STOP`, `MOVE USP` — none
-implemented yet) - promote it from file-local to a shared declaration
-when a second caller is built. Other standing candidates unrelated to
+running loop). The file-local helper `enforce_supervisor_or_raise_
+privilege_violation` (R0281, in `src/machine/am_cpu.c`, adjacent to
+`handle_rte`/`handle_trap`) now has FOUR call sites
+(`handle_rte`/`handle_ori_w_sr`/`handle_andi_w_sr`/`handle_eori_w_sr`)
+and is available for any future privileged instruction implemented
+WITHIN `am_cpu.c` (`MOVE to SR`, `RESET`-as-instruction, `STOP`,
+`MOVE USP` — none implemented yet) without further changes - R0282
+deliberately kept it file-local `static` rather than promoting it to
+a shared `am_cpu.h` declaration, reasoning that promotion should wait
+until a caller OUTSIDE that translation unit genuinely needs it, not
+merely because "a second caller" (within the same file) exists; this
+refines R0281's own doc-comment language, which a literal reading
+could have been mistaken as calling for an eager header promotion -
+worth remembering for any future Release deciding whether to widen a
+helper's own visibility. Other standing candidates unrelated to
 exception architecture remain live: MULU/MULS/DIVU/DIVS, ABCD/SBCD/
-NBCD (note: NBCD's own opcode, `0x4800`, is now referenced as a
+NBCD (note: NBCD's own opcode, `0x4800`, is still referenced as a
 canary-opcode replacement in two test files - its own eventual
 implementation will require yet another canary-opcode correction,
 worth anticipating explicitly in that Release's own Gate 0, the same
 way R0280's own Gate 0 anticipated the TRAP #0 correction via a
 proactive grep before writing any handler code), CMPM (structurally
 distinct from CMPA, its own fixed predecrement-both-operands shape),
-and **ANDI/ORI/EORI #imm,SR** (with R0281's own closure, these are
-now UNBLOCKED with respect to the privilege-checking machinery they
-were waiting on - each remains its own separate mnemonic-introduction
-Gate 0, but the architectural prerequisite is satisfied). A future
-Release's own Gate 0 should weigh these against each other on their
-own merits, not default to momentum in either direction (neither
-"keep extending exceptions because that's what's fresh" nor "go back
-to addressing-
+and `MOVE to/from SR/CCR/USP`/`RESET`-as-instruction/`STOP` (each its
+own separate mnemonic-introduction Gate 0, each privileged and ready
+to reuse R0281's own helper once implemented). A future Release's own
+Gate 0 should weigh these against each other on their own merits, not
+default to momentum in either direction (neither "keep extending
+exceptions because that's what's fresh" nor "go back to addressing-
 mode work because that's proven" is automatically correct — decide
 from the actual state). When a family's own
 final pair requires an approach genuinely different from every prior
@@ -6420,10 +6461,8 @@ AND all seven memory forms + CCR)/EORI(Dn AND all seven memory forms
 ROXL/ROXR (each: Dn both count forms all sizes + `.W` memory forms)/
 `am_cpu_raise_exception`/ILLEGAL(real exception, vector 4)/RTE/
 TRAP(vectors 32-47, all sixteen)/Privilege Violation(vector 8,
-enforced on RTE)
+enforced on RTE)/ANDI/ORI/EORI(#imm,SR, all three)
 remains unscoped: MOVEM/MOVEP/EXG, CMPM, ADDX/SUBX, NEG/NEGX,
-ANDI/ORI/EORI to SR (now unblocked with respect to privilege-checking
-machinery, but still its own unscoped mnemonic-introduction work),
 ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, MOVE to/from
 SR/CCR/USP (privilege enforcement ready for these via R0281's own
 helper once implemented), TAS, STOP/RESET(as instruction)/RTR/
@@ -6434,7 +6473,7 @@ component/timing/bus integration (Sec 20.1/20.3/20.4, interrupts/DMA/
 bus arbitration, explicitly blocked until the Machine Timing
 milestone) all remain unscoped or near-zero. Exception architecture
 has moved from this session's own single highest-significance finding
-to a genuinely started, now three-times-extended mechanism with a
+to a genuinely started, now four-times-extended mechanism with a
 live extension point (`am_cpu_raise_exception`) and a named,
 ordered set of next steps (ADR-0009's own Future Implications
 section, now down to two remaining candidates: Address Error and
