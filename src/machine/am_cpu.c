@@ -35276,6 +35276,7 @@ static am_status_t handle_pea_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_src);
@@ -35286,9 +35287,12 @@ static am_status_t handle_pea_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, address);
+    status = data_write32(cpu, memory, new_a7, address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7); /* cannot fail: cpu already validated above */
@@ -35306,6 +35310,7 @@ static am_status_t handle_pea_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -35324,9 +35329,12 @@ static am_status_t handle_pea_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, address);
+    status = data_write32(cpu, memory, new_a7, address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35348,6 +35356,7 @@ static am_status_t handle_pea_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -35379,9 +35388,12 @@ static am_status_t handle_pea_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, address);
+    status = data_write32(cpu, memory, new_a7, address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35396,6 +35408,7 @@ static am_status_t handle_pea_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -35411,9 +35424,12 @@ static am_status_t handle_pea_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, address);
+    status = data_write32(cpu, memory, new_a7, address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35427,6 +35443,7 @@ static am_status_t handle_pea_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -35441,9 +35458,12 @@ static am_status_t handle_pea_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, address);
+    status = data_write32(cpu, memory, new_a7, address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35460,6 +35480,7 @@ static am_status_t handle_pea_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -35478,9 +35499,12 @@ static am_status_t handle_pea_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, address);
+    status = data_write32(cpu, memory, new_a7, address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35501,6 +35525,7 @@ static am_status_t handle_pea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -35532,9 +35557,12 @@ static am_status_t handle_pea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, address);
+    status = data_write32(cpu, memory, new_a7, address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35744,6 +35772,7 @@ static am_status_t handle_jsr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_src);
@@ -35756,9 +35785,12 @@ static am_status_t handle_jsr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35777,6 +35809,7 @@ static am_status_t handle_jsr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -35796,9 +35829,12 @@ static am_status_t handle_jsr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35821,6 +35857,7 @@ static am_status_t handle_jsr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     reg_src = (uint8_t)(opcode & 0x07u);
 
@@ -35853,9 +35890,12 @@ static am_status_t handle_jsr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35871,6 +35911,7 @@ static am_status_t handle_jsr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -35887,9 +35928,12 @@ static am_status_t handle_jsr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35904,6 +35948,7 @@ static am_status_t handle_jsr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -35919,9 +35964,12 @@ static am_status_t handle_jsr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35939,6 +35987,7 @@ static am_status_t handle_jsr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -35958,9 +36007,12 @@ static am_status_t handle_jsr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -35982,6 +36034,7 @@ static am_status_t handle_jsr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     (void)opcode;
 
@@ -36014,9 +36067,12 @@ static am_status_t handle_jsr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7);
@@ -49396,6 +49452,7 @@ static am_status_t handle_bsr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     uint32_t new_a7;
     int32_t displacement;
     am_status_t status;
+    int trapped;
 
     disp_byte = (uint8_t)(opcode & 0x00FFu);
     base = cpu->pc + 2u;
@@ -49421,9 +49478,12 @@ static am_status_t handle_bsr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, return_address);
+    status = data_write32(cpu, memory, new_a7, return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7); /* cannot fail: cpu already validated above */
@@ -49447,6 +49507,7 @@ static am_status_t handle_rts(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     uint32_t old_a7;
     uint32_t return_address;
     am_status_t status;
+    int trapped;
 
     (void)opcode; /* RTS has no operand fields at all */
 
@@ -49455,9 +49516,12 @@ static am_status_t handle_rts(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
         return status;
     }
 
-    status = am_memory_read32(memory, old_a7, &return_address);
+    status = data_read32(cpu, memory, old_a7, &return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu untouched: the pop failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, old_a7 + 4u); /* cannot fail: cpu already validated above */
@@ -49479,6 +49543,7 @@ static am_status_t handle_rtr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     uint16_t popped_ccr;
     uint32_t return_address;
     am_status_t status;
+    int trapped;
 
     (void)opcode; /* RTR has no operand fields at all */
 
@@ -49487,13 +49552,19 @@ static am_status_t handle_rtr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
         return status;
     }
 
-    status = am_memory_read16(memory, old_a7, &popped_ccr);
+    status = data_read16(cpu, memory, old_a7, &popped_ccr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu untouched: the ccr pop failed before any state change */
     }
-    status = am_memory_read32(memory, old_a7 + 2u, &return_address);
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    status = data_read32(cpu, memory, old_a7 + 2u, &return_address, &trapped);
     if (status != AM_OK) {
         return status; /* cpu untouched: the pc pop failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (popped_ccr & 0x00FFu)); /* only the low byte (CCR)
@@ -49556,6 +49627,7 @@ static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     uint16_t new_sr;
     uint32_t new_pc;
     am_status_t status;
+    int trapped;
 
     (void)opcode; /* RTE has no operand fields at all */
 
@@ -49569,13 +49641,19 @@ static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     old_ssp = cpu->ssp; /* RTE always pops from ssp, the same explicit-ssp-targeting
                           * am_cpu_raise_exception's own push already established */
 
-    status = am_memory_read16(memory, old_ssp, &new_sr);
+    status = data_read16(cpu, memory, old_ssp, &new_sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu untouched: the sr pop failed before any state change */
     }
-    status = am_memory_read32(memory, old_ssp + 2u, &new_pc);
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    status = data_read32(cpu, memory, old_ssp + 2u, &new_pc, &trapped);
     if (status != AM_OK) {
         return status; /* cpu untouched: the pc pop failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->sr = new_sr;
@@ -50183,6 +50261,7 @@ static am_status_t handle_link(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     uint32_t old_a7;
     uint32_t new_a7;
     am_status_t status;
+    int trapped;
 
     reg = (uint8_t)(opcode & 0x07u);
     old_an = read_address_register(cpu, reg);
@@ -50199,9 +50278,12 @@ static am_status_t handle_link(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     }
     new_a7 = old_a7 - 4u;
 
-    status = am_memory_write32(memory, new_a7, old_an);
+    status = data_write32(cpu, memory, new_a7, old_an, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the push failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     (void)am_cpu_set_a7(cpu, new_a7); /* commit the push's own stack-pointer decrement - the

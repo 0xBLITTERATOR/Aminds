@@ -389,7 +389,8 @@ static void test_rte_sr_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000200u, rte_opcode());
     cpu.pc = 0x00000200u;
-    cpu.ssp = 0x000003FFu; /* > Memory's own 1024-byte range */
+    cpu.ssp = 0x00000400u; /* EVEN, exactly Memory's own 1024-byte size - out of range without
+                             * triggering R0323's own alignment check first */
     cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: Supervisor set so this test still exercises the
                                      * sr-pop failure path, not the Privilege Violation path */
     before = cpu;

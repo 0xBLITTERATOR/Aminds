@@ -133,7 +133,8 @@ static void test_rtr_ccr_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000140u, AM_CPU_OPCODE_RTR_MATCH);
     cpu.pc = 0x00000140u;
-    cpu.usp = 0x000003FFu; /* +2 = 1025 > Memory's own 1024-byte range */
+    cpu.usp = 0x00000400u; /* EVEN, exactly Memory's own 1024-byte size - out of range without
+                             * triggering R0323's own alignment check first */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
