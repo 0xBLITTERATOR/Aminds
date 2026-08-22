@@ -7002,6 +7002,38 @@ access exists anywhere in EXG's own execution. New test file
 all passing on the first run. No new ADR. Sixty-first consecutive
 Release.
 
+**R0301** — FROZEN (2026-08-22, commits `6a87254` feature + `0ec0c5e`
+freeze). `RESET` and `STOP` - the LAST two members of the
+`0x4E70`-`0x4E77` reserved single-word-opcode sub-range; with both
+frozen, that entire eight-value range is now 100% COMPLETE. Both
+privileged, reusing `enforce_supervisor_or_raise_privilege_violation`
+(R0281) as their own literal first statement. **RESET's own real
+effect is fully out of scope, disclosed explicitly rather than
+silently approximated**: real hardware pulses the external RESET line
+for connected peripherals, but this codebase models no external bus
+or peripheral state at all, so RESET's own handler is a genuine
+no-op beyond the privilege check and `pc` advancement - the FULL
+correct behavior for the in-scope portion, not a shortcut. **STOP's
+own real effect is PARTIALLY out of scope**: the `sr`-load half is
+real, fully implemented, and tested; the "halt fetching until
+interrupt" half is inherently unobservable in this codebase's own
+single-call execution model (no continuously-running instruction loop
+exists yet, ADR-0006). **This Release performed the SEVENTH "own
+regression opcode now real" correction** (R0018, R0280, R0294, R0295,
+R0296, R0297, now R0301): with the entire `0x4E70`-`0x4E77` range now
+closed, no genuinely flat, zero-operand-field opcode remains anywhere
+in this project's own target instruction set - the canary moved to
+`DIVU.W Dy,Dx` (`0x80C0`), independently corroborated by
+`test_cpu_or.c`'s own already-existing `OPCODE_OR_OPMODE_011_SHAPE`
+regression constant. New test file `tests/machine/test_cpu_reset_
+stop.c`, 20 checks across 7 test functions, passing after one self-
+caught bug (an early test placed RESET's own opcode at address
+`0x20`, numerically identical to vector 8's own table entry address
+`8*4=32=0x20`, silently overwriting the opcode - the same class of
+address-planning mistake this codebase has hit before, caught on the
+first test run and corrected). No new ADR. Sixty-second consecutive
+Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7070,15 +7102,13 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, MOVEM/MOVEP, and `RESET`-as-
-instruction/**`STOP`** (note: STOP's own opcode, `0x4E72`, is now
-referenced as the canary-opcode replacement in two test files, R0297's
-own successor to TRAPV's former role - RESET and STOP are both still
-genuinely unimplemented and privileged, ready to reuse R0281's own
-helper once implemented; once STOP is implemented, a future canary
-will need to be chosen from OUTSIDE the `0x4E70`-`0x4E77` range
-entirely, since RESET alone would remain and is likely to be
-implemented in the same Release as STOP). **`LINK`/`UNLK` are now CLOSED
+**`MULU`/`MULS`/`DIVU`/`DIVS`** (note: `DIVU.W Dy,Dx`'s own opcode,
+`0x80C0`, is now referenced as the canary-opcode replacement in two
+test files, R0301's own successor to STOP's former role - the FIRST
+canary chosen from outside the `0x4E70`-`0x4E77` range, and a real
+multi-field opcode rather than a flat one, so this correction is
+expected to be less "automatic" than the last several were), MOVEM,
+MOVEP. **`LINK`/`UNLK` are now CLOSED
 (R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
@@ -7124,7 +7154,11 @@ preserving against R0298's own unchanged test suite before any new
 coverage was added. **`EXG` is now CLOSED (R0300)** - all three
 register-pair forms, no CCR effect at all, no fallible operation
 anywhere (the second such instruction in this codebase's own history,
-after LEA's own AI form).
+after LEA's own AI form). **`RESET`/`STOP` are now CLOSED (R0301)** -
+closing the entire `0x4E70`-`0x4E77` reserved sub-range at 100%; both
+mnemonics' own out-of-scope real effects (RESET's own external-bus
+pulse, STOP's own "halt fetching") are explicitly disclosed rather
+than silently approximated.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -7177,11 +7211,11 @@ SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
 all seven data-alterable memory forms) - now 100% COMPLETE (the
 entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
 seven data-alterable memory forms)/RTR/TRAPV/CHK (all eleven valid
-source addressing forms)/EXG (all three register-pair forms) - now
-100% COMPLETE
+source addressing forms)/EXG (all three register-pair forms)/RESET/
+STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
+COMPLETE
 remains unscoped: MOVEM/MOVEP,
-MULU/MULS/DIVU/DIVS,
-STOP/RESET(as instruction), Address Error (vector 3,
+MULU/MULS/DIVU/DIVS, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
