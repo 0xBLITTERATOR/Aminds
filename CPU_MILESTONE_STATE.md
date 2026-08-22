@@ -7359,6 +7359,50 @@ remaining scope is exception architecture (Address Error) and
 timing-blocked work (interrupts/autovectoring) only. No new ADR.
 Seventieth consecutive Release.
 
+**R0310** — FROZEN (2026-08-22, commits `191461f` feature + `4f0cf77`
+freeze). Address Error (vector 3), scoped conservatively to
+INSTRUCTION-FETCH alignment checking only. **This codebase's own
+first genuinely new exception-frame mechanism since ILLEGAL/RTE
+(R0279)** - requires its own new ADR, **ADR-0010, the first new ADR
+since ADR-0009**. Real MC68000 hardware's own Address Error trap
+pushes the "Group 0" frame - 7 words (14 bytes): PC, SR, IR, the
+faulting access address, and a status word - genuinely different from
+the simple 6-byte (PC, SR) frame every other trigger (ILLEGAL, TRAP,
+CHK, TRAPV, DIVU's/DIVS's zero-divide) uses. Cross-checked directly
+against Musashi's own `m68ki_stack_frame_buserr` before any code was
+written. A NEW, standalone primitive, `am_cpu_raise_address_error`,
+implements this frame - deliberately NOT overloading `am_cpu_raise_
+exception`'s own signature, since that would burden its five existing
+callers with meaningless placeholder parameters. **The IR field is a
+disclosed placeholder (`0x0000`)**: for an instruction-fetch address
+error, no opcode is ever successfully fetched, and this codebase's
+own single-call execution model (ADR-0006) tracks no persistent
+"current instruction register" state between calls - genuinely no
+real value exists to report. `am_cpu_execute_instruction` gains
+exactly one new check, at its own first line: an odd `pc` now raises
+Address Error BEFORE the opcode read is even attempted. **Deliberately
+scoped to the single lowest-risk trigger**: ADR-0009 had explicitly
+flagged Address Error as "materially larger... would touch every
+fallible Memory-access handler" - rather than sweep the check across
+roughly 1165 `k_opcode_table` entries' own read/write call sites, this
+Release wires exactly the ONE trigger that already funnels through a
+single existing choke point (`am_cpu_execute_instruction`'s own
+opcode fetch), proving the Group-0 frame mechanism completely before
+any future rollout to word/long DATA-access alignment (explicitly
+deferred). **Two genuine regressions found and fixed**: the full
+`verify` target was run IMMEDIATELY after the implementation change,
+BEFORE any new test was written, specifically to separate "does the
+new mechanism work" from "did it break something old" - surfacing two
+pre-existing `test_cpu_addx_subx.c` checks that had (harmlessly,
+before real alignment enforcement existed) placed their own opcode at
+an arbitrary ODD `pc`. A proactive whole-suite scan for odd `cpu.pc`
+assignments found exactly one other occurrence (`test_cpu_exception.c`,
+calling `am_cpu_raise_exception` directly, unaffected) confirming no
+further correction was needed. New test file `tests/machine/
+test_cpu_address_error.c`, 26 checks across 11 test functions, all
+passing after a pre-test-file debug-program sanity check first. No
+change to `am_machine.c`/`.h`. Seventy-first consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7541,11 +7585,13 @@ forms) - now 100% COMPLETE/MOVEM (both sizes, both directions, all
 twenty-eight legal forms combined across R0306/R0307/R0308) - now
 100% COMPLETE/MOVEP.W, MOVEP.L (both directions, all four forms) -
 now 100% COMPLETE. Every named mnemonic this milestone's own
-tracking has EVER carried is now at least minimally addressed.
-remains unscoped: Address Error
-(vector 3, blocked on the still-deferred odd-address alignment
-check), the
-entire exception vector table beyond vectors 0/1/4/8/32-47, and the
+tracking has EVER carried is now at least minimally addressed./
+Address Error (vector 3, instruction-fetch alignment only) - scoped,
+NOT complete (word/long DATA-access alignment remains, a disclosed
+future scope gap)
+remains unscoped: Address Error's own
+data-access rollout, the
+entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
 (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
 blocked until the Machine Timing milestone) all remain unscoped or
