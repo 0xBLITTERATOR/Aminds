@@ -1298,6 +1298,103 @@
 #define AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MASK  ((uint16_t)0xFFFFu)
 #define AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MATCH ((uint16_t)0x4CBBu)
 
+/*
+ * MOVEM.W register-list,`<ea>` (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0307, the write (register-to-memory) direction
+ * counterpart to R0306's own read direction, word size only. Cross-
+ * checked directly against Musashi's own `M68KMAKE_OP(movem, 16, re,
+ * ...)` handlers BEFORE any constant was written, the same discipline
+ * R0306 established.
+ *
+ * Encoding: fixed 10-bit prefix `0100100010` (direction bit at
+ * position 10 clear, `0`, vs the read direction's own `1` - the ONE
+ * bit distinguishing the two directions' own otherwise-identical
+ * prefix shape) plus the standard 6-bit `<ea>` field. General base
+ * (mode `000`): `0x4880` - this is NOT merely structurally excluded
+ * the way the read direction's own mode-000 base was (which lived at
+ * a DIFFERENT value, `0x4C80`, never actually colliding with
+ * anything): the WRITE direction's own general base is the EXACT SAME
+ * bit pattern as EXT.W's own real opcode (`0x4880`-`0x4887`, R0007) -
+ * confirmed by direct computation, not assumed from the read
+ * direction's own analogous-but-distinct finding. `mode << 3`
+ * substitution gives: AI=`0x4890`, PD=`0x48A0` (verified byte-for-
+ * byte against Musashi's own explicit `movem 16 re pd` row,
+ * `0100100010100...` = `0x48A0`, an exact match), DI=`0x48A8`,
+ * IX=`0x48B0`, mode-111 base=`0x48B8` (AW=`0x48B8`, AL=`0x48B9`).
+ *
+ * PI, PCDI, PCIX, and IMM are ALL excluded from the write direction -
+ * confirmed directly via Musashi's own opcode table, which has no
+ * `movem 16 re pi/pcdi/pcix` row of any kind: postincrement is not a
+ * legal MOVEM write destination (mirroring the read direction's own
+ * PD exclusion, for the same "wrong direction of travel" reason),
+ * and PC-relative/immediate are never legal write destinations for
+ * ANY instruction in this codebase (matching MOVE's own R0053/R0055
+ * finding).
+ *
+ * Semantics: register-list mask at `pc+2` (identical ordering to the
+ * read direction), each selected register's own LOW WORD written to
+ * consecutive addresses (TRUNCATED to 16 bits, the mirror of the read
+ * direction's own sign-extension - matching every prior write-
+ * direction word-size precedent in this codebase). Register-list bit
+ * order for AI/DI/IX/AW/AL is IDENTICAL to the read direction (bit 0
+ * = D0, ..., bit 15 = A7) - re-confirmed directly via Musashi's own
+ * `movem 16 re .` handler (`REG_DA[i]`, ascending, no reversal).
+ *
+ * **PD's own REVERSED register-list bit order - the genuinely
+ * distinct sub-mechanism this Release exists to prove**: confirmed
+ * directly via Musashi's own `movem 16 re pd` handler, `REG_DA[15-i]`
+ * - bit 0 = A7, bit 1 = A6, ..., bit 7 = A0, bit 8 = D7, ..., bit 15 =
+ * D0, the EXACT OPPOSITE of every other MOVEM form in this codebase.
+ * PD also decrements the address BEFORE each write (not after, unlike
+ * every other write-direction addressing mode this codebase has ever
+ * implemented), mirroring the mirror-image relationship postincrement
+ * and predecrement already have for every earlier instruction.
+ * **If the addressing register itself is included in PD's own
+ * register list, the value written is its own ORIGINAL (pre-
+ * instruction) value, not a partially-decremented one** - verified
+ * directly against Musashi's own code structure (`AY` is read into a
+ * local variable ONCE before the loop; the real register file entry
+ * is untouched until `AY = ea;` runs AFTER the entire loop completes,
+ * so `REG_DA[15-i]` for that specific bit always reads the original,
+ * pre-instruction value) - this codebase's own implementation
+ * achieves the identical result naturally, simply by reading the
+ * register file directly each iteration and deferring the address-
+ * register commit to the very end, with no special-case code needed.
+ *
+ * CCR and the disclosed non-atomic mid-instruction failure policy are
+ * BOTH identical to R0306's own read direction (see AM_CPU_OPCODE_
+ * MOVEM_W_ER_AI_MASK's own doc comment for the full rationale) - no
+ * flag effect of any kind, and a Memory write failure partway through
+ * does not roll back writes already committed, matching real MC68000
+ * hardware's own non-atomic behavior. The addressing register's own
+ * update (predecrement's `An`) is, as with the read direction's own
+ * postincrement, committed only after the ENTIRE transfer succeeds.
+ *
+ * **Scoped deliberately to WORD size this Release**: `MOVEM.L`
+ * (register-to-memory) extends the identical mechanism to 32-bit
+ * transfers with no new mechanism of its own (confirmed by direct
+ * inspection of Musashi's own `movem, 32, re, ...` handlers), and
+ * remains deliberately deferred, matching R0306's own scoping. With
+ * this Release, MOVEM.W reaches its own COMPLETE addressing surface
+ * (both directions, all legal forms) at word size - only `.L` size
+ * remains before MOVEM's own entire scope is closed.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - six
+ * more table rows.
+ */
+#define AM_CPU_OPCODE_MOVEM_W_RE_AI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_AI_MATCH  ((uint16_t)0x4890u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_PD_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_PD_MATCH  ((uint16_t)0x48A0u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_DI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_DI_MATCH  ((uint16_t)0x48A8u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_IX_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_IX_MATCH  ((uint16_t)0x48B0u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_AW_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_W_RE_AW_MATCH  ((uint16_t)0x48B8u)
+#define AM_CPU_OPCODE_MOVEM_W_RE_AL_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_W_RE_AL_MATCH  ((uint16_t)0x48B9u)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)
