@@ -309,6 +309,91 @@ static void write_address_register(am_cpu_t *cpu, uint8_t reg, uint32_t value)
 }
 
 /*
+ * Data-access alignment wrappers (R0311, ADR-0011): word/long DATA
+ * accesses at a COMPUTED effective address must fault (Address Error,
+ * vector 3) when the address is odd, exactly as real MC68000
+ * hardware's own bus interface does. The check lives CPU-side, NOT
+ * inside am_memory_* (alignment is a CPU bus property, not a RAM
+ * property - and the Memory layer has no CPU state to raise a trap
+ * from; see ADR-0011 for the full boundary reasoning).
+ *
+ * On an odd address: raises the trap via am_cpu_raise_address_error
+ * (function code 5 = supervisor data / 1 = user data; is_instruction
+ * always 0 here), sets *out_trapped = 1, and returns the trap's own
+ * status (AM_OK when the trap itself succeeds). The calling handler
+ * must then return AM_OK immediately WITHOUT executing its own
+ * remaining body - the uniform three-line pattern:
+ *
+ *     status = data_read16(cpu, memory, address, &value, &trapped);
+ *     if (status != AM_OK) return status;
+ *     if (trapped) return AM_OK;
+ *
+ * On an even address: delegates to the corresponding am_memory_*
+ * call unchanged, with *out_trapped = 0.
+ *
+ * Extension-word reads (always at pc + even offset, pc guaranteed
+ * even by R0310's own fetch check) and vector-table reads (vector*4)
+ * can never be odd and deliberately do NOT route through these
+ * wrappers. Byte accesses have no alignment constraint on real
+ * hardware and never need them either.
+ *
+ * Only a first representative slice of handlers is converted so far -
+ * see ADR-0011's own Consequences for the tracked rollout campaign.
+ */
+static uint8_t data_access_function_code(const am_cpu_t *cpu)
+{
+    return ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) ? 5u : 1u;
+}
+
+static am_status_t data_read16(am_cpu_t *cpu, am_memory_t *memory, uint32_t address,
+                                uint16_t *out_value, int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address,
+                                           data_access_function_code(cpu), 0u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_read16(memory, address, out_value);
+}
+
+static am_status_t data_read32(am_cpu_t *cpu, am_memory_t *memory, uint32_t address,
+                                uint32_t *out_value, int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address,
+                                           data_access_function_code(cpu), 0u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_read32(memory, address, out_value);
+}
+
+static am_status_t data_write16(am_cpu_t *cpu, am_memory_t *memory, uint32_t address,
+                                 uint16_t value, int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address,
+                                           data_access_function_code(cpu), 1u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_write16(memory, address, value);
+}
+
+static am_status_t data_write32(am_cpu_t *cpu, am_memory_t *memory, uint32_t address,
+                                 uint32_t value, int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address,
+                                           data_access_function_code(cpu), 1u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_write32(memory, address, value);
+}
+
+/*
  * Returns the correct postincrement amount for a BYTE-sized operand,
  * resolving the real MC68000 A7 exception: A7 must always remain even
  * (word-aligned), so a byte-sized postincrement of A7 advances it by
@@ -8836,15 +8921,19 @@ static am_status_t handle_move_l_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
     uint32_t address;
     uint32_t value;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
     address = read_address_register(cpu, reg_src);
 
-    status = am_memory_read32(memory, address, &value);
+    status = data_read32(cpu, memory, address, &value, &trapped); /* R0311: alignment-checked */
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->d[reg_dst] = value;
@@ -8886,6 +8975,7 @@ static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint1
     uint32_t address;
     uint32_t value;
     am_status_t status;
+    int trapped;
 
     reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
@@ -8893,9 +8983,12 @@ static am_status_t handle_move_l_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint1
     value = cpu->d[reg_src];
     address = read_address_register(cpu, reg_dst_an);
 
-    status = am_memory_write32(memory, address, value);
+    status = data_write32(cpu, memory, address, value, &trapped); /* R0311: alignment-checked */
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, value);
@@ -8961,15 +9054,19 @@ static am_status_t handle_move_w_ai_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
     uint32_t address;
     uint16_t word_result;
     am_status_t status;
+    int trapped;
 
     reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
 
     address = read_address_register(cpu, reg_src);
 
-    status = am_memory_read16(memory, address, &word_result);
+    status = data_read16(cpu, memory, address, &word_result, &trapped); /* R0311: alignment-checked */
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the read failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
@@ -9036,6 +9133,7 @@ static am_status_t handle_move_w_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint1
     uint32_t address;
     uint16_t word_value;
     am_status_t status;
+    int trapped;
 
     reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
     reg_src = (uint8_t)(opcode & 0x07u);
@@ -9043,9 +9141,12 @@ static am_status_t handle_move_w_dn_ai(am_cpu_t *cpu, am_memory_t *memory, uint1
     word_value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
     address = read_address_register(cpu, reg_dst_an);
 
-    status = am_memory_write16(memory, address, word_value);
+    status = data_write16(cpu, memory, address, word_value, &trapped); /* R0311: alignment-checked */
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed before any state change */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_value);
