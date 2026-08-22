@@ -1482,6 +1482,90 @@
 #define AM_CPU_OPCODE_MOVEM_L_RE_AL_MASK   ((uint16_t)0xFFFFu)
 #define AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH  ((uint16_t)0x48F9u)
 
+/*
+ * MOVEP.W/.L Dx,(d16,Ay) AND MOVEP.W/.L (d16,Ay),Dx (Motorola MC68000
+ * Family Programmer's Reference Manual): R0309, an entirely unrelated
+ * mnemonic from MOVEM despite the superficial naming similarity - a
+ * BYTE-INTERLEAVED transfer between a data register and Memory,
+ * historically used to talk to 8-bit-wide peripheral chips over a
+ * 16-bit address bus (matching the real Amiga's own CIA chip access
+ * pattern, though Aminds' own Custom Chips emulation remains out of
+ * scope per the Manifest). Cross-checked directly against Musashi's
+ * own compact opcode table and `M68KMAKE_OP(movep, ...)` handlers
+ * BEFORE any constant was written, the same discipline R0304's/
+ * R0306's own explicit lessons established.
+ *
+ * Encoding: fixed top nibble `0000`, `Dx` in bits 11-9 (wildcarded),
+ * a fixed `1` marker at bit 8, a 2-bit opmode field at bits 7-6
+ * encoding BOTH direction and size together (`00`=read/word,
+ * `01`=read/long, `10`=write/word, `11`=write/long), a fixed `001` at
+ * bits 5-3, and `Ay` in bits 2-0 (wildcarded) - MASK `0xF1F8` for all
+ * four forms (the same Dy,Dx-shaped wildcard pattern CHK's/MULU's/
+ * DIVU's own register-direct forms already established, here
+ * wildcarding `Dx`/`Ay` instead of `Dx`/`Dy`). Derived programmatically
+ * bit-by-bit from Musashi's own compact table strings and re-verified
+ * by direct inspection before trusting the result: `MOVEP.W (er) =
+ * 0x0108`, `MOVEP.L (er) = 0x0148`, `MOVEP.W (re) = 0x0188`,
+ * `MOVEP.L (re) = 0x01C8`.
+ *
+ * Addressing: MOVEP ALWAYS uses exactly ONE addressing mode -
+ * `(d16,Ay)`, the SAME Address Register Indirect with Displacement
+ * mechanism this codebase has already proven many times over (R0037
+ * and every DI-form handler since) - no new addressing-mode
+ * mechanism is introduced. `pc` always advances by `+4` (opcode word
+ * + one 16-bit displacement extension word), for BOTH sizes - unlike
+ * MOVEM, there is no register-list mask, so no second extension word
+ * exists at any point.
+ *
+ * Semantics - THE genuinely new mechanism this Release introduces: a
+ * BYTE-INTERLEAVED transfer, not a contiguous one. Each byte of the
+ * register occupies its own 16-bit-spaced Memory location: for `.W`,
+ * the register's own HIGH byte transfers at `ea`, the LOW byte at
+ * `ea+2` (TWO bytes total, spanning a 4-byte address range). For
+ * `.L`, all four bytes transfer MOST-significant-first, at `ea`,
+ * `ea+2`, `ea+4`, `ea+6` (spanning an 8-byte address range) - verified
+ * directly against Musashi's own `movep, .., re/er, .` handlers,
+ * confirmed byte-for-byte rather than assumed from the word-size
+ * shape. The read direction's own `.W` form PRESERVES the destination
+ * register's own upper word (`MASK_OUT_BELOW_16` in Musashi's own
+ * code) - a genuine partial-register write, matching MOVE.W's own
+ * R0009 "only the affected width changes" idiom; the `.L` form
+ * replaces the entire register, since all 32 bits are supplied.
+ *
+ * This is the FIRST CPU handler in this codebase's own history to
+ * call `am_memory_write8` directly - every prior byte-sized write
+ * handler wrote a byte as part of a wider partial-width register
+ * update (`cpu->d[reg] = (cpu->d[reg] & mask) | byte`), never a
+ * standalone byte-granular Memory write. `am_memory_write8`'s own
+ * doc comment in am_memory.h (which stated "not called by any CPU
+ * handler" since R0027) is corrected by this Release to name MOVEP
+ * as its first real caller.
+ *
+ * CCR: MOVEP never touches any CCR bit (no flag-related code appears
+ * anywhere in Musashi's own handlers), matching MOVE's/MOVEM's own
+ * "pure data transfer" posture.
+ *
+ * The disclosed non-atomic mid-instruction failure policy (R0306's
+ * own established choice for MOVEM) applies identically here: a
+ * Memory access failure on a later byte does not roll back bytes
+ * already transferred earlier in the same instruction.
+ *
+ * With this Release, every named mnemonic this codebase's own
+ * milestone tracking has carried as "not yet started" since early in
+ * the CPU Architecture milestone is now at least minimally addressed.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - four
+ * more table rows.
+ */
+#define AM_CPU_OPCODE_MOVEP_W_ER_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEP_W_ER_MATCH ((uint16_t)0x0108u)
+#define AM_CPU_OPCODE_MOVEP_L_ER_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEP_L_ER_MATCH ((uint16_t)0x0148u)
+#define AM_CPU_OPCODE_MOVEP_W_RE_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEP_W_RE_MATCH ((uint16_t)0x0188u)
+#define AM_CPU_OPCODE_MOVEP_L_RE_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVEP_L_RE_MATCH ((uint16_t)0x01C8u)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)

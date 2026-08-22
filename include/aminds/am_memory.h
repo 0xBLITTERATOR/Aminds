@@ -130,11 +130,17 @@ am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
                              uint8_t *out_value);
 
 /*
- * Writes an 8-bit value at address. Exists purely for test-seeding
- * symmetry with am_memory_read8 (State Ownership, Manifest Sec 15.6),
- * mirroring why am_memory_write16 and am_memory_write32 exist. Not
- * called by any CPU handler - R0027 only reads a byte from Memory,
- * it does not write one.
+ * Writes an 8-bit value at address. Originally added purely for
+ * test-seeding symmetry with am_memory_read8 (State Ownership,
+ * Manifest Sec 15.6), mirroring why am_memory_write16 and
+ * am_memory_write32 exist - R0027 only read a byte from Memory, it
+ * did not write one. R0309's own MOVEP.W/.L handlers are the first
+ * CPU handlers to call this directly, for MOVEP's own genuinely
+ * byte-interleaved transfer (each byte of a register occupies its
+ * own separate, non-contiguous Memory location) - every prior byte-
+ * sized write in this codebase wrote a byte as part of a wider
+ * partial-width register update, never a standalone byte-granular
+ * Memory write.
  *
  * Same address-range behavior as am_memory_read8.
  */

@@ -7652,6 +7652,183 @@ static am_status_t handle_movem_l_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
 }
 
 /*
+ * MOVEP.W/.L handlers (R0309). See AM_CPU_OPCODE_MOVEP_W_ER_MASK's
+ * own doc comment in am_cpu.h for the full derivation and the byte-
+ * interleaved transfer semantics. Both forms compute the SAME
+ * `(d16,Ay)` address (reusing read_address_register unchanged, the
+ * identical DI-form computation every prior displacement-addressing
+ * handler in this codebase already established) - only the transfer
+ * loop's own byte pattern and direction differ.
+ */
+static am_status_t handle_movep_w_er(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t ea;
+    uint8_t byte_hi;
+    uint8_t byte_lo;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    ea = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, ea, &byte_hi);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the first byte read failed */
+    }
+    status = am_memory_read8(memory, ea + 2u, &byte_lo);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: Dx is not written until BOTH bytes succeed */
+    }
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | ((uint32_t)byte_hi << 8) | (uint32_t)byte_lo;
+    cpu->pc += 4u; /* opcode word + one displacement extension word; no register-list word, unlike MOVEM */
+    return AM_OK;
+}
+
+static am_status_t handle_movep_l_er(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t ea;
+    uint8_t byte0, byte1, byte2, byte3;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status;
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    ea = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read8(memory, ea, &byte0); /* most-significant byte first */
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_memory_read8(memory, ea + 2u, &byte1);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_memory_read8(memory, ea + 4u, &byte2);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_memory_read8(memory, ea + 6u, &byte3);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: Dx is not written until ALL FOUR bytes succeed */
+    }
+
+    cpu->d[reg_dst] = ((uint32_t)byte0 << 24) | ((uint32_t)byte1 << 16) | ((uint32_t)byte2 << 8) | (uint32_t)byte3;
+    cpu->pc += 4u;
+    return AM_OK;
+}
+
+static am_status_t handle_movep_w_re(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t ea;
+    uint32_t value;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status;
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_dst);
+    ea = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    value = cpu->d[reg_src];
+
+    status = am_memory_write8(memory, ea, (uint8_t)((value >> 8) & 0x000000FFu));
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the first byte write failed */
+    }
+    status = am_memory_write8(memory, ea + 2u, (uint8_t)(value & 0x000000FFu));
+    if (status != AM_OK) {
+        return status; /* the first byte above was already committed - disclosed, not rolled back,
+                         * the same non-atomic policy MOVEM's own multi-operation transfers use */
+    }
+
+    cpu->pc += 4u;
+    return AM_OK;
+}
+
+static am_status_t handle_movep_l_re(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t ea;
+    uint32_t value;
+    am_status_t status;
+
+    reg_src = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_dst = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status;
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_dst);
+    ea = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    value = cpu->d[reg_src];
+
+    status = am_memory_write8(memory, ea, (uint8_t)((value >> 24) & 0x000000FFu));
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_memory_write8(memory, ea + 2u, (uint8_t)((value >> 16) & 0x000000FFu));
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_memory_write8(memory, ea + 4u, (uint8_t)((value >> 8) & 0x000000FFu));
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_memory_write8(memory, ea + 6u, (uint8_t)(value & 0x000000FFu));
+    if (status != AM_OK) {
+        return status; /* the first three bytes above were already committed - disclosed */
+    }
+
+    cpu->pc += 4u;
+    return AM_OK;
+}
+
+/*
  * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
  * MC68000 Family Programmer's Reference Manual): R0294. See
  * AM_CPU_OPCODE_NBCD_MASK's own doc comment in am_cpu.h for the full
@@ -47934,7 +48111,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand one hundred and sixty-one entries do not justify a heavier
+ * scanned - one thousand one hundred and sixty-five entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -48138,6 +48315,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVEM_L_RE_IX_MASK, AM_CPU_OPCODE_MOVEM_L_RE_IX_MATCH, handle_movem_l_re_ix },
     { AM_CPU_OPCODE_MOVEM_L_RE_AW_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AW_MATCH, handle_movem_l_re_aw },
     { AM_CPU_OPCODE_MOVEM_L_RE_AL_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH, handle_movem_l_re_al },
+    { AM_CPU_OPCODE_MOVEP_W_ER_MASK, AM_CPU_OPCODE_MOVEP_W_ER_MATCH, handle_movep_w_er },
+    { AM_CPU_OPCODE_MOVEP_L_ER_MASK, AM_CPU_OPCODE_MOVEP_L_ER_MATCH, handle_movep_l_er },
+    { AM_CPU_OPCODE_MOVEP_W_RE_MASK, AM_CPU_OPCODE_MOVEP_W_RE_MATCH, handle_movep_w_re },
+    { AM_CPU_OPCODE_MOVEP_L_RE_MASK, AM_CPU_OPCODE_MOVEP_L_RE_MATCH, handle_movep_l_re },
     { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd    },
     { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai },
     { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi },
