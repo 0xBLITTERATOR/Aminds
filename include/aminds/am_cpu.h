@@ -12629,6 +12629,60 @@
 #define AM_CPU_OPCODE_CHK_W_MATCH ((uint16_t)0x4180u)
 
 /*
+ * CHK.W <ea>,Dx - the remaining ten source addressing forms
+ * (Motorola MC68000 Family Programmer's Reference Manual): R0299,
+ * closing out the scope R0298's own Gate 0 deliberately deferred once
+ * the conditional-trap-on-bounds mechanism was proven via `Dy,Dx`
+ * alone. Same `+0x10`-per-mode ladder every general read-only source
+ * `<ea>` family in this codebase already uses (CMPA's own R0263
+ * constants cross-checked directly: `AM_CPU_OPCODE_CMPA_W_AI_MATCH`
+ * through `_IMM_MATCH` share the identical `+0x10`/`+0x18`/`+0x20`/
+ * `+0x28`/`+0x30`/`+0x38`/`+0x39`/`+0x3A`/`+0x3B`/`+0x3C` offsets
+ * applied here to CHK's own `0x4180` base instead of CMPA's own
+ * `0xB0C0`). An-direct is the ONE addressing mode explicitly EXCLUDED
+ * from CHK's own legal source set (a bounds value must be an actual
+ * data value, not an address register's own contents) - no MASK/
+ * MATCH pair is defined for it here, the identical "some modes are
+ * permanently invalid, not merely deferred" posture LEA's own R0241
+ * doc comment already established for its own excluded modes.
+ * Confirmed collision-free against LEA's own adjacent opmode `111`
+ * range (`0x41D0`-`0x41FB`, entirely above this Release's own highest
+ * slot, IMM at `0x41BC`) by a proactive grep before any code was
+ * written.
+ *
+ * Semantics, CCR resolution, and the full-atomicity trap-path
+ * discipline are ALL identical to R0298's own `Dy,Dx` form - only the
+ * SOURCE operand's own addressing-mode computation differs; the
+ * destination register field (`Dx`, bits 11-9) and the bounds-compare/
+ * conditional-trap logic itself are copied verbatim from `handle_chk_
+ * w`, the same "one proven mechanism, many source forms" pattern
+ * CMPA's/MOVEA's own memory-form waves already established.
+ *
+ * NO NEW ADR: reuses `am_cpu_raise_exception` (ADR-0009) and the
+ * dispatch mechanism (ADR-0007) - ten more table rows.
+ */
+#define AM_CPU_OPCODE_CHK_W_AI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CHK_W_AI_MATCH  ((uint16_t)0x4190u)
+#define AM_CPU_OPCODE_CHK_W_PI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CHK_W_PI_MATCH  ((uint16_t)0x4198u)
+#define AM_CPU_OPCODE_CHK_W_PD_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CHK_W_PD_MATCH  ((uint16_t)0x41A0u)
+#define AM_CPU_OPCODE_CHK_W_DI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CHK_W_DI_MATCH  ((uint16_t)0x41A8u)
+#define AM_CPU_OPCODE_CHK_W_IX_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CHK_W_IX_MATCH  ((uint16_t)0x41B0u)
+#define AM_CPU_OPCODE_CHK_W_AW_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CHK_W_AW_MATCH  ((uint16_t)0x41B8u)
+#define AM_CPU_OPCODE_CHK_W_AL_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CHK_W_AL_MATCH  ((uint16_t)0x41B9u)
+#define AM_CPU_OPCODE_CHK_W_PCDI_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CHK_W_PCDI_MATCH ((uint16_t)0x41BAu)
+#define AM_CPU_OPCODE_CHK_W_PCIX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CHK_W_PCIX_MATCH ((uint16_t)0x41BBu)
+#define AM_CPU_OPCODE_CHK_W_IMM_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_CHK_W_IMM_MATCH  ((uint16_t)0x41BCu)
+
+/*
  * PEA <ea> (Push Effective Address) (Motorola MC68000 Family
  * Programmer's Reference Manual): R0242, the natural companion to
  * LEA (R0241) - computes the exact same seven "control" addressing

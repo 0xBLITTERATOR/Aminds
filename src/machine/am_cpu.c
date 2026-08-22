@@ -43487,25 +43487,26 @@ static am_status_t handle_trapv(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
  * is written only when a trap actually fires; the no-trap path
  * touches nothing beyond pc.
  */
-static am_status_t handle_chk_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+/*
+ * Shared CHK bounds-check-and-trap core (R0298/R0299): called only
+ * after the source operand has already been successfully read (so
+ * cpu->pc is still at its own genuine original value at the moment of
+ * this call). pc_after_operand is the address CHK's own pc must reach
+ * in EITHER outcome - the no-trap advance and the trap's own "push
+ * the next instruction" address are the exact same value. See
+ * AM_CPU_OPCODE_CHK_W_MASK's own doc comment in am_cpu.h for the full
+ * CCR/atomicity rationale.
+ */
+static am_status_t chk_check_bounds(am_cpu_t *cpu, am_memory_t *memory,
+                                     int16_t value, int16_t bound,
+                                     uint32_t pc_after_operand)
 {
-    uint8_t reg_dst;
-    uint8_t reg_src;
-    int16_t value;
-    int16_t bound;
     uint16_t original_sr;
     uint32_t original_pc;
-    uint32_t return_pc;
     am_status_t status;
 
-    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
-    reg_src = (uint8_t)(opcode & 0x07u);
-
-    value = (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
-    bound = (int16_t)(cpu->d[reg_src] & 0x0000FFFFu);
-
     if (value >= 0 && value <= bound) {
-        cpu->pc += 2u; /* in bounds: genuine no-op beyond advancing pc; N/Z/V/C untouched */
+        cpu->pc = pc_after_operand; /* in bounds: genuine no-op; N/Z/V/C untouched */
         return AM_OK;
     }
 
@@ -43518,10 +43519,8 @@ static am_status_t handle_chk_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
         cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)AM_CPU_SR_N);
     }
 
-    return_pc = original_pc + 2u; /* CHK, like TRAP/TRAPV, pushes the address of the NEXT
-                                    * instruction when it actually traps */
-    cpu->pc = return_pc; /* temporarily set so am_cpu_raise_exception pushes the correct
-                           * return address */
+    cpu->pc = pc_after_operand; /* temporarily set so am_cpu_raise_exception pushes the
+                                  * correct return address */
     status = am_cpu_raise_exception(cpu, memory, 6u);
     if (status != AM_OK) {
         cpu->pc = original_pc; /* restore: cpu completely unchanged on failure */
@@ -43529,6 +43528,317 @@ static am_status_t handle_chk_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
         return status;
     }
     return AM_OK;
+}
+
+static am_status_t handle_chk_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    int16_t value;
+    int16_t bound;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    value = (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    bound = (int16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+
+    return chk_check_bounds(cpu, memory, value, bound, cpu->pc + 2u);
+}
+
+static am_status_t handle_chk_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_chk_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    address = read_address_register(cpu, reg_src);
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    write_address_register(cpu, reg_src, address + 2u);
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_chk_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t new_address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    new_address = read_address_register(cpu, reg_src) - 2u;
+
+    status = am_memory_read16(memory, new_address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the read failed before any state change */
+    }
+
+    write_address_register(cpu, reg_src, new_address);
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 2u);
+}
+
+static am_status_t handle_chk_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_chk_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_chk_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_chk_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 6u);
+}
+
+static am_status_t handle_chk_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the
+                         * extension word was already read */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_chk_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = am_memory_read16(memory, address, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the
+                         * extension word was already read */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 4u);
+}
+
+static am_status_t handle_chk_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t bound_word;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &bound_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    return chk_check_bounds(cpu, memory, (int16_t)(cpu->d[reg_dst] & 0x0000FFFFu),
+                             (int16_t)bound_word, cpu->pc + 4u);
 }
 
 /*
@@ -44932,7 +45242,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and seventy-four entries do not justify a heavier
+ * scanned - one thousand and eighty-four entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -45465,6 +45775,16 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_LEA_PCDI_MASK,      AM_CPU_OPCODE_LEA_PCDI_MATCH,      handle_lea_pcdi     },
     { AM_CPU_OPCODE_LEA_PCIX_MASK,      AM_CPU_OPCODE_LEA_PCIX_MATCH,      handle_lea_pcix     },
     { AM_CPU_OPCODE_CHK_W_MASK,         AM_CPU_OPCODE_CHK_W_MATCH,         handle_chk_w        },
+    { AM_CPU_OPCODE_CHK_W_AI_MASK,      AM_CPU_OPCODE_CHK_W_AI_MATCH,      handle_chk_w_ai     },
+    { AM_CPU_OPCODE_CHK_W_PI_MASK,      AM_CPU_OPCODE_CHK_W_PI_MATCH,      handle_chk_w_pi     },
+    { AM_CPU_OPCODE_CHK_W_PD_MASK,      AM_CPU_OPCODE_CHK_W_PD_MATCH,      handle_chk_w_pd     },
+    { AM_CPU_OPCODE_CHK_W_DI_MASK,      AM_CPU_OPCODE_CHK_W_DI_MATCH,      handle_chk_w_di     },
+    { AM_CPU_OPCODE_CHK_W_IX_MASK,      AM_CPU_OPCODE_CHK_W_IX_MATCH,      handle_chk_w_ix     },
+    { AM_CPU_OPCODE_CHK_W_AW_MASK,      AM_CPU_OPCODE_CHK_W_AW_MATCH,      handle_chk_w_aw     },
+    { AM_CPU_OPCODE_CHK_W_AL_MASK,      AM_CPU_OPCODE_CHK_W_AL_MATCH,      handle_chk_w_al     },
+    { AM_CPU_OPCODE_CHK_W_PCDI_MASK,    AM_CPU_OPCODE_CHK_W_PCDI_MATCH,    handle_chk_w_pcdi   },
+    { AM_CPU_OPCODE_CHK_W_PCIX_MASK,    AM_CPU_OPCODE_CHK_W_PCIX_MATCH,    handle_chk_w_pcix   },
+    { AM_CPU_OPCODE_CHK_W_IMM_MASK,     AM_CPU_OPCODE_CHK_W_IMM_MATCH,     handle_chk_w_imm    },
     { AM_CPU_OPCODE_PEA_AI_MASK,        AM_CPU_OPCODE_PEA_AI_MATCH,        handle_pea_ai       },
     { AM_CPU_OPCODE_PEA_DI_MASK,        AM_CPU_OPCODE_PEA_DI_MATCH,        handle_pea_di       },
     { AM_CPU_OPCODE_PEA_IX_MASK,        AM_CPU_OPCODE_PEA_IX_MATCH,        handle_pea_ix       },
