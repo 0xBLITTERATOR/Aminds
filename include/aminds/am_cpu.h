@@ -1152,6 +1152,152 @@
 #define AM_CPU_OPCODE_DIVS_W_IMM_MASK   ((uint16_t)0xF1FFu)
 #define AM_CPU_OPCODE_DIVS_W_IMM_MATCH  ((uint16_t)0x81FCu)
 
+/*
+ * MOVEM.W `<ea>`,register-list (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0306, scoped deliberately to the MEMORY-TO-
+ * REGISTER (read) direction, WORD size only. This is the FIRST
+ * genuinely new mechanism this codebase has faced since DIVU/DIVS's
+ * own R0304 trap-vs-abort split: an instruction that transfers a
+ * VARIABLE NUMBER of registers (0 to 16) selected by a 16-bit
+ * register-list mask read as its own first extension word - no
+ * addressing-mode instruction before this one has looped over
+ * multiple register targets, or read more than one Memory value per
+ * execution outside of a fixed two/three-operation shape.
+ *
+ * Cross-checked directly against Musashi's own opcode table and
+ * `M68KMAKE_OP(movem, 16, er, ...)` handlers (the approved secondary
+ * reference, Manifest's own Emu68/Musashi cross-check policy) BEFORE
+ * writing any constant here - R0304's own doc comment explicitly
+ * flagged the risk of guessing an unfamiliar mnemonic's own bit
+ * layout from memory, and this Release deliberately avoided repeating
+ * that mistake. Two entries were verified byte-for-byte against
+ * Musashi's own explicit fixed-pattern table rows before trusting the
+ * general derivation rule for the rest: `MOVEM.W <ea>,list (pcdi) =
+ * 0x4CBA` and `(pcix) = 0x4CBB`, both confirmed exact matches.
+ *
+ * Encoding: fixed 10-bit prefix `0100110010` (top nibble `0100`,
+ * matching every other `0100`-prefixed single/no-register-field
+ * instruction in this codebase - CLR/NOT/JMP/JSR/PEA/LEA - since
+ * MOVEM, like PEA and unlike CHK/MULU/DIVU, has NO separate
+ * destination-register field of its own: bits 11-9 are part of the
+ * FIXED prefix, not a wildcarded `Dx`) plus the standard 6-bit `<ea>`
+ * field. `MASK`/`MATCH` therefore follow PEA's/JMP's own established
+ * shape (`0xFFF8` for AI/PI/DI/IX, `0xFFFF` for AW/AL/PCDI/PCIX) -
+ * NOT CHK's/MULU's/DIVU's own `0xF1F8`/`0xF1FF` shape, which
+ * wildcards three EXTRA bits for a `Dx` field MOVEM does not have.
+ * `mode << 3` substitution applied to the general base (`0x4C80`,
+ * itself NOT a legal MOVEM opcode since mode `000` is Dn-direct,
+ * outside MOVEM's own legal `<ea>` set - and already permanently
+ * claimed by EXT.W, R0007) gives: AI=`0x4C90`, PI=`0x4C98`,
+ * DI=`0x4CA8`, IX=`0x4CB0`, mode-111 base=`0x4CB8` (AW=`0x4CB8`,
+ * AL=`0x4CB9`, PCDI=`0x4CBA`, PCIX=`0x4CBB`) - PD is deliberately
+ * EXCLUDED from this Release's own encoding entirely: predecrement is
+ * NOT a legal `<ea>` for the read direction on real hardware (you
+ * never load registers FROM a decrementing pointer - confirmed
+ * directly: Musashi's own opcode table has no `movem 16 er pd` row
+ * at all, only `movem 16 re pd` for the WRITE direction), a genuinely
+ * different exclusion reason than CHK's/MULU's/DIVU's own An-direct
+ * exclusion.
+ *
+ * Semantics: `OPER_I_16()`-equivalent - the register-list mask is
+ * read as the FIRST extension word (`pc+2`), BEFORE any `<ea>`-
+ * specific extension word. This is the FIRST instruction in this
+ * codebase's own history where the `<ea>`'s own extension word (for
+ * DI/IX/AW/AL/PCDI/PCIX) sits at `pc+4` rather than `pc+2` - every
+ * prior addressing-mode extension in this project placed its own
+ * (single) extension word immediately after the opcode. For PCDI/
+ * PCIX specifically, the PC-relative base is `pc+4` (the address OF
+ * the displacement/brief extension word itself), NOT `pc+2` -
+ * verified directly against Musashi's own `m68ki_get_ea_pcdi`, which
+ * captures `REG_PC` only AFTER the register-list word has already
+ * been read and PC internally advanced past it. This generalizes
+ * (not contradicts) the "base = address of the actual extension word
+ * being read" rule CHK's/MULU's/DIVU's own PCDI/PCIX forms already
+ * established - those instructions only ever had ONE extension word,
+ * so `pc+2` happened to satisfy both "immediately after the opcode"
+ * and "the extension word's own address" simultaneously.
+ *
+ * Register-list bit order (read direction only - the WRITE
+ * direction's own predecrement form uses a REVERSED order, deferred
+ * to its own future Release): bit 0 = D0, bit 1 = D1, ..., bit 7 =
+ * D7, bit 8 = A0, ..., bit 15 = A7 - verified directly against
+ * Musashi's own `REG_DA[i]` indexing (`REG_DA[0..7]` = D0-D7,
+ * `REG_DA[8..15]` = A0-A7). Each selected register receives its own
+ * 16-bit Memory word SIGN-EXTENDED to the full 32-bit register width
+ * (`MAKE_INT_16` in Musashi's own read-direction handlers) - matching
+ * every prior word-sized read-into-a-32-bit-register precedent this
+ * codebase already established (e.g. MOVE.W). The transfer loop reads
+ * consecutive words starting at the computed `<ea>`, advancing by 2
+ * per register transferred, in ASCENDING bit order (register 0 first
+ * regardless of addressing mode) - re-confirmed directly for every
+ * one of the eight forms rather than assumed to transfer uniformly.
+ *
+ * **A genuinely new atomicity question, resolved and disclosed
+ * explicitly, not silently**: every prior instruction in this
+ * codebase either performs ONE fallible Memory operation, or a FIXED
+ * small number (two or three) at KNOWN points, and on ANY failure
+ * leaves `cpu` completely unchanged - the established, uniform
+ * discipline since R0025. MOVEM.W can perform UP TO SIXTEEN separate
+ * fallible reads in one execution, and on real MC68000 hardware, a
+ * failure partway through does NOT roll back registers already
+ * loaded before the fault - the instruction is genuinely NOT atomic
+ * at the per-register level. This Release makes the SAME choice,
+ * disclosed explicitly rather than silently deviating from the
+ * established idiom: if a Memory read fails on register N (N > 0),
+ * registers 0..N-1 remain loaded with their own already-transferred
+ * values, and the function returns the failing status immediately.
+ * `pc` and the source addressing register (postincrement's own `An`)
+ * are the ONE exception kept fully atomic even here: `pc` is only
+ * ever advanced on FULL success (mirroring every prior handler's own
+ * "commit last" discipline), and PI's own `An` postincrement is only
+ * committed after every selected register has been successfully
+ * transferred - matching Musashi's own `AY = ea;` placement AFTER its
+ * own transfer loop, not per-iteration.
+ *
+ * MOVEM never touches the CCR (no N/Z/V/C/X effect of any kind),
+ * matching PEA's/LEA's own already-established "pure data movement,
+ * zero flag effect" posture.
+ *
+ * **Scoped deliberately to WORD size, READ direction only this
+ * Release**: `MOVEM.L` (extends the identical mechanism to 32-bit
+ * transfers, no new mechanism of its own beyond width - confirmed by
+ * direct inspection of Musashi's own `movem, 32, er, ...` handlers,
+ * which are byte-for-byte structurally identical to the word-size
+ * ones shown above) and the WRITE direction (register-to-memory,
+ * which introduces predecrement's own REVERSED register-list bit
+ * order as a genuinely distinct sub-mechanism - `REG_DA[15-i]` in
+ * Musashi's own `movem, .., re, pd` handlers, confirmed directly, NOT
+ * assumed to mirror the read direction) are BOTH deliberately
+ * deferred to their own future Releases, the same "prove the new
+ * mechanism on its simplest slice first" discipline CHK's/MULU's/
+ * DIVU's own Dn,Dn-first precedent already established, applied here
+ * to size and direction instead of addressing-mode breadth. `MOVEP`
+ * is an entirely unrelated mnemonic (byte-interleaved I/O-port
+ * transfer, no register-list mechanism at all) despite superficial
+ * naming similarity, and is NOT bundled here.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) and CPU-Memory
+ * interaction (ADR-0005) are unchanged in SHAPE - `am_memory_read16`
+ * is called in a loop instead of a fixed number of times, a data-flow
+ * detail, not an architectural boundary change.
+ */
+#define AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_AI_MATCH  ((uint16_t)0x4C90u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_PI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_PI_MATCH  ((uint16_t)0x4C98u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_DI_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_DI_MATCH  ((uint16_t)0x4CA8u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_IX_MASK   ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_IX_MATCH  ((uint16_t)0x4CB0u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_AW_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_W_ER_AW_MATCH  ((uint16_t)0x4CB8u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_AL_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_W_ER_AL_MATCH  ((uint16_t)0x4CB9u)
+#define AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MATCH ((uint16_t)0x4CBAu)
+#define AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MATCH ((uint16_t)0x4CBBu)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)

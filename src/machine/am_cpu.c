@@ -6428,6 +6428,356 @@ static am_status_t handle_divs_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
 }
 
 /*
+ * MOVEM.W `<ea>`,register-list handlers (R0306). See
+ * AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK's own doc comment in am_cpu.h for
+ * the full derivation, the register-list bit-order/sign-extension
+ * semantics, and the deliberately-disclosed partial-transfer-on-
+ * failure atomicity policy.
+ *
+ * movem_w_write_register (file-local): maps a unified 0-15 register-
+ * list bit index to the correct destination (D0-D7 for 0-7, A0-A7 for
+ * 8-15 via write_address_register's own A7-aliasing correctness) and
+ * sign-extends the 16-bit Memory word to the full 32-bit register
+ * width, matching every prior word-sized read-into-register
+ * precedent in this codebase.
+ *
+ * movem_w_er_transfer (file-local): the shared read-direction
+ * transfer loop, reused unchanged by all eight addressing forms below
+ * - the same "one mechanism, many source forms" pattern chk_check_
+ * bounds/mulu_w_finish/divu_w_finish already established, here
+ * factoring out the genuinely new part (the register-list loop
+ * itself) rather than a fixed-shape computation. On any Memory read
+ * failure, returns immediately WITHOUT rolling back registers already
+ * transferred in this same call - the deliberate, disclosed
+ * atomicity choice explained in the header's own doc comment.
+ */
+static void movem_w_write_register(am_cpu_t *cpu, uint8_t index, uint16_t word_value)
+{
+    uint32_t sign_extended = (uint32_t)(int32_t)(int16_t)word_value;
+
+    if (index < 8u) {
+        cpu->d[index] = sign_extended;
+    } else {
+        write_address_register(cpu, (uint8_t)(index - 8u), sign_extended);
+    }
+}
+
+static am_status_t movem_w_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
+                                        uint32_t ea, uint32_t *out_final_ea)
+{
+    uint8_t i;
+    uint16_t word_value;
+    am_status_t status;
+    uint32_t address;
+
+    address = ea;
+    for (i = 0u; i < 16u; i++) {
+        if ((register_list & (uint16_t)(1u << i)) != 0u) {
+            status = am_memory_read16(memory, address, &word_value);
+            if (status != AM_OK) {
+                return status; /* registers already transferred before this failure remain
+                                 * transferred - see AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK's own doc
+                                 * comment for the full disclosed atomicity rationale */
+            }
+            movem_w_write_register(cpu, i, word_value);
+            address += 2u;
+        }
+    }
+    *out_final_ea = address;
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t register_list;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the register-list word read failed first */
+    }
+
+    ea = read_address_register(cpu, reg_src);
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    cpu->pc += 4u; /* opcode word + register-list extension word; AI has no ea-specific extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t register_list;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    ea = read_address_register(cpu, reg_src);
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    write_address_register(cpu, reg_src, final_ea); /* postincrement committed only after full success,
+                                                       * matching Musashi's own AY=ea placement after its
+                                                       * own transfer loop, not per-iteration */
+    cpu->pc += 4u;
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t register_list;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the ea's own extension-word read failed */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    ea = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    cpu->pc += 6u; /* opcode word + register-list word + one displacement extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t register_list;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src);
+    ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    cpu->pc += 6u;
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t register_list;
+    uint16_t ext_word;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    if (status != AM_OK) {
+        return status;
+    }
+    ea = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    cpu->pc += 6u;
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t register_list;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read32(memory, cpu->pc + 4u, &ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    cpu->pc += 8u; /* opcode word + register-list word + four address bytes */
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t register_list;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    if (status != AM_OK) {
+        return status;
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 4u; /* PC-relative base = the address of the displacement extension word
+                           * itself, NOT pc+2 - the register-list word sits at pc+2, ahead of it */
+    ea = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status; /* pc is NOT advanced even though both extension words were already read */
+    }
+
+    cpu->pc += 6u;
+    return AM_OK;
+}
+
+static am_status_t handle_movem_w_er_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t register_list;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t ea;
+    uint32_t final_ea;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &register_list);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 4u; /* PC-relative base = the address of the brief extension word itself */
+    ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    cpu->pc += 6u;
+    return AM_OK;
+}
+
+/*
  * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
  * MC68000 Family Programmer's Reference Manual): R0294. See
  * AM_CPU_OPCODE_NBCD_MASK's own doc comment in am_cpu.h for the full
@@ -46710,7 +47060,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand one hundred and thirty-three entries do not justify a heavier
+ * scanned - one thousand one hundred and forty-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -46886,6 +47236,14 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_DIVS_W_PCDI_MASK, AM_CPU_OPCODE_DIVS_W_PCDI_MATCH, handle_divs_w_pcdi },
     { AM_CPU_OPCODE_DIVS_W_PCIX_MASK, AM_CPU_OPCODE_DIVS_W_PCIX_MATCH, handle_divs_w_pcix },
     { AM_CPU_OPCODE_DIVS_W_IMM_MASK,  AM_CPU_OPCODE_DIVS_W_IMM_MATCH,  handle_divs_w_imm  },
+    { AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AI_MATCH,   handle_movem_w_er_ai   },
+    { AM_CPU_OPCODE_MOVEM_W_ER_PI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_PI_MATCH,   handle_movem_w_er_pi   },
+    { AM_CPU_OPCODE_MOVEM_W_ER_DI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_DI_MATCH,   handle_movem_w_er_di   },
+    { AM_CPU_OPCODE_MOVEM_W_ER_IX_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_IX_MATCH,   handle_movem_w_er_ix   },
+    { AM_CPU_OPCODE_MOVEM_W_ER_AW_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AW_MATCH,   handle_movem_w_er_aw   },
+    { AM_CPU_OPCODE_MOVEM_W_ER_AL_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AL_MATCH,   handle_movem_w_er_al   },
+    { AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MASK, AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MATCH, handle_movem_w_er_pcdi },
+    { AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MASK, AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MATCH, handle_movem_w_er_pcix },
     { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd    },
     { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai },
     { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi },
