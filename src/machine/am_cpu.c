@@ -871,22 +871,29 @@ static am_status_t handle_clr_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &discarded);
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write16(memory, address, 0u);
+    status = data_write16(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -900,22 +907,29 @@ static am_status_t handle_clr_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &discarded);
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write16(memory, address, 0u);
+    status = data_write16(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 2u);
@@ -931,22 +945,29 @@ static am_status_t handle_clr_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 2u;
 
-    status = am_memory_read16(memory, new_address, &discarded);
+    status = data_read16(cpu, memory, new_address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write16(memory, new_address, 0u);
+    status = data_write16(cpu, memory, new_address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -965,6 +986,7 @@ static am_status_t handle_clr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
@@ -978,17 +1000,23 @@ static am_status_t handle_clr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &discarded);
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write16(memory, address, 0u);
+    status = data_write16(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1009,6 +1037,7 @@ static am_status_t handle_clr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
@@ -1035,17 +1064,23 @@ static am_status_t handle_clr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &discarded);
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write16(memory, address, 0u);
+    status = data_write16(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1059,6 +1094,7 @@ static am_status_t handle_clr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t discarded;
     (void)opcode;
 
@@ -1068,17 +1104,23 @@ static am_status_t handle_clr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read16(memory, address, &discarded);
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write16(memory, address, 0u);
+    status = data_write16(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1091,6 +1133,7 @@ static am_status_t handle_clr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t discarded;
     (void)opcode;
 
@@ -1099,17 +1142,23 @@ static am_status_t handle_clr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read16(memory, address, &discarded);
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write16(memory, address, 0u);
+    status = data_write16(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1123,22 +1172,29 @@ static am_status_t handle_clr_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &discarded);
+    status = data_read32(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write32(memory, address, 0u);
+    status = data_write32(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1152,22 +1208,29 @@ static am_status_t handle_clr_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &discarded);
+    status = data_read32(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write32(memory, address, 0u);
+    status = data_write32(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 4u);
@@ -1183,22 +1246,29 @@ static am_status_t handle_clr_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint32_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 4u;
 
-    status = am_memory_read32(memory, new_address, &discarded);
+    status = data_read32(cpu, memory, new_address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write32(memory, new_address, 0u);
+    status = data_write32(cpu, memory, new_address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -1217,6 +1287,7 @@ static am_status_t handle_clr_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
@@ -1230,17 +1301,23 @@ static am_status_t handle_clr_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read32(memory, address, &discarded);
+    status = data_read32(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write32(memory, address, 0u);
+    status = data_write32(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1261,6 +1338,7 @@ static am_status_t handle_clr_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
@@ -1287,17 +1365,23 @@ static am_status_t handle_clr_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read32(memory, address, &discarded);
+    status = data_read32(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write32(memory, address, 0u);
+    status = data_write32(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1311,6 +1395,7 @@ static am_status_t handle_clr_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t discarded;
     (void)opcode;
 
@@ -1320,17 +1405,23 @@ static am_status_t handle_clr_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read32(memory, address, &discarded);
+    status = data_read32(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write32(memory, address, 0u);
+    status = data_write32(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1343,6 +1434,7 @@ static am_status_t handle_clr_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t discarded;
     (void)opcode;
 
@@ -1351,17 +1443,23 @@ static am_status_t handle_clr_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read32(memory, address, &discarded);
+    status = data_read32(cpu, memory, address, &discarded, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the (discarded) read failed - real hardware
                         * performs this read before the write for a memory destination, see
                         * AM_CPU_OPCODE_CLR_B_AI_MASK's own doc comment in am_cpu.h */
     }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
     (void)discarded;
 
-    status = am_memory_write32(memory, address, 0u);
+    status = data_write32(cpu, memory, address, 0u, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, 0u);
@@ -1635,22 +1733,29 @@ static am_status_t handle_not_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t dst;
     uint16_t result;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &dst);
+    status = data_read16(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(~dst);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
@@ -1664,22 +1769,29 @@ static am_status_t handle_not_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t dst;
     uint16_t result;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &dst);
+    status = data_read16(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(~dst);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 2u);
@@ -1695,22 +1807,29 @@ static am_status_t handle_not_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint16_t dst;
     uint16_t result;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 2u;
 
-    status = am_memory_read16(memory, new_address, &dst);
+    status = data_read16(cpu, memory, new_address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(~dst);
 
-    status = am_memory_write16(memory, new_address, result);
+    status = data_write16(cpu, memory, new_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -1729,6 +1848,7 @@ static am_status_t handle_not_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t dst;
     uint16_t result;
 
@@ -1743,16 +1863,22 @@ static am_status_t handle_not_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &dst);
+    status = data_read16(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(~dst);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
@@ -1773,6 +1899,7 @@ static am_status_t handle_not_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t dst;
     uint16_t result;
 
@@ -1800,16 +1927,22 @@ static am_status_t handle_not_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &dst);
+    status = data_read16(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(~dst);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
@@ -1823,6 +1956,7 @@ static am_status_t handle_not_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t dst;
     uint16_t result;
     (void)opcode;
@@ -1833,16 +1967,22 @@ static am_status_t handle_not_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read16(memory, address, &dst);
+    status = data_read16(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(~dst);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
@@ -1855,6 +1995,7 @@ static am_status_t handle_not_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t dst;
     uint16_t result;
     (void)opcode;
@@ -1864,16 +2005,22 @@ static am_status_t handle_not_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read16(memory, address, &dst);
+    status = data_read16(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(~dst);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
@@ -1887,22 +2034,29 @@ static am_status_t handle_not_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t dst;
     uint32_t result;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &dst);
+    status = data_read32(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint32_t)(~dst);
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, result);
@@ -1916,22 +2070,29 @@ static am_status_t handle_not_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t dst;
     uint32_t result;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &dst);
+    status = data_read32(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint32_t)(~dst);
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 4u);
@@ -1947,22 +2108,29 @@ static am_status_t handle_not_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint32_t dst;
     uint32_t result;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 4u;
 
-    status = am_memory_read32(memory, new_address, &dst);
+    status = data_read32(cpu, memory, new_address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint32_t)(~dst);
 
-    status = am_memory_write32(memory, new_address, result);
+    status = data_write32(cpu, memory, new_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -1981,6 +2149,7 @@ static am_status_t handle_not_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t dst;
     uint32_t result;
 
@@ -1995,16 +2164,22 @@ static am_status_t handle_not_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read32(memory, address, &dst);
+    status = data_read32(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint32_t)(~dst);
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, result);
@@ -2025,6 +2200,7 @@ static am_status_t handle_not_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t dst;
     uint32_t result;
 
@@ -2052,16 +2228,22 @@ static am_status_t handle_not_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read32(memory, address, &dst);
+    status = data_read32(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint32_t)(~dst);
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, result);
@@ -2075,6 +2257,7 @@ static am_status_t handle_not_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t dst;
     uint32_t result;
     (void)opcode;
@@ -2085,16 +2268,22 @@ static am_status_t handle_not_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read32(memory, address, &dst);
+    status = data_read32(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint32_t)(~dst);
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, result);
@@ -2107,6 +2296,7 @@ static am_status_t handle_not_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t dst;
     uint32_t result;
     (void)opcode;
@@ -2116,16 +2306,22 @@ static am_status_t handle_not_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read32(memory, address, &dst);
+    status = data_read32(cpu, memory, address, &dst, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint32_t)(~dst);
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     set_nz_flags(cpu, result);
@@ -2568,6 +2764,7 @@ static am_status_t handle_neg_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint16_t result;
     int is_borrow;
@@ -2576,16 +2773,22 @@ static am_status_t handle_neg_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(0u - operand);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -2608,6 +2811,7 @@ static am_status_t handle_neg_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint16_t result;
     int is_borrow;
@@ -2616,16 +2820,22 @@ static am_status_t handle_neg_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(0u - operand);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 2u);
@@ -2650,6 +2860,7 @@ static am_status_t handle_neg_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint16_t result;
     int is_borrow;
@@ -2658,16 +2869,22 @@ static am_status_t handle_neg_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 2u;
 
-    status = am_memory_read16(memory, new_address, &operand);
+    status = data_read16(cpu, memory, new_address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(0u - operand);
 
-    status = am_memory_write16(memory, new_address, result);
+    status = data_write16(cpu, memory, new_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -2695,6 +2912,7 @@ static am_status_t handle_neg_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint16_t result;
     int is_borrow;
@@ -2711,16 +2929,22 @@ static am_status_t handle_neg_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(0u - operand);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -2750,6 +2974,7 @@ static am_status_t handle_neg_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint16_t result;
     int is_borrow;
@@ -2779,16 +3004,22 @@ static am_status_t handle_neg_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(0u - operand);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -2811,6 +3042,7 @@ static am_status_t handle_neg_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint16_t result;
     int is_borrow;
@@ -2823,16 +3055,22 @@ static am_status_t handle_neg_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(0u - operand);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -2854,6 +3092,7 @@ static am_status_t handle_neg_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint16_t result;
     int is_borrow;
@@ -2865,16 +3104,22 @@ static am_status_t handle_neg_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = (uint16_t)(0u - operand);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -2897,6 +3142,7 @@ static am_status_t handle_neg_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint32_t result;
     int is_borrow;
@@ -2905,16 +3151,22 @@ static am_status_t handle_neg_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = 0u - operand;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -2937,6 +3189,7 @@ static am_status_t handle_neg_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint32_t result;
     int is_borrow;
@@ -2945,16 +3198,22 @@ static am_status_t handle_neg_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = 0u - operand;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 4u);
@@ -2979,6 +3238,7 @@ static am_status_t handle_neg_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint32_t result;
     int is_borrow;
@@ -2987,16 +3247,22 @@ static am_status_t handle_neg_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 4u;
 
-    status = am_memory_read32(memory, new_address, &operand);
+    status = data_read32(cpu, memory, new_address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = 0u - operand;
 
-    status = am_memory_write32(memory, new_address, result);
+    status = data_write32(cpu, memory, new_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -3024,6 +3290,7 @@ static am_status_t handle_neg_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint32_t result;
     int is_borrow;
@@ -3040,16 +3307,22 @@ static am_status_t handle_neg_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = 0u - operand;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -3079,6 +3352,7 @@ static am_status_t handle_neg_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint32_t result;
     int is_borrow;
@@ -3108,16 +3382,22 @@ static am_status_t handle_neg_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = 0u - operand;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -3140,6 +3420,7 @@ static am_status_t handle_neg_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint32_t result;
     int is_borrow;
@@ -3152,16 +3433,22 @@ static am_status_t handle_neg_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = 0u - operand;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -3183,6 +3470,7 @@ static am_status_t handle_neg_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint32_t result;
     int is_borrow;
@@ -3194,16 +3482,22 @@ static am_status_t handle_neg_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     result = 0u - operand;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = operand != 0u;
@@ -3675,6 +3969,7 @@ static am_status_t handle_negx_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint8_t x_in;
     uint16_t result;
@@ -3684,17 +3979,23 @@ static am_status_t handle_negx_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (uint16_t)((uint16_t)(0u - operand) - x_in);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -3717,6 +4018,7 @@ static am_status_t handle_negx_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint8_t x_in;
     uint16_t result;
@@ -3726,17 +4028,23 @@ static am_status_t handle_negx_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (uint16_t)((uint16_t)(0u - operand) - x_in);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 2u);
@@ -3761,6 +4069,7 @@ static am_status_t handle_negx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint8_t x_in;
     uint16_t result;
@@ -3770,17 +4079,23 @@ static am_status_t handle_negx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 2u;
 
-    status = am_memory_read16(memory, new_address, &operand);
+    status = data_read16(cpu, memory, new_address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (uint16_t)((uint16_t)(0u - operand) - x_in);
 
-    status = am_memory_write16(memory, new_address, result);
+    status = data_write16(cpu, memory, new_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -3808,6 +4123,7 @@ static am_status_t handle_negx_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint8_t x_in;
     uint16_t result;
@@ -3825,17 +4141,23 @@ static am_status_t handle_negx_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (uint16_t)((uint16_t)(0u - operand) - x_in);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -3865,6 +4187,7 @@ static am_status_t handle_negx_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint8_t x_in;
     uint16_t result;
@@ -3895,17 +4218,23 @@ static am_status_t handle_negx_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (uint16_t)((uint16_t)(0u - operand) - x_in);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -3928,6 +4257,7 @@ static am_status_t handle_negx_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint8_t x_in;
     uint16_t result;
@@ -3941,17 +4271,23 @@ static am_status_t handle_negx_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (uint16_t)((uint16_t)(0u - operand) - x_in);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -3973,6 +4309,7 @@ static am_status_t handle_negx_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint16_t operand;
     uint8_t x_in;
     uint16_t result;
@@ -3985,17 +4322,23 @@ static am_status_t handle_negx_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read16(memory, address, &operand);
+    status = data_read16(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (uint16_t)((uint16_t)(0u - operand) - x_in);
 
-    status = am_memory_write16(memory, address, result);
+    status = data_write16(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -4018,6 +4361,7 @@ static am_status_t handle_negx_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint8_t x_in;
     uint32_t result;
@@ -4027,17 +4371,23 @@ static am_status_t handle_negx_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (0u - operand) - x_in;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -4060,6 +4410,7 @@ static am_status_t handle_negx_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint8_t reg_an;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint8_t x_in;
     uint32_t result;
@@ -4069,17 +4420,23 @@ static am_status_t handle_negx_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (0u - operand) - x_in;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, address + 4u);
@@ -4104,6 +4461,7 @@ static am_status_t handle_negx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint8_t reg_an;
     uint32_t new_address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint8_t x_in;
     uint32_t result;
@@ -4113,17 +4471,23 @@ static am_status_t handle_negx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 4u;
 
-    status = am_memory_read32(memory, new_address, &operand);
+    status = data_read32(cpu, memory, new_address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (0u - operand) - x_in;
 
-    status = am_memory_write32(memory, new_address, result);
+    status = data_write32(cpu, memory, new_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     write_address_register(cpu, reg_an, new_address);
@@ -4151,6 +4515,7 @@ static am_status_t handle_negx_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint32_t base;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint8_t x_in;
     uint32_t result;
@@ -4168,17 +4533,23 @@ static am_status_t handle_negx_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (0u - operand) - x_in;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -4208,6 +4579,7 @@ static am_status_t handle_negx_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     int32_t index_value;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint8_t x_in;
     uint32_t result;
@@ -4238,17 +4610,23 @@ static am_status_t handle_negx_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (0u - operand) - x_in;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -4271,6 +4649,7 @@ static am_status_t handle_negx_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     uint16_t ext_word;
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint8_t x_in;
     uint32_t result;
@@ -4284,17 +4663,23 @@ static am_status_t handle_negx_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (0u - operand) - x_in;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
@@ -4316,6 +4701,7 @@ static am_status_t handle_negx_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
 {
     uint32_t address;
     am_status_t status;
+    int trapped;
     uint32_t operand;
     uint8_t x_in;
     uint32_t result;
@@ -4328,17 +4714,23 @@ static am_status_t handle_negx_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status; /* cpu completely untouched: the address-word read failed first */
     }
 
-    status = am_memory_read32(memory, address, &operand);
+    status = data_read32(cpu, memory, address, &operand, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (0u - operand) - x_in;
 
-    status = am_memory_write32(memory, address, result);
+    status = data_write32(cpu, memory, address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
     is_borrow = (operand != 0u) || (x_in != 0u);
