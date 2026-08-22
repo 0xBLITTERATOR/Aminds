@@ -7324,6 +7324,41 @@ eight total table rows across R0306/R0307/R0308) - no remaining
 addressing-mode or size gap of any kind. No new ADR. Sixty-ninth
 consecutive Release.
 
+**R0309** — FROZEN (2026-08-22, commits `706aa63` feature + `11177f2`
+freeze). `MOVEP.W`/`MOVEP.L`, both directions - an entirely unrelated
+mnemonic from MOVEM despite the naming similarity: a BYTE-INTERLEAVED
+transfer between a data register and Memory, where each byte occupies
+its own separate 16-bit-spaced Memory location. Cross-checked
+directly against Musashi's own compact opcode table before any
+constant was written; the four MASK/MATCH pairs (`0x0108`/`0x0148`/
+`0x0188`/`0x01C8`, MASK `0xF1F8` throughout) were derived
+programmatically, bit-by-bit, then re-verified by hand. MOVEP always
+uses exactly ONE addressing mode, `(d16,Ay)` - the same Address
+Register Indirect with Displacement mechanism already proven many
+times over, so no new addressing-mode mechanism is introduced. The
+genuinely new mechanism: `.W` moves two interleaved bytes (`ea`,
+`ea+2`); `.L` moves four (`ea`, `ea+2`, `ea+4`, `ea+6`, most-
+significant-first) - confirmed byte-for-byte against Musashi's own
+handlers. The read direction's own `.W` form PRESERVES the
+destination register's own upper word (matching MOVE.W's own R0009
+idiom); `.L` replaces the entire register. **This is the FIRST CPU
+handler in this codebase's own history to call `am_memory_write8`
+directly** - every prior byte-sized write was part of a wider
+partial-width register update; `am_memory_write8`'s own doc comment
+(accurate since R0027, claiming no CPU handler called it) is
+corrected to name MOVEP as its first real caller. Sanity-checked via
+a standalone debug program before the full test file was written; one
+test-setup arithmetic mistake (a stale non-zero displacement left
+over from a copy-pasted earlier test) was caught on the first test
+run and corrected. New test file `tests/machine/test_cpu_movep.c`, 33
+checks across 13 test functions, all passing after the one fix. **With
+this Release, every named mnemonic this codebase's own milestone
+tracking has carried as "not yet started" since early in the CPU
+Architecture milestone is now at least minimally addressed** -
+remaining scope is exception architecture (Address Error) and
+timing-blocked work (interrupts/autovectoring) only. No new ADR.
+Seventieth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7391,16 +7426,11 @@ instead - R0284's own first `verify` attempt failed with a shell
 as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
-standing candidates unrelated to exception architecture remain live:
-`MOVEP` (the sole remaining named "not yet started" mnemonic in this
-file's own longstanding tracking list - a separate, unrelated
-mechanism from MOVEM despite the naming similarity - any future
-Release deriving its own encoding must cross-check the result against
-the current `k_opcode_table` or an authoritative reference BEFORE
-writing it into a permanent doc comment, per R0304's/R0306's own
-explicit lesson; the active canary remains `DIVU.W An,D0`, `0x80C8`,
-architecturally guaranteed to remain unclaimed forever). **`LINK`/
-`UNLK` are now CLOSED
+no standing candidates outside exception architecture and timing-
+blocked work remain named in this file's own tracking - the active
+canary is `DIVU.W An,D0`, `0x80C8`, architecturally guaranteed to
+remain unclaimed forever, so no future correction is anticipated for
+it. **`LINK`/`UNLK` are now CLOSED
 (R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
@@ -7509,8 +7539,10 @@ COMPLETE/MULU.W, MULS.W (all eleven valid source addressing forms) -
 now 100% COMPLETE/DIVU.W, DIVS.W (all eleven valid source addressing
 forms) - now 100% COMPLETE/MOVEM (both sizes, both directions, all
 twenty-eight legal forms combined across R0306/R0307/R0308) - now
-100% COMPLETE
-remains unscoped: MOVEP, Address Error
+100% COMPLETE/MOVEP.W, MOVEP.L (both directions, all four forms) -
+now 100% COMPLETE. Every named mnemonic this milestone's own
+tracking has EVER carried is now at least minimally addressed.
+remains unscoped: Address Error
 (vector 3, blocked on the still-deferred odd-address alignment
 check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
