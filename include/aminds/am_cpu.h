@@ -14739,14 +14739,18 @@
  * low byte taken as the operand) - reused verbatim, zero adaptation
  * needed, since CCR's own operand shape is identical.
  *
- * ANDI/ORI/EORI to SR are deliberately EXCLUDED from this Release:
- * this codebase has ZERO privilege-checking/trap-on-privilege-
+ * ANDI/ORI/EORI to SR were deliberately EXCLUDED from this Release:
+ * this codebase had ZERO privilege-checking/trap-on-privilege-
  * violation machinery anywhere (confirmed via grep before scoping
- * this Release) - implementing the SR forms now would mean either
- * silently skipping privilege enforcement (an accuracy gap the
+ * this Release) - implementing the SR forms then would have meant
+ * either silently skipping privilege enforcement (an accuracy gap the
  * Manifest's own Sec 4.2/20.2 priorities argue against) or building
  * throwaway privilege-check logic ahead of the real exception
  * architecture work. Deferred together with that future work.
+ *
+ * *** R0282 update: that blocker is closed (R0281's own Privilege
+ * Violation enforcement). See AM_CPU_OPCODE_ORI_W_SR_MASK's own doc
+ * comment immediately below for the SR forms themselves. ***
  *
  * New mnemonics' own new destination surface: extends
  * `tests/machine/test_cpu_andi.c`/`test_cpu_ori.c`/`test_cpu_eori.c`
@@ -14762,6 +14766,84 @@
 #define AM_CPU_OPCODE_ANDI_B_CCR_MATCH ((uint16_t)0x023Cu)
 #define AM_CPU_OPCODE_EORI_B_CCR_MASK  ((uint16_t)0xFFFFu)
 #define AM_CPU_OPCODE_EORI_B_CCR_MATCH ((uint16_t)0x0A3Cu)
+
+/*
+ * ORI #imm,SR, ANDI #imm,SR, EORI #imm,SR (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0282, closing the deferral R0268's
+ * own doc comment above recorded. Same fixed-destination shape as the
+ * CCR forms (mode 111, reg 100, `MASK=0xFFFF` - no addressing-mode
+ * dimension exists for these on real hardware, confirmed via Gate 0
+ * research: SR is always a register-implicit destination, never
+ * `<ea>`-addressed), differing from the CCR forms in EXACTLY one bit:
+ * bit 6 (`0x0040`, the size field's high bit) is 0 for the byte-sized
+ * CCR operand, 1 for the word-sized SR operand - derived by
+ * cross-checking the Motorola manual's own SR encodings directly
+ * against this codebase's own already-frozen CCR MATCH values
+ * (`0x003C`/`0x023C`/`0x0A3C` -> `0x007C`/`0x027C`/`0x0A7C`).
+ *
+ *   ORI  #imm,SR: MASK 0xFFFF, MATCH 0x007C
+ *   ANDI #imm,SR: MASK 0xFFFF, MATCH 0x027C
+ *   EORI #imm,SR: MASK 0xFFFF, MATCH 0x0A7C
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source/test tree for all three of this
+ * Release's own new MATCH values (both cases). Found ZERO existing
+ * constants, handlers, or literal test opcodes in this range. No
+ * adjacency hazard against the CCR forms either: both share
+ * `MASK=0xFFFF` (fully exact-match, no free bits at all), so no
+ * insertion order in k_opcode_table could ever let one shadow the
+ * other regardless of which is checked first.
+ *
+ * *** UNLIKE THE CCR FORMS: the FULL 16-bit `cpu->sr` is the operand,
+ * not just the low byte. *** The 16-bit immediate extension word is
+ * used in its ENTIRETY (no byte-truncation, the opposite of the CCR
+ * forms' own `& 0x00FFu`), bitwise-combined with the CURRENT `cpu->sr`
+ * using the mnemonic's own operator, and that combined value BECOMES
+ * the new `cpu->sr` directly - Trace, Supervisor, and the interrupt
+ * priority mask are all live operands here, not preserved-verbatim
+ * upper bits the way the CCR forms treat them. In particular,
+ * `ANDI #imm,SR` executed IN Supervisor mode with an immediate whose
+ * own bit 13 is clear genuinely demotes the CPU to User mode as part
+ * of this single instruction's own effect - real, documented MC68000
+ * behavior (the very next fetched instruction executes in User mode,
+ * using `usp` via `am_cpu_get_a7`'s own existing Supervisor-bit-driven
+ * alias), not a hazard requiring special-case handling: the handler
+ * below simply writes all 16 bits, and every already-Supervisor-bit-
+ * driven mechanism in this codebase (A7 aliasing) picks up the change
+ * naturally on its own next read.
+ *
+ * *** PRIVILEGED: each handler calls
+ * `enforce_supervisor_or_raise_privilege_violation` (R0281 - the
+ * "second privileged instruction" its own doc comment anticipated, now
+ * with four call sites total) as its literal FIRST statement, before
+ * the immediate extension word is ever read and before `sr` is ever
+ * touched - the same fault-class ordering `handle_rte` already
+ * established: a violating call leaves `sr` and the extension-word
+ * contents completely unread, and the pushed pc is the SR-
+ * instruction's own unadvanced address (never begins executing,
+ * matching ILLEGAL/RTE, not TRAP). The helper stays file-local
+ * `static` in am_cpu.c rather than gaining a header declaration: every
+ * one of its four callers lives in that same translation unit, so
+ * promoting it to public API surface here would be speculative
+ * generality with no actual external caller - it can be promoted
+ * later if a caller outside am_cpu.c genuinely needs it. ***
+ *
+ * The immediate-fetch idiom is otherwise unchanged from the CCR
+ * forms' own R0268 shape (16-bit extension word at `pc+2`, `pc += 4`)
+ * - only the truncation step is removed, since the SR form keeps the
+ * full word.
+ *
+ * No new ADR - a named, anticipated extension of ADR-0009's own
+ * primitive (via R0281's own privilege-check helper), not a new
+ * architectural boundary. See
+ * releases/R0282_CPU_Immediate_Sr/specs/.
+ */
+#define AM_CPU_OPCODE_ORI_W_SR_MASK   ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ORI_W_SR_MATCH  ((uint16_t)0x007Cu)
+#define AM_CPU_OPCODE_ANDI_W_SR_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ANDI_W_SR_MATCH ((uint16_t)0x027Cu)
+#define AM_CPU_OPCODE_EORI_W_SR_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_EORI_W_SR_MATCH ((uint16_t)0x0A7Cu)
 
 /*
  * ORI.B/.W/.L #imm,<ea> - Memory addressing forms (Motorola MC68000

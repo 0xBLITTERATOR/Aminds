@@ -501,6 +501,158 @@ static void test_eori_ccr_is_deterministic_across_instances(void)
           "identical");
 }
 
+/* ===================== EORI #imm,SR (R0282) ===================== */
+
+static uint16_t eori_sr_opcode(void) { return (uint16_t)AM_CPU_OPCODE_EORI_W_SR_MATCH; }
+
+static void test_eori_sr_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_sr_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, eori_sr_opcode());
+    am_memory_write16(&memory, 0x00000102u, 0x0011u);
+    cpu.pc = 0x00000100u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_SUPERVISOR | 0x0011u); /* Supervisor set, X and C set */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI #imm,SR returns AM_OK");
+    CHECK(cpu.pc == 0x00000104u, "pc advances by exactly 4");
+    CHECK(cpu.sr == AM_CPU_SR_SUPERVISOR,
+          "sr = (Supervisor|0x11) ^ 0x11 = Supervisor (X and C toggled off)");
+}
+
+static void test_eori_sr_touches_full_sr_not_just_ccr(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_sr_touches_full_sr_not_just_ccr\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, eori_sr_opcode());
+    am_memory_write16(&memory, 0x00000112u, AM_CPU_SR_TRACE); /* toggles Trace */
+    cpu.pc = 0x00000110u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR; /* Supervisor set, Trace clear */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_TRACE) != 0u,
+          "*** the FULL 16-bit sr is the operand - Trace is genuinely toggled on, unlike the CCR "
+          "form, which would have left the system byte completely untouched");
+}
+
+static void test_eori_sr_immediate_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_eori_sr_immediate_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, eori_sr_opcode());
+    cpu.pc = 0x000003FEu;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the immediate read fails when it runs past Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_eori_sr_does_not_misdecode_ccr_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_sr_does_not_misdecode_ccr_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* EORI #imm,CCR (0x0A3C) - differs from EORI #imm,SR (0x0A7C) in exactly bit 6 */
+    am_memory_write16(&memory, 0x00000120u, AM_CPU_OPCODE_EORI_B_CCR_MATCH);
+    am_memory_write16(&memory, 0x00000122u, 0xFFFFu);
+    cpu.pc = 0x00000120u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK((cpu.sr & AM_CPU_SR_TRACE) == 0u, "*** the CCR-shaped opcode still decodes to its OWN real "
+          "effect (Trace is NOT touched) - the single differing bit never collides");
+}
+
+static void test_eori_sr_does_not_misdecode_andi_sr_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_eori_sr_does_not_misdecode_andi_sr_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* ANDI #imm,SR (top byte 0x02) - structurally adjacent to EORI's own 0x0A */
+    am_memory_write16(&memory, 0x00000130u, AM_CPU_OPCODE_ANDI_W_SR_MATCH);
+    am_memory_write16(&memory, 0x00000132u, 0x0000u);
+    cpu.pc = 0x00000130u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_SUPERVISOR | 0x001Fu);
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.sr == 0x0000u, "the ANDI-to-SR-shaped opcode still decodes to its OWN real effect, not "
+          "EORI's own - the two nonadjacent top bytes never collide");
+}
+
+static void test_eori_sr_raises_privilege_violation_when_supervisor_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t pushed_pc;
+
+    printf("test_eori_sr_raises_privilege_violation_when_supervisor_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, eori_sr_opcode());
+    am_memory_write32(&memory, 8u * 4u, 0x00000400u);
+    cpu.pc = 0x00000140u;
+    cpu.sr = 0x0000u; /* Supervisor CLEAR */
+    cpu.ssp = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI #imm,SR with Supervisor clear "
+          "returns AM_OK - the Privilege Violation itself is handled successfully");
+    CHECK(cpu.pc == 0x00000400u, "pc jumps to vector 8's own handler address");
+    CHECK((cpu.sr & AM_CPU_SR_SUPERVISOR) != 0u, "Supervisor is set by the violation's own entry");
+
+    am_memory_read32(&memory, cpu.ssp + 2u, &pushed_pc);
+    CHECK(pushed_pc == 0x00000140u, "*** the pushed pc is EORI's own (unadvanced) address - the "
+          "instruction never began executing its own effect");
+}
+
+static void test_eori_sr_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_eori_sr_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000150u, eori_sr_opcode());
+    am_memory_write16(&memory_b, 0x00000150u, eori_sr_opcode());
+    am_memory_write16(&memory_a, 0x00000152u, 0x0011u);
+    am_memory_write16(&memory_b, 0x00000152u, 0x0011u);
+    cpu_a.pc = 0x00000150u;
+    cpu_b.pc = 0x00000150u;
+    cpu_a.sr = AM_CPU_SR_SUPERVISOR;
+    cpu_b.sr = AM_CPU_SR_SUPERVISOR;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed EORI #imm,SR with identical starting state are byte-for-byte "
+          "identical");
+}
+
 /* ===================== EORI.L <ea> memory forms (R0273) ===================== */
 
 static uint16_t eori_l_ai_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_EORI_L_AI_MATCH | reg_an); }
@@ -996,6 +1148,14 @@ int main(void)
     test_eori_ccr_does_not_misdecode_dn_shape();
     test_eori_ccr_does_not_misdecode_addi_shaped_opcode();
     test_eori_ccr_is_deterministic_across_instances();
+
+    test_eori_sr_basic();
+    test_eori_sr_touches_full_sr_not_just_ccr();
+    test_eori_sr_immediate_read_failure_leaves_cpu_completely_unchanged();
+    test_eori_sr_does_not_misdecode_ccr_shaped_opcode();
+    test_eori_sr_does_not_misdecode_andi_sr_shaped_opcode();
+    test_eori_sr_raises_privilege_violation_when_supervisor_clear();
+    test_eori_sr_is_deterministic_across_instances();
 
     test_eori_l_ai_basic();
     test_eori_l_ai_clears_v_and_c_unconditionally();

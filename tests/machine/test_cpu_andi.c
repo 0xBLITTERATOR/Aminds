@@ -474,6 +474,182 @@ static void test_andi_ccr_is_deterministic_across_instances(void)
           "identical");
 }
 
+/* ===================== ANDI #imm,SR (R0282) ===================== */
+
+static uint16_t andi_sr_opcode(void) { return (uint16_t)AM_CPU_OPCODE_ANDI_W_SR_MATCH; }
+
+static void test_andi_sr_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_andi_sr_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, andi_sr_opcode());
+    am_memory_write16(&memory, 0x00000102u, (uint16_t)(AM_CPU_SR_SUPERVISOR | 0x0013u));
+    cpu.pc = 0x00000100u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_SUPERVISOR | 0x0011u); /* Supervisor set, X and C set */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI #imm,SR returns AM_OK");
+    CHECK(cpu.pc == 0x00000104u, "pc advances by exactly 4");
+    CHECK(cpu.sr == (uint16_t)(AM_CPU_SR_SUPERVISOR | 0x0011u),
+          "sr = (Supervisor|0x11) & (Supervisor|0x13) = Supervisor|0x11");
+}
+
+static void test_andi_sr_touches_full_sr_not_just_ccr(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_andi_sr_touches_full_sr_not_just_ccr\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, andi_sr_opcode());
+    am_memory_write16(&memory, 0x00000112u, (uint16_t)~AM_CPU_SR_TRACE); /* clears only Trace */
+    cpu.pc = 0x00000110u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_SUPERVISOR | AM_CPU_SR_TRACE);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_TRACE) == 0u,
+          "*** the FULL 16-bit sr is the operand - Trace is genuinely cleared, unlike the CCR form, "
+          "which would have left the system byte (including Trace) completely untouched");
+}
+
+static void test_andi_sr_can_demote_itself_out_of_supervisor_mode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_andi_sr_can_demote_itself_out_of_supervisor_mode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, andi_sr_opcode());
+    am_memory_write16(&memory, 0x00000122u, (uint16_t)~AM_CPU_SR_SUPERVISOR); /* clears Supervisor */
+    cpu.pc = 0x00000120u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR; /* currently IN Supervisor mode */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI #imm,SR executed while already "
+          "in Supervisor mode is NOT itself a Privilege Violation - only the pre-existing mode is "
+          "checked, not the resulting one");
+    CHECK((cpu.sr & AM_CPU_SR_SUPERVISOR) == 0u,
+          "*** the CPU genuinely demotes itself to User mode as part of this single instruction's "
+          "own effect - real, documented MC68000 behavior, not special-cased or rejected by the "
+          "handler, which simply writes all 16 bits of the combined result");
+}
+
+static void test_andi_sr_immediate_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_andi_sr_immediate_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000003FEu, andi_sr_opcode());
+    cpu.pc = 0x000003FEu;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the immediate read fails when it runs past Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+}
+
+static void test_andi_sr_does_not_misdecode_ccr_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_andi_sr_does_not_misdecode_ccr_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* ANDI #imm,CCR (0x023C) - differs from ANDI #imm,SR (0x027C) in exactly bit 6 */
+    am_memory_write16(&memory, 0x00000130u, AM_CPU_OPCODE_ANDI_B_CCR_MATCH);
+    am_memory_write16(&memory, 0x00000132u, 0x0000u);
+    cpu.pc = 0x00000130u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_SUPERVISOR | 0x001Fu);
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.sr == AM_CPU_SR_SUPERVISOR, "*** the CCR-shaped opcode still decodes to its OWN real "
+          "effect (only the CCR low byte cleared, Supervisor untouched) - the single differing bit "
+          "never collides");
+}
+
+static void test_andi_sr_does_not_misdecode_ori_sr_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_andi_sr_does_not_misdecode_ori_sr_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* ORI #imm,SR (top byte 0x00) - structurally adjacent to ANDI's own 0x02 */
+    am_memory_write16(&memory, 0x00000140u, AM_CPU_OPCODE_ORI_W_SR_MATCH);
+    am_memory_write16(&memory, 0x00000142u, AM_CPU_SR_TRACE);
+    cpu.pc = 0x00000140u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    am_cpu_execute_instruction(&cpu, &memory);
+    CHECK(cpu.sr == (uint16_t)(AM_CPU_SR_SUPERVISOR | AM_CPU_SR_TRACE), "the ORI-to-SR-shaped opcode "
+          "still decodes to its OWN real effect, not ANDI's own - the two adjacent top bytes never "
+          "collide");
+}
+
+static void test_andi_sr_raises_privilege_violation_when_supervisor_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t pushed_pc;
+
+    printf("test_andi_sr_raises_privilege_violation_when_supervisor_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, andi_sr_opcode());
+    am_memory_write32(&memory, 8u * 4u, 0x00000400u);
+    cpu.pc = 0x00000150u;
+    cpu.sr = 0x0000u; /* Supervisor CLEAR */
+    cpu.ssp = 0x00000300u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI #imm,SR with Supervisor clear "
+          "returns AM_OK - the Privilege Violation itself is handled successfully");
+    CHECK(cpu.pc == 0x00000400u, "pc jumps to vector 8's own handler address");
+    CHECK((cpu.sr & AM_CPU_SR_SUPERVISOR) != 0u, "Supervisor is set by the violation's own entry");
+
+    am_memory_read32(&memory, cpu.ssp + 2u, &pushed_pc);
+    CHECK(pushed_pc == 0x00000150u, "*** the pushed pc is ANDI's own (unadvanced) address - the "
+          "instruction never began executing its own effect");
+}
+
+static void test_andi_sr_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_andi_sr_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000160u, andi_sr_opcode());
+    am_memory_write16(&memory_b, 0x00000160u, andi_sr_opcode());
+    am_memory_write16(&memory_a, 0x00000162u, 0xFFFFu);
+    am_memory_write16(&memory_b, 0x00000162u, 0xFFFFu);
+    cpu_a.pc = 0x00000160u;
+    cpu_b.pc = 0x00000160u;
+    cpu_a.sr = AM_CPU_SR_SUPERVISOR;
+    cpu_b.sr = AM_CPU_SR_SUPERVISOR;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0,
+          "two independently executed ANDI #imm,SR with identical starting state are byte-for-byte "
+          "identical");
+}
+
 /* ===================== ANDI.L <ea> memory forms (R0271) ===================== */
 
 static uint16_t andi_l_ai_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ANDI_L_AI_MATCH | reg_an); }
@@ -968,6 +1144,15 @@ int main(void)
     test_andi_ccr_does_not_misdecode_dn_shape();
     test_andi_ccr_does_not_misdecode_ori_ccr_shaped_opcode();
     test_andi_ccr_is_deterministic_across_instances();
+
+    test_andi_sr_basic();
+    test_andi_sr_touches_full_sr_not_just_ccr();
+    test_andi_sr_can_demote_itself_out_of_supervisor_mode();
+    test_andi_sr_immediate_read_failure_leaves_cpu_completely_unchanged();
+    test_andi_sr_does_not_misdecode_ccr_shaped_opcode();
+    test_andi_sr_does_not_misdecode_ori_sr_shaped_opcode();
+    test_andi_sr_raises_privilege_violation_when_supervisor_clear();
+    test_andi_sr_is_deterministic_across_instances();
 
     test_andi_l_ai_basic();
     test_andi_l_ai_clears_v_and_c_unconditionally();

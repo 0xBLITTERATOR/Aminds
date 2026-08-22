@@ -39038,6 +39038,86 @@ static am_status_t handle_trap(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 }
 
 /*
+ * ORI/ANDI/EORI #imm,SR handlers (R0282): the "second privileged
+ * instruction" (times three) R0281's own doc comment for
+ * enforce_supervisor_or_raise_privilege_violation anticipated. Each
+ * calls the privilege check as its own literal FIRST statement -
+ * before the immediate extension word is ever read - so a violating
+ * call leaves sr and the extension word both completely untouched,
+ * matching handle_rte's own fault-class ordering. Placed here,
+ * adjacent to the privilege-check helper and RTE/TRAP, rather than
+ * next to the CCR forms' own handlers earlier in this file, since the
+ * helper's own definition (a handful of lines above) would otherwise
+ * need a forward declaration this codebase has never used anywhere -
+ * colocating with the mechanism these three depend on avoids
+ * introducing that pattern. See AM_CPU_OPCODE_ORI_W_SR_MASK's own doc
+ * comment in am_cpu.h for the full derivation.
+ */
+static am_status_t handle_ori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    cpu->sr = (uint16_t)(cpu->sr | ext_word); /* the FULL 16-bit sr is the operand, unlike
+                                                * the CCR form's own low-byte-only combine */
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_andi_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    cpu->sr = (uint16_t)(cpu->sr & ext_word);
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+static am_status_t handle_eori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    am_status_t status;
+
+    (void)opcode;
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    cpu->sr = (uint16_t)(cpu->sr ^ ext_word);
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
+    return AM_OK;
+}
+
+/*
  * Shared byte-set computation for Scc (Motorola MC68000 Family
  * Programmer's Reference Manual): sets the destination Dn's own low
  * byte to 0xFF (condition_true) or 0x00 (otherwise), preserving the
@@ -39347,7 +39427,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and thirty-five entries do not justify a heavier
+ * scanned - nine hundred and thirty-eight entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -40140,6 +40220,9 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_ORI_B_CCR_MASK, AM_CPU_OPCODE_ORI_B_CCR_MATCH, handle_ori_b_ccr },
     { AM_CPU_OPCODE_ANDI_B_CCR_MASK, AM_CPU_OPCODE_ANDI_B_CCR_MATCH, handle_andi_b_ccr },
     { AM_CPU_OPCODE_EORI_B_CCR_MASK, AM_CPU_OPCODE_EORI_B_CCR_MATCH, handle_eori_b_ccr },
+    { AM_CPU_OPCODE_ORI_W_SR_MASK,   AM_CPU_OPCODE_ORI_W_SR_MATCH,   handle_ori_w_sr   },
+    { AM_CPU_OPCODE_ANDI_W_SR_MASK,  AM_CPU_OPCODE_ANDI_W_SR_MATCH,  handle_andi_w_sr  },
+    { AM_CPU_OPCODE_EORI_W_SR_MASK,  AM_CPU_OPCODE_EORI_W_SR_MATCH,  handle_eori_w_sr  },
     { AM_CPU_OPCODE_ORI_B_AI_MASK, AM_CPU_OPCODE_ORI_B_AI_MATCH, handle_ori_b_ai },
     { AM_CPU_OPCODE_ORI_B_PI_MASK, AM_CPU_OPCODE_ORI_B_PI_MATCH, handle_ori_b_pi },
     { AM_CPU_OPCODE_ORI_B_PD_MASK, AM_CPU_OPCODE_ORI_B_PD_MATCH, handle_ori_b_pd },
