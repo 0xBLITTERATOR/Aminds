@@ -2,9 +2,10 @@
 ## Machine Timing — The CCK Master Clock
 
 **Release ID:** R0325
-**Status:** PLANNED — Gates 0–2 complete; **Gate 2 APPROVED by Francesco
-on 2026-08-22** (three independent Fable reviews, merged conditions
-applied, ADR-0013 Accepted); Gate 3 not started
+**Status:** FROZEN (2026-08-22 — Host-Side validation confirmed on
+Debian ARM64: 127 new checks, 19,296 total, zero failures, zero
+warnings; Bare-Metal Target Validation Not Applicable). Gate 2 approved
+by Francesco on 2026-08-22 after three independent Fable reviews.
 **Machine Configuration Baseline (Manifest Sec 10.2):** Amiga 500, OCS,
 MC68000; interim 1 KB Memory store (R0003); PAL video timing —
 provisional reference configuration, confirmed by Francesco 2026-08-22
@@ -97,7 +98,7 @@ zero diff on the CPU, Memory, Chipset, status and HAL sources.
 - `CMakeLists.txt`: one new test executable, `verify` wiring
 - ADR-0013 (Accepted 2026-08-22); the Research record, the milestone
   architecture design and the three Gate 2 review reports in this
-  Release's `docs/`
+  Release's `docs/`; the Host-Side validation evidence in `host/`
 - `MACHINE_TIMING_MILESTONE_STATE.md` created at the repository root;
   `CLAUDE.md`'s active-milestone pointer updated to it
 
@@ -159,7 +160,7 @@ unchanged foundation (R0324 and everything before it).
 
 ```
 docs/adr/
-    0013-cck-master-clock-and-machine-step.md   (NEW ADR; Proposed → Accepted)
+    0013-cck-master-clock-and-machine-step.md   (NEW ADR; Accepted)
 
 include/aminds/
     am_timing.h      (real timing subsystem; see specs/master_clock_semantics.md)
@@ -274,21 +275,37 @@ Full detail in `specs/validation_strategy.md`.
   a fully specified counter with two constant tables). If Gate 3/4
   surfaces a genuine primary-source question, rule 13's second bullet
   applies (`gate-deep-investigation` on Fable, reason recorded).
-- **Gate 3 — Implementation Readiness** (Opus, `gate-new-mechanism-
-  implementation`): NOT STARTED — awaits Francesco's go, per the
-  instruction that opened this milestone. Acceptance tests first
-  (`specs/validation_strategy.md`, with condition C7's declaration in the
-  test file's header), then the smallest implementation satisfying
-  `specs/master_clock_semantics.md`; the implementation must not exceed
-  the specification (no wrap handling, no additional queries, no
-  derivation of `hpos`/`vpos` from `cck`); H-1 isolated in the
-  line-length function and named in every test message where it is
-  load-bearing; `am_machine_step`'s doc comment carries ADR-0013
-  Decision 2 verbatim; the `frame` counter's unspecified wrap and the
-  placeholder header's stale "Roadmap Sec 8" reference are corrected in
-  passing.
-- **Gate 4 — Dual-Layer Validation** (Sonnet): Host-Side; Target N/A.
-- **Gate 5 — Release Freeze** (Sonnet).
+- **Gate 3 — Implementation Readiness and Execution** (Opus,
+  `gate-new-mechanism-implementation`, as decided at Gate 2): COMPLETE.
+  Acceptance tests written first — 127 checks across 19 functions, every
+  item of `specs/validation_strategy.md` plus one test asserting Section
+  10's Observable Result directly, with condition C7's declaration in
+  the file header — then the smallest implementation satisfying
+  `specs/master_clock_semantics.md`. All 127 passed on the first run.
+  The implementation does not exceed the specification (no wrap
+  handling, no additional queries, no derivation of `hpos`/`vpos` from
+  `cck`, no floating point, no dynamic allocation); H-1 is isolated in
+  one internal line-length helper and named in every test message where
+  it is load-bearing; `am_machine_step`'s doc comment carries ADR-0013
+  Decision 2 verbatim (machine-checked); the `frame` counter's
+  unspecified wrap is documented and the placeholder header's stale
+  "Roadmap Sec 8" reference is gone. One authoring bug, in the CMake
+  wiring rather than in C: a parenthesis in the new `verify` echo string
+  aborted the target under `/bin/sh`, fixed with the file's own comma
+  punctuation rather than a backslash escape, and disclosed in the
+  validation report.
+- **Gate 4 — Dual-Layer Validation** (Sonnet): COMPLETE. The
+  orchestrating session re-ran a clean configure, both suites and the
+  full `verify` itself rather than accepting the Gate 3 report —
+  19,296 `[PASS]`, 0 `[FAIL]`, 0 warnings, 89 banners, rc 0; the
+  zero-diff list confirmed empty; `grep` confirmed no Hz constant is
+  used in `src/machine/` arithmetic; ADR-0013 Decision 2 confirmed
+  verbatim in `am_machine.h`. Evidence:
+  `host/validation_report_template.md`, which also settles the
+  suite-count convention (88 test executables + 2 scripts).
+  Bare-Metal Target Validation Not Applicable
+  (`target/NOT_APPLICABLE.md`).
+- **Gate 5 — Release Freeze** (Sonnet): COMPLETE, 2026-08-22.
 
 ---
 
