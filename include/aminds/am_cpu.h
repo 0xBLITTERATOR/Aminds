@@ -13167,6 +13167,90 @@
 #define AM_CPU_OPCODE_ROXR_L_DN_MATCH ((uint16_t)0xE090u)
 
 /*
+ * ROXL/ROXR.W <ea> - Memory addressing forms (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0278. Closes the memory-form gap
+ * for ROXL and ROXR the same way R0275/R0276/R0277 closed it for
+ * ASL/ASR, LSL/LSR, and ROL/ROR - all seven data-alterable forms,
+ * word-only, fixed rotate count of 1. **This Release closes the
+ * ENTIRE eight-mnemonic Shift/Rotate memory-form effort** first
+ * opened at R0275. Reuses the identical opcode sub-format R0275's own
+ * Gate 0 research derived: `1110 0 tt d 11 mmmrrr`, with `tt=10`
+ * (Rotate through Extend) - the SAME two-bit type value the register
+ * form's own R0248 comment already established for ROXL/ROXR, now at
+ * bits 10-9 instead of bits 4-3.
+ *
+ * Base MATCH per mnemonic (mode=000 placeholder): ROXR=`0xE4C0`,
+ * ROXL=`0xE5C0`. Applying the SAME `+0x008`-per-mode offset ladder:
+ *
+ *   ROXR.W (An): MASK 0xFFF8, MATCH 0xE4D0
+ *   ROXL.W (An): MASK 0xFFF8, MATCH 0xE5D0
+ *   (remaining six forms per mnemonic follow the identical ladder)
+ *
+ * A genuine read-modify-write, reusing the identical mechanism
+ * R0275/R0276/R0277 proved: read the destination, rotate it through
+ * extend by exactly 1, write the result back to the SAME address.
+ *
+ * The compute step: a THIRD genuinely distinct CCR relationship
+ * within this family, re-derived (not assumed) for the `data=1`,
+ * 16-bit-width special case of ROXL's/ROXR's own already-established
+ * Dn-only formulas (R0248) - X is neither ignored (ROL/ROR, R0277)
+ * nor merely mirrored as an output (ASL/ASR/LSL/LSR, R0275/R0276),
+ * but actively CONSUMED as an INPUT to the rotate itself: `result_
+ * ROXL = ((value << 1) | old_X) & 0xFFFF` (the OLD X value becomes
+ * the new LSB); `result_ROXR = ((value >> 1) | (old_X << 15)) &
+ * 0xFFFF` (the OLD X value becomes the new MSB). `C` = the bit
+ * rotated OUT (original bit 15 for ROXL, original bit 0 for ROXR) -
+ * `X = C` afterward, the SAME "X mirrors C" relationship the Shift
+ * family (not the plain-Rotate family) uses, but with old X ALSO
+ * consumed as an input this time, not merely overwritten as an
+ * output. `V` is ALWAYS CLEAR.
+ *
+ * PC advancement, per form: identical to every prior Shift/Rotate
+ * memory-form Release's own shape (opcode word + any ea extension
+ * width, uniform per form).
+ *
+ * With this Release, ASL, ASR, LSL, LSR, ROL, ROR, ROXL, and ROXR all
+ * now have complete addressing-mode parity between their own Dn-only
+ * and seven-form memory-destination shapes - the eight-mnemonic
+ * family initiated at R0275 is closed.
+ *
+ * New mnemonic's own new destination surface: extends
+ * `tests/machine/test_cpu_roxl.c` and `tests/machine/test_cpu_roxr.c`
+ * in place, mirroring every prior Shift/Rotate memory-form Release's
+ * own precedent.
+ *
+ * No new ADR. See releases/R0278_CPU_Shift_Rotate_Roxl_Roxr_Address/specs/.
+ */
+#define AM_CPU_OPCODE_ROXR_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXR_W_AI_MATCH ((uint16_t)0xE4D0u)
+#define AM_CPU_OPCODE_ROXR_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXR_W_PI_MATCH ((uint16_t)0xE4D8u)
+#define AM_CPU_OPCODE_ROXR_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXR_W_PD_MATCH ((uint16_t)0xE4E0u)
+#define AM_CPU_OPCODE_ROXR_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXR_W_DI_MATCH ((uint16_t)0xE4E8u)
+#define AM_CPU_OPCODE_ROXR_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXR_W_IX_MATCH ((uint16_t)0xE4F0u)
+#define AM_CPU_OPCODE_ROXR_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROXR_W_AW_MATCH ((uint16_t)0xE4F8u)
+#define AM_CPU_OPCODE_ROXR_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROXR_W_AL_MATCH ((uint16_t)0xE4F9u)
+#define AM_CPU_OPCODE_ROXL_W_AI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXL_W_AI_MATCH ((uint16_t)0xE5D0u)
+#define AM_CPU_OPCODE_ROXL_W_PI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXL_W_PI_MATCH ((uint16_t)0xE5D8u)
+#define AM_CPU_OPCODE_ROXL_W_PD_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXL_W_PD_MATCH ((uint16_t)0xE5E0u)
+#define AM_CPU_OPCODE_ROXL_W_DI_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXL_W_DI_MATCH ((uint16_t)0xE5E8u)
+#define AM_CPU_OPCODE_ROXL_W_IX_MASK  ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_ROXL_W_IX_MATCH ((uint16_t)0xE5F0u)
+#define AM_CPU_OPCODE_ROXL_W_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROXL_W_AW_MATCH ((uint16_t)0xE5F8u)
+#define AM_CPU_OPCODE_ROXL_W_AL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ROXL_W_AL_MATCH ((uint16_t)0xE5F9u)
+
+/*
  * ASL/ASR Dx,Dy (Arithmetic Shift Left/Right, REGISTER-count, Dn
  * destination, `.L` size only) (Motorola MC68000 Family Programmer's
  * Reference Manual): R0249 opens the register-count Shift/Rotate

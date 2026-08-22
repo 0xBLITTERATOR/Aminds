@@ -1238,11 +1238,369 @@ static void test_roxl_w_r_is_deterministic_across_instances(void)
           "two independently executed ROXL.W Dx,Dy with identical starting state are byte-for-byte identical");
 }
 
+/* ===================== ROXL.W <ea> memory forms (R0278) ===================== */
+
+static uint16_t roxl_w_ai_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ROXL_W_AI_MATCH | reg_an); }
+static uint16_t roxl_w_pi_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ROXL_W_PI_MATCH | reg_an); }
+static uint16_t roxl_w_pd_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ROXL_W_PD_MATCH | reg_an); }
+static uint16_t roxl_w_di_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ROXL_W_DI_MATCH | reg_an); }
+static uint16_t roxl_w_ix_opcode(unsigned reg_an) { return (uint16_t)(AM_CPU_OPCODE_ROXL_W_IX_MATCH | reg_an); }
+static uint16_t roxl_w_aw_opcode(void) { return (uint16_t)AM_CPU_OPCODE_ROXL_W_AW_MATCH; }
+static uint16_t roxl_w_al_opcode(void) { return (uint16_t)AM_CPU_OPCODE_ROXL_W_AL_MATCH; }
+
+static void test_roxl_w_ai_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_ai_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000300u, 5u);
+    cpu.pc = 0x00000100u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = 0u; /* X clear */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W (A0) returns AM_OK");
+    CHECK(cpu.pc == 0x00000102u, "pc advances by exactly 2 - no ea extension word for (An)");
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 10u, "5 rotated left through extend (X=0) 1 = 10, written back to the SAME address");
+    CHECK(cpu.a[0] == 0x00000300u, "A0 itself is unchanged (AI addressing has no side effect)");
+}
+
+static void test_roxl_w_ai_old_x_rotates_into_the_vacated_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_ai_old_x_rotates_into_the_vacated_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000110u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000300u, 4u);
+    cpu.pc = 0x00000110u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = AM_CPU_SR_X; /* X SET beforehand */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 9u, "*** 4 rotated left through extend with OLD X=1 = 9 (bit 0 becomes the OLD X "
+          "value, not always 0) - the old X value is CONSUMED as an input, same as the Dn-only forms "
+          "(R0248)");
+}
+
+static void test_roxl_w_ai_sets_c_and_x_together_from_bit_15(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_ai_sets_c_and_x_together_from_bit_15\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000120u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000300u, 0x8000u);
+    cpu.pc = 0x00000120u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_C) != 0u, "C is set: bit 15 (the bit rotated out) was 1");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "*** X = C afterward (the NEW X, freshly computed as an OUTPUT), "
+          "same as the Dn-only forms (R0248)");
+}
+
+static void test_roxl_w_ai_v_is_always_clear(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_ai_v_is_always_clear\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000130u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000300u, 0x8000u);
+    cpu.pc = 0x00000130u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = AM_CPU_SR_V;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "*** V is ALWAYS CLEAR, same as the Dn-only forms (R0248)");
+}
+
+static void test_roxl_w_ai_destination_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_roxl_w_ai_destination_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000140u, roxl_w_ai_opcode(0u));
+    cpu.pc = 0x00000140u;
+    cpu.a[0] = 0x000003FFu; /* destination address; +2 = 1025 > Memory's own 1024-byte range */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the destination read fails when it runs past Memory's own range");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - pc is NOT advanced");
+}
+
+static void test_roxl_w_ai_targets_correct_memory_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t before_byte;
+    uint8_t after_byte;
+
+    printf("test_roxl_w_ai_targets_correct_memory_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000150u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000300u, 1u);
+    am_memory_write8(&memory, 0x000002FFu, 0xAAu);
+    am_memory_write8(&memory, 0x00000302u, 0xBBu);
+    cpu.pc = 0x00000150u;
+    poison_registers(&cpu);
+    cpu.a[0] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    am_memory_read8(&memory, 0x000002FFu, &before_byte);
+    am_memory_read8(&memory, 0x00000302u, &after_byte);
+    CHECK(before_byte == 0xAAu, "the byte immediately before the target word is untouched");
+    CHECK(after_byte == 0xBBu, "the byte immediately after the target word is untouched");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[7] == 0xDEAD0007u, "every D register is unchanged");
+    CHECK(cpu.a[0] == 0x00000300u && cpu.a[1] == 0xBEEF0001u, "A0 and every other A register are unchanged");
+    CHECK(cpu.usp == 0xCAFEBABEu && cpu.ssp == 0xF00DF00Du, "usp and ssp are unchanged");
+}
+
+static void test_roxl_w_ai_leaves_system_byte_unaffected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t system_bits = (uint16_t)(AM_CPU_SR_TRACE | AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+
+    printf("test_roxl_w_ai_leaves_system_byte_unaffected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000160u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory, 0x00000300u, 1u);
+    cpu.pc = 0x00000160u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = system_bits;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & system_bits) == system_bits, "Trace, Supervisor and IPL bits are all unchanged by "
+          "ROXL.W (An)");
+}
+
+static void test_roxl_w_ai_does_not_misdecode_roxr_or_rol_shaped_opcode(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_ai_does_not_misdecode_roxr_or_rol_shaped_opcode\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+
+    am_memory_write16(&memory, 0x00000170u, (uint16_t)(AM_CPU_OPCODE_ROXR_W_AI_MATCH | 0u));
+    am_memory_write16(&memory, 0x00000300u, 0x0003u);
+    cpu.pc = 0x00000170u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = 0u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 0x0001u, "a ROXR-shaped opcode (direction bit = 0) is decoded as ROXR's own real "
+          "effect (0x0003 >> 1 with old X=0 = 0x0001), not ROXL's own left rotate");
+
+    am_memory_write16(&memory, 0x00000180u, (uint16_t)(AM_CPU_OPCODE_ROL_W_AI_MATCH | 0u));
+    am_memory_write16(&memory, 0x00000300u, 0x8000u);
+    cpu.pc = 0x00000180u;
+    cpu.a[0] = 0x00000300u;
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 0x0001u, "a ROL-shaped opcode (type field = 11) is decoded as ROL's own real effect "
+          "(0x8000 rotated left 1 = 0x0001, ignoring X entirely), not ROXL's own type-10 rotate-through-"
+          "extend - the two adjacent type fields never collide");
+}
+
+static void test_roxl_w_ai_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu_a = {0};
+    am_cpu_t cpu_b = {0};
+    am_memory_t memory_a = {0};
+    am_memory_t memory_b = {0};
+
+    printf("test_roxl_w_ai_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu_a);
+    am_cpu_init(&cpu_b);
+    am_memory_init(&memory_a);
+    am_memory_init(&memory_b);
+    am_memory_write16(&memory_a, 0x00000190u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory_b, 0x00000190u, roxl_w_ai_opcode(0u));
+    am_memory_write16(&memory_a, 0x00000300u, 7u);
+    am_memory_write16(&memory_b, 0x00000300u, 7u);
+    cpu_a.pc = 0x00000190u;
+    cpu_b.pc = 0x00000190u;
+    cpu_a.a[0] = 0x00000300u;
+    cpu_b.a[0] = 0x00000300u;
+
+    am_cpu_execute_instruction(&cpu_a, &memory_a);
+    am_cpu_execute_instruction(&cpu_b, &memory_b);
+
+    CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0 && memcmp(&memory_a, &memory_b, sizeof(memory_a)) == 0,
+          "two independently executed ROXL.W (An) with identical starting state are byte-for-byte "
+          "identical");
+}
+
+/* ===================== ROXL.W remaining forms - one basic test each ===================== */
+
+static void test_roxl_w_pi_rotates_and_postincrements(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_pi_rotates_and_postincrements\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001A0u, roxl_w_pi_opcode(0u));
+    am_memory_write16(&memory, 0x00000300u, 5u);
+    cpu.pc = 0x000001A0u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W (A0)+ returns AM_OK");
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 10u, "5 rotated left through extend (X=0) 1 = 10");
+    CHECK(cpu.a[0] == 0x00000302u, "A0 IS postincremented by 2 (word size)");
+}
+
+static void test_roxl_w_pd_predecrements_and_rotates(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_pd_predecrements_and_rotates\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001B0u, roxl_w_pd_opcode(0u));
+    am_memory_write16(&memory, 0x000002FEu, 5u);
+    cpu.pc = 0x000001B0u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W -(A0) returns AM_OK");
+    am_memory_read16(&memory, 0x000002FEu, &after);
+    CHECK(after == 10u, "5 rotated left through extend (X=0) 1 = 10");
+    CHECK(cpu.a[0] == 0x000002FEu, "A0 IS predecremented by 2 (word size) BEFORE the read");
+}
+
+static void test_roxl_w_di_uses_an_plus_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_di_uses_an_plus_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001C0u, roxl_w_di_opcode(0u));
+    am_memory_write16(&memory, 0x000001C2u, 0x0010u);
+    am_memory_write16(&memory, 0x00000310u, 5u);
+    cpu.pc = 0x000001C0u;
+    cpu.a[0] = 0x00000300u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W (16,A0) returns AM_OK");
+    CHECK(cpu.pc == 0x000001C4u, "pc advances by exactly 4 - opcode + 2-byte displacement");
+    am_memory_read16(&memory, 0x00000310u, &after);
+    CHECK(after == 10u, "address = A0(0x300) + 16 = 0x310, 5 rotated left through extend (X=0) 1 = 10");
+}
+
+static void test_roxl_w_ix_uses_an_plus_index_plus_disp8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_ix_uses_an_plus_index_plus_disp8\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001D0u, roxl_w_ix_opcode(0u));
+    am_memory_write16(&memory, 0x000001D2u, 0x2004u);
+    am_memory_write16(&memory, 0x00000314u, 5u);
+    cpu.pc = 0x000001D0u;
+    cpu.a[0] = 0x00000300u;
+    cpu.d[2] = 0x00000010u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W (4,A0,D2.L) returns AM_OK");
+    CHECK(cpu.pc == 0x000001D4u, "pc advances by exactly 4");
+    am_memory_read16(&memory, 0x00000314u, &after);
+    CHECK(after == 10u, "address = A0(0x300) + D2(0x10) + disp8(4) = 0x314, 5 rotated left through "
+          "extend (X=0) 1 = 10");
+}
+
+static void test_roxl_w_aw_uses_sign_extended_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_aw_uses_sign_extended_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001E0u, roxl_w_aw_opcode());
+    am_memory_write16(&memory, 0x000001E2u, 0x0300u);
+    am_memory_write16(&memory, 0x00000300u, 5u);
+    cpu.pc = 0x000001E0u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W ($300).W returns AM_OK");
+    CHECK(cpu.pc == 0x000001E4u, "pc advances by exactly 4");
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 10u, "5 rotated left through extend (X=0) 1 = 10");
+}
+
+static void test_roxl_w_al_uses_full_32_bit_absolute_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t after;
+
+    printf("test_roxl_w_al_uses_full_32_bit_absolute_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000001F0u, roxl_w_al_opcode());
+    am_memory_write32(&memory, 0x000001F2u, 0x00000300u);
+    am_memory_write16(&memory, 0x00000300u, 5u);
+    cpu.pc = 0x000001F0u;
+    cpu.sr = 0u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ROXL.W ($00000300).L returns AM_OK");
+    CHECK(cpu.pc == 0x000001F6u, "pc advances by exactly 6 - opcode + 4-byte absolute address");
+    am_memory_read16(&memory, 0x00000300u, &after);
+    CHECK(after == 10u, "5 rotated left through extend (X=0) 1 = 10");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Shift/Rotate verification "
            "(R0248: ROXL.L #<data>,Dn quick-count; R0252: ROXL.L Dx,Dy register-count; "
-           "R0258: ROXL.B/.W #<data>,Dn quick-count; R0259: ROXL.B/.W Dx,Dy register-count) ===\n\n");
+           "R0258: ROXL.B/.W #<data>,Dn quick-count; R0259: ROXL.B/.W Dx,Dy register-count; "
+           "R0278: ROXL.W <ea>) ===\n\n");
 
     test_roxl_l_returns_ok_and_advances_pc();
     test_roxl_l_old_x_rotates_into_the_vacated_bit();
@@ -1298,6 +1656,22 @@ int main(void)
     test_roxl_w_r_targets_correct_registers_only();
     test_roxl_w_r_does_not_misdecode_quick_form_or_roxl_l_r_shaped_opcode();
     test_roxl_w_r_is_deterministic_across_instances();
+
+    test_roxl_w_ai_basic();
+    test_roxl_w_ai_old_x_rotates_into_the_vacated_bit();
+    test_roxl_w_ai_sets_c_and_x_together_from_bit_15();
+    test_roxl_w_ai_v_is_always_clear();
+    test_roxl_w_ai_destination_read_failure_leaves_cpu_completely_unchanged();
+    test_roxl_w_ai_targets_correct_memory_only();
+    test_roxl_w_ai_leaves_system_byte_unaffected();
+    test_roxl_w_ai_does_not_misdecode_roxr_or_rol_shaped_opcode();
+    test_roxl_w_ai_is_deterministic_across_instances();
+    test_roxl_w_pi_rotates_and_postincrements();
+    test_roxl_w_pd_predecrements_and_rotates();
+    test_roxl_w_di_uses_an_plus_displacement();
+    test_roxl_w_ix_uses_an_plus_index_plus_disp8();
+    test_roxl_w_aw_uses_sign_extended_absolute_address();
+    test_roxl_w_al_uses_full_32_bit_absolute_address();
 
     if (g_failures == 0) {
         printf("\n=== RESULT: ALL CHECKS PASSED ===\n");
