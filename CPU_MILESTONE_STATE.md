@@ -7452,6 +7452,52 @@ long data-access call sites remain unconverted** - a disclosed,
 named, tracked, mechanical rollout campaign for future Releases, NOT
 a silent gap. Seventy-second consecutive Release.
 
+**R0312** — FROZEN (2026-08-22, commits `ee24a7d` feature + `b53eeab`
+freeze). The data-access Address Error rollout campaign's own SECOND
+slice: ADD's and SUB's entire memory-form family, 64 handlers, 92 call
+sites. **No new ADR** - reuses ADR-0011/R0311's own wrapper mechanism
+verbatim. **First Release to record a Gate Model Policy decision**
+(Concurrent Release Protocol rule 10): Sonnet throughout, since this
+Release reuses an established pattern and introduces no new
+architecture or CPU state. **A full repository inventory preceded
+scoping**: a dedicated research pass across the entire `am_cpu.c` file
+found 871 remaining "needs wrapper" call sites across 580 functions,
+grouped by mnemonic family and ordered by call-site count - ADD and
+SUB (46+46=92 sites, 64 handlers) were chosen as the next slice, the
+two highest-count families after MOVE (already done). **Converted via
+a scripted mechanical transform**, not hand-editing: a Python script
+locates each `am_memory_read{16,32}/write{16,32}` call whose address
+argument is NOT `cpu->pc`-literal (excluding always-even extension-
+word reads) and rewrites it to the wrapper pattern, inserting one `int
+trapped;` declaration per touched function. Proven correct on a
+scratch copy first - hand-diffed against representative handlers,
+INCLUDING a Displacement (DI) and a PC-relative (PCDI) form
+specifically chosen because they contain BOTH an excluded call
+(extension word at `pc+2`) and an included call (the computed operand
+address) in the same function - before being applied to the real file.
+**Confirms the wrapper mechanism generalizes beyond R0311's own plain
+Address Register Indirect slice**: DI/PCDI handlers read their own
+extension word at a guaranteed-even address, then compute a SEPARATE
+operand address (base+displacement) that CAN be odd - both correctly
+and independently handled, with the pushed frame's own fault address
+confirmed (by dedicated test) to be the computed address, not the
+extension word's. **Zero regressions** (matching R0311, unlike
+R0310's own two): full `verify` run immediately after the scripted
+conversion, before any new test was written, found nothing broken.
+New test file `tests/machine/test_cpu_address_error_add_sub.c`, 21
+checks across 7 test functions, all passing on the first run. No
+change to `include/aminds/am_cpu.h`/`am_machine.c`/`.h`/`am_status.h`/
+`am_memory.h`/`.c`. A full repository inventory (performed at this
+Release's own Gate 0) found 871 word/long data-access call sites
+across 580 functions still needing the wrapper as of the R0311 freeze
+(this figure EXCLUDES the 4 call sites R0311 itself already converted,
+and excludes 21 further ambiguous SP-relative implicit push/pop sites
+- PEA/JSR/BSR/RTS/RTR/RTE/LINK - flagged as needing their own scope
+decision before any future Release treats them as in/out of campaign
+scope). This Release converts 92 of those 871, leaving **779 word/
+long data-access call sites** (across roughly 516 remaining functions)
+unconverted after this freeze. Seventy-third consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7636,14 +7682,31 @@ twenty-eight legal forms combined across R0306/R0307/R0308) - now
 now 100% COMPLETE. Every named mnemonic this milestone's own
 tracking has EVER carried is now at least minimally addressed./
 Address Error (vector 3): instruction-fetch alignment 100% COMPLETE
-(R0310); DATA-access alignment rollout BEGUN (R0311) - four MOVE AI
-handlers converted (`handle_move_w_ai_dn`/`handle_move_l_ai_dn`/
-`handle_move_w_dn_ai`/`handle_move_l_dn_ai`) via the new ADR-0011
-CPU-level wrapper mechanism, roughly 1160 word/long data-access call
-sites remain unconverted - a disclosed, tracked, mechanical rollout
-campaign, NOT a silent gap
-remains unscoped: the remaining ~1160
-call sites in Address Error's own data-access rollout, the
+(R0310); DATA-access alignment rollout IN PROGRESS (R0311+R0312) - 68
+handlers converted so far (MOVE's own 4 plain-AI forms, R0311; ADD's
+and SUB's own entire 64-handler memory-form family, R0312) via the
+ADR-0011 CPU-level wrapper mechanism, proven to generalize across
+plain Address Register Indirect, Displacement, and PC-relative
+addressing. A full inventory (R0312 Gate 0) found 871 call sites
+across 580 functions still needing conversion as of the R0311 freeze;
+92 of those are now done (R0312), leaving 779 across roughly 516
+functions - grouped by family and ordered by call-site count for
+future batching: AND/OR (91), CLR/NOT/NEG/NEGX (112), ADDI/SUBI/
+ANDI/ORI/EORI (140), EOR/ADDQ/SUBQ (84), MOVE's own remaining 28
+forms (28), CMP/MOVEA/ADDA/SUBA/CMPA (90), CMPI/TST (28), the eight
+shift/rotate mnemonics (112), MULU/MULS/DIVU/DIVS/CHK (45), MOVE to/
+from CCR/SR (25), MOVEM's own 6 shared helpers (7, transitively fixes
+28 opcode handlers), ADDX/SUBX/CMPM/UNLK (17) - plus 21 further
+ambiguous SP-relative implicit push/pop sites (PEA/JSR/BSR/RTS/RTR/
+RTE/LINK) flagged as needing their own explicit scope decision (real
+A7 has no alignment enforcement either, so these are architecturally
+in-scope, but structurally distinct from operand accesses and raise a
+reentrancy question for the trap machinery's own SP-relative pushes)
+before any future Release folds them into the campaign - a disclosed,
+tracked, mechanical rollout, NOT a silent gap
+remains unscoped: the remaining 779
+call sites (plus the 21 ambiguous ones, pending their own scope
+decision) in Address Error's own data-access rollout, the
 entire exception vector table beyond vectors 0/1/3(partial)/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
 (Sec 20.1/20.3/20.4, interrupts/DMA/bus arbitration, explicitly
