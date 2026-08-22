@@ -6913,6 +6913,43 @@ rather than propagated. New test file `tests/machine/test_cpu_trapv.c`,
 corrected files re-verified passing with the new canary value. No new
 ADR. Fifty-eighth consecutive Release.
 
+**R0298** — FROZEN (2026-08-22, commits `8d51ede` feature + `b444aef`
+freeze). `CHK.W Dy,Dx` - scoped conservatively to the register-direct
+source form only, per the CPU Release Optimization Protocol's own
+"scope conservatively when a genuinely new mechanism is introduced"
+clause: CHK's own MECHANISM (a conditional trap comparing a register
+against zero and an upper bound) had never been built in this
+codebase before, so this Release proves it out on the simplest source
+first, the same "register-direct source first" precedent nearly every
+multi-form family here has followed (ADD/SUB/AND/OR/CMP all started
+as `Dn,Dn`) - the remaining eleven source addressing forms are an
+explicit, disclosed scope gap for a future batch Release. Occupies
+opmode `110` in the same `0100 xxx ooo mmmrrr` row LEA's own opmode
+`111` already occupies (R0241). Traps (vector 6, reusing `am_cpu_
+raise_exception` and TRAP's/TRAPV's own "push the NEXT instruction"
+convention) if `value<0` (`N` set) or `value>bound` (`N` cleared);
+otherwise a genuine no-op beyond advancing `pc`. **CHK's own CCR
+resolution deliberately takes the OTHER defensible answer to R0293's
+own "Undefined" question**: unlike ABCD/SBCD/NBCD (which compute a
+deterministic value on every execution, since their own CCR update
+has no branch that skips it), CHK's own control flow has a genuine
+"sometimes nothing happens" branch (the in-bounds case, the
+overwhelmingly common one in real software) - so `N`/`Z`/`V`/`C` are
+left COMPLETELY UNTOUCHED whenever the manual gives them no defined
+value for the actual outcome, extending `X`'s own already-established
+"Not affected" rule to the other three fields too; `N` is written
+ONLY when a trap actually fires. Full atomicity preserved on the trap
+path (`N` computed locally, committed only immediately before the
+raise-exception call, both `pc` and `sr` restored on failure). New
+test file `tests/machine/test_cpu_chk.c`, 26 checks across 10 test
+functions, passing after one self-caught test-design correction (the
+vector-read-failure test initially assumed an "uninitialized"
+in-range vector entry would fail to read - this codebase's own Memory
+model only fails on genuinely out-of-range addresses - corrected to
+the "ssp too small for the push" technique `test_cpu_trap.c`'s own
+via-dispatch failure test already established). No new ADR.
+Fifty-ninth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6981,7 +7018,9 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, `CHK`, and `RESET`-as-
+MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`CHK`'s own remaining eleven
+source addressing forms** (now that the conditional-trap mechanism is
+proven via `Dy,Dx`, R0298), and `RESET`-as-
 instruction/**`STOP`** (note: STOP's own opcode, `0x4E72`, is now
 referenced as the canary-opcode replacement in two test files, R0297's
 own successor to TRAPV's former role - RESET and STOP are both still
@@ -7026,6 +7065,11 @@ like TRAP's own pattern; its own sixth canary-opcode correction moved
 the constant to `STOP` (`0x4E72`), correcting R0296's own inaccurate
 "last fixed-value opcode" claim in the process - `RESET` and `STOP`
 both remain genuinely unimplemented in the same reserved sub-range.
+**`CHK.W Dy,Dx` is now CLOSED (R0298)** - scoped deliberately to the
+register-direct source only, proving out the conditional-trap-on-
+bounds mechanism (vector 6); the remaining eleven source addressing
+forms are an explicit, disclosed scope gap for a future batch
+Release, not a hidden limitation.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -7077,10 +7121,12 @@ SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
 100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax))/NBCD (Dn AND
 all seven data-alterable memory forms) - now 100% COMPLETE (the
 entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
-seven data-alterable memory forms)/RTR/TRAPV - now 100% COMPLETE
+seven data-alterable memory forms)/RTR/TRAPV/CHK(Dy,Dx source form
+only - 100% COMPLETE at that scope, eleven more source forms remain)
 remains unscoped: MOVEM/MOVEP/EXG,
 MULU/MULS/DIVU/DIVS,
-STOP/RESET(as instruction)/CHK, Address Error (vector 3,
+STOP/RESET(as instruction)/CHK(its own remaining eleven source
+forms), Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
