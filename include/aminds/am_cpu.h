@@ -12068,6 +12068,121 @@
 #define AM_CPU_OPCODE_PEA_PCIX_MATCH ((uint16_t)0x487Bu)
 
 /*
+ * JSR <ea>, JMP <ea> (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0288. Both are "control address" instructions - they
+ * compute an effective address and do something with it, never
+ * reading or writing the addressed location's own data - the same
+ * shape LEA (R0021, writes the address into An) and PEA (R0021,
+ * pushes the address) already established. Bundled together
+ * following the same "complementary pair in one Release" precedent
+ * BSR+RTS (R0022) and ILLEGAL+RTE (R0279) already set: JSR's own
+ * "push then jump" is the direct complementary half of RTS's own
+ * already-implemented "pop then jump," even though RTS itself
+ * predates this Release and is not part of it.
+ *
+ * Both reuse the IDENTICAL seven-form control-addressing-mode set
+ * (AI, DI, IX, AW, AL, PCDI, PCIX) LEA/PEA already established -
+ * Dn/An-direct/postincrement/predecrement/immediate are all
+ * architecturally excluded, the same "you cannot compute the
+ * effective address of a register or an immediate value" reasoning
+ * LEA's/PEA's own R0021 doc comment already states.
+ *
+ *   JSR <ea>: 0100 1110 10 mmmrrr   (base 0x4E80)
+ *   JMP <ea>: 0100 1110 11 mmmrrr   (base 0x4EC0)
+ *
+ * Each base plus the IDENTICAL per-mode offset ladder LEA's/PEA's own
+ * already-frozen constants establish (AI=+0x10, DI=+0x28, IX=+0x30,
+ * AW=+0x38 MASK=0xFFFF, AL=+0x39 MASK=0xFFFF, PCDI=+0x3A MASK=0xFFFF,
+ * PCIX=+0x3B MASK=0xFFFF) - cross-checked bit-for-bit against PEA's
+ * own already-frozen AI/DI/IX/AW/AL/PCDI/PCIX MATCH values before any
+ * new constant was written, since JSR/JMP share PEA's own shape (no
+ * destination-register field), not LEA's own (which has one).
+ *
+ *   JSR (An):       MASK 0xFFF8, MATCH 0x4E90
+ *   JSR (d16,An):   MASK 0xFFF8, MATCH 0x4EA8
+ *   JSR (d8,An,Xn): MASK 0xFFF8, MATCH 0x4EB0
+ *   JSR (xxx).W:    MASK 0xFFFF, MATCH 0x4EB8
+ *   JSR (xxx).L:    MASK 0xFFFF, MATCH 0x4EB9
+ *   JSR (d16,PC):   MASK 0xFFFF, MATCH 0x4EBA
+ *   JSR (d8,PC,Xn): MASK 0xFFFF, MATCH 0x4EBB
+ *
+ *   JMP (An):       MASK 0xFFF8, MATCH 0x4ED0
+ *   JMP (d16,An):   MASK 0xFFF8, MATCH 0x4EE8
+ *   JMP (d8,An,Xn): MASK 0xFFF8, MATCH 0x4EF0
+ *   JMP (xxx).W:    MASK 0xFFFF, MATCH 0x4EF8
+ *   JMP (xxx).L:    MASK 0xFFFF, MATCH 0x4EF9
+ *   JMP (d16,PC):   MASK 0xFFFF, MATCH 0x4EFA
+ *   JMP (d8,PC,Xn): MASK 0xFFFF, MATCH 0x4EFB
+ *
+ * A proactive collision check performed BEFORE writing any code:
+ * `grep`'d the entire header/source/test tree for the full
+ * `0x4E80`-`0x4EFF` range. Found ZERO existing constants, handlers,
+ * or literal test opcodes in this range. No overlap with the already-
+ * implemented/reserved `0x4E70`-`0x4E77` single-word-opcode sub-range
+ * (RESET/NOP/STOP/RTE/RTS/TRAPV/RTR) or MOVE USP's own `0x4E60`-
+ * `0x4E6F` range (R0283) - both sit entirely below `0x4E80`.
+ *
+ * *** JMP: `cpu->pc` is set DIRECTLY to the computed effective
+ * address - a REPLACEMENT, not an addition. *** LEA's own handlers
+ * compute the identical address but always finish with `cpu->pc +=
+ * N`, since LEA writes the address into An, not into pc itself. This
+ * codebase's own branch handlers (`handle_bra`/`handle_bsr`/
+ * `resolve_conditional_branch`) already establish the "assign
+ * cpu->pc directly, do not add" shape - JMP is the first instruction
+ * to combine THAT pc-update shape with LEA's own <ea>-computation
+ * ladder (rather than a PC-relative displacement). Each `handle_jmp_*`
+ * is its own same-suffixed `handle_lea_*` counterpart with the
+ * `write_address_register` call removed and the trailing `cpu->pc +=
+ * N` replaced by `cpu->pc = address;`.
+ *
+ * *** JSR: pushes the return address (the address of the instruction
+ * immediately following JSR's own FULL length, including any
+ * extension words for the specific form used - i.e. `cpu->pc + N`,
+ * the same N each form's own `handle_lea_*`/`handle_pea_*`
+ * counterpart already adds) onto the CURRENT stack via
+ * `am_cpu_get_a7`/`am_cpu_set_a7` - the ordinary current-mode-
+ * dependent alias BSR/PEA already use, deliberately NOT
+ * `am_cpu_raise_exception`'s own explicit-ssp-targeting (JSR is an
+ * ordinary subroutine call, not an exception; conflating the two
+ * would be a real bug, not a style choice). THEN sets `cpu->pc` to
+ * the computed <ea> (not the return address). Each `handle_jsr_*` is
+ * its own same-suffixed `handle_pea_*` counterpart (address
+ * computation + push sequence) with the pushed value changed from the
+ * computed <ea> to `cpu->pc + N`, and the trailing `cpu->pc += N`
+ * replaced by `cpu->pc = address;`.
+ *
+ * No new ADR. See releases/R0288_CPU_Program_Control_Jmp_Jsr/specs/.
+ */
+#define AM_CPU_OPCODE_JSR_AI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_JSR_AI_MATCH   ((uint16_t)0x4E90u)
+#define AM_CPU_OPCODE_JSR_DI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_JSR_DI_MATCH   ((uint16_t)0x4EA8u)
+#define AM_CPU_OPCODE_JSR_IX_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_JSR_IX_MATCH   ((uint16_t)0x4EB0u)
+#define AM_CPU_OPCODE_JSR_AW_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JSR_AW_MATCH   ((uint16_t)0x4EB8u)
+#define AM_CPU_OPCODE_JSR_AL_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JSR_AL_MATCH   ((uint16_t)0x4EB9u)
+#define AM_CPU_OPCODE_JSR_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JSR_PCDI_MATCH ((uint16_t)0x4EBAu)
+#define AM_CPU_OPCODE_JSR_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JSR_PCIX_MATCH ((uint16_t)0x4EBBu)
+#define AM_CPU_OPCODE_JMP_AI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_JMP_AI_MATCH   ((uint16_t)0x4ED0u)
+#define AM_CPU_OPCODE_JMP_DI_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_JMP_DI_MATCH   ((uint16_t)0x4EE8u)
+#define AM_CPU_OPCODE_JMP_IX_MASK    ((uint16_t)0xFFF8u)
+#define AM_CPU_OPCODE_JMP_IX_MATCH   ((uint16_t)0x4EF0u)
+#define AM_CPU_OPCODE_JMP_AW_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JMP_AW_MATCH   ((uint16_t)0x4EF8u)
+#define AM_CPU_OPCODE_JMP_AL_MASK    ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JMP_AL_MATCH   ((uint16_t)0x4EF9u)
+#define AM_CPU_OPCODE_JMP_PCDI_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JMP_PCDI_MATCH ((uint16_t)0x4EFAu)
+#define AM_CPU_OPCODE_JMP_PCIX_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_JMP_PCIX_MATCH ((uint16_t)0x4EFBu)
+
+/*
  * BTST/BCHG/BCLR/BSET Dn,Dn (Bit Manipulation, register bit-number
  * form, Dn destination) (Motorola MC68000 Family Programmer's
  * Reference Manual): R0243, the FIRST Release of a genuinely new

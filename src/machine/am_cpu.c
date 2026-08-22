@@ -26491,6 +26491,488 @@ static am_status_t handle_pea_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
 }
 
 /*
+ * JMP <ea> (R0288): each handler is its own same-suffixed
+ * handle_lea_* counterpart with the write_address_register call
+ * removed and the trailing pc advancement replaced by a direct
+ * assignment - see AM_CPU_OPCODE_JSR_AI_MASK's own doc comment in
+ * am_cpu.h for the full derivation.
+ */
+static am_status_t handle_jmp_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+
+    (void)memory;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_src);
+
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jmp_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jmp_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jmp_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jmp_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jmp_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jmp_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+
+    cpu->pc = address;
+    return AM_OK;
+}
+
+/*
+ * JSR <ea> (R0288): each handler is its own same-suffixed
+ * handle_pea_* counterpart with the pushed value changed from the
+ * computed <ea> to the return address (cpu->pc + N, this instruction's
+ * own full length), and the trailing pc advancement replaced by a
+ * direct assignment to the computed <ea> - see
+ * AM_CPU_OPCODE_JSR_AI_MASK's own doc comment in am_cpu.h for the
+ * full derivation, including why am_cpu_get_a7/set_a7 (not
+ * am_cpu_raise_exception's own explicit-ssp targeting) is the correct
+ * push mechanism here.
+ */
+static am_status_t handle_jsr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint32_t address;
+    uint32_t return_address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+    address = read_address_register(cpu, reg_src);
+    return_address = cpu->pc + 2u; /* opcode word only; Address Register Indirect has no
+                                     * extension words */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jsr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint32_t return_address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+    return_address = cpu->pc + 4u; /* opcode word + one 16-bit displacement extension word */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jsr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_src;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint32_t return_address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_src);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+    return_address = cpu->pc + 4u; /* opcode word + one 16-bit brief extension word */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jsr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint32_t address;
+    uint32_t return_address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    address = (uint32_t)(int32_t)(int16_t)ext_word;
+    return_address = cpu->pc + 4u; /* opcode word + one 16-bit absolute-address extension word */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jsr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t address;
+    uint32_t return_address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the address-word read failed first */
+    }
+    return_address = cpu->pc + 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jsr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint32_t return_address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+    return_address = cpu->pc + 4u; /* opcode word + one 16-bit displacement extension word */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc = address;
+    return AM_OK;
+}
+
+static am_status_t handle_jsr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint32_t return_address;
+    uint32_t old_a7;
+    uint32_t new_a7;
+    am_status_t status;
+
+    (void)opcode;
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+    return_address = cpu->pc + 4u; /* opcode word + one 16-bit brief extension word */
+
+    status = am_cpu_get_a7(cpu, &old_a7);
+    if (status != AM_OK) {
+        return status;
+    }
+    new_a7 = old_a7 - 4u;
+
+    status = am_memory_write32(memory, new_a7, return_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the push failed before any state change */
+    }
+
+    (void)am_cpu_set_a7(cpu, new_a7);
+    cpu->pc = address;
+    return AM_OK;
+}
+
+/*
  * BTST Dn,Dn handler (Motorola MC68000 Family Programmer's Reference
  * Manual): R0243, opens the Bit Manipulation family. The bit number
  * is taken modulo 32 (the full Dn destination width). Z is set from
@@ -40495,7 +40977,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and seventy-five entries do not justify a heavier
+ * scanned - nine hundred and eighty-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -40954,6 +41436,20 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_PEA_AL_MASK,        AM_CPU_OPCODE_PEA_AL_MATCH,        handle_pea_al       },
     { AM_CPU_OPCODE_PEA_PCDI_MASK,      AM_CPU_OPCODE_PEA_PCDI_MATCH,      handle_pea_pcdi     },
     { AM_CPU_OPCODE_PEA_PCIX_MASK,      AM_CPU_OPCODE_PEA_PCIX_MATCH,      handle_pea_pcix     },
+    { AM_CPU_OPCODE_JSR_AI_MASK,   AM_CPU_OPCODE_JSR_AI_MATCH,   handle_jsr_ai   },
+    { AM_CPU_OPCODE_JSR_DI_MASK,   AM_CPU_OPCODE_JSR_DI_MATCH,   handle_jsr_di   },
+    { AM_CPU_OPCODE_JSR_IX_MASK,   AM_CPU_OPCODE_JSR_IX_MATCH,   handle_jsr_ix   },
+    { AM_CPU_OPCODE_JSR_AW_MASK,   AM_CPU_OPCODE_JSR_AW_MATCH,   handle_jsr_aw   },
+    { AM_CPU_OPCODE_JSR_AL_MASK,   AM_CPU_OPCODE_JSR_AL_MATCH,   handle_jsr_al   },
+    { AM_CPU_OPCODE_JSR_PCDI_MASK, AM_CPU_OPCODE_JSR_PCDI_MATCH, handle_jsr_pcdi },
+    { AM_CPU_OPCODE_JSR_PCIX_MASK, AM_CPU_OPCODE_JSR_PCIX_MATCH, handle_jsr_pcix },
+    { AM_CPU_OPCODE_JMP_AI_MASK,   AM_CPU_OPCODE_JMP_AI_MATCH,   handle_jmp_ai   },
+    { AM_CPU_OPCODE_JMP_DI_MASK,   AM_CPU_OPCODE_JMP_DI_MATCH,   handle_jmp_di   },
+    { AM_CPU_OPCODE_JMP_IX_MASK,   AM_CPU_OPCODE_JMP_IX_MATCH,   handle_jmp_ix   },
+    { AM_CPU_OPCODE_JMP_AW_MASK,   AM_CPU_OPCODE_JMP_AW_MATCH,   handle_jmp_aw   },
+    { AM_CPU_OPCODE_JMP_AL_MASK,   AM_CPU_OPCODE_JMP_AL_MATCH,   handle_jmp_al   },
+    { AM_CPU_OPCODE_JMP_PCDI_MASK, AM_CPU_OPCODE_JMP_PCDI_MATCH, handle_jmp_pcdi },
+    { AM_CPU_OPCODE_JMP_PCIX_MASK, AM_CPU_OPCODE_JMP_PCIX_MATCH, handle_jmp_pcix },
     { AM_CPU_OPCODE_BTST_DN_DN_MASK,    AM_CPU_OPCODE_BTST_DN_DN_MATCH,    handle_btst_dn_dn   },
     { AM_CPU_OPCODE_BCHG_DN_DN_MASK,    AM_CPU_OPCODE_BCHG_DN_DN_MATCH,    handle_bchg_dn_dn   },
     { AM_CPU_OPCODE_BCLR_DN_DN_MASK,    AM_CPU_OPCODE_BCLR_DN_DN_MATCH,    handle_bclr_dn_dn   },
