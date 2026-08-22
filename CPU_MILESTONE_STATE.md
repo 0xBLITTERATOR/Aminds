@@ -6750,6 +6750,49 @@ echo` string broke the shell - the same class of bug R0284's own
 `<ea>` lesson already flagged, reworded to avoid parentheses entirely.
 No new ADR. Fifty-third consecutive Release.
 
+**R0293** — FROZEN (2026-08-22, commits `d775465` feature + `027d840`
+freeze). `ABCD` and `SBCD`, each across `Dy,Dx` and `-(Ay),-(Ax)` -
+the remaining "extend" family members after R0292's own ADDX/SUBX,
+bundled together (SBCD introduces no mechanism beyond ABCD's own,
+mirroring ADDX/SUBX's own pairing) but deliberately NOT bundled with
+ADDX/SUBX itself, since packed BCD decimal correction is a genuinely
+different mechanism from binary extend arithmetic - the same "split
+when a genuinely new mechanism is introduced" reasoning R0290/R0291's
+own NEG/NEGX split established. Encoding occupies AND's (`1100`) and
+OR's (`1000`) own top-nibble rows, mirroring exactly how ADDX/SUBX
+occupy ADD's/SUB's own rows - the identical bit-3 R/M position R0292's
+own Gate 0 derived, confirmed collision-free here the same way:
+`ABCD`'s own predecrement form (`0xC108`) does not collide with the
+REAL, already-implemented `AND.B Dn,-(An)` (`0xC120`). **A hand-
+verified two-nibble decimal-correction algorithm**, traced by hand
+against four known decimal examples before being trusted (15+27=42,
+99+1=100 wraps to 00 with carry, 42-27=15, 10-11=-1 wraps to 99 with
+borrow) - see `specs/abcd_sbcd_semantics.md` for the full traces.
+**This codebase's first encounter with architecturally UNDEFINED CCR
+fields**: the Motorola manual defines `X`/`Z`/`C` exactly (Z sticky,
+reusing R0291's own `set_negx_nz_flags` verbatim) but declares BOTH
+`N` and `V` "Undefined." Rather than attempt to bit-precisely
+replicate an unspecified real-silicon quirk with no primary-source-
+confirmed formula - itself exactly the kind of undocumented-reason
+"magic" Manifest Sec 7.2 flags - this Release makes an explicit,
+DOCUMENTED, deterministic choice: `N` computed from the result's own
+sign bit (consistent with every other flag-setting instruction in
+this codebase); `V` unconditionally CLEARED (the honest "we do not
+claim to know the real undefined value" choice). This is this
+Release's own single most significant judgment call, stated openly
+rather than silently encoded. The `-(Ay),-(Ax)` forms reuse R0292's
+own full-atomicity register-commit discipline verbatim. New test file
+`tests/machine/test_cpu_abcd_sbcd.c`, 44 checks across 19 test
+functions, following `test_cpu_addx_subx.c`'s own bundled-pair
+structure, all passing on the first run. `NBCD` (the single-operand
+sibling) is deliberately deferred: its own opcode (`0x4800`) is
+ALREADY a canary-opcode replacement in two pre-existing test files
+(`test_cpu_instruction_cycle.c`, `test_cpu_exception.c`, flagged since
+R0280), requiring the "own regression opcode now real" correction this
+codebase has applied before (R0018, R0280, R0287) - a distinct,
+separable concern from ABCD/SBCD's own clean encoding space. No new
+ADR. Fifty-fourth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6818,13 +6861,14 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, ABCD/SBCD/NBCD (note: NBCD's own opcode,
-`0x4800`, is still referenced as a canary-opcode replacement in two
-test files - its own eventual implementation will require yet another
-canary-opcode correction, worth anticipating explicitly in that
-Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
-TRAP #0 correction via a proactive grep before writing any handler
-code), MOVEM/MOVEP/EXG, TAS, RTR/TRAPV/
+MULU/MULS/DIVU/DIVS, **`NBCD`** (the sole remaining extend-family
+sibling, deliberately deferred by R0293's own Gate 0; note: its own
+opcode, `0x4800`, is still referenced as a canary-opcode replacement
+in two test files - its own eventual implementation will require yet
+another canary-opcode correction, worth anticipating explicitly in
+that Release's own Gate 0, the same way R0280's own Gate 0
+anticipated the TRAP #0 correction via a proactive grep before
+writing any handler code), MOVEM/MOVEP/EXG, TAS, RTR/TRAPV/
 CHK, and `RESET`-as-instruction/`STOP` (each its own separate
 mnemonic-introduction Gate 0, each privileged and ready to reuse
 R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
@@ -6841,9 +6885,14 @@ codebase's first sticky flag (Z: cleared on nonzero, unchanged
 otherwise), a mechanism ADDX/SUBX/ABCD/SBCD/NBCD all share. **`ADDX`/
 `SUBX` (Dy,Dx AND -(Ay),-(Ax), all three sizes each) are now CLOSED
 (R0292)** - bundled together since both reuse R0291's own extend-
-arithmetic mechanism verbatim; ABCD/SBCD/NBCD remain the only open
-members of the extend family (genuinely different BCD mechanism, not
-binary arithmetic).
+arithmetic mechanism verbatim. **`ABCD`/`SBCD` (Dy,Dx AND
+-(Ay),-(Ax)) are now CLOSED (R0293)** - the first architecturally
+UNDEFINED CCR fields (N/V) this codebase has ever encountered,
+resolved with an explicit documented choice rather than an
+unverifiable real-silicon replication attempt. `NBCD` alone remains
+open in the extend family, deliberately deferred (its own opcode
+`0x4800` is already a canary-opcode replacement in two pre-existing
+test files).
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -6892,9 +6941,10 @@ family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)/the entire
 NOT.B/.W/.L, NEGX.B/.W/.L (each: Dn AND all seven data-alterable
 memory forms, all three sizes) - now 100% COMPLETE/ADDX.B/.W/.L,
 SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
-100% COMPLETE
+100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax)) - now 100%
+COMPLETE
 remains unscoped: MOVEM/MOVEP/EXG,
-ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, TAS,
+NBCD, MULU/MULS/DIVU/DIVS, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
