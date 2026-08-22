@@ -526,8 +526,8 @@ static void test_subx_b_preserves_upper_bits(void)
     printf("test_subx_b_preserves_upper_bits\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000141u, subx_b_opcode(1, 2));
-    cpu.pc = 0x00000141u;
+    am_memory_write16(&memory, 0x00000140u, subx_b_opcode(1, 2));
+    cpu.pc = 0x00000140u; /* R0310: must be even - real hardware rejects an odd-pc instruction fetch */
     cpu.d[1] = 0xAABBCC14u;
     cpu.d[2] = 0x11223303u;
     cpu.sr = AM_CPU_SR_X;
@@ -546,8 +546,8 @@ static void test_subx_w_preserves_upper_bits(void)
     printf("test_subx_w_preserves_upper_bits\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x00000143u, subx_w_opcode(1, 2));
-    cpu.pc = 0x00000143u;
+    am_memory_write16(&memory, 0x00000142u, subx_w_opcode(1, 2));
+    cpu.pc = 0x00000142u; /* R0310: must be even - real hardware rejects an odd-pc instruction fetch */
     cpu.d[1] = 0xAABB0014u;
     cpu.d[2] = 0x11220003u;
     cpu.sr = AM_CPU_SR_X;

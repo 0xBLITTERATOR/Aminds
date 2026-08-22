@@ -115,6 +115,68 @@ am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t v
     return AM_OK;
 }
 
+am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
+                                        uint32_t fault_address, uint8_t function_code,
+                                        uint8_t is_write, uint8_t is_instruction)
+{
+    am_status_t status;
+    uint32_t handler_address;
+    uint32_t new_ssp;
+    uint16_t old_sr;
+    uint16_t status_word;
+
+    if (cpu == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cpu->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    status = am_memory_read32(memory, 3u * 4u, &handler_address); /* vector 3: Address Error, always fixed */
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the vector read failed first */
+    }
+
+    old_sr = cpu->sr; /* the PRE-exception sr is what gets pushed, not the post-entry one */
+    new_ssp = cpu->ssp - 14u; /* real hardware's own Group-0 frame: 7 words, 14 bytes */
+
+    status_word = (uint16_t)((is_write == 0u ? 0x0010u : 0u)
+                              | (is_instruction != 0u ? 0x0008u : 0u)
+                              | (uint16_t)(function_code & 0x07u));
+
+    /* Real hardware push order: pc first (highest address, new_ssp+10), sr second
+     * (new_ssp+8), ir third (new_ssp+6, disclosed placeholder - see am_cpu_raise_
+     * address_error's own doc comment), fault_address fourth (new_ssp+2), status
+     * word last (new_ssp+0, the new top of stack). */
+    status = am_memory_write32(memory, new_ssp + 10u, cpu->pc);
+    if (status != AM_OK) {
+        return status; /* cpu AND memory both completely untouched: the pc push failed first */
+    }
+    status = am_memory_write16(memory, new_ssp + 8u, old_sr);
+    if (status != AM_OK) {
+        return status; /* cpu untouched; memory already holds the pc half of the frame */
+    }
+    status = am_memory_write16(memory, new_ssp + 6u, 0u); /* IR: disclosed placeholder */
+    if (status != AM_OK) {
+        return status; /* cpu untouched; pc/sr already committed to memory */
+    }
+    status = am_memory_write32(memory, new_ssp + 2u, fault_address);
+    if (status != AM_OK) {
+        return status; /* cpu untouched; pc/sr/ir already committed to memory */
+    }
+    status = am_memory_write16(memory, new_ssp, status_word);
+    if (status != AM_OK) {
+        return status; /* cpu untouched; pc/sr/ir/fault_address already committed to memory -
+                         * see am_cpu_raise_address_error's own doc comment for why this is
+                         * not hidden */
+    }
+
+    cpu->ssp = new_ssp;
+    cpu->sr = (uint16_t)((old_sr | AM_CPU_SR_SUPERVISOR) & ~(uint16_t)AM_CPU_SR_TRACE);
+    cpu->pc = handler_address;
+    return AM_OK;
+}
+
 am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
                                size_t buffer_size)
 {
@@ -49304,6 +49366,15 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
     }
     if (!cpu->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    if ((cpu->pc & 1u) != 0u) {
+        /* R0310/ADR-0010: instruction-fetch Address Error - checked BEFORE the opcode
+         * read is even attempted, since the odd pc itself is the fault. function_code
+         * 6=supervisor program, 2=user program (standard MC68000 function-code
+         * encoding); is_write=0 (a read); is_instruction=1. */
+        uint8_t function_code = ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) ? 6u : 2u;
+        return am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
     }
 
     status = am_memory_read16(memory, cpu->pc, &opcode);

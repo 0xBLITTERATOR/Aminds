@@ -18356,6 +18356,85 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory);
 am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t vector_number);
 
 /*
+ * Raises Address Error (vector 3) - R0310, ADR-0010. A SECOND,
+ * genuinely differently-shaped exception-entry primitive, deliberately
+ * NOT sharing am_cpu_raise_exception's own signature: real MC68000
+ * hardware's own Address Error trap pushes the "Group 0" frame (7
+ * words / 14 bytes: PC, SR, the instruction register IR, the
+ * faulting access address, and a status word), not the simple 6-byte
+ * (PC, SR) frame every other trigger in this codebase uses. Cross-
+ * checked directly against Musashi's own `m68ki_stack_frame_buserr`
+ * before any code was written, the same discipline R0304's/R0306's/
+ * R0309's own explicit lessons established.
+ *
+ * Frame layout, `ssp-14` (new top of stack) through `ssp-1`, real
+ * hardware's own push order preserved exactly:
+ *   ssp+0  (2 bytes): status word - bit4=R/W (0=write,1=read),
+ *                      bit3=instruction/not (1=instruction,0=not),
+ *                      bits2-0=3-bit function code
+ *   ssp+2  (4 bytes): the faulting access address
+ *   ssp+6  (2 bytes): IR (instruction register) - see below
+ *   ssp+8  (2 bytes): sr (the PRE-exception value)
+ *   ssp+10 (4 bytes): pc
+ *
+ * The IR field is a DISCLOSED PLACEHOLDER (always 0x0000) for this
+ * Release's own instruction-fetch trigger specifically: the opcode
+ * fetch that would have populated a real IR never successfully
+ * completes when the fetch address itself is the fault, and this
+ * codebase's own single-call decode-and-execute model (ADR-0006)
+ * does not track a persistent "current instruction register" as CPU
+ * state between calls - there is no real value to report, not merely
+ * an unimplemented one. See ADR-0010's own Consequences section.
+ *
+ * `vector_number` is NOT a parameter - Address Error is always vector
+ * 3, unlike TRAP's own operand-derived vector; the caller who
+ * eventually extends this to DATA-access triggers should keep it this
+ * way rather than genericizing prematurely.
+ *
+ * Sets Supervisor and clears Trace, matching am_cpu_raise_exception's
+ * own established behavior. On any Memory access failure (the vector
+ * read, or any of the five frame writes), returns the failing status
+ * immediately; earlier frame writes already committed in the same
+ * call are NOT rolled back - the same disclosed non-atomicity
+ * am_cpu_raise_exception's own doc comment already establishes for
+ * its own two-write frame, now extended to a five-write one.
+ *
+ * Wired to exactly ONE real trigger by this Release:
+ * am_cpu_execute_instruction's own very first check, an odd `pc` at
+ * instruction-fetch time - every instruction already flows through
+ * this single choke point, so this covers the lowest-risk possible
+ * trigger. Word/long DATA-access alignment checking (inside
+ * individual instruction handlers' own Memory reads/writes) is
+ * explicitly NOT wired by this Release - see ADR-0010's own Future
+ * Implications.
+ *
+ * Requires cpu to already be initialized (AM_ERROR_NOT_INITIALIZED
+ * otherwise).
+ *
+ * Params: cpu - the CPU raising the exception; sr/pc/ssp are read
+ *               (to build the frame) and then updated on success.
+ *         memory - the Memory subsystem the vector is read from and
+ *                  the frame is pushed to. Must already be
+ *                  initialized.
+ *         fault_address - the address whose own access triggered the
+ *               error (for this Release's own trigger, always the
+ *               odd `pc` value itself).
+ *         function_code - the 3-bit MC68000 function code (2=user
+ *               program, 6=supervisor program, for this Release's own
+ *               instruction-fetch trigger).
+ *         is_write - 0 for a read access, nonzero for a write.
+ *         is_instruction - nonzero if the faulting access was an
+ *               instruction fetch, 0 if a data access.
+ * Returns: AM_OK, or AM_ERROR_INVALID_ARGUMENT / AM_ERROR_NOT_INITIALIZED
+ *          (propagated from cpu or from any of the six memory accesses).
+ *
+ * See releases/R0310_CPU_Address_Error_Instruction_Fetch/specs/.
+ */
+am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
+                                        uint32_t fault_address, uint8_t function_code,
+                                        uint8_t is_write, uint8_t is_instruction);
+
+/*
  * Formats cpu's registers (D0-D7, A0-A6, SSP, USP, PC, SR) as
  * human-readable hexadecimal text into buffer, for Host-Side test
  * output and debugging (Manifest Sec 23.1, Observability). No dynamic
@@ -18493,12 +18572,17 @@ am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
  * mirroring the non-partial-update discipline am_cpu_reset already
  * established.
  *
- * No odd-address (alignment) check is performed on cpu->pc before the
- * opcode fetch - this extends the same deliberately deferred gap
- * documented for am_cpu_reset's vector reads into the now-live,
- * repeatedly-exercised fetch path. See
- * releases/R0004_CPU_Instruction_Cycle/specs/cpu_instruction_cycle.md,
- * "Known Architectural Gaps".
+ * R0310/ADR-0010: cpu->pc IS now checked for odd-address alignment
+ * BEFORE the opcode fetch is even attempted - if odd, the fetch is
+ * never tried at all, and am_cpu_raise_address_error (vector 3) is
+ * called instead, with the odd pc itself as the faulting address.
+ * This closes the specific gap this doc comment used to describe for
+ * the instruction-fetch path only; word/long DATA-access alignment
+ * (inside individual instruction handlers' own Memory reads/writes)
+ * remains a real, disclosed, deliberately deferred gap - see
+ * ADR-0010's own Future Implications and am_cpu_raise_address_error's
+ * own doc comment for the full scope boundary. am_cpu_reset's own
+ * vector reads remain unchecked, unaffected by this Release.
  *
  * Params: cpu - must be initialized. Its pc selects the opcode fetched.
  *         memory - the Memory subsystem the opcode is fetched from and,
