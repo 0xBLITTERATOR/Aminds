@@ -7161,6 +7161,47 @@ every remaining candidate (DIVU/DIVS, MOVEM, MOVEP, Address Error)
 introduces genuinely new architecture and the protocol's own rule 3
 requires those stay singleton releases.
 
+**R0305** — FROZEN (2026-08-22, commits `a0c2511` feature + `8870e4d`
+freeze). `DIVU.W`/`DIVS.W`'s own remaining ten `<ea>` source
+addressing forms (AI, PI, PD, DI, IX, AW, AL, PCDI, PCIX, IMM),
+closing the gap R0304 disclosed explicitly - the THIRD application of
+the "prove the mechanism on Dn,Dn first, then extend to every source
+form" precedent (after CHK's own R0298 -> R0299 and MULU's/MULS's own
+R0302 -> R0303). **`DIVU`/`DIVS` are now 100% COMPLETE across every
+valid source addressing form** - the same eleven-form completeness
+CHK and MULU/MULS already hold. **With this Release, `MULU`/`MULS`/
+`DIVU`/`DIVS` are ALL 100% addressing-mode-complete - the entire
+arithmetic mnemonic set (ADD/SUB/CMP/MULU/MULS/DIVU/DIVS) has no
+remaining scope gap of this kind.** Encoding derived by the identical
+`MASK/(mode << 3)` formula MULU's/MULS's own R0303 already proved,
+re-applied to DIVU's/DIVS's own `Dy,Dx` base (`0x80C0`/`0x81C0`)
+instead of MULU's/MULS's own (`0xC0C0`/`0xC1C0`). No refactor was
+needed this time (unlike R0303's own refactor of `handle_mulu_w`/
+`handle_muls_w`): R0304 already wrote `handle_divu_w`/`handle_divs_w`
+to call the shared `divu_w_finish`/`divs_w_finish` cores directly,
+anticipating this exact extension. **This Release performed the
+NINTH "own regression opcode now real" correction** (R0018, R0280,
+R0294, R0295, R0296, R0297, R0301, R0304, now R0305): implementing
+DIVU's own AI form at `0x80D0` made the canary R0304 chose from
+exactly this future candidate describe a real instruction. Since
+every DIVU/DIVS source form is now real, the new canary is DIVU's own
+permanently-EXCLUDED An-direct slot (`0x80C8`, mode `001`) - a fact
+already established by this same Release's own encoding derivation,
+not a fresh guess, and (unlike every prior canary in this codebase's
+history) architecturally guaranteed to remain unclaimed forever, so
+no tenth correction is expected within this family. **A self-caught
+address-range bug**: the first run of the 60 new checks failed
+completely (every single one) because the new tests used addresses
+`>= 0x400`, past `AM_MEMORY_INTERIM_SIZE` (1024 bytes). A standalone
+debug program built directly against the freshly-compiled library
+confirmed the IMPLEMENTATION was correct at an in-bounds address
+BEFORE any code was touched, isolating the bug to the test file's own
+address choices - corrected by reusing MULU's/MULS's own already-
+proven `0x200`-`0x2C4` range. `test_cpu_divu_divs.c` extended in
+place with 60 new checks across 21 new test functions (121 checks
+total), all passing after the address fix. No new ADR. Sixty-sixth
+consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -7229,15 +7270,16 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-`DIVU`/`DIVS`'s own remaining ten `<ea>` source forms (a likely
-near-term follow-up, matching MULU's/MULS's own R0302 -> R0303
-precedent; the active canary is now `DIVU.W (A0),D0`, `0x80D0`),
 **`MOVEM`/`MOVEP`** (each a genuinely new mechanism - any future
 Release deriving either's own encoding must cross-check the result
 against the current `k_opcode_table` or an authoritative reference
 BEFORE writing it into a permanent doc comment, per R0304's own
 explicit lesson: a first attempt to recall MOVEM's own base opcode
-from memory turned out to already belong to EXT.W). **`LINK`/`UNLK` are now CLOSED
+from memory turned out to already belong to EXT.W; the active canary
+is now `DIVU.W An,D0`, `0x80C8`, DIVU's own permanently-excluded
+An-direct slot, architecturally guaranteed to remain unclaimed
+forever so it will not need correcting when either mechanism lands).
+**`LINK`/`UNLK` are now CLOSED
 (R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
@@ -7343,11 +7385,9 @@ seven data-alterable memory forms)/RTR/TRAPV/CHK (all eleven valid
 source addressing forms)/EXG (all three register-pair forms)/RESET/
 STOP (the entire 0x4E70-0x4E77 reserved sub-range) - now 100%
 COMPLETE/MULU.W, MULS.W (all eleven valid source addressing forms) -
-now 100% COMPLETE/DIVU.W, DIVS.W (Dy,Dx register-direct source form
-only) - scoped, NOT complete (ten `<ea>` source forms remain, a
-disclosed future scope gap)
-remains unscoped: MOVEM/MOVEP,
-DIVU/DIVS's own remaining ten `<ea>` source forms, Address Error
+now 100% COMPLETE/DIVU.W, DIVS.W (all eleven valid source addressing
+forms) - now 100% COMPLETE
+remains unscoped: MOVEM/MOVEP, Address Error
 (vector 3, blocked on the still-deferred odd-address alignment
 check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
