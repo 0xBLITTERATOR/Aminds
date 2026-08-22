@@ -73,6 +73,48 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory)
     return AM_OK;
 }
 
+am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t vector_number)
+{
+    am_status_t status;
+    uint32_t vector_address;
+    uint32_t handler_address;
+    uint32_t new_ssp;
+    uint16_t old_sr;
+
+    if (cpu == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cpu->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    vector_address = (uint32_t)vector_number * 4u;
+    status = am_memory_read32(memory, vector_address, &handler_address);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the vector read failed first */
+    }
+
+    old_sr = cpu->sr; /* the PRE-exception sr is what gets pushed, not the post-entry one */
+    new_ssp = cpu->ssp - 6u; /* frame is 6 bytes: pc (4) then sr (2), always targets ssp explicitly */
+
+    /* Real hardware push order: pc first (higher address, new_ssp+2),
+     * sr second (lower address, new_ssp+0 - the new top of stack). */
+    status = am_memory_write32(memory, new_ssp + 2u, cpu->pc);
+    if (status != AM_OK) {
+        return status; /* cpu AND memory both completely untouched: the pc push failed first */
+    }
+    status = am_memory_write16(memory, new_ssp, old_sr);
+    if (status != AM_OK) {
+        return status; /* cpu untouched; memory already holds the pc half of the frame - see
+                         * am_cpu_raise_exception's own doc comment for why this is not hidden */
+    }
+
+    cpu->ssp = new_ssp;
+    cpu->sr = (uint16_t)((old_sr | AM_CPU_SR_SUPERVISOR) & ~(uint16_t)AM_CPU_SR_TRACE);
+    cpu->pc = handler_address;
+    return AM_OK;
+}
+
 am_status_t am_cpu_dump_state(const am_cpu_t *cpu, char *buffer,
                                size_t buffer_size)
 {
@@ -38890,6 +38932,49 @@ static am_status_t handle_rts(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
 }
 
 /*
+ * ILLEGAL, RTE handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): the project's first real exception. See
+ * AM_CPU_OPCODE_ILLEGAL_MASK's own doc comment in am_cpu.h and
+ * ADR-0009 for the full derivation.
+ *
+ * No new ADR beyond ADR-0009 itself. See
+ * releases/R0279_CPU_Exception_Illegal_Instruction/specs/.
+ */
+static am_status_t handle_illegal(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    (void)opcode; /* ILLEGAL has no operand fields at all */
+
+    return am_cpu_raise_exception(cpu, memory, 4u); /* vector 4: Illegal Instruction */
+}
+
+static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t old_ssp;
+    uint16_t new_sr;
+    uint32_t new_pc;
+    am_status_t status;
+
+    (void)opcode; /* RTE has no operand fields at all */
+
+    old_ssp = cpu->ssp; /* RTE always pops from ssp, the same explicit-ssp-targeting
+                          * am_cpu_raise_exception's own push already established */
+
+    status = am_memory_read16(memory, old_ssp, &new_sr);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the sr pop failed before any state change */
+    }
+    status = am_memory_read32(memory, old_ssp + 2u, &new_pc);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the pc pop failed before any state change */
+    }
+
+    cpu->sr = new_sr;
+    cpu->pc = new_pc;
+    cpu->ssp = old_ssp + 6u;
+    return AM_OK;
+}
+
+/*
  * Shared byte-set computation for Scc (Motorola MC68000 Family
  * Programmer's Reference Manual): sets the destination Dn's own low
  * byte to 0xFF (condition_true) or 0x00 (otherwise), preserving the
@@ -39199,7 +39284,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - nine hundred and thirty-two entries do not justify a heavier
+ * scanned - nine hundred and thirty-four entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -40114,6 +40199,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BLE_MASK,           AM_CPU_OPCODE_BLE_MATCH,           handle_ble          },
     { AM_CPU_OPCODE_BSR_MASK,           AM_CPU_OPCODE_BSR_MATCH,           handle_bsr          },
     { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts          },
+    { AM_CPU_OPCODE_ILLEGAL_MASK,       AM_CPU_OPCODE_ILLEGAL_MATCH,       handle_illegal      },
+    { AM_CPU_OPCODE_RTE_MASK,           AM_CPU_OPCODE_RTE_MATCH,           handle_rte          },
     { AM_CPU_OPCODE_ST_MASK,            AM_CPU_OPCODE_ST_MATCH,            handle_st           },
     { AM_CPU_OPCODE_SF_MASK,            AM_CPU_OPCODE_SF_MATCH,            handle_sf           },
     { AM_CPU_OPCODE_SHI_MASK,           AM_CPU_OPCODE_SHI_MATCH,           handle_shi          },

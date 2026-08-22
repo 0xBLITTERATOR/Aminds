@@ -15466,6 +15466,77 @@
 #define AM_CPU_OPCODE_RTS_MATCH ((uint16_t)0x4E75u)
 
 /*
+ * ILLEGAL, RTE (Return from Exception) (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0279, the project's first real
+ * exception - the CPU Architecture milestone's own single
+ * highest-significance finding (per CPU_MILESTONE_STATE.md's own
+ * repeated flagging, unaddressed across ten consecutive addressing-
+ * mode/family-closure Releases, R0269-R0278), finally begun. See
+ * ADR-0009 for the full "why a new ADR, why this exact scope" record
+ * - this section states only the opcode-level derivation.
+ *
+ *   ILLEGAL: 0100 1010 1111 1100   (fixed single-word opcode, 0x4AFC)
+ *   RTE:     0100 1110 0111 0011   (fixed single-word opcode, 0x4E73)
+ *
+ * ILLEGAL is the ONE opcode value the MC68000 architecture itself
+ * reserves as always-illegal-by-definition, confirmed via direct
+ * fetch ("guaranteed to be an illegal instruction... TRAPs to vector
+ * number 4") and via a proactive collision grep across the ENTIRE
+ * header/source/test tree for `0x4AFC`/`0x4afc` BEFORE writing any
+ * code (zero hits) - this is deliberately NOT "any unmatched opcode
+ * raises Illegal Instruction": that broader catch-all would silently
+ * reclassify AM_ERROR_OPCODE_NOT_IMPLEMENTED's own established
+ * "legal but undecoded" contract (see am_status.h's own R0004 doc
+ * comment), which dozens of already-frozen regression tests across
+ * this codebase's own history currently assert on for opcodes that
+ * are legally-defined-but-not-yet-decoded, not architecturally
+ * illegal. `handle_illegal` simply calls am_cpu_raise_exception with
+ * vector_number=4 and propagates its own status unchanged - the
+ * dispatch-table row supplies no logic of its own beyond selecting
+ * the vector number, the same "handler owns the opcode's own
+ * decode, dispatch owns only mask/match" shape ADR-0007 already
+ * establishes, applied here to the SIMPLEST possible handler body.
+ *
+ * RTE reverses am_cpu_raise_exception's own frame layout exactly:
+ * reads sr from the CURRENT ssp (the new top of stack after any
+ * exception entry), reads pc from ssp+2, then advances ssp by 6 -
+ * undoing exactly one exception entry's own push, the same
+ * "handler A's own push, handler B's own pop, verified as exact
+ * inverses" pairing BSR/RTS already established (R0022). Both reads
+ * are performed into local variables before ANY field of cpu is
+ * modified, the same non-partial-update discipline every prior
+ * fallible-Memory handler in this codebase honors.
+ *
+ * *** RTE's own real-hardware privilege requirement (executing RTE
+ * outside Supervisor mode should itself raise a Privilege Violation
+ * exception, vector 8) is NOT enforced by this Release *** - real
+ * privilege checking does not exist anywhere in this codebase yet
+ * (confirmed via grep before scoping this Release, the same
+ * still-current finding R0268's own comment already recorded), and
+ * introducing SR-write privilege enforcement is explicitly deferred
+ * to its own future Release per ADR-0009's own Future Implications
+ * section. RTE here unconditionally pops and restores sr/pc from
+ * whatever ssp currently points to - a real, stated accuracy
+ * limitation, not a silently overclaimed one, matching this
+ * project's own established practice (e.g. R0264's own CLR
+ * read-before-write documentation, R0022's own deferred odd-address
+ * checking).
+ *
+ * No adjacency hazard: both are fixed single-word opcodes (MASK
+ * 0xFFFF, the same "exact match, no operand fields" shape NOP/RTS
+ * already established) at values distinct from every other
+ * already-implemented opcode in this codebase - confirmed via the
+ * same proactive collision grep as every prior Release.
+ *
+ * No new ADR beyond ADR-0009 itself (which this Release introduces -
+ * see above). See releases/R0279_CPU_Exception_Illegal_Instruction/specs/.
+ */
+#define AM_CPU_OPCODE_ILLEGAL_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_ILLEGAL_MATCH ((uint16_t)0x4AFCu)
+#define AM_CPU_OPCODE_RTE_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_RTE_MATCH ((uint16_t)0x4E73u)
+
+/*
  * Scc Dn (Set according to Condition) (Motorola MC68000 Family
  * Programmer's Reference Manual): reuses the same sixteen condition
  * values Bcc's own cccc field uses (R0021), but ALL sixteen are real
@@ -15730,6 +15801,69 @@ am_status_t am_cpu_set_a7(am_cpu_t *cpu, uint32_t value);
  *          am_memory_read32).
  */
 am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory);
+
+/*
+ * Raises a real MC68000 exception (Motorola MC68000 Family
+ * Programmer's Reference Manual, Sec 6 "Exception Processing"):
+ * reads the exception vector's own handler address from
+ * `vector_number * 4` (extending am_cpu_reset's own literal-address
+ * vector-read precedent to a general vector, ADR-0005's own boundary
+ * unchanged - still a direct am_memory_read32 call, no bus
+ * abstraction), pushes a 6-byte exception stack frame (the CURRENT
+ * sr, then the CURRENT pc) onto the Supervisor Stack Pointer
+ * EXPLICITLY - never through am_cpu_get_a7/am_cpu_set_a7's own
+ * current-mode-dependent A7 alias, since an exception raised FROM
+ * user mode must still target ssp, not usp (the same distinction
+ * that made this Release's own primitive genuinely different from
+ * BSR's/RTS's own R0022 precedent, not a copy of it) - then sets sr
+ * to Supervisor=1, Trace=0 (preserving the interrupt priority mask
+ * and every CCR bit unchanged, since only the system half of sr is
+ * modified by exception entry), and sets pc to the vector's own
+ * handler address.
+ *
+ * Real hardware push order (confirmed via direct fetch): pc is
+ * pushed first (ending up at the HIGHER of the two stack addresses,
+ * ssp+2), sr is pushed second (ending up at ssp+0, the new top of
+ * stack) - the frame layout RTE must later reverse. Both memory
+ * writes are attempted before ANY field of cpu is modified; if the
+ * FIRST write (pc, at the higher address) fails, cpu AND memory are
+ * both completely untouched. If the SECOND write (sr) fails, cpu is
+ * still left completely untouched, but the FIRST write's own pc
+ * value already sits in memory - this mirrors a real bus fault
+ * partway through a multi-word push (real hardware cannot "un-write"
+ * bytes already placed on the bus either), stated explicitly here
+ * rather than overclaimed as full atomicity.
+ *
+ * This is a new, ADR-0006-style isolated primitive (see ADR-0009):
+ * reachable today only via direct host-test calls and via the single
+ * real trigger this Release wires (the ILLEGAL instruction, opcode
+ * 0x4AFC, vector 4) - not embedded in any general "any unmatched
+ * opcode raises Illegal Instruction" catch-all, which would silently
+ * reclassify AM_ERROR_OPCODE_NOT_IMPLEMENTED's own established
+ * "legal but undecoded" contract that dozens of already-frozen
+ * regression tests currently assert on.
+ *
+ * No odd-address (alignment) check is performed on the vector address
+ * or the stack-frame addresses - the same deliberately deferred gap
+ * am_cpu_reset's own vector reads and BSR's/RTS's own stack accesses
+ * already carry.
+ *
+ * Requires cpu to already be initialized (AM_ERROR_NOT_INITIALIZED
+ * otherwise).
+ *
+ * Params: cpu - the CPU raising the exception; sr/pc/ssp are read
+ *               (to build the frame) and then updated on success.
+ *         memory - the Memory subsystem the vector is read from and
+ *                  the frame is pushed to. Must already be
+ *                  initialized.
+ *         vector_number - the exception vector number (0-255); the
+ *               handler address is read from `vector_number * 4`.
+ * Returns: AM_OK, or AM_ERROR_INVALID_ARGUMENT / AM_ERROR_NOT_INITIALIZED
+ *          (propagated from cpu or from either memory access).
+ *
+ * See releases/R0279_CPU_Exception_Illegal_Instruction/specs/.
+ */
+am_status_t am_cpu_raise_exception(am_cpu_t *cpu, am_memory_t *memory, uint8_t vector_number);
 
 /*
  * Formats cpu's registers (D0-D7, A0-A6, SSP, USP, PC, SR) as
