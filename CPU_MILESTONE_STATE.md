@@ -6636,6 +6636,45 @@ functions, all passing on the first run of the FINISHED file (the two
 bugs above were both caught and fixed earlier, during implementation
 itself). No new ADR. Fiftieth consecutive Release.
 
+**R0290** — FROZEN (2026-08-22, commits `50f5178` feature +
+`2a31f51` freeze). `NEG.B/.W/.L`, Dn AND all seven data-alterable
+`<ea>` memory forms - the next standing candidate after R0289's
+LINK/UNLK closed the Program Control family, occupying the genuinely
+untouched `0100 010 0` row of the same single-operand top-nibble
+family CLR (`0100 001 0`) and NOT (`0100 011 0`) already fully
+occupy - NEGX (`0100 000 0`) remains the only sibling in this
+four-slot family still unimplemented, deliberately deferred to its own
+future Release (see below). Batched as ALL 24 forms (Dn + seven
+memory forms, three sizes) in ONE Release, following R0264's own
+precedent of bundling CLR's/NOT's entire memory-form wave at once
+rather than one addressing mode per Release, per the CPU Release
+Optimization Protocol's own "batch aggressively when a pattern is
+proven" clause. **Needed no background Gate 0 research agent at
+all** - a first for a mnemonic-introducing Release this session -
+because both halves of the work were pure direct cross-checks against
+already-frozen code: the encoding (base `0x4400`, `+0x40` per size,
+`+0x10` per addressing mode) against CLR's (`0x4200`)/NOT's (`0x4600`)
+own already-frozen constants, and the CCR formula against SUB's own
+already-proven borrow/overflow formula (`is_borrow = operand != 0`,
+`is_overflow = (operand & result & sign_bit) != 0`, `X` set identically
+to `C`) with the minuend simply fixed at 0 - the same "subtraction
+from a fixed zero minuend" relationship CMPM's own R0287 already
+established as a reuse pattern (there: CMP's formula; here: SUB's).
+**No adjacency hazard, confirmed by direct inspection of a specific
+already-implemented neighbor rather than fresh derivation**: this
+exact opcode row's own size=`11` slot (`0x44C0`-`0x44FF`) already
+belongs to `MOVE <ea>,CCR` (R0284), confirmed by reading that block's
+own doc comment directly - a regression test now encodes this
+cross-check permanently. Memory forms reuse R0264's own CLR/NOT
+clean-write template verbatim: genuine read, compute, genuine write,
+fallible at either step, cpu left completely untouched on failure.
+New test file `tests/machine/test_cpu_neg.c`, 60 checks across 24 test
+functions, covering every (is_borrow, is_overflow) combination NEG can
+ever produce (zero operand as the one true no-op; a small nonzero
+operand for borrow-without-overflow; each width's own most-negative
+value for borrow-with-overflow; an ordinary mid-range value), all
+passing on the first run. No new ADR. Fifty-first consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6710,17 +6749,24 @@ test files - its own eventual implementation will require yet another
 canary-opcode correction, worth anticipating explicitly in that
 Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
 TRAP #0 correction via a proactive grep before writing any handler
-code), MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX, TAS, RTR/TRAPV/CHK, and
-`RESET`-as-instruction/`STOP` (each its own separate mnemonic-
-introduction Gate 0, each privileged and ready to reuse R0281's own
-helper once implemented). **`LINK`/`UNLK` are now CLOSED (R0289)** -
+code), MOVEM/MOVEP/EXG, ADDX/SUBX, **`NEGX`** (the one remaining
+sibling in NEG's own four-slot single-operand family, `0100 000 0`,
+deliberately deferred by R0290's own Gate 0 - the first "extend"
+instruction this codebase would implement, consuming the incoming X
+flag as a genuine input rather than merely mirroring C on output, the
+same family ADDX/SUBX/ABCD/SBCD/NBCD all belong to), TAS, RTR/TRAPV/
+CHK, and `RESET`-as-instruction/`STOP` (each its own separate
+mnemonic-introduction Gate 0, each privileged and ready to reuse
+R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
+(R0289)** -
 the natural next step of R0288's own Program Control family, now
 100% complete: both mnemonics correctly handle the `An == A7`
 self-referential case in both directions (two genuine bugs caught and
 fixed via hand-tracing/a debug harness before any test existed), and
 the `LINK A7`/`UNLK A7` non-round-trip property is documented as
 verified real hardware behavior rather than asserted as a false round
-trip.
+trip. **`NEG` (Dn AND all seven memory forms, all three sizes) is now
+CLOSED (R0290)** - `NEGX` alone remains open in this four-slot family.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -6764,8 +6810,10 @@ MOVE ea,CCR all twelve source forms/MOVE ea,SR all twelve source
 forms/MOVE SR,ea all eight destination forms - 100% COMPLETE)/
 CMPM.B/W/L (Ay)+,(Ax)+/JMP ea/JSR ea(all seven control-addressing
 forms each)/LINK An,#displacement/UNLK An(the entire Program Control
-family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)
-remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX,
+family - BSR/RTS/JMP/JSR/LINK/UNLK - now 100% COMPLETE)/NEG.B/.W/.L
+(Dn AND all seven data-alterable memory forms, all three sizes - 100%
+COMPLETE)
+remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX, NEGX,
 ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
