@@ -5074,6 +5074,62 @@ static am_status_t handle_exg_da(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
 }
 
 /*
+ * MULU.W Dy,Dx / MULS.W Dy,Dx handlers (Motorola MC68000 Family
+ * Programmer's Reference Manual): R0302. See
+ * AM_CPU_OPCODE_MULU_W_MASK's own doc comment in am_cpu.h for the
+ * full derivation and CCR rationale - a genuine 16x16-to-32 multiply,
+ * V/C unconditionally cleared since a 16-bit-by-16-bit product can
+ * never overflow 32 bits.
+ */
+static am_status_t handle_mulu_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (uint32_t)(uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint32_t)(uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    result = a * b;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MULU.W Dy,Dx has no extension words */
+    return AM_OK;
+}
+
+static am_status_t handle_muls_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src;
+    int32_t a;
+    int32_t b;
+    int32_t result;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src = (uint8_t)(opcode & 0x07u);
+
+    a = (int32_t)(int16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (int32_t)(int16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    result = a * b;
+
+    cpu->d[reg_dst] = (uint32_t)result;
+    set_nz_flags(cpu, (uint32_t)result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MULS.W Dy,Dx has no extension words */
+    return AM_OK;
+}
+
+/*
  * NBCD Dn AND all seven data-alterable `<ea>` memory forms (Motorola
  * MC68000 Family Programmer's Reference Manual): R0294. See
  * AM_CPU_OPCODE_NBCD_MASK's own doc comment in am_cpu.h for the full
@@ -45356,7 +45412,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and eighty-nine entries do not justify a heavier
+ * scanned - one thousand and ninety-one entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -45488,6 +45544,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EXG_DD_MASK, AM_CPU_OPCODE_EXG_DD_MATCH, handle_exg_dd },
     { AM_CPU_OPCODE_EXG_AA_MASK, AM_CPU_OPCODE_EXG_AA_MATCH, handle_exg_aa },
     { AM_CPU_OPCODE_EXG_DA_MASK, AM_CPU_OPCODE_EXG_DA_MATCH, handle_exg_da },
+    { AM_CPU_OPCODE_MULU_W_MASK, AM_CPU_OPCODE_MULU_W_MATCH, handle_mulu_w },
+    { AM_CPU_OPCODE_MULS_W_MASK, AM_CPU_OPCODE_MULS_W_MATCH, handle_muls_w },
     { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd    },
     { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai },
     { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi },

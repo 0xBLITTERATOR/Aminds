@@ -604,10 +604,15 @@ static void test_and_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x000000E0u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opmode-011-shaped opcode (MULU.W's territory, not yet decoded) is rejected, "
-          "not misdecoded as AND.L Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_is_deterministic_across_instances(void)
@@ -978,10 +983,15 @@ static void test_and_b_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000200u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opmode-011-shaped opcode (MULU.W's territory) is rejected, "
-          "not misdecoded as AND.B Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_is_deterministic_across_instances(void)
@@ -1352,10 +1362,15 @@ static void test_and_w_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000320u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opmode-011-shaped opcode (MULU.W's territory) is rejected, "
-          "not misdecoded as AND.W Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_is_deterministic_across_instances(void)
@@ -1772,10 +1787,15 @@ static void test_and_l_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_ai_is_deterministic_across_instances(void)
@@ -2230,10 +2250,15 @@ static void test_and_l_dn_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_dn_ai_is_deterministic_across_instances(void)
@@ -2632,10 +2657,15 @@ static void test_and_b_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_ai_is_deterministic_across_instances(void)
@@ -3051,10 +3081,15 @@ static void test_and_w_ai_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_ai_is_deterministic_across_instances(void)
@@ -4353,11 +4388,15 @@ static void test_and_l_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-011 row - the field being tested here is the OPMODE, a "
-          "different 3-bit field from the EA-MODE this Release's own new row occupies");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_pi_dn_is_deterministic_across_instances(void)
@@ -5273,10 +5312,15 @@ static void test_and_b_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_pi_dn_is_deterministic_across_instances(void)
@@ -5718,10 +5762,15 @@ static void test_and_w_pi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_pi_dn_is_deterministic_across_instances(void)
@@ -6231,10 +6280,15 @@ static void test_and_b_dn_pi_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_dn_pi_is_deterministic_across_instances(void)
@@ -6708,10 +6762,15 @@ static void test_and_w_dn_pi_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_dn_pi_is_deterministic_across_instances(void)
@@ -7141,10 +7200,15 @@ static void test_and_l_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_pd_dn_is_deterministic_across_instances(void)
@@ -7657,10 +7721,15 @@ static void test_and_l_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_dn_pd_is_deterministic_across_instances(void)
@@ -8157,10 +8226,15 @@ static void test_and_b_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_pd_dn_is_deterministic_across_instances(void)
@@ -8603,10 +8677,15 @@ static void test_and_w_pd_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_pd_dn_is_deterministic_across_instances(void)
@@ -9142,10 +9221,15 @@ static void test_and_b_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_dn_pd_is_deterministic_across_instances(void)
@@ -9624,10 +9708,15 @@ static void test_and_w_dn_pd_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_dn_pd_is_deterministic_across_instances(void)
@@ -10186,10 +10275,15 @@ static void test_and_l_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_di_dn_is_deterministic_across_instances(void)
@@ -10743,10 +10837,15 @@ static void test_and_l_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_dn_di_is_deterministic_across_instances(void)
@@ -11252,10 +11351,15 @@ static void test_and_b_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_di_dn_is_deterministic_across_instances(void)
@@ -11736,10 +11840,15 @@ static void test_and_w_di_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_di_dn_is_deterministic_across_instances(void)
@@ -12306,10 +12415,15 @@ static void test_and_b_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_dn_di_is_deterministic_across_instances(void)
@@ -12834,10 +12948,15 @@ static void test_and_w_dn_di_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-101 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_dn_di_is_deterministic_across_instances(void)
@@ -13423,10 +13542,15 @@ static void test_and_l_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_ix_dn_is_deterministic_across_instances(void)
@@ -14040,10 +14164,15 @@ static void test_and_l_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-110/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_dn_ix_is_deterministic_across_instances(void)
@@ -14594,10 +14723,15 @@ static void test_and_b_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_ix_dn_is_deterministic_across_instances(void)
@@ -15077,10 +15211,15 @@ static void test_and_w_ix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_ix_dn_is_deterministic_across_instances(void)
@@ -15696,10 +15835,15 @@ static void test_and_b_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_dn_ix_is_deterministic_across_instances(void)
@@ -16270,10 +16414,15 @@ static void test_and_w_dn_ix_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-110 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_dn_ix_is_deterministic_across_instances(void)
@@ -16688,10 +16837,15 @@ static void test_and_l_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_aw_dn_is_deterministic_across_instances(void)
@@ -17169,10 +17323,15 @@ static void test_and_l_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-110/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_dn_aw_is_deterministic_across_instances(void)
@@ -17594,10 +17753,15 @@ static void test_and_b_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_aw_dn_is_deterministic_across_instances(void)
@@ -18013,10 +18177,15 @@ static void test_and_w_aw_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_aw_dn_is_deterministic_across_instances(void)
@@ -18464,10 +18633,15 @@ static void test_and_b_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_dn_aw_is_deterministic_across_instances(void)
@@ -18919,10 +19093,15 @@ static void test_and_w_dn_aw_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-111 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_dn_aw_is_deterministic_across_instances(void)
@@ -19354,10 +19533,15 @@ static void test_and_l_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_al_dn_is_deterministic_across_instances(void)
@@ -19860,10 +20044,15 @@ static void test_and_l_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-110/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_dn_al_is_deterministic_across_instances(void)
@@ -20308,10 +20497,15 @@ static void test_and_b_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_al_dn_is_deterministic_across_instances(void)
@@ -20728,10 +20922,15 @@ static void test_and_w_al_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_al_dn_is_deterministic_across_instances(void)
@@ -21214,10 +21413,15 @@ static void test_and_b_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-100/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_dn_al_is_deterministic_across_instances(void)
@@ -21673,10 +21877,15 @@ static void test_and_w_dn_al_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-101/ea-mode-111/sub-mode-001 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_dn_al_is_deterministic_across_instances(void)
@@ -22156,10 +22365,15 @@ static void test_and_l_pcdi_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-010 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_pcdi_dn_is_deterministic_across_instances(void)
@@ -22725,10 +22939,15 @@ static void test_and_l_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_pcix_dn_is_deterministic_across_instances(void)
@@ -23138,10 +23357,15 @@ static void test_and_b_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_pcix_dn_is_deterministic_across_instances(void)
@@ -23573,10 +23797,15 @@ static void test_and_w_pcix_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-011 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_pcix_dn_is_deterministic_across_instances(void)
@@ -24052,10 +24281,15 @@ static void test_and_l_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-010/ea-mode-111/sub-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_l_imm_dn_is_deterministic_across_instances(void)
@@ -24445,10 +24679,15 @@ static void test_and_b_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-000/ea-mode-111/sub-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_b_imm_dn_is_deterministic_across_instances(void)
@@ -24836,10 +25075,15 @@ static void test_and_w_imm_dn_does_not_misdecode_opmode_011_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "MULU.W's own opmode-011 shape is rejected, not misdecoded as this Release's own "
-          "opmode-001/ea-mode-111/sub-mode-100 row");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "*** R0302 correction: MULU.W D0,D0 is now REAL - the opmode-011-shaped opcode "
+          "dispatches to MULU.W, not AND, and not rejection");
+    CHECK(cpu.d[0] == 0u, "0 * 0 == 0: D0 stays exactly 0 (the operand value never changes)");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "*** but Z IS newly set (before.sr was 0, freshly zeroed by am_cpu_init) - a "
+          "value no-op is not a flags no-op, the same distinction this file's own AND tests "
+          "already establish elsewhere");
+    CHECK(cpu.pc == before.pc + 2u, "pc advances by exactly 2 - MULU.W Dy,Dx has no extension words");
 }
 
 static void test_and_w_imm_dn_is_deterministic_across_instances(void)

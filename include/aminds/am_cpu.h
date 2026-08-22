@@ -788,6 +788,63 @@
 #define AM_CPU_OPCODE_EXG_DA_MASK  ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_EXG_DA_MATCH ((uint16_t)0xC188u)
 
+/*
+ * MULU.W Dy,Dx / MULS.W Dy,Dx (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0302, scoped conservatively to the register-
+ * direct source form only, the same "prove the mechanism on Dn,Dn
+ * first" precedent R0298's own CHK Release already established.
+ * Occupies AND's own top-nibble (`1100`) opmode `011` (MULU) and
+ * `111` (MULS) - the exact territory this codebase's own AND.L/OR.L
+ * doc comment (R0016) already named and excluded from AND's own
+ * dispatch, and the same value (`0xC0C0`) `test_cpu_and.c`'s own
+ * `OPCODE_AND_OPMODE_011_SHAPE` regression constant has independently
+ * treated as MULU's own unclaimed territory since that Release.
+ * `MULU.W Dy,Dx = 0xC0C0`, `MULS.W Dy,Dx = 0xC1C0` - confirmed by
+ * direct substitution into AND's own already-verified `0xC080`
+ * long-form base (opmode `010`), replacing it with `011`/`111`.
+ *
+ * Semantics: a genuine 16x16-bit-to-32-bit multiply - the FIRST
+ * instruction in this codebase's own history where a result WIDER
+ * than either operand is produced and stored. `MULU` treats both the
+ * destination's own low word and the source's own low word as
+ * UNSIGNED; `MULS` treats both as SIGNED (sign-extended to 32 bits
+ * before multiplying). In EITHER case, the full 32-bit product is
+ * mathematically guaranteed to fit in a signed OR unsigned 32-bit
+ * result - a 16-bit-by-16-bit multiply can never overflow a 32-bit
+ * product, which is exactly why `V`/`C` are unconditionally cleared
+ * below rather than data-dependent: there is no boundary case to
+ * hand-verify (unlike ADD/SUB/CMP), the same "fixed, not data-
+ * dependent" CCR shape CLR/NOT/SWAP's own R0006 doc comment already
+ * established, now applied to a two-operand instruction whose own
+ * result WIDENS instead of narrowing or staying the same width.
+ *
+ * CCR: `N`/`Z` set from the full 32-bit result; `V`/`C`
+ * unconditionally cleared; `X` not affected.
+ *
+ * **Scoped conservatively to `Dy,Dx` only this Release**: MULU's/
+ * MULS's own real source is a general read-only twelve-form `<ea>`
+ * (the same breadth CHK's own R0298/R0299 already proved out for a
+ * DIFFERENT genuinely-new mechanism), deliberately deferred here so
+ * the width-widening result mechanism gets its own dedicated
+ * verification before combining it with eleven more addressing-mode
+ * variations. `DIVU`/`DIVS` are deliberately NOT bundled with MULU/
+ * MULS despite sharing the same opmode-011/111 territory in OR's own
+ * top nibble: division introduces its own genuinely new mechanism
+ * (divide-by-zero and quotient-overflow traps, vector 5) MULU/MULS
+ * have no equivalent of, the same "split when a genuinely new
+ * mechanism is introduced" reasoning R0290/R0291's own NEG/NEGX split
+ * and R0292/R0293's own ADDX-then-ABCD split already established.
+ * `DIVU.W Dy,Dx`'s own opcode (`0x80C0`) remains this codebase's own
+ * active canary opcode, deliberately left untouched by this Release.
+ *
+ * NO NEW ADR: the dispatch mechanism (ADR-0007) is unchanged - two
+ * more table rows.
+ */
+#define AM_CPU_OPCODE_MULU_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULU_W_MATCH ((uint16_t)0xC0C0u)
+#define AM_CPU_OPCODE_MULS_W_MASK  ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MULS_W_MATCH ((uint16_t)0xC1C0u)
+
 #define AM_CPU_OPCODE_SBCD_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_SBCD_MATCH   ((uint16_t)0x8100u)
 #define AM_CPU_OPCODE_SBCD_PD_MASK  ((uint16_t)0xF1F8u)

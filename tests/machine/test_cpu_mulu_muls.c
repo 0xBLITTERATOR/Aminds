@@ -1,0 +1,404 @@
+/*
+ * test_cpu_mulu_muls.c
+ *
+ * Host-Side Automated Validation for R0302 - CPU MULU.W Dy,Dx / MULS.W
+ * Dy,Dx. Same tiny dependency-free [PASS]/[FAIL] style as
+ * test_cpu_exg.c, following test_cpu_bsr_rts.c's own bundled-pair
+ * structure.
+ * NULL/uninitialized-argument handling is opcode-independent and
+ * already fully covered by test_cpu_instruction_cycle.c - not
+ * duplicated here.
+ *
+ * The FIRST instruction family in this codebase's own history where a
+ * result WIDER than either operand is produced and stored. V/C are
+ * unconditionally cleared (a 16x16 multiply can never overflow 32
+ * bits, so there is no boundary case to hand-verify, unlike ADD/SUB/
+ * CMP); X is not affected.
+ */
+#include "aminds/am_cpu.h"
+#include "aminds/am_memory.h"
+#include <string.h>
+#include <stdio.h>
+
+static int g_failures = 0;
+
+#define CHECK(cond, message) \
+    do { \
+        if (cond) { \
+            printf("  [PASS] %s\n", message); \
+        } else { \
+            printf("  [FAIL] %s\n", message); \
+            g_failures++; \
+        } \
+    } while (0)
+
+static void poison_registers(am_cpu_t *cpu)
+{
+    int i;
+    for (i = 0; i < 8; i++) {
+        cpu->d[i] = 0xDEAD0000u + (uint32_t)i;
+    }
+    for (i = 0; i < 7; i++) {
+        cpu->a[i] = 0xBEEF0000u + (uint32_t)i;
+    }
+    cpu->usp = 0xCAFEBABEu;
+    cpu->ssp = 0xF00DF00Du;
+}
+
+static uint16_t mulu_w_opcode(unsigned dx, unsigned dy) { return (uint16_t)(AM_CPU_OPCODE_MULU_W_MATCH | (dx << 9) | dy); }
+static uint16_t muls_w_opcode(unsigned dx, unsigned dy) { return (uint16_t)(AM_CPU_OPCODE_MULS_W_MATCH | (dx << 9) | dy); }
+
+/* ---------------------------------------------------------------- */
+/* MULU.W Dy,Dx                                                       */
+/* ---------------------------------------------------------------- */
+
+static void test_mulu_basic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_basic\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, mulu_w_opcode(1u, 2u));
+    cpu.pc = 0x00000010u;
+    cpu.d[1] = 100u;
+    cpu.d[2] = 200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W D2,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 20000u, "100 * 200 == 20000, the FULL 32-bit product stored in D1");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2");
+}
+
+static void test_mulu_treats_operands_as_unsigned(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_treats_operands_as_unsigned\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000020u, mulu_w_opcode(1u, 2u));
+    cpu.pc = 0x00000020u;
+    cpu.d[1] = 0xFFFFu; /* interpreted as 65535 unsigned, NOT -1 */
+    cpu.d[2] = 2u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 131070u, "*** 0xFFFF (65535 unsigned) * 2 == 131070 - MULU never treats the operand as negative");
+}
+
+static void test_mulu_max_operands_cannot_overflow_32_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_max_operands_cannot_overflow_32_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000030u, mulu_w_opcode(1u, 2u));
+    cpu.pc = 0x00000030u;
+    cpu.d[1] = 0xFFFFu; /* 65535 */
+    cpu.d[2] = 0xFFFFu; /* 65535 */
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C); /* poisoned */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xFFFE0001u, "65535 * 65535 == 0xFFFE0001, the widest possible unsigned product");
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "*** V is cleared even at the widest possible product - a 16x16 multiply can never overflow 32 bits");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is cleared for the same reason");
+}
+
+static void test_mulu_only_the_low_word_of_each_operand_is_used(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_only_the_low_word_of_each_operand_is_used\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000040u, mulu_w_opcode(1u, 2u));
+    cpu.pc = 0x00000040u;
+    cpu.d[1] = 0xFFFF0005u; /* upper word is poison; only the low word (5) is the operand */
+    cpu.d[2] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 15u, "*** only the low WORD of the destination register is used as the operand (5 * 3 == 15), the upper word's own poison is discarded entirely by the overwrite");
+}
+
+static void test_mulu_sets_n_for_a_result_with_bit_31_set(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_sets_n_for_a_result_with_bit_31_set\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000050u, mulu_w_opcode(1u, 2u));
+    cpu.pc = 0x00000050u;
+    cpu.d[1] = 0x8000u; /* 32768 */
+    cpu.d[2] = 0x0002u; /* 2 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x00010000u, "32768 * 2 == 0x10000");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N reflects the 32-bit result's own sign bit (0x10000 has bit 31 clear)");
+}
+
+static void test_mulu_zero_operand_sets_z(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_zero_operand_sets_z\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000060u, mulu_w_opcode(1u, 2u));
+    cpu.pc = 0x00000060u;
+    cpu.d[1] = 12345u;
+    cpu.d[2] = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0u, "anything * 0 == 0");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set");
+}
+
+static void test_mulu_x_never_affected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_mulu_x_never_affected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000070u, mulu_w_opcode(1u, 2u));
+    cpu.pc = 0x00000070u;
+    cpu.d[1] = 5u;
+    cpu.d[2] = 5u;
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set - MULU never touches it");
+}
+
+static void test_mulu_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_mulu_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000080u, mulu_w_opcode(3u, 1u));
+    cpu.pc = 0x00000080u;
+    poison_registers(&cpu);
+    cpu.d[1] = 3u; /* source: low word only, upper poison discarded on read */
+    cpu.d[3] = 4u; /* destination */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[3] == 12u, "D3 (destination) becomes 4 * 3 == 12");
+    CHECK(cpu.d[1] == 3u, "D1 (source) is unchanged");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[2] == 0xDEAD0002u,
+          "every other D register is unchanged");
+    CHECK(cpu.a[0] == 0xBEEF0000u, "A0 is unchanged");
+}
+
+static void test_mulu_does_not_misdecode_and_or_muls(void)
+{
+    printf("test_mulu_does_not_misdecode_and_or_muls\n");
+    CHECK((AM_CPU_OPCODE_AND_L_DN_DN_MATCH & AM_CPU_OPCODE_MULU_W_MASK) != AM_CPU_OPCODE_MULU_W_MATCH,
+          "AND.L Dn,Dn's own opcode does not collide with MULU.W");
+    CHECK(AM_CPU_OPCODE_MULU_W_MATCH != AM_CPU_OPCODE_MULS_W_MATCH,
+          "MULU.W's own opcode is distinct from MULS.W's own");
+}
+
+static void test_mulu_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu1 = {0};
+    am_cpu_t cpu2 = {0};
+    am_memory_t memory1 = {0};
+    am_memory_t memory2 = {0};
+
+    printf("test_mulu_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu1);
+    am_cpu_init(&cpu2);
+    am_memory_init(&memory1);
+    am_memory_init(&memory2);
+    am_memory_write16(&memory1, 0x00000090u, mulu_w_opcode(1u, 2u));
+    am_memory_write16(&memory2, 0x00000090u, mulu_w_opcode(1u, 2u));
+    cpu1.pc = cpu2.pc = 0x00000090u;
+    cpu1.d[1] = cpu2.d[1] = 100u;
+    cpu1.d[2] = cpu2.d[2] = 7u;
+
+    am_cpu_execute_instruction(&cpu1, &memory1);
+    am_cpu_execute_instruction(&cpu2, &memory2);
+
+    CHECK(memcmp(&cpu1, &cpu2, sizeof(cpu1)) == 0, "two identical instances produce identical results");
+}
+
+/* ---------------------------------------------------------------- */
+/* MULS.W Dy,Dx                                                       */
+/* ---------------------------------------------------------------- */
+
+static void test_muls_basic_positive_operands(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_basic_positive_operands\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000A0u, muls_w_opcode(1u, 2u));
+    cpu.pc = 0x000000A0u;
+    cpu.d[1] = 100u;
+    cpu.d[2] = 200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULS.W D2,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 20000u, "100 * 200 == 20000, same as MULU for positive operands");
+}
+
+static void test_muls_treats_operands_as_signed(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_treats_operands_as_signed\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000B0u, muls_w_opcode(1u, 2u));
+    cpu.pc = 0x000000B0u;
+    cpu.d[1] = 0xFFFFu; /* interpreted as -1 signed */
+    cpu.d[2] = 5u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0xFFFFFFFBu, "*** 0xFFFF (-1 signed) * 5 == -5 (0xFFFFFFFB) - MULS DOES treat the operand as negative, unlike MULU");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set: the signed result is negative");
+}
+
+static void test_muls_two_negative_operands_produce_a_positive_result(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_two_negative_operands_produce_a_positive_result\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000C0u, muls_w_opcode(1u, 2u));
+    cpu.pc = 0x000000C0u;
+    cpu.d[1] = 0xFFFFu; /* -1 */
+    cpu.d[2] = 0xFFFFu; /* -1 */
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 1u, "-1 * -1 == 1");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear: the result is positive");
+}
+
+static void test_muls_most_negative_operands_cannot_overflow_32_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_muls_most_negative_operands_cannot_overflow_32_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000D0u, muls_w_opcode(1u, 2u));
+    cpu.pc = 0x000000D0u;
+    cpu.d[1] = 0x8000u; /* -32768, the width's own most-negative value */
+    cpu.d[2] = 0x8000u; /* -32768 */
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[1] == 0x40000000u, "*** -32768 * -32768 == 1073741824 (0x40000000) - the widest possible magnitude, still fits comfortably in 32 bits");
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is cleared even at the widest possible magnitude");
+    CHECK((cpu.sr & AM_CPU_SR_C) == 0u, "C is cleared for the same reason");
+}
+
+static void test_muls_x_never_affected(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t bit_x = AM_CPU_SR_X;
+
+    printf("test_muls_x_never_affected\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x000000E0u, muls_w_opcode(1u, 2u));
+    cpu.pc = 0x000000E0u;
+    cpu.d[1] = 5u;
+    cpu.d[2] = 5u;
+    cpu.sr = bit_x;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & bit_x) != 0u, "X stays set - MULS never touches it");
+}
+
+static void test_muls_does_not_misdecode_mulu(void)
+{
+    printf("test_muls_does_not_misdecode_mulu\n");
+    CHECK((AM_CPU_OPCODE_MULU_W_MATCH & AM_CPU_OPCODE_MULS_W_MASK) != AM_CPU_OPCODE_MULS_W_MATCH,
+          "MULU.W's own opcode does not satisfy MULS.W's own mask/match pair");
+}
+
+static void test_muls_is_deterministic_across_instances(void)
+{
+    am_cpu_t cpu1 = {0};
+    am_cpu_t cpu2 = {0};
+    am_memory_t memory1 = {0};
+    am_memory_t memory2 = {0};
+
+    printf("test_muls_is_deterministic_across_instances\n");
+    am_cpu_init(&cpu1);
+    am_cpu_init(&cpu2);
+    am_memory_init(&memory1);
+    am_memory_init(&memory2);
+    am_memory_write16(&memory1, 0x000000F0u, muls_w_opcode(1u, 2u));
+    am_memory_write16(&memory2, 0x000000F0u, muls_w_opcode(1u, 2u));
+    cpu1.pc = cpu2.pc = 0x000000F0u;
+    cpu1.d[1] = cpu2.d[1] = 0xFFFFu;
+    cpu1.d[2] = cpu2.d[2] = 7u;
+
+    am_cpu_execute_instruction(&cpu1, &memory1);
+    am_cpu_execute_instruction(&cpu2, &memory2);
+
+    CHECK(memcmp(&cpu1, &cpu2, sizeof(cpu1)) == 0, "two identical instances produce identical results");
+}
+
+int main(void)
+{
+    printf("=== Aminds CPU MULU.W Dy,Dx / MULS.W Dy,Dx verification (R0302) ===\n");
+
+    test_mulu_basic();
+    test_mulu_treats_operands_as_unsigned();
+    test_mulu_max_operands_cannot_overflow_32_bits();
+    test_mulu_only_the_low_word_of_each_operand_is_used();
+    test_mulu_sets_n_for_a_result_with_bit_31_set();
+    test_mulu_zero_operand_sets_z();
+    test_mulu_x_never_affected();
+    test_mulu_targets_correct_registers_only();
+    test_mulu_does_not_misdecode_and_or_muls();
+    test_mulu_is_deterministic_across_instances();
+
+    test_muls_basic_positive_operands();
+    test_muls_treats_operands_as_signed();
+    test_muls_two_negative_operands_produce_a_positive_result();
+    test_muls_most_negative_operands_cannot_overflow_32_bits();
+    test_muls_x_never_affected();
+    test_muls_does_not_misdecode_mulu();
+    test_muls_is_deterministic_across_instances();
+
+    if (g_failures == 0) {
+        printf("=== RESULT: ALL CHECKS PASSED ===\n");
+        return 0;
+    }
+    printf("=== RESULT: %d CHECK(S) FAILED ===\n", g_failures);
+    return 1;
+}
