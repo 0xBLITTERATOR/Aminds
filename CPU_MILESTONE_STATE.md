@@ -6860,6 +6860,34 @@ all passing on the first run; both corrected files re-verified
 passing with the new canary value. No new ADR. Fifty-sixth
 consecutive Release.
 
+**R0296** — FROZEN (2026-08-22, commits `f8c4d17` feature + `e88c9a7`
+freeze). `RTR` (Return and Restore Condition Codes) - a fixed single-
+word opcode (`0x4E77`) in the same `0x4E70`-`0x4E77` reserved sub-
+range this codebase's own doc comments have tracked since early
+Releases. Pops a word (only its own low byte, the CCR, is meaningful)
+then a longword (the return `pc`) - the SAME 6-byte frame shape RTE's
+own `0x4E73` already uses, but **RTR is UNPRIVILEGED, unlike RTE**: it
+uses the current-mode `am_cpu_get_a7`/`set_a7` alias RTS already uses,
+NOT `ssp` directly, and merges only the LOW byte of the popped word
+into `sr`, leaving the system byte (Trace/Supervisor/IPL) completely
+untouched. **This deliberately deviates from what a naive "RTE without
+the privilege check" reading would produce** - a dedicated test
+poisons `ssp` with garbage and confirms RTR succeeds anyway using only
+`usp`, the THIRD genuinely different register-access pattern this
+codebase has now catalogued for "pop a return frame" operations (RTE's
+own direct `ssp`; RTS's/RTR's own current-mode alias; MOVE USP's own
+direct `usp` access). **This Release performed the FIFTH "own
+regression opcode now real" correction** (R0018, R0280, R0294, R0295,
+now R0296): RTR's own opcode moved to `TRAPV` (`0x4E76`) in
+`test_cpu_instruction_cycle.c`/`test_cpu_exception.c` - the sole
+remaining fixed-value opcode in the same reserved sub-range, sharing
+RTR's own stability; once TRAPV is also implemented, a future canary
+will need to be chosen from OUTSIDE this range entirely. New test file
+`tests/machine/test_cpu_rtr.c`, 15 checks across 7 test functions, all
+passing on the first run; both corrected files re-verified passing
+with the new canary value. No new ADR. Fifty-seventh consecutive
+Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6928,14 +6956,13 @@ as input redirection; this is scoped ONLY to shell-executed `COMMAND`
 strings, every doc comment and spec elsewhere in the codebase uses
 `<ea>` freely and should continue to. Other
 standing candidates unrelated to exception architecture remain live:
-MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`RTR`** (note: its own opcode,
-`0x4E77`, is now referenced as the canary-opcode replacement in two
-test files, R0295's own successor to TAS's former role, deliberately
-chosen for maximum future stability since RTR has no size/register/
-addressing-mode fields at all - its own eventual implementation will
-require yet another canary-opcode correction, the fifth of this
-class, but no earlier than RTR's own dedicated Release), TRAPV/
-CHK, and `RESET`-as-instruction/`STOP` (each its own separate
+MULU/MULS/DIVU/DIVS, MOVEM/MOVEP/EXG, **`TRAPV`** (note: its own
+opcode, `0x4E76`, is now referenced as the canary-opcode replacement
+in two test files, R0296's own successor to RTR's former role, the
+LAST fixed-value opcode remaining in the `0x4E70`-`0x4E77` reserved
+sub-range - once TRAPV is implemented, a future canary will need to be
+chosen from OUTSIDE this range entirely), `CHK`, and `RESET`-as-
+instruction/`STOP` (each its own separate
 mnemonic-introduction Gate 0, each privileged and ready to reuse
 R0281's own helper once implemented). **`LINK`/`UNLK` are now CLOSED
 (R0289)** -
@@ -6961,7 +6988,15 @@ entire ADDX/SUBX/ABCD/SBCD/NEGX/NBCD family is now 100% COMPLETE. Its
 own opcode-canary correction (the third of this class: R0018, R0280,
 R0294) moved the "legally-defined-but-undecoded" test opcode from
 `0x4800` to `TAS.B Dn` (`0x4AC0`) in `test_cpu_instruction_cycle.c`
-and `test_cpu_exception.c`.
+and `test_cpu_exception.c`. **`TAS` is now CLOSED (R0295)** - N/Z
+computed from the operand's own ORIGINAL value, not the post-
+modification result, its own fourth canary-opcode correction moving
+the constant to `RTR` (`0x4E77`). **`RTR` is now CLOSED (R0296)** -
+unprivileged, uses the current-mode a7 alias rather than `ssp`
+directly (confirmed by deliberately poisoning `ssp`), its own fifth
+canary-opcode correction moving the constant to `TRAPV` (`0x4E76`),
+the LAST fixed-value opcode remaining in the `0x4E70`-`0x4E77`
+reserved sub-range.
 A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
@@ -7013,10 +7048,10 @@ SUBX.B/.W/.L (each: Dy,Dx AND -(Ay),-(Ax), all three sizes) - now
 100% COMPLETE/ABCD, SBCD (each: Dy,Dx AND -(Ay),-(Ax))/NBCD (Dn AND
 all seven data-alterable memory forms) - now 100% COMPLETE (the
 entire extend family: ADDX/SUBX/ABCD/SBCD/NEGX/NBCD)/TAS (Dn AND all
-seven data-alterable memory forms) - now 100% COMPLETE
+seven data-alterable memory forms)/RTR - now 100% COMPLETE
 remains unscoped: MOVEM/MOVEP/EXG,
 MULU/MULS/DIVU/DIVS,
-STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
+STOP/RESET(as instruction)/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
 Manifest's own CPU-as-hardware-component/timing/bus integration
