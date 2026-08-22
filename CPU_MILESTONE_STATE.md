@@ -6548,6 +6548,49 @@ real" precedent. New test file `tests/machine/test_cpu_cmpm.c`, 15
 tests, all passing on first run alongside all 24 corrected EOR
 assertions. No new ADR. Forty-eighth consecutive Release.
 
+**R0288** — FROZEN (2026-08-22, commits `aadcd80` feature +
+`9c0cf3a` freeze). `JMP <ea>` and `JSR <ea>`, all seven control-
+addressing forms each (AI, DI, IX, AW, AL, PCDI, PCIX) - both
+"control address" instructions that compute an effective address and
+do something with it, never reading/writing the addressed location's
+own data, the same shape LEA/PEA (R0021) already established.
+**Bundled following the BSR+RTS/ILLEGAL+RTE "complementary pair in
+one Release" precedent**: JSR's own "push then jump" is the direct
+complementary half of RTS's own already-implemented "pop then jump,"
+even though RTS predates this Release. **Encoding derived by direct
+cross-check against PEA's own already-frozen constants** (JSR base
+`0x4E80`, JMP base `0x4EC0`, both plus the identical per-mode offset
+ladder LEA's/PEA's own constants establish - JSR/JMP share PEA's own
+shape, no destination-register field, not LEA's own). **JMP: pc is
+set DIRECTLY, a replacement not an addition** - recognized as
+combining two ALREADY-PROVEN shapes for the first time (the branch
+handlers' own `handle_bra`/`handle_bsr`/`resolve_conditional_branch`
+"assign pc directly" shape, applied here to LEA's own `<ea>`-
+computation ladder instead of a PC-relative displacement), not as
+requiring fresh design. **JSR: pushes the return address via the
+ORDINARY current-mode A7 alias** (`am_cpu_get_a7`/`set_a7`, the same
+mechanism BSR/PEA already use) **- deliberately NOT `am_cpu_raise_
+exception`'s own explicit-ssp targeting**, a real correctness
+distinction verified by directly reading that primitive's own doc
+comment during Gate 0, not assumed from the surface similarity of
+"both push a 4-byte value" (conflating the two would have silently
+broken JSR in User mode). New test file `tests/machine/test_cpu_jmp_
+jsr.c` mirrors `test_cpu_bsr_rts.c`'s own bundled-pair structure
+including a JSR-then-RTS round-trip test. **Two authoring-time test-
+data bugs caught and fixed on the first test run, zero production-
+code rework needed**: an out-of-range `ssp` value (`0x500`, exceeding
+Memory's own 1024-byte range) in six JSR tests, and the round-trip
+test's own subroutine target address (`0x400`, exactly at Memory's
+own 1024-byte boundary) being genuinely dereferenced by the round-
+trip's own second instruction fetch - unlike every other JMP/JSR
+target address in the file, which is only ever assigned to pc and
+never subsequently fetched from - the same class of off-address-
+planning mistake R0279's own first authoring pass already made and
+corrected, recurring here as a reminder that any address used as a
+genuine fetch/read/write target must be checked against Memory's own
+bound, not just treated as "a plausible-looking hex value." No new
+ADR. Forty-ninth consecutive Release.
+
 ## Next Atomic Action
 
 MOVE's, ADD's, SUB's, CMP's, AND's, OR's, EOR's, ADDQ's, SUBQ's, LEA's,
@@ -6622,10 +6665,14 @@ test files - its own eventual implementation will require yet another
 canary-opcode correction, worth anticipating explicitly in that
 Release's own Gate 0, the same way R0280's own Gate 0 anticipated the
 TRAP #0 correction via a proactive grep before writing any handler
-code), MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX, JMP/JSR/LINK/UNLK, TAS,
-RTR/TRAPV/CHK, and `RESET`-as-instruction/`STOP` (each its own
-separate mnemonic-introduction Gate 0, each privileged and ready to
-reuse R0281's own helper once implemented). A future Release's own
+code), MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX, **`LINK`/`UNLK`** (the
+natural next step of R0288's own Program Control family - JMP/JSR are
+now closed, LINK/UNLK remain, a distinct stack-frame mechanism rather
+than an `<ea>`-computation one, deliberately not bundled with JMP/JSR
+for that reason), TAS, RTR/TRAPV/CHK, and `RESET`-as-instruction/
+`STOP` (each its own separate mnemonic-introduction Gate 0, each
+privileged and ready to reuse R0281's own helper once implemented).
+A future Release's own
 Gate 0 should weigh these against each other on their own merits, not
 default to momentum in either direction (neither "keep extending
 exceptions because that's what's fresh" nor "go back to addressing-
@@ -6666,9 +6713,10 @@ enforced on RTE)/ANDI/ORI/EORI(#imm,SR, all three)/the ENTIRE
 five-form MOVE to/from SR/CCR/USP family(MOVE An,USP/MOVE USP,An/
 MOVE ea,CCR all twelve source forms/MOVE ea,SR all twelve source
 forms/MOVE SR,ea all eight destination forms - 100% COMPLETE)/
-CMPM.B/W/L (Ay)+,(Ax)+
+CMPM.B/W/L (Ay)+,(Ax)+/JMP ea/JSR ea(all seven control-addressing
+forms each)
 remains unscoped: MOVEM/MOVEP/EXG, ADDX/SUBX, NEG/NEGX,
-ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, JMP/JSR/LINK/UNLK, TAS,
+ABCD/SBCD/NBCD, MULU/MULS/DIVU/DIVS, LINK/UNLK, TAS,
 STOP/RESET(as instruction)/RTR/TRAPV/CHK, Address Error (vector 3,
 blocked on the still-deferred odd-address alignment check), the
 entire exception vector table beyond vectors 0/1/4/8/32-47, and the
