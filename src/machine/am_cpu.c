@@ -43488,6 +43488,52 @@ static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     return AM_OK;
 }
 
+/*
+ * RESET, STOP handlers (Motorola MC68000 Family Programmer's
+ * Reference Manual): R0301. See AM_CPU_OPCODE_RESET_MASK's own doc
+ * comment in am_cpu.h for the full derivation and the explicit
+ * disclosure of what portion of each mnemonic's own real effect lies
+ * outside this codebase's own current scope.
+ */
+static am_status_t handle_reset(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    am_status_t status;
+
+    (void)opcode; /* RESET has no operand fields at all */
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status;
+    }
+
+    cpu->pc += 2u; /* RESET's own real effect (pulsing the external RESET line) is entirely
+                     * outside this codebase's own current scope - see the header doc comment */
+    return AM_OK;
+}
+
+static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    am_status_t status;
+    uint16_t new_sr;
+
+    (void)opcode; /* STOP's own only operand is its own immediate extension word */
+
+    if (enforce_supervisor_or_raise_privilege_violation(cpu, memory, &status)) {
+        return status; /* Privilege Violation fired: STOP's own immediate word is never read at all */
+    }
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &new_sr);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    cpu->sr = new_sr; /* the full sr, including the system byte, exactly as real hardware does */
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word; the "halt until
+                     * interrupt" half of STOP's own real effect is inherently unobservable in
+                     * this codebase's own current single-call execution model - see the header
+                     * doc comment */
+    return AM_OK;
+}
+
 static am_status_t handle_trap(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint32_t original_pc;
@@ -45310,7 +45356,7 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
  * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand and eighty-seven entries do not justify a heavier
+ * scanned - one thousand and eighty-nine entries do not justify a heavier
  * mechanism (Manifest Sec 4.6); revisit only if table size or a new decode
  * dimension makes linear scan a genuine constraint.
  */
@@ -46377,6 +46423,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts          },
     { AM_CPU_OPCODE_ILLEGAL_MASK,       AM_CPU_OPCODE_ILLEGAL_MATCH,       handle_illegal      },
     { AM_CPU_OPCODE_RTE_MASK,           AM_CPU_OPCODE_RTE_MATCH,           handle_rte          },
+    { AM_CPU_OPCODE_RESET_MASK,         AM_CPU_OPCODE_RESET_MATCH,         handle_reset        },
+    { AM_CPU_OPCODE_STOP_MASK,          AM_CPU_OPCODE_STOP_MATCH,          handle_stop         },
     { AM_CPU_OPCODE_RTR_MASK,           AM_CPU_OPCODE_RTR_MATCH,           handle_rtr          },
     { AM_CPU_OPCODE_TRAP_MASK,          AM_CPU_OPCODE_TRAP_MATCH,          handle_trap         },
     { AM_CPU_OPCODE_TRAPV_MASK,         AM_CPU_OPCODE_TRAPV_MATCH,         handle_trapv        },

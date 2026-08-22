@@ -21,12 +21,11 @@ static int g_failures = 0;
         } \
     } while (0)
 
-/* STOP (opcode 0x4E72): a legally defined MC68000 instruction Aminds
- * has not decoded yet. Used specifically to prove
+/* DIVU.W Dy,Dx (opcode 0x80C0): a legally defined MC68000 instruction
+ * Aminds has not decoded yet. Used specifically to prove
  * AM_ERROR_OPCODE_NOT_IMPLEMENTED is not conflated with the real
- * hardware Illegal Instruction exception - STOP is not illegal, just
- * unimplemented here (it is privileged and deliberately deferred -
- * see CPU_MILESTONE_STATE.md's own standing candidate list).
+ * hardware Illegal Instruction exception - DIVU is not illegal, just
+ * unimplemented here.
  *
  * R0022 note: this constant was originally RTS (0x4E75) - R0022 made
  * RTS real, so it moved to TRAP #0 (0x4E40).
@@ -49,15 +48,23 @@ static int g_failures = 0;
  * the constant to TRAPV (0x4E76).
  *
  * R0297 note: TRAPV was made real by R0297 (see
- * releases/R0297_CPU_Trapv/), the sixth correction of this kind. The
- * test's own PURPOSE (prove atomic rejection of a legal-but-undecoded
- * opcode) is unchanged and still needed; only the EXAMPLE opcode had
- * to move again, to STOP (0x4E72) - still within the same
- * 0x4E70-0x4E77 reserved sub-range (RESET and STOP both remain
- * genuinely unimplemented, privileged instructions deliberately
- * deferred), confirmed via grep to be still entirely unimplemented
- * anywhere in this codebase. */
-#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x4E72u)
+ * releases/R0297_CPU_Trapv/), the sixth correction of this kind,
+ * moving the constant to STOP (0x4E72).
+ *
+ * R0301 note: RESET and STOP were both made real by R0301 (see
+ * releases/R0301_CPU_Reset_Stop/), closing out the ENTIRE
+ * 0x4E70-0x4E77 reserved sub-range - the seventh correction of this
+ * kind, and the first where no genuinely flat, zero-operand-field
+ * opcode remained available anywhere in this project's own target
+ * instruction set. The test's own PURPOSE (prove atomic rejection of
+ * a legal-but-undecoded opcode) is unchanged and still needed; only
+ * the EXAMPLE opcode had to move, to DIVU.W Dy,Dx (0x80C0) -
+ * genuinely unimplemented, confirmed via grep AND independently
+ * corroborated by test_cpu_or.c's own already-existing
+ * OPCODE_OR_OPMODE_011_SHAPE regression constant, which already
+ * treats this exact value as DIVU's own unclaimed territory for a
+ * different reason. */
+#define TEST_OPCODE_UNIMPLEMENTED ((uint16_t)0x80C0u)
 
 static void poison_registers(am_cpu_t *cpu)
 {
@@ -240,7 +247,7 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a legally-defined but undecoded opcode (STOP) returns "
+          "a legally-defined but undecoded opcode (DIVU.W Dy,Dx) returns "
           "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "

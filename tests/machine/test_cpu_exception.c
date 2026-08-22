@@ -285,8 +285,9 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
     printf("test_illegal_does_not_misdecode_unimplemented_opcode\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* STOP (0x4E72) - a legally-defined but still-undecoded opcode, NOT the reserved ILLEGAL
-     * encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as illegal.
+    /* DIVU.W Dy,Dx (0x80C0) - a legally-defined but still-undecoded opcode, NOT the reserved
+     * ILLEGAL encoding - must still return AM_ERROR_OPCODE_NOT_IMPLEMENTED, not be treated as
+     * illegal.
      * R0280 note: this was originally TRAP #0 (0x4E40) until R0280 made TRAP itself real, moving
      * the constant to NBCD (0x4800) - see releases/R0280_CPU_Exception_Trap/specs/ for the full
      * cross-file correction record.
@@ -297,13 +298,16 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
      * R0296 note: RTR was made real by R0296 - see releases/R0296_CPU_Rtr/ - moving the constant
      * to TRAPV (0x4E76), the fifth correction of this kind.
      * R0297 note: TRAPV was made real by R0297 - see releases/R0297_CPU_Trapv/ - moving the
-     * constant to STOP (0x4E72), the sixth correction of this kind - still within the same
-     * 0x4E70-0x4E77 reserved sub-range, since RESET/STOP both remain genuinely unimplemented. */
-    am_memory_write16(&memory, 0x00000100u, 0x4E72u);
+     * constant to STOP (0x4E72), the sixth correction of this kind.
+     * R0301 note: RESET and STOP were both made real by R0301 - see
+     * releases/R0301_CPU_Reset_Stop/ - closing out the ENTIRE 0x4E70-0x4E77 reserved sub-range.
+     * The seventh correction of this kind moves the constant to DIVU.W Dy,Dx (0x80C0),
+     * independently corroborated by test_cpu_or.c's own OPCODE_OR_OPMODE_011_SHAPE constant. */
+    am_memory_write16(&memory, 0x00000100u, 0x80C0u);
     cpu.pc = 0x00000100u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "*** STOP (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
+          "*** DIVU.W Dy,Dx (a legally-defined-but-undecoded opcode, NOT the reserved ILLEGAL encoding) "
           "still returns AM_ERROR_OPCODE_NOT_IMPLEMENTED - AM_ERROR_OPCODE_NOT_IMPLEMENTED's own "
           "\"legal but undecoded\" contract is completely untouched by this Release");
 }

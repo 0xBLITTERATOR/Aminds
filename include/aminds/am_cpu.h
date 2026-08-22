@@ -17029,6 +17029,76 @@
 #define AM_CPU_OPCODE_RTE_MATCH ((uint16_t)0x4E73u)
 
 /*
+ * RESET, STOP #imm (Motorola MC68000 Family Programmer's Reference
+ * Manual): R0301, the LAST two members of the `0x4E70`-`0x4E77`
+ * reserved single-word-opcode sub-range this codebase's own doc
+ * comments have tracked since early Releases - with both frozen, that
+ * entire eight-value range is now 100% COMPLETE (RESET=`0x4E70`,
+ * NOP=`0x4E71`, STOP=`0x4E72`, RTE=`0x4E73`, `0x4E74` architecturally
+ * unassigned, RTS=`0x4E75`, TRAPV=`0x4E76`, RTR=`0x4E77`). Both fixed
+ * opcodes, both privileged - the eighth and ninth callers of
+ * `enforce_supervisor_or_raise_privilege_violation` (R0281), still
+ * file-local `static` per that helper's own established reasoning.
+ *
+ * **This Release performs the SEVENTH "own regression opcode now
+ * real" correction** (R0018, R0280, R0294, R0295, R0296, R0297, now
+ * R0301): STOP's own opcode (`0x4E72`) had served as the canary value
+ * since R0297. Replaced with `DIVU.W Dy,Dx` (`0x80C0`) - genuinely
+ * unimplemented (confirmed by both a proactive grep AND independently
+ * corroborated by `test_cpu_or.c`'s own already-existing
+ * `OPCODE_OR_OPMODE_011_SHAPE` regression constant, which already
+ * treats this exact value as "DIVU's own unclaimed territory" for a
+ * different reason - two independent sources agreeing it is
+ * unclaimed). Unlike every prior canary choice in this codebase's own
+ * history, this is the FIRST time no genuinely flat, zero-operand-
+ * field opcode remains available anywhere in the instruction set this
+ * project targets - every remaining unimplemented mnemonic (MOVEM,
+ * MULU/MULS/DIVU/DIVS, MOVEP) has real operand fields, so a future
+ * canary correction (the eighth) should be expected sooner than any
+ * prior gap, and is explicitly anticipated rather than treated as a
+ * surprise when DIVU's own Release eventually arrives.
+ *
+ * **RESET's own real effect is fully out of this codebase's own
+ * scope, disclosed explicitly rather than silently approximated**:
+ * on real hardware, RESET pulses the external RESET line for
+ * connected peripherals for approximately 124 clock cycles - it does
+ * NOT reset the CPU's own internal state at all. Since Aminds does
+ * not yet model any external bus or peripheral state whatsoever
+ * (Manifest Sec 20.1/20.3, blocked until a much later milestone),
+ * RESET's own handler has genuinely nothing left to do beyond the
+ * privilege check and `pc` advancement - this is not a shortcut, it
+ * is the FULL correct behavior for the portion of RESET's own effect
+ * that lies within this codebase's own current scope.
+ *
+ * **STOP's own real effect is PARTIALLY out of scope, and this
+ * Release implements exactly the portion that IS in scope**: STOP
+ * loads a new full 16-bit `sr` from its own immediate operand (this
+ * part is real, observable, and fully implemented/tested), then halts
+ * instruction fetching until an interrupt or trace exception occurs.
+ * The "halt" half is inherently unobservable in this codebase's own
+ * current execution model: `am_cpu_execute_instruction` is a single
+ * per-call decode-and-execute step, not a continuously-running loop
+ * (ADR-0006), so there is no "keep not fetching" state for STOP to
+ * meaningfully enter - that gap is a direct, disclosed consequence of
+ * the same "not yet wired into a running loop" scope boundary this
+ * codebase's own am_cpu_execute_instruction doc comment has stated
+ * since R0004, not a defect specific to STOP.
+ *
+ * No adjacency hazard: both are fixed single-word opcodes distinct
+ * from every other already-implemented opcode in this codebase -
+ * confirmed via the same proactive collision grep as every prior
+ * Release.
+ *
+ * NO NEW ADR: reuses `enforce_supervisor_or_raise_privilege_
+ * violation` (R0281) and the dispatch mechanism (ADR-0007) - two more
+ * table rows.
+ */
+#define AM_CPU_OPCODE_RESET_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_RESET_MATCH ((uint16_t)0x4E70u)
+#define AM_CPU_OPCODE_STOP_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_STOP_MATCH ((uint16_t)0x4E72u)
+
+/*
  * RTR (Motorola MC68000 Family Programmer's Reference Manual): R0296.
  * Fixed single-word opcode (`0x4E77`, MASK `0xFFFF`), the same
  * "exact match, no operand fields" shape NOP/RTS/RTE already
