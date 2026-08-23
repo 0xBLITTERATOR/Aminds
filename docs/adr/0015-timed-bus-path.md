@@ -269,9 +269,12 @@ relationships), 6.4, 6.5, 7.2, 7.3.
 7. **X-C6 — the negative-remainder convention (H-8's named consequence
    resolved).** If an execution's granted bus time already meets or
    exceeds its published cost (possible only for Group-0-consumed
-   executions with deep effective addresses, e.g. `MOVE.L
-   (xxx).L,(xxx).L` trapped on its destination write: 16 word cycles =
-   64 clocks against X-C2's published 50), the boundary remainder is
+   executions with deep effective addresses — worked example, corrected
+   at Gate 3: `ADDI.L #imm,(xxx).L` trapped on its destination read,
+   14 real word cycles = 28 CCK against X-C2's published 50(4/7) =
+   25 CCK; H-8's original `MOVE.L (xxx).L,(xxx).L` illustration does
+   not exist in this codebase's dispatch surface — no memory-to-memory
+   MOVE row is decoded, verified at Gate 3), the boundary remainder is
    **zero** and the total charged is the time actually granted. This is
    a numbered, disclosed, test-asserted convention — the opposite of the
    silent clamp ADR-0013 3(c) forbids. H-8 itself stays open (bus-trace

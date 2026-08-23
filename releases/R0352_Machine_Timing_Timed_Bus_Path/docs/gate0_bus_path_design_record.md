@@ -198,8 +198,12 @@ sequence is owed by the implementation Release (X-P15 proposed).
 
 Worked example already in the record (state file, H-8): a deep-EA
 Group-0-consumed execution can make more word cycles than its published
-X-C2 cost covers (`MOVE.L (xxx).L,(xxx).L` trapped on its destination
-write: 16 word cycles = 64 clocks against a published 50). Under the
+X-C2 cost covers. (H-8's own illustration, `MOVE.L (xxx).L,(xxx).L`,
+turned out at Gate 3 not to exist in this codebase's dispatch surface —
+no memory-to-memory MOVE row is decoded; the implemented and tested
+example is `ADDI.L #imm,(xxx).L` trapped on its destination read:
+14 word cycles = 28 CCK against the published 25. The phenomenon, not
+the example, is what H-8 names.) Under the
 bus path those cycles are **already charged when granted** — a grant
 cannot be uncharged — so the boundary remainder would be negative.
 ADR-0013 3(c) forbids silent clamping; ADR-0015 must register the

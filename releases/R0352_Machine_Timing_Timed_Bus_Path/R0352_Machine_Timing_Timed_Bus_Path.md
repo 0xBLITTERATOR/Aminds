@@ -2,15 +2,21 @@
 ## Machine Timing — The Timed Bus Path (design phase)
 
 **Release ID:** R0352
-**Status:** IMPLEMENTATION (Gate 3) — ADR-0015 Accepted subject to
-Francesco's ratification, under his continuation instruction of
-2026-08-23; Gate 2 complete (two independent Fable passes, both PASS
-WITH CONDITIONS; merged union of 13 items applied); **Gate 1 complete**
-(specs/: `timed_bus_path_semantics.md`, `accuracy_classification.md`,
-`validation_strategy.md` — union item 12). **Gate 3 model decision,
-recorded per both reviews (P2-R1): Opus via
-`gate-new-mechanism-implementation`**, with main-session fallback only
-on confirmed unavailability, recorded.
+**Status:** FROZEN (2026-08-23 — Host-Side validation confirmed on
+Debian ARM64; ADR-0015 Accepted subject to Francesco's ratification).
+Gate 1: specs/ complete (union item 12). Gate 2: two independent Fable
+passes, PASS WITH CONDITIONS, 13-item union applied. Gate 3: **Opus via
+`gate-new-mechanism-implementation`** per both reviews' recorded
+decision — executed as recorded, first-run green (23,659 [PASS] on its
+own clean build). Gate 4: independently re-run by the orchestrating
+session in a clean out-of-tree build — **23,659 [PASS], 0 [FAIL], 117
+banners, 0 warnings, rc 0** — plus a main-session spot review of
+`am_bus_cpu_cycle`, `am_bus_instruction_boundary` and the split
+`read32` path against the spec (rule-14 note: Gate 4's Sonnet default
+was not available in-session — session on Fable by Francesco's CLI
+choice; gap recorded in the state file). Gate 5: this freeze.
+Bare-Metal Target Validation: not applicable (docs-and-host release;
+`target/NOT_APPLICABLE.md`).
 **Milestone:** Machine Timing (Roadmap v1.3, Sec 9)
 **Manifest Version:** 1.3 · **Roadmap Version:** 1.3
 **Date opened:** 2026-08-23
@@ -48,12 +54,24 @@ at R0351 (1,164/1,164 rows publishing).
   practice), saved verbatim in this folder's `docs/`, with the merged
   condition set presented to Francesco for approval.
 
-# 3. What this phase does NOT do
+# 3. Scope as implemented
 
-No implementation. No code change outside `docs/` and this Release
-folder. `am_cpu.h`, `am_memory.*`, `am_machine.*`, `am_timing.*`,
-`am_chipset.*`, `src/hal/**` all at zero diff. Bare-Metal Target
-Validation is not applicable to a design phase.
+New: `am_bus.h/.c`, `test_machine_timed_bus.c` (124 checks),
+`tests/check_bus_discipline.sh`. Modified: `am_memory.h/.c` (bus
+attachment, timed six, storage sextet), `am_machine.h/.c` (bus member,
+wiring, reset to cck 20, step clause (iii)), `am_chipset.h/.c`
+(`am_chipset_tick` no-op hook), the two frozen suites' disclosed
+revisions, CMakeLists.txt. **Zero diff on `am_cpu.h` AND `am_cpu.c`** —
+the CPU is wired without one line of CPU change, which is the whole
+point of ADR-0013's C3 direction. Notable Gate 3 findings, recorded in
+`docs/README.md`: the X-C6 worked-example substitution (H-8's
+`MOVE.L (xxx).L,(xxx).L` illustration has no dispatch row — corrected
+in ADR/record/state file); and the **once-per-scanline spontaneous
+parity re-phase** — PAL's odd 227-CCK line length makes the even-slot
+grid re-phase at every line boundary, so an uncontended straight-line
+program pays one wait CCK per line: historically-shaped behaviour
+emerging from the model, inside H-2/H-3's declared event-accuracy
+class, relevant to the Visual68000 track.
 
 # 4. Resumption point
 
