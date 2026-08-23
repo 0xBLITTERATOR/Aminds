@@ -34,6 +34,20 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0327 FROZEN (2026-08-23) — the first data-rollout batch (B1:
+MOVE/MOVEA, Tables 8-2/8-3, 76 forms) is attached.** No new mechanism,
+no new CPU state, no ADR — an ordinary, sequential, Sonnet-throughout
+Release exercising ADR-0014's already-Accepted contract. All 76 forms
+`EXACT`; a 21-form representative access-count cross-check found no
+divergence between actual and documented bus cycles for any MOVE/MOVEA
+form. Gate 4 (clean out-of-tree rebuild): **19,602 `[PASS]`, 0 `[FAIL]`,
+92 banners, 0 warnings, rc 0**; 19,602 − 194 = 19,408, exactly R0326's
+own baseline, so nothing pre-existing moved. `include/aminds/am_cpu.h`
+is untouched — the cleanest possible confirmation that this really was
+data-only. One disclosed correction to a frozen R0326 test (its
+"un-attached form" example collided with a row this batch attached;
+swapped for a still-un-attached one, `CLR.W (An)`).
+
 **R0326 FROZEN (2026-08-23) — the CPU now exposes its documented
 instruction timing.** Gates 0–2 on Fable under the design-phase override
 (ADR-0014 Accepted; Gate 2 PASS WITH CONDITIONS, all six conditions and
@@ -70,12 +84,33 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0326 — CPU Instruction Timing Exposure**
-(`releases/R0326_CPU_Instruction_Timing_Exposure/`). **Status: FROZEN
-(2026-08-23).** ADR-0014 Accepted. The next work is batch **B1** of the
-data-rollout campaign — see the sequence table and "Next Atomic Action".
+**R0327 — CPU Instruction Timing, Data Batch B1 (MOVE/MOVEA)**
+(`releases/R0327_CPU_Instruction_Timing_Move/`). **Status: FROZEN
+(2026-08-23).** No Gate 2 (Gate 0 found no new architecture/CPU state,
+reasoned explicitly in `docs/README.md`), Sonnet throughout, main
+session (no subagent — the Gate Model Policy's ordinary case for a
+proven-pattern release). The next work is batch **B2** (Table 8-4) —
+see the sequence table and "Next Atomic Action".
 
-What R0326 built: `am_cpu_t` gains `last_instruction_timing`
+What R0327 built: 76 `static const am_cpu_timing_cell_t` constants (one
+per Table 8-2/8-3 cell, each citing its row/column), 76
+`timing_publish_cell(...)` calls at the point-of-last-knowledge
+position R0326 established, 76 row-gate flips. Every cell double-entry
+verified — a hand-typed table and a separate regex parse of the same
+markdown source, diffed against each other before either touched
+implementation or test code, zero disagreements. `include/aminds/am_cpu.h`
+untouched (no field, no type — the mechanism was already complete).
+New suite `test_cpu_timing_move.c` (152 checks, all 76 forms); R0326's
+own `test_cpu_timing_access_count.c` extended with a 21-form
+representative sample (42 checks) proving actual bus cycles equal
+published values for every addressing-mode family — no divergence
+found for any MOVE/MOVEA form, a finding recorded explicitly (MOVE has
+no prefetch-sensitive branching and no STOP-like defect). One disclosed
+correction to R0326's own frozen `test_cpu_timing_exposure.c` (its
+"un-attached form" example, `MOVE.L (An),Dn`, is now attached; swapped
+for `CLR.W (An)`, still un-attached).
+
+What R0326 built (context, for reference): `am_cpu_t` gains `last_instruction_timing`
 (`{kind, n, r, w}`, four `uint16_t`, `sizeof == 8`, filling the existing
 2-byte hole after `sr`); `am_cpu_opcode_entry_t` gains a fourth member
 `uint8_t publishes_timing` (appended after `handler` — a deliberate
@@ -270,7 +305,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 |---|---|---|
 | R0325 | CCK master clock; `am_machine_step` meaning (ADR-0013) | **FROZEN 2026-08-22** |
 | R0326 | CPU publishes `n(r/w)` per executed instruction (Manifest Sec 20.3) — **ADR-0014, Accepted 2026-08-23** | **ACTIVE.** Gates 0–2 complete on Fable; Gate 2 PASS WITH CONDITIONS; mechanism + a ten-form proof set. New CPU execution state → singleton, rule 13. **The seven-batch data rollout after it runs as ordinary SEQUENTIAL Releases** — see the batching note below |
-| B1–B7 (identifiers assigned as each opens) | The instruction-timing data rollout, seven batches keyed to Section 8's own tables (8-2/3 MOVE; 8-4 standard; 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0327 | Batch B1: Table 8-2/8-3 (MOVE/MOVEA), 76 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found. |
+| B2–B7 (identifiers assigned as each opens) | The rest of the instruction-timing data rollout, six batches keyed to Section 8's own tables (8-4 standard; 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -382,19 +418,22 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B1 of the data-rollout campaign — Tables 8-2/8-3, the MOVE/MOVEA
-matrices (~150 rows).** R0326 froze the mechanism; B1 is the first batch
-that only attaches data. Its own Gate 0 decides its exact row set and
-whether it needs an ADR (it should not — ADR-0014 is the contract, and
-"no new ADR" is a conclusion to argue, not assume). Shape, inherited:
+**Batch B2 — Table 8-4** (ADD/ADDA/AND/CMP/CMPA/EOR/OR/SUB/SUBA, the
+"op ⟨ea⟩,Dn / op ⟨ea⟩,An / op Dn,⟨M⟩" shape). Its own Gate 0 decides its
+exact row set and whether it needs an ADR (it should not, same reasoning
+as B1: ADR-0014 is the contract). Shape, inherited from B1 and R0326:
 flip each row's gate to `1u` in the same change that makes its handler
-publish; transcribe each cell from F-10's Tables 8-2/8-3 **independently
-in the test file** (the double-entry defence that worked at R0326);
-extend the per-form exception list with any traced expected-actual
-divergence; carry the flagged MOVE.L cell's page-image re-check. B1 runs
-as an ordinary sequential Release — **not** batched under the
-Optimization Protocol, which expired with the CPU milestone (see the
-batching note above; only Francesco can extend it).
+publish; transcribe each cell independently in the test file (double-
+entry defence); extend the shared Table 8-1 effective-address constant
+table to whatever addressing modes B2's own forms need (only `(An)` at
+Byte/Word — R0326's own proof-set cell — and `(An)` at Long/EA-composed
+— B1's own `ADD.W (An),Dn` reused the R0326 cell, no new EA cell was
+needed by B1 — exist today; B2 will need most of the other twenty
+Table 8-1 cells); trace and disclose any expected-actual divergence
+found (Table 8-4's `**` register/immediate-long rule is a real
+candidate — check it, don't assume it matches). B2 runs as an ordinary
+sequential Release — **not** batched (see the batching note above; only
+Francesco can extend it).
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
@@ -403,7 +442,7 @@ not reach it (no research or design is involved: the data is already
 transcribed in F-10 and the contract is Accepted). Escalate only if its
 own Gate 0 genuinely finds otherwise.
 
-After B1: B2–B7 in the sequence table, then the bus-wiring Release
+After B2: B3–B7 in the sequence table, then the bus-wiring Release
 (ADR-0015).
 
 ---
