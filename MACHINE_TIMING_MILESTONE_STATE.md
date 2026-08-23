@@ -34,6 +34,24 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0336 FROZEN (2026-08-23) — batch B7's own fourth slice (MOVEQ,
+Table 8-5's own row, 1 form) is attached.** The smallest possible
+slice: one dispatch row, one printed value (`4(1/0)`), no
+addressing-mode surface. Confirmed against `handle_moveq`'s own body
+before any constant was written: zero memory access at all beyond the
+implicit opcode fetch, no extension word (MOVEQ's own immediate is the
+low byte of the opcode word itself), and — genuinely different from
+every other Table 8-5 mnemonic this campaign has attached — the
+destination register sits at bits 11-9 (Table 8-4's own convention),
+not bits 2-0 (the ADDI-family's own convention), confirmed rather than
+assumed even for a one-row Release. Three exposure-suite forms
+(different registers, positive/negative/zero immediates) all confirm
+the same published cell, ruling out accidental register- or
+value-dependence. Gate 4 (clean out-of-tree rebuild): **20,970
+`[PASS]`, 0 `[FAIL]`, 101 banners, 0 warnings, rc 0**; 20,970 − 8 =
+20,962, exactly R0335's own baseline. `include/aminds/am_cpu.h`
+untouched. MOVEQ now at 100% coverage of its own single-row surface.
+
 **R0335 FROZEN (2026-08-23) — batch B7's own third slice (CMPI, Table
 8-5's own row, 24 forms) is attached.** Genuinely different shape from
 R0333/R0334's own ADDI/SUBI/ANDI/EORI/ORI slices: CMPI's own `op #,M`
@@ -245,11 +263,23 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0335 — CPU Instruction Timing, Data Batch B7 Third Slice (CMPI)**
-(`releases/R0335_CPU_Instruction_Timing_Cmpi/`). **Status: FROZEN
+**R0336 — CPU Instruction Timing, Data Batch B7 Fourth Slice (MOVEQ)**
+(`releases/R0336_CPU_Instruction_Timing_Moveq/`). **Status: FROZEN
 (2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
-work is batch **B7's own fourth slice** (MOVEQ, or ADDQ/SUBQ) — see
-the sequence table and "Next Atomic Action".
+work is batch **B7's own fifth slice** (ADDQ/SUBQ) — see the sequence
+table and "Next Atomic Action".
+
+What R0336 built: 1 `static const am_cpu_timing_cell_t` constant
+(`k_timing_moveq`, the standalone printed value `4(1/0)`); 1
+`timing_publish_cell(...)` call; 1 row-gate flip. `include/aminds/am_cpu.h`
+untouched. New suite `test_cpu_timing_moveq.c` (6 checks, 3 forms —
+different registers and immediate values, confirming the published
+cell is register/value-independent); the shared
+`test_cpu_timing_access_count.c` extended with `test_match_rows_b7d`
+(1 form, 2 checks). Both suites passed on their first run. Confirmed
+directly (not assumed) that MOVEQ's own register field sits at bits
+11-9 — Table 8-4's own convention, genuinely different from every
+other Table 8-5 mnemonic this campaign has attached.
 
 What R0335 built: 24 `static const am_cpu_timing_cell_t` constants — 3
 standalone `op #,Dn` values (CMPI at B/W/L) and 21 `Table 8-5 op #,M
@@ -593,7 +623,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0333 | Batch B7, first slice: Table 8-5's ADDI/SUBI rows + Table 8-1, 48 rows | **FROZEN 2026-08-23.** All EXACT, confirmed the `op #,Dn` column's own standalone (no `+`) reading and the single-register-field opcode convention (genuinely different from every Table 8-4 mnemonic) by direct code inspection before any constant was written. ADDI/SUBI at 100% coverage of their own existing dispatch-table surface. First Release outside Table 8-4. |
 | R0334 | Batch B7, second slice: Table 8-5's ANDI/EORI/ORI rows + Table 8-1, 72 rows | **FROZEN 2026-08-23.** All EXACT, confirmed ANDI's own differing Long `op #,Dn` value (`14(3/0)` vs EORI/ORI's `16(3/0)`) by both primary source text and direct code inspection; confirmed and excluded ANDI/EORI/ORI's own six Table 8-12 CCR/SR handlers. ANDI/EORI/ORI at 100% coverage of their own Table 8-5 surface. |
 | R0335 | Batch B7, third slice: Table 8-5's CMPI row + Table 8-1, 24 rows | **FROZEN 2026-08-23.** All EXACT, confirmed CMPI's own read-only `op #,M` shape (`w=0` throughout) by direct code inspection, matching CMP's own shape at Table 8-4. CMPI at 100% coverage of its own existing dispatch-table surface. |
-| B7 (further slices) / B8–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5's remaining mnemonics (MOVEQ, ADDQ, SUBQ); 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0336 | Batch B7, fourth slice: Table 8-5's MOVEQ row, 1 row | **FROZEN 2026-08-23.** EXACT, the smallest possible slice - one dispatch row, one printed value, confirmed zero memory access and the register-at-bits-11-9 convention by direct code inspection. MOVEQ at 100% coverage. |
+| B7 (further slices) / B8–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5's remaining mnemonics (ADDQ, SUBQ); 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -705,36 +736,54 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B7, fourth slice — MOVEQ or ADDQ/SUBQ (pick one, don't
-combine).** R0335 closed B7's own third slice (CMPI, 24 forms),
-confirming its own read-only `op #,M` shape and its own Long `#,Dn`
-value independently (a coincidental match to ANDI's own value, not
-assumed from it). Table 8-5's own remaining two mnemonic groups are
-each genuinely different shapes, and different enough from each other
-that combining them into one slice would blur two separate
-verification questions: **MOVEQ** is a single-form mnemonic (printed
-`4(1/0)`, Long only, exactly one dispatch row expected) with **no
-extension word at all** — confirm this directly against
-`handle_moveq`'s own body before assuming it (its own "immediate" is
-supposed to be the low byte of the opcode word itself, per the M68000
-User's Manual's own MOVEQ encoding, but this campaign's own standing
-discipline requires checking the real handler, not assuming the
-manual's general description transfers unchanged into this specific
-implementation) — likely the simplest possible next slice (one
-constant, one form) if a quick win is wanted. **ADDQ/SUBQ** carry a
-3-bit "quick" immediate embedded directly in the opcode word (no
-extension word for the immediate itself, though the EA may still need
-its own) and a real `op #,An` column this campaign has not yet seen
-from Table 8-5 (every other Table 8-5 mnemonic prints "—" there) —
-carrying its own footnote, "`*` as printed in the source; word-size
-only for An", meaning ADDQ/SUBQ's own quick-add to an address register
-is restricted to Word size even though the table's own printed value
-sits in a row also covering Long; this footnote must be read and
-understood — and confirmed against real `handle_addq_*_an`/
-`handle_subq_*_an` handler code, checking whether a Long-size `_an`
-handler even exists in dispatch — before any ADDQ/SUBQ constant is
-written. After MOVEQ and ADDQ/SUBQ, Table 8-5 is closed; then Table
-8-6 (single-operand — CLR, NEG, NEGX, NOT, TAS, TST), Table 8-7
+**Batch B7, fifth slice — ADDQ/SUBQ.** R0336 closed B7's own fourth
+slice (MOVEQ, 1 form), confirming zero memory access, no extension
+word, and the register-at-bits-11-9 opcode convention (genuinely
+different from every other Table 8-5 mnemonic) directly against real
+code even for a one-row Release. ADDQ/SUBQ are Table 8-5's own last
+remaining mnemonics and a genuinely different shape from everything
+this campaign has attached so far: a 3-bit "quick" immediate embedded
+directly in the opcode word (no extension word for the immediate
+itself, though the EA may still need its own), and a real `op #,An`
+column this campaign has not yet seen from Table 8-5 (every other
+Table 8-5 mnemonic prints "—" there). Preliminary orientation already
+done during this session (to be formally re-confirmed, not just
+inherited, at the slice's own Gate 0): the printed row is `ADDQ |
+Byte,Word | 4(1/0) | 4(1/0)* | 8(1/1)+ |` / `| Long | 8(1/0) | 8(1/0) |
+12(1/2)+ |`, and `SUBQ | Byte,Word | 4(1/0) | 8(1/0)* | 8(1/1)+ |` /
+`| Long | 8(1/0) | 8(1/0) | 12(1/2)+ |` — the footnote's own asterisk
+sits ONLY on the Byte/Word row's own `op #,An` cell, not on the Long
+row's (which prints a plain, unmarked `8(1/0)` for both mnemonics),
+so "word-size only for An" most plausibly means the nominally combined
+"Byte, Word" row's own An-column cell actually describes the Word case
+only (there is no Byte-sized ADDQ/SUBQ-to-An form, since address
+registers are never byte-accessed on the 68000) — a narrower and more
+mundane reading than "Long doesn't exist," and consistent with both
+`handle_addq_w_an`/`handle_addq_l_an` and their SUBQ counterparts
+already existing as separate, real dispatch rows (checked directly:
+26 handlers each for ADDQ/SUBQ, the 8-mode × 3-size grid of 24 plus
+these two `_w_an`/`_l_an` forms). Also already noticed: ADDQ's own B/W
+`#,An` value (`4`) matches its own `#,Dn` value, but SUBQ's own B/W
+`#,An` value (`8`) is DOUBLE its own `#,Dn` value (`4`) — checked
+`handle_addq_w_an` and `handle_subq_w_an` directly, and both are the
+same trivial shape (register read, arithmetic, register write, zero
+memory access, `r=1` implicit only) — so this is very likely another
+instance of the "`n` differs, `r`/`w` does not" pattern this campaign
+has documented repeatedly (Table 8-4's own `**`-bump cases; ANDI's own
+differing Long `#,Dn` value at R0334), but **this must still be
+confirmed formally at the slice's own Gate 0**, not assumed correct
+from this orientation pass — the orientation here is a head start, not
+a substitute for that Gate's own verification. Also to be confirmed at
+that Gate 0: ADDQ/SUBQ's own opcode-encoding convention (the 3-bit
+quick-immediate field's own position, the register field's own
+position) — do NOT assume it matches MOVEQ's own bits-11-9 convention
+or the ADDI-family's own bits-2-0 convention without checking; the
+3-bit data field itself already appears at bits 11-9 in
+`handle_addq_w_an`'s own body (`(opcode >> 9) & 0x07`, then `- 1u ...
++ 1u` to remap the 0-7 encoding to the M68000's own 1-8 quick-data
+range), which the slice's own spec should state explicitly rather than
+leave implicit. After ADDQ/SUBQ, Table 8-5 is closed entirely; then Table 8-6
+(single-operand — CLR, NEG, NEGX, NOT, TAS, TST), Table 8-7
 (shift/rotate), Table 8-8 (bit manipulation), Table 8-9 (conditional),
 Table 8-10 (JMP/JSR/LEA/PEA/MOVEM), Table 8-11 (multiprecision — ADDX,
 CMPM, SUBX, ABCD, SBCD), Table 8-12 (miscellaneous, including
