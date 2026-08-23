@@ -532,16 +532,16 @@ static void test_an_unattached_form_reports_unavailable(void)
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
           "the field holds real data, 4(1/0), before the un-attached form runs");
 
-    /* ASL.W (A0) - a decoded instruction whose timing data belongs to a
-     * later batch (Table 8-7's own shift/rotate mnemonics), so its
-     * dispatch row is still gated 0. TST.W D0 - this test's own form
-     * until B8 slice 5 (R0342) - is EXCLUDED here: R0342 attached
-     * Table 8-6's own last remaining row (TST), so its row gate is now
-     * 1u and it would no longer exercise the masking behaviour this
-     * test targets. R0341's own Section 15 reserved this successor in
-     * advance, confirmed still gated 0 before this swap. */
-    am_memory_write16(&memory, cpu.pc, (uint16_t)(AM_CPU_OPCODE_ASL_W_AI_MATCH | 0u));
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ASL.W (A0) executes");
+    /* CMPM.W (A0)+,(A0)+ - a decoded instruction whose timing data
+     * belongs to a later batch (Table 8-11's own multiprecision
+     * mnemonics), so its dispatch row is still gated 0. ASL.W (A0) -
+     * this test's own form until B9 (R0343) - is EXCLUDED here: R0343
+     * attached Table 8-7's own memory-form shift rows, so its row gate
+     * is now 1u and it would no longer exercise the masking behaviour
+     * this test targets. Reserved and confirmed still gated 0 before
+     * this swap. */
+    am_memory_write16(&memory, cpu.pc, (uint16_t)(AM_CPU_OPCODE_CMPM_W_MATCH | 0u));
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "CMPM.W (A0)+,(A0)+ executes");
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u),
           "*** a not-yet-attached form reads UNAVAILABLE 0(0/0): the dispatcher's backstop "
           "overwrites the previous execution's EXACT 4(1/0), so a stale value can never "
@@ -555,14 +555,15 @@ static void test_an_unattached_trapped_form_reports_unavailable(void)
     uint16_t opcode;
 
     printf("test_an_unattached_trapped_form_reports_unavailable\n");
-    /* ASL.W (A0) with an odd A0: a gated-0 row (Table 8-7's own
-     * shift/rotate mnemonics, still un-attached) whose execution ends
-     * in the centrally-published Address Error entry. TST.W (A0) -
-     * this test's own form until B8 slice 5 (R0342) - is EXCLUDED
-     * here: R0342 attached Table 8-6's own last remaining row (TST),
-     * so its row gate is now 1u and it would no longer exercise the
+    /* CMPM.W (A0)+,(A0)+ with an odd A0: a gated-0 row (Table 8-11's
+     * own multiprecision mnemonics, still un-attached) whose execution
+     * ends in the centrally-published Address Error entry - its first
+     * operand read is a WORD access, so an odd address really faults.
+     * ASL.W (A0) - this test's own form until B9 (R0343) - is EXCLUDED
+     * here: R0343 attached Table 8-7's own memory-form shift rows, so
+     * its row gate is now 1u and it would no longer exercise the
      * masking behaviour this test targets. */
-    opcode = (uint16_t)(AM_CPU_OPCODE_ASL_W_AI_MATCH | 0u);
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPM_W_MATCH | 0u);
     seed_instruction(&cpu, &memory, 0x00000100u, opcode);
     am_memory_write32(&memory, 3u * 4u, 0x00000280u);
     cpu.a[0] = 0x00000201u;
@@ -663,16 +664,16 @@ static void test_publication_is_deterministic(void)
     int i;
     /* A mixed sequence: a proof-set form, an un-attached form, a
      * proof-set form with a different kind, and one failing execution.
-     * ASL.W (A0) - this test's own un-attached form since R0342: R0342
-     * attached Table 8-6's own last remaining row (TST), so TST.W's
-     * own row gate is now 1u and it would no longer represent an
-     * un-attached form here. This particular test's own outcome does
+     * CMPM.W (A0)+,(A0)+ - this test's own un-attached form since
+     * R0343: R0343 attached Table 8-7's own shift/rotate rows, so
+     * ASL.W (A0)'s own row gate is now 1u and it would no longer
+     * represent an un-attached form here. This particular test's own outcome does
      * not depend on which un-attached form is used (only that one is),
      * so this swap does not change PASS/FAIL - it is corrected purely
      * so the comment and opcode stay factually accurate. */
     static const uint16_t k_sequence[] = {
         AM_CPU_OPCODE_NOP,
-        (uint16_t)(AM_CPU_OPCODE_ASL_W_AI_MATCH | 0u),
+        (uint16_t)(AM_CPU_OPCODE_CMPM_W_MATCH | 0u),
         AM_CPU_OPCODE_NOP,
         0xA000u,
         AM_CPU_OPCODE_NOP
