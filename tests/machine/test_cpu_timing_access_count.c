@@ -78,6 +78,10 @@
  * attached - the first batch to leave Table 8-5 behind, attaching
  * Table 8-6's own identical-shaped rows.
  *
+ * R0339 note (data-rollout batch B8, second slice): test_match_rows_b8b
+ * extends the same file with ALL 8 NBCD forms - exhaustive, not a
+ * sample, given the small scope (Byte-only, one size).
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -3140,6 +3144,87 @@ static void test_match_rows_b8(void)
     expect_match("not_w_pi", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0339 (batch B8, second slice): ALL 8 NBCD forms - exhaustive,     */
+/* not a sample, given the small scope (Byte-only, one size). */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b8b(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b8b\n");
+
+    /* NBCD_REG - Table 8-6 NBCD Register: 6(1/0) */
+    opcode = (uint16_t)(0x4800u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_reg executes");
+    expect_match("nbcd_reg", &cpu);
+
+    /* NBCD_AI - Table 8-6 NBCD Memory base + Table 8-1 EA(ai): 12(2/1) */
+    opcode = (uint16_t)(0x4810u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_ai executes");
+    expect_match("nbcd_ai", &cpu);
+
+    /* NBCD_PI - Table 8-6 NBCD Memory base + Table 8-1 EA(pi): 12(2/1) */
+    opcode = (uint16_t)(0x4818u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_pi executes");
+    expect_match("nbcd_pi", &cpu);
+
+    /* NBCD_PD - Table 8-6 NBCD Memory base + Table 8-1 EA(pd): 14(2/1) */
+    opcode = (uint16_t)(0x4820u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_pd executes");
+    expect_match("nbcd_pd", &cpu);
+
+    /* NBCD_DI - Table 8-6 NBCD Memory base + Table 8-1 EA(di): 16(3/1) */
+    opcode = (uint16_t)(0x4828u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_di executes");
+    expect_match("nbcd_di", &cpu);
+
+    /* NBCD_IX - Table 8-6 NBCD Memory base + Table 8-1 EA(ix): 18(3/1) */
+    opcode = (uint16_t)(0x4830u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_ix executes");
+    expect_match("nbcd_ix", &cpu);
+
+    /* NBCD_AW - Table 8-6 NBCD Memory base + Table 8-1 EA(aw): 16(3/1) */
+    opcode = (uint16_t)(0x4838u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_aw executes");
+    expect_match("nbcd_aw", &cpu);
+
+    /* NBCD_AL - Table 8-6 NBCD Memory base + Table 8-1 EA(al): 20(4/1) */
+    opcode = (uint16_t)(0x4839u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "nbcd_al executes");
+    expect_match("nbcd_al", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -3295,6 +3380,7 @@ int main(void)
     test_match_rows_b7d();
     test_match_rows_b7e();
     test_match_rows_b8();
+    test_match_rows_b8b();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

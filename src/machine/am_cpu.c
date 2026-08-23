@@ -855,6 +855,15 @@ static const am_cpu_timing_cell_t k_timing_not_w_pd = { 14u, 2u, 1u }; /* Table 
 static const am_cpu_timing_cell_t k_timing_not_w_pi = { 12u, 2u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
 static const am_cpu_timing_cell_t k_timing_not_w_reg = { 4u, 1u, 0u }; /* Table 8-6 NOT Register, standalone complete value (4, 1, 0) */
 
+static const am_cpu_timing_cell_t k_timing_nbcd_reg = { 6u, 1u, 0u }; /* Table 8-6 NBCD Register, standalone complete value (6, 1, 0) - Byte only */
+static const am_cpu_timing_cell_t k_timing_nbcd_ai = { 12u, 2u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(ai) */
+static const am_cpu_timing_cell_t k_timing_nbcd_al = { 20u, 4u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(al) */
+static const am_cpu_timing_cell_t k_timing_nbcd_aw = { 16u, 3u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(aw) */
+static const am_cpu_timing_cell_t k_timing_nbcd_di = { 16u, 3u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(di) */
+static const am_cpu_timing_cell_t k_timing_nbcd_ix = { 18u, 3u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(ix) */
+static const am_cpu_timing_cell_t k_timing_nbcd_pd = { 14u, 2u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(pd) */
+static const am_cpu_timing_cell_t k_timing_nbcd_pi = { 12u, 2u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(pi) */
+
 /*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
@@ -9895,6 +9904,7 @@ static am_status_t handle_nbcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; NBCD Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_reg); /* B8 */
     return AM_OK;
 }
 
@@ -9944,6 +9954,7 @@ static am_status_t handle_nbcd_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_ai); /* B8 */
     return AM_OK;
 }
 
@@ -9995,6 +10006,7 @@ static am_status_t handle_nbcd_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_pi); /* B8 */
     return AM_OK;
 }
 
@@ -10046,6 +10058,7 @@ static am_status_t handle_nbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_pd); /* B8 */
     return AM_OK;
 }
 
@@ -10106,6 +10119,7 @@ static am_status_t handle_nbcd_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_di); /* B8 */
     return AM_OK;
 }
 
@@ -10183,6 +10197,7 @@ static am_status_t handle_nbcd_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_ix); /* B8 */
     return AM_OK;
 }
 
@@ -10236,6 +10251,7 @@ static am_status_t handle_nbcd_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_aw); /* B8 */
     return AM_OK;
 }
 
@@ -10287,6 +10303,7 @@ static am_status_t handle_nbcd_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_nbcd_al); /* B8 */
     return AM_OK;
 }
 
@@ -53711,14 +53728,14 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVEP_L_ER_MASK, AM_CPU_OPCODE_MOVEP_L_ER_MATCH, handle_movep_l_er, 0u },
     { AM_CPU_OPCODE_MOVEP_W_RE_MASK, AM_CPU_OPCODE_MOVEP_W_RE_MATCH, handle_movep_w_re, 0u },
     { AM_CPU_OPCODE_MOVEP_L_RE_MASK, AM_CPU_OPCODE_MOVEP_L_RE_MATCH, handle_movep_l_re, 0u },
-    { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd, 0u },
-    { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai, 0u },
-    { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi, 0u },
-    { AM_CPU_OPCODE_NBCD_PD_MASK, AM_CPU_OPCODE_NBCD_PD_MATCH, handle_nbcd_pd, 0u },
-    { AM_CPU_OPCODE_NBCD_DI_MASK, AM_CPU_OPCODE_NBCD_DI_MATCH, handle_nbcd_di, 0u },
-    { AM_CPU_OPCODE_NBCD_IX_MASK, AM_CPU_OPCODE_NBCD_IX_MATCH, handle_nbcd_ix, 0u },
-    { AM_CPU_OPCODE_NBCD_AW_MASK, AM_CPU_OPCODE_NBCD_AW_MATCH, handle_nbcd_aw, 0u },
-    { AM_CPU_OPCODE_NBCD_AL_MASK, AM_CPU_OPCODE_NBCD_AL_MATCH, handle_nbcd_al, 0u },
+    { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd, 1u },
+    { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai, 1u },
+    { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi, 1u },
+    { AM_CPU_OPCODE_NBCD_PD_MASK, AM_CPU_OPCODE_NBCD_PD_MATCH, handle_nbcd_pd, 1u },
+    { AM_CPU_OPCODE_NBCD_DI_MASK, AM_CPU_OPCODE_NBCD_DI_MATCH, handle_nbcd_di, 1u },
+    { AM_CPU_OPCODE_NBCD_IX_MASK, AM_CPU_OPCODE_NBCD_IX_MATCH, handle_nbcd_ix, 1u },
+    { AM_CPU_OPCODE_NBCD_AW_MASK, AM_CPU_OPCODE_NBCD_AW_MATCH, handle_nbcd_aw, 1u },
+    { AM_CPU_OPCODE_NBCD_AL_MASK, AM_CPU_OPCODE_NBCD_AL_MATCH, handle_nbcd_al, 1u },
     { AM_CPU_OPCODE_TAS_MASK,    AM_CPU_OPCODE_TAS_MATCH,    handle_tas, 0u },
     { AM_CPU_OPCODE_TAS_AI_MASK, AM_CPU_OPCODE_TAS_AI_MATCH, handle_tas_ai, 0u },
     { AM_CPU_OPCODE_TAS_PI_MASK, AM_CPU_OPCODE_TAS_PI_MATCH, handle_tas_pi, 0u },
