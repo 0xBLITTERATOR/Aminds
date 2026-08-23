@@ -54,6 +54,12 @@
  * including the one genuine numeric difference found (ANDI's own Long
  * op #,Dn is 14(3/0) where EORI/ORI share 16(3/0)) measured directly.
  *
+ * R0335 note (data-rollout batch B7, third slice): test_match_rows_b7c
+ * extends the same file with a representative sample of the 24
+ * CMPI.B/W/L forms this slice attached, confirming CMPI's own
+ * read-only "op #,M" column (w=0 throughout) against real bus
+ * behaviour.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -2481,6 +2487,110 @@ static void test_match_rows_b7b(void)
     expect_match("ori_l_pi", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0335 (batch B7, third slice): a representative sample of the 24   */
+/* CMPI.B/W/L forms this slice attached. CMPI's own "op #,M" column   */
+/* is read-only (w=0 throughout) - the same "compare never stores"    */
+/* shape CMP itself had at Table 8-4 - measured directly here against */
+/* real bus behaviour. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b7c(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b7c\n");
+
+    /* CMPI_B_DN - Table 8-5 CMPI op #,Dn standalone: 8(2/0) */
+    opcode = (uint16_t)(0x0C00u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_b_dn executes");
+    expect_match("cmpi_b_dn", &cpu);
+
+    /* CMPI_L_DN - Table 8-5 CMPI op #,Dn standalone: 14(3/0) */
+    opcode = (uint16_t)(0x0C80u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_l_dn executes");
+    expect_match("cmpi_l_dn", &cpu);
+
+    /* CMPI_B_AI - Table 8-5 CMPI op #,M base + Table 8-1 EA(ai), read-only: 12(3/0) */
+    opcode = (uint16_t)(0x0C10u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_b_ai executes");
+    expect_match("cmpi_b_ai", &cpu);
+
+    /* CMPI_W_AL - Table 8-5 CMPI op #,M base + Table 8-1 EA(al), read-only: 20(5/0) */
+    opcode = (uint16_t)(0x0C79u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    am_memory_write16(&memory, 0x00000106u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_w_al executes");
+    expect_match("cmpi_w_al", &cpu);
+
+    /* CMPI_L_AW - Table 8-5 CMPI op #,M base + Table 8-1 EA(aw), read-only: 24(6/0) */
+    opcode = (uint16_t)(0x0CB8u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    am_memory_write16(&memory, 0x00000106u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_l_aw executes");
+    expect_match("cmpi_l_aw", &cpu);
+
+    /* CMPI_B_DI - Table 8-5 CMPI op #,M base + Table 8-1 EA(di), read-only: 16(4/0) */
+    opcode = (uint16_t)(0x0C28u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_b_di executes");
+    expect_match("cmpi_b_di", &cpu);
+
+    /* CMPI_W_IX - Table 8-5 CMPI op #,M base + Table 8-1 EA(ix), read-only: 18(4/0) */
+    opcode = (uint16_t)(0x0C70u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_w_ix executes");
+    expect_match("cmpi_w_ix", &cpu);
+
+    /* CMPI_L_PD - Table 8-5 CMPI op #,M base + Table 8-1 EA(pd), read-only: 22(5/0) */
+    opcode = (uint16_t)(0x0CA0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_l_pd executes");
+    expect_match("cmpi_l_pd", &cpu);
+
+    /* CMPI_B_PI - Table 8-5 CMPI op #,M base + Table 8-1 EA(pi), read-only: 12(3/0) */
+    opcode = (uint16_t)(0x0C18u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpi_b_pi executes");
+    expect_match("cmpi_b_pi", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -2627,6 +2737,7 @@ int main(void)
     test_match_rows_b6();
     test_match_rows_b7();
     test_match_rows_b7b();
+    test_match_rows_b7c();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
