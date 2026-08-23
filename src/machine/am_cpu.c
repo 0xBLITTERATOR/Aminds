@@ -864,6 +864,15 @@ static const am_cpu_timing_cell_t k_timing_nbcd_ix = { 18u, 3u, 1u }; /* Table 8
 static const am_cpu_timing_cell_t k_timing_nbcd_pd = { 14u, 2u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(pd) */
 static const am_cpu_timing_cell_t k_timing_nbcd_pi = { 12u, 2u, 1u }; /* Table 8-6 NBCD Memory base (8, 1, 1) + Table 8-1 EA(pi) */
 
+static const am_cpu_timing_cell_t k_timing_tas_reg = { 4u, 1u, 0u }; /* Table 8-6 TAS Register, standalone complete value (4, 1, 0) - Byte only */
+static const am_cpu_timing_cell_t k_timing_tas_ai = { 18u, 3u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(ai) - X-P7/S-2: real access is 1 read short, see specs/instruction_timing_tas_semantics.md */
+static const am_cpu_timing_cell_t k_timing_tas_al = { 26u, 5u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(al) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
+static const am_cpu_timing_cell_t k_timing_tas_aw = { 22u, 4u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(aw) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
+static const am_cpu_timing_cell_t k_timing_tas_di = { 22u, 4u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(di) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
+static const am_cpu_timing_cell_t k_timing_tas_ix = { 24u, 4u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(ix) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
+static const am_cpu_timing_cell_t k_timing_tas_pd = { 20u, 3u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(pd) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
+static const am_cpu_timing_cell_t k_timing_tas_pi = { 18u, 3u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(pi) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
+
 /*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
@@ -10330,6 +10339,7 @@ static am_status_t handle_tas(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | (uint8_t)(value | 0x80u);
     cpu->pc += 2u; /* opcode word only; TAS.B Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_reg); /* B8 */
     return AM_OK;
 }
 
@@ -10356,6 +10366,7 @@ static am_status_t handle_tas_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_ai); /* B8 */
     return AM_OK;
 }
 
@@ -10384,6 +10395,7 @@ static am_status_t handle_tas_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_pi); /* B8 */
     return AM_OK;
 }
 
@@ -10412,6 +10424,7 @@ static am_status_t handle_tas_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_pd); /* B8 */
     return AM_OK;
 }
 
@@ -10449,6 +10462,7 @@ static am_status_t handle_tas_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_di); /* B8 */
     return AM_OK;
 }
 
@@ -10503,6 +10517,7 @@ static am_status_t handle_tas_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_ix); /* B8 */
     return AM_OK;
 }
 
@@ -10533,6 +10548,7 @@ static am_status_t handle_tas_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_aw); /* B8 */
     return AM_OK;
 }
 
@@ -10561,6 +10577,7 @@ static am_status_t handle_tas_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_tas_al); /* B8 */
     return AM_OK;
 }
 
@@ -53736,14 +53753,14 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_NBCD_IX_MASK, AM_CPU_OPCODE_NBCD_IX_MATCH, handle_nbcd_ix, 1u },
     { AM_CPU_OPCODE_NBCD_AW_MASK, AM_CPU_OPCODE_NBCD_AW_MATCH, handle_nbcd_aw, 1u },
     { AM_CPU_OPCODE_NBCD_AL_MASK, AM_CPU_OPCODE_NBCD_AL_MATCH, handle_nbcd_al, 1u },
-    { AM_CPU_OPCODE_TAS_MASK,    AM_CPU_OPCODE_TAS_MATCH,    handle_tas, 0u },
-    { AM_CPU_OPCODE_TAS_AI_MASK, AM_CPU_OPCODE_TAS_AI_MATCH, handle_tas_ai, 0u },
-    { AM_CPU_OPCODE_TAS_PI_MASK, AM_CPU_OPCODE_TAS_PI_MATCH, handle_tas_pi, 0u },
-    { AM_CPU_OPCODE_TAS_PD_MASK, AM_CPU_OPCODE_TAS_PD_MATCH, handle_tas_pd, 0u },
-    { AM_CPU_OPCODE_TAS_DI_MASK, AM_CPU_OPCODE_TAS_DI_MATCH, handle_tas_di, 0u },
-    { AM_CPU_OPCODE_TAS_IX_MASK, AM_CPU_OPCODE_TAS_IX_MATCH, handle_tas_ix, 0u },
-    { AM_CPU_OPCODE_TAS_AW_MASK, AM_CPU_OPCODE_TAS_AW_MATCH, handle_tas_aw, 0u },
-    { AM_CPU_OPCODE_TAS_AL_MASK, AM_CPU_OPCODE_TAS_AL_MATCH, handle_tas_al, 0u },
+    { AM_CPU_OPCODE_TAS_MASK,    AM_CPU_OPCODE_TAS_MATCH,    handle_tas, 1u },
+    { AM_CPU_OPCODE_TAS_AI_MASK, AM_CPU_OPCODE_TAS_AI_MATCH, handle_tas_ai, 1u },
+    { AM_CPU_OPCODE_TAS_PI_MASK, AM_CPU_OPCODE_TAS_PI_MATCH, handle_tas_pi, 1u },
+    { AM_CPU_OPCODE_TAS_PD_MASK, AM_CPU_OPCODE_TAS_PD_MATCH, handle_tas_pd, 1u },
+    { AM_CPU_OPCODE_TAS_DI_MASK, AM_CPU_OPCODE_TAS_DI_MATCH, handle_tas_di, 1u },
+    { AM_CPU_OPCODE_TAS_IX_MASK, AM_CPU_OPCODE_TAS_IX_MATCH, handle_tas_ix, 1u },
+    { AM_CPU_OPCODE_TAS_AW_MASK, AM_CPU_OPCODE_TAS_AW_MATCH, handle_tas_aw, 1u },
+    { AM_CPU_OPCODE_TAS_AL_MASK, AM_CPU_OPCODE_TAS_AL_MATCH, handle_tas_al, 1u },
     { AM_CPU_OPCODE_SWAP_MASK,          AM_CPU_OPCODE_SWAP_MATCH,          handle_swap, 0u },
     { AM_CPU_OPCODE_EXT_W_MASK,         AM_CPU_OPCODE_EXT_W_MATCH,         handle_ext_w, 0u },
     { AM_CPU_OPCODE_EXT_L_MASK,         AM_CPU_OPCODE_EXT_L_MATCH,         handle_ext_l, 0u },

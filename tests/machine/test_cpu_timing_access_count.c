@@ -82,6 +82,18 @@
  * extends the same file with ALL 8 NBCD forms - exhaustive, not a
  * sample, given the small scope (Byte-only, one size).
  *
+ * R0340 note (data-rollout batch B8, third slice): test_match_rows_b8c
+ * extends the same file with TAS's own Register form (matches exactly),
+ * and test_tas_indivisible_lock_exception_list adds a NEW exception-list
+ * entry, X-P7, extending R0326's own Class P framework with a
+ * newly-registered disclosed simplification (S-2): TAS's own 7 memory
+ * forms are each genuinely one read short of their own documented cell,
+ * not because of S-1's fetch-ahead, but because this model's plain
+ * read-then-write TAS handler does not reproduce the MC68000's own
+ * indivisible (locked) read-modify-write bus cycle for TAS - see
+ * expect_tas_lock_difference and this batch's own
+ * specs/instruction_timing_tas_semantics.md.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -260,6 +272,35 @@ static void expect_recorded_difference(const char *form, const char *entry_id,
     snprintf(message, sizeof(message),
              "%s: actual (%u/%u) is the expected-actual recorded for %s - %u fewer read cycle(s) "
              "than the documented (%u/%u), the fetch-ahead S-1 does not model, writes identical",
+             form, g_reads, g_writes, entry_id, recorded_missing_reads,
+             (unsigned)cpu->last_instruction_timing.r,
+             (unsigned)cpu->last_instruction_timing.w);
+    CHECK(g_reads == expected_reads
+          && g_writes == expected_writes
+          && (unsigned)cpu->last_instruction_timing.r == g_reads + recorded_missing_reads
+          && (unsigned)cpu->last_instruction_timing.w == g_writes, message);
+}
+
+/*
+ * The S-2 sibling of expect_recorded_difference (R0340/B8 slice 3):
+ * the actual stream is short by exactly the recorded amount, but the
+ * cause is NOT the fetch-ahead S-1 already covers - it is TAS's own
+ * indivisible (locked) read-modify-write bus cycle, which this model's
+ * plain read-then-write handler does not reproduce. Same enforcement
+ * shape as expect_recorded_difference, distinct wording so the two
+ * simplifications are never conflated in a failure message.
+ */
+static void expect_tas_lock_difference(const char *form, const char *entry_id,
+                                       const am_cpu_t *cpu,
+                                       unsigned expected_reads, unsigned expected_writes,
+                                       unsigned recorded_missing_reads)
+{
+    char message[320];
+
+    snprintf(message, sizeof(message),
+             "%s: actual (%u/%u) is the expected-actual recorded for %s - %u fewer read cycle(s) "
+             "than the documented (%u/%u), TAS's own indivisible locked bus cycle (S-2) this model "
+             "does not reproduce, writes identical",
              form, g_reads, g_writes, entry_id, recorded_missing_reads,
              (unsigned)cpu->last_instruction_timing.r,
              (unsigned)cpu->last_instruction_timing.w);
@@ -3225,6 +3266,110 @@ static void test_match_rows_b8b(void)
     expect_match("nbcd_al", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0340 (batch B8, third slice): TAS's own Register form - matches   */
+/* exactly, no lock-cycle involved (no memory access at all). */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b8c(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b8c\n");
+
+    /* TAS_REG - Table 8-6 TAS Register: 4(1/0) */
+    opcode = (uint16_t)(0x4AC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tas_reg executes");
+    expect_match("tas_reg", &cpu);
+}
+
+/* ---------------------------------------------------------------- */
+/* R0340 (batch B8, third slice): TAS's own 7 memory forms, ALL of    */
+/* which are ONE READ SHORT of their own documented, published cell - */
+/* not S-1's fetch-ahead, but TAS's own indivisible (locked)          */
+/* read-modify-write bus cycle (AHRM finding F-6: "the indivisible    */
+/* read-modify-write cycle... will not fit into a DMA memory access   */
+/* slot"), which this model's plain read-then-write handler does not  */
+/* reproduce. Registered as disclosed simplification S-2 and          */
+/* exception-list entry X-P7 (extending R0326's own Class P           */
+/* framework) - see this batch's own                                  */
+/* specs/instruction_timing_tas_semantics.md. Exhaustive, not a        */
+/* sample, given the genuine interpretive weight of this finding. */
+/* ---------------------------------------------------------------- */
+
+static void test_tas_indivisible_lock_exception_list(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_tas_indivisible_lock_exception_list\n");
+
+    /* X-P7 (ai): documented 18(3/1); real (2/1) - 1 fewer read */
+    opcode = (uint16_t)(0x4AD0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_tas_lock_difference("TAS (An)", "X-P7", &cpu, 2u, 1u, 1u);
+
+    /* X-P7 (pi): documented 18(3/1); real (2/1) - 1 fewer read */
+    opcode = (uint16_t)(0x4AD8u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_tas_lock_difference("TAS (An)+", "X-P7", &cpu, 2u, 1u, 1u);
+
+    /* X-P7 (pd): documented 20(3/1); real (2/1) - 1 fewer read */
+    opcode = (uint16_t)(0x4AE0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_tas_lock_difference("TAS -(An)", "X-P7", &cpu, 2u, 1u, 1u);
+
+    /* X-P7 (di): documented 22(4/1); real (3/1) - 1 fewer read */
+    opcode = (uint16_t)(0x4AE8u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_tas_lock_difference("TAS (d16,An)", "X-P7", &cpu, 3u, 1u, 1u);
+
+    /* X-P7 (ix): documented 24(4/1); real (3/1) - 1 fewer read */
+    opcode = (uint16_t)(0x4AF0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_tas_lock_difference("TAS (d8,An,Xn)", "X-P7", &cpu, 3u, 1u, 1u);
+
+    /* X-P7 (aw): documented 22(4/1); real (3/1) - 1 fewer read */
+    opcode = (uint16_t)(0x4AF8u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_tas_lock_difference("TAS (xxx).W", "X-P7", &cpu, 3u, 1u, 1u);
+
+    /* X-P7 (al): documented 26(5/1); real (4/1) - 1 fewer read */
+    opcode = (uint16_t)(0x4AF9u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_tas_lock_difference("TAS (xxx).L", "X-P7", &cpu, 4u, 1u, 1u);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -3381,6 +3526,8 @@ int main(void)
     test_match_rows_b7e();
     test_match_rows_b8();
     test_match_rows_b8b();
+    test_match_rows_b8c();
+    test_tas_indivisible_lock_exception_list();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
