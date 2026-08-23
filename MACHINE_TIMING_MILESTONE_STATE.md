@@ -34,6 +34,37 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0341 FROZEN (2026-08-23) — batch B8's own fourth slice (Scc, Table
+8-6's own row, 16 forms) is attached — Gate 0 run under Francesco's
+own explicit "burden of proof reversed" protocol: assume ADR-0014's
+Classes (M/P/C) are sufficient; prove it, don't assume it.** Table
+8-6's own Scc row: `Register` varies by outcome (`False`=`4(1/0)`,
+`True`=`6(1/0)`); `Memory` is identical either way (`8(1/1)+`). Direct
+inspection of `resolve_scc` (the single shared function all 16
+condition handlers delegate to) confirmed ZERO memory access
+regardless of outcome — only the WRITTEN VALUE differs, never the
+bus-cycle count; real `r`/`w` (`1/0`) match BOTH documented cells
+exactly. **Verdict: Outcome A — none of Classes M/P/C is even needed.**
+The correct framing is simpler: an outcome-dependent EXACT publication,
+the SAME mechanism already proven for Bcc (taken/not-taken), STOP
+(supervisor/user), and DIVU (success/overflow vs divide-by-zero) —
+select the correct pre-computed constant at publish time, based on
+real evaluated CPU state. No new Class, no new mechanism, no Gate 2
+escalation. **A second, larger finding beyond the original question:**
+NO memory-form Scc handler exists anywhere in this codebase, for any
+of the 16 conditions — `MASK=0xFFF8` fixes every dispatch row to
+register-direct only. Table 8-6's own Memory column has no dispatch
+row to attach to — a pre-existing CPU-implementation gap (out of scope,
+Manifest Sec 6.5), disclosed explicitly, not silently narrowed. TST
+placeholder reservation (parallel Gate 0, per protocol): Scc is ruled
+out as TST's own eventual successor (it's attached now); reserved
+`ASL.W (An)` instead (Table 8-7's own memory-form shift, fixed
+non-count-dependent timing, confirmed gated 0). Gate 4 (clean
+out-of-tree rebuild): **21,555 `[PASS]`, 0 `[FAIL]`, 106 banners, 0
+warnings, rc 0**; 21,555 − 120 = 21,435, exactly R0340's own baseline.
+`include/aminds/am_cpu.h` untouched. Scc's own Register-direct form now
+at 100% coverage of its own existing dispatch-table surface.
+
 **R0340 FROZEN (2026-08-23) — batch B8's own third slice (TAS, Table
 8-6's own row, 8 forms) is attached — the campaign's first genuine
 documented-vs-modelled divergence since X-C1/X-C2 (R0326).** TAS's own
@@ -358,12 +389,33 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0340 — CPU Instruction Timing, Data Batch B8 Third Slice (TAS)**
-(`releases/R0340_CPU_Instruction_Timing_Tas/`). **Status: FROZEN
-(2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
-work is batch **B8's own fourth slice** (Scc or TST — see "Next
-Atomic Action" for both mnemonics' own distinct obligations) — see
-the sequence table too.
+**R0341 — CPU Instruction Timing, Data Batch B8 Fourth Slice (Scc)**
+(`releases/R0341_CPU_Instruction_Timing_Scc/`). **Status: FROZEN
+(2026-08-23).** No Gate 2 (Gate 0's own reversed-burden-of-proof
+protocol found the assumption held — Outcome A). Sonnet throughout,
+main session. The next work is batch **B8's own fifth and likely
+final slice** (TST — carries the placeholder-swap obligation named
+below) — see the sequence table too.
+
+What R0341 built: 2 `static const am_cpu_timing_cell_t` constants
+(`k_timing_scc_dn_false` = `4(1/0)`, `k_timing_scc_dn_true` =
+`6(1/0)`); 1 `timing_publish_cell(...)` call inside the single shared
+`resolve_scc` function, selecting dynamically between the two
+constants per real evaluated outcome — covering all 16 conditions
+through one call site; 16 row-gate flips. `include/aminds/am_cpu.h`
+untouched. New suite `test_cpu_timing_scc.c` (60 checks, all 30
+reachable forms — 16 conditions × 2 outcomes, less ST/SF's own
+unreachable third case); the shared `test_cpu_timing_access_count.c`
+extended with `test_match_rows_b8d` covering all 30 forms exhaustively
+(60 checks). Both suites passed on their first run, zero divergence
+anywhere (unlike R0340's own TAS finding — Scc's own real access
+matches the documented cell exactly at every form). Confirmed, beyond
+the original outcome-dependence question, that NO memory-form Scc
+handler exists anywhere in this codebase — a genuine, disclosed
+CPU-implementation gap, not this batch's own scope to fill. TST
+placeholder reservation made in parallel: `ASL.W (An)` (Table 8-7's
+own memory-form shift, fixed timing, confirmed gated 0) — recorded
+here, tests not yet modified.
 
 What R0340 built: 8 `static const am_cpu_timing_cell_t` constants — 1
 standalone `Register` value and 7 `Table 8-6 Memory base + Table 8-1
@@ -789,7 +841,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0338 | Batch B8, first slice: Table 8-6's CLR/NEG/NEGX/NOT rows + Table 8-1, 96 rows | **FROZEN 2026-08-23.** All EXACT, confirmed the real-read-then-write memory shape and the bare-size register-form naming convention by direct code inspection. Disclosed correction: CLR.W swapped to TST.W in 3 pre-existing "unattached form" tests (R0327's own predicted recurrence). CLR/NEG/NEGX/NOT at 100% coverage. |
 | R0339 | Batch B8, second slice: Table 8-6's NBCD row + Table 8-1, 8 rows | **FROZEN 2026-08-23.** All EXACT, exhaustive cross-check, no disclosed correction needed. NBCD at 100% coverage. |
 | R0340 | Batch B8, third slice: Table 8-6's TAS row + Table 8-1, 8 rows | **FROZEN 2026-08-23.** All EXACT (documented), registered new disclosed simplification S-2 and exception-list entry X-P7 (TAS's own indivisible bus lock, not modelled, corroborated by AHRM finding F-6). All checks passed first run. TAS at 100% coverage. |
-| B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's remaining mnemonics (Scc, TST); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice, and TAS's own future locked-bus-cycle obligation, S-2) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0341 | Batch B8, fourth slice: Table 8-6's Scc row (Register only), 16 rows | **FROZEN 2026-08-23.** Gate 0 reversed-burden-of-proof: Outcome A, existing mechanism (Bcc/STOP/DIVU's own outcome-dependent EXACT pattern) sufficient, no escalation. Zero divergence, all checks first-run clean. Scc's own Memory column has no dispatch row at all (disclosed CPU-implementation gap). Register-direct form at 100% coverage. |
+| B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's last remaining mnemonic (TST, carries the placeholder-swap obligation - reserved successor: ASL.W (An)); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice; TAS's own future locked-bus-cycle obligation, S-2; and Scc's own missing memory-form addressing modes, a CPU Architecture milestone concern, not Machine Timing's own) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -870,6 +923,19 @@ New in this milestone:
   (AHRM finding F-6 already documents that TAS's own indivisible cycle
   will not fit a DMA slot at all — a hard exclusion the arbiter will
   need to enforce, not merely a timing detail).
+- **Scc's own memory-destination addressing modes are not implemented
+  at all** — found at R0341 (batch B8, slice 4): every one of the 16
+  condition-code dispatch rows uses `MASK=0xFFF8` (register-direct
+  only); no `handle_s<cc>_ai`/`_al`/`_aw`/`_di`/`_ix`/`_pd`/`_pi`
+  handler exists anywhere, for any condition. Table 8-6's own Memory
+  column (`8(1/1)+`, identical for both outcomes) therefore has no
+  dispatch row to attach timing data to. This is CPU-architecture
+  work (new addressing-mode decoding for 16 opcodes), not a
+  timing-data question — out of scope for the Machine Timing
+  milestone's own data-rollout campaign entirely; owner and timing
+  are Francesco's own call (CPU Architecture milestone territory,
+  closed per `CPU_MILESTONE_STATE.md`, would need its own reopening
+  decision).
 - **Open transcription checks** — now four cells, all quarantined (no
   data published for any form that touches one) until a page-image
   re-check or a batch-registered convention: the two MOVEM cells and the
@@ -914,58 +980,55 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B8, fourth slice — Scc or TST (decide explicitly, don't
-default to alphabetical order).** R0340 closed B8's own third slice
-(TAS, 8 forms), resolving the "n differs, r/w does not" question the
-OPPOSITE way from every prior instance: TAS's own real handler code
-genuinely does NOT perform the extra bus access the documented figure
-implies, confirmed by direct inspection of all 7 memory-form handlers
-and corroborated by AHRM finding F-6 (TAS's own indivisible/locked bus
-cycle). Registered as disclosed simplification S-2 and exception-list
-entry X-P7, extending R0326's own Class P framework
-(`specs/instruction_timing_semantics.md` Sec 8.4) without editing that
-frozen file. Table 8-6's own remaining two mnemonics carry their own
-distinct obligations, and combining them would blur two unrelated
-questions:
+**Batch B8, fifth and likely final slice — TST.** R0341 closed B8's
+own fourth slice (Scc, 16 forms), resolving its own outcome-dependence
+question cleanly (Outcome A, no escalation) and disclosing a genuine,
+separate CPU-implementation gap (Scc's own memory forms don't exist in
+dispatch - out of this milestone's own scope entirely). TST is Table
+8-6's own last remaining mnemonic: read-only at every size
+(`Register`=`4(1/0)`, `Memory`=`4(1/0)+` at BOTH B/W and Long - no
+"double for Long" pattern, consistent with performing no write), 24
+handlers already confirmed present (8-mode × 3-size grid).
 
-- **Scc** varies by condition outcome, not size (`Byte, False`=
-  `4(1/0)`/`8(1/1)+`, `Byte, True`=`6(1/0)`/`8(1/1)+`). Its own Gate 0
-  must determine whether `handle_s<cc>`'s own code (16 distinct
-  handlers, confirmed present: `handle_st`, `handle_sf`, `handle_seq`,
-  `handle_sne`, `handle_scc`, `handle_scs`, `handle_shi`,
-  `handle_sls`, `handle_spl`, `handle_smi`, `handle_sge`,
-  `handle_slt`, `handle_sgt`, `handle_sle`, `handle_svc`,
-  `handle_svs`) can publish a DIFFERENT cell per condition outcome
-  (mirroring Bcc's own taken/not-taken distinction at Table 8-9,
-  already handled by ADR-0013's own design) or whether accurate Scc
-  publication needs a genuinely new mechanism - flag for possible Gate
-  2 escalation if so, rather than force a single static cell onto a
-  genuinely outcome-dependent instruction. This is the more
-  architecturally significant of the two remaining mnemonics and
-  deserves to be attempted when there is room to escalate cleanly if
-  the answer turns out to require it.
-- **TST** carries the placeholder-swap obligation R0338's own
-  disclosed correction created: three pre-existing tests
-  (`test_cpu_timing_exposure.c` ×2, `test_cpu_timing_access_count.c`
-  ×1) currently use `TST.W` as their own "still un-attached form"
-  example. Whichever future slice attaches TST MUST find a new
-  still-gated-0 placeholder BEFORE implementing TST's own rows (Scc,
-  if not yet attached, or reach ahead into Table 8-7+), confirm the
-  three call sites, swap them, and disclose the correction in that
-  Release's own documents - the same way R0327 and R0338 both already
-  did for their own predecessors. TST's own composition is otherwise
-  the simplest remaining option: read-only at every size (`Register`=
-  `4(1/0)`, `Memory`=`4(1/0)+` at BOTH B/W and Long - no "double for
-  Long" pattern, consistent with performing no write), 24 handlers
-  expected (8-mode × 3-size grid, already confirmed present:
-  `tst: 24 handlers`).
+**Mandatory first step, before any TST constant is written:** the
+placeholder-swap obligation. Three pre-existing tests
+(`test_cpu_timing_exposure.c` - `test_an_unattached_form_reports_unavailable`,
+`test_an_unattached_trapped_form_reports_unavailable`,
+`test_publication_is_deterministic`'s own mixed sequence;
+`test_cpu_timing_access_count.c` -
+`test_an_unattached_form_is_measured_and_recorded`) currently use
+`TST.W` as their own worked "still un-attached form" example.
+Attaching TST breaks all three, the same way attaching CLR broke them
+at R0338 (confirm this by an ACTUAL Gate 4 failure, not by assuming
+it). R0341's own Section 15 already reserved a successor:
+`ASL.W (An)` (`AM_CPU_OPCODE_ASL_W_AI_MATCH = 0xE1D0`,
+`handle_asl_w_ai`, confirmed gated `0`, fixed non-count-dependent
+timing) - swap all four call sites to it, confirm the swap is
+necessary (fails before, passes after) and sufficient (still gated 0
+after this slice's own implementation), and disclose the correction in
+this slice's own Release Document, following R0327/R0338's own
+precedent exactly.
 
-Given Scc's own possible Gate 2 escalation and TST's own placeholder
-obligation, a reasonable default is: attempt Scc next (the harder
-question, tackled while fresh), and only then TST (once Scc's own
-attachment - or a decision to attempt TST first with a fresh
-placeholder search - has settled which mnemonic remains un-attached
-for the swap).
+After the swap: TST's own composition is otherwise the simplest
+remaining option in Table 8-6 - confirm the `Register`/`Memory`
+composition against real handler code (read-only, `w=0` throughout,
+matching CMP/CMPA's and CMPI's own established read-only shape) before
+assuming it, per this campaign's own standing discipline.
+
+**Table 8-6 closes with TST** (its own Scc-Memory and ANDI/EORI/ORI-to-
+CCR/SR gaps recorded above as out-of-scope, not unfinished business of
+this table). Then Table 8-7 (shift/rotate - note its own Register
+column is COUNT-DEPENDENT, `6+2n`/`8+2n`, a new axis this campaign
+has not yet attached, similar in kind to MULU/MULS's own `38+2n`
+formula at Table 8-4 R0326 already published; verify whether the
+model's own shift handlers compute a variable count the same way
+before assuming the formula composes cleanly), Table 8-8 (bit
+manipulation), Table 8-9 (conditional), Table 8-10
+(JMP/JSR/LEA/PEA/MOVEM), Table 8-11 (multiprecision - ADDX, CMPM,
+SUBX, ABCD, SBCD), Table 8-12 (miscellaneous, including ANDI/EORI/
+ORI's own six deferred CCR/SR forms from R0334), and whatever Table
+8-13/8-14 still needs beyond X-C1/X-C2's own already-published
+conventions.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
