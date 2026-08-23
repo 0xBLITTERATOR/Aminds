@@ -34,6 +34,49 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0352 FROZEN (2026-08-23) — il percorso bus temporizzato: la prima
+meta' implementativa di ADR-0015. La macchina composta ora ESEGUE nel
+tempo CCK.** `am_bus` possiede arbitraggio (regola slot-pari su hpos,
+H-3, parita' dalla struttura di Figure 6-9), ordine per-CCK
+(Timing → partecipanti via `am_chipset_tick` no-op → accesso CPU) e
+contabilita' del debito (modello deferred-elapse: ogni trasferimento
+avviene AL CCK del grant onorando i 2 CCK del ciclo di Decision 4). I
+sei accessor esistenti SONO il percorso temporizzato — **zero diff su
+`am_cpu.h` E `am_cpu.c`**, l'intero punto della direzione C3 di
+ADR-0013. `am_machine_step` clausola (iii) reale: addebito di boundary
+`n/2 − 2·cicli` da `last_instruction_timing`, col contratto difensivo
+dell'unione Gate 2 (refuse-to-charge su UNAVAILABLE/NONE, errore su `n`
+dispari, X-C6 gated dall'invariante `4(r+w) ≤ n` — scansione a 1.080
+asserzioni, 0 violazioni, celle piu' strette esattamente
+all'uguaglianza). Reset riordinato, fine NORMATIVA a `cck == 20`
+(X-P15 registrata: 4 read reali contro 6 documentati, coppia prefetch
+S-1). Determinismo raffinato per D8 (wiring = identita', helper di
+uguaglianza-di-stato nelle due suite toccate, topologia e costanza
+asserite).
+
+**Gate 3 eseguito come registrato da entrambi i pass del Gate 2: Opus
+via `gate-new-mechanism-implementation`, primo run verde.** Due
+scoperte genuine di Gate 3: (1) l'illustrazione di H-8
+`MOVE.L (xxx).L,(xxx).L` NON ha riga di dispatch (nessuna MOVE
+memoria-memoria e' decodificata) — l'esempio lavorato di X-C6 e'
+`ADDI.L #imm,(xxx).L` trapped sul read di destinazione, 28 CCK concessi
+vs 25 pubblicati; corretto in ADR, record e riga H-8 di questo file;
+(2) **il ri-fasamento spontaneo una-volta-per-scanline**: la linea PAL
+di 227 CCK (dispari) ri-fasa la griglia degli slot pari a ogni confine
+di linea, quindi un programma rettilineo su bus scarico paga un CCK di
+attesa per linea — comportamento di forma storica emerso dal modello,
+dentro la classe event-accurate di H-2/H-3, rilevante per la pista
+Visual68000.
+
+Gate 4 rieseguito indipendentemente dalla sessione orchestrante:
+**23.659 `[PASS]`, 0 `[FAIL]`, 117 banner, 0 warning, rc 0**
+(23.523 + 124 + 2 + 8 + 2, riconciliato esattamente), piu' spot review
+di `am_bus_cpu_cycle`, `am_bus_instruction_boundary` e del `read32`
+diviso. Nota rule-14: default Sonnet di Gate 4 non disponibile in
+sessione (Fable per scelta CLI di Francesco); gap dichiarato.
+
+---
+
 **FASE DI DESIGN DI ADR-0015 APERTA (2026-08-23) — R0352, il percorso
 bus temporizzato.** Autorizzata esplicitamente da Francesco («procedi
 con la fase di design»), sulla configurazione di modello che la policy
@@ -1487,7 +1530,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | H-5 | Exact refresh slot indices within $00–$07 | none needed until refresh DMA exists | Custom Chipset refresh Release |
 | H-6 | Autovectored interrupt-acknowledge duration and E-clock phase (Table 8-14's 44(5/3) assumes a 4-clock IACK; Amiga IACK is VPA/E-synchronised; E phase undefined at power-on) | none needed before the bus-wiring Release; E phase to be fixed by a documented convention | the bus-wiring Release / ADR-0015: consult User's Manual Sec 3.7, Sec 5, Appendix B |
 | H-7 | IPL sample point relative to the instruction's last bus cycle (Figure 5-11) | sample at the start of the step, same CCK as the previous boundary (ADR-0013 Decision 2) | bus-trace evidence; Figure 5-11 re-read at the bus-wiring Release |
-| H-8 | The clocks a partially-executed instruction consumed **before** a Group 0 (Address Error) fault. Table 8-14 documents the entry (50(4/7)); Section 8 documents totals for *completed* instructions; the pre-fault time appears nowhere | the published cost of an Address-Error-consumed execution is the entry cost alone (X-C2, R0326) | bus-trace evidence would show the aborted instruction's pre-fault cycles directly. **Named consequence:** for deep effective addresses the pre-fault plus entry bus cycles can exceed the published 50 clocks (e.g. `MOVE.L (xxx).L,(xxx).L` trapped on its destination write: 7 + 9 word cycles = 64), a second instance of ADR-0013 3(c)'s negative-remainder class — latent while nothing is charged, and a named obligation of ADR-0015 |
+| H-8 | The clocks a partially-executed instruction consumed **before** a Group 0 (Address Error) fault. Table 8-14 documents the entry (50(4/7)); Section 8 documents totals for *completed* instructions; the pre-fault time appears nowhere | the published cost of an Address-Error-consumed execution is the entry cost alone (X-C2, R0326) | bus-trace evidence would show the aborted instruction's pre-fault cycles directly. **Named consequence:** for deep effective addresses the pre-fault plus entry bus cycles can exceed the published 50 clocks (illustration corrected at R0352's Gate 3: the originally-cited `MOVE.L (xxx).L,(xxx).L` has no dispatch row in this codebase — no memory-to-memory MOVE is decoded; the real, tested instance is `ADDI.L #imm,(xxx).L` trapped on its destination read, 14 word cycles = 28 CCK vs the published 25), a second instance of ADR-0013 3(c)'s negative-remainder class — latent while nothing is charged, and a named obligation of ADR-0015 |
 | S-1 (disclosed simplification, Sec 17.6 — not a hypothesis) | The 68000's fetch-ahead is documented to exist (Section 8, Table 8-9, Table 8-14) but is not modelled | none — totals are exact without it; consequence: stale-fetch semantics for code modifying the following word(s) | Historical Validation failure attributable to stale fetch, or bus-trace evidence; remedy is a CPU-internal prefetch queue (ADR-0013 Decision 5's reopen condition) |
 | S-2 (disclosed simplification, registered R0340/B8 slice 3 — not a hypothesis) | TAS's own MC68000-documented indivisible (locked) read-modify-write bus cycle is not modelled — `handle_tas_*`'s own 7 memory forms each perform a plain, interruptible read then a plain, interruptible write, confirmed by direct inspection of every handler. Corroborated by AHRM finding F-6 ("the indivisible read-modify-write cycle... will not fit into a DMA memory access slot"), independently captured in R0325's own research before this question was asked. Extends R0326's own Class P framework (`specs/instruction_timing_semantics.md` Sec 8.4, which explicitly anticipated single-operand mnemonics needing this) with exception-list entry **X-P7**: documented `n(r/w)` is published and charged exactly as composed; the model's own real access is one read short at every memory form (writes identical), confirmed exhaustively (all 7 forms) at R0340's own Gate 4, first run, zero correction needed | none — TAS's own documented figure is published faithfully; consequence: TAS's own real execution in this model is interruptible by DMA in a way the documented figure assumes it is not | bus-trace evidence, or the Custom Chipset milestone's arbiter work — **trigger transferred by ADR-0015 Decision 12** (no lock primitive at the bus-wiring Release: with no DMA participant a lock is unobservable, and AHRM F-6 makes the eventual enforcement an arbiter-side exclusion whose semantics are Custom Chipset research) |
 
@@ -1631,23 +1674,42 @@ implementazione.
 
 ## Next Atomic Action
 
-**Gate 2 di ADR-0015, primo passaggio**: invocare
-`gate-architecture-review` con `model: fable` esplicito (override di
-fase design; fallback `opus` SOLO se Fable risulta indisponibile per
-quella specifica invocazione, registrandolo). Poi il **secondo
-passaggio cieco** (il reviewer non apre il primo rapporto finche' il
-proprio verdetto non e' congelato; appendice di riconciliazione dopo).
-Entrambi salvati verbatim in `R0352/docs/`. Poi: fondere i set di
-condizioni, presentarli a Francesco con la domanda esplicita
-(«applico le modifiche e approvi?»), e FERMARSI — l'approvazione di
-Gate 2 e dell'ADR e' sua. Se Francesco fornisce una propria specifica
-di review strutturata (come per ADR-0012 e ADR-0013), eseguirla
-verbatim come passaggio indipendente aggiuntivo.
+**R0353 — la seconda meta' di ADR-0015 (Decisioni 10/11):** il poll di
+boundary, la clausola (ii), lo stato STOP, X-C7, il fronte level-7, e
+l'arbitraggio di priorita' (Table 6-3). Da implementare secondo
+ADR-0015 D10 come gia' deciso e rivisto al Gate 2 — nessun nuovo Gate 2
+dovuto (le decisioni sono di questo ADR; entrambi i pass le hanno
+valutate: la questione «both halves together» di ADR-0012 e' onorata
+alla lettera, entrambe le meta' atterrano in R0353):
 
-Dopo l'approvazione: chiusura della fase di design (rimozione del pin
-di modello da `.claude/settings.json` in un commit ordinario, come
-CLAUDE.md prescrive), poi Gate 3 di R0352 secondo la decisione di
-Gate 2 sul modello.
+1. `am_chipset.h/.c`: `am_chipset_ipl` — il chipset PRESENTA un livello
+   (campo `uint8_t ipl`, 0 a init/reset, semantica F-11 «the request IS
+   the level being held»; sorgente reale arriva con Paula; i test lo
+   pilotano come stato d'interfaccia deterministico, non come seam).
+2. `am_cpu.h/.c`: campo `stopped` (proprieta' CPU, §15.6); `handle_stop`
+   lo imposta; `am_cpu_request_autovector_interrupt` lo azzera quando
+   riporta l'entry presa — il loop macchina non scrive MAI
+   `cpu->stopped` (unione item 13). L'entry autovettorizzata pubblica
+   **X-C7 = Table 8-14 `44(5/3)` come stampato, kind CONVENTION**
+   (footnote IACK-4-clock dichiarata; H-6 aperta, modello E-clock al
+   lavoro CIA). Aggiornare il commento «publishes NOTHING» (P2-R4).
+3. `am_bus.h/.c`: campo del livello precedentemente presentato (fronte
+   level-7; il campionatore e' della macchina, quindi anche la storia).
+4. `am_machine.c`: poll all'inizio di ogni step (H-7: stesso CCK del
+   boundary precedente); interrupt preso ⇒ la clausola (ii) E' lo step
+   (i push e il vector read sono cicli bus temporizzati; il resto via
+   boundary charge con X-C7); CPU stopped e non preso ⇒ clausola (i)
+   un CCK; STOP esce SOLO per clausola (ii) — le due meta' di ADR-0012
+   insieme. Priorita' Table 6-3 documentata (banale finche' l'unica
+   pendenza esterna e' l'interrupt).
+5. Suite nuova (poll, STOP halt/exit, fronte 7, X-C7, maschere) +
+   conferma strutturale R0324-style di ADR-0012 contro il percorso bus
+   implementato (D13/D6 di ADR-0013).
+
+Dopo R0353: la milestone ha i suoi quattro componenti completi; residui
+di chiusura: ratifica di Francesco (ADR-0015 + questa progressione),
+aggiornamento del dashboard, e la voce di Roadmap per la milestone
+successiva (Memory System) — che apre con la sua propria fase.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
