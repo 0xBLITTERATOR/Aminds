@@ -94,6 +94,16 @@
  * expect_tas_lock_difference and this batch's own
  * specs/instruction_timing_tas_semantics.md.
  *
+ * R0341 note (data-rollout batch B8, fourth slice): test_match_rows_b8d
+ * extends the same file with ALL 30 reachable Scc forms (16 conditions
+ * x 2 outcomes, less ST/SF's own unreachable third case) - exhaustive,
+ * confirming the outcome-dependent Register-column value matches
+ * exactly at every form, since resolve_scc performs zero memory access
+ * regardless of outcome (no divergence, no exception-list entry
+ * needed). Scc's own Memory column has no dispatch row at all in this
+ * codebase - a pre-existing CPU-implementation gap, out of scope - see
+ * this batch's own specs/instruction_timing_scc_semantics.md.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -3370,6 +3380,293 @@ static void test_tas_indivisible_lock_exception_list(void)
     expect_tas_lock_difference("TAS (xxx).L", "X-P7", &cpu, 4u, 1u, 1u);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0341 (batch B8, fourth slice): ALL 30 reachable Scc forms         */
+/* (16 conditions x 2 outcomes, less ST's own unreachable "false" and */
+/* SF's own unreachable "true") - exhaustive, not a sample, matching  */
+/* the documented value exactly at every form: no divergence, since   */
+/* resolve_scc performs zero memory access regardless of outcome. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b8d(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b8d\n");
+
+    /* ST_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x50C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "st_true executes");
+    expect_match("st_true", &cpu);
+
+    /* SF_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x51C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sf_false executes");
+    expect_match("sf_false", &cpu);
+
+    /* SHI_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x52C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "shi_true executes");
+    expect_match("shi_true", &cpu);
+
+    /* SHI_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x52C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "shi_false executes");
+    expect_match("shi_false", &cpu);
+
+    /* SLS_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x53C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sls_true executes");
+    expect_match("sls_true", &cpu);
+
+    /* SLS_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x53C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sls_false executes");
+    expect_match("sls_false", &cpu);
+
+    /* SCC_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x54C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "scc_true executes");
+    expect_match("scc_true", &cpu);
+
+    /* SCC_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x54C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "scc_false executes");
+    expect_match("scc_false", &cpu);
+
+    /* SCS_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x55C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "scs_true executes");
+    expect_match("scs_true", &cpu);
+
+    /* SCS_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x55C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "scs_false executes");
+    expect_match("scs_false", &cpu);
+
+    /* SNE_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x56C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sne_true executes");
+    expect_match("sne_true", &cpu);
+
+    /* SNE_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x56C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sne_false executes");
+    expect_match("sne_false", &cpu);
+
+    /* SEQ_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x57C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "seq_true executes");
+    expect_match("seq_true", &cpu);
+
+    /* SEQ_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x57C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "seq_false executes");
+    expect_match("seq_false", &cpu);
+
+    /* SVC_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x58C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "svc_true executes");
+    expect_match("svc_true", &cpu);
+
+    /* SVC_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x58C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_V);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "svc_false executes");
+    expect_match("svc_false", &cpu);
+
+    /* SVS_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x59C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_V);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "svs_true executes");
+    expect_match("svs_true", &cpu);
+
+    /* SVS_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x59C0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "svs_false executes");
+    expect_match("svs_false", &cpu);
+
+    /* SPL_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x5AC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "spl_true executes");
+    expect_match("spl_true", &cpu);
+
+    /* SPL_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x5AC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "spl_false executes");
+    expect_match("spl_false", &cpu);
+
+    /* SMI_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x5BC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "smi_true executes");
+    expect_match("smi_true", &cpu);
+
+    /* SMI_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x5BC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "smi_false executes");
+    expect_match("smi_false", &cpu);
+
+    /* SGE_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x5CC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sge_true executes");
+    expect_match("sge_true", &cpu);
+
+    /* SGE_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x5CC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sge_false executes");
+    expect_match("sge_false", &cpu);
+
+    /* SLT_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x5DC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "slt_true executes");
+    expect_match("slt_true", &cpu);
+
+    /* SLT_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x5DC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "slt_false executes");
+    expect_match("slt_false", &cpu);
+
+    /* SGT_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x5EC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sgt_true executes");
+    expect_match("sgt_true", &cpu);
+
+    /* SGT_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x5EC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sgt_false executes");
+    expect_match("sgt_false", &cpu);
+
+    /* SLE_TRUE - Table 8-6 Scc, Byte True, Register: 6(1/0) */
+    opcode = (uint16_t)(0x5FC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sle_true executes");
+    expect_match("sle_true", &cpu);
+
+    /* SLE_FALSE - Table 8-6 Scc, Byte False, Register: 4(1/0) */
+    opcode = (uint16_t)(0x5FC0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sle_false executes");
+    expect_match("sle_false", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -3528,6 +3825,7 @@ int main(void)
     test_match_rows_b8b();
     test_match_rows_b8c();
     test_tas_indivisible_lock_exception_list();
+    test_match_rows_b8d();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

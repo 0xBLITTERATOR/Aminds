@@ -873,6 +873,9 @@ static const am_cpu_timing_cell_t k_timing_tas_ix = { 24u, 4u, 1u }; /* Table 8-
 static const am_cpu_timing_cell_t k_timing_tas_pd = { 20u, 3u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(pd) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
 static const am_cpu_timing_cell_t k_timing_tas_pi = { 18u, 3u, 1u }; /* Table 8-6 TAS Memory base (14, 2, 1) + Table 8-1 EA(pi) - X-P7/S-2, see specs/instruction_timing_tas_semantics.md */
 
+static const am_cpu_timing_cell_t k_timing_scc_dn_false = { 4u, 1u, 0u }; /* Table 8-6 Scc, Byte False, Register - standalone complete value; outcome-dependent, selected dynamically in resolve_scc, the same pattern Bcc/STOP/DIVU already use */
+static const am_cpu_timing_cell_t k_timing_scc_dn_true = { 6u, 1u, 0u }; /* Table 8-6 Scc, Byte True, Register - standalone complete value; outcome-dependent, selected dynamically in resolve_scc */
+
 /*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
@@ -53221,6 +53224,8 @@ static am_status_t resolve_scc(am_cpu_t *cpu, uint16_t opcode, int condition_tru
     byte_result = condition_true ? 0xFFu : 0x00u;
     cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | byte_result;
     cpu->pc += 2u; /* opcode word only; Scc Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT,
+                         condition_true ? &k_timing_scc_dn_true : &k_timing_scc_dn_false); /* B8 */
     return AM_OK;
 }
 
@@ -54685,22 +54690,22 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_RTR_MASK,           AM_CPU_OPCODE_RTR_MATCH,           handle_rtr, 0u },
     { AM_CPU_OPCODE_TRAP_MASK,          AM_CPU_OPCODE_TRAP_MATCH,          handle_trap, 1u },
     { AM_CPU_OPCODE_TRAPV_MASK,         AM_CPU_OPCODE_TRAPV_MATCH,         handle_trapv, 0u },
-    { AM_CPU_OPCODE_ST_MASK,            AM_CPU_OPCODE_ST_MATCH,            handle_st, 0u },
-    { AM_CPU_OPCODE_SF_MASK,            AM_CPU_OPCODE_SF_MATCH,            handle_sf, 0u },
-    { AM_CPU_OPCODE_SHI_MASK,           AM_CPU_OPCODE_SHI_MATCH,           handle_shi, 0u },
-    { AM_CPU_OPCODE_SLS_MASK,           AM_CPU_OPCODE_SLS_MATCH,           handle_sls, 0u },
-    { AM_CPU_OPCODE_SCC_MASK,           AM_CPU_OPCODE_SCC_MATCH,           handle_scc, 0u },
-    { AM_CPU_OPCODE_SCS_MASK,           AM_CPU_OPCODE_SCS_MATCH,           handle_scs, 0u },
-    { AM_CPU_OPCODE_SNE_MASK,           AM_CPU_OPCODE_SNE_MATCH,           handle_sne, 0u },
-    { AM_CPU_OPCODE_SEQ_MASK,           AM_CPU_OPCODE_SEQ_MATCH,           handle_seq, 0u },
-    { AM_CPU_OPCODE_SVC_MASK,           AM_CPU_OPCODE_SVC_MATCH,           handle_svc, 0u },
-    { AM_CPU_OPCODE_SVS_MASK,           AM_CPU_OPCODE_SVS_MATCH,           handle_svs, 0u },
-    { AM_CPU_OPCODE_SPL_MASK,           AM_CPU_OPCODE_SPL_MATCH,           handle_spl, 0u },
-    { AM_CPU_OPCODE_SMI_MASK,           AM_CPU_OPCODE_SMI_MATCH,           handle_smi, 0u },
-    { AM_CPU_OPCODE_SGE_MASK,           AM_CPU_OPCODE_SGE_MATCH,           handle_sge, 0u },
-    { AM_CPU_OPCODE_SLT_MASK,           AM_CPU_OPCODE_SLT_MATCH,           handle_slt, 0u },
-    { AM_CPU_OPCODE_SGT_MASK,           AM_CPU_OPCODE_SGT_MATCH,           handle_sgt, 0u },
-    { AM_CPU_OPCODE_SLE_MASK,           AM_CPU_OPCODE_SLE_MATCH,           handle_sle, 0u },
+    { AM_CPU_OPCODE_ST_MASK,            AM_CPU_OPCODE_ST_MATCH,            handle_st, 1u },
+    { AM_CPU_OPCODE_SF_MASK,            AM_CPU_OPCODE_SF_MATCH,            handle_sf, 1u },
+    { AM_CPU_OPCODE_SHI_MASK,           AM_CPU_OPCODE_SHI_MATCH,           handle_shi, 1u },
+    { AM_CPU_OPCODE_SLS_MASK,           AM_CPU_OPCODE_SLS_MATCH,           handle_sls, 1u },
+    { AM_CPU_OPCODE_SCC_MASK,           AM_CPU_OPCODE_SCC_MATCH,           handle_scc, 1u },
+    { AM_CPU_OPCODE_SCS_MASK,           AM_CPU_OPCODE_SCS_MATCH,           handle_scs, 1u },
+    { AM_CPU_OPCODE_SNE_MASK,           AM_CPU_OPCODE_SNE_MATCH,           handle_sne, 1u },
+    { AM_CPU_OPCODE_SEQ_MASK,           AM_CPU_OPCODE_SEQ_MATCH,           handle_seq, 1u },
+    { AM_CPU_OPCODE_SVC_MASK,           AM_CPU_OPCODE_SVC_MATCH,           handle_svc, 1u },
+    { AM_CPU_OPCODE_SVS_MASK,           AM_CPU_OPCODE_SVS_MATCH,           handle_svs, 1u },
+    { AM_CPU_OPCODE_SPL_MASK,           AM_CPU_OPCODE_SPL_MATCH,           handle_spl, 1u },
+    { AM_CPU_OPCODE_SMI_MASK,           AM_CPU_OPCODE_SMI_MATCH,           handle_smi, 1u },
+    { AM_CPU_OPCODE_SGE_MASK,           AM_CPU_OPCODE_SGE_MATCH,           handle_sge, 1u },
+    { AM_CPU_OPCODE_SLT_MASK,           AM_CPU_OPCODE_SLT_MATCH,           handle_slt, 1u },
+    { AM_CPU_OPCODE_SGT_MASK,           AM_CPU_OPCODE_SGT_MATCH,           handle_sgt, 1u },
+    { AM_CPU_OPCODE_SLE_MASK,           AM_CPU_OPCODE_SLE_MATCH,           handle_sle, 1u },
     { AM_CPU_OPCODE_DBT_MASK,           AM_CPU_OPCODE_DBT_MATCH,           handle_dbt, 0u },
     { AM_CPU_OPCODE_DBRA_MASK,          AM_CPU_OPCODE_DBRA_MATCH,          handle_dbra, 0u },
     { AM_CPU_OPCODE_DBHI_MASK,          AM_CPU_OPCODE_DBHI_MATCH,          handle_dbhi, 0u },
