@@ -34,6 +34,28 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0334 FROZEN (2026-08-23) — batch B7's own second slice (ANDI/EORI/
+ORI, Table 8-5's own rows, 72 forms) is attached.** Same shape as R0333's
+own ADDI/SUBI slice (standalone `op #,Dn` column, composable `op #,M`
+column, single register field), with one genuine numeric difference
+verified rather than assumed: ANDI's own Long `op #,Dn` value is
+`14(3/0)`, where EORI/ORI share `16(3/0)` with ADDI/SUBI — confirmed
+against the primary source text directly and against
+`handle_andi_l_dn`'s own real bus-access count (identical to its
+siblings' `r=3`; only the documented `n` differs, the same "`n`
+differs, `r`/`w` does not" pattern from Table 8-4's own `**`-bump
+cases). Also confirmed: ANDI, EORI, and ORI each carry two more
+handlers (`_b_ccr`, `_w_sr`) than their own 8-mode grid — these
+implement "ANDI/EORI/ORI to CCR/SR", genuinely Table 8-12's own rows
+(all six share `20(3/0)`), not Table 8-5's, and are deliberately left
+`UNAVAILABLE`, owned by a future batch. The access-count cross-check
+sampled 23 of the 72 forms (every mode at least once for all three
+mnemonics, plus `ANDI.L #,Dn` explicitly). Gate 4 (clean out-of-tree
+rebuild): **20,896 `[PASS]`, 0 `[FAIL]`, 99 banners, 0 warnings, rc 0**;
+20,896 − 190 = 20,706, exactly R0333's own baseline.
+`include/aminds/am_cpu.h` untouched. ANDI, EORI, and ORI now at 100%
+coverage of their own Table 8-5 addressing-mode surface.
+
 **R0333 FROZEN (2026-08-23) — the seventh data-rollout batch (B7,
 first slice: ADDI/SUBI, Table 8-5's own rows, 48 forms) is attached.**
 The first Release in the campaign to leave Table 8-4 behind — B1-B6
@@ -204,11 +226,27 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0333 — CPU Instruction Timing, Data Batch B7 First Slice (ADDI/SUBI)**
-(`releases/R0333_CPU_Instruction_Timing_Addi_Subi/`). **Status: FROZEN
+**R0334 — CPU Instruction Timing, Data Batch B7 Second Slice (ANDI/EORI/ORI)**
+(`releases/R0334_CPU_Instruction_Timing_Andi_Eori_Ori/`). **Status: FROZEN
 (2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
-work is batch **B7's own next slice** (likely ANDI/EORI/ORI together)
-— see the sequence table and "Next Atomic Action".
+work is batch **B7's own third slice** (CMPI) — see the sequence table
+and "Next Atomic Action".
+
+What R0334 built: 72 `static const am_cpu_timing_cell_t` constants — 9
+standalone `op #,Dn` values (ANDI/EORI/ORI at B/W/L, ANDI's own Long
+value `14(3/0)` genuinely differing from EORI/ORI's shared `16(3/0)`,
+verified against both the primary source text and `handle_andi_l_dn`'s
+own real bus-access count) and 63 `Table 8-5 op #,M base + Table 8-1
+EA` compositions; 72 `timing_publish_cell(...)` calls; 72 row-gate
+flips (the six `_b_ccr`/`_w_sr` handlers for ANDI/EORI/ORI deliberately
+left ungated — confirmed to belong to Table 8-12, not Table 8-5).
+`include/aminds/am_cpu.h` untouched. New suite
+`test_cpu_timing_andi_eori_ori.c` (144 checks, all 72 forms); the
+shared `test_cpu_timing_access_count.c` extended with
+`test_match_rows_b7b` covering 23 of the 72 forms (46 checks) — every
+addressing mode at least once for all three mnemonics, spread across
+sizes, explicitly including `ANDI.L #,Dn`. Both suites passed on their
+first run.
 
 What R0333 built: 48 `static const am_cpu_timing_cell_t` constants — 6
 standalone `op #,Dn` values (ADDI/SUBI at B/W/L) and 42 `Table 8-5 op
@@ -519,7 +557,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0331 | Batch B5: Table 8-4's EOR row + Table 8-1, 24 rows | **FROZEN 2026-08-23.** All EXACT, `***` footnote resolved by direct code inspection (`EOR Dn,Dn` is a complete standalone value, not a composition base — the two readings are numerically indistinguishable, since Table 8-1's own Dn/An row is 0,0,0; settled by confirming `handle_eor_[bl]_dn_dn` call no `am_memory_*` function at all), exhaustive cross-check (all 24 forms, not sampled) given the genuine interpretive risk. EOR at 100% coverage of its own addressing-mode surface. |
 | R0332 | Batch B6: Table 8-4's CMP/CMPA row + Table 8-1, 57 rows | **FROZEN 2026-08-23.** All EXACT, confirmed no `**` bump on the Long row (unlike ADD/SUB/AND/OR) by both the printed table text and direct code inspection (`handle_cmp_l_dn_dn`/`handle_cmpa_l_an`/`handle_cmpa_l_dn` contain no addressing-mode-dependent cost logic at all). CMP/CMPA at 100% coverage of their own existing dispatch-table surface; CMP's pre-existing "no An-source row" gap confirmed still true, unaffected. |
 | R0333 | Batch B7, first slice: Table 8-5's ADDI/SUBI rows + Table 8-1, 48 rows | **FROZEN 2026-08-23.** All EXACT, confirmed the `op #,Dn` column's own standalone (no `+`) reading and the single-register-field opcode convention (genuinely different from every Table 8-4 mnemonic) by direct code inspection before any constant was written. ADDI/SUBI at 100% coverage of their own existing dispatch-table surface. First Release outside Table 8-4. |
-| B7 (further slices) / B8–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5's remaining mnemonics (ANDI, EORI, ORI, CMPI, MOVEQ, ADDQ, SUBQ); 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0334 | Batch B7, second slice: Table 8-5's ANDI/EORI/ORI rows + Table 8-1, 72 rows | **FROZEN 2026-08-23.** All EXACT, confirmed ANDI's own differing Long `op #,Dn` value (`14(3/0)` vs EORI/ORI's `16(3/0)`) by both primary source text and direct code inspection; confirmed and excluded ANDI/EORI/ORI's own six Table 8-12 CCR/SR handlers. ANDI/EORI/ORI at 100% coverage of their own Table 8-5 surface. |
+| B7 (further slices) / B8–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5's remaining mnemonics (CMPI, MOVEQ, ADDQ, SUBQ); 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -631,39 +670,43 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B7, next slice — likely ANDI/EORI/ORI together.** R0333 closed
-B7's own first slice (ADDI/SUBI, 48 forms). Table 8-5 (Immediate
-Instructions) has nine mnemonics total; ANDI, EORI, and ORI remain the
-most structurally similar to ADDI/SUBI's own now-proven shape (a
-standalone `op #,Dn` column, a composable `op #,M` column, the same
-single-register-field opcode convention) and are the natural next
-slice, **but two things must be verified, not assumed, at this slice's
-own Gate 0 before any constant is written**: (1) ANDI's own Long
-`#,Dn` value is transcribed as `14(3/0)` where ADDI/EORI/ORI/SUBI all
-share `16(3/0)` — re-read the printed table text directly to confirm
-this is real, not a transcription artifact, the same discipline
-applied to CMP/CMPA's own "no bump" claim at B6; (2) ANDI has two
-extra handlers (`handle_andi_b_ccr`, `handle_andi_w_sr`) beyond the
-expected 8-mode × 3-size grid — already confirmed at R0333's own Gate
-0 to belong to Table 8-12 (Miscellaneous: "ANDI to CCR" `20(3/0)`,
-"ANDI to SR" `20(3/0)`), not Table 8-5, so this slice's own scope
-should explicitly exclude them rather than accidentally publish Table
-8-5 data onto Table 8-12 rows. After ANDI/EORI/ORI: CMPI (a genuinely
-different shape, no write column at all, like CMP at Table 8-4 — its
-own Long `#,Dn` value, `14(3/0)`, also differs from ADDI's `16(3/0)`
-and must be verified the same way); MOVEQ (a single-form mnemonic,
-Long only, no extension word at all — its own "immediate" is the low
-byte of the opcode word itself, a genuinely different mechanism
-deserving its own dedicated slice); ADDQ/SUBQ (a 3-bit "quick"
-immediate embedded in the opcode, a real `op #,An` column with its own
-footnote — "`*` as printed in the source; word-size only for An" —
-needing its own verification). Then Table 8-6 (single-operand — CLR,
-NEG, NEGX, NOT, TAS, TST), Table 8-7 (shift/rotate), Table 8-8 (bit
-manipulation), Table 8-9 (conditional), Table 8-10
-(JMP/JSR/LEA/PEA/MOVEM), Table 8-11 (multiprecision — ADDX, CMPM,
-SUBX, ABCD, SBCD), Table 8-12 (miscellaneous, including ANDI's own
-deferred CCR/SR forms), and whatever Table 8-13/8-14 still needs beyond
-X-C1/X-C2's own already-published conventions. The two already-flagged
+**Batch B7, third slice — CMPI.** R0334 closed B7's own second slice
+(ANDI/EORI/ORI, 72 forms), confirming ANDI's own real Long `#,Dn`
+discrepancy and excluding all six mnemonics' own Table 8-12 CCR/SR
+forms. CMPI is Table 8-5's own next mnemonic and a genuinely different
+shape from every mnemonic B7 has attached so far: like CMP itself at
+Table 8-4 (B6), CMPI has **no write column at all** (`op #,M` is a
+read-compare, never a store — the printed row is `op #,Dn` /
+`op #,An` / `op #,M`, but unlike ADDI/SUBI/ANDI/EORI/ORI's own shape,
+CMPI's own `op #,M` column, though present, never writes). **To be
+verified, not assumed, at this slice's own Gate 0 before any constant
+is written:** (1) CMPI's own Long `#,Dn` value is transcribed as
+`14(3/0)`, matching ANDI's own `14(3/0)` rather than the `16(3/0)`
+majority (EORI/ORI/ADDI/SUBI) — re-read the printed table text
+directly to confirm, the same discipline just applied to ANDI, and do
+NOT assume CMPI's own value matches ANDI's just because both differ
+from the majority; the coincidence (if real) may or may not share a
+cause, and should be stated as observed, not explained without
+evidence (No Fabricated Knowledge, Manifest Sec 6.4); (2) confirm via
+real handler inspection (`handle_cmpi_l_dn` or equivalent) that the
+`op #,M` column's own bus accesses are read-only (`w=0` throughout,
+mirroring CMP's own shape at Table 8-4) before writing the composition
+formula; (3) survey CMPI's own handler count directly rather than
+assuming it matches ADDI/SUBI/ANDI/EORI/ORI's own 8-mode grid — CMPI
+may have its own addressing-mode restrictions worth checking. After
+CMPI: MOVEQ (a single-form mnemonic, Long only, no extension word at
+all — its own "immediate" is the low byte of the opcode word itself, a
+genuinely different mechanism deserving its own dedicated slice);
+ADDQ/SUBQ (a 3-bit "quick" immediate embedded in the opcode, a real
+`op #,An` column with its own footnote — "`*` as printed in the
+source; word-size only for An" — needing its own verification). Then
+Table 8-6 (single-operand — CLR, NEG, NEGX, NOT, TAS, TST), Table 8-7
+(shift/rotate), Table 8-8 (bit manipulation), Table 8-9 (conditional),
+Table 8-10 (JMP/JSR/LEA/PEA/MOVEM), Table 8-11 (multiprecision — ADDX,
+CMPM, SUBX, ABCD, SBCD), Table 8-12 (miscellaneous, including
+ANDI/EORI/ORI's own six deferred CCR/SR forms from R0334), and
+whatever Table 8-13/8-14 still needs beyond X-C1/X-C2's own
+already-published conventions. The two already-flagged
 transcription-quality items (the MOVEM/MOVE.L cells near H-1 and Table
 8-12's RTR `20(2/0)` anomaly, both in the Known Architectural Gaps
 Registry above) are owned by whichever future batch actually reaches
