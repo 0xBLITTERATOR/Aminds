@@ -32,6 +32,15 @@
  * meaning) needed the strongest available confirmation, not a
  * representative one.
  *
+ * R0332 note (data-rollout batch B6): test_match_rows_b6 extends the
+ * same file with a representative sample of the 57 CMP.B/W/L and
+ * CMPA.W/L forms B6 attached, covering every addressing mode at least
+ * once for both mnemonics plus every register-direct self case at
+ * every applicable size - Table 8-4's own CMP/CMPA row carries no **
+ * bump marker at all on its Long line (unlike ADD/SUB/AND/OR), a claim
+ * confirmed directly against real bus behaviour here after first being
+ * confirmed by code inspection at Gate 0.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -1757,6 +1766,285 @@ static void test_match_rows_b5(void)
     expect_match("eor_w_dn_pi", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0332 (batch B6): a representative sample of the 57 CMP.B/W/L and  */
+/* CMPA.W/L forms B6 attached - every addressing mode at least once   */
+/* for both mnemonics, plus every register-direct "no-bump" self case */
+/* (CMP Dn,Dn at all three sizes; CMPA Dn,An and An,An at both sizes)  */
+/* since Table 8-4's own CMP/CMPA row carries no ** marker at all on  */
+/* its Long line - the batch's own crux claim, already confirmed by   */
+/* direct code inspection at Gate 0 (handle_cmp_l_dn_dn and           */
+/* handle_cmpa_l_an perform zero memory access, with no conditional   */
+/* bump logic anywhere in the handler), and confirmed again here      */
+/* against real bus behaviour. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b6(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b6\n");
+
+    /* CMP_B_DN_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 4(1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_B_DN_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_b_dn_dn executes");
+    expect_match("cmp_b_dn_dn", &cpu);
+
+    /* CMP_W_DN_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 4(1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_W_DN_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_w_dn_dn executes");
+    expect_match("cmp_w_dn_dn", &cpu);
+
+    /* CMP_L_DN_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 6(1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_L_DN_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_l_dn_dn executes");
+    expect_match("cmp_l_dn_dn", &cpu);
+
+    /* CMP_B_AI_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 8(2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_B_AI_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_b_ai_dn executes");
+    expect_match("cmp_b_ai_dn", &cpu);
+
+    /* CMP_W_AL_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 16(4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_W_AL_DN_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_w_al_dn executes");
+    expect_match("cmp_w_al_dn", &cpu);
+
+    /* CMP_L_AW_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 18(4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_L_AW_DN_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_l_aw_dn executes");
+    expect_match("cmp_l_aw_dn", &cpu);
+
+    /* CMP_B_DI_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 12(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_B_DI_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_b_di_dn executes");
+    expect_match("cmp_b_di_dn", &cpu);
+
+    /* CMP_W_IX_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 14(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_W_IX_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_w_ix_dn executes");
+    expect_match("cmp_w_ix_dn", &cpu);
+
+    /* CMP_L_PCDI_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 18(4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_L_PCDI_DN_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_l_pcdi_dn executes");
+    expect_match("cmp_l_pcdi_dn", &cpu);
+
+    /* CMP_B_PCIX_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 14(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_B_PCIX_DN_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_b_pcix_dn executes");
+    expect_match("cmp_b_pcix_dn", &cpu);
+
+    /* CMP_W_PD_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 10(2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_W_PD_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_w_pd_dn executes");
+    expect_match("cmp_w_pd_dn", &cpu);
+
+    /* CMP_L_PI_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 14(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_L_PI_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_l_pi_dn executes");
+    expect_match("cmp_l_pi_dn", &cpu);
+
+    /* CMP_B_IMM_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 8(2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_B_IMM_DN_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_b_imm_dn executes");
+    expect_match("cmp_b_imm_dn", &cpu);
+
+    /* CMP_L_IMM_DN - Table 8-4 CMP op<ea>,Dn base + Table 8-1 EA: 14(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_L_IMM_DN_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmp_l_imm_dn executes");
+    expect_match("cmp_l_imm_dn", &cpu);
+
+    /* CMPA_W_DN - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 6(1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_W_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_w_dn executes");
+    expect_match("cmpa_w_dn", &cpu);
+
+    /* CMPA_L_DN - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 6(1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_L_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_l_dn executes");
+    expect_match("cmpa_l_dn", &cpu);
+
+    /* CMPA_W_AN - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 6(1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_W_AN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_w_an executes");
+    expect_match("cmpa_w_an", &cpu);
+
+    /* CMPA_L_AN - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 6(1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_L_AN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_l_an executes");
+    expect_match("cmpa_l_an", &cpu);
+
+    /* CMPA_W_AI - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 10(2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_W_AI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_w_ai executes");
+    expect_match("cmpa_w_ai", &cpu);
+
+    /* CMPA_L_AL - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 22(5/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_L_AL_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    cpu.a[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_l_al executes");
+    expect_match("cmpa_l_al", &cpu);
+
+    /* CMPA_W_AW - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 14(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_W_AW_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.a[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_w_aw executes");
+    expect_match("cmpa_w_aw", &cpu);
+
+    /* CMPA_L_DI - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 18(4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_L_DI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_l_di executes");
+    expect_match("cmpa_l_di", &cpu);
+
+    /* CMPA_W_IX - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 16(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_W_IX_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_w_ix executes");
+    expect_match("cmpa_w_ix", &cpu);
+
+    /* CMPA_L_PCDI - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 18(4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_L_PCDI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_l_pcdi executes");
+    expect_match("cmpa_l_pcdi", &cpu);
+
+    /* CMPA_W_PCIX - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 16(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_W_PCIX_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_w_pcix executes");
+    expect_match("cmpa_w_pcix", &cpu);
+
+    /* CMPA_L_PD - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 16(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_L_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_l_pd executes");
+    expect_match("cmpa_l_pd", &cpu);
+
+    /* CMPA_W_PI - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 10(2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_W_PI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_w_pi executes");
+    expect_match("cmpa_w_pi", &cpu);
+
+    /* CMPA_L_IMM - Table 8-4 CMPA op<ea>,An base + Table 8-1 EA: 14(3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPA_L_IMM_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpa_l_imm executes");
+    expect_match("cmpa_l_imm", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -1900,6 +2188,7 @@ int main(void)
     test_match_rows_b3();
     test_match_rows_b4();
     test_match_rows_b5();
+    test_match_rows_b6();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
