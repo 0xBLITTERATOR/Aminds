@@ -530,48 +530,61 @@ static void test_add_w_ai_dn_publishes_base_plus_effective_address(void)
 /* Freshness and the rollout posture                                 */
 /* ---------------------------------------------------------------- */
 
-static void test_an_unattached_form_reports_unavailable(void)
+static void test_the_rollout_posture_has_ended(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t memory = {0};
 
-    printf("test_an_unattached_form_reports_unavailable\n");
+    printf("test_the_rollout_posture_has_ended\n");
     seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_NOP);
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "a proof-set NOP executes first");
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
           "the field holds real data, 4(1/0), before the un-attached form runs");
 
-    /* MULU.W (A0),D0 - a decoded instruction whose timing data belongs
-     * to a later batch (Table 8-4's starred MULU/MULS/DIVU/DIVS
-     * residue, scheduled last in the campaign), so its dispatch row is
-     * still gated 0. CMPM.W (A0)+,(A0)+ - this test's own form until
-     * B14 (R0348) - is EXCLUDED here: R0348 attached Table 8-11, so
-     * its row gate is now 1u. The successor was reserved in advance
-     * and chosen for longevity: MULU's own batch is the last one the
-     * campaign has left. */
+    /* R0351 REWRITE - this test's premise has expired, deliberately.
+     *
+     * From R0326 to R0350 this file always kept one deliberately
+     * un-attached opcode as a worked example that the row gate really
+     * masks missing data: MOVE.L (An),Dn, then CLR.W, TST.W,
+     * ASL.W (An), CMPM.W and finally MULU.W (A0). R0351 attached Table
+     * 8-4's starred residue, and with it the LAST gated-0 row in the
+     * dispatch table - 1164 of 1164 now publish. There is no seventh
+     * placeholder to move to, because there is nothing left un-attached.
+     *
+     * The masking mechanism itself is unchanged and still enforced: the
+     * dispatcher still backstops any row whose publishes_timing is 0.
+     * What has ended is the rollout POSTURE - the campaign-long state in
+     * which some decoded forms honestly had no data. So the assertion is
+     * inverted rather than retargeted: the form that was un-attached
+     * longest now publishes its own real figure. */
     am_memory_write16(&memory, cpu.pc, (uint16_t)(AM_CPU_OPCODE_MULU_W_AI_MATCH | 0u));
+    cpu.a[0] = 0x00000200u;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (A0),D0 executes");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u),
-          "*** a not-yet-attached form reads UNAVAILABLE 0(0/0): the dispatcher's backstop "
-          "overwrites the previous execution's EXACT 4(1/0), so a stale value can never "
-          "masquerade as fresh data");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 42u, 2u, 0u),
+          "*** the campaign's last placeholder now publishes EXACT 42(2/0) - Table 8-4's own "
+          "documented MULU formula 38+2n evaluated at n=0 for a zero source, composed with "
+          "Table 8-1's (An) word EA time. No dispatch row reads UNAVAILABLE any more");
 }
 
-static void test_an_unattached_trapped_form_reports_unavailable(void)
+static void test_a_trapped_form_publishes_the_entry_it_reaches(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t memory = {0};
     uint16_t opcode;
 
-    printf("test_an_unattached_trapped_form_reports_unavailable\n");
-    /* MULU.W (A0),D0 with an odd A0: a gated-0 row (Table 8-4's
-     * starred residue, still un-attached) whose execution ends in the
-     * centrally-published Address Error entry - its operand read is a
-     * WORD access, so an odd address really faults. That word-or-long
-     * requirement is why the successor could not simply be any
-     * un-attached form: a byte access never faults on an odd address.
-     * CMPM.W - this test's own form until B14 (R0348) - is EXCLUDED
-     * here: R0348 attached Table 8-11, so its row gate is now 1u. */
+    printf("test_a_trapped_form_publishes_the_entry_it_reaches\n");
+    /* R0351 REWRITE, the companion to the test above. This assertion
+     * used to be that a gated-0 row's centrally-published exception
+     * entry stays MASKED. With no gated-0 row left anywhere, the
+     * mechanism can no longer be exercised that way - so the assertion
+     * becomes its positive form: an execution consumed by an Address
+     * Error publishes the ENTRY's cost, not the instruction's.
+     *
+     * That is X-C2's own convention (R0326) and it is the fact worth
+     * protecting long after the rollout ended: the cost of a trapped
+     * execution belongs to the entry sequence, and every handler in
+     * this codebase leaves its own publish off the trapped path for
+     * exactly that reason. */
     opcode = (uint16_t)(AM_CPU_OPCODE_MULU_W_AI_MATCH | 0u);
     seed_instruction(&cpu, &memory, 0x00000100u, opcode);
     am_memory_write32(&memory, 3u * 4u, 0x00000280u);
@@ -579,13 +592,13 @@ static void test_an_unattached_trapped_form_reports_unavailable(void)
     cpu.ssp = 0x00000300u;
     cpu.sr = AM_CPU_SR_SUPERVISOR;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "the trapped un-attached form returns AM_OK");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "the trapped form returns AM_OK");
     CHECK(cpu.pc == 0x00000280u, "the Address Error entry really happened");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u),
-          "*** an un-attached form whose execution ended in a centrally-published exception "
-          "entry still reads UNAVAILABLE: the row gate masks the central publication until that "
-          "form's own batch lands - one uniform rule, asserted deliberately, so the campaign "
-          "cannot leak a half-attached form");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, 50u, 4u, 7u),
+          "*** an execution consumed by an Address Error publishes the ENTRY's own cost, "
+          "CONVENTION 50(4/7) - convention X-C2, not the instruction's own figure: the "
+          "instruction never completed, and every handler leaves its publish off the trapped "
+          "path so the central publisher's value is the one that stands");
 }
 
 /* ---------------------------------------------------------------- */
@@ -673,9 +686,11 @@ static void test_publication_is_deterministic(void)
     int i;
     /* A mixed sequence: a proof-set form, an un-attached form, a
      * proof-set form with a different kind, and one failing execution.
-     * MULU.W (A0),D0 - this test's own un-attached form since R0348:
-     * R0348 attached Table 8-11, so CMPM.W's own row gate is now 1u
-     * and it would no longer represent an un-attached form here. This particular test's own outcome does
+     * MULU.W (A0),D0 - R0351 UPDATE: this sequence used to need an
+     * UN-ATTACHED form, and no such form exists any more (1164 of 1164
+     * dispatch rows publish). The opcode stays because determinism is
+     * what this test asserts and a mixed sequence still exercises it;
+     * only the reason for choosing this particular member has expired. This particular test's own outcome does
      * not depend on which un-attached form is used (only that one is),
      * so this swap does not change PASS/FAIL - it is corrected purely
      * so the comment and opcode stay factually accurate. */
@@ -770,8 +785,8 @@ int main(void)
     test_trap_publishes_the_table_8_14_entry();
     test_add_w_ai_dn_publishes_base_plus_effective_address();
 
-    test_an_unattached_form_reports_unavailable();
-    test_an_unattached_trapped_form_reports_unavailable();
+    test_the_rollout_posture_has_ended();
+    test_a_trapped_form_publishes_the_entry_it_reaches();
 
     test_an_undecoded_opcode_leaves_the_cpu_untouched();
     test_a_failing_memory_access_leaves_the_cpu_untouched();

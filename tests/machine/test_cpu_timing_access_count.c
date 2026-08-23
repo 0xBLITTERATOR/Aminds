@@ -8312,35 +8312,32 @@ static void test_exception_list_rows(void)
 /* The campaign's baseline discipline                                */
 /* ---------------------------------------------------------------- */
 
-static void test_an_unattached_form_is_measured_and_recorded(void)
+static void test_the_last_placeholder_now_matches(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t memory = {0};
     char message[256];
 
-    printf("test_an_unattached_form_is_measured_and_recorded\n");
-    /* MULU.W (A0),D0 - this test's own form since R0348: R0348
-     * attached Table 8-11, so CMPM.W's own row gate is now 1u and it
-     * would no longer exercise the still-unattached behaviour this
-     * test targets. MULU.W remains gated 0 - Table 8-4's starred
-     * MULU/MULS/DIVU/DIVS residue is the last batch the campaign has
-     * left, which is why it was chosen as the successor. */
+    printf("test_the_last_placeholder_now_matches\n");
+    /* R0351 REWRITE. This test used to MEASURE an un-attached form and
+     * deliberately assert nothing about its documented cell, because
+     * none existed. MULU.W (A0),D0 was the sixth and last such
+     * placeholder; R0351 attached Table 8-4's starred residue and with
+     * it the last gated-0 row, so the measurement can now be checked
+     * against a real published figure instead of merely recorded.
+     *
+     * That is the whole campaign in one assertion: a form that for
+     * twenty-five Releases could only be measured is now measured AND
+     * compared. */
     seed_instruction(&cpu, &memory, 0x00000100u,
                      (uint16_t)(AM_CPU_OPCODE_MULU_W_AI_MATCH | 0u));
+    cpu.a[0] = 0x00000200u;
     counters_reset();
-    am_cpu_execute_instruction(&cpu, &memory);
-
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (A0),D0 executes");
     snprintf(message, sizeof(message),
-             "MULU.W (A0),D0, a form whose data its own campaign batch still owes: it performs (%u/%u) "
-             "actual word bus cycles today - recorded, not asserted against any documented cell, "
-             "because none is attached yet", g_reads, g_writes);
+             "MULU.W (A0),D0 performs (%u/%u) actual word bus cycles", g_reads, g_writes);
     CHECK(g_reads >= 1u, message);
-    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE
-          && cpu.last_instruction_timing.n == 0u
-          && cpu.last_instruction_timing.r == 0u
-          && cpu.last_instruction_timing.w == 0u,
-          "and it publishes UNAVAILABLE 0(0/0) - so the measurement above cannot be mistaken for "
-          "a validated documented value");
+    expect_match("MULU.W (A0),D0", &cpu);
 }
 
 int main(void)
@@ -8381,7 +8378,7 @@ int main(void)
     test_match_rows_b16();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
-    test_an_unattached_form_is_measured_and_recorded();
+    test_the_last_placeholder_now_matches();
 
     printf("\n");
     if (g_failures == 0) {

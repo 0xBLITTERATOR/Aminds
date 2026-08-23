@@ -34,6 +34,67 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**IL ROLLOUT DEI DATI DI INSTRUCTION TIMING E' COMPLETO. 1164 righe
+dispatch su 1164 pubblicano; nessuna legge piu' `UNAVAILABLE`.**
+
+**R0351 FROZEN (2026-08-23) — batch B17: il residuo stellato di Table
+8-4 (MULU/MULS/DIVU/DIVS, 43 righe). Ultimo batch di dati della
+campagna.**
+
+**(1) Una decisione che ADR-0014 aveva lasciato aperta apposta.**
+Decision 5 mette MULS/MULU in Classe M «**unless their batch adopts the
+documented exact formula**». La clausola fa lavoro vero: dice di non
+ripiegare sul massimo solo perche' la cella e' stellata. F-10 stampa la
+formula per intero per entrambi — MULU conta gli uni; MULS concatena il
+sorgente con uno zero come LSB e conta i pattern 10 o 01 nei 17 bit —
+quindi Manifest Sec 6.4 non ha obiezioni e Sec 7.3 (Fedelta' Storica
+per prima) decide: **MULU/MULS pubblicano EXACT** con `n` calcolato per
+esecuzione. **DIVU/DIVS restano MAXIMUM**: la fonte non da' loro alcuna
+formula, solo «less than 10% difference between the best- and
+worst-case timings», e derivarne una sarebbe fabbricazione. Adottare
+una formula dove esiste e rifiutarsi di inventarla dove non esiste e'
+la stessa regola applicata in due direzioni.
+
+**(2) Le due regole di conteggio riconciliano con la cella stampata.**
+Caso peggiore MULU `$FFFF` (16 uni) → 38+32 = **70**; caso peggiore
+MULS `$5555` (nominato dalla fonte stessa) → **70**. Entrambe finiscono
+esattamente sul massimo stellato stampato, da regole che contano cose
+del tutto diverse. La suite asserisce anche i valori incrociati (MULU a
+`$5555` = 54, MULS a `$FFFF` = 40), altrimenti due formule che
+coincidessero ovunque sarebbero passate come due genuinamente distinte.
+
+**(3) Il placeholder si ritira senza successore — riscrittura, non
+sostituzione.** Dal R0326 la campagna ha sempre tenuto un opcode
+deliberatamente non attaccato come dimostrazione viva che il row gate
+maschera davvero i dati mancanti. Si e' spostato sei volte:
+`MOVE.L (An),Dn` → `CLR.W` → `TST.W` → `ASL.W (An)` → `CMPM.W` →
+`MULU.W (An)`. R0348 aveva scelto l'ultimo apposta per longevita', cosi'
+che questo fosse il salto finale. **Lo e' stato: non esiste un settimo
+placeholder perche' non resta nulla di non attaccato.** I quattro call
+site sono stati riscritti (precedente R0345): il test dell'access count
+misurava una forma senza poter asserire nulla su una cella documentata,
+perche' non ne esisteva una — ora la misura viene confrontata. Quella
+singola riga cambiata e' la campagna in miniatura. Il test sulla forma
+trapped ha avuto la riscrittura migliore: la sua vecchia asserzione non
+e' piu' esercitabile, la nuova protegge un fatto permanente — un'esecuzione
+consumata da un Address Error pubblica il costo dell'**entry**, non
+dell'istruzione (X-C2), ed e' il motivo per cui ogni handler tiene la
+propria publish fuori dal percorso trapped.
+
+Gate 4: **23.523 `[PASS]`, 0 `[FAIL]`, 116 banner, 0 warning, rc 0**.
+`include/aminds/am_cpu.h` intatto — come a tutti e venticinque i batch.
+
+---
+
+**R0350 FROZEN (2026-08-23) — batch B16: Table 8-13 (MOVEP, 4 righe).**
+MOVEP e' l'unica istruzione della campagna i cui conteggi documentati
+sono conteggi di BYTE, non di parole: trasferisce byte alternati su
+indirizzi dispari/pari consecutivi. Verificato contro tutti e quattro
+gli handler prima di scrivere qualsiasi costante, cosi' che le cifre
+pubblicate siano giuste **per la ragione per cui il modello si comporta
+cosi'**, non per coincidenza. Tutte e 4 combaciano. Gate 4: 23.426
+`[PASS]`, primo run pulito.
+
 **R0349 FROZEN (2026-08-23) — batch B15: Table 8-12 (Miscellaneous, 64
 righe) piu' ILLEGAL = 65. Tabella chiusa, e **la lista di quarantena di
 R0326 Sec 8.3 e' completamente discaricata**: nessuna cella della
@@ -735,6 +796,23 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
+**R0351 — CPU Instruction Timing, Data Batch B17 (Table 8-4's Starred
+Residue)** (`releases/R0351_CPU_Instruction_Timing_Mul_Div/`).
+**Status: FROZEN (2026-08-23). ULTIMO BATCH DI DATI DELLA CAMPAGNA.**
+Opus (scelta CLI di Francesco), sessione principale.
+
+Cosa ha costruito R0351: 2 helper di conteggio che implementano
+verbatim le due definizioni documentate; 21 costanti MAXIMUM
+(DIVU memoria x10, DIVS x11 — la cella registro di DIVU e' quella di
+R0326, riusata); 22 costanti-formula per MULU/MULS; i quattro
+`*_w_finish` ricevono la cella della propria forma (44 call site); 43
+flip di gate. Nuova suite `test_cpu_timing_mul_div.c` (96 check) e le
+quattro riscritture del placeholder.
+
+**R0350 — CPU Instruction Timing, Data Batch B16 (Table 8-13, MOVEP)**
+(`releases/R0350_CPU_Instruction_Timing_Movep/`). **Status: FROZEN
+(2026-08-23).**
+
 **R0349 — CPU Instruction Timing, Data Batch B15 (Table 8-12,
 Miscellaneous)**
 (`releases/R0349_CPU_Instruction_Timing_Miscellaneous/`). **Status:
@@ -1323,6 +1401,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0347 | Batch B13: Table 8-10's MOVEM rows, 28 righe | **FROZEN 2026-08-23. Table 8-10 CHIUSA.** Discarica la quarantena R0326 Sec 8.3: **X-C3** (`12+8n(3+2n/0)`) e **X-C4** (`16+4n(4+n/0)`), entrambe pubblicate come kind CONVENTION. Immagine di pagina NON ottenuta - dichiarato, non glissato; presa la via della convenzione numerata che Sec 8.3 prevede. Corroborate da misura: a n=8 il valore stampato di MOVEM.L `(An)+` avrebbe il modello che ECCEDE il documentato di 7 read, direzione impossibile sotto prefetch. Prima forma con `n`, `r` E `w` tutti dipendenti dal conteggio (struct a 6 coefficienti). Nuove S-3 e X-P12: le 16 forme M→R leggono una parola in meno perche' il 68000 ne legge una oltre l'ultimo registro - **non** S-1, quindi helper dedicato. Opus per scelta CLI. |
 | R0348 | Batch B14: Table 8-11 (ADDX, SUBX, CMPM, ABCD, SBCD), 19 righe | **FROZEN 2026-08-23. Table 8-11 chiusa.** **Tutte e 19 combaciano** - nessuna voce di eccezione, convenzione, semplificazione o flag: prima tabella dalla 8-5 senza nulla in sospeso, registrato come risultato perche' e' la controprova che le divergenze altrove sono localizzate e non una deriva sistematica. Discarica l'obbligo del placeholder: `CMPM.W` → **`MULU.W (An)`**, scelto per longevita' (residuo stellato di Table 8-4 = ultimo batch della campagna) e per il vincolo word-or-long; entrambi i motivi ora scritti nei commenti dei test. Gate 4 pre-swap fallito su 3 call site, come previsto. Opus per scelta CLI. |
 | R0349 | Batch B15: Table 8-12 (Miscellaneous) + ILLEGAL, 65 righe | **FROZEN 2026-08-23. Table 8-12 chiusa; quarantena R0326 Sec 8.3 COMPLETAMENTE discaricata.** **X-C5** (RTR `20(5/0)`, kind CONVENTION): segnalata su base semantica, quindi risolvibile dal codice - `handle_rtr` esegue davvero 4 read; col valore stampato il modello ECCEDEREBBE il documentato. Asimmetria MOVE to CCR/SR **spiegata** dalla misura (CCR combacia a tutti i 12 modi, SR e' +1 a tutti i 12: MOVE to SR cambia S e T e l'hardware ricarica il prefetch). **S-4/X-P14: incoerenza trovata NEL MODELLO** - `move_sr_dest` scrive senza il read documentato mentre `clr` lo esegue; registrata, non riparata. Due errori di collocazione publish presi dai test (TRAPV, CHK). Opus per scelta CLI. |
+| R0350 | Batch B16: Table 8-13 (MOVEP), 4 righe | **FROZEN 2026-08-23. Table 8-13 chiusa.** Unica istruzione della campagna con conteggi documentati in BYTE, non in parole - verificato contro gli handler invece di leggere le cifre a valore facciale. Tutte e 4 combaciano. |
+| R0351 | Batch B17: residuo stellato di Table 8-4 (MULU/MULS/DIVU/DIVS), 43 righe | **FROZEN 2026-08-23. ULTIMO BATCH DI DATI: 1164/1164 righe pubblicano.** ADR-0014 Decision 5 riservava a questo batch la scelta su MULS/MULU: adottata la **formula esatta documentata** `38+2n` (EXACT) perche' la fonte la stampa per intero; DIVU/DIVS restano **MAXIMUM** perche' per loro nessuna formula e' documentata. Le due regole di conteggio riconciliano sul massimo stampato 70 ai rispettivi casi peggiori (`$FFFF` e `$5555`), con i valori incrociati asseriti a prova che sono distinte. Placeholder ritirato **senza successore**: i 4 call site riscritti, non sostituiti. Opus per scelta CLI. |
 | B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's last remaining mnemonic (TST, carries the placeholder-swap obligation - reserved successor: ASL.W (An)); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice; TAS's own future locked-bus-cycle obligation, S-2; and Scc's own missing memory-form addressing modes, a CPU Architecture milestone concern, not Machine Timing's own) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 - **S-4 (R0349): `handle_move_sr_dest_*` non esegue il read read-modify-write documentato.** Table 8-12 stampa MOVE from SR verso memoria come `8(1/1)`, la stessa forma di CLR, e `handle_clr_*` esegue deliberatamente quel read (R0338). I 7 handler `move_sr_dest_*` scrivono senza leggere. Incoerenza interna al modello, non un artefatto del manuale. Renderli coerenti e' lavoro di architettura CPU, fuori dallo scope di Machine Timing - registrato qui come il gap delle forme memoria di Scc a R0341.
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
@@ -1462,34 +1542,57 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Table 8-12 e' chiusa. La lista di quarantena di R0326 Sec 8.3 e'
-completamente discaricata** — nessuna cella della campagna resta
-trattenuta.
+**Il rollout dei dati e' finito. Cio' che resta NON e' un batch di
+dati.**
 
-**Aprire Table 8-13 (MOVEP) come prossimo batch** — 4 righe, la piu'
-piccola rimasta. Word: Registro→Memoria `16(2/2)`, Memoria→Registro
-`16(4/0)`. Long: `24(2/4)` e `24(6/0)`. MOVEP trasferisce byte
-alternati su indirizzi dispari/pari consecutivi, quindi **verificare la
-forma di accesso reale contro gli handler prima di assumere la
-composizione**: il conteggio dipende da quanti accessi byte il modello
-esegue, e le celle stampate contano parole.
+Stato della milestone dopo R0351:
 
-Poi **il residuo stellato di Table 8-4** — MULU/MULS/DIVU/DIVS, 43
-righe, Classe M (`kind == MAXIMUM`, la seconda pubblicazione MAXIMUM
-dopo Table 8-8). **E' l'ultimo batch di dati della campagna, e quello
-che ritira il placeholder `MULU.W (An)`** — quindi non serve riservare
-un successore: dopo di esso non resta alcuna riga gated 0 da usare come
-segnaposto, e i quattro call site vanno riscritti per asserire il
-comportamento attaccato invece di quello non attaccato (stessa
-riscrittura-non-sostituzione che R0345 ha fatto per BRA).
+| Componente | Stato |
+|---|---|
+| Master clock CCK + `am_machine_step` clausola (i) — ADR-0013, R0325 | **completo** |
+| Meccanismo di esposizione del timing — ADR-0014, R0326 | **completo** |
+| Rollout dei dati, batch B1–B17 (R0327–R0351) | **completo — 1164/1164** |
+| Percorso bus temporizzato — **ADR-0015** | **non aperto** |
 
-Dopo il rollout: **la Release di cablaggio del bus (ADR-0015)**. NON e'
-un batch di dati ma lavoro architetturale — richiede ricerca, un ADR
-nuovo, Gate 2 di Architecture Review e **l'approvazione di Francesco**
-(Manifest Sec 6.3: l'architettura non si modifica unilateralmente).
-Obbligazioni (a)-(i) di ADR-0013 Alternatives C, piu' le clausole
+**Il prossimo passo e' la Release di cablaggio del bus (ADR-0015), ed e'
+lavoro ARCHITETTURALE, non esecutivo.** Deve decidere le obbligazioni
+(a)-(i) di ADR-0013 Alternatives C: la forma della distinzione
+timed/untimed; il significato di `const am_memory_t *` quando una read
+puo' far avanzare la macchina; l'ordinamento sub-CCK fra il tick dei
+partecipanti e l'accesso della CPU allo slot concesso; l'ordine delle
+due parole di un accesso a 32 bit; il contratto dello step quando un
+handler fallisce a meta' istruzione; il bus attaccato da
+`am_machine_init` in poi; quale singolo componente possiede il
+conteggio per istruzione dei cicli bus realmente eseguiti; come si
+rompe il ciclo di dipendenza Memory → Bus → Chipset → Memory; e se i
+cicli bus della sequenza di reset sono temporizzati. Piu' le clausole
 (ii)-(iii) di `am_machine_step`, la regola dello slot pari (H-3), il
 poll di interrupt al confine e lo stato STOP.
+
+**Questo richiede: ricerca, un ADR nuovo, un Gate 2 di Architecture
+Review e l'APPROVAZIONE DI FRANCESCO.** Manifest Sec 6.3 e' esplicito
+che l'architettura di base non si modifica unilateralmente — si propone,
+si spiegano impatto e alternative, si attende approvazione — e la
+Preface riserva a Francesco l'autorita' finale su architettura e
+approvazione delle release. **Una sessione non puo' aprire ADR-0015 di
+propria iniziativa sotto il grant di autonomia**, che copre l'esecuzione
+di release entro un'architettura gia' approvata, non la creazione di
+architettura nuova.
+
+Nota di policy: il design phase di questa milestone ha un pin di
+modello proprio (`CLAUDE.md`, sezione "Machine Timing milestone —
+design-phase model override"): Fable a effort Max per ricerca, design,
+specifica tecnica e il verdetto di Gate 2, con `gate-architecture-review`
+invocato esplicitamente. Il pin vive in `.claude/settings.json`.
+
+**Due gap di implementazione CPU che la campagna ha fatto emergere**
+restano registrati sotto e appartengono alla milestone CPU
+Architecture, non a questa: le forme memoria mancanti di Scc (R0341) e
+S-4, il read read-modify-write mancante di `handle_move_sr_dest_*`
+(R0349). Entrambi sono stati trovati dal cross-check strumentato, che
+confronta il traffico bus reale di un handler con cio' che il manuale
+dice debba fare — la campagna e' stata anche un test differenziale
+della CPU contro la Section 8, non solo attaccatura di dati.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
