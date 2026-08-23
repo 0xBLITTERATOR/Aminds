@@ -60,6 +60,10 @@
  * read-only "op #,M" column (w=0 throughout) against real bus
  * behaviour.
  *
+ * R0336 note (data-rollout batch B7, fourth slice): test_match_rows_b7d
+ * extends the same file with the single MOVEQ form this slice attached
+ * - Table 8-5's own smallest row, no addressing-mode surface at all.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -2591,6 +2595,28 @@ static void test_match_rows_b7c(void)
     expect_match("cmpi_b_pi", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0336 (batch B7, fourth slice): the single MOVEQ form this slice   */
+/* attached - Table 8-5's own smallest possible row, one dispatch     */
+/* entry, no addressing-mode surface, no extension word at all.       */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b7d(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b7d\n");
+
+    /* MOVEQ - Table 8-5 MOVEQ, single printed value: 4(1/0) */
+    opcode = (uint16_t)(0x7000u | (2u << 9) | 0x55u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "moveq executes");
+    expect_match("moveq", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -2738,6 +2764,7 @@ int main(void)
     test_match_rows_b7();
     test_match_rows_b7b();
     test_match_rows_b7c();
+    test_match_rows_b7d();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

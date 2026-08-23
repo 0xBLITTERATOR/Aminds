@@ -703,6 +703,8 @@ static const am_cpu_timing_cell_t k_timing_cmpi_w_ix = { 18u, 4u, 0u }; /* Table
 static const am_cpu_timing_cell_t k_timing_cmpi_w_pd = { 14u, 3u, 0u }; /* Table 8-5 CMPI op #,M base (8, 2, 0) + Table 8-1 EA (read-only, w=0) */
 static const am_cpu_timing_cell_t k_timing_cmpi_w_pi = { 12u, 3u, 0u }; /* Table 8-5 CMPI op #,M base (8, 2, 0) + Table 8-1 EA (read-only, w=0) */
 
+static const am_cpu_timing_cell_t k_timing_moveq = { 4u, 1u, 0u }; /* Table 8-5 MOVEQ, single printed value: 4(1/0) - no extension word, no EA */
+
 /*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
@@ -1350,6 +1352,7 @@ static am_status_t handle_moveq(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
     set_nz_flags(cpu, (uint32_t)value);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; MOVEQ has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_moveq); /* B7 */
     return AM_OK;
 }
 
@@ -53218,7 +53221,7 @@ typedef struct am_cpu_opcode_entry {
 
 static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { 0xFFFFu,                          AM_CPU_OPCODE_NOP,                 handle_nop, 1u },
-    { AM_CPU_OPCODE_MOVEQ_MASK,         AM_CPU_OPCODE_MOVEQ_MATCH,         handle_moveq, 0u },
+    { AM_CPU_OPCODE_MOVEQ_MASK,         AM_CPU_OPCODE_MOVEQ_MATCH,         handle_moveq, 1u },
     { AM_CPU_OPCODE_CLR_L_MASK,         AM_CPU_OPCODE_CLR_L_MATCH,         handle_clr_l, 0u },
     { AM_CPU_OPCODE_NOT_L_MASK,         AM_CPU_OPCODE_NOT_L_MATCH,         handle_not_l, 0u },
     { AM_CPU_OPCODE_CLR_B_MASK,         AM_CPU_OPCODE_CLR_B_MATCH,         handle_clr_b, 0u },
