@@ -34,6 +34,22 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0330 FROZEN (2026-08-23) — the fourth data-rollout batch (B4:
+AND/OR, Table 8-4's own rows + Table 8-1, 106 forms) is attached.**
+Re-scoped mid-survey from the originally-planned AND/OR/EOR grouping:
+EOR's own shape (24 handlers, all `dn_XX`, a genuine interpretive
+question over its `***` footnote) was found different enough to
+deserve its own batch, B5, rather than be forced in here. AND's own
+pre-existing PC-relative asymmetry (B/W lack it, only L has it) was
+confirmed still true, not "fixed". AND and OR combined into one test
+file since their Table 8-4 rows are byte-for-byte identical (confirmed
+independently, not assumed). Opcode-encoding convention re-verified
+against AND's/OR's own code before the generator was written — both
+suites passed on their first run. Gate 4 (clean out-of-tree rebuild):
+**20,312 `[PASS]`, 0 `[FAIL]`, 95 banners, 0 warnings, rc 0**;
+20,312 − 296 = 20,016, exactly R0329's own baseline.
+`include/aminds/am_cpu.h` untouched.
+
 **R0329 FROZEN (2026-08-23) — the third data-rollout batch (B3:
 SUB/SUBA, Table 8-4's own row + Table 8-1, 78 forms) is attached; the
 first batch since B1 with no authoring correction needed.** Table 8-4's
@@ -116,11 +132,27 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0329 — CPU Instruction Timing, Data Batch B3 (SUB/SUBA)**
-(`releases/R0329_CPU_Instruction_Timing_Sub/`). **Status: FROZEN
+**R0330 — CPU Instruction Timing, Data Batch B4 (AND/OR)**
+(`releases/R0330_CPU_Instruction_Timing_And_Or/`). **Status: FROZEN
 (2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
-work is batch **B4** (AND/OR/EOR) — see the sequence table and
+work is batch **B5** (EOR alone) — see the sequence table and
 "Next Atomic Action".
+
+What R0330 built: 106 `static const am_cpu_timing_cell_t` constants
+composing Table 8-4's AND and OR rows (confirmed byte-for-byte
+identical to each other by two independent transcription passes) with
+Table 8-1's EA cells; 106 `timing_publish_cell(...)` calls; 106
+row-gate flips. `include/aminds/am_cpu.h` untouched. New suite
+`test_cpu_timing_and_or.c` (212 checks, all 106 forms — AND and OR
+combined into one file, since they share exactly one composition
+shape); the shared `test_cpu_timing_access_count.c` extended with
+`test_match_rows_b4` (42 forms, 84 checks). Both passed on their first
+run. AND's own pre-existing PC-relative asymmetry (no B/W `pcdi` form,
+only L has one) confirmed still true, unaffected by this Release.
+**Re-scoped mid-survey:** EOR was found to have a genuinely different
+shape (all `dn_XX`, no `imm`/`pcdi`/`pcix`/`an` forms, a real
+interpretive question over Table 8-4's own `***` footnote) and was
+deferred to its own batch, B5.
 
 What R0329 built: 78 `static const am_cpu_timing_cell_t` constants
 composing Table 8-4's SUB row (confirmed byte-for-byte identical to
@@ -367,7 +399,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0327 | Batch B1: Table 8-2/8-3 (MOVE/MOVEA), 76 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found. |
 | R0328 | Batch B2: Table 8-4's ADD/ADDA row + Table 8-1, 77 rows | **FROZEN 2026-08-23.** All EXACT, `**` bump resolved and verified, no divergence found. |
 | R0329 | Batch B3: Table 8-4's SUB row + Table 8-1, 78 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found, no authoring correction needed. SUB/SUBA at 100% coverage. |
-| B4 | AND/OR — Table 8-4's two-column shape (`op<ea>,Dn`/`op Dn,<M>`, no `op<ea>,An`), 106 rows (AND 52, OR 54). AND has a pre-existing PC-relative asymmetry (B/W lack it, L has it) — not a defect, verify it's still true, don't "fix" it. | re-scoped from the original AND/OR/EOR grouping; EOR moved to its own batch, B5, for the reason in that row |
+| R0330 | Batch B4: Table 8-4's AND/OR rows + Table 8-1, 106 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found, no authoring correction needed. AND/OR at 100% coverage of their existing addressing-mode surface (AND's own B/W `pcdi` gap is pre-existing, unaffected). |
 | B5 | EOR — genuinely different shape from AND/OR: all 24 handlers are `dn_XX` (Dn always the source field), no `imm`/`pcdi`/`pcix`/`an` forms, and Table 8-4's own `***` footnote needs verifying against the real handler code before any constant is written (working hypothesis: the `***` cell is `EOR Dn,Dn`'s own register-only cost, cheaper than `EOR Dn,<M>`'s memory-write cost — see "Next Atomic Action" above for the full account) | |
 | B6 | CMP/CMPA — no write direction at all (Table 8-4's own "—" for `op Dn,<M>`) | |
 | B7–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
@@ -482,31 +514,9 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B4 — AND/OR** (NOT AND/OR/EOR together — EOR's own shape is
-genuinely different, see below; re-scoped from the earlier plan).
-Surveyed at R0329's own close: AND has **52** handlers (17 B + 17 W +
-18 L — AND.B/W lack a `pcdi` source form entirely; only AND.L has one,
-a pre-existing asymmetry this codebase's own CPU milestone history
-already documents, not a defect to fix here), OR has **54** (the
-standard 18+18+18). Table 8-4's AND/OR rows have only TWO columns each
-(`op<ea>,Dn` and `op Dn,<M>` — no `op<ea>,An` column, since no
-ANDA/ORA exists on real hardware or in this codebase), values `4(1/0)+
-/ 8(1/1)+` at Byte/Word and `6(1/0)+** / 12(1/2)+` at Long (the same
-`**` bump rule, already proven at B2/B3 — reuse the resolved reading,
-do not re-derive). Verify AND's and OR's own row text independently
-against the markdown source before use (do not assume identical to
-ADD/SUB's row even though the shape and bump rule are the same
-mechanism — the base VALUES must still be read from AND's/OR's own
-printed cells, per this project's own "verify, don't assume" practice
-established at R0329). Opcode-encoding convention: verify against
-AND's/OR's own handler code before writing the test generator (expect
-it to match ADD/SUB's — same standard-instruction format — but check,
-the way R0329 checked rather than assumed). 106 rows total; B4 runs as
-an ordinary sequential Release, not batched.
-
-**EOR is deferred to its own Release, B5**, because its shape is
-genuinely different and needs its own careful Gate 0/1, not a rushed
-extension of B4. Surveyed: EOR has 24 handlers, ALL shaped
+**Batch B5 — EOR**, on its own (AND/OR were completed together as B4,
+R0330; EOR's own shape is genuinely different and was deferred rather
+than rushed in alongside them). Surveyed: EOR has 24 handlers, ALL shaped
 `handle_eor_[bwl]_dn_XX` (Dn is always the source register field; XX
 ranges over `{ai,al,aw,di,dn,ix,pd,pi}` — note `dn` itself is one of
 the eight XX values, encoding `EOR Dn,Dn`; EOR has NO `imm`, `pcdi`,
@@ -535,7 +545,7 @@ not reach it (no research or design is involved: the data is already
 transcribed in F-10 and the contract is Accepted). Escalate only if its
 own Gate 0 genuinely finds otherwise.
 
-After B4/B5: B6 (CMP/CMPA, no write direction at all), B7–B(n) for the
+After B5: B6 (CMP/CMPA, no write direction at all), B7–B(n) for the
 remaining Section 8 tables, then the bus-wiring Release (ADR-0015).
 
 ---
