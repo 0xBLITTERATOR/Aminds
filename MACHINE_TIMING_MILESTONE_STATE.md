@@ -34,6 +34,35 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0344 FROZEN (2026-08-23) — batch B10 (Table 8-8, Bit Manipulation,
+68 righe) attaccato — Table 8-8 chiusa. Primo batch dopo R0326 a
+pubblicare `MAXIMUM`, e il primo in assoluto a MESCOLARE `MAXIMUM` ed
+`EXACT` in una sola Release.** Table 8-8 porta un unico asterisco
+("* Indicates maximum value") che va letto **per cella, non per tabella
+né per size**: copre esattamente le forme Long REGISTER di BCHG/BCLR/
+BSET (6 celle → `MAXIMUM`, Classe M). **Le forme Long di BTST NON sono
+stellate e restano `EXACT`** (6(1/0) e 10(2/0)): BTST non scrive mai la
+destinazione, quindi il suo costo non può dipendere dal valore
+precedente del bit. Pubblicare BTST come MAXIMUM sarebbe stata una
+regressione di accuratezza permanente e invisibile. Nessuna decisione
+architetturale richiesta: ADR-0014 Decision 5 nomina esplicitamente
+"the starred Table 8-8 long forms" come Classe M, e
+`timing_publish_cell` accetta il kind come parametro dal R0326 — quindi
+un batch a kind misto non ha richiesto alcun meccanismo nuovo. Verifica
+su tutti e 68 gli handler: l'asimmetria Long=register-only /
+Byte=memory-only è reale nel codice; BTST ha 20 righe invece di 16
+perché è l'unico con modi PC-relative (non scrive mai). Solo `n` è un
+massimo: `r`/`w` sono esatti anche sulle righe stellate, quindi tutte e
+68 sono MATCH row nel cross-check strumentato. Doppia entrata su Table
+8-1 colonna Byte contro le costanti `k_timing_cmp_b_*_dn` di R0332.
+**Nessuna sostituzione di placeholder dovuta** (il placeholder corrente
+`CMPM.W (An)+,(An)+` è di Table 8-11): confermato dallo zero-diff di
+`test_cpu_timing_exposure.c`, non assunto. Gate 4: **22.555 `[PASS]`, 0
+`[FAIL]`, 109 banner, 0 warning, rc 0**; 22.555 − 272 = 22.283, esatta
+baseline di R0343. `include/aminds/am_cpu.h` intatto. **Model note
+(rule 14):** eseguito su **Opus**, scelta CLI di Francesco — deviazione
+registrata dal default Sonnet di rule 11, non auto-escalation.
+
 **R0343 FROZEN (2026-08-23) — batch B9 (Table 8-7, Shift/Rotate, 103
 rows) is attached — Table 8-7 closed, and the campaign's FIRST
 computed-`n` publication.** Table 8-7 prints ONE row for all eight
@@ -449,6 +478,22 @@ the harness's acknowledgement is the evidence relied on.
 ---
 
 ## Active Release
+
+**R0344 — CPU Instruction Timing, Data Batch B10 (Table 8-8, Bit
+Manipulation)**
+(`releases/R0344_CPU_Instruction_Timing_Bit_Manipulation/`). **Status:
+FROZEN (2026-08-23).** Nessun Gate 2 — ADR-0014 Decision 5 assegna già
+le celle stellate di 8-8 alla Classe M. Opus (scelta CLI di Francesco),
+sessione principale. **Table 8-8 chiusa.**
+
+Cosa ha costruito R0344: 68 costanti; 68 chiamate
+`timing_publish_cell`, di cui **62 `EXACT` e 6 `MAXIMUM`**; 68 flip di
+gate. Nessun helper nuovo, nessun tipo nuovo, nessuno stato CPU nuovo.
+`include/aminds/am_cpu.h` intatto, e anche
+`test_cpu_timing_exposure.c` a zero diff. Nuova suite
+`test_cpu_timing_bit_manipulation.c` (136 check) che asserisce il
+`kind` per nome oltre ai numeri, più `test_match_rows_b10` (136 check).
+Entrambe pulite al primo run.
 
 **R0343 — CPU Instruction Timing, Data Batch B9 (Table 8-7,
 Shift/Rotate)**
@@ -943,6 +988,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0341 | Batch B8, fourth slice: Table 8-6's Scc row (Register only), 16 rows | **FROZEN 2026-08-23.** Gate 0 reversed-burden-of-proof: Outcome A, existing mechanism (Bcc/STOP/DIVU's own outcome-dependent EXACT pattern) sufficient, no escalation. Zero divergence, all checks first-run clean. Scc's own Memory column has no dispatch row at all (disclosed CPU-implementation gap). Register-direct form at 100% coverage. |
 | R0342 | Batch B8, fifth and FINAL slice: Table 8-6's TST row + Table 8-1, 24 rows | **FROZEN 2026-08-23. Table 8-6 closed entirely.** All EXACT, confirmed TST's own size-invariant, no-"double for Long" composition (Memory base equals Register at every size) by direct code inspection; double-entry verified against both a hand-typed Table 8-1 and a re-derivation from R0338's own already-verified CLR constants. Discharged R0341's own reserved placeholder-swap obligation (`TST.W` → `ASL.W (An)`, 4 call sites), necessity and sufficiency both confirmed by actual before/after Gate 4 runs. TST at 100% coverage. |
 | R0343 | Batch B9: Table 8-7's single Shift/Rotate row (all 8 mnemonics) + Table 8-1, 103 rows | **FROZEN 2026-08-23. Table 8-7 closed.** The campaign's FIRST computed-`n` publication (`6+2n`/`8+2n`), settled as EXACT from ADR-0014's own Decisions 1 and 4 rather than escalated - the formula is named verbatim in the Accepted ADR. Found and pinned the raw-vs-effective count trap: ROXL/ROXR take a zero-net-effect early return at count mod 9/17/33 yet still cost `base+2*count`; asserted per size. All 104 handlers verified programmatically. Placeholder swap discharged (`ASL.W (An)` -> `CMPM.W (An)+,(An)+`, a WORD form being required). Run on Opus at Francesco's CLI choice (rule 14 deviation, recorded). |
+| R0344 | Batch B10: Table 8-8's four Bit Manipulation columns + Table 8-1, 68 rows | **FROZEN 2026-08-23. Table 8-8 closed.** Primo batch a kind MISTO: 62 `EXACT` + 6 `MAXIMUM`. L'unico asterisco di 8-8 va letto per cella - copre solo le forme Long register di BCHG/BCLR/BSET; **le forme Long di BTST NON sono stellate e restano EXACT**, perche' BTST non scrive mai. Classificazione gia' decisa da ADR-0014 Decision 5 (Classe M), nessun meccanismo nuovo. Solo `n` e' massimo: `r`/`w` esatti ovunque, tutte e 68 MATCH row. Nessun placeholder swap dovuto (confermato da zero-diff). Eseguito su Opus per scelta CLI di Francesco (deviazione rule 14, registrata). |
 | B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's last remaining mnemonic (TST, carries the placeholder-swap obligation - reserved successor: ASL.W (An)); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice; TAS's own future locked-bus-cycle obligation, S-2; and Scc's own missing memory-form addressing modes, a CPU Architecture milestone concern, not Machine Timing's own) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
@@ -1081,31 +1127,30 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Table 8-7 is closed.** R0343 attached its 103 remaining rows and
-discharged the `ASL.W (An)` placeholder-swap obligation (successor:
-`CMPM.W (An)+,(An)+`, Table 8-11, confirmed gated 0).
+**Table 8-8 e' chiusa.** R0344 ha attaccato le sue 68 righe con
+classificazione mista (62 EXACT, 6 MAXIMUM).
 
-**Open Table 8-8 (Bit Manipulation) next** — BCHG/BCLR/BSET/BTST,
-across four printed columns (Dynamic/Static x Register/Memory). Its own
-new wrinkle: the **Long register forms are STARRED** (`8(1/0)*`,
-`10(1/0)*`, `12(2/0)*`, `14(2/0)*`), i.e. tabulated maxima. That makes
-it the first batch since R0326's DIVU to publish `MAXIMUM`, and
-ADR-0014's Class **M** covers it explicitly ("the starred Table 8-8
-long forms"). Byte forms are memory-only and Long forms are
-register-only in that table - verify that asymmetry against the real
-dispatch surface before assuming it, per this campaign's standing
-discipline. Table 8-8 does not touch `CMPM.W`, so **no placeholder swap
-is due next Release**; whichever batch attaches Table 8-11 inherits it
-and must reserve a fresh successor in advance.
+**Aprire Table 8-9 (Conditional) come prossimo batch** — 18 righe
+residue: BRA, BSR e i 16 DBcc. La tabella e' gia' a 14/32 perche' il
+proof set di R0326 aveva attaccato i 14 Bcc. La particolarita' di DBcc:
+la sua riga stampata ha **tre** celle dipendenti dall'esito —
+`cc true` 12(2/0); `cc false, count not expired` 10(2/0);
+`cc false, counter expired` 14(3/0). E' il pattern EXACT
+outcome-dependent gia' stabilito da R0341 per Scc, ma con TRE costanti
+invece di due, selezionate sullo stato reale valutato. Verificare
+contro il codice reale di `handle_db*` quale ramo corrisponde a quale
+cella **prima** di assumere la mappatura, e notare che i due rami
+`cc false` differiscono anche in `r` (2 contro 3), non solo in `n`.
+Nessuna sostituzione di placeholder e' dovuta fino a Table 8-11.
 
-After Table 8-8: Table 8-9 (conditional - Bcc/BRA/BSR/DBcc, partly
-attached already via R0326's own proof set), Table 8-10
-(JMP/JSR/LEA/PEA/MOVEM - note its own `n = number of registers`
-formula, a second count-dependent axis), Table 8-11 (multiprecision -
-ADDX, CMPM, SUBX, ABCD, SBCD), Table 8-12 (miscellaneous, including
-ANDI/EORI/ORI's own six deferred CCR/SR forms from R0334), and whatever
-Table 8-13/8-14 still needs beyond X-C1/X-C2's own already-published
-conventions.
+Dopo Table 8-9: Table 8-10 (JMP/JSR/LEA/PEA/MOVEM — secondo asse
+count-dependent, `n` = numero di registri), Table 8-11 (multiprecision
+— ADDX, CMPM, SUBX, ABCD, SBCD; **eredita l'obbligo di sostituzione del
+placeholder** e deve riservare un successore in anticipo), Table 8-12
+(miscellaneous, incluse le sei forme CCR/SR di ANDI/EORI/ORI differite
+da R0334, e MOVE da/verso SR/CCR/USP, CHK, EXG, EXT, LINK, UNLK, RTS,
+RTE, RTR, TRAPV, RESET), Table 8-13 (MOVEP, 4 righe), il residuo di
+Table 8-4 (MULU/MULS/DIVU/DIVS, 43 righe, massimi stellati) e ILLEGAL.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
