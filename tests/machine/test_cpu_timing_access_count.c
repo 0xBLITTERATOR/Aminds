@@ -3667,6 +3667,226 @@ static void test_match_rows_b8d(void)
     expect_match("sle_false", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0342 (batch B8, fifth and final slice): ALL 24 TST forms -        */
+/* exhaustive, not a sample, closing Table 8-6. TST's own Memory base */
+/* equals its Register value at every size (4(1/0), no write, no      */
+/* "double for Long"), confirmed directly against handle_tst_b and    */
+/* handle_tst_l/handle_tst_b_ai/handle_tst_l_al: every form performs   */
+/* exactly the documented access count, no divergence anywhere.       */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b8e(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b8e\n");
+
+    /* TST_B_REG */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_reg executes");
+    expect_match("tst_b_reg", &cpu);
+
+    /* TST_W_REG */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_reg executes");
+    expect_match("tst_w_reg", &cpu);
+
+    /* TST_L_REG */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_reg executes");
+    expect_match("tst_l_reg", &cpu);
+
+    /* TST_B_AI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_ai executes");
+    expect_match("tst_b_ai", &cpu);
+
+    /* TST_B_PI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_pi executes");
+    expect_match("tst_b_pi", &cpu);
+
+    /* TST_B_PD */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_pd executes");
+    expect_match("tst_b_pd", &cpu);
+
+    /* TST_B_DI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_di executes");
+    expect_match("tst_b_di", &cpu);
+
+    /* TST_B_IX */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_ix executes");
+    expect_match("tst_b_ix", &cpu);
+
+    /* TST_B_AW */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_aw executes");
+    expect_match("tst_b_aw", &cpu);
+
+    /* TST_B_AL */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_B_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_b_al executes");
+    expect_match("tst_b_al", &cpu);
+
+    /* TST_W_AI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_ai executes");
+    expect_match("tst_w_ai", &cpu);
+
+    /* TST_W_PI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_pi executes");
+    expect_match("tst_w_pi", &cpu);
+
+    /* TST_W_PD */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_pd executes");
+    expect_match("tst_w_pd", &cpu);
+
+    /* TST_W_DI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_di executes");
+    expect_match("tst_w_di", &cpu);
+
+    /* TST_W_IX */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_ix executes");
+    expect_match("tst_w_ix", &cpu);
+
+    /* TST_W_AW */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_aw executes");
+    expect_match("tst_w_aw", &cpu);
+
+    /* TST_W_AL */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_w_al executes");
+    expect_match("tst_w_al", &cpu);
+
+    /* TST_L_AI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_ai executes");
+    expect_match("tst_l_ai", &cpu);
+
+    /* TST_L_PI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_pi executes");
+    expect_match("tst_l_pi", &cpu);
+
+    /* TST_L_PD */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_pd executes");
+    expect_match("tst_l_pd", &cpu);
+
+    /* TST_L_DI */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_di executes");
+    expect_match("tst_l_di", &cpu);
+
+    /* TST_L_IX */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_ix executes");
+    expect_match("tst_l_ix", &cpu);
+
+    /* TST_L_AW */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_aw executes");
+    expect_match("tst_l_aw", &cpu);
+
+    /* TST_L_AL */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_L_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "tst_l_al executes");
+    expect_match("tst_l_al", &cpu);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -3781,18 +4001,19 @@ static void test_an_unattached_form_is_measured_and_recorded(void)
     char message[256];
 
     printf("test_an_unattached_form_is_measured_and_recorded\n");
-    /* TST.W Dn - this test's own form until B8 (R0338): B8 attached
-     * Table 8-6's own CLR row, so CLR.W Dn's own row gate is now 1u and
-     * it would no longer exercise the still-unattached behaviour this
-     * test targets. TST.W remains gated 0 - Table 8-6's own remaining
-     * mnemonics are still un-attached. */
+    /* ASL.W (A0) - this test's own form since R0342: R0342 attached
+     * Table 8-6's own last remaining row (TST), so TST.W Dn's own row
+     * gate is now 1u and it would no longer exercise the
+     * still-unattached behaviour this test targets. ASL.W (An) remains
+     * gated 0 - Table 8-7's own shift/rotate mnemonics are still
+     * un-attached (reserved by R0341's own Section 15 in advance). */
     seed_instruction(&cpu, &memory, 0x00000100u,
-                     (uint16_t)(AM_CPU_OPCODE_TST_W_MATCH | 0u));
+                     (uint16_t)(AM_CPU_OPCODE_ASL_W_AI_MATCH | 0u));
     counters_reset();
     am_cpu_execute_instruction(&cpu, &memory);
 
     snprintf(message, sizeof(message),
-             "TST.W Dn, a form whose data its own campaign batch still owes: it performs (%u/%u) "
+             "ASL.W (A0), a form whose data its own campaign batch still owes: it performs (%u/%u) "
              "actual word bus cycles today - recorded, not asserted against any documented cell, "
              "because none is attached yet", g_reads, g_writes);
     CHECK(g_reads >= 1u, message);
@@ -3826,6 +4047,7 @@ int main(void)
     test_match_rows_b8c();
     test_tas_indivisible_lock_exception_list();
     test_match_rows_b8d();
+    test_match_rows_b8e();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
