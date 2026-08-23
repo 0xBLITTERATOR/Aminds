@@ -34,6 +34,69 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**LA MILESTONE MACHINE TIMING E' COMPLETA NEI SUOI QUATTRO COMPONENTI —
+IN ATTESA DELLA RATIFICA DI FRANCESCO (2026-08-24).**
+
+| Componente | Stato |
+|---|---|
+| Master clock CCK + step clausola (i) — ADR-0013, R0325 | completo |
+| Esposizione del timing — ADR-0014, R0326 + campagna R0327–R0351 (1.165/1.165) | completo |
+| Percorso bus temporizzato — ADR-0015, R0352 | completo |
+| Poll di boundary, clausola (ii), STOP, X-C7 — ADR-0015, R0353 | completo |
+
+`am_machine_step` e' la definizione a tre clausole completa che
+ADR-0003 aveva obbligato e ADR-0013 Decision 2 ha specificato. La
+macchina composta esegue nel tempo CCK, addebita ogni istruzione al suo
+costo documentato, campiona gli interrupt al boundary, ferma ed esce
+dallo STOP storicamente. Regressione: **23.797 [PASS], 0 [FAIL], 118
+banner, 0 warning.**
+
+**R0353 FROZEN (2026-08-24)** — poll di boundary (H-7), regola del
+fronte level-7 (un 7 tenuto non ri-scatta), clausola (ii) addebitata
+attraverso LO STESSO motore di boundary della (iii) (un solo percorso
+di addebito), stato `stopped` su `am_cpu_t` (scrittori: `handle_stop`
+imposta, `am_cpu_request_autovector_interrupt` azzera sull'entry presa;
+il loop macchina non lo scrive mai), **X-C7** pubblicata
+(CONVENTION 44(5/3), footnote IACK dichiarata, H-6 aperta), STOP esce
+solo per clausola (ii) — le due meta' di ADR-0012 insieme. **X-P16**
+registrata dalla correzione flaggata al Gate 3: l'entry cablata esegue
+realmente (2/3), TRE read sotto il pubblicato (5/3), da due cause
+tenute distinte — la coppia prefetch S-1 (come X-P15 per RESET) piu' il
+ciclo di ACKNOWLEDGE mai eseguito (confine di scope di ADR-0012; ed e'
+esattamente il ciclo la cui assunzione a 4 clock rende X-C7 una
+convenzione). Una deviazione zero-diff dichiarata, Manifest §11.1
+applicato: il test congelato R0326
+`test_the_interrupt_primitive_publishes_nothing` asseriva l'ASSENZA
+esattamente della pubblicazione che ADR-0015 D10 richiede — riscritto
+stile R0345 con l'aspettativa superata conservata nel commento.
+Riesame di ADR-0012 discharged con traccia citata per riga (due dei
+tre trigger scattati; la composizione regge, argomento piu' forte di
+R0324: durante la vita dell'sr intermedio non avviene ALCUN ciclo bus).
+**Terza scoperta emergente di forma storica:** la clausola (i) vale 1
+CCK — dispari — quindi una CPU ferma per un numero dispari di step si
+sveglia mis-fasata e paga un CCK di denial H-3 (famiglia del re-phase
+per-scanline di R0352; meccanismo nuovo: l'ozio della CPU, non il
+beam). Gate 4 rieseguito indipendentemente: 23.797/0/118/0, rc 0.
+
+**RATIFICHE CONSOLIDATE IN ATTESA DI FRANCESCO:**
+1. **ADR-0015 → Accepted** (ora "subject to ratification"): l'unione
+   Gate 2 a 13 item e' applicata; i due rapporti verbatim in
+   `R0352/docs/`; la domanda storica e' «applico le modifiche e
+   approvi?» — le modifiche sono gia' applicate sotto l'istruzione di
+   continuazione, resta l'approvazione.
+2. **La progressione R0352/R0353 sotto l'istruzione «continua senza
+   fermarti con tutte le release»** — eseguita col meccanismo Gate 3
+   registrato dai review (Opus via subagent), Gate 4 in sessione con
+   gap rule-14 dichiarato.
+3. **La correzione dell'esempio X-C6** portata dentro ADR-0015 al Gate
+   3 (l'illustrazione di H-8 non esisteva nel dispatch).
+4. **La riga H-8 e la rinumerazione 1.164→1.165** nei documenti vivi.
+5. **Chiusura milestone e apertura della successiva (Memory System,
+   Roadmap):** decisione SUA — questo file resta attivo finche' non la
+   prende; la sessione non apre milestone di propria iniziativa.
+
+---
+
 **R0352 FROZEN (2026-08-23) — il percorso bus temporizzato: la prima
 meta' implementativa di ADR-0015. La macchina composta ora ESEGUE nel
 tempo CCK.** `am_bus` possiede arbitraggio (regola slot-pari su hpos,
@@ -1674,42 +1737,16 @@ implementazione.
 
 ## Next Atomic Action
 
-**R0353 — la seconda meta' di ADR-0015 (Decisioni 10/11):** il poll di
-boundary, la clausola (ii), lo stato STOP, X-C7, il fronte level-7, e
-l'arbitraggio di priorita' (Table 6-3). Da implementare secondo
-ADR-0015 D10 come gia' deciso e rivisto al Gate 2 — nessun nuovo Gate 2
-dovuto (le decisioni sono di questo ADR; entrambi i pass le hanno
-valutate: la questione «both halves together» di ADR-0012 e' onorata
-alla lettera, entrambe le meta' atterrano in R0353):
-
-1. `am_chipset.h/.c`: `am_chipset_ipl` — il chipset PRESENTA un livello
-   (campo `uint8_t ipl`, 0 a init/reset, semantica F-11 «the request IS
-   the level being held»; sorgente reale arriva con Paula; i test lo
-   pilotano come stato d'interfaccia deterministico, non come seam).
-2. `am_cpu.h/.c`: campo `stopped` (proprieta' CPU, §15.6); `handle_stop`
-   lo imposta; `am_cpu_request_autovector_interrupt` lo azzera quando
-   riporta l'entry presa — il loop macchina non scrive MAI
-   `cpu->stopped` (unione item 13). L'entry autovettorizzata pubblica
-   **X-C7 = Table 8-14 `44(5/3)` come stampato, kind CONVENTION**
-   (footnote IACK-4-clock dichiarata; H-6 aperta, modello E-clock al
-   lavoro CIA). Aggiornare il commento «publishes NOTHING» (P2-R4).
-3. `am_bus.h/.c`: campo del livello precedentemente presentato (fronte
-   level-7; il campionatore e' della macchina, quindi anche la storia).
-4. `am_machine.c`: poll all'inizio di ogni step (H-7: stesso CCK del
-   boundary precedente); interrupt preso ⇒ la clausola (ii) E' lo step
-   (i push e il vector read sono cicli bus temporizzati; il resto via
-   boundary charge con X-C7); CPU stopped e non preso ⇒ clausola (i)
-   un CCK; STOP esce SOLO per clausola (ii) — le due meta' di ADR-0012
-   insieme. Priorita' Table 6-3 documentata (banale finche' l'unica
-   pendenza esterna e' l'interrupt).
-5. Suite nuova (poll, STOP halt/exit, fronte 7, X-C7, maschere) +
-   conferma strutturale R0324-style di ADR-0012 contro il percorso bus
-   implementato (D13/D6 di ADR-0013).
-
-Dopo R0353: la milestone ha i suoi quattro componenti completi; residui
-di chiusura: ratifica di Francesco (ADR-0015 + questa progressione),
-aggiornamento del dashboard, e la voce di Roadmap per la milestone
-successiva (Memory System) — che apre con la sua propria fase.
+**Nessuna release in coda: la milestone e' completa nei suoi quattro
+componenti.** Il prossimo atto e' di Francesco — le cinque ratifiche
+consolidate elencate nello status qui sopra. Alla ratifica: questo file
+diventa storia chiusa (come CPU_MILESTONE_STATE.md), la milestone
+successiva del Roadmap e' **Memory System** (mappa degli indirizzi,
+Chip RAM, regole di ownership, visibilita' — F-8/H-4 gia' registrate
+come suoi input), che apre con la propria fase e le proprie decisioni
+di modello. Se invece Francesco chiede altro lavoro dentro Machine
+Timing (p.es. il trace hook §23.2 per la pista Visual68000, o un
+E-clock anticipato), quello riapre da qui con un Gate 0 proprio.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
