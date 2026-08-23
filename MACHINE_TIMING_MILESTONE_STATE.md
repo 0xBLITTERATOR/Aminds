@@ -34,6 +34,55 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0345 FROZEN (2026-08-23) — batch B11 (Table 8-9, Conditional, 18
+righe) attaccato — Table 8-9 chiusa (32/32 contando i 14 Bcc del proof
+set R0326).** Tre novita' registrate.
+
+**(1) DBcc ha TRE celle dipendenti dall'esito, che differiscono in `r`
+oltre che in `n`** (12(2/0), 10(2/0), 14(3/0)). Estende il pattern
+outcome-dependent EXACT di R0341 (Scc) da due costanti a tre; ma
+mentre le due celle di Scc differivano solo in `n`, qui sbagliare cella
+significa riportare male i CICLI DI BUS, non solo i clock. La mappatura
+e' stata letta dal corpo di `resolve_dbcc`, che ha esattamente tre
+percorsi di successo, uno per cella. Raggiungibilita': DBT ha
+condizione sempre vera (solo la cella cc-true), DBRA/DBF sempre falsa
+(solo le due celle false) → 14x3 + 1 + 2 = **45 forme raggiungibili**.
+
+**(2) Tre NUOVE voci di exception list: X-P8, X-P9, X-P10.** Table 8-9
+stampa la STESSA cella per displacement Byte e Word di BRA/BSR, ma la
+forma byte porta il displacement dentro l'opcode e non legge alcuna
+extension word → un read in meno del documentato. Idem per la cella
+counter-expired di DBcc (documentati 3 read, reali 2). Tutte e tre sono
+il fetch-ahead S-1. **Non sono state accorpate a X-P1**: la sua riga
+recita "Bcc.B taken; BRA.B **(if resolver-shared)**", e la condizione e'
+FALSA — `handle_bra` non chiama `resolve_conditional_branch` (R0021
+duplico' deliberatamente invece di modificare l'handler congelato di
+R0020). Accorparle avrebbe cambiato in silenzio cio' che un record
+congelato asserisce (Manifest Sec 11.2). L'helper
+`expect_recorded_difference` e' stato riusato invariato: la sua dicitura
+S-1 e' corretta qui, a differenza di TAS a R0340.
+
+**(3) Correzione dichiarata a un test congelato di R0326, che e' una
+RISCRITTURA e non una sostituzione.**
+`test_bra_is_not_part_of_the_proof_set` asseriva che BRA legge
+UNAVAILABLE, e il suo stesso commento nominava questo batch come
+condizione di scadenza ("until the flow-control batch attaches Table
+8-9's own BRA rows"). Gate 4 e' stato eseguito PRIMA di toccarlo ed e'
+fallito esattamente su quelle due asserzioni. A differenza dei
+placeholder swap di R0327/R0338/R0342, qui BRA non era uno stand-in
+arbitrario ma il SOGGETTO del test, e il fatto architetturale che
+fissava (handle_bra e il resolver Bcc sono percorsi separati) resta
+vero. Riscritto come
+`test_bra_publishes_its_own_row_not_the_resolver_s`, che asserisce lo
+stesso fatto nella sua nuova forma positiva; commento originale
+mantenuto con update R0345 in coda.
+
+Gate 4: **22.749 `[PASS]`, 0 `[FAIL]`, 110 banner, 0 warning, rc 0**;
+22.749 − 194 = 22.555, esatta baseline di R0344.
+`include/aminds/am_cpu.h` intatto. Nessun placeholder swap dovuto
+(`CMPM.W` e' di Table 8-11). **Model note (rule 14):** eseguito su
+**Opus**, scelta CLI di Francesco.
+
 **R0344 FROZEN (2026-08-23) — batch B10 (Table 8-8, Bit Manipulation,
 68 righe) attaccato — Table 8-8 chiusa. Primo batch dopo R0326 a
 pubblicare `MAXIMUM`, e il primo in assoluto a MESCOLARE `MAXIMUM` ed
@@ -478,6 +527,21 @@ the harness's acknowledgement is the evidence relied on.
 ---
 
 ## Active Release
+
+**R0345 — CPU Instruction Timing, Data Batch B11 (Table 8-9,
+Conditional)** (`releases/R0345_CPU_Instruction_Timing_Conditional/`).
+**Status: FROZEN (2026-08-23).** Nessun Gate 2 — meccanismo esistente
+(selezione outcome-dependent di R0341 + framework Class P). Opus
+(scelta CLI di Francesco), sessione principale. **Table 8-9 chiusa.**
+
+Cosa ha costruito R0345: 5 costanti; 5 publish site (uno in
+`handle_bra`, uno in `handle_bsr` **solo sul percorso di successo, NON
+su quello trapped da Address Error**, tre in `resolve_dbcc`); 18 flip
+di gate. Nuova suite `test_cpu_timing_conditional.c` (98 check, 49
+forme raggiungibili), piu' `test_match_rows_b11` (32 forme) e
+`test_conditional_exception_list` (17 forme) nel file condiviso.
+Tre nuove voci: X-P8 (BRA.B), X-P9 (BSR.B), X-P10 (DBcc counter
+expired). Correzione dichiarata al test congelato di R0326 su BRA.
 
 **R0344 — CPU Instruction Timing, Data Batch B10 (Table 8-8, Bit
 Manipulation)**
@@ -989,6 +1053,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0342 | Batch B8, fifth and FINAL slice: Table 8-6's TST row + Table 8-1, 24 rows | **FROZEN 2026-08-23. Table 8-6 closed entirely.** All EXACT, confirmed TST's own size-invariant, no-"double for Long" composition (Memory base equals Register at every size) by direct code inspection; double-entry verified against both a hand-typed Table 8-1 and a re-derivation from R0338's own already-verified CLR constants. Discharged R0341's own reserved placeholder-swap obligation (`TST.W` → `ASL.W (An)`, 4 call sites), necessity and sufficiency both confirmed by actual before/after Gate 4 runs. TST at 100% coverage. |
 | R0343 | Batch B9: Table 8-7's single Shift/Rotate row (all 8 mnemonics) + Table 8-1, 103 rows | **FROZEN 2026-08-23. Table 8-7 closed.** The campaign's FIRST computed-`n` publication (`6+2n`/`8+2n`), settled as EXACT from ADR-0014's own Decisions 1 and 4 rather than escalated - the formula is named verbatim in the Accepted ADR. Found and pinned the raw-vs-effective count trap: ROXL/ROXR take a zero-net-effect early return at count mod 9/17/33 yet still cost `base+2*count`; asserted per size. All 104 handlers verified programmatically. Placeholder swap discharged (`ASL.W (An)` -> `CMPM.W (An)+,(An)+`, a WORD form being required). Run on Opus at Francesco's CLI choice (rule 14 deviation, recorded). |
 | R0344 | Batch B10: Table 8-8's four Bit Manipulation columns + Table 8-1, 68 rows | **FROZEN 2026-08-23. Table 8-8 closed.** Primo batch a kind MISTO: 62 `EXACT` + 6 `MAXIMUM`. L'unico asterisco di 8-8 va letto per cella - copre solo le forme Long register di BCHG/BCLR/BSET; **le forme Long di BTST NON sono stellate e restano EXACT**, perche' BTST non scrive mai. Classificazione gia' decisa da ADR-0014 Decision 5 (Classe M), nessun meccanismo nuovo. Solo `n` e' massimo: `r`/`w` esatti ovunque, tutte e 68 MATCH row. Nessun placeholder swap dovuto (confermato da zero-diff). Eseguito su Opus per scelta CLI di Francesco (deviazione rule 14, registrata). |
+| R0345 | Batch B11: Table 8-9's remaining rows (BRA, BSR, 16 DBcc), 18 rows | **FROZEN 2026-08-23. Table 8-9 closed (32/32).** DBcc ha TRE celle outcome-dependent che differiscono in `r` oltre che in `n` - pattern Scc di R0341 esteso da due costanti a tre, mappatura letta dai tre percorsi di successo di `resolve_dbcc`. Tre nuove voci exception list: X-P8 (BRA.B), X-P9 (BSR.B), X-P10 (DBcc counter expired), tutte fetch-ahead S-1; **non accorpate a X-P1**, la cui clausola "(if resolver-shared)" e' falsa. Correzione dichiarata a un test congelato di R0326: RISCRITTURA, non sostituzione, perche' BRA ne era il soggetto e non un placeholder. Opus per scelta CLI. |
 | B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's last remaining mnemonic (TST, carries the placeholder-swap obligation - reserved successor: ASL.W (An)); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice; TAS's own future locked-bus-cycle obligation, S-2; and Scc's own missing memory-form addressing modes, a CPU Architecture milestone concern, not Machine Timing's own) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
@@ -1127,30 +1192,30 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Table 8-8 e' chiusa.** R0344 ha attaccato le sue 68 righe con
-classificazione mista (62 EXACT, 6 MAXIMUM).
+**Table 8-9 e' chiusa** (32/32, contando i 14 Bcc di R0326).
 
-**Aprire Table 8-9 (Conditional) come prossimo batch** — 18 righe
-residue: BRA, BSR e i 16 DBcc. La tabella e' gia' a 14/32 perche' il
-proof set di R0326 aveva attaccato i 14 Bcc. La particolarita' di DBcc:
-la sua riga stampata ha **tre** celle dipendenti dall'esito —
-`cc true` 12(2/0); `cc false, count not expired` 10(2/0);
-`cc false, counter expired` 14(3/0). E' il pattern EXACT
-outcome-dependent gia' stabilito da R0341 per Scc, ma con TRE costanti
-invece di due, selezionate sullo stato reale valutato. Verificare
-contro il codice reale di `handle_db*` quale ramo corrisponde a quale
-cella **prima** di assumere la mappatura, e notare che i due rami
-`cc false` differiscono anche in `r` (2 contro 3), non solo in `n`.
-Nessuna sostituzione di placeholder e' dovuta fino a Table 8-11.
+**Aprire Table 8-10 (JMP, JSR, LEA, PEA, MOVEM) come prossimo batch** —
+56 righe, di cui 28 MOVEM. Il suo asse nuovo: **il costo di MOVEM
+dipende dal NUMERO DI REGISTRI mossi** (`n` = registri nella mask), la
+seconda istanza della forma computed-`n` che R0343 ha stabilito per gli
+shift. ADR-0014 Decision 4 la nomina esplicitamente accanto a `6+2n`
+(«count- and mask-dependent forms use the documented formulas, `6+2n`,
+**`12+4n`** … with `n` supplied by the handler»), quindi anche qui la
+provvista e' gia' approvata e non serve Gate 2 — ma va verificato
+contro gli handler MOVEM reali **come** la mask viene contata (e se il
+conteggio avviene prima o dopo il trasferimento) prima di assumere che
+la formula componga. Attenzione anche alla direzione: MOVEM
+registro→memoria e memoria→registro hanno celle distinte, e le forme
+`_er_` (memoria→registro) hanno un read finale in piu' sul 68000.
 
-Dopo Table 8-9: Table 8-10 (JMP/JSR/LEA/PEA/MOVEM — secondo asse
-count-dependent, `n` = numero di registri), Table 8-11 (multiprecision
-— ADDX, CMPM, SUBX, ABCD, SBCD; **eredita l'obbligo di sostituzione del
-placeholder** e deve riservare un successore in anticipo), Table 8-12
-(miscellaneous, incluse le sei forme CCR/SR di ANDI/EORI/ORI differite
-da R0334, e MOVE da/verso SR/CCR/USP, CHK, EXG, EXT, LINK, UNLK, RTS,
-RTE, RTR, TRAPV, RESET), Table 8-13 (MOVEP, 4 righe), il residuo di
-Table 8-4 (MULU/MULS/DIVU/DIVS, 43 righe, massimi stellati) e ILLEGAL.
+Dopo Table 8-10: Table 8-11 (multiprecision — ADDX, CMPM, SUBX, ABCD,
+SBCD; **eredita l'obbligo di sostituzione del placeholder** perche'
+`CMPM.W (An)+,(An)+` e' il placeholder corrente, e deve riservare un
+successore in anticipo), Table 8-12 (miscellaneous, 65 righe: MOVE
+da/verso SR/CCR/USP, CHK, EXG, EXT, LINK, UNLK, RTS, RTE, RTR, TRAPV,
+RESET, piu' le sei forme CCR/SR di ANDI/EORI/ORI differite da R0334),
+Table 8-13 (MOVEP, 4 righe), il residuo di Table 8-4
+(MULU/MULS/DIVU/DIVS, 43 righe, massimi stellati → Classe M) e ILLEGAL.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
