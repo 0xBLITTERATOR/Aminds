@@ -34,6 +34,28 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0331 FROZEN (2026-08-23) — the fifth data-rollout batch (B5: EOR,
+Table 8-4's own row, 24 forms) is attached.** Resolved the genuine
+interpretive question this batch was deferred from B4 to answer:
+Table 8-4's own EOR row prints its `op<ea>,Dn` column WITHOUT a `+`
+sign, marked `***` ("only available effective address mode is data
+register direct") — unlike every other mnemonic this campaign has
+attached. Because Table 8-1's own `Dn`/`An` row is `0(0/0)`, the
+"compose with EA=Dn" and "standalone value" readings are numerically
+IDENTICAL, so arithmetic alone cannot distinguish them — the question
+was settled by reading `handle_eor_b_dn_dn`/`handle_eor_l_dn_dn`'s own
+code directly: both contain `(void)memory;` and perform ZERO real bus
+accesses, confirming the `***` cell is a complete standalone value
+(`EOR Dn,Dn`'s own cost), not a composition base. Unlike B2-B4's own
+representative samples, this batch's access-count cross-check measured
+**all 24 forms exhaustively** (not a sample), including `EOR Dn,Dn` at
+every size, as the strongest available confirmation of the resolved
+reading. Gate 4 (clean out-of-tree rebuild): **20,408 `[PASS]`, 0
+`[FAIL]`, 96 banners, 0 warnings, rc 0**; 20,408 − 96 = 20,312, exactly
+R0330's own baseline. `include/aminds/am_cpu.h` untouched. EOR's own
+addressing-mode surface now at 100% coverage — the third mnemonic
+family, after MOVE/MOVEA and SUB/SUBA, to reach it.
+
 **R0330 FROZEN (2026-08-23) — the fourth data-rollout batch (B4:
 AND/OR, Table 8-4's own rows + Table 8-1, 106 forms) is attached.**
 Re-scoped mid-survey from the originally-planned AND/OR/EOR grouping:
@@ -132,11 +154,23 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0330 — CPU Instruction Timing, Data Batch B4 (AND/OR)**
-(`releases/R0330_CPU_Instruction_Timing_And_Or/`). **Status: FROZEN
+**R0331 — CPU Instruction Timing, Data Batch B5 (EOR)**
+(`releases/R0331_CPU_Instruction_Timing_Eor/`). **Status: FROZEN
 (2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
-work is batch **B5** (EOR alone) — see the sequence table and
+work is batch **B6** (CMP/CMPA) — see the sequence table and
 "Next Atomic Action".
+
+What R0331 built: 24 `static const am_cpu_timing_cell_t` constants — 3
+standalone `***`-marked values for `EOR Dn,Dn` (B/W/L) and 21 `Table
+8-4 op Dn,<M> base + Table 8-1 EA` compositions; 24
+`timing_publish_cell(...)` calls; 24 row-gate flips.
+`include/aminds/am_cpu.h` untouched. New suite `test_cpu_timing_eor.c`
+(48 checks, all 24 forms); the shared `test_cpu_timing_access_count.c`
+extended with `test_match_rows_b5` covering **all 24 forms
+exhaustively** (48 checks — not a sample, unlike B2-B4's own
+extensions, because this batch's own `***`-cell interpretation was a
+genuine question needing the strongest available confirmation). Both
+suites passed on their first run.
 
 What R0330 built: 106 `static const am_cpu_timing_cell_t` constants
 composing Table 8-4's AND and OR rows (confirmed byte-for-byte
@@ -400,7 +434,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0328 | Batch B2: Table 8-4's ADD/ADDA row + Table 8-1, 77 rows | **FROZEN 2026-08-23.** All EXACT, `**` bump resolved and verified, no divergence found. |
 | R0329 | Batch B3: Table 8-4's SUB row + Table 8-1, 78 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found, no authoring correction needed. SUB/SUBA at 100% coverage. |
 | R0330 | Batch B4: Table 8-4's AND/OR rows + Table 8-1, 106 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found, no authoring correction needed. AND/OR at 100% coverage of their existing addressing-mode surface (AND's own B/W `pcdi` gap is pre-existing, unaffected). |
-| B5 | EOR — genuinely different shape from AND/OR: all 24 handlers are `dn_XX` (Dn always the source field), no `imm`/`pcdi`/`pcix`/`an` forms, and Table 8-4's own `***` footnote needs verifying against the real handler code before any constant is written (working hypothesis: the `***` cell is `EOR Dn,Dn`'s own register-only cost, cheaper than `EOR Dn,<M>`'s memory-write cost — see "Next Atomic Action" above for the full account) | |
+| R0331 | Batch B5: Table 8-4's EOR row + Table 8-1, 24 rows | **FROZEN 2026-08-23.** All EXACT, `***` footnote resolved by direct code inspection (`EOR Dn,Dn` is a complete standalone value, not a composition base — the two readings are numerically indistinguishable, since Table 8-1's own Dn/An row is 0,0,0; settled by confirming `handle_eor_[bl]_dn_dn` call no `am_memory_*` function at all), exhaustive cross-check (all 24 forms, not sampled) given the genuine interpretive risk. EOR at 100% coverage of its own addressing-mode surface. |
 | B6 | CMP/CMPA — no write direction at all (Table 8-4's own "—" for `op Dn,<M>`) | |
 | B7–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
@@ -514,29 +548,23 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B5 — EOR**, on its own (AND/OR were completed together as B4,
-R0330; EOR's own shape is genuinely different and was deferred rather
-than rushed in alongside them). Surveyed: EOR has 24 handlers, ALL shaped
-`handle_eor_[bwl]_dn_XX` (Dn is always the source register field; XX
-ranges over `{ai,al,aw,di,dn,ix,pd,pi}` — note `dn` itself is one of
-the eight XX values, encoding `EOR Dn,Dn`; EOR has NO `imm`, `pcdi`,
-`pcix`, or `an` forms at all, and no `XX_dn` forms in the other
-direction). Table 8-4's own EOR row is `— / 4(1/0)*** / 8(1/1)+` at
-Byte/Word and `— / 8(1/0)*** / 12(1/2)+` at Long, where `***` reads
-"Only available effective address mode is data register direct" for
-the middle (`op<ea>,Dn`) column. **Working hypothesis, to be verified
-(not assumed) at B5's own Gate 0/1 before any code is written:** the
-`***`-marked cell is the cost of `EOR Dn,Dn` specifically (a
-register-only, no-memory-access case, cheaper than a real memory
-write) — i.e., `handle_eor_X_dn_dn` should use the middle column's own
-base cell (with EA=Dn, contributing 0), while every other
-`handle_eor_X_dn_YY` (YY ≠ dn) uses the *third* column's base
-(`op Dn,<M>`) + Table 8-1's own EA(YY). This reading is architecturally
-consistent with ADD/SUB's own Dn,Dn cost being cheaper than their
-memory-destination cost in the very same table, but it has NOT been
-checked against EOR's own actual handler code the way B2/B3 checked
-their own field conventions — do that first, as B5's own opening step,
-before writing any constant.
+**Batch B6 — CMP/CMPA.** Table 8-4's own "CMP/CMPA" row has no write
+direction at all (the source shows "—" for `op Dn,<M>`, since CMP only
+ever compares, never stores): `op<ea>,An` (CMPA) = `6(1/0)+` at both
+B/W and L; `op<ea>,Dn` (CMP) = `4(1/0)+` at B/W, `6(1/0)+` at L.
+**Working hypothesis, to be verified (not assumed) at B6's own Gate
+0/1 before any code is written:** CMP/CMPA's own Long row carries NO
+`**` bump marker (unlike ADD/SUB/AND/OR's own bumped Long columns) —
+this must be checked against the actual printed table text (not
+remembered from the B2-B4 pattern) before being trusted, per this
+milestone's own established discipline. Its own Gate 0 surveys the
+real handler count: CMP has no `Dn,<ea>` write-direction forms at
+all, so every CMP/CMPA handler should be `XX_dn`/`XX_an` shaped — the
+mirror of EOR's own all-`dn_XX` shape — and this convention (register
+operand's own field position, not just its presence) must be
+re-confirmed against real CMP/CMPA handler code before any generator
+is written, the same discipline that caught R0328/B2's bug and was
+re-applied cleanly at every batch since.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
@@ -545,8 +573,9 @@ not reach it (no research or design is involved: the data is already
 transcribed in F-10 and the contract is Accepted). Escalate only if its
 own Gate 0 genuinely finds otherwise.
 
-After B5: B6 (CMP/CMPA, no write direction at all), B7–B(n) for the
-remaining Section 8 tables, then the bus-wiring Release (ADR-0015).
+After B6: B7–B(n) for the remaining Section 8 tables (8-5 immediates;
+8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM;
+8-11/12/13 the rest), then the bus-wiring Release (ADR-0015).
 
 ---
 
