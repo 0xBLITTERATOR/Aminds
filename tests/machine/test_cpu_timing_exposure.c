@@ -736,29 +736,64 @@ static void test_publication_is_deterministic(void)
           "function of the same inputs");
 }
 
-static void test_the_interrupt_primitive_publishes_nothing(void)
+/*
+ * REVISED AT R0353, and the revision is recorded rather than silently
+ * applied (the same discipline R0345 and R0352 applied to their own
+ * frozen-suite revisions).
+ *
+ * This test was written at R0326 as
+ * test_the_interrupt_primitive_publishes_nothing, and it asserted the
+ * ABSENCE of a publication: vectors 24-31 were deliberately unmapped
+ * "until H-6, the autovectored interrupt-acknowledge duration and
+ * E-clock phase, is resolved at the bus-wiring Release". R0353 IS that
+ * Release, and ADR-0015 Decision 10 resolved the question the opposite
+ * way from what R0326 anticipated: H-6 stays OPEN - the E-clock model
+ * is deferred to the milestone that must build one for the CIAs anyway
+ * - and the entry publishes Table 8-14's printed Interrupt row as a
+ * NUMBERED CONVENTION, X-C7, with the four-clock-acknowledge footnote
+ * disclosed through kind == CONVENTION rather than silently corrected.
+ *
+ * The test is REWRITTEN rather than deleted, under a name that says
+ * what it now asserts: the fact it fixed - that this primitive's
+ * publication behaviour is deliberate and asserted, never incidental -
+ * survives in its new form. R0326's own zero-diff-on-am_cpu.h posture
+ * ended with R0352; this is the first Release to change the primitive.
+ */
+static void test_the_interrupt_primitive_publishes_convention_x_c7(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t memory = {0};
     int taken = 0;
 
-    printf("test_the_interrupt_primitive_publishes_nothing\n");
+    printf("test_the_interrupt_primitive_publishes_convention_x_c7\n");
     seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_NOP);
     am_cpu_execute_instruction(&cpu, &memory);
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
           "the field holds the NOP's own 4(1/0) before the interrupt is presented");
+
+    /* A NOT-taken request still publishes nothing at all: the field is
+     * as untouched as cpu and memory are. */
+    CHECK(am_cpu_request_autovector_interrupt(&cpu, &memory, 0u, &taken) == AM_OK
+          && taken == 0,
+          "a level 0 request is declined - the valid idle encoding");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
+          "a NOT-taken request publishes NOTHING - the field still reads the NOP's 4(1/0), "
+          "exactly as cpu and memory are left completely untouched");
 
     am_memory_write32(&memory, 31u * 4u, 0x00000280u); /* level 7 -> vector 31 */
     cpu.ssp = 0x00000300u;
     CHECK(am_cpu_request_autovector_interrupt(&cpu, &memory, 7u, &taken) == AM_OK,
           "a level 7 interrupt request is accepted");
     CHECK(taken == 1, "the interrupt was really taken - entry completed");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
-          "*** the taken interrupt publishes NOTHING - the field still reads the NOP's 4(1/0): "
-          "vectors 24-31 are deliberately unmapped until H-6, the autovectored "
-          "interrupt-acknowledge duration and E-clock phase, is resolved at the bus-wiring "
-          "Release; Table 8-14's Interrupt 44(5/3) assumes a four-clock acknowledge the Amiga "
-          "does not have");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, 44u, 5u, 3u),
+          "*** X-C7 (R0353, ADR-0015 Decision 10): the taken interrupt publishes Table 8-14's "
+          "Interrupt row 44(5/3) AS PRINTED, kind CONVENTION - its footnote, \"the interrupt "
+          "acknowledge cycle is assumed to take four clock periods\", is disclosed through the "
+          "kind and not silently corrected, because the Amiga's acknowledge is autovectored "
+          "and E-clock-synchronised and H-6 remains OPEN");
+    CHECK(cpu.stopped == 0,
+          "and the entry cleared the stopped state - already clear here, since this CPU was "
+          "running: the exit from STOP is the entry primitive's, never the caller's");
 }
 
 int main(void)
@@ -793,7 +828,7 @@ int main(void)
     test_an_uninitialized_cpu_leaves_the_field_untouched();
 
     test_publication_is_deterministic();
-    test_the_interrupt_primitive_publishes_nothing();
+    test_the_interrupt_primitive_publishes_convention_x_c7();
 
     printf("\n");
     if (g_failures == 0) {

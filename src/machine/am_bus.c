@@ -109,6 +109,13 @@ am_status_t am_bus_reset(am_bus_t *bus)
      */
     bus->cpu_word_cycles = 0u;
     bus->cycle_cck_debt = 0u;
+    /*
+     * R0353: the sample history goes with the bookkeeping. After a
+     * reset no level has been presented yet, so the first level the
+     * poll sees is always a genuine edge - which is the behaviour a
+     * machine coming out of reset must have.
+     */
+    bus->prev_ipl = 0u;
     return AM_OK;
 }
 

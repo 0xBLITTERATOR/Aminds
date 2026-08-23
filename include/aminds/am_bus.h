@@ -135,6 +135,32 @@ typedef struct am_bus {
      * the binding check on that claim.
      */
     uint8_t cycle_cck_debt;
+
+    /*
+     * R0353: the interrupt level the machine's boundary poll saw at the
+     * PREVIOUS step (ADR-0015 Decision 10). 0 at init and at reset.
+     *
+     * OWNER: the bus. ADR-0012 deliberately took no position on where a
+     * "previously presented level" belongs - "that Release should decide
+     * whether it belongs on am_cpu_t or on the sampler" - and ADR-0015
+     * Decision 10 closes it: THE SAMPLER IS THE MACHINE'S, SO THE
+     * HISTORY IS TOO. It is not CPU state, because the CPU never sees
+     * it; real hardware's IPL2-IPL0 pins carry a level, and remembering
+     * what the level was is a property of whatever samples them.
+     *
+     * SOLE CONSUMER: level-7 EDGE detection. Real hardware generates a
+     * level 7 interrupt "each time the interrupt request level changes
+     * from some lower level to level 7" (M68000 User's Manual
+     * Sec 6.3.2) - a TRANSITION, so a held 7 must not retrigger. Levels
+     * 1-6 are level-sensitive and are gated by the CPU's own mask
+     * alone, which is why nothing else reads this field.
+     *
+     * WRITER: am_machine_step, once per step, with the level it just
+     * sampled - whether or not that level was presented to the CPU and
+     * whether or not the CPU took it. The history records what was
+     * PRESENTED ON THE PINS, never what was acknowledged.
+     */
+    uint8_t prev_ipl;
 } am_bus_t;
 
 /*

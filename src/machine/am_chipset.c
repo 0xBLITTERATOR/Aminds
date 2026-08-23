@@ -20,6 +20,25 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+    /*
+     * R0353: a reset chipset presents nothing. Zeroed explicitly rather
+     * than by a memset of the whole struct, because `initialized` must
+     * survive reset - the same shape am_bus_reset uses for its own
+     * bookkeeping.
+     */
+    chipset->ipl = 0u;
+    return AM_OK;
+}
+
+am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
+{
+    if (chipset == NULL || out_level == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    *out_level = chipset->ipl;
     return AM_OK;
 }
 

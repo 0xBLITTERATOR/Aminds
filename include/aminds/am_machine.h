@@ -131,27 +131,68 @@ am_status_t am_machine_reset(am_machine_t *machine);
  * the caller.
  *
  * R0325 implemented clause (i)'s not-yet-driven case: one
- * am_timing_tick per call, and nothing else. R0352 implements CLAUSE
- * (iii) - the CPU is now driven by the step, and a step is one
- * instruction, charged at its documented cost with bus waits included.
- * Clause (ii), the exception-processing step, arrives with R0353
- * together with the boundary interrupt poll and the STOP state
- * (ADR-0015 Decisions 10 and 11). The R0002 placeholder step_count this
- * replaces is gone: a count of steps has no historical meaning, and
- * timing.cck is the count of machine time.
+ * am_timing_tick per call, and nothing else. R0352 implemented CLAUSE
+ * (iii). R0353 completes the definition with CLAUSE (ii) and clause
+ * (i)'s STOPPED case, together with the boundary interrupt poll
+ * (ADR-0015 Decisions 10 and 11). ALL THREE CLAUSES ARE NOW REAL, and
+ * which one applies is a function of machine state, never of the
+ * caller. The R0002 placeholder step_count this replaces is gone: a
+ * count of steps has no historical meaning, and timing.cck is the count
+ * of machine time.
  *
- * HOW CLAUSE (iii) IS CHARGED (ADR-0015 Decision 5). The step polls for
- * boundary exceptions (vacuous until R0353 - no interrupt source
- * exists), zeroes the bus's granted-cycle count, executes exactly one
- * instruction, and then charges the boundary remainder: the
- * instruction's own published n, in CCK, minus the time its bus cycles
- * already consumed. Bus cycles are charged when they occur; the
- * remainder is charged at instruction end; the total is exactly the
- * documented n (ADR-0013 Decision 3(c)). MAXIMUM and CONVENTION values
- * are charged as published - a recorded convention, never a silent
- * approximation.
+ * WHAT A STEP DOES, IN ORDER:
  *
- * ON FAILURE (ADR-0015 Decision 6). If the instruction returns a
+ *   1. THE BOUNDARY POLL. The step reads the level the chipset presents
+ *      on IPL2-IPL0 (am_chipset_ipl) at the boundary CCK the step
+ *      begins on - the MC68000 samples interrupts "between instruction
+ *      executions" (User's Manual Sec 6.3.2), and H-7 is the still-open
+ *      hypothesis fixing the sample point within the last bus cycle.
+ *      Level 7 is presented to the CPU only on a TRANSITION to it (a
+ *      held 7 must not retrigger - NMI is edge-sensitive); levels 1-6
+ *      are level-sensitive and are presented every step, the CPU's own
+ *      mask deciding them. The previously presented level lives on the
+ *      bus, because the sampler is the machine's (ADR-0015 Decision 10,
+ *      closing an open choice ADR-0012 deliberately left).
+ *
+ *   2. CLAUSE (ii), if the CPU TAKES the request: the entry IS the
+ *      whole step. Its frame pushes and vector read are ordinary timed
+ *      bus cycles, and the step charges the boundary from what the
+ *      entry PUBLISHED - convention X-C7, Table 8-14's Interrupt
+ *      44(5/3) as printed - read from last_instruction_timing.n exactly
+ *      as clause (iii) reads it. One charging path, no special case. A
+ *      stopped CPU leaves the stopped state through this clause and
+ *      through no other.
+ *
+ *   3. CLAUSE (i), if the CPU is STOPPED and nothing was taken: exactly
+ *      one CCK, and the CPU is not offered an instruction. STOP's
+ *      "halt until interrupt" half, which R0301 disclosed as
+ *      unobservable in a single-call execution model, is observable
+ *      here - this is the loop that model was missing.
+ *
+ *   4. CLAUSE (iii) otherwise: one instruction, charged at its
+ *      documented cost with bus waits included.
+ *
+ * EXCEPTION PRIORITY (Table 6-3). At a boundary the only externally
+ * pending exception is the interrupt; an instruction's own exceptions
+ * arise inside clause (iii). There is therefore nothing to arbitrate
+ * yet, and no arbiter is written for a one-element set. The obligation
+ * to revisit is named in am_machine.c at the poll itself, where a
+ * second boundary-pending source would have to be ordered against this
+ * one - Custom Chipset (Paula, hence real sources), trace, or an
+ * external reset.
+ *
+ * HOW A STEP IS CHARGED (ADR-0015 Decision 5). The step zeroes the
+ * bus's granted-cycle count, does the work clause (i), (ii) or (iii)
+ * calls for, and then charges the boundary remainder: the published n,
+ * in CCK, minus the time the bus cycles already consumed. Bus cycles
+ * are charged when they occur; the remainder is charged at the end; the
+ * total is exactly the documented n (ADR-0013 Decision 3(c)). MAXIMUM
+ * and CONVENTION values are charged as published - a recorded
+ * convention, never a silent approximation. Clause (i) has no published
+ * cost to charge: a halted step is one CCK, elapsed idle.
+ *
+ * ON FAILURE (ADR-0015 Decision 6). If the instruction - or clause
+ * (ii)'s entry - returns a
  * non-AM_OK status, the step returns THAT status, charges NO remainder,
  * and leaves every already-granted cycle charged: a grant that happened
  * cannot be uncharged. The CPU is untouched (the handlers' existing
@@ -171,9 +212,15 @@ am_status_t am_machine_reset(am_machine_t *machine);
  * Release adding an ungated row is caught by a failing test rather than
  * by a drifting clock.
  *
- * TWO DISCLOSED INTERIM POSTURES, both closed by R0353: a stepped STOP
- * executes WITHOUT halting (today's behaviour, unchanged), and no
- * interrupt can be recognised at a boundary because no source exists.
+ * R0352'S TWO INTERIM POSTURES ARE CLOSED. A stepped STOP now halts,
+ * and an interrupt CAN be recognised at a boundary. What remains open
+ * is disclosed rather than implied: no REAL interrupt source exists
+ * yet - am_chipset_t's presented level is deterministic interface state
+ * that tests drive, and Paula's INTENA/INTREQ, a second independent
+ * masking layer upstream of the SR mask, arrive with the Custom Chipset
+ * milestone. H-6 (the Amiga's own autovectored acknowledge duration and
+ * E-clock phase) is likewise open, which is exactly why the entry cost
+ * is published as convention X-C7 rather than as an exact figure.
  *
  * A machine that has been initialized but never reset steps
  * deterministically from the init-state CPU - pc 0, all registers 0 -

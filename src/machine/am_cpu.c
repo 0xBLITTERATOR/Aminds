@@ -1371,6 +1371,32 @@ static const am_cpu_timing_cell_t k_timing_stop_convention_x_c1 = { 8u, 2u, 0u }
  */
 static const am_cpu_timing_cell_t k_timing_address_error_entry = { 50u, 4u, 7u };
 
+/*
+ * X-C7 / hypothesis H-6 (R0353, ADR-0015 Decision 10). Table 8-14's
+ * Interrupt row, 44(5/3), AS PRINTED - published by the autovectored
+ * entry path below, kind CONVENTION rather than EXACT because the
+ * printed cell carries a footnote this machine does not satisfy: "the
+ * interrupt acknowledge cycle is assumed to take four clock periods".
+ * The Amiga's acknowledge is autovectored, VPA-terminated and
+ * E-clock-synchronised, and the User's Manual yields no duration
+ * formula for it without Appendix B's figures - so H-6 stays OPEN and
+ * the E-clock model is deferred to the milestone that must build one
+ * regardless (the CIAs are E-clock peripherals, so every CIA access
+ * needs it). Publishing the printed cell and declaring the deviation
+ * through kind is the disclosure; inventing a corrected duration would
+ * be fabrication (Manifest Sec 6.4). Trigger for revisiting: the
+ * E-clock model, or bus-trace evidence.
+ *
+ * The 5 documented reads are the interrupt-acknowledge cycle (1), the
+ * vector fetch (2) and the fetch of the first instruction of the
+ * handler routine (2) - Table 8-14's own header says its times include
+ * all three. This model performs only the vector fetch's two, so its
+ * real counts are (2/3): exception-list entry X-P16, two causes, both
+ * named (S-1's fetch-ahead for the prefetch pair, ADR-0012's own scope
+ * boundary for the acknowledge cycle).
+ */
+static const am_cpu_timing_cell_t k_timing_interrupt_autovector_x_c7 = { 44u, 5u, 3u };
+
 /* Table 8-7, Shift/Rotate, Byte and Word, Register: 6+2n(1/0), n the
  * shift count - a documented FORMULA, kept as a formula because that is
  * the shape the source prints it in. */
@@ -1628,6 +1654,12 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory)
     cpu->ssp = new_ssp;
     cpu->pc = new_pc;
     cpu->sr = (uint16_t)(AM_CPU_SR_SUPERVISOR | AM_CPU_SR_IPL_MASK);
+    /* R0353: a reset CPU is running, never halted. In the commit block
+     * for the same reason the published field is - a failed reset must
+     * still leave cpu completely untouched. am_cpu_init needs no such
+     * line: its memset already zeroes the flag along with everything
+     * else. */
+    cpu->stopped = 0;
     /* R0326: the field belongs to the commit block, so the failure
      * paths above still leave cpu completely untouched. Cleared, not
      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
@@ -1804,6 +1836,24 @@ am_status_t am_cpu_request_autovector_interrupt(am_cpu_t *cpu, am_memory_t *memo
      * anything here breaks the ordering-fidelity argument. */
     cpu->sr = (uint16_t)((cpu->sr & ~(uint16_t)AM_CPU_SR_IPL_MASK)
                          | (uint16_t)((uint16_t)interrupt_level << AM_CPU_SR_IPL_SHIFT));
+    /* R0353: the entry is COMPLETE, so everything the completion owes
+     * is done here, after the invariant above is satisfied and never
+     * before it.
+     *
+     * (a) The documented exit from the stopped state (M68000 User's
+     *     Manual Sec 6, STOP): an acknowledged interrupt resumes the
+     *     processor. Written HERE because the CPU module is the only
+     *     writer of CPU state (Manifest Sec 15.6) - the machine's
+     *     boundary poll reads the flag and never assigns to it. Already
+     *     clear for a running CPU, which is the ordinary case. */
+    cpu->stopped = 0;
+    /* (b) Convention X-C7 - see k_timing_interrupt_autovector_x_c7
+     *     above for the printed cell, the disclosed footnote and H-6.
+     *     Published only on this path: a NOT-taken request returned far
+     *     above, leaving cpu, memory and this field bit-for-bit
+     *     untouched, and a FAILED entry returned without completing. */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
+                        &k_timing_interrupt_autovector_x_c7);
     *out_taken = 1;
     return AM_OK;
 }
@@ -52481,10 +52531,18 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     }
 
     cpu->sr = new_sr; /* the full sr, including the system byte, exactly as real hardware does */
-    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word; the "halt until
-                     * interrupt" half of STOP's own real effect is inherently unobservable in
-                     * this codebase's own current single-call execution model - see the header
-                     * doc comment */
+    cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word: the CPU halts AT the
+                     * next instruction, not before its own */
+    /* R0353: the "halt until interrupt" half, real at last. Setting the
+     * flag is all this handler does about it - a stopped CPU is simply
+     * one am_machine_step declines to offer an instruction to, and it
+     * leaves the state only through a taken interrupt entry (see
+     * am_cpu_request_autovector_interrupt). This handler and that
+     * primitive are the ONLY writers of cpu->stopped; the machine loop
+     * reads it and never writes it (Manifest Sec 15.6). The header's
+     * "inherently unobservable" disclosure is updated in place rather
+     * than deleted - see AM_CPU_OPCODE_STOP_MASK's own doc comment. */
+    cpu->stopped = 1;
     /* R0326: convention X-C1 - see k_timing_stop_convention_x_c1 above
      * for the full reasoning and the printed cell it deviates from. */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,

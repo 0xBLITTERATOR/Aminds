@@ -17853,14 +17853,24 @@
  * loads a new full 16-bit `sr` from its own immediate operand (this
  * part is real, observable, and fully implemented/tested), then halts
  * instruction fetching until an interrupt or trace exception occurs.
- * The "halt" half is inherently unobservable in this codebase's own
- * current execution model: `am_cpu_execute_instruction` is a single
- * per-call decode-and-execute step, not a continuously-running loop
- * (ADR-0006), so there is no "keep not fetching" state for STOP to
- * meaningfully enter - that gap is a direct, disclosed consequence of
- * the same "not yet wired into a running loop" scope boundary this
- * codebase's own am_cpu_execute_instruction doc comment has stated
- * since R0004, not a defect specific to STOP.
+ *
+ * **R0353 CLOSES THE "halt" HALF, and this paragraph records what it
+ * replaced.** R0301 disclosed the halt as inherently unobservable in
+ * this codebase's own execution model of the time:
+ * `am_cpu_execute_instruction` is a single per-call decode-and-execute
+ * step, not a continuously-running loop (ADR-0006), so there was no
+ * "keep not fetching" state for STOP to meaningfully enter. That was a
+ * consequence of the missing loop, never a defect specific to STOP -
+ * and Machine Timing supplied the loop. `handle_stop` now sets
+ * `am_cpu_t`'s own `stopped` flag, `am_machine_step` reads it and
+ * charges clause (i)'s single colour clock per halted step, and
+ * `am_cpu_request_autovector_interrupt` clears it on a taken entry.
+ * The halt is observable THROUGH THE MACHINE STEP; it remains
+ * unobservable through a bare `am_cpu_execute_instruction` call, which
+ * is correct - a primitive that executes exactly one instruction has
+ * nowhere to express "and now execute nothing". Still not modelled,
+ * disclosed: the TRACE exception's own path out of the stopped state,
+ * since trace is not modelled at all.
  *
  * No adjacency hazard: both are fixed single-word opcodes distinct
  * from every other already-implemented opcode in this codebase -
@@ -18299,12 +18309,52 @@ typedef struct am_cpu {
      *   am_cpu_raise_address_error also publishes: those primitives
      *   cannot know their caller, so a direct invocation publishes
      *   exactly as an execution-path one does.
-     * - am_cpu_request_autovector_interrupt publishes NOTHING: vectors
-     *   24-31 are excluded until H-6 (the autovectored
-     *   interrupt-acknowledge duration and E-clock phase) is resolved
-     *   at the bus-wiring Release.
+     * - am_cpu_request_autovector_interrupt publishes CONVENTION
+     *   X-C7 on a TAKEN, COMPLETED entry, and nothing at all otherwise
+     *   (R0353, ADR-0015 Decision 10). X-C7 is Table 8-14's Interrupt
+     *   row, 44(5/3), AS PRINTED - including its own footnote, "the
+     *   interrupt acknowledge cycle is assumed to take four clock
+     *   periods", which the Amiga's autovectored, VPA-terminated,
+     *   E-clock-synchronised acknowledge does not satisfy. That is
+     *   hypothesis H-6, and it stays OPEN: the E-clock model is
+     *   deferred to the milestone that must build one regardless (every
+     *   CIA access needs it). Publishing the printed cell as a numbered
+     *   CONVENTION discloses the assumption instead of guessing a
+     *   corrected value (Manifest Sec 6.4). A NOT-taken request
+     *   publishes nothing and leaves this field bit-for-bit untouched,
+     *   exactly as it leaves cpu and memory untouched.
      */
     am_cpu_instruction_timing_t last_instruction_timing;
+
+    /*
+     * The STOP state (R0353, ADR-0015 Decision 10): non-zero while the
+     * CPU is halted, having executed STOP and not yet been woken by an
+     * acknowledged interrupt. Zero at init and after a successful
+     * am_cpu_reset.
+     *
+     * CPU-owned EXECUTION STATE (Manifest Sec 15.6), with exactly two
+     * writers, both inside the CPU module:
+     *   - `handle_stop` SETS it, after loading sr from STOP's own
+     *     immediate operand;
+     *   - `am_cpu_request_autovector_interrupt` CLEARS it, on a taken
+     *     and completed entry - the documented exit from the stopped
+     *     state (M68000 User's Manual Sec 6, STOP: the processor
+     *     resumes when a trace, interrupt or reset exception occurs).
+     * THE MACHINE LOOP NEVER WRITES IT. am_machine_step READS it, to
+     * decide whether the step is clause (i)'s single CCK, and writes
+     * nothing: the CPU module remains the only writer of CPU state.
+     *
+     * It is plain observable state (Sec 15.7): read it directly, like
+     * pc or sr. R0301 disclosed that STOP's "halt until interrupt" half
+     * was unobservable in a single-call execution model; from R0353 it
+     * is observable through the machine step, which is the loop that
+     * model was missing.
+     *
+     * NOT modelled here, disclosed: the TRACE exception's own path out
+     * of the stopped state (trace is not modelled at all), and the
+     * external RESET/HALT lines.
+     */
+    int stopped;
 } am_cpu_t;
 
 /*
@@ -18584,7 +18634,21 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  *      READ to gate behavior or SELECTIVELY WRITTEN by exception
  *      entry. Supervisor and Trace were already handled by step 2; all
  *      five CCR bits (X/N/Z/V/C) are untouched throughout.
- *   5. *out_taken = 1, AM_OK.
+ *   5. The STOP state is CLEARED (R0353): an acknowledged interrupt is
+ *      the documented exit from it (Sec 6, STOP). Done HERE, inside the
+ *      CPU module, because the CPU module is the only writer of CPU
+ *      state (Manifest Sec 15.6) - the polling loop that calls this
+ *      primitive never touches `stopped`. Clearing an already-clear
+ *      flag is the ordinary case: a running CPU takes interrupts too.
+ *   6. Convention X-C7 is PUBLISHED to last_instruction_timing: Table
+ *      8-14's Interrupt row 44(5/3), as printed, kind CONVENTION. See
+ *      that field's own contract above for the disclosed
+ *      four-clock-acknowledge footnote and for H-6.
+ *   7. *out_taken = 1, AM_OK.
+ *
+ * Steps 5-7 all follow step 4 and none of them precedes it - see the
+ * ORDERING note below, whose whole argument is that NOTHING executes
+ * between the composed frame push and the mask update.
  *
  * ORDERING, DISCLOSED: real hardware copies sr, THEN sets S / clears T
  * / sets the mask, THEN pushes the copy. This implementation pushes
@@ -18596,6 +18660,20 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  * exact future changes (a Machine Bus, a per-access cycle model, an sr
  * write hook) that would require re-examining it.
  *
+ * TWO OF THOSE THREE TRIGGERS HAVE NOW FIRED - the Machine Bus
+ * (ADR-0015) and a per-access cycle model (Machine Timing) - and the
+ * re-examination they demanded was PERFORMED at R0353's Gate 3, not
+ * assumed away. Its finding: the composition remains correct, because
+ * the intermediate sr is still never pushed to Memory and never read
+ * back by the CPU. What the bus path changed is WHEN the frame's own
+ * writes happen in machine time, not WHICH value they carry - and the
+ * pushed value is asserted, through the wired bus, in
+ * tests/machine/test_machine_boundary_poll.c. The trace on which the
+ * finding rests is recorded by line in
+ * releases/R0353_Machine_Timing_Boundary_Poll_Stop/docs/README.md. The
+ * third trigger, an sr write hook, has not fired and the obligation
+ * stands for whoever adds one.
+ *
  * NO pc ADJUSTMENT is performed, unlike handle_trap: there is no
  * instruction length to account for. Sec 6.3.2: "the saved value of
  * the program counter is the address of the instruction that would
@@ -18603,18 +18681,26 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  * must invoke this at an instruction boundary, with pc already
  * pointing at the next instruction. Stated, not enforceable here.
  *
- * NOT MODELED, deliberately (ADR-0012's own scope boundary, each
- * requiring machinery this codebase does not have): level 7's
- * EDGE-TRIGGERED path (hardware also interrupts on a transition from a
- * lower level to 7 - that needs a sampler, hence a polling loop); any
- * interrupt SOURCE or pending-request mechanism; the instruction-
- * boundary poll; the interrupt-acknowledge bus cycle; device-vectored
+ * NOT MODELED HERE (ADR-0012's own scope boundary, revised by R0353
+ * where R0353 genuinely closed something): any interrupt SOURCE - Paula
+ * drives the real IPL lines, Custom Chipset milestone; the
+ * interrupt-acknowledge BUS CYCLE, whose real duration on the Amiga is
+ * hypothesis H-6, open (it is also the one read cycle X-C7's published
+ * `r` counts and this model does not perform); device-vectored
  * interrupts; Spurious (vector 24) and Uninitialized (vector 15)
- * Interrupt; exception priority arbitration; STOP-state exit. This
- * primitive models the CPU's RESPONSE to a request, never its arrival,
- * persistence or withdrawal. Nothing calls it from any loop - the same
- * ADR-0006 mechanism-without-wiring posture am_cpu_execute_instruction
- * itself has carried since R0004.
+ * Interrupt; exception priority arbitration beyond the trivial boundary
+ * case. This primitive still models the CPU's RESPONSE to a request,
+ * never its arrival, persistence or withdrawal.
+ *
+ * CLOSED BY R0353, and no longer to be read as gaps here: the
+ * instruction-boundary poll and level 7's EDGE-TRIGGERED path both
+ * exist, in am_machine_step - the sampler ADR-0012 said they needed.
+ * They live THERE, not here, deliberately: this primitive is handed a
+ * level and decides on CPU-owned state alone, which is where real
+ * hardware decides it. STOP-state exit is performed here (step 5
+ * above). This primitive IS now called from the machine's own loop -
+ * the ADR-0006 mechanism-without-wiring posture it carried from R0324
+ * to R0352 ends here.
  *
  * The frame push is NOT alignment-checked at an odd ssp, inheriting
  * R0323's own deliberate boundary for the trap machinery's own pushes.
@@ -18624,7 +18710,8 @@ am_status_t am_cpu_raise_address_error(am_cpu_t *cpu, am_memory_t *memory,
  *
  * Params: cpu - the CPU the request is presented to; sr is READ (for
  *               the recognition decision) and, on a taken interrupt,
- *               sr/pc/ssp are updated.
+ *               sr/pc/ssp are updated, `stopped` is cleared and
+ *               last_instruction_timing receives X-C7.
  *         memory - the Memory subsystem the vector is read from and
  *                  the frame is pushed to. Must already be
  *                  initialized. Untouched entirely when the request is

@@ -126,6 +126,9 @@ am_status_t am_machine_step(am_machine_t *machine)
     am_status_t status;
     am_status_t settle_status;
     uint16_t kind;
+    uint8_t level;
+    int present;
+    int taken;
 
     if (machine == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -135,29 +138,122 @@ am_status_t am_machine_step(am_machine_t *machine)
     }
 
     /*
-     * ADR-0013 Decision 2's clause (iii): the CCK-exact duration of one
-     * instruction, bus waits included. See am_machine.h for the full
-     * definition and for every disclosed posture this implements.
+     * ADR-0013 Decision 2's three clauses, complete from R0353. See
+     * am_machine.h for the full definition and for every disclosed
+     * posture this implements.
      *
-     * (1) The boundary poll for pending exceptions belongs here, at the
-     *     START of the step - the MC68000 samples interrupts "between
-     *     instruction executions" (User's Manual Sec 6.3.2). It is
-     *     VACUOUS in R0352 because no interrupt source exists yet, and
-     *     R0353 fills it in together with clause (ii). Nothing is
-     *     written here in its place: an empty comment position is
-     *     honest, an invented poll would not be.
-     */
-
-    /*
-     * (2) The instruction's own bus-cycle accounting starts from zero
-     *     (ADR-0015 Decision 5). Zeroing at the START of the step, not
-     *     only at a successful boundary, is what makes a FAILED step
-     *     deterministic on retry: the same instruction is attempted
-     *     again and charges the same time again, instead of
+     * (1) The bus-cycle accounting starts from zero (ADR-0015
+     *     Decision 5). It is zeroed HERE, ahead of the poll, because
+     *     clause (ii)'s entry performs real bus cycles and is charged
+     *     through exactly the same boundary as clause (iii) - one
+     *     charging path, no special case. Zeroing at the START of the
+     *     step, not only at a successful boundary, is also what makes a
+     *     FAILED step deterministic on retry: the same work is
+     *     attempted again and charges the same time again, instead of
      *     accumulating the previous attempt's cycles.
      */
     machine->bus.cpu_word_cycles = 0u;
 
+    /*
+     * (2) THE BOUNDARY POLL, at the START of the step - the MC68000
+     *     samples interrupts "between instruction executions" (User's
+     *     Manual Sec 6.3.2), and the sample is taken at the boundary
+     *     CCK (H-7's convention, unchanged and still a hypothesis: the
+     *     sample point within the last bus cycle, Figure 5-11, is not
+     *     legible in the sources on hand).
+     *
+     *     EXCEPTION PRIORITY (Table 6-3), documented where the poll
+     *     lives: at a boundary the only externally pending exception is
+     *     the interrupt. The instruction's own exceptions - Address
+     *     Error, TRAP, Privilege Violation, Divide by Zero - arise
+     *     INSIDE clause (iii) and publish through the central
+     *     publisher, so they are never simultaneously pending with
+     *     this one. There is nothing to arbitrate until a SECOND
+     *     boundary-pending source exists, and inventing an arbiter for
+     *     a one-element set would be machinery without a case to decide
+     *     (Manifest Sec 6.5). THE OBLIGATION TO REVISIT IS NAMED HERE,
+     *     where it will be needed: the Custom Chipset milestone brings
+     *     Paula, hence real sources; whoever adds a second
+     *     boundary-pending source (trace, or an external reset) must
+     *     implement Table 6-3's ordering at this point and must not
+     *     assume this code already does.
+     */
+    status = am_chipset_ipl(&machine->chipset, &level);
+    if (status != AM_OK) {
+        return status; /* nothing has moved yet: no time charged, no state touched */
+    }
+
+    /*
+     *     THE LEVEL-7 EDGE RULE. Level 7 is presented only on a
+     *     TRANSITION to it: hardware generates a level 7 interrupt
+     *     "each time the interrupt request level changes from some
+     *     lower level to level 7" (Sec 6.3.2), so a HELD 7 must not
+     *     retrigger - NMI is edge-sensitive. Levels 1-6 are
+     *     level-sensitive and are presented every step; the CPU's own
+     *     mask gating decides them, inside the primitive, on CPU-owned
+     *     state, which is where real hardware decides it.
+     *
+     *     The history is then updated with what was PRESENTED ON THE
+     *     PINS - unconditionally, whether or not it reached the CPU and
+     *     whether or not the CPU took it. That is what makes a
+     *     withdrawal (7 -> 0) arm the next rise as a genuine edge.
+     */
+    present = (level != 7u) || (machine->bus.prev_ipl != 7u);
+    machine->bus.prev_ipl = level;
+
+    if (present) {
+        taken = 0;
+        status = am_cpu_request_autovector_interrupt(&machine->cpu, &machine->memory,
+                                                     level, &taken);
+        if (status != AM_OK) {
+            /*
+             * ADR-0015 Decision 6's failure contract, unchanged and
+             * applied to the entry exactly as it is applied to an
+             * instruction: no remainder is charged, and every
+             * already-granted cycle stays charged - a grant that
+             * happened cannot be uncharged.
+             */
+            settle_status = am_bus_settle(&machine->bus);
+            if (settle_status != AM_OK) {
+                return settle_status;
+            }
+            return status;
+        }
+        if (taken) {
+            /*
+             * (3) CLAUSE (ii): the entry IS the whole step. Its frame
+             *     pushes and vector read already ran as timed bus
+             *     cycles through the six accessors - nothing new was
+             *     wired for them - and the boundary now charges the
+             *     remainder of what the entry PUBLISHED, read from
+             *     last_instruction_timing.n exactly as clause (iii)
+             *     reads it. The published value is convention X-C7,
+             *     Table 8-14's Interrupt 44(5/3); charging a CONVENTION
+             *     as published is ADR-0013 Decision 3(c), never a
+             *     discount applied here.
+             */
+            return am_bus_instruction_boundary(&machine->bus,
+                                               machine->cpu.last_instruction_timing.n);
+        }
+    }
+
+    if (machine->cpu.stopped) {
+        /*
+         * (4) CLAUSE (i): one colour clock. A stopped CPU is never
+         *     offered an instruction, and it leaves the stopped state
+         *     only through clause (ii) above - which is why ADR-0012
+         *     required a stopped state and a polling loop to arrive in
+         *     the same Release: both halves are in this one function.
+         *
+         *     The flag is READ here and written nowhere in this file.
+         *     Its two writers are handle_stop and
+         *     am_cpu_request_autovector_interrupt, both inside the CPU
+         *     module (Manifest Sec 15.6, ADR-0015 Decision 10).
+         */
+        return am_bus_elapse(&machine->bus, 1u);
+    }
+
+    /* (5) CLAUSE (iii), exactly as R0352 built it. */
     status = am_cpu_execute_instruction(&machine->cpu, &machine->memory);
     if (status != AM_OK) {
         /*
@@ -182,7 +278,7 @@ am_status_t am_machine_step(am_machine_t *machine)
     }
 
     /*
-     * (3) The charging engine's defensive contract (ADR-0015 Decision
+     * (6) The charging engine's defensive contract (ADR-0015 Decision
      *     5(i)). An execution that succeeded but published no usable
      *     cost would otherwise become a silent zero-cost instruction,
      *     and the clock would drift with nothing to say so. It is
@@ -203,7 +299,7 @@ am_status_t am_machine_step(am_machine_t *machine)
     }
 
     /*
-     * (4) The boundary charge. MAXIMUM and CONVENTION values are
+     * (7) The boundary charge. MAXIMUM and CONVENTION values are
      *     charged exactly as published (ADR-0013 Decision 3(c)) - the
      *     kind above is a disclosure to the reader, never a discount
      *     applied here.
