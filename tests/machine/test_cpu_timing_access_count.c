@@ -7054,6 +7054,177 @@ static void test_movem_extra_read_exception_list(void)
 
 }
 
+/* ---------------------------------------------------------------- */
+/* R0348 (batch B14): Table 8-11 Multiprecision, all 19 forms.        */
+/* Every one is a MATCH row - this table's documented figures are     */
+/* simply true of the model as written.                               */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b14(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b14\n");
+
+    /* abcd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ABCD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "abcd executes");
+    expect_match("abcd", &cpu);
+
+    /* abcd_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ABCD_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "abcd_pd executes");
+    expect_match("abcd_pd", &cpu);
+
+    /* addx_b */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADDX_B_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addx_b executes");
+    expect_match("addx_b", &cpu);
+
+    /* addx_b_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADDX_B_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addx_b_pd executes");
+    expect_match("addx_b_pd", &cpu);
+
+    /* addx_l */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADDX_L_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addx_l executes");
+    expect_match("addx_l", &cpu);
+
+    /* addx_l_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADDX_L_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addx_l_pd executes");
+    expect_match("addx_l_pd", &cpu);
+
+    /* addx_w */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADDX_W_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addx_w executes");
+    expect_match("addx_w", &cpu);
+
+    /* addx_w_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADDX_W_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addx_w_pd executes");
+    expect_match("addx_w_pd", &cpu);
+
+    /* cmpm_b */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPM_B_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpm_b executes");
+    expect_match("cmpm_b", &cpu);
+
+    /* cmpm_l */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPM_L_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpm_l executes");
+    expect_match("cmpm_l", &cpu);
+
+    /* cmpm_w */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMPM_W_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "cmpm_w executes");
+    expect_match("cmpm_w", &cpu);
+
+    /* sbcd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SBCD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sbcd executes");
+    expect_match("sbcd", &cpu);
+
+    /* sbcd_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SBCD_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "sbcd_pd executes");
+    expect_match("sbcd_pd", &cpu);
+
+    /* subx_b */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SUBX_B_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subx_b executes");
+    expect_match("subx_b", &cpu);
+
+    /* subx_b_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SUBX_B_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subx_b_pd executes");
+    expect_match("subx_b_pd", &cpu);
+
+    /* subx_l */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SUBX_L_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subx_l executes");
+    expect_match("subx_l", &cpu);
+
+    /* subx_l_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SUBX_L_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subx_l_pd executes");
+    expect_match("subx_l_pd", &cpu);
+
+    /* subx_w */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SUBX_W_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subx_w executes");
+    expect_match("subx_w", &cpu);
+
+    /* subx_w_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SUBX_W_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subx_w_pd executes");
+    expect_match("subx_w_pd", &cpu);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -7168,19 +7339,19 @@ static void test_an_unattached_form_is_measured_and_recorded(void)
     char message[256];
 
     printf("test_an_unattached_form_is_measured_and_recorded\n");
-    /* CMPM.W (A0)+,(A0)+ - this test's own form since R0343: R0343
-     * attached Table 8-7's own shift/rotate rows, so ASL.W (A0)'s own
-     * row gate is now 1u and it would no longer exercise the
-     * still-unattached behaviour this test targets. CMPM.W remains
-     * gated 0 - Table 8-11's own multiprecision mnemonics are still
-     * un-attached. */
+    /* MULU.W (A0),D0 - this test's own form since R0348: R0348
+     * attached Table 8-11, so CMPM.W's own row gate is now 1u and it
+     * would no longer exercise the still-unattached behaviour this
+     * test targets. MULU.W remains gated 0 - Table 8-4's starred
+     * MULU/MULS/DIVU/DIVS residue is the last batch the campaign has
+     * left, which is why it was chosen as the successor. */
     seed_instruction(&cpu, &memory, 0x00000100u,
-                     (uint16_t)(AM_CPU_OPCODE_CMPM_W_MATCH | 0u));
+                     (uint16_t)(AM_CPU_OPCODE_MULU_W_AI_MATCH | 0u));
     counters_reset();
     am_cpu_execute_instruction(&cpu, &memory);
 
     snprintf(message, sizeof(message),
-             "CMPM.W (A0)+,(A0)+, a form whose data its own campaign batch still owes: it performs (%u/%u) "
+             "MULU.W (A0),D0, a form whose data its own campaign batch still owes: it performs (%u/%u) "
              "actual word bus cycles today - recorded, not asserted against any documented cell, "
              "because none is attached yet", g_reads, g_writes);
     CHECK(g_reads >= 1u, message);
@@ -7223,6 +7394,7 @@ int main(void)
     test_table_8_10_prefetch_exception_list();
     test_match_rows_b13();
     test_movem_extra_read_exception_list();
+    test_match_rows_b14();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
