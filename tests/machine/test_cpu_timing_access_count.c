@@ -8153,6 +8153,58 @@ static void test_move_from_sr_missing_read_exception_list(void)
 
 }
 
+/* ---------------------------------------------------------------- */
+/* R0350 (batch B16): Table 8-13 MOVEP, all four forms. MOVEP's        */
+/* documented counts are BYTE counts, unlike every other Section 8     */
+/* table; the model performs exactly them, so all four are MATCH rows. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b16(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b16\n");
+
+    /* movep_l_er */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEP_L_ER_MATCH | (0u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u); /* displacement */
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movep_l_er executes");
+    expect_match("movep_l_er", &cpu);
+
+    /* movep_l_re */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEP_L_RE_MATCH | (0u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u); /* displacement */
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movep_l_re executes");
+    expect_match("movep_l_re", &cpu);
+
+    /* movep_w_er */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEP_W_ER_MATCH | (0u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u); /* displacement */
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movep_w_er executes");
+    expect_match("movep_w_er", &cpu);
+
+    /* movep_w_re */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEP_W_RE_MATCH | (0u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u); /* displacement */
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movep_w_re executes");
+    expect_match("movep_w_re", &cpu);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -8326,6 +8378,7 @@ int main(void)
     test_match_rows_b15();
     test_miscellaneous_prefetch_exception_list();
     test_move_from_sr_missing_read_exception_list();
+    test_match_rows_b16();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

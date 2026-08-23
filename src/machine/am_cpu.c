@@ -1274,6 +1274,19 @@ static const am_cpu_timing_cell_t k_timing_trapv = { 4u, 1u, 0u }; /* Table 8-12
 static const am_cpu_timing_cell_t k_timing_unlk = { 12u, 3u, 0u }; /* Table 8-12 */
 
 /*
+ * Table 8-13 (MOVEP) - the campaign's smallest table, four cells.
+ * MOVEP transfers alternating bytes to or from consecutive odd/even
+ * addresses, so its documented read and write counts are byte counts
+ * while every other table in Section 8 counts words. Verified against
+ * all four handlers before any constant was written: the model performs
+ * exactly the documented accesses, and all four cells match.
+ */
+static const am_cpu_timing_cell_t k_timing_movep_w_re = { 16u, 2u, 2u }; /* Table 8-13 MOVEP Word, Register->Memory */
+static const am_cpu_timing_cell_t k_timing_movep_w_er = { 16u, 4u, 0u }; /* Table 8-13 MOVEP Word, Memory->Register */
+static const am_cpu_timing_cell_t k_timing_movep_l_re = { 24u, 2u, 4u }; /* Table 8-13 MOVEP Long, Register->Memory */
+static const am_cpu_timing_cell_t k_timing_movep_l_er = { 24u, 6u, 0u }; /* Table 8-13 MOVEP Long, Memory->Register */
+
+/*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
  * two-word instruction, which is only intelligible through the prefetch
@@ -10251,6 +10264,7 @@ static am_status_t handle_movep_w_er(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | ((uint32_t)byte_hi << 8) | (uint32_t)byte_lo;
     cpu->pc += 4u; /* opcode word + one displacement extension word; no register-list word, unlike MOVEM */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movep_w_er); /* B16 */
     return AM_OK;
 }
 
@@ -10296,6 +10310,7 @@ static am_status_t handle_movep_l_er(am_cpu_t *cpu, am_memory_t *memory, uint16_
 
     cpu->d[reg_dst] = ((uint32_t)byte0 << 24) | ((uint32_t)byte1 << 16) | ((uint32_t)byte2 << 8) | (uint32_t)byte3;
     cpu->pc += 4u;
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movep_l_er); /* B16 */
     return AM_OK;
 }
 
@@ -10335,6 +10350,7 @@ static am_status_t handle_movep_w_re(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
 
     cpu->pc += 4u;
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movep_w_re); /* B16 */
     return AM_OK;
 }
 
@@ -10381,6 +10397,7 @@ static am_status_t handle_movep_l_re(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
 
     cpu->pc += 4u;
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movep_l_re); /* B16 */
     return AM_OK;
 }
 
@@ -54591,10 +54608,10 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVEM_L_RE_IX_MASK, AM_CPU_OPCODE_MOVEM_L_RE_IX_MATCH, handle_movem_l_re_ix, 1u },
     { AM_CPU_OPCODE_MOVEM_L_RE_AW_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AW_MATCH, handle_movem_l_re_aw, 1u },
     { AM_CPU_OPCODE_MOVEM_L_RE_AL_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH, handle_movem_l_re_al, 1u },
-    { AM_CPU_OPCODE_MOVEP_W_ER_MASK, AM_CPU_OPCODE_MOVEP_W_ER_MATCH, handle_movep_w_er, 0u },
-    { AM_CPU_OPCODE_MOVEP_L_ER_MASK, AM_CPU_OPCODE_MOVEP_L_ER_MATCH, handle_movep_l_er, 0u },
-    { AM_CPU_OPCODE_MOVEP_W_RE_MASK, AM_CPU_OPCODE_MOVEP_W_RE_MATCH, handle_movep_w_re, 0u },
-    { AM_CPU_OPCODE_MOVEP_L_RE_MASK, AM_CPU_OPCODE_MOVEP_L_RE_MATCH, handle_movep_l_re, 0u },
+    { AM_CPU_OPCODE_MOVEP_W_ER_MASK, AM_CPU_OPCODE_MOVEP_W_ER_MATCH, handle_movep_w_er, 1u },
+    { AM_CPU_OPCODE_MOVEP_L_ER_MASK, AM_CPU_OPCODE_MOVEP_L_ER_MATCH, handle_movep_l_er, 1u },
+    { AM_CPU_OPCODE_MOVEP_W_RE_MASK, AM_CPU_OPCODE_MOVEP_W_RE_MATCH, handle_movep_w_re, 1u },
+    { AM_CPU_OPCODE_MOVEP_L_RE_MASK, AM_CPU_OPCODE_MOVEP_L_RE_MATCH, handle_movep_l_re, 1u },
     { AM_CPU_OPCODE_NBCD_MASK,    AM_CPU_OPCODE_NBCD_MATCH,    handle_nbcd, 1u },
     { AM_CPU_OPCODE_NBCD_AI_MASK, AM_CPU_OPCODE_NBCD_AI_MATCH, handle_nbcd_ai, 1u },
     { AM_CPU_OPCODE_NBCD_PI_MASK, AM_CPU_OPCODE_NBCD_PI_MATCH, handle_nbcd_pi, 1u },
