@@ -758,6 +758,103 @@ static const am_cpu_timing_cell_t k_timing_subq_w_ix = { 18u, 3u, 1u }; /* Table
 static const am_cpu_timing_cell_t k_timing_subq_w_pd = { 14u, 2u, 1u }; /* Table 8-5 SUBQ op #,M base (8, 1, 1) + Table 8-1 EA */
 static const am_cpu_timing_cell_t k_timing_subq_w_pi = { 12u, 2u, 1u }; /* Table 8-5 SUBQ op #,M base (8, 1, 1) + Table 8-1 EA */
 
+static const am_cpu_timing_cell_t k_timing_clr_b_ai = { 12u, 2u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_b_al = { 20u, 4u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_b_aw = { 16u, 3u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_b_di = { 16u, 3u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_b_ix = { 18u, 3u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_b_pd = { 14u, 2u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_b_pi = { 12u, 2u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_b_reg = { 4u, 1u, 0u }; /* Table 8-6 CLR Register, standalone complete value (4, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_clr_l_ai = { 20u, 3u, 2u }; /* Table 8-6 CLR Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_l_al = { 28u, 5u, 2u }; /* Table 8-6 CLR Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_l_aw = { 24u, 4u, 2u }; /* Table 8-6 CLR Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_l_di = { 24u, 4u, 2u }; /* Table 8-6 CLR Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_l_ix = { 26u, 4u, 2u }; /* Table 8-6 CLR Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_l_pd = { 22u, 3u, 2u }; /* Table 8-6 CLR Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_l_pi = { 20u, 3u, 2u }; /* Table 8-6 CLR Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_l_reg = { 6u, 1u, 0u }; /* Table 8-6 CLR Register, standalone complete value (6, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_clr_w_ai = { 12u, 2u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_w_al = { 20u, 4u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_w_aw = { 16u, 3u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_w_di = { 16u, 3u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_w_ix = { 18u, 3u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_w_pd = { 14u, 2u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_w_pi = { 12u, 2u, 1u }; /* Table 8-6 CLR Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_clr_w_reg = { 4u, 1u, 0u }; /* Table 8-6 CLR Register, standalone complete value (4, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_neg_b_ai = { 12u, 2u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_b_al = { 20u, 4u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_b_aw = { 16u, 3u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_b_di = { 16u, 3u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_b_ix = { 18u, 3u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_b_pd = { 14u, 2u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_b_pi = { 12u, 2u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_b_reg = { 4u, 1u, 0u }; /* Table 8-6 NEG Register, standalone complete value (4, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_neg_l_ai = { 20u, 3u, 2u }; /* Table 8-6 NEG Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_l_al = { 28u, 5u, 2u }; /* Table 8-6 NEG Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_l_aw = { 24u, 4u, 2u }; /* Table 8-6 NEG Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_l_di = { 24u, 4u, 2u }; /* Table 8-6 NEG Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_l_ix = { 26u, 4u, 2u }; /* Table 8-6 NEG Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_l_pd = { 22u, 3u, 2u }; /* Table 8-6 NEG Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_l_pi = { 20u, 3u, 2u }; /* Table 8-6 NEG Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_l_reg = { 6u, 1u, 0u }; /* Table 8-6 NEG Register, standalone complete value (6, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_neg_w_ai = { 12u, 2u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_w_al = { 20u, 4u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_w_aw = { 16u, 3u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_w_di = { 16u, 3u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_w_ix = { 18u, 3u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_w_pd = { 14u, 2u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_w_pi = { 12u, 2u, 1u }; /* Table 8-6 NEG Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_neg_w_reg = { 4u, 1u, 0u }; /* Table 8-6 NEG Register, standalone complete value (4, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_negx_b_ai = { 12u, 2u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_b_al = { 20u, 4u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_b_aw = { 16u, 3u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_b_di = { 16u, 3u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_b_ix = { 18u, 3u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_b_pd = { 14u, 2u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_b_pi = { 12u, 2u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_b_reg = { 4u, 1u, 0u }; /* Table 8-6 NEGX Register, standalone complete value (4, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_negx_l_ai = { 20u, 3u, 2u }; /* Table 8-6 NEGX Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_l_al = { 28u, 5u, 2u }; /* Table 8-6 NEGX Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_l_aw = { 24u, 4u, 2u }; /* Table 8-6 NEGX Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_l_di = { 24u, 4u, 2u }; /* Table 8-6 NEGX Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_l_ix = { 26u, 4u, 2u }; /* Table 8-6 NEGX Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_l_pd = { 22u, 3u, 2u }; /* Table 8-6 NEGX Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_l_pi = { 20u, 3u, 2u }; /* Table 8-6 NEGX Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_l_reg = { 6u, 1u, 0u }; /* Table 8-6 NEGX Register, standalone complete value (6, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_negx_w_ai = { 12u, 2u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_w_al = { 20u, 4u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_w_aw = { 16u, 3u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_w_di = { 16u, 3u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_w_ix = { 18u, 3u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_w_pd = { 14u, 2u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_w_pi = { 12u, 2u, 1u }; /* Table 8-6 NEGX Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_negx_w_reg = { 4u, 1u, 0u }; /* Table 8-6 NEGX Register, standalone complete value (4, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_not_b_ai = { 12u, 2u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_b_al = { 20u, 4u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_b_aw = { 16u, 3u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_b_di = { 16u, 3u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_b_ix = { 18u, 3u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_b_pd = { 14u, 2u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_b_pi = { 12u, 2u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_b_reg = { 4u, 1u, 0u }; /* Table 8-6 NOT Register, standalone complete value (4, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_not_l_ai = { 20u, 3u, 2u }; /* Table 8-6 NOT Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_l_al = { 28u, 5u, 2u }; /* Table 8-6 NOT Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_l_aw = { 24u, 4u, 2u }; /* Table 8-6 NOT Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_l_di = { 24u, 4u, 2u }; /* Table 8-6 NOT Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_l_ix = { 26u, 4u, 2u }; /* Table 8-6 NOT Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_l_pd = { 22u, 3u, 2u }; /* Table 8-6 NOT Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_l_pi = { 20u, 3u, 2u }; /* Table 8-6 NOT Memory base (12, 1, 2) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_l_reg = { 6u, 1u, 0u }; /* Table 8-6 NOT Register, standalone complete value (6, 1, 0) */
+static const am_cpu_timing_cell_t k_timing_not_w_ai = { 12u, 2u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_w_al = { 20u, 4u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_w_aw = { 16u, 3u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_w_di = { 16u, 3u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_w_ix = { 18u, 3u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_w_pd = { 14u, 2u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_w_pi = { 12u, 2u, 1u }; /* Table 8-6 NOT Memory base (8, 1, 1) + Table 8-1 EA */
+static const am_cpu_timing_cell_t k_timing_not_w_reg = { 4u, 1u, 0u }; /* Table 8-6 NOT Register, standalone complete value (4, 1, 0) */
+
 /*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
@@ -1432,6 +1529,7 @@ static am_status_t handle_clr_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; CLR.L has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_reg); /* B8 */
     return AM_OK;
 }
 
@@ -1456,6 +1554,7 @@ static am_status_t handle_not_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; NOT.L has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_reg); /* B8 */
     return AM_OK;
 }
 
@@ -1481,6 +1580,7 @@ static am_status_t handle_clr_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; CLR.B has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_reg); /* B8 */
     return AM_OK;
 }
 
@@ -1495,6 +1595,7 @@ static am_status_t handle_clr_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; CLR.W has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_reg); /* B8 */
     return AM_OK;
 }
 
@@ -1520,6 +1621,7 @@ static am_status_t handle_not_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; NOT.B has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_reg); /* B8 */
     return AM_OK;
 }
 
@@ -1536,6 +1638,7 @@ static am_status_t handle_not_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; NOT.W has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_reg); /* B8 */
     return AM_OK;
 }
 
@@ -1575,6 +1678,7 @@ static am_status_t handle_clr_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_ai); /* B8 */
     return AM_OK;
 }
 
@@ -1606,6 +1710,7 @@ static am_status_t handle_clr_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_pi); /* B8 */
     return AM_OK;
 }
 
@@ -1637,6 +1742,7 @@ static am_status_t handle_clr_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_pd); /* B8 */
     return AM_OK;
 }
 
@@ -1677,6 +1783,7 @@ static am_status_t handle_clr_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_di); /* B8 */
     return AM_OK;
 }
 
@@ -1734,6 +1841,7 @@ static am_status_t handle_clr_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_ix); /* B8 */
     return AM_OK;
 }
 
@@ -1767,6 +1875,7 @@ static am_status_t handle_clr_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_aw); /* B8 */
     return AM_OK;
 }
 
@@ -1798,6 +1907,7 @@ static am_status_t handle_clr_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_b_al); /* B8 */
     return AM_OK;
 }
 
@@ -1834,6 +1944,7 @@ static am_status_t handle_clr_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_ai); /* B8 */
     return AM_OK;
 }
 
@@ -1872,6 +1983,7 @@ static am_status_t handle_clr_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_pi); /* B8 */
     return AM_OK;
 }
 
@@ -1910,6 +2022,7 @@ static am_status_t handle_clr_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_pd); /* B8 */
     return AM_OK;
 }
 
@@ -1957,6 +2070,7 @@ static am_status_t handle_clr_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_di); /* B8 */
     return AM_OK;
 }
 
@@ -2021,6 +2135,7 @@ static am_status_t handle_clr_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_ix); /* B8 */
     return AM_OK;
 }
 
@@ -2061,6 +2176,7 @@ static am_status_t handle_clr_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_aw); /* B8 */
     return AM_OK;
 }
 
@@ -2099,6 +2215,7 @@ static am_status_t handle_clr_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_w_al); /* B8 */
     return AM_OK;
 }
 
@@ -2135,6 +2252,7 @@ static am_status_t handle_clr_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_ai); /* B8 */
     return AM_OK;
 }
 
@@ -2173,6 +2291,7 @@ static am_status_t handle_clr_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_pi); /* B8 */
     return AM_OK;
 }
 
@@ -2211,6 +2330,7 @@ static am_status_t handle_clr_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_pd); /* B8 */
     return AM_OK;
 }
 
@@ -2258,6 +2378,7 @@ static am_status_t handle_clr_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_di); /* B8 */
     return AM_OK;
 }
 
@@ -2322,6 +2443,7 @@ static am_status_t handle_clr_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_ix); /* B8 */
     return AM_OK;
 }
 
@@ -2362,6 +2484,7 @@ static am_status_t handle_clr_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_aw); /* B8 */
     return AM_OK;
 }
 
@@ -2400,6 +2523,7 @@ static am_status_t handle_clr_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, 0u);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_clr_l_al); /* B8 */
     return AM_OK;
 }
 
@@ -2437,6 +2561,7 @@ static am_status_t handle_not_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_ai); /* B8 */
     return AM_OK;
 }
 
@@ -2468,6 +2593,7 @@ static am_status_t handle_not_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_pi); /* B8 */
     return AM_OK;
 }
 
@@ -2499,6 +2625,7 @@ static am_status_t handle_not_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_pd); /* B8 */
     return AM_OK;
 }
 
@@ -2539,6 +2666,7 @@ static am_status_t handle_not_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_di); /* B8 */
     return AM_OK;
 }
 
@@ -2596,6 +2724,7 @@ static am_status_t handle_not_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_ix); /* B8 */
     return AM_OK;
 }
 
@@ -2629,6 +2758,7 @@ static am_status_t handle_not_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_aw); /* B8 */
     return AM_OK;
 }
 
@@ -2660,6 +2790,7 @@ static am_status_t handle_not_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_b_al); /* B8 */
     return AM_OK;
 }
 
@@ -2696,6 +2827,7 @@ static am_status_t handle_not_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_ai); /* B8 */
     return AM_OK;
 }
 
@@ -2734,6 +2866,7 @@ static am_status_t handle_not_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_pi); /* B8 */
     return AM_OK;
 }
 
@@ -2772,6 +2905,7 @@ static am_status_t handle_not_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_pd); /* B8 */
     return AM_OK;
 }
 
@@ -2819,6 +2953,7 @@ static am_status_t handle_not_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_di); /* B8 */
     return AM_OK;
 }
 
@@ -2883,6 +3018,7 @@ static am_status_t handle_not_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_ix); /* B8 */
     return AM_OK;
 }
 
@@ -2923,6 +3059,7 @@ static am_status_t handle_not_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_aw); /* B8 */
     return AM_OK;
 }
 
@@ -2961,6 +3098,7 @@ static am_status_t handle_not_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_w_al); /* B8 */
     return AM_OK;
 }
 
@@ -2997,6 +3135,7 @@ static am_status_t handle_not_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_ai); /* B8 */
     return AM_OK;
 }
 
@@ -3035,6 +3174,7 @@ static am_status_t handle_not_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_pi); /* B8 */
     return AM_OK;
 }
 
@@ -3073,6 +3213,7 @@ static am_status_t handle_not_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_pd); /* B8 */
     return AM_OK;
 }
 
@@ -3120,6 +3261,7 @@ static am_status_t handle_not_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_di); /* B8 */
     return AM_OK;
 }
 
@@ -3184,6 +3326,7 @@ static am_status_t handle_not_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_ix); /* B8 */
     return AM_OK;
 }
 
@@ -3224,6 +3367,7 @@ static am_status_t handle_not_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_aw); /* B8 */
     return AM_OK;
 }
 
@@ -3262,6 +3406,7 @@ static am_status_t handle_not_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
     set_nz_flags(cpu, result);
     cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_not_l_al); /* B8 */
     return AM_OK;
 }
 
@@ -3302,6 +3447,7 @@ static am_status_t handle_neg_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; NEG.B Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_reg); /* B8 */
     return AM_OK;
 }
 
@@ -3332,6 +3478,7 @@ static am_status_t handle_neg_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; NEG.W Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_reg); /* B8 */
     return AM_OK;
 }
 
@@ -3362,6 +3509,7 @@ static am_status_t handle_neg_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; NEG.L Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_reg); /* B8 */
     return AM_OK;
 }
 
@@ -3402,6 +3550,7 @@ static am_status_t handle_neg_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_ai); /* B8 */
     return AM_OK;
 }
 
@@ -3444,6 +3593,7 @@ static am_status_t handle_neg_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_pi); /* B8 */
     return AM_OK;
 }
 
@@ -3486,6 +3636,7 @@ static am_status_t handle_neg_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_pd); /* B8 */
     return AM_OK;
 }
 
@@ -3537,6 +3688,7 @@ static am_status_t handle_neg_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_di); /* B8 */
     return AM_OK;
 }
 
@@ -3605,6 +3757,7 @@ static am_status_t handle_neg_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_ix); /* B8 */
     return AM_OK;
 }
 
@@ -3649,6 +3802,7 @@ static am_status_t handle_neg_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_aw); /* B8 */
     return AM_OK;
 }
 
@@ -3691,6 +3845,7 @@ static am_status_t handle_neg_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_b_al); /* B8 */
     return AM_OK;
 }
 
@@ -3738,6 +3893,7 @@ static am_status_t handle_neg_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_ai); /* B8 */
     return AM_OK;
 }
 
@@ -3787,6 +3943,7 @@ static am_status_t handle_neg_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_pi); /* B8 */
     return AM_OK;
 }
 
@@ -3836,6 +3993,7 @@ static am_status_t handle_neg_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_pd); /* B8 */
     return AM_OK;
 }
 
@@ -3894,6 +4052,7 @@ static am_status_t handle_neg_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_di); /* B8 */
     return AM_OK;
 }
 
@@ -3969,6 +4128,7 @@ static am_status_t handle_neg_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_ix); /* B8 */
     return AM_OK;
 }
 
@@ -4020,6 +4180,7 @@ static am_status_t handle_neg_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_aw); /* B8 */
     return AM_OK;
 }
 
@@ -4069,6 +4230,7 @@ static am_status_t handle_neg_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_w_al); /* B8 */
     return AM_OK;
 }
 
@@ -4116,6 +4278,7 @@ static am_status_t handle_neg_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_ai); /* B8 */
     return AM_OK;
 }
 
@@ -4165,6 +4328,7 @@ static am_status_t handle_neg_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_pi); /* B8 */
     return AM_OK;
 }
 
@@ -4214,6 +4378,7 @@ static am_status_t handle_neg_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_pd); /* B8 */
     return AM_OK;
 }
 
@@ -4272,6 +4437,7 @@ static am_status_t handle_neg_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_di); /* B8 */
     return AM_OK;
 }
 
@@ -4347,6 +4513,7 @@ static am_status_t handle_neg_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_ix); /* B8 */
     return AM_OK;
 }
 
@@ -4398,6 +4565,7 @@ static am_status_t handle_neg_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_aw); /* B8 */
     return AM_OK;
 }
 
@@ -4447,6 +4615,7 @@ static am_status_t handle_neg_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_neg_l_al); /* B8 */
     return AM_OK;
 }
 
@@ -4489,6 +4658,7 @@ static am_status_t handle_negx_b(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; NEGX.B Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_reg); /* B8 */
     return AM_OK;
 }
 
@@ -4521,6 +4691,7 @@ static am_status_t handle_negx_w(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; NEGX.W Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_reg); /* B8 */
     return AM_OK;
 }
 
@@ -4553,6 +4724,7 @@ static am_status_t handle_negx_l(am_cpu_t *cpu, am_memory_t *memory, uint16_t op
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; NEGX.L Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_reg); /* B8 */
     return AM_OK;
 }
 
@@ -4595,6 +4767,7 @@ static am_status_t handle_negx_b_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_ai); /* B8 */
     return AM_OK;
 }
 
@@ -4639,6 +4812,7 @@ static am_status_t handle_negx_b_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_pi); /* B8 */
     return AM_OK;
 }
 
@@ -4683,6 +4857,7 @@ static am_status_t handle_negx_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_pd); /* B8 */
     return AM_OK;
 }
 
@@ -4736,6 +4911,7 @@ static am_status_t handle_negx_b_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_di); /* B8 */
     return AM_OK;
 }
 
@@ -4806,6 +4982,7 @@ static am_status_t handle_negx_b_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_ix); /* B8 */
     return AM_OK;
 }
 
@@ -4852,6 +5029,7 @@ static am_status_t handle_negx_b_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_aw); /* B8 */
     return AM_OK;
 }
 
@@ -4896,6 +5074,7 @@ static am_status_t handle_negx_b_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_b_al); /* B8 */
     return AM_OK;
 }
 
@@ -4945,6 +5124,7 @@ static am_status_t handle_negx_w_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_ai); /* B8 */
     return AM_OK;
 }
 
@@ -4996,6 +5176,7 @@ static am_status_t handle_negx_w_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_pi); /* B8 */
     return AM_OK;
 }
 
@@ -5047,6 +5228,7 @@ static am_status_t handle_negx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_pd); /* B8 */
     return AM_OK;
 }
 
@@ -5107,6 +5289,7 @@ static am_status_t handle_negx_w_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_di); /* B8 */
     return AM_OK;
 }
 
@@ -5184,6 +5367,7 @@ static am_status_t handle_negx_w_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_ix); /* B8 */
     return AM_OK;
 }
 
@@ -5237,6 +5421,7 @@ static am_status_t handle_negx_w_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_aw); /* B8 */
     return AM_OK;
 }
 
@@ -5288,6 +5473,7 @@ static am_status_t handle_negx_w_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_w_al); /* B8 */
     return AM_OK;
 }
 
@@ -5337,6 +5523,7 @@ static am_status_t handle_negx_l_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Address Register Indirect has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_ai); /* B8 */
     return AM_OK;
 }
 
@@ -5388,6 +5575,7 @@ static am_status_t handle_negx_l_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Postincrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_pi); /* B8 */
     return AM_OK;
 }
 
@@ -5439,6 +5627,7 @@ static am_status_t handle_negx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 2u; /* opcode word only; Predecrement has no extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_pd); /* B8 */
     return AM_OK;
 }
 
@@ -5499,6 +5688,7 @@ static am_status_t handle_negx_l_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_di); /* B8 */
     return AM_OK;
 }
 
@@ -5576,6 +5766,7 @@ static am_status_t handle_negx_l_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_ix); /* B8 */
     return AM_OK;
 }
 
@@ -5629,6 +5820,7 @@ static am_status_t handle_negx_l_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_aw); /* B8 */
     return AM_OK;
 }
 
@@ -5680,6 +5872,7 @@ static am_status_t handle_negx_l_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
     }
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_negx_l_al); /* B8 */
     return AM_OK;
 }
 
@@ -53327,102 +53520,102 @@ typedef struct am_cpu_opcode_entry {
 static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { 0xFFFFu,                          AM_CPU_OPCODE_NOP,                 handle_nop, 1u },
     { AM_CPU_OPCODE_MOVEQ_MASK,         AM_CPU_OPCODE_MOVEQ_MATCH,         handle_moveq, 1u },
-    { AM_CPU_OPCODE_CLR_L_MASK,         AM_CPU_OPCODE_CLR_L_MATCH,         handle_clr_l, 0u },
-    { AM_CPU_OPCODE_NOT_L_MASK,         AM_CPU_OPCODE_NOT_L_MATCH,         handle_not_l, 0u },
-    { AM_CPU_OPCODE_CLR_B_MASK,         AM_CPU_OPCODE_CLR_B_MATCH,         handle_clr_b, 0u },
-    { AM_CPU_OPCODE_CLR_W_MASK,         AM_CPU_OPCODE_CLR_W_MATCH,         handle_clr_w, 0u },
-    { AM_CPU_OPCODE_NOT_B_MASK,         AM_CPU_OPCODE_NOT_B_MATCH,         handle_not_b, 0u },
-    { AM_CPU_OPCODE_NOT_W_MASK,         AM_CPU_OPCODE_NOT_W_MATCH,         handle_not_w, 0u },
-    { AM_CPU_OPCODE_CLR_B_AI_MASK, AM_CPU_OPCODE_CLR_B_AI_MATCH, handle_clr_b_ai, 0u },
-    { AM_CPU_OPCODE_CLR_B_PI_MASK, AM_CPU_OPCODE_CLR_B_PI_MATCH, handle_clr_b_pi, 0u },
-    { AM_CPU_OPCODE_CLR_B_PD_MASK, AM_CPU_OPCODE_CLR_B_PD_MATCH, handle_clr_b_pd, 0u },
-    { AM_CPU_OPCODE_CLR_B_DI_MASK, AM_CPU_OPCODE_CLR_B_DI_MATCH, handle_clr_b_di, 0u },
-    { AM_CPU_OPCODE_CLR_B_IX_MASK, AM_CPU_OPCODE_CLR_B_IX_MATCH, handle_clr_b_ix, 0u },
-    { AM_CPU_OPCODE_CLR_B_AW_MASK, AM_CPU_OPCODE_CLR_B_AW_MATCH, handle_clr_b_aw, 0u },
-    { AM_CPU_OPCODE_CLR_B_AL_MASK, AM_CPU_OPCODE_CLR_B_AL_MATCH, handle_clr_b_al, 0u },
-    { AM_CPU_OPCODE_CLR_W_AI_MASK, AM_CPU_OPCODE_CLR_W_AI_MATCH, handle_clr_w_ai, 0u },
-    { AM_CPU_OPCODE_CLR_W_PI_MASK, AM_CPU_OPCODE_CLR_W_PI_MATCH, handle_clr_w_pi, 0u },
-    { AM_CPU_OPCODE_CLR_W_PD_MASK, AM_CPU_OPCODE_CLR_W_PD_MATCH, handle_clr_w_pd, 0u },
-    { AM_CPU_OPCODE_CLR_W_DI_MASK, AM_CPU_OPCODE_CLR_W_DI_MATCH, handle_clr_w_di, 0u },
-    { AM_CPU_OPCODE_CLR_W_IX_MASK, AM_CPU_OPCODE_CLR_W_IX_MATCH, handle_clr_w_ix, 0u },
-    { AM_CPU_OPCODE_CLR_W_AW_MASK, AM_CPU_OPCODE_CLR_W_AW_MATCH, handle_clr_w_aw, 0u },
-    { AM_CPU_OPCODE_CLR_W_AL_MASK, AM_CPU_OPCODE_CLR_W_AL_MATCH, handle_clr_w_al, 0u },
-    { AM_CPU_OPCODE_CLR_L_AI_MASK, AM_CPU_OPCODE_CLR_L_AI_MATCH, handle_clr_l_ai, 0u },
-    { AM_CPU_OPCODE_CLR_L_PI_MASK, AM_CPU_OPCODE_CLR_L_PI_MATCH, handle_clr_l_pi, 0u },
-    { AM_CPU_OPCODE_CLR_L_PD_MASK, AM_CPU_OPCODE_CLR_L_PD_MATCH, handle_clr_l_pd, 0u },
-    { AM_CPU_OPCODE_CLR_L_DI_MASK, AM_CPU_OPCODE_CLR_L_DI_MATCH, handle_clr_l_di, 0u },
-    { AM_CPU_OPCODE_CLR_L_IX_MASK, AM_CPU_OPCODE_CLR_L_IX_MATCH, handle_clr_l_ix, 0u },
-    { AM_CPU_OPCODE_CLR_L_AW_MASK, AM_CPU_OPCODE_CLR_L_AW_MATCH, handle_clr_l_aw, 0u },
-    { AM_CPU_OPCODE_CLR_L_AL_MASK, AM_CPU_OPCODE_CLR_L_AL_MATCH, handle_clr_l_al, 0u },
-    { AM_CPU_OPCODE_NOT_B_AI_MASK, AM_CPU_OPCODE_NOT_B_AI_MATCH, handle_not_b_ai, 0u },
-    { AM_CPU_OPCODE_NOT_B_PI_MASK, AM_CPU_OPCODE_NOT_B_PI_MATCH, handle_not_b_pi, 0u },
-    { AM_CPU_OPCODE_NOT_B_PD_MASK, AM_CPU_OPCODE_NOT_B_PD_MATCH, handle_not_b_pd, 0u },
-    { AM_CPU_OPCODE_NOT_B_DI_MASK, AM_CPU_OPCODE_NOT_B_DI_MATCH, handle_not_b_di, 0u },
-    { AM_CPU_OPCODE_NOT_B_IX_MASK, AM_CPU_OPCODE_NOT_B_IX_MATCH, handle_not_b_ix, 0u },
-    { AM_CPU_OPCODE_NOT_B_AW_MASK, AM_CPU_OPCODE_NOT_B_AW_MATCH, handle_not_b_aw, 0u },
-    { AM_CPU_OPCODE_NOT_B_AL_MASK, AM_CPU_OPCODE_NOT_B_AL_MATCH, handle_not_b_al, 0u },
-    { AM_CPU_OPCODE_NOT_W_AI_MASK, AM_CPU_OPCODE_NOT_W_AI_MATCH, handle_not_w_ai, 0u },
-    { AM_CPU_OPCODE_NOT_W_PI_MASK, AM_CPU_OPCODE_NOT_W_PI_MATCH, handle_not_w_pi, 0u },
-    { AM_CPU_OPCODE_NOT_W_PD_MASK, AM_CPU_OPCODE_NOT_W_PD_MATCH, handle_not_w_pd, 0u },
-    { AM_CPU_OPCODE_NOT_W_DI_MASK, AM_CPU_OPCODE_NOT_W_DI_MATCH, handle_not_w_di, 0u },
-    { AM_CPU_OPCODE_NOT_W_IX_MASK, AM_CPU_OPCODE_NOT_W_IX_MATCH, handle_not_w_ix, 0u },
-    { AM_CPU_OPCODE_NOT_W_AW_MASK, AM_CPU_OPCODE_NOT_W_AW_MATCH, handle_not_w_aw, 0u },
-    { AM_CPU_OPCODE_NOT_W_AL_MASK, AM_CPU_OPCODE_NOT_W_AL_MATCH, handle_not_w_al, 0u },
-    { AM_CPU_OPCODE_NOT_L_AI_MASK, AM_CPU_OPCODE_NOT_L_AI_MATCH, handle_not_l_ai, 0u },
-    { AM_CPU_OPCODE_NOT_L_PI_MASK, AM_CPU_OPCODE_NOT_L_PI_MATCH, handle_not_l_pi, 0u },
-    { AM_CPU_OPCODE_NOT_L_PD_MASK, AM_CPU_OPCODE_NOT_L_PD_MATCH, handle_not_l_pd, 0u },
-    { AM_CPU_OPCODE_NOT_L_DI_MASK, AM_CPU_OPCODE_NOT_L_DI_MATCH, handle_not_l_di, 0u },
-    { AM_CPU_OPCODE_NOT_L_IX_MASK, AM_CPU_OPCODE_NOT_L_IX_MATCH, handle_not_l_ix, 0u },
-    { AM_CPU_OPCODE_NOT_L_AW_MASK, AM_CPU_OPCODE_NOT_L_AW_MATCH, handle_not_l_aw, 0u },
-    { AM_CPU_OPCODE_NOT_L_AL_MASK, AM_CPU_OPCODE_NOT_L_AL_MATCH, handle_not_l_al, 0u },
-    { AM_CPU_OPCODE_NEG_B_MASK,    AM_CPU_OPCODE_NEG_B_MATCH,    handle_neg_b, 0u },
-    { AM_CPU_OPCODE_NEG_W_MASK,    AM_CPU_OPCODE_NEG_W_MATCH,    handle_neg_w, 0u },
-    { AM_CPU_OPCODE_NEG_L_MASK,    AM_CPU_OPCODE_NEG_L_MATCH,    handle_neg_l, 0u },
-    { AM_CPU_OPCODE_NEG_B_AI_MASK, AM_CPU_OPCODE_NEG_B_AI_MATCH, handle_neg_b_ai, 0u },
-    { AM_CPU_OPCODE_NEG_B_PI_MASK, AM_CPU_OPCODE_NEG_B_PI_MATCH, handle_neg_b_pi, 0u },
-    { AM_CPU_OPCODE_NEG_B_PD_MASK, AM_CPU_OPCODE_NEG_B_PD_MATCH, handle_neg_b_pd, 0u },
-    { AM_CPU_OPCODE_NEG_B_DI_MASK, AM_CPU_OPCODE_NEG_B_DI_MATCH, handle_neg_b_di, 0u },
-    { AM_CPU_OPCODE_NEG_B_IX_MASK, AM_CPU_OPCODE_NEG_B_IX_MATCH, handle_neg_b_ix, 0u },
-    { AM_CPU_OPCODE_NEG_B_AW_MASK, AM_CPU_OPCODE_NEG_B_AW_MATCH, handle_neg_b_aw, 0u },
-    { AM_CPU_OPCODE_NEG_B_AL_MASK, AM_CPU_OPCODE_NEG_B_AL_MATCH, handle_neg_b_al, 0u },
-    { AM_CPU_OPCODE_NEG_W_AI_MASK, AM_CPU_OPCODE_NEG_W_AI_MATCH, handle_neg_w_ai, 0u },
-    { AM_CPU_OPCODE_NEG_W_PI_MASK, AM_CPU_OPCODE_NEG_W_PI_MATCH, handle_neg_w_pi, 0u },
-    { AM_CPU_OPCODE_NEG_W_PD_MASK, AM_CPU_OPCODE_NEG_W_PD_MATCH, handle_neg_w_pd, 0u },
-    { AM_CPU_OPCODE_NEG_W_DI_MASK, AM_CPU_OPCODE_NEG_W_DI_MATCH, handle_neg_w_di, 0u },
-    { AM_CPU_OPCODE_NEG_W_IX_MASK, AM_CPU_OPCODE_NEG_W_IX_MATCH, handle_neg_w_ix, 0u },
-    { AM_CPU_OPCODE_NEG_W_AW_MASK, AM_CPU_OPCODE_NEG_W_AW_MATCH, handle_neg_w_aw, 0u },
-    { AM_CPU_OPCODE_NEG_W_AL_MASK, AM_CPU_OPCODE_NEG_W_AL_MATCH, handle_neg_w_al, 0u },
-    { AM_CPU_OPCODE_NEG_L_AI_MASK, AM_CPU_OPCODE_NEG_L_AI_MATCH, handle_neg_l_ai, 0u },
-    { AM_CPU_OPCODE_NEG_L_PI_MASK, AM_CPU_OPCODE_NEG_L_PI_MATCH, handle_neg_l_pi, 0u },
-    { AM_CPU_OPCODE_NEG_L_PD_MASK, AM_CPU_OPCODE_NEG_L_PD_MATCH, handle_neg_l_pd, 0u },
-    { AM_CPU_OPCODE_NEG_L_DI_MASK, AM_CPU_OPCODE_NEG_L_DI_MATCH, handle_neg_l_di, 0u },
-    { AM_CPU_OPCODE_NEG_L_IX_MASK, AM_CPU_OPCODE_NEG_L_IX_MATCH, handle_neg_l_ix, 0u },
-    { AM_CPU_OPCODE_NEG_L_AW_MASK, AM_CPU_OPCODE_NEG_L_AW_MATCH, handle_neg_l_aw, 0u },
-    { AM_CPU_OPCODE_NEG_L_AL_MASK, AM_CPU_OPCODE_NEG_L_AL_MATCH, handle_neg_l_al, 0u },
-    { AM_CPU_OPCODE_NEGX_B_MASK,    AM_CPU_OPCODE_NEGX_B_MATCH,    handle_negx_b, 0u },
-    { AM_CPU_OPCODE_NEGX_W_MASK,    AM_CPU_OPCODE_NEGX_W_MATCH,    handle_negx_w, 0u },
-    { AM_CPU_OPCODE_NEGX_L_MASK,    AM_CPU_OPCODE_NEGX_L_MATCH,    handle_negx_l, 0u },
-    { AM_CPU_OPCODE_NEGX_B_AI_MASK, AM_CPU_OPCODE_NEGX_B_AI_MATCH, handle_negx_b_ai, 0u },
-    { AM_CPU_OPCODE_NEGX_B_PI_MASK, AM_CPU_OPCODE_NEGX_B_PI_MATCH, handle_negx_b_pi, 0u },
-    { AM_CPU_OPCODE_NEGX_B_PD_MASK, AM_CPU_OPCODE_NEGX_B_PD_MATCH, handle_negx_b_pd, 0u },
-    { AM_CPU_OPCODE_NEGX_B_DI_MASK, AM_CPU_OPCODE_NEGX_B_DI_MATCH, handle_negx_b_di, 0u },
-    { AM_CPU_OPCODE_NEGX_B_IX_MASK, AM_CPU_OPCODE_NEGX_B_IX_MATCH, handle_negx_b_ix, 0u },
-    { AM_CPU_OPCODE_NEGX_B_AW_MASK, AM_CPU_OPCODE_NEGX_B_AW_MATCH, handle_negx_b_aw, 0u },
-    { AM_CPU_OPCODE_NEGX_B_AL_MASK, AM_CPU_OPCODE_NEGX_B_AL_MATCH, handle_negx_b_al, 0u },
-    { AM_CPU_OPCODE_NEGX_W_AI_MASK, AM_CPU_OPCODE_NEGX_W_AI_MATCH, handle_negx_w_ai, 0u },
-    { AM_CPU_OPCODE_NEGX_W_PI_MASK, AM_CPU_OPCODE_NEGX_W_PI_MATCH, handle_negx_w_pi, 0u },
-    { AM_CPU_OPCODE_NEGX_W_PD_MASK, AM_CPU_OPCODE_NEGX_W_PD_MATCH, handle_negx_w_pd, 0u },
-    { AM_CPU_OPCODE_NEGX_W_DI_MASK, AM_CPU_OPCODE_NEGX_W_DI_MATCH, handle_negx_w_di, 0u },
-    { AM_CPU_OPCODE_NEGX_W_IX_MASK, AM_CPU_OPCODE_NEGX_W_IX_MATCH, handle_negx_w_ix, 0u },
-    { AM_CPU_OPCODE_NEGX_W_AW_MASK, AM_CPU_OPCODE_NEGX_W_AW_MATCH, handle_negx_w_aw, 0u },
-    { AM_CPU_OPCODE_NEGX_W_AL_MASK, AM_CPU_OPCODE_NEGX_W_AL_MATCH, handle_negx_w_al, 0u },
-    { AM_CPU_OPCODE_NEGX_L_AI_MASK, AM_CPU_OPCODE_NEGX_L_AI_MATCH, handle_negx_l_ai, 0u },
-    { AM_CPU_OPCODE_NEGX_L_PI_MASK, AM_CPU_OPCODE_NEGX_L_PI_MATCH, handle_negx_l_pi, 0u },
-    { AM_CPU_OPCODE_NEGX_L_PD_MASK, AM_CPU_OPCODE_NEGX_L_PD_MATCH, handle_negx_l_pd, 0u },
-    { AM_CPU_OPCODE_NEGX_L_DI_MASK, AM_CPU_OPCODE_NEGX_L_DI_MATCH, handle_negx_l_di, 0u },
-    { AM_CPU_OPCODE_NEGX_L_IX_MASK, AM_CPU_OPCODE_NEGX_L_IX_MATCH, handle_negx_l_ix, 0u },
-    { AM_CPU_OPCODE_NEGX_L_AW_MASK, AM_CPU_OPCODE_NEGX_L_AW_MATCH, handle_negx_l_aw, 0u },
-    { AM_CPU_OPCODE_NEGX_L_AL_MASK, AM_CPU_OPCODE_NEGX_L_AL_MATCH, handle_negx_l_al, 0u },
+    { AM_CPU_OPCODE_CLR_L_MASK,         AM_CPU_OPCODE_CLR_L_MATCH,         handle_clr_l, 1u },
+    { AM_CPU_OPCODE_NOT_L_MASK,         AM_CPU_OPCODE_NOT_L_MATCH,         handle_not_l, 1u },
+    { AM_CPU_OPCODE_CLR_B_MASK,         AM_CPU_OPCODE_CLR_B_MATCH,         handle_clr_b, 1u },
+    { AM_CPU_OPCODE_CLR_W_MASK,         AM_CPU_OPCODE_CLR_W_MATCH,         handle_clr_w, 1u },
+    { AM_CPU_OPCODE_NOT_B_MASK,         AM_CPU_OPCODE_NOT_B_MATCH,         handle_not_b, 1u },
+    { AM_CPU_OPCODE_NOT_W_MASK,         AM_CPU_OPCODE_NOT_W_MATCH,         handle_not_w, 1u },
+    { AM_CPU_OPCODE_CLR_B_AI_MASK, AM_CPU_OPCODE_CLR_B_AI_MATCH, handle_clr_b_ai, 1u },
+    { AM_CPU_OPCODE_CLR_B_PI_MASK, AM_CPU_OPCODE_CLR_B_PI_MATCH, handle_clr_b_pi, 1u },
+    { AM_CPU_OPCODE_CLR_B_PD_MASK, AM_CPU_OPCODE_CLR_B_PD_MATCH, handle_clr_b_pd, 1u },
+    { AM_CPU_OPCODE_CLR_B_DI_MASK, AM_CPU_OPCODE_CLR_B_DI_MATCH, handle_clr_b_di, 1u },
+    { AM_CPU_OPCODE_CLR_B_IX_MASK, AM_CPU_OPCODE_CLR_B_IX_MATCH, handle_clr_b_ix, 1u },
+    { AM_CPU_OPCODE_CLR_B_AW_MASK, AM_CPU_OPCODE_CLR_B_AW_MATCH, handle_clr_b_aw, 1u },
+    { AM_CPU_OPCODE_CLR_B_AL_MASK, AM_CPU_OPCODE_CLR_B_AL_MATCH, handle_clr_b_al, 1u },
+    { AM_CPU_OPCODE_CLR_W_AI_MASK, AM_CPU_OPCODE_CLR_W_AI_MATCH, handle_clr_w_ai, 1u },
+    { AM_CPU_OPCODE_CLR_W_PI_MASK, AM_CPU_OPCODE_CLR_W_PI_MATCH, handle_clr_w_pi, 1u },
+    { AM_CPU_OPCODE_CLR_W_PD_MASK, AM_CPU_OPCODE_CLR_W_PD_MATCH, handle_clr_w_pd, 1u },
+    { AM_CPU_OPCODE_CLR_W_DI_MASK, AM_CPU_OPCODE_CLR_W_DI_MATCH, handle_clr_w_di, 1u },
+    { AM_CPU_OPCODE_CLR_W_IX_MASK, AM_CPU_OPCODE_CLR_W_IX_MATCH, handle_clr_w_ix, 1u },
+    { AM_CPU_OPCODE_CLR_W_AW_MASK, AM_CPU_OPCODE_CLR_W_AW_MATCH, handle_clr_w_aw, 1u },
+    { AM_CPU_OPCODE_CLR_W_AL_MASK, AM_CPU_OPCODE_CLR_W_AL_MATCH, handle_clr_w_al, 1u },
+    { AM_CPU_OPCODE_CLR_L_AI_MASK, AM_CPU_OPCODE_CLR_L_AI_MATCH, handle_clr_l_ai, 1u },
+    { AM_CPU_OPCODE_CLR_L_PI_MASK, AM_CPU_OPCODE_CLR_L_PI_MATCH, handle_clr_l_pi, 1u },
+    { AM_CPU_OPCODE_CLR_L_PD_MASK, AM_CPU_OPCODE_CLR_L_PD_MATCH, handle_clr_l_pd, 1u },
+    { AM_CPU_OPCODE_CLR_L_DI_MASK, AM_CPU_OPCODE_CLR_L_DI_MATCH, handle_clr_l_di, 1u },
+    { AM_CPU_OPCODE_CLR_L_IX_MASK, AM_CPU_OPCODE_CLR_L_IX_MATCH, handle_clr_l_ix, 1u },
+    { AM_CPU_OPCODE_CLR_L_AW_MASK, AM_CPU_OPCODE_CLR_L_AW_MATCH, handle_clr_l_aw, 1u },
+    { AM_CPU_OPCODE_CLR_L_AL_MASK, AM_CPU_OPCODE_CLR_L_AL_MATCH, handle_clr_l_al, 1u },
+    { AM_CPU_OPCODE_NOT_B_AI_MASK, AM_CPU_OPCODE_NOT_B_AI_MATCH, handle_not_b_ai, 1u },
+    { AM_CPU_OPCODE_NOT_B_PI_MASK, AM_CPU_OPCODE_NOT_B_PI_MATCH, handle_not_b_pi, 1u },
+    { AM_CPU_OPCODE_NOT_B_PD_MASK, AM_CPU_OPCODE_NOT_B_PD_MATCH, handle_not_b_pd, 1u },
+    { AM_CPU_OPCODE_NOT_B_DI_MASK, AM_CPU_OPCODE_NOT_B_DI_MATCH, handle_not_b_di, 1u },
+    { AM_CPU_OPCODE_NOT_B_IX_MASK, AM_CPU_OPCODE_NOT_B_IX_MATCH, handle_not_b_ix, 1u },
+    { AM_CPU_OPCODE_NOT_B_AW_MASK, AM_CPU_OPCODE_NOT_B_AW_MATCH, handle_not_b_aw, 1u },
+    { AM_CPU_OPCODE_NOT_B_AL_MASK, AM_CPU_OPCODE_NOT_B_AL_MATCH, handle_not_b_al, 1u },
+    { AM_CPU_OPCODE_NOT_W_AI_MASK, AM_CPU_OPCODE_NOT_W_AI_MATCH, handle_not_w_ai, 1u },
+    { AM_CPU_OPCODE_NOT_W_PI_MASK, AM_CPU_OPCODE_NOT_W_PI_MATCH, handle_not_w_pi, 1u },
+    { AM_CPU_OPCODE_NOT_W_PD_MASK, AM_CPU_OPCODE_NOT_W_PD_MATCH, handle_not_w_pd, 1u },
+    { AM_CPU_OPCODE_NOT_W_DI_MASK, AM_CPU_OPCODE_NOT_W_DI_MATCH, handle_not_w_di, 1u },
+    { AM_CPU_OPCODE_NOT_W_IX_MASK, AM_CPU_OPCODE_NOT_W_IX_MATCH, handle_not_w_ix, 1u },
+    { AM_CPU_OPCODE_NOT_W_AW_MASK, AM_CPU_OPCODE_NOT_W_AW_MATCH, handle_not_w_aw, 1u },
+    { AM_CPU_OPCODE_NOT_W_AL_MASK, AM_CPU_OPCODE_NOT_W_AL_MATCH, handle_not_w_al, 1u },
+    { AM_CPU_OPCODE_NOT_L_AI_MASK, AM_CPU_OPCODE_NOT_L_AI_MATCH, handle_not_l_ai, 1u },
+    { AM_CPU_OPCODE_NOT_L_PI_MASK, AM_CPU_OPCODE_NOT_L_PI_MATCH, handle_not_l_pi, 1u },
+    { AM_CPU_OPCODE_NOT_L_PD_MASK, AM_CPU_OPCODE_NOT_L_PD_MATCH, handle_not_l_pd, 1u },
+    { AM_CPU_OPCODE_NOT_L_DI_MASK, AM_CPU_OPCODE_NOT_L_DI_MATCH, handle_not_l_di, 1u },
+    { AM_CPU_OPCODE_NOT_L_IX_MASK, AM_CPU_OPCODE_NOT_L_IX_MATCH, handle_not_l_ix, 1u },
+    { AM_CPU_OPCODE_NOT_L_AW_MASK, AM_CPU_OPCODE_NOT_L_AW_MATCH, handle_not_l_aw, 1u },
+    { AM_CPU_OPCODE_NOT_L_AL_MASK, AM_CPU_OPCODE_NOT_L_AL_MATCH, handle_not_l_al, 1u },
+    { AM_CPU_OPCODE_NEG_B_MASK,    AM_CPU_OPCODE_NEG_B_MATCH,    handle_neg_b, 1u },
+    { AM_CPU_OPCODE_NEG_W_MASK,    AM_CPU_OPCODE_NEG_W_MATCH,    handle_neg_w, 1u },
+    { AM_CPU_OPCODE_NEG_L_MASK,    AM_CPU_OPCODE_NEG_L_MATCH,    handle_neg_l, 1u },
+    { AM_CPU_OPCODE_NEG_B_AI_MASK, AM_CPU_OPCODE_NEG_B_AI_MATCH, handle_neg_b_ai, 1u },
+    { AM_CPU_OPCODE_NEG_B_PI_MASK, AM_CPU_OPCODE_NEG_B_PI_MATCH, handle_neg_b_pi, 1u },
+    { AM_CPU_OPCODE_NEG_B_PD_MASK, AM_CPU_OPCODE_NEG_B_PD_MATCH, handle_neg_b_pd, 1u },
+    { AM_CPU_OPCODE_NEG_B_DI_MASK, AM_CPU_OPCODE_NEG_B_DI_MATCH, handle_neg_b_di, 1u },
+    { AM_CPU_OPCODE_NEG_B_IX_MASK, AM_CPU_OPCODE_NEG_B_IX_MATCH, handle_neg_b_ix, 1u },
+    { AM_CPU_OPCODE_NEG_B_AW_MASK, AM_CPU_OPCODE_NEG_B_AW_MATCH, handle_neg_b_aw, 1u },
+    { AM_CPU_OPCODE_NEG_B_AL_MASK, AM_CPU_OPCODE_NEG_B_AL_MATCH, handle_neg_b_al, 1u },
+    { AM_CPU_OPCODE_NEG_W_AI_MASK, AM_CPU_OPCODE_NEG_W_AI_MATCH, handle_neg_w_ai, 1u },
+    { AM_CPU_OPCODE_NEG_W_PI_MASK, AM_CPU_OPCODE_NEG_W_PI_MATCH, handle_neg_w_pi, 1u },
+    { AM_CPU_OPCODE_NEG_W_PD_MASK, AM_CPU_OPCODE_NEG_W_PD_MATCH, handle_neg_w_pd, 1u },
+    { AM_CPU_OPCODE_NEG_W_DI_MASK, AM_CPU_OPCODE_NEG_W_DI_MATCH, handle_neg_w_di, 1u },
+    { AM_CPU_OPCODE_NEG_W_IX_MASK, AM_CPU_OPCODE_NEG_W_IX_MATCH, handle_neg_w_ix, 1u },
+    { AM_CPU_OPCODE_NEG_W_AW_MASK, AM_CPU_OPCODE_NEG_W_AW_MATCH, handle_neg_w_aw, 1u },
+    { AM_CPU_OPCODE_NEG_W_AL_MASK, AM_CPU_OPCODE_NEG_W_AL_MATCH, handle_neg_w_al, 1u },
+    { AM_CPU_OPCODE_NEG_L_AI_MASK, AM_CPU_OPCODE_NEG_L_AI_MATCH, handle_neg_l_ai, 1u },
+    { AM_CPU_OPCODE_NEG_L_PI_MASK, AM_CPU_OPCODE_NEG_L_PI_MATCH, handle_neg_l_pi, 1u },
+    { AM_CPU_OPCODE_NEG_L_PD_MASK, AM_CPU_OPCODE_NEG_L_PD_MATCH, handle_neg_l_pd, 1u },
+    { AM_CPU_OPCODE_NEG_L_DI_MASK, AM_CPU_OPCODE_NEG_L_DI_MATCH, handle_neg_l_di, 1u },
+    { AM_CPU_OPCODE_NEG_L_IX_MASK, AM_CPU_OPCODE_NEG_L_IX_MATCH, handle_neg_l_ix, 1u },
+    { AM_CPU_OPCODE_NEG_L_AW_MASK, AM_CPU_OPCODE_NEG_L_AW_MATCH, handle_neg_l_aw, 1u },
+    { AM_CPU_OPCODE_NEG_L_AL_MASK, AM_CPU_OPCODE_NEG_L_AL_MATCH, handle_neg_l_al, 1u },
+    { AM_CPU_OPCODE_NEGX_B_MASK,    AM_CPU_OPCODE_NEGX_B_MATCH,    handle_negx_b, 1u },
+    { AM_CPU_OPCODE_NEGX_W_MASK,    AM_CPU_OPCODE_NEGX_W_MATCH,    handle_negx_w, 1u },
+    { AM_CPU_OPCODE_NEGX_L_MASK,    AM_CPU_OPCODE_NEGX_L_MATCH,    handle_negx_l, 1u },
+    { AM_CPU_OPCODE_NEGX_B_AI_MASK, AM_CPU_OPCODE_NEGX_B_AI_MATCH, handle_negx_b_ai, 1u },
+    { AM_CPU_OPCODE_NEGX_B_PI_MASK, AM_CPU_OPCODE_NEGX_B_PI_MATCH, handle_negx_b_pi, 1u },
+    { AM_CPU_OPCODE_NEGX_B_PD_MASK, AM_CPU_OPCODE_NEGX_B_PD_MATCH, handle_negx_b_pd, 1u },
+    { AM_CPU_OPCODE_NEGX_B_DI_MASK, AM_CPU_OPCODE_NEGX_B_DI_MATCH, handle_negx_b_di, 1u },
+    { AM_CPU_OPCODE_NEGX_B_IX_MASK, AM_CPU_OPCODE_NEGX_B_IX_MATCH, handle_negx_b_ix, 1u },
+    { AM_CPU_OPCODE_NEGX_B_AW_MASK, AM_CPU_OPCODE_NEGX_B_AW_MATCH, handle_negx_b_aw, 1u },
+    { AM_CPU_OPCODE_NEGX_B_AL_MASK, AM_CPU_OPCODE_NEGX_B_AL_MATCH, handle_negx_b_al, 1u },
+    { AM_CPU_OPCODE_NEGX_W_AI_MASK, AM_CPU_OPCODE_NEGX_W_AI_MATCH, handle_negx_w_ai, 1u },
+    { AM_CPU_OPCODE_NEGX_W_PI_MASK, AM_CPU_OPCODE_NEGX_W_PI_MATCH, handle_negx_w_pi, 1u },
+    { AM_CPU_OPCODE_NEGX_W_PD_MASK, AM_CPU_OPCODE_NEGX_W_PD_MATCH, handle_negx_w_pd, 1u },
+    { AM_CPU_OPCODE_NEGX_W_DI_MASK, AM_CPU_OPCODE_NEGX_W_DI_MATCH, handle_negx_w_di, 1u },
+    { AM_CPU_OPCODE_NEGX_W_IX_MASK, AM_CPU_OPCODE_NEGX_W_IX_MATCH, handle_negx_w_ix, 1u },
+    { AM_CPU_OPCODE_NEGX_W_AW_MASK, AM_CPU_OPCODE_NEGX_W_AW_MATCH, handle_negx_w_aw, 1u },
+    { AM_CPU_OPCODE_NEGX_W_AL_MASK, AM_CPU_OPCODE_NEGX_W_AL_MATCH, handle_negx_w_al, 1u },
+    { AM_CPU_OPCODE_NEGX_L_AI_MASK, AM_CPU_OPCODE_NEGX_L_AI_MATCH, handle_negx_l_ai, 1u },
+    { AM_CPU_OPCODE_NEGX_L_PI_MASK, AM_CPU_OPCODE_NEGX_L_PI_MATCH, handle_negx_l_pi, 1u },
+    { AM_CPU_OPCODE_NEGX_L_PD_MASK, AM_CPU_OPCODE_NEGX_L_PD_MATCH, handle_negx_l_pd, 1u },
+    { AM_CPU_OPCODE_NEGX_L_DI_MASK, AM_CPU_OPCODE_NEGX_L_DI_MATCH, handle_negx_l_di, 1u },
+    { AM_CPU_OPCODE_NEGX_L_IX_MASK, AM_CPU_OPCODE_NEGX_L_IX_MATCH, handle_negx_l_ix, 1u },
+    { AM_CPU_OPCODE_NEGX_L_AW_MASK, AM_CPU_OPCODE_NEGX_L_AW_MATCH, handle_negx_l_aw, 1u },
+    { AM_CPU_OPCODE_NEGX_L_AL_MASK, AM_CPU_OPCODE_NEGX_L_AL_MATCH, handle_negx_l_al, 1u },
     { AM_CPU_OPCODE_ADDX_B_MASK,    AM_CPU_OPCODE_ADDX_B_MATCH,    handle_addx_b, 0u },
     { AM_CPU_OPCODE_ADDX_W_MASK,    AM_CPU_OPCODE_ADDX_W_MATCH,    handle_addx_w, 0u },
     { AM_CPU_OPCODE_ADDX_L_MASK,    AM_CPU_OPCODE_ADDX_L_MATCH,    handle_addx_l, 0u },

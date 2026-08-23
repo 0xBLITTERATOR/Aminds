@@ -72,6 +72,12 @@
  * SUBQ.W An genuinely diverge (4(1/0) vs 8(1/0)) despite structurally
  * identical handler bodies.
  *
+ * R0338 note (data-rollout batch B8, first slice): test_match_rows_b8
+ * extends the same file with a representative sample of the 96
+ * CLR.B/W/L, NEG.B/W/L, NEGX.B/W/L, and NOT.B/W/L forms this slice
+ * attached - the first batch to leave Table 8-5 behind, attaching
+ * Table 8-6's own identical-shaped rows.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -2841,6 +2847,299 @@ static void test_match_rows_b7e(void)
     expect_match("subq_w_pi", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0338 (batch B8, first slice): a representative sample of the 96   */
+/* CLR.B/W/L, NEG.B/W/L, NEGX.B/W/L, and NOT.B/W/L forms this slice   */
+/* attached - Table 8-5 is behind, this is the first batch to attach  */
+/* Table 8-6 data. Every addressing mode covered at least once for    */
+/* each of the four mnemonics, spread across sizes. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b8(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b8\n");
+
+    /* CLR_B_REG - Table 8-6 CLR Register standalone: 4(1/0) */
+    opcode = (uint16_t)(0x4200u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_b_reg executes");
+    expect_match("clr_b_reg", &cpu);
+
+    /* CLR_W_AI - Table 8-6 CLR Memory base + Table 8-1 EA(ai): 12(2/1) */
+    opcode = (uint16_t)(0x4250u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_w_ai executes");
+    expect_match("clr_w_ai", &cpu);
+
+    /* CLR_L_AL - Table 8-6 CLR Memory base + Table 8-1 EA(al): 28(5/2) */
+    opcode = (uint16_t)(0x42B9u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_l_al executes");
+    expect_match("clr_l_al", &cpu);
+
+    /* CLR_B_AW - Table 8-6 CLR Memory base + Table 8-1 EA(aw): 16(3/1) */
+    opcode = (uint16_t)(0x4238u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_b_aw executes");
+    expect_match("clr_b_aw", &cpu);
+
+    /* CLR_W_DI - Table 8-6 CLR Memory base + Table 8-1 EA(di): 16(3/1) */
+    opcode = (uint16_t)(0x4268u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_w_di executes");
+    expect_match("clr_w_di", &cpu);
+
+    /* CLR_L_IX - Table 8-6 CLR Memory base + Table 8-1 EA(ix): 26(4/2) */
+    opcode = (uint16_t)(0x42B0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_l_ix executes");
+    expect_match("clr_l_ix", &cpu);
+
+    /* CLR_B_PD - Table 8-6 CLR Memory base + Table 8-1 EA(pd): 14(2/1) */
+    opcode = (uint16_t)(0x4220u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_b_pd executes");
+    expect_match("clr_b_pd", &cpu);
+
+    /* CLR_W_PI - Table 8-6 CLR Memory base + Table 8-1 EA(pi): 12(2/1) */
+    opcode = (uint16_t)(0x4258u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "clr_w_pi executes");
+    expect_match("clr_w_pi", &cpu);
+
+    /* NEG_B_REG - Table 8-6 NEG Register standalone: 4(1/0) */
+    opcode = (uint16_t)(0x4400u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_b_reg executes");
+    expect_match("neg_b_reg", &cpu);
+
+    /* NEG_W_AI - Table 8-6 NEG Memory base + Table 8-1 EA(ai): 12(2/1) */
+    opcode = (uint16_t)(0x4450u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_w_ai executes");
+    expect_match("neg_w_ai", &cpu);
+
+    /* NEG_L_AL - Table 8-6 NEG Memory base + Table 8-1 EA(al): 28(5/2) */
+    opcode = (uint16_t)(0x44B9u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_l_al executes");
+    expect_match("neg_l_al", &cpu);
+
+    /* NEG_B_AW - Table 8-6 NEG Memory base + Table 8-1 EA(aw): 16(3/1) */
+    opcode = (uint16_t)(0x4438u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_b_aw executes");
+    expect_match("neg_b_aw", &cpu);
+
+    /* NEG_W_DI - Table 8-6 NEG Memory base + Table 8-1 EA(di): 16(3/1) */
+    opcode = (uint16_t)(0x4468u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_w_di executes");
+    expect_match("neg_w_di", &cpu);
+
+    /* NEG_L_IX - Table 8-6 NEG Memory base + Table 8-1 EA(ix): 26(4/2) */
+    opcode = (uint16_t)(0x44B0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_l_ix executes");
+    expect_match("neg_l_ix", &cpu);
+
+    /* NEG_B_PD - Table 8-6 NEG Memory base + Table 8-1 EA(pd): 14(2/1) */
+    opcode = (uint16_t)(0x4420u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_b_pd executes");
+    expect_match("neg_b_pd", &cpu);
+
+    /* NEG_W_PI - Table 8-6 NEG Memory base + Table 8-1 EA(pi): 12(2/1) */
+    opcode = (uint16_t)(0x4458u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "neg_w_pi executes");
+    expect_match("neg_w_pi", &cpu);
+
+    /* NEGX_B_REG - Table 8-6 NEGX Register standalone: 4(1/0) */
+    opcode = (uint16_t)(0x4000u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_b_reg executes");
+    expect_match("negx_b_reg", &cpu);
+
+    /* NEGX_W_AI - Table 8-6 NEGX Memory base + Table 8-1 EA(ai): 12(2/1) */
+    opcode = (uint16_t)(0x4050u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_w_ai executes");
+    expect_match("negx_w_ai", &cpu);
+
+    /* NEGX_L_AL - Table 8-6 NEGX Memory base + Table 8-1 EA(al): 28(5/2) */
+    opcode = (uint16_t)(0x40B9u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_l_al executes");
+    expect_match("negx_l_al", &cpu);
+
+    /* NEGX_B_AW - Table 8-6 NEGX Memory base + Table 8-1 EA(aw): 16(3/1) */
+    opcode = (uint16_t)(0x4038u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_b_aw executes");
+    expect_match("negx_b_aw", &cpu);
+
+    /* NEGX_W_DI - Table 8-6 NEGX Memory base + Table 8-1 EA(di): 16(3/1) */
+    opcode = (uint16_t)(0x4068u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_w_di executes");
+    expect_match("negx_w_di", &cpu);
+
+    /* NEGX_L_IX - Table 8-6 NEGX Memory base + Table 8-1 EA(ix): 26(4/2) */
+    opcode = (uint16_t)(0x40B0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_l_ix executes");
+    expect_match("negx_l_ix", &cpu);
+
+    /* NEGX_B_PD - Table 8-6 NEGX Memory base + Table 8-1 EA(pd): 14(2/1) */
+    opcode = (uint16_t)(0x4020u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_b_pd executes");
+    expect_match("negx_b_pd", &cpu);
+
+    /* NEGX_W_PI - Table 8-6 NEGX Memory base + Table 8-1 EA(pi): 12(2/1) */
+    opcode = (uint16_t)(0x4058u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "negx_w_pi executes");
+    expect_match("negx_w_pi", &cpu);
+
+    /* NOT_B_REG - Table 8-6 NOT Register standalone: 4(1/0) */
+    opcode = (uint16_t)(0x4600u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_b_reg executes");
+    expect_match("not_b_reg", &cpu);
+
+    /* NOT_W_AI - Table 8-6 NOT Memory base + Table 8-1 EA(ai): 12(2/1) */
+    opcode = (uint16_t)(0x4650u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_w_ai executes");
+    expect_match("not_w_ai", &cpu);
+
+    /* NOT_L_AL - Table 8-6 NOT Memory base + Table 8-1 EA(al): 28(5/2) */
+    opcode = (uint16_t)(0x46B9u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_l_al executes");
+    expect_match("not_l_al", &cpu);
+
+    /* NOT_B_AW - Table 8-6 NOT Memory base + Table 8-1 EA(aw): 16(3/1) */
+    opcode = (uint16_t)(0x4638u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_b_aw executes");
+    expect_match("not_b_aw", &cpu);
+
+    /* NOT_W_DI - Table 8-6 NOT Memory base + Table 8-1 EA(di): 16(3/1) */
+    opcode = (uint16_t)(0x4668u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_w_di executes");
+    expect_match("not_w_di", &cpu);
+
+    /* NOT_L_IX - Table 8-6 NOT Memory base + Table 8-1 EA(ix): 26(4/2) */
+    opcode = (uint16_t)(0x46B0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_l_ix executes");
+    expect_match("not_l_ix", &cpu);
+
+    /* NOT_B_PD - Table 8-6 NOT Memory base + Table 8-1 EA(pd): 14(2/1) */
+    opcode = (uint16_t)(0x4620u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_b_pd executes");
+    expect_match("not_b_pd", &cpu);
+
+    /* NOT_W_PI - Table 8-6 NOT Memory base + Table 8-1 EA(pi): 12(2/1) */
+    opcode = (uint16_t)(0x4658u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "not_w_pi executes");
+    expect_match("not_w_pi", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -2955,13 +3254,18 @@ static void test_an_unattached_form_is_measured_and_recorded(void)
     char message[256];
 
     printf("test_an_unattached_form_is_measured_and_recorded\n");
+    /* TST.W Dn - this test's own form until B8 (R0338): B8 attached
+     * Table 8-6's own CLR row, so CLR.W Dn's own row gate is now 1u and
+     * it would no longer exercise the still-unattached behaviour this
+     * test targets. TST.W remains gated 0 - Table 8-6's own remaining
+     * mnemonics are still un-attached. */
     seed_instruction(&cpu, &memory, 0x00000100u,
-                     (uint16_t)(AM_CPU_OPCODE_CLR_W_MATCH | 0u));
+                     (uint16_t)(AM_CPU_OPCODE_TST_W_MATCH | 0u));
     counters_reset();
     am_cpu_execute_instruction(&cpu, &memory);
 
     snprintf(message, sizeof(message),
-             "CLR.W Dn, a form whose data its own campaign batch still owes: it performs (%u/%u) "
+             "TST.W Dn, a form whose data its own campaign batch still owes: it performs (%u/%u) "
              "actual word bus cycles today - recorded, not asserted against any documented cell, "
              "because none is attached yet", g_reads, g_writes);
     CHECK(g_reads >= 1u, message);
@@ -2990,6 +3294,7 @@ int main(void)
     test_match_rows_b7c();
     test_match_rows_b7d();
     test_match_rows_b7e();
+    test_match_rows_b8();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

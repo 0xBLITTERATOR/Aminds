@@ -532,10 +532,14 @@ static void test_an_unattached_form_reports_unavailable(void)
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
           "the field holds real data, 4(1/0), before the un-attached form runs");
 
-    /* CLR.W D0 - a decoded instruction whose timing data belongs to a
-     * later batch (Table 8-6), so its dispatch row is still gated 0. */
-    am_memory_write16(&memory, cpu.pc, (uint16_t)(AM_CPU_OPCODE_CLR_W_MATCH | 0u));
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "CLR.W D0 executes");
+    /* TST.W D0 - a decoded instruction whose timing data belongs to a
+     * later batch (Table 8-6's own remaining mnemonics), so its dispatch
+     * row is still gated 0. CLR.W D0 - this test's own form until B8
+     * (R0338) - is EXCLUDED here: B8 attached Table 8-6's own CLR row,
+     * so its row gate is now 1u and it would no longer exercise the
+     * masking behaviour this test targets. */
+    am_memory_write16(&memory, cpu.pc, (uint16_t)(AM_CPU_OPCODE_TST_W_MATCH | 0u));
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "TST.W D0 executes");
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u),
           "*** a not-yet-attached form reads UNAVAILABLE 0(0/0): the dispatcher's backstop "
           "overwrites the previous execution's EXACT 4(1/0), so a stale value can never "
@@ -549,12 +553,13 @@ static void test_an_unattached_trapped_form_reports_unavailable(void)
     uint16_t opcode;
 
     printf("test_an_unattached_trapped_form_reports_unavailable\n");
-    /* CLR.W (A0) with an odd A0: a gated-0 row (Table 8-6, batch B4) whose
-     * execution ends in the centrally-published Address Error entry.
-     * MOVE.L (An),Dn - this test's own form until B1 - is EXCLUDED here:
-     * B1 (Tables 8-2/8-3) attached it, so its row gate is now 1u and it
-     * would no longer exercise the masking behaviour this test targets. */
-    opcode = (uint16_t)(AM_CPU_OPCODE_CLR_W_AI_MATCH | 0u);
+    /* TST.W (A0) with an odd A0: a gated-0 row (Table 8-6's own remaining
+     * mnemonics, still un-attached) whose execution ends in the
+     * centrally-published Address Error entry. CLR.W (A0) - this test's
+     * own form until B8 - is EXCLUDED here: B8 (R0338) attached Table
+     * 8-6's own CLR row, so its row gate is now 1u and it would no
+     * longer exercise the masking behaviour this test targets. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TST_W_AI_MATCH | 0u);
     seed_instruction(&cpu, &memory, 0x00000100u, opcode);
     am_memory_write32(&memory, 3u * 4u, 0x00000280u);
     cpu.a[0] = 0x00000201u;
@@ -654,10 +659,13 @@ static void test_publication_is_deterministic(void)
     int identical = 1;
     int i;
     /* A mixed sequence: a proof-set form, an un-attached form, a
-     * proof-set form with a different kind, and one failing execution. */
+     * proof-set form with a different kind, and one failing execution.
+     * TST.W - this test's own un-attached form until B8 (R0338): B8
+     * attached Table 8-6's own CLR row, so CLR.W's own row gate is now
+     * 1u and it would no longer represent an un-attached form here. */
     static const uint16_t k_sequence[] = {
         AM_CPU_OPCODE_NOP,
-        (uint16_t)(AM_CPU_OPCODE_CLR_W_MATCH | 0u),
+        (uint16_t)(AM_CPU_OPCODE_TST_W_MATCH | 0u),
         AM_CPU_OPCODE_NOP,
         0xA000u,
         AM_CPU_OPCODE_NOP
