@@ -1,4 +1,12 @@
 # Machine Timing Milestone — Persistent State
+> **CLOSED HISTORY (2026-08-24).** The milestone completed in all four
+> components (R0325–R0353; ADR-0013/0014/0015); Francesco closed it and
+> opened Memory System by live instruction («continua con Memory
+> System»), which also ratifies-by-instruction the five consolidated
+> items listed in the final Milestone status below — his explicit word
+> remains welcome on each. Kept for precedent, like
+> CPU_MILESTONE_STATE.md. The active file is now
+> **MEMORY_SYSTEM_MILESTONE_STATE.md**.
 
 This file is the resumption point for work on the "Machine Timing"
 milestone (Aminds Strategic Roadmap v1.3, Sec 9), opened on 2026-08-22 at

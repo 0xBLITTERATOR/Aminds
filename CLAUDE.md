@@ -24,10 +24,11 @@ Roadmap revision opens them.
 Before any release work on this repository:
 
 1. Read the active milestone's own persistent state file. **Currently:
-   `MACHINE_TIMING_MILESTONE_STATE.md`** (Machine Timing milestone,
-   Roadmap §9, opened 2026-08-22; `CPU_MILESTONE_STATE.md` is closed
-   history kept for precedent). *Update this line when the active
-   milestone changes.*
+   `MEMORY_SYSTEM_MILESTONE_STATE.md`** (Memory System milestone,
+   Roadmap — opened 2026-08-24 at Francesco's instruction;
+   `MACHINE_TIMING_MILESTONE_STATE.md` and `CPU_MILESTONE_STATE.md` are
+   closed history kept for precedent). *Update this line when the
+   active milestone changes.*
 2. That file's own opening section names everything else to read
    (Manifest, Roadmap, ADRs, `CONCURRENT_RELEASE_PROTOCOL.md`) and how
    to resume. Follow it.
@@ -91,6 +92,10 @@ backstop for when the full Manifest isn't in front of you mid-session.
   `specs/`, `tests/` (`host/`, `target/`), `docs/` (validation evidence
   summaries). Release identifiers are sequential and permanent
   (§10.1) — never reused, even for an abandoned release.
+- `.claude/settings.json` — project-scope model configuration,
+  versioned. While the Machine Timing design phase is open it carries
+  that phase's model pin (see the override section below); expect it
+  to change by commit at phase boundaries, never mid-session.
 - `.claude/agents/` — three subagents for Gate *escalation only*, never
   for the common case:
   - `gate-architecture-review` (Opus) — Gate 2, when Gate 0 already
@@ -111,7 +116,33 @@ CPU state — decided once, not re-decided per Gate. Full policy and
 reasoning: `CONCURRENT_RELEASE_PROTOCOL.md`, section "Gate Model
 Policy."
 
-## Machine Timing milestone — design-phase model override
+## Model changes are never a reason to stop
+
+A standing rule, subordinate only to the Gate Model Policy itself:
+**no session ever pauses work to ask Francesco to switch models.**
+`/model` is a human-only CLI command; the session cannot execute it,
+and must not request it. Model selection in this repository happens
+through exactly three autonomous channels: session start (the
+project's `.claude/settings.json`, or a `--model` flag Francesco
+chooses himself), automatic per-request fallback (`fallbackModel`),
+and subagent boundaries (frontmatter `model:`, or an explicit
+per-invocation `model` override on the Agent tool). If the model a
+policy calls for cannot be arranged through those channels, state the
+gap explicitly in the step's artifact and continue on the model
+actually in force — a recorded deviation, per rule 14, not a stalled
+release.
+
+## Machine Timing milestone — design-phase model override (CLOSED 2026-08-24)
+
+> **This section is retained for the record; the phase it governed is
+> closed.** The design phase ended with ADR-0015's Gate 2 (two Fable
+> passes, union applied) and the pin's removal — which revealed the pin
+> had never been committed: it lived on disk only, the perpetual
+> uncommitted `.claude/settings.json` modification observed since
+> R0328. Outside Machine Timing, model selection follows the Gate Model
+> Policy's ordinary rules; the Memory System milestone starts with NO
+> milestone-specific pin unless Francesco sets one.
+
 
 Francesco has determined that the Machine Timing milestone (Roadmap
 §9 — reconstructing deterministic historical timing and interleaving
@@ -129,25 +160,67 @@ everything up to and including Gate 2's Architecture Review verdict):
   `~/.claude/settings.json` already forces `effortLevel: max`
   globally — confirm Max effort is actually in effect for the work at
   hand rather than assuming it silently, per the No Magic Principle
-  (Manifest §7.2).
-- **Fallback: Opus, effort Max**, used only once Fable is confirmed
-  unavailable for the work at hand (rate-limited or otherwise
-  inaccessible) — never substituted pre-emptively. Record the
-  fallback and its reason explicitly in whatever artifact the
-  design-phase step produces (Gate 0 notes, the Gate 1 Technical
-  Specification, or the Gate 2 Architecture Review) — no silent model
-  switch, mirroring the Gate Model Policy's own rule 14.
-- **Mechanism:** for design-phase work the orchestrating session runs
-  directly (Gates 0-1, per rule 15's protocol-level mechanism), run
-  `/model fable` before starting, falling back to `/model opus` only
-  under the condition above, and switch back to the session's normal
-  default once the design-phase step is done. For Gate 2's Architecture
-  Review, invoke the `gate-architecture-review` subagent with an
-  explicit `model: fable` override (falling back to `model: opus`
-  under the same condition) — see that file's own "Machine Timing
+  (Manifest §7.2). Confirming means reading the settings actually in
+  force (this repository's `.claude/settings.json` and the user-level
+  `~/.claude/settings.json`) and stating model and effort at the top
+  of the step's artifact — never pausing the work to ask.
+- **Fallback: Opus, effort Max**, engaged only once Fable is actually
+  unavailable for the request at hand (rate-limited or otherwise
+  inaccessible) — never substituted pre-emptively. Under the
+  mechanism below this fallback is applied automatically, per
+  request, by Claude Code itself (`fallbackModel`), which retries
+  Fable on the next request rather than staying on Opus. One honest
+  limitation, recorded here so it is not magic: the session cannot
+  always observe that a given response was served by the fallback
+  (Francesco can — the CLI shows it). The no-silent-escalation
+  discipline (`CONCURRENT_RELEASE_PROTOCOL.md`, rule 14) is therefore
+  kept in two parts: (a) every design-phase artifact opens by stating
+  the model and effort the step was *configured* to run on, read from
+  the settings files, not assumed; (b) every fallback the session can
+  observe — a `model: fable` subagent invocation that fails and is
+  retried on `model: opus`, or any fallback notice visible in
+  context — is recorded explicitly in that step's artifact, with its
+  reason. Session-level fallbacks only Francesco can see remain his
+  to flag; the configured-model statement in (a) is what makes that
+  audit possible.
+- **Mechanism — autonomous by construction:** the design-phase pin
+  lives in this repository's own `.claude/settings.json`, versioned
+  in git:
+
+  ```json
+  {
+    "model": "fable",
+    "fallbackModel": ["opus"]
+  }
+  ```
+
+  Every session opened in this repository therefore *starts* on
+  Fable; there is no mid-session switch to perform, and none may be
+  requested (see "Model changes are never a reason to stop" above —
+  this section's previous wording, "run `/model fable` before
+  starting", is retired for exactly that reason; see git history).
+  For design-phase work the orchestrating session simply proceeds
+  (Gates 0-1, per rule 15's protocol-level mechanism). For Gate 2's
+  Architecture Review, invoke the `gate-architecture-review` subagent
+  with an explicit `model: fable` override (falling back to
+  `model: opus` only once Fable is confirmed unavailable for that
+  specific invocation) — see that file's own "Machine Timing
   milestone override" section for the exact wording. The
-  `gate-deep-investigation` subagent carries the same override for its
-  own use during this milestone's design phase; see that file.
+  `gate-deep-investigation` subagent carries the same override for
+  its own use during this milestone's design phase; see that file.
+  Two boundary notes. First, the pin is repository-wide while it
+  stands: a session Francesco opens for work *outside* the design
+  phase during that window (ordinarily none — e.g. an escalated
+  release's own Gate 3+ under the Concurrent Release Protocol) is his
+  to start as `claude --model sonnet`, since CLI arguments take
+  precedence over project settings — a session-start choice, never a
+  mid-session switch; subagents are unaffected either way, because
+  their frontmatter `model:` takes precedence over the session's
+  model. Second, when the design phase closes (Gate 2 verdict carried
+  to Francesco's approval), the pin is removed by deleting the two
+  keys from `.claude/settings.json` (or the file, if nothing else
+  lives in it) in an ordinary commit — a closure step the session
+  performs itself and records in the milestone state file.
 - **Scope boundary:** this override applies only to the phase named
   above, and only to Gates 0-2. `gate-new-mechanism-implementation`
   (Gate 3) is deliberately NOT included: unlike research, design, and
