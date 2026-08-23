@@ -22,6 +22,10 @@
  * same file the same way for the 78 SUB.B/W/L and SUBA.W/L forms B3
  * attached.
  *
+ * R0330 note (data-rollout batch B4): test_match_rows_b4 extends the
+ * same file the same way for the 106 AND.B/W/L and OR.B/W/L forms B4
+ * attached.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -1086,6 +1090,418 @@ static void test_match_rows_b3(void)
     expect_match("suba_w_imm", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0330 (batch B4): a representative sample across the 106 AND/OR    */
+/* forms this batch attached - both ** bump-trigger cases at every    */
+/* size for AND (imm.W omitted deliberately: AND.W lacks a distinct   */
+/* bump-relevant case beyond what Dn,Dn/imm.B/imm.L already exercise) */
+/* and both directions of six addressing-mode families, absolute      */
+/* short/long, and one PC-relative form, for each mnemonic. No        */
+/* divergence expected or found, for the same reason as every prior   */
+/* batch. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b4(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b4\n");
+
+    /* AND_B_DN_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(dn): 4(1/0) */
+    opcode = (uint16_t)(0xC000u | (1u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_b_dn_dn executes");
+    expect_match("and_b_dn_dn", &cpu);
+
+    /* AND_W_DN_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(dn): 4(1/0) */
+    opcode = (uint16_t)(0xC040u | (1u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_w_dn_dn executes");
+    expect_match("and_w_dn_dn", &cpu);
+
+    /* AND_L_DN_DN - Table 8-4 AND ea_dn base (8, 1, 0) + EA(dn): 8(1/0) */
+    opcode = (uint16_t)(0xC080u | (1u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_dn_dn executes");
+    expect_match("and_l_dn_dn", &cpu);
+
+    /* AND_B_IMM_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(imm): 8(2/0) */
+    opcode = (uint16_t)(0xC03Cu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_b_imm_dn executes");
+    expect_match("and_b_imm_dn", &cpu);
+
+    /* AND_W_IMM_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(imm): 8(2/0) */
+    opcode = (uint16_t)(0xC07Cu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_w_imm_dn executes");
+    expect_match("and_w_imm_dn", &cpu);
+
+    /* AND_L_IMM_DN - Table 8-4 AND ea_dn base (8, 1, 0) + EA(imm): 16(3/0) */
+    opcode = (uint16_t)(0xC0BCu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_imm_dn executes");
+    expect_match("and_l_imm_dn", &cpu);
+
+    /* AND_B_AI_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(ai): 8(2/0) */
+    opcode = (uint16_t)(0xC010u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_b_ai_dn executes");
+    expect_match("and_b_ai_dn", &cpu);
+
+    /* AND_B_DN_AI - Table 8-4 AND dn_m base (8, 1, 1) + EA(ai): 12(2/1) */
+    opcode = (uint16_t)(0xC110u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_b_dn_ai executes");
+    expect_match("and_b_dn_ai", &cpu);
+
+    /* AND_W_PI_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(pi): 8(2/0) */
+    opcode = (uint16_t)(0xC058u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_w_pi_dn executes");
+    expect_match("and_w_pi_dn", &cpu);
+
+    /* AND_W_DN_PI - Table 8-4 AND dn_m base (8, 1, 1) + EA(pi): 12(2/1) */
+    opcode = (uint16_t)(0xC158u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_w_dn_pi executes");
+    expect_match("and_w_dn_pi", &cpu);
+
+    /* AND_W_PD_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(pd): 10(2/0) */
+    opcode = (uint16_t)(0xC060u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_w_pd_dn executes");
+    expect_match("and_w_pd_dn", &cpu);
+
+    /* AND_W_DN_PD - Table 8-4 AND dn_m base (8, 1, 1) + EA(pd): 14(2/1) */
+    opcode = (uint16_t)(0xC160u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_w_dn_pd executes");
+    expect_match("and_w_dn_pd", &cpu);
+
+    /* AND_L_DI_DN - Table 8-4 AND ea_dn base (6, 1, 0) + EA(di): 18(4/0) */
+    opcode = (uint16_t)(0xC0A8u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_di_dn executes");
+    expect_match("and_l_di_dn", &cpu);
+
+    /* AND_L_DN_DI - Table 8-4 AND dn_m base (12, 1, 2) + EA(di): 24(4/2) */
+    opcode = (uint16_t)(0xC1A8u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_dn_di executes");
+    expect_match("and_l_dn_di", &cpu);
+
+    /* AND_L_IX_DN - Table 8-4 AND ea_dn base (6, 1, 0) + EA(ix): 20(4/0) */
+    opcode = (uint16_t)(0xC0B0u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_ix_dn executes");
+    expect_match("and_l_ix_dn", &cpu);
+
+    /* AND_L_DN_IX - Table 8-4 AND dn_m base (12, 1, 2) + EA(ix): 26(4/2) */
+    opcode = (uint16_t)(0xC1B0u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_dn_ix executes");
+    expect_match("and_l_dn_ix", &cpu);
+
+    /* AND_B_AW_DN - Table 8-4 AND ea_dn base (4, 1, 0) + EA(aw): 12(3/0) */
+    opcode = (uint16_t)(0xC038u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_b_aw_dn executes");
+    expect_match("and_b_aw_dn", &cpu);
+
+    /* AND_L_AL_DN - Table 8-4 AND ea_dn base (6, 1, 0) + EA(al): 22(5/0) */
+    opcode = (uint16_t)(0xC0B9u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_al_dn executes");
+    expect_match("and_l_al_dn", &cpu);
+
+    /* AND_B_DN_AW - Table 8-4 AND dn_m base (8, 1, 1) + EA(aw): 16(3/1) */
+    opcode = (uint16_t)(0xC138u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_b_dn_aw executes");
+    expect_match("and_b_dn_aw", &cpu);
+
+    /* AND_L_DN_AL - Table 8-4 AND dn_m base (12, 1, 2) + EA(al): 28(5/2) */
+    opcode = (uint16_t)(0xC1B9u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_dn_al executes");
+    expect_match("and_l_dn_al", &cpu);
+
+    /* AND_L_PCDI_DN - Table 8-4 AND ea_dn base (6, 1, 0) + EA(pcdi): 18(4/0) */
+    opcode = (uint16_t)(0xC0BAu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "and_l_pcdi_dn executes");
+    expect_match("and_l_pcdi_dn", &cpu);
+
+    /* OR_B_DN_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(dn): 4(1/0) */
+    opcode = (uint16_t)(0x8000u | (1u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_b_dn_dn executes");
+    expect_match("or_b_dn_dn", &cpu);
+
+    /* OR_W_DN_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(dn): 4(1/0) */
+    opcode = (uint16_t)(0x8040u | (1u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_w_dn_dn executes");
+    expect_match("or_w_dn_dn", &cpu);
+
+    /* OR_L_DN_DN - Table 8-4 OR ea_dn base (8, 1, 0) + EA(dn): 8(1/0) */
+    opcode = (uint16_t)(0x8080u | (1u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_dn_dn executes");
+    expect_match("or_l_dn_dn", &cpu);
+
+    /* OR_B_IMM_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(imm): 8(2/0) */
+    opcode = (uint16_t)(0x803Cu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_b_imm_dn executes");
+    expect_match("or_b_imm_dn", &cpu);
+
+    /* OR_L_IMM_DN - Table 8-4 OR ea_dn base (8, 1, 0) + EA(imm): 16(3/0) */
+    opcode = (uint16_t)(0x80BCu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_imm_dn executes");
+    expect_match("or_l_imm_dn", &cpu);
+
+    /* OR_B_AI_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(ai): 8(2/0) */
+    opcode = (uint16_t)(0x8010u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_b_ai_dn executes");
+    expect_match("or_b_ai_dn", &cpu);
+
+    /* OR_B_DN_AI - Table 8-4 OR dn_m base (8, 1, 1) + EA(ai): 12(2/1) */
+    opcode = (uint16_t)(0x8110u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_b_dn_ai executes");
+    expect_match("or_b_dn_ai", &cpu);
+
+    /* OR_W_PI_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(pi): 8(2/0) */
+    opcode = (uint16_t)(0x8058u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_w_pi_dn executes");
+    expect_match("or_w_pi_dn", &cpu);
+
+    /* OR_W_DN_PI - Table 8-4 OR dn_m base (8, 1, 1) + EA(pi): 12(2/1) */
+    opcode = (uint16_t)(0x8158u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_w_dn_pi executes");
+    expect_match("or_w_dn_pi", &cpu);
+
+    /* OR_W_PD_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(pd): 10(2/0) */
+    opcode = (uint16_t)(0x8060u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_w_pd_dn executes");
+    expect_match("or_w_pd_dn", &cpu);
+
+    /* OR_W_DN_PD - Table 8-4 OR dn_m base (8, 1, 1) + EA(pd): 14(2/1) */
+    opcode = (uint16_t)(0x8160u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_w_dn_pd executes");
+    expect_match("or_w_dn_pd", &cpu);
+
+    /* OR_L_DI_DN - Table 8-4 OR ea_dn base (6, 1, 0) + EA(di): 18(4/0) */
+    opcode = (uint16_t)(0x80A8u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_di_dn executes");
+    expect_match("or_l_di_dn", &cpu);
+
+    /* OR_L_DN_DI - Table 8-4 OR dn_m base (12, 1, 2) + EA(di): 24(4/2) */
+    opcode = (uint16_t)(0x81A8u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_dn_di executes");
+    expect_match("or_l_dn_di", &cpu);
+
+    /* OR_L_IX_DN - Table 8-4 OR ea_dn base (6, 1, 0) + EA(ix): 20(4/0) */
+    opcode = (uint16_t)(0x80B0u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_ix_dn executes");
+    expect_match("or_l_ix_dn", &cpu);
+
+    /* OR_L_DN_IX - Table 8-4 OR dn_m base (12, 1, 2) + EA(ix): 26(4/2) */
+    opcode = (uint16_t)(0x81B0u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_dn_ix executes");
+    expect_match("or_l_dn_ix", &cpu);
+
+    /* OR_B_AW_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(aw): 12(3/0) */
+    opcode = (uint16_t)(0x8038u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_b_aw_dn executes");
+    expect_match("or_b_aw_dn", &cpu);
+
+    /* OR_L_AL_DN - Table 8-4 OR ea_dn base (6, 1, 0) + EA(al): 22(5/0) */
+    opcode = (uint16_t)(0x80B9u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_al_dn executes");
+    expect_match("or_l_al_dn", &cpu);
+
+    /* OR_B_DN_AW - Table 8-4 OR dn_m base (8, 1, 1) + EA(aw): 16(3/1) */
+    opcode = (uint16_t)(0x8138u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_b_dn_aw executes");
+    expect_match("or_b_dn_aw", &cpu);
+
+    /* OR_L_DN_AL - Table 8-4 OR dn_m base (12, 1, 2) + EA(al): 28(5/2) */
+    opcode = (uint16_t)(0x81B9u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_l_dn_al executes");
+    expect_match("or_l_dn_al", &cpu);
+
+    /* OR_B_PCDI_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(pcdi): 12(3/0) */
+    opcode = (uint16_t)(0x803Au | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_b_pcdi_dn executes");
+    expect_match("or_b_pcdi_dn", &cpu);
+
+    /* OR_W_PCIX_DN - Table 8-4 OR ea_dn base (4, 1, 0) + EA(pcix): 14(3/0) */
+    opcode = (uint16_t)(0x807Bu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "or_w_pcix_dn executes");
+    expect_match("or_w_pcix_dn", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -1227,6 +1643,7 @@ int main(void)
     test_match_rows_b1();
     test_match_rows_b2();
     test_match_rows_b3();
+    test_match_rows_b4();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
