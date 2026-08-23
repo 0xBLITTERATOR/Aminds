@@ -34,6 +34,56 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0346 FROZEN (2026-08-23) — batch B12: la meta' JMP/JSR/LEA/PEA di
+Table 8-10 (28 righe). Table 8-10 NON e' chiusa: MOVEM (28 righe) e'
+deferito con causa.**
+
+**La decisione di scope e' il contenuto principale.** Leggere la Sec 8.3
+congelata di R0326 PRIMA di decidere lo scope ha cambiato il piano: quel
+documento mette in **quarantena due celle di MOVEM proprio in questa
+tabella** e stabilisce che «may not be attached by any batch until the
+User's Manual page image confirms them, or - if the image is
+unobtainable - until the batch registers a numbered convention with the
+proposed value». Le esclusioni del proof set aggiungono che «MOVEM (its
+batch owns the flagged cells and the mask-popcount formula)». Quindi il
+Release di MOVEM deve compiere un ATTO ARCHITETTURALE (regolare due
+celle in quarantena, con convenzioni numerate se l'immagine di pagina
+non e' ottenibile), oltre a portare la formula popcount e l'asse di
+direzione. Accorparlo dietro 28 righe a celle fisse lo avrebbe
+sepolto. **Le due celle in quarantena, con i valori gia' proposti da
+R0326:** MOVEM.L M→R (An)+ stampato `12+8n(3+n/0)` → proposto
+`12+8n(3+2n/0)`; MOVEM.W M→R (d16,PC) stampato `16+4n(4n/0)` → proposto
+`16+4n(4+n/0)`.
+
+**Celle complete, nessuna composizione.** Table 8-10 include gia' il
+tempo di calcolo dell'indirizzo effettivo in ogni cella: primo batch dal
+R0327 senza alcuna composizione con Table 8-1.
+
+**Nuova voce X-P11**, quattro forme con un read in meno del documentato
+(prefetch del target che S-1 non modella): JMP (An), JMP (d8,An,Xn),
+JMP (d8,PC,Xn), JSR (An). Le altre 24 combaciano; **LEA e PEA
+combaciano a ogni modo** - nessuna delle due trasferisce il controllo,
+quindi nessuna ha un target da prefetchare. La coerenza del risultato e'
+essa stessa evidenza. Rilevamento fatto misurando tutti e 28 gli
+handler prima di scrivere qualsiasi costante.
+
+**Asimmetria stampata, notata ma NON messa in quarantena:** JMP
+(d8,An,Xn) = 14(3/0) contro JSR (d8,An,Xn) = 22(2/2) - JSR fa
+strettamente piu' lavoro e documenta MENO read. Valutata contro i
+criteri di Sec 8.3 e lasciata deliberatamente senza flag: la cella e'
+aritmeticamente e semanticamente possibile, e F-10 (rivista al Gate 2 di
+R0325) ha segnalato DUE celle in questa stessa tabella lasciando stare
+questa. Inventare un sospetto che il record primario non porta sarebbe
+fabbricare conoscenza nella direzione opposta (Manifest Sec 6.4 taglia
+in entrambi i sensi). Rollout come stampata, con l'asimmetria
+documentata - stesso trattamento che R0326 diede a MOVE to CCR vs MOVE
+to SR.
+
+Gate 4: **22.857 `[PASS]`, 0 `[FAIL]`, 111 banner, 0 warning, rc 0**;
+22.857 − 108 = 22.749, esatta baseline di R0345.
+`include/aminds/am_cpu.h` intatto, `test_cpu_timing_exposure.c`
+intatto. **Model note (rule 14):** Opus, scelta CLI di Francesco.
+
 **R0345 FROZEN (2026-08-23) — batch B11 (Table 8-9, Conditional, 18
 righe) attaccato — Table 8-9 chiusa (32/32 contando i 14 Bcc del proof
 set R0326).** Tre novita' registrate.
@@ -527,6 +577,22 @@ the harness's acknowledgement is the evidence relied on.
 ---
 
 ## Active Release
+
+**R0346 — CPU Instruction Timing, Data Batch B12 (Table 8-10:
+JMP/JSR/LEA/PEA)**
+(`releases/R0346_CPU_Instruction_Timing_Jmp_Jsr_Lea_Pea/`). **Status:
+FROZEN (2026-08-23).** Nessun Gate 2. Opus (scelta CLI di Francesco),
+sessione principale. **Table 8-10 NON chiusa — MOVEM deferito.**
+
+Cosa ha costruito R0346: 28 costanti (celle complete, nessuna
+composizione con Table 8-1); 28 publish site, tutti sul solo percorso
+di successo (JSR e PEA possono terminare in Address Error e il costo
+di un'esecuzione trapped appartiene all'entry, pubblicata
+centralmente); 28 flip di gate. Nuova suite
+`test_cpu_timing_jmp_jsr_lea_pea.c` (56 check) piu'
+`test_match_rows_b12` (24 forme) e
+`test_table_8_10_prefetch_exception_list` (4 forme, X-P11). Tutto
+pulito al primo run.
 
 **R0345 — CPU Instruction Timing, Data Batch B11 (Table 8-9,
 Conditional)** (`releases/R0345_CPU_Instruction_Timing_Conditional/`).
@@ -1054,6 +1120,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0343 | Batch B9: Table 8-7's single Shift/Rotate row (all 8 mnemonics) + Table 8-1, 103 rows | **FROZEN 2026-08-23. Table 8-7 closed.** The campaign's FIRST computed-`n` publication (`6+2n`/`8+2n`), settled as EXACT from ADR-0014's own Decisions 1 and 4 rather than escalated - the formula is named verbatim in the Accepted ADR. Found and pinned the raw-vs-effective count trap: ROXL/ROXR take a zero-net-effect early return at count mod 9/17/33 yet still cost `base+2*count`; asserted per size. All 104 handlers verified programmatically. Placeholder swap discharged (`ASL.W (An)` -> `CMPM.W (An)+,(An)+`, a WORD form being required). Run on Opus at Francesco's CLI choice (rule 14 deviation, recorded). |
 | R0344 | Batch B10: Table 8-8's four Bit Manipulation columns + Table 8-1, 68 rows | **FROZEN 2026-08-23. Table 8-8 closed.** Primo batch a kind MISTO: 62 `EXACT` + 6 `MAXIMUM`. L'unico asterisco di 8-8 va letto per cella - copre solo le forme Long register di BCHG/BCLR/BSET; **le forme Long di BTST NON sono stellate e restano EXACT**, perche' BTST non scrive mai. Classificazione gia' decisa da ADR-0014 Decision 5 (Classe M), nessun meccanismo nuovo. Solo `n` e' massimo: `r`/`w` esatti ovunque, tutte e 68 MATCH row. Nessun placeholder swap dovuto (confermato da zero-diff). Eseguito su Opus per scelta CLI di Francesco (deviazione rule 14, registrata). |
 | R0345 | Batch B11: Table 8-9's remaining rows (BRA, BSR, 16 DBcc), 18 rows | **FROZEN 2026-08-23. Table 8-9 closed (32/32).** DBcc ha TRE celle outcome-dependent che differiscono in `r` oltre che in `n` - pattern Scc di R0341 esteso da due costanti a tre, mappatura letta dai tre percorsi di successo di `resolve_dbcc`. Tre nuove voci exception list: X-P8 (BRA.B), X-P9 (BSR.B), X-P10 (DBcc counter expired), tutte fetch-ahead S-1; **non accorpate a X-P1**, la cui clausola "(if resolver-shared)" e' falsa. Correzione dichiarata a un test congelato di R0326: RISCRITTURA, non sostituzione, perche' BRA ne era il soggetto e non un placeholder. Opus per scelta CLI. |
+| R0346 | Batch B12: Table 8-10's JMP/JSR/LEA/PEA rows, 28 di 56 righe | **FROZEN 2026-08-23. Table 8-10 NON chiusa.** MOVEM (28 righe) deferito con causa: possiede due celle in quarantena da R0326 Sec 8.3 piu' la formula popcount e l'asse di direzione - il suo Release deve regolare le celle con convenzioni numerate. Celle complete, nessuna composizione con Table 8-1 (primo batch dal R0327). Nuova voce X-P11: 4 forme con -1 read (JMP ai/ix/pcix, JSR ai); LEA e PEA combaciano ovunque perche' non trasferiscono il controllo. Asimmetria JMP 14(3/0) vs JSR 22(2/2) su ix notata ma NON messa in quarantena: F-10 ha segnalato due altre celle in questa tabella e non questa. Opus per scelta CLI. |
 | B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's last remaining mnemonic (TST, carries the placeholder-swap obligation - reserved successor: ASL.W (An)); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice; TAS's own future locked-bus-cycle obligation, S-2; and Scc's own missing memory-form addressing modes, a CPU Architecture milestone concern, not Machine Timing's own) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
@@ -1192,28 +1259,43 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Table 8-9 e' chiusa** (32/32, contando i 14 Bcc di R0326).
+**MOVEM — le 28 righe residue di Table 8-10.** R0346 ha attaccato le
+altre 28 (JMP/JSR/LEA/PEA) e deferito MOVEM con causa. Il suo Release
+deve, PRIMA di attaccare qualsiasi cosa:
 
-**Aprire Table 8-10 (JMP, JSR, LEA, PEA, MOVEM) come prossimo batch** —
-56 righe, di cui 28 MOVEM. Il suo asse nuovo: **il costo di MOVEM
-dipende dal NUMERO DI REGISTRI mossi** (`n` = registri nella mask), la
-seconda istanza della forma computed-`n` che R0343 ha stabilito per gli
-shift. ADR-0014 Decision 4 la nomina esplicitamente accanto a `6+2n`
-(«count- and mask-dependent forms use the documented formulas, `6+2n`,
-**`12+4n`** … with `n` supplied by the handler»), quindi anche qui la
-provvista e' gia' approvata e non serve Gate 2 — ma va verificato
-contro gli handler MOVEM reali **come** la mask viene contata (e se il
-conteggio avviene prima o dopo il trasferimento) prima di assumere che
-la formula componga. Attenzione anche alla direzione: MOVEM
-registro→memoria e memoria→registro hanno celle distinte, e le forme
-`_er_` (memoria→registro) hanno un read finale in piu' sul 68000.
+1. **Regolare le due celle in quarantena** (R0326
+   `specs/instruction_timing_semantics.md` Sec 8.3). La regola e'
+   esplicita: o conferma contro l'immagine di pagina del User's Manual,
+   **oppure**, se l'immagine non e' ottenibile, il batch **registra una
+   convenzione numerata** con il valore proposto. I valori proposti sono
+   gia' scritti da R0326:
+   - MOVEM.L M→R, `(An)+`: stampato `12+8n(3+n/0)` → proposto
+     `12+8n(3+2n/0)` (ogni cella long vicina ha `2n` read)
+   - MOVEM.W M→R, `(d16,PC)`: stampato `16+4n(4n/0)` → proposto
+     `16+4n(4+n/0)` (F-10 stessa annota «evidently (4+n/0)»)
+   **La sessione non puo' ottenere l'immagine di pagina**, quindi la via
+   attesa e' la convenzione numerata - da numerare in sequenza dopo
+   X-C2, quindi X-C3 e X-C4. Dichiarare esplicitamente che il controllo
+   sull'immagine NON e' stato eseguito e da chi resta dovuto, invece di
+   lasciarlo implicito.
+2. **Verificare come viene contata la mask** contro gli handler MOVEM
+   reali prima di assumere che `12+4n` componga - secondo asse
+   computed-`n`, gia' previsto da ADR-0014 Decision 4 («`6+2n`,
+   **`12+4n`** … with `n` supplied by the handler»), quindi nessun
+   Gate 2. Verificare anche se il conteggio avviene prima o dopo il
+   trasferimento.
+3. **Gestire l'asse di direzione:** `_er_` (memoria→registro) ha 8
+   modi legali inclusi i PC-relative; `_re_` (registro→memoria) ne ha 6
+   inclusi `-(An)`. Le celle stampate differiscono per direzione e per
+   size, e le forme M→R del 68000 leggono una parola oltre la fine -
+   il che e' probabilmente cio' che la colonna `+1` documenta.
 
-Dopo Table 8-10: Table 8-11 (multiprecision — ADDX, CMPM, SUBX, ABCD,
-SBCD; **eredita l'obbligo di sostituzione del placeholder** perche'
+Dopo MOVEM: Table 8-11 (multiprecision — ADDX, CMPM, SUBX, ABCD, SBCD;
+**eredita l'obbligo di sostituzione del placeholder** perche'
 `CMPM.W (An)+,(An)+` e' il placeholder corrente, e deve riservare un
-successore in anticipo), Table 8-12 (miscellaneous, 65 righe: MOVE
-da/verso SR/CCR/USP, CHK, EXG, EXT, LINK, UNLK, RTS, RTE, RTR, TRAPV,
-RESET, piu' le sei forme CCR/SR di ANDI/EORI/ORI differite da R0334),
+successore in anticipo), Table 8-12 (miscellaneous, 65 righe — include
+la cella RTR che R0326 Sec 8.3 giudica **semanticamente impossibile**,
+20(2/0) con proposta 20(5/0): terza convenzione numerata dovuta),
 Table 8-13 (MOVEP, 4 righe), il residuo di Table 8-4
 (MULU/MULS/DIVU/DIVS, 43 righe, massimi stellati → Classe M) e ILLEGAL.
 
