@@ -41,6 +41,13 @@
  * confirmed directly against real bus behaviour here after first being
  * confirmed by code inspection at Gate 0.
  *
+ * R0333 note (data-rollout batch B7, first slice): test_match_rows_b7
+ * extends the same file with a representative sample of the 48
+ * ADDI.B/W/L and SUBI.B/W/L forms B7 attached - the first batch
+ * outside Table 8-4, attaching Table 8-5's own ADDI/SUBI rows. Table
+ * 8-5's "op #,Dn" column is a standalone value at every size (no "+"),
+ * unlike Table 8-4's own composable "op<ea>,Dn" columns.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -2045,6 +2052,184 @@ static void test_match_rows_b6(void)
     expect_match("cmpa_l_imm", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0333 (batch B7, first slice): a representative sample of the 48   */
+/* ADDI.B/W/L and SUBI.B/W/L forms B7 attached - the first batch      */
+/* outside Table 8-4, attaching Table 8-5's own ADDI/SUBI rows.       */
+/* Table 8-5's "op #,Dn" column carries no "+" at any size (a         */
+/* standalone value, unlike Table 8-4's own composable "op<ea>,Dn"    */
+/* columns), confirmed directly against handle_addi_b_dn (zero memory */
+/* access beyond the immediate word). One form per addressing mode is */
+/* measured for each mnemonic, spread across sizes, following B2/B3's */
+/* own representative-sample practice for a mechanism this campaign   */
+/* already has proven, not B5's own exhaustive practice - there is no */
+/* genuinely ambiguous footnote at stake here to warrant it. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b7(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b7\n");
+
+    /* ADDI_B_DN - Table 8-5 ADDI op #,Dn standalone: 8(2/0) */
+    opcode = (uint16_t)(0x0600u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_b_dn executes");
+    expect_match("addi_b_dn", &cpu);
+
+    /* ADDI_W_AI - Table 8-5 ADDI op #,M base + Table 8-1 EA(ai): 16(3/1) */
+    opcode = (uint16_t)(0x0650u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_w_ai executes");
+    expect_match("addi_w_ai", &cpu);
+
+    /* ADDI_L_AL - Table 8-5 ADDI op #,M base + Table 8-1 EA(al): 36(7/2) */
+    opcode = (uint16_t)(0x06B9u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    am_memory_write16(&memory, 0x00000106u, 0x0000u);
+    am_memory_write16(&memory, 0x00000108u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_l_al executes");
+    expect_match("addi_l_al", &cpu);
+
+    /* ADDI_B_AW - Table 8-5 ADDI op #,M base + Table 8-1 EA(aw): 20(4/1) */
+    opcode = (uint16_t)(0x0638u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_b_aw executes");
+    expect_match("addi_b_aw", &cpu);
+
+    /* ADDI_W_DI - Table 8-5 ADDI op #,M base + Table 8-1 EA(di): 20(4/1) */
+    opcode = (uint16_t)(0x0668u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_w_di executes");
+    expect_match("addi_w_di", &cpu);
+
+    /* ADDI_L_IX - Table 8-5 ADDI op #,M base + Table 8-1 EA(ix): 34(6/2) */
+    opcode = (uint16_t)(0x06B0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    am_memory_write16(&memory, 0x00000106u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_l_ix executes");
+    expect_match("addi_l_ix", &cpu);
+
+    /* ADDI_B_PD - Table 8-5 ADDI op #,M base + Table 8-1 EA(pd): 18(3/1) */
+    opcode = (uint16_t)(0x0620u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_b_pd executes");
+    expect_match("addi_b_pd", &cpu);
+
+    /* ADDI_W_PI - Table 8-5 ADDI op #,M base + Table 8-1 EA(pi): 16(3/1) */
+    opcode = (uint16_t)(0x0658u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "addi_w_pi executes");
+    expect_match("addi_w_pi", &cpu);
+
+    /* SUBI_W_DN - Table 8-5 SUBI op #,Dn standalone: 8(2/0) */
+    opcode = (uint16_t)(0x0440u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000000u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_w_dn executes");
+    expect_match("subi_w_dn", &cpu);
+
+    /* SUBI_L_AI - Table 8-5 SUBI op #,M base + Table 8-1 EA(ai): 28(5/2) */
+    opcode = (uint16_t)(0x0490u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_l_ai executes");
+    expect_match("subi_l_ai", &cpu);
+
+    /* SUBI_B_AL - Table 8-5 SUBI op #,M base + Table 8-1 EA(al): 24(5/1) */
+    opcode = (uint16_t)(0x0439u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    am_memory_write16(&memory, 0x00000106u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_b_al executes");
+    expect_match("subi_b_al", &cpu);
+
+    /* SUBI_L_AW - Table 8-5 SUBI op #,M base + Table 8-1 EA(aw): 32(6/2) */
+    opcode = (uint16_t)(0x04B8u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    am_memory_write16(&memory, 0x00000106u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_l_aw executes");
+    expect_match("subi_l_aw", &cpu);
+
+    /* SUBI_B_DI - Table 8-5 SUBI op #,M base + Table 8-1 EA(di): 20(4/1) */
+    opcode = (uint16_t)(0x0428u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_b_di executes");
+    expect_match("subi_b_di", &cpu);
+
+    /* SUBI_W_IX - Table 8-5 SUBI op #,M base + Table 8-1 EA(ix): 22(4/1) */
+    opcode = (uint16_t)(0x0470u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_w_ix executes");
+    expect_match("subi_w_ix", &cpu);
+
+    /* SUBI_L_PD - Table 8-5 SUBI op #,M base + Table 8-1 EA(pd): 30(5/2) */
+    opcode = (uint16_t)(0x04A0u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_l_pd executes");
+    expect_match("subi_l_pd", &cpu);
+
+    /* SUBI_B_PI - Table 8-5 SUBI op #,M base + Table 8-1 EA(pi): 16(3/1) */
+    opcode = (uint16_t)(0x0418u | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "subi_b_pi executes");
+    expect_match("subi_b_pi", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -2189,6 +2374,7 @@ int main(void)
     test_match_rows_b4();
     test_match_rows_b5();
     test_match_rows_b6();
+    test_match_rows_b7();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
