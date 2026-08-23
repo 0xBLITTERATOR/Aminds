@@ -6,7 +6,7 @@ Francesco's instruction after the CPU Architecture milestone reached the
 end of what it could do without a clock (see `CPU_MILESTONE_STATE.md`,
 closing state after R0324 — that file is now closed history, kept for
 precedent). On any restart or new session, read this file together with
-`CLAUDE.md`, the Manifest, the Roadmap, every ADR (0001–0013),
+`CLAUDE.md`, the Manifest, the Roadmap, every ADR (0001–0014),
 `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` (including the Gate Model
 Policy), and the active Release's own folder, then resume from "Next
 Atomic Action" below.
@@ -34,6 +34,17 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0326 FROZEN (2026-08-23) — the CPU now exposes its documented
+instruction timing.** Gates 0–2 on Fable under the design-phase override
+(ADR-0014 Accepted; Gate 2 PASS WITH CONDITIONS, all six conditions and
+eight recommendations applied), Gate 3 on Opus via
+`gate-new-mechanism-implementation`, Gate 4 re-verified independently by
+the orchestrating session in a clean out-of-tree build: **19,408 `[PASS]`,
+0 `[FAIL]`, 91 banners, 0 warnings, rc 0**; 19,408 − 112 = 19,296, so no
+pre-existing suite moved. Ten proof-set forms publish real data; every
+other form is honestly `UNAVAILABLE`. Nothing is wired — ADR-0006's
+posture is intact and `am_machine_step` is still one CCK.
+
 **R0325 FROZEN (2026-08-22) — the milestone's first Release is complete
 and the virtual Amiga has a clock.** Design phase (Research →
 architecture → ADR-0013 → three independent Fable Gate 2 reviews →
@@ -59,10 +70,32 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
+**R0326 — CPU Instruction Timing Exposure**
+(`releases/R0326_CPU_Instruction_Timing_Exposure/`). **Status: FROZEN
+(2026-08-23).** ADR-0014 Accepted. The next work is batch **B1** of the
+data-rollout campaign — see the sequence table and "Next Atomic Action".
+
+What R0326 built: `am_cpu_t` gains `last_instruction_timing`
+(`{kind, n, r, w}`, four `uint16_t`, `sizeof == 8`, filling the existing
+2-byte hole after `sr`); `am_cpu_opcode_entry_t` gains a fourth member
+`uint8_t publishes_timing` (appended after `handler` — a deliberate
+choice, +9.1 KB of `static const`, recorded with its reason per Gate 2
+Rec3); a static `timing_publish` writes at the point of last knowledge on
+`AM_OK` paths only, so the frozen "cpu untouched on failure" contract
+extends to the new field verbatim; the dispatcher backstops gate-0 rows
+with `UNAVAILABLE` *behind* `status == AM_OK`, never before dispatch.
+**22 rows carry the gate** (NOP, MOVE.L Dn,(An), MOVE.W (An),Dn,
+ADD.W (An),Dn, LSL.W #q,Dn, DIVU Dn, STOP, TRAP, and the fourteen Bcc
+rows); `handle_bra` does **not** — re-verified in source, it does not
+share `resolve_conditional_branch`. Two new suites, 112 checks in 30
+functions, both passing on the first run, no authoring bug. The
+`--wrap`-instrumented cross-check self-validates (`read32` must count as
+**two** word cycles) before judging any form, making ADR-0013 Decision
+3(a) executable rather than asserted.
+
 **R0325 — Machine Timing: The CCK Master Clock**
 (`releases/R0325_Machine_Timing_Master_Clock/`). **Status: FROZEN
-(2026-08-22).** The next Release to plan is R0326 — see the sequence
-table below and "Next Atomic Action".
+(2026-08-22).**
 
 Gate 3–5 outcome, for the record: acceptance tests first (127 checks in
 19 functions, all passing on the first run — no C authoring bug; the one
@@ -254,6 +287,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | H-5 | Exact refresh slot indices within $00–$07 | none needed until refresh DMA exists | Custom Chipset refresh Release |
 | H-6 | Autovectored interrupt-acknowledge duration and E-clock phase (Table 8-14's 44(5/3) assumes a 4-clock IACK; Amiga IACK is VPA/E-synchronised; E phase undefined at power-on) | none needed before the bus-wiring Release; E phase to be fixed by a documented convention | the bus-wiring Release / ADR-0015: consult User's Manual Sec 3.7, Sec 5, Appendix B |
 | H-7 | IPL sample point relative to the instruction's last bus cycle (Figure 5-11) | sample at the start of the step, same CCK as the previous boundary (ADR-0013 Decision 2) | bus-trace evidence; Figure 5-11 re-read at the bus-wiring Release |
+| H-8 | The clocks a partially-executed instruction consumed **before** a Group 0 (Address Error) fault. Table 8-14 documents the entry (50(4/7)); Section 8 documents totals for *completed* instructions; the pre-fault time appears nowhere | the published cost of an Address-Error-consumed execution is the entry cost alone (X-C2, R0326) | bus-trace evidence would show the aborted instruction's pre-fault cycles directly. **Named consequence:** for deep effective addresses the pre-fault plus entry bus cycles can exceed the published 50 clocks (e.g. `MOVE.L (xxx).L,(xxx).L` trapped on its destination write: 7 + 9 word cycles = 64), a second instance of ADR-0013 3(c)'s negative-remainder class — latent while nothing is charged, and a named obligation of ADR-0015 |
 | S-1 (disclosed simplification, Sec 17.6 — not a hypothesis) | The 68000's fetch-ahead is documented to exist (Section 8, Table 8-9, Table 8-14) but is not modelled | none — totals are exact without it; consequence: stale-fetch semantics for code modifying the following word(s) | Historical Validation failure attributable to stale fetch, or bus-trace evidence; remedy is a CPU-internal prefetch queue (ADR-0013 Decision 5's reopen condition) |
 
 ## Known Architectural Gaps Registry (this milestone)
@@ -307,9 +341,17 @@ New in this milestone:
   heading ("across Gates 2–4") vs its bullets (Gates 2–3) in the
   protocol document (Francesco to clarify at leisure); the suite-count
   convention to be stated once in R0325's Gate 4 report.
-- **Open transcription checks** in the Research record (two MOVEM cells
-  and one MOVE.L cell printed oddly in the source text) — re-check
-  against the page image at the Releases that implement those timings.
+- **Open transcription checks** — now four cells, all quarantined (no
+  data published for any form that touches one) until a page-image
+  re-check or a batch-registered convention: the two MOVEM cells and the
+  one MOVE.L cell flagged in the Research record's F-10, plus **Table
+  8-12's RTR 20(2/0)**, found at R0326's Gate 0 and confirmed at its
+  Gate 2 to be semantically impossible — RTR pops a CCR word and a PC
+  long, so `r` cannot be 2; 20(5/0) is the value consistent with the
+  table's own zero-idle pattern for RTE (20(5/0)) and RTS (16(4/0)), but
+  it is **not adopted**, because the anomaly is most plausibly a
+  text-extraction defect and the page image is the cheap decisive check.
+  Owner: batch B7.
 
 ---
 
@@ -340,21 +382,29 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**R0326 Gate 3 — implementation.** Gates 0–2 are complete (all on Fable
-under the design-phase override; Gate 2 verdict PASS WITH CONDITIONS,
-recorded verbatim at
-`releases/R0326_CPU_Instruction_Timing_Exposure/docs/gate2_architecture_review.md`;
-its four required textual amendments R1–R4 and eight recommendations are
-applied; ADR-0014 is Accepted). Invoke
-`gate-new-mechanism-implementation` explicitly by name on **Opus**, the
-model Gate 2 decided and recorded: acceptance tests first from
-`specs/validation_strategy.md`, then the mechanism and the ten-form proof
-set from `specs/instruction_timing_semantics.md`. Then Gate 4 (re-verify
-independently in a clean build directory, as R0325's Gate 4 did) and Gate
-5 (freeze, three-commit pattern, push).
+**Batch B1 of the data-rollout campaign — Tables 8-2/8-3, the MOVE/MOVEA
+matrices (~150 rows).** R0326 froze the mechanism; B1 is the first batch
+that only attaches data. Its own Gate 0 decides its exact row set and
+whether it needs an ADR (it should not — ADR-0014 is the contract, and
+"no new ADR" is a conclusion to argue, not assume). Shape, inherited:
+flip each row's gate to `1u` in the same change that makes its handler
+publish; transcribe each cell from F-10's Tables 8-2/8-3 **independently
+in the test file** (the double-entry defence that worked at R0326);
+extend the per-form exception list with any traced expected-actual
+divergence; carry the flagged MOVE.L cell's page-image re-check. B1 runs
+as an ordinary sequential Release — **not** batched under the
+Optimization Protocol, which expired with the CPU milestone (see the
+batching note above; only Francesco can extend it).
 
-Afterwards, the B1–B7 data rollout, sequentially — see the batching note
-above.
+Model policy for a data batch: it introduces no new architecture and no
+new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
+Sonnet default applies to every Gate, and the design-phase override does
+not reach it (no research or design is involved: the data is already
+transcribed in F-10 and the contract is Accepted). Escalate only if its
+own Gate 0 genuinely finds otherwise.
+
+After B1: B2–B7 in the sequence table, then the bus-wiring Release
+(ADR-0015).
 
 ---
 
