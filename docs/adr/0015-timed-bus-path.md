@@ -1,7 +1,16 @@
 # ADR-0015: The Timed Bus Path — Memory's Bus Attachment, the Grant Loop, and the Executing Machine Step
 
-**Status:** Proposed (design phase; Gate 2 Architecture Review pending;
-final approval is Francesco's — Manifest Sec 6.3, Preface)
+**Status:** Accepted — under Francesco's live continuation instruction of
+2026-08-23 («continua senza fermarti con tutte le release della milestone
+"Machine Timing"»), given after Gate 2 pass 1's PASS WITH CONDITIONS
+verdict was reported to him; **subject to his ratification** (the same
+pattern as the ADR renumbering applied at R0326 under the standing
+autonomy grant). Gate 2: two independent Fable reviews, both PASS WITH
+CONDITIONS (pass 1: 10 conditions; pass 2, run blind: 7); the merged,
+de-duplicated union of **13 required items** (pass 2's Appendix A.5) is
+applied in this text. Reviews verbatim in
+`releases/R0352_Machine_Timing_Timed_Bus_Path/docs/`. Final authority
+remains Francesco's — Manifest Sec 6.3, Preface.
 **Release:** R0352_Machine_Timing_Timed_Bus_Path (design phase; the
 implementation is proposed as two Releases, R0352 and R0353 — Decision 11)
 **Date:** 2026-08-23
@@ -23,7 +32,9 @@ STOP state, and the structural confirmations its Decisions 5 and 6 owe.
 
 Since then the precondition this ADR depends on has been completed: the
 instruction-timing data rollout (R0327–R0351) attached documented costs
-to **all 1,164 dispatch rows** — every successful execution now publishes
+to **all 1,165 dispatch rows** (the union review corrected the campaign's
+own running figure of 1,164, which missed the NOP row's literal-mask
+entry — pass 2, Appendix A.4) — every successful execution now publishes
 `last_instruction_timing` with `kind` ∈ {EXACT, MAXIMUM, CONVENTION} —
 so the boundary charge this ADR defines is computable for every
 decodable instruction, and instruction-originated exceptions already
@@ -91,8 +102,13 @@ relationships), 6.4, 6.5, 7.2, 7.3.
 
 - **D1. Keep the current order (cpu first) and exempt reset from
   timing.** Rejected: it needs a special-case untimed path through the
-  timed accessors (magic), and the CPU would keep reading its vectors
-  from pre-reset storage.
+  timed accessors (magic), and — the operative defect — the CPU's timed
+  reset fetches would charge onto a clock that is reset immediately
+  after them. (`am_memory_reset` deliberately preserves storage
+  contents, so "reading pre-reset storage" is NOT a defect of this
+  order; the Gate 0 record's Sec 2.1 phrasing to that effect was wrong
+  and is corrected — union item 5: the recorded reason must be the real
+  one, Sec 7.2.)
 - **D2. Reset order timing → chipset → memory → cpu; the CPU's
   reset-sequence fetches are timed naturally; the machine then charges
   Table 8-14's RESET remainder.** Chosen. Ends reset at
@@ -127,9 +143,17 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    pointers to `am_timing_t` and `am_chipset_t`, set once by
    `am_machine_init`. Its one bus operation is
    `am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
-   int is_write)` — the single attachment point Sec 23.2's future trace
-   hook was promised. `address`/`is_write` are carried for the trace
-   hook and the future region model (F-8); today's arbiter ignores them.
+   int is_write, am_bus_width_t width)` — `width` ∈ {byte, word} — the
+   single attachment point Sec 23.2's future trace hook was promised.
+   `address`/`is_write`/`width` are carried for the trace hook, for
+   ADR-0013 Decision 6's bus-cycle vocabulary (time, address, direction,
+   size), and for the future region model (F-8); today's arbiter ignores
+   all three (union item 2: byte-vs-word is not recoverable from the
+   address, so dropping the width would have orphaned the vocabulary).
+   Structural rules adopted from Alternative E3 as decision text (union
+   item 7): `am_bus.h` includes nothing of Memory or Chipset — forward
+   declarations only; the storage path never consults the bus; all
+   wiring is performed by `am_machine_init` and by nothing else.
 
 2. **`am_memory_t` gains `struct am_bus *bus` (forward-declared) and
    `am_status_t am_memory_attach_bus(am_memory_t *, struct am_bus *)`.**
@@ -139,11 +163,28 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    corresponding storage transfer: byte and word accesses are one cycle;
    **a 32-bit access is two cycles, low address (high-order word) first,
    each performing its own 16-bit transfer at its own grant** (Alt C2).
-   The word order is a transcription, not a convention: the User's
-   Manual's own text calls the word at `n+2` "the second word" of a
-   long-word operand and states that Figure 2-6's numbers "indicate the
-   order of accessing" (Gate 0 record, Sec 3.1) — obligation (d) is
-   settled by text, superseding ADR-0013's page-image expectation.
+   The word order's evidence class, stated honestly (union item 6): the
+   *layout* is transcription; the *access order* is settled by the
+   manual's normative text read together — the ordinal "the second word"
+   names the word at `n+2`, and Figure 2-6's declared purpose ("the
+   numbers indicate the order of accessing") plus the big-endian
+   organisation make the ascending-address order the only reading
+   consistent with the text — a stated-reasoning inference from
+   transcribed text, per the F-13 discipline, not a bare transcription.
+   Figure 2-6's page image is recorded in the milestone state file's
+   open-checks list as a cheap confirming check available to Francesco,
+   explicitly non-quarantining (no published datum and no grant depends
+   on it). Obligation (d) is thereby settled; the predecrement stacking
+   order remains a trace-stream question (Future Implications).
+   **Obligation (b), adopted as decision text (union item 7):
+   `const am_memory_t *` promises the storage is not modified; it has
+   never promised that machine time stands still** — stated as an
+   explicit contract in `am_memory.h`. Accessor atomicity: every
+   accessor completes ALL validation before its first bus cycle, so a
+   rejected access advances no machine time and a partial transfer is
+   impossible by construction. Obligation (f): the composed machine has
+   its bus attached from `am_machine_init` onward, **asserted by a
+   test**; the no-bus posture exists only on the bench.
 
 3. **The untimed storage path** (obligation (a), Alt A3):
    `am_memory_storage_read8/16/32` and `am_memory_storage_write8/16/32`,
@@ -166,10 +207,25 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    read from Figure 6-9's structure, where every fixed channel sits on
    odd positions, not from the chapters' inconsistent labels (F-13); the
    parity is a property of `hpos`, not of `cck`, because line lengths
-   are odd. A granted word cycle occupies 2 CCK (4 CPU clocks, F-9);
-   back-to-back word cycles therefore run at full speed on alternate
+   are odd. **The boundary convention (union item 1):** the counters
+   name the machine's current CCK. A pending access is tested first
+   against the CCK the machine is already at — its start CCK — whose
+   participants' state is current by construction: established by the
+   tick that arrived there or, at the origin, by reset itself
+   (Decision 9). The (1)-(2)-(3) order governs every CCK entered
+   thereafter: each tick runs Timing, then the participants, before any
+   test at the new CCK. A granted word cycle performs its transfer at
+   the grant CCK and then elapses two CCK through the same order with
+   no arbiter test (2 CCK = 4 CPU clocks, F-9); a denial consumes
+   exactly one CCK. This satisfies ADR-0013 3(b) at the origin because
+   reset leaves every participant's state current as of CCK 0.
+   Back-to-back word cycles therefore run at full speed on alternate
    slots, exactly F-6's description; a mis-phased access waits exactly
    one CCK (H-3's convention, unchanged and still a hypothesis).
+   **Decision 9's worked example — grants at hpos 0/2/4/6, fetches
+   complete at cck 8, reset ends at cck == 20 — is normative**: any
+   reading of this Decision that produces a different trace is the
+   wrong reading.
 
 5. **`am_machine_step` clause (iii)** (executing case): at the step's
    start the machine polls for boundary exceptions (Decision 10; until
@@ -179,8 +235,25 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    guarantees every row publishes, and `MAXIMUM`/`CONVENTION` charge as
    published per ADR-0013 3(c) — and charge the boundary remainder
    `n/2 − 2·cpu_word_cycles` CCK through the same catch-up loop (idle
-   CCKs tick Timing and participants; no arbiter test). Every published
-   `n` is even; the implementation asserts this instead of assuming it.
+   CCKs tick Timing and participants; no arbiter test).
+   **The charging engine's defensive contract (union item 3,
+   discharging ADR-0014's named UNAVAILABLE obligation):** (i) if the
+   published kind is `UNAVAILABLE` or `NONE` after an `AM_OK` execution
+   — impossible while every row publishes, which the implementation
+   asserts; possible again only if a future Release adds an ungated
+   dispatch row — the step charges no remainder and returns a distinct
+   error status: a disclosed refuse-to-charge posture, never a silent
+   zero-cost instruction; already-granted cycles stay charged
+   (Decision 6). (ii) Every published `n` is even: asserted exhaustively
+   at R0352's Gate 4 by a constant scan, and the boundary charge returns
+   an error status on an odd `n` — never a silent floor in `n/2`;
+   asserted by a direct test on that branch. (iii) The invariant that
+   gates X-C6: for every published cell `4·(r+w) ≤ n`, and the model's
+   real word cycles never exceed the published `r + w` except for the
+   pre-fault cycles of a Group-0-consumed execution — asserted at
+   R0352's Gate 4 (constant scan plus the existing access-count
+   harness), so the zero-remainder branch can never silently absorb a
+   non-trapped divergence.
 
 6. **Step contract on failure** (obligation (e)): if the handler returns
    non-`AM_OK`, the step returns that status, charges **no** remainder,
@@ -206,22 +279,38 @@ relationships), 6.4, 6.5, 7.2, 7.3.
 
 8. **The determinism contract is refined: wiring is identity, not
    state.** The Gate 0 record shows the collision: stored wiring
-   pointers differ between two machine instances at different addresses,
-   so the skeleton suite's cross-instance whole-struct `memcmp` cannot
-   survive any attachment design. The machine-level determinism property
-   — two machines fed the same inputs evolve identically — is preserved
-   and asserted as **equality of state**: a single comparison helper in
-   the skeleton suite compares `cpu`, `memory.initialized` + `data`,
-   `timing`, `chipset`, and the bus's non-pointer fields, excluding the
-   wiring pointers, which are set once at init and never change. This
-   refines a *Consequence* sentence of ADR-0013 (not a Decision);
-   same-instance snapshot comparisons (48 suites) are unaffected.
+   pointers differ between two machine instances at different
+   addresses, so **no cross-instance whole-struct `memcmp` survives any
+   attachment design** — and the union review located every affected
+   site: the skeleton suite's two (init determinism, reset idempotence)
+   AND `test_timing_master_clock.c`'s
+   `test_machine_stepping_is_deterministic` (union item 4). The
+   machine-level determinism property — two machines fed the same
+   inputs evolve identically — is preserved and asserted as **equality
+   of state**: a state-equality helper, applied in each affected suite,
+   compares `cpu`, `memory.initialized` + `data`, `timing`, `chipset`,
+   and the bus's non-pointer fields, excluding the wiring pointers,
+   which are set once at init and never change. The exclusion rests on
+   a checked fact, not an exemption: the revised suites also assert
+   wiring topology and constancy per instance — pointers non-NULL after
+   init, referencing the same machine's own subsystems
+   (`m.memory.bus == &m.bus`; the bus's pointers point into the same
+   machine), bit-identical across reset and step. This refines the
+   milestone design document's determinism statement
+   (`machine_timing_architecture.md` Sec 10); **no ADR-0013 Decision or
+   Consequence is altered.** Same-instance snapshot comparisons (48
+   suites) are unaffected.
 
 9. **Reset** (obligation (i), Alt D2): `am_machine_reset` order becomes
-   **timing → chipset → memory → cpu**; the CPU's two vector fetches are
-   timed naturally through the bus path (4 word cycles); the machine
-   then charges Table 8-14's RESET row (40(6/0) = 20 CCK) as remainder,
-   ending reset at `cck == 20`. The CPU's exposure stays `NONE` after
+   **timing → chipset → memory → bus bookkeeping → cpu** — the bus's
+   `cpu_word_cycles` is zeroed before `am_cpu_reset`'s fetches, since
+   the remainder computation depends on it (union item 5); the CPU's two
+   vector fetches are timed naturally through the bus path (4 word
+   cycles); the machine then charges Table 8-14's RESET row
+   (40(6/0) = 20 CCK) as remainder, ending reset at `cck == 20`.
+   **Wiring survives reset**: `am_memory_reset` preserves the
+   attachment and `am_machine_reset` never re-wires — asserted by
+   test. The CPU's exposure stays `NONE` after
    reset (R0326's decision unchanged): the reset row is charged by the
    machine, which is the component that knows a reset happened. The
    documented-vs-real gap (6 reads documented, 4 performed — the
@@ -248,7 +337,10 @@ relationships), 6.4, 6.5, 7.2, 7.3.
     peripherals, so every CIA access needs it (Custom Chipset). The
     STOP state becomes real CPU execution state: `am_cpu_t` gains a
     `stopped` flag (owner: CPU, Sec 15.6), set by `handle_stop`, cleared
-    by interrupt entry; a stopped CPU is not offered an instruction and
+    by `am_cpu_request_autovector_interrupt` when it reports the entry
+    taken — the CPU module remains the only writer of CPU state
+    (Sec 15.6); the machine loop never writes `cpu->stopped` (union
+    item 13); a stopped CPU is not offered an instruction and
     each step is clause (i)'s one CCK or clause (ii)'s exit — ADR-0012's
     "both halves together", both landing in R0353. Exception priority
     arbitration (Table 6-3) is R0353's, the first moment two exceptions
@@ -276,7 +368,13 @@ relationships), 6.4, 6.5, 7.2, 7.3.
     obligations.** R0352's Gates confirm, traced in code, that no
     participant reachable from the catch-up loop has any path to
     `am_cpu_t` (Decision 5) — trivially checkable today, asserted so it
-    stays true — and R0353's Gates re-establish ADR-0012's composed
+    stays true — plus two further structural checks (union item 8):
+    (i) `am_cpu.c` contains **zero calls to the storage sextet** — the
+    timed-path guarantee's second half, mirror of the
+    participants-cannot-reach-CPU trace; (ii) obligation (f)'s explicit
+    test — a composed machine's bus is attached from `am_machine_init`
+    onward, demonstrated by a stepped instruction's fetch consuming
+    grant slots — and R0353's Gates re-establish ADR-0012's composed
     interrupt entry against the implemented bus path, R0324-style
     (Decision 6): participants see bus cycles, never registers; the
     pushed SR remains the pre-exception copy with no call between the
@@ -284,13 +382,22 @@ relationships), 6.4, 6.5, 7.2, 7.3.
 
 ## Consequences
 
-- New files: `am_bus.h/.c`. Modified: `am_memory.h/.c` (pointer member,
-  attach, storage sextet, timed-path doc contract), `am_machine.h/.c`
-  (bus member, wiring, reset order, real step), `test_machine_skeleton.c`
-  (state-equality helper — the revision R0325's Consequences already
-  forewarned). R0353 additionally: `am_cpu.h/.c` (`stopped` flag,
-  `handle_stop` edit, X-C7 publication in the entry path),
-  `am_chipset.h/.c` (`am_chipset_ipl` placeholder).
+- New files: `am_bus.h/.c`. Modified by R0352: `am_memory.h/.c`
+  (pointer member, attach, storage sextet, timed-path doc contract),
+  `am_machine.h/.c` (bus member, wiring, reset order, real step),
+  `am_chipset.h/.c` (`am_chipset_tick`, the no-op participant hook
+  Decision 4 introduces — union item 10), `test_machine_skeleton.c` and
+  `test_timing_master_clock.c` (the state-equality helper in both
+  affected suites, caused by the Gate 0 collision finding and disclosed
+  under Sec 11.2/24.2 — NOT the revision R0325 forewarned, which was
+  the exact-CCK one; and, distinctly disclosed with Decision 9 as its
+  cause, `test_machine_reset_returns_time_to_the_origin`'s `cck == 0`
+  assertion becomes `cck == 20` — a revision outside the per-step
+  declaration's scope). R0353 additionally: `am_cpu.h/.c` (`stopped`
+  flag, `handle_stop` edit, X-C7 publication in the entry path),
+  `am_chipset.h/.c` (`am_chipset_ipl` placeholder), `am_bus.h/.c` (the
+  previously-presented-level field for level-7 edge detection), and
+  `am_machine.c` (the boundary poll).
 - The six accessors' signatures do not change; `include/aminds/am_cpu.h`
   is untouched by R0352 — the campaign's zero-diff discipline extends
   one Release further.
@@ -323,7 +430,10 @@ relationships), 6.4, 6.5, 7.2, 7.3.
 - **Visual68000 validation track**: the bus-cycle trace hook attaches at
   `am_bus_cpu_cycle`; the predecrement stacking word order, a
   trace-stream question with no effect on totals or grants, is noted for
-  that track (Gate 0 record, Sec 3.1).
+  that track (Gate 0 record, Sec 3.1) — as is the exception entry's
+  internal cycle order (this model reads the vector before the frame
+  pushes; hardware pushes first): placement within H-2's event-accuracy
+  class, totals unaffected (pass 1, R2).
 - **Real-time pacing** remains platform-layer (ADR-0013), consuming
   `timing` and the Hz constants; nothing here touches the HAL boundary.
 - **Interrupt sources**: when Paula exists, `am_chipset_ipl` becomes

@@ -2,9 +2,15 @@
 ## Machine Timing — The Timed Bus Path (design phase)
 
 **Release ID:** R0352
-**Status:** DESIGN PHASE — ADR-0015 Proposed; Gate 2 in progress;
-implementation does not begin until Francesco approves (Manifest
-Sec 6.3; CLAUDE.md design-phase override)
+**Status:** IMPLEMENTATION (Gate 3) — ADR-0015 Accepted subject to
+Francesco's ratification, under his continuation instruction of
+2026-08-23; Gate 2 complete (two independent Fable passes, both PASS
+WITH CONDITIONS; merged union of 13 items applied); **Gate 1 complete**
+(specs/: `timed_bus_path_semantics.md`, `accuracy_classification.md`,
+`validation_strategy.md` — union item 12). **Gate 3 model decision,
+recorded per both reviews (P2-R1): Opus via
+`gate-new-mechanism-implementation`**, with main-session fallback only
+on confirmed unavailability, recorded.
 **Milestone:** Machine Timing (Roadmap v1.3, Sec 9)
 **Manifest Version:** 1.3 · **Roadmap Version:** 1.3
 **Date opened:** 2026-08-23

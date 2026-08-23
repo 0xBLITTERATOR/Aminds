@@ -55,10 +55,13 @@ milestone state file's registry:
   tick function.
 - `am_timing_t` — real since R0325: `cck`/`hpos`/`vpos`/`frame`,
   `am_timing_tick`, per-standard constants.
-- `am_machine_reset` order today: **cpu, memory, timing, chipset** — the
-  CPU's vector fetch reads pre-reset storage contents, and any timed
-  reset access would charge onto a clock that is reset immediately after.
-  Obligation (i) is real, not theoretical.
+- `am_machine_reset` order today: **cpu, memory, timing, chipset** — any
+  timed reset access would charge onto a clock that is reset immediately
+  after it, which is the operative defect of this order. (An earlier
+  draft of this record also claimed the CPU "reads pre-reset storage
+  contents" here; that was wrong — `am_memory_reset` deliberately
+  preserves contents, per its own comment — and was corrected under Gate
+  2 union item 5.) Obligation (i) is real, not theoretical.
 
 ### 2.2 A design collision found: whole-struct machine memcmp vs wiring pointers
 
@@ -92,7 +95,10 @@ the boundary poll (ADR-0012's "both halves together").
 
 ### 2.5 The exposure mechanism is complete and load-bearing
 
-As of R0351, **all 1,164 dispatch rows publish** (`EXACT`/`MAXIMUM`/
+As of R0351, **all 1,165 dispatch rows publish** (`EXACT`/`MAXIMUM`/
+— the figure corrected from this record's original "1,164" by Gate 2
+pass 2 (Appendix A.4): the campaign's counting regex missed the NOP
+row's literal `0xFFFFu` mask — (
 `CONVENTION`); no row reads `UNAVAILABLE`. The remainder charge at each
 instruction boundary can therefore be computed from
 `cpu->last_instruction_timing` for **every** decodable instruction —
@@ -155,6 +161,16 @@ numbered-convention decision (Decision 10), with the E-clock model
 deferred to the milestone that must build one anyway (the CIAs are
 E-clock peripherals — every CIA access is a VPA cycle, so the Custom
 Chipset milestone needs the E clock for far more than the IACK).
+
+### 3.2-bis H-7: Figure 5-11's named re-read, discharged by disclosure
+
+The hypothesis register names "Figure 5-11 re-read at the bus-wiring
+Release". Figure 5-11 lies within the consulted extraction but is a
+waveform figure, illegible in text form — the same limit disclosed for
+Appendix B above. H-7's boundary-sampling convention (sample at the
+step's start, the same CCK as the previous boundary) therefore stands
+unchanged and remains open; the re-read obligation is discharged by this
+disclosure, not skipped silently (Gate 2 union item 9).
 
 ### 3.3 H-3 parity, taken from structure (F-13 discipline)
 
