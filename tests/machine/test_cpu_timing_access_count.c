@@ -4,6 +4,14 @@
  * Host-Side Automated Validation for R0326 - CPU Instruction Timing
  * Exposure (ADR-0014): the ACTUAL-versus-DOCUMENTED cross-check.
  *
+ * R0327 note (data-rollout batch B1): test_match_rows_b1 extends this
+ * same file and this same --wrap instrument with a representative
+ * sample of the 76 MOVE.B/W/L and MOVEA.W/L forms B1 attached - one per
+ * addressing-mode family - rather than opening a second linked
+ * executable that would duplicate the __wrap_ boilerplate above for no
+ * architectural reason. The mechanism, the counting rule, and the
+ * MATCH-row idiom are all unchanged from R0326's own.
+ *
  * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
  * CPU publishes the right documented cell. This one asks the harder,
  * independent question the Gate 2 record required: does the handler
@@ -333,6 +341,223 @@ static void test_match_rows(void)
     expect_match("DIVU.W Dn,Dn, overflow with V set", &cpu);
 }
 
+/* ---------------------------------------------------------------- */
+/* R0327 (batch B1): a representative sample across the 76 MOVE/MOVEA */
+/* forms this batch attached - one instance per addressing-mode      */
+/* family (all twelve modes touched at least once, across both       */
+/* directions where the family has one, plus MOVEA), proving the     */
+/* handlers' real accesses equal the published documented counts.    */
+/* Every form here is a MATCH row: MOVE has no prefetch-sensitive     */
+/* branching and no STOP-like defect, so none was expected to diverge,*/
+/* and none did - the double-entry defence found nothing to report.  */
+/* The full 76-form exposure coverage lives in test_cpu_timing_move.c;*/
+/* this file's own job is proving actual == documented, not re-       */
+/* proving every cell's own value. */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b1(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b1\n");
+
+    /* MOVE_B_DN_DN - Table 8-2 row Dn column Dn: 4(1/0) */
+    opcode = (uint16_t)(0x1000u | (1u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_b_dn_dn executes");
+    expect_match("move_b_dn_dn", &cpu);
+
+    /* MOVE_B_AI_DN - Table 8-2 row (An) column Dn: 8(2/0) */
+    opcode = (uint16_t)(0x1010u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_b_ai_dn executes");
+    expect_match("move_b_ai_dn", &cpu);
+
+    /* MOVE_B_DN_AI - Table 8-2 row Dn column (An): 8(1/1) */
+    opcode = (uint16_t)(0x1080u | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_b_dn_ai executes");
+    expect_match("move_b_dn_ai", &cpu);
+
+    /* MOVE_W_PI_DN - Table 8-2 row (An)+ column Dn: 8(2/0) */
+    opcode = (uint16_t)(0x3018u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_w_pi_dn executes");
+    expect_match("move_w_pi_dn", &cpu);
+
+    /* MOVE_W_DN_PI - Table 8-2 row Dn column (An)+: 8(1/1) */
+    opcode = (uint16_t)(0x30C0u | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_w_dn_pi executes");
+    expect_match("move_w_dn_pi", &cpu);
+
+    /* MOVE_W_PD_DN - Table 8-2 row -(An) column Dn: 10(2/0) */
+    opcode = (uint16_t)(0x3020u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_w_pd_dn executes");
+    expect_match("move_w_pd_dn", &cpu);
+
+    /* MOVE_W_DN_PD - Table 8-2 row Dn column -(An): 8(1/1) */
+    opcode = (uint16_t)(0x3100u | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_w_dn_pd executes");
+    expect_match("move_w_dn_pd", &cpu);
+
+    /* MOVE_L_DI_DN - Table 8-3 row (d16,An) column Dn: 16(4/0) */
+    opcode = (uint16_t)(0x2028u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_l_di_dn executes");
+    expect_match("move_l_di_dn", &cpu);
+
+    /* MOVE_L_DN_DI - Table 8-3 row Dn column (d16,An): 16(2/2) */
+    opcode = (uint16_t)(0x2140u | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_l_dn_di executes");
+    expect_match("move_l_dn_di", &cpu);
+
+    /* MOVE_L_IX_DN - Table 8-3 row (d8,An,Xn) column Dn: 18(4/0) */
+    opcode = (uint16_t)(0x2030u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000100u;
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_l_ix_dn executes");
+    expect_match("move_l_ix_dn", &cpu);
+
+    /* MOVE_L_DN_IX - Table 8-3 row Dn column (d8,An,Xn): 18(2/2) */
+    opcode = (uint16_t)(0x2180u | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_l_dn_ix executes");
+    expect_match("move_l_dn_ix", &cpu);
+
+    /* MOVE_B_AW_DN - Table 8-2 row (xxx).W column Dn: 12(3/0) */
+    opcode = (uint16_t)(0x1038u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_b_aw_dn executes");
+    expect_match("move_b_aw_dn", &cpu);
+
+    /* MOVE_L_AL_DN - Table 8-3 row (xxx).L column Dn: 20(5/0) */
+    opcode = (uint16_t)(0x2039u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_l_al_dn executes");
+    expect_match("move_l_al_dn", &cpu);
+
+    /* MOVE_W_IMM_DN - Table 8-2 row #<data> column Dn: 8(2/0) */
+    opcode = (uint16_t)(0x303Cu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_w_imm_dn executes");
+    expect_match("move_w_imm_dn", &cpu);
+
+    /* MOVE_L_IMM_DN - Table 8-3 row #<data> column Dn: 12(3/0) */
+    opcode = (uint16_t)(0x203Cu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_l_imm_dn executes");
+    expect_match("move_l_imm_dn", &cpu);
+
+    /* MOVE_B_PCDI_DN - Table 8-2 row (d16,PC) column Dn: 12(3/0) */
+    opcode = (uint16_t)(0x103Au | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_b_pcdi_dn executes");
+    expect_match("move_b_pcdi_dn", &cpu);
+
+    /* MOVE_W_PCIX_DN - Table 8-2 row (d8,PC,Xn) column Dn: 14(3/0) */
+    opcode = (uint16_t)(0x303Bu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.d[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_w_pcix_dn executes");
+    expect_match("move_w_pcix_dn", &cpu);
+
+    /* MOVEA_L_AI - Table 8-3 row (An) column An: 12(3/0) */
+    opcode = (uint16_t)(0x2050u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movea_l_ai executes");
+    expect_match("movea_l_ai", &cpu);
+
+    /* MOVEA_W_AN - Table 8-2 row An column An: 4(1/0) */
+    opcode = (uint16_t)(0x3048u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000000u;
+    cpu.a[0] = 0x00000100u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movea_w_an executes");
+    expect_match("movea_w_an", &cpu);
+
+    /* MOVEA_L_AW - Table 8-3 row (xxx).W column An: 16(4/0) */
+    opcode = (uint16_t)(0x2078u | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.a[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movea_l_aw executes");
+    expect_match("movea_l_aw", &cpu);
+
+    /* MOVEA_W_IMM - Table 8-2 row #<data> column An: 8(2/0) */
+    opcode = (uint16_t)(0x307Cu | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[1] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movea_w_imm executes");
+    expect_match("movea_w_imm", &cpu);
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -471,6 +696,7 @@ int main(void)
 
     test_the_harness_counts_word_equivalents();
     test_match_rows();
+    test_match_rows_b1();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

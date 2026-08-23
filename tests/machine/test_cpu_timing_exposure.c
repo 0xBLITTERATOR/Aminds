@@ -549,9 +549,12 @@ static void test_an_unattached_trapped_form_reports_unavailable(void)
     uint16_t opcode;
 
     printf("test_an_unattached_trapped_form_reports_unavailable\n");
-    /* MOVE.L (A0),D1 with an odd A0: a gated-0 row whose execution ends
-     * in the centrally-published Address Error entry. */
-    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH | (1u << 9) | 0u);
+    /* CLR.W (A0) with an odd A0: a gated-0 row (Table 8-6, batch B4) whose
+     * execution ends in the centrally-published Address Error entry.
+     * MOVE.L (An),Dn - this test's own form until B1 - is EXCLUDED here:
+     * B1 (Tables 8-2/8-3) attached it, so its row gate is now 1u and it
+     * would no longer exercise the masking behaviour this test targets. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CLR_W_AI_MATCH | 0u);
     seed_instruction(&cpu, &memory, 0x00000100u, opcode);
     am_memory_write32(&memory, 3u * 4u, 0x00000280u);
     cpu.a[0] = 0x00000201u;
