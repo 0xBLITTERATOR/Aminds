@@ -318,30 +318,39 @@ static void test_bcc_publication_covers_the_whole_family(void)
           "BNE not taken publishes the Table 8-9 byte not-taken cell 8(1/0)");
 }
 
-static void test_bra_is_not_part_of_the_proof_set(void)
+static void test_bra_publishes_its_own_row_not_the_resolver_s(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t memory = {0};
 
-    printf("test_bra_is_not_part_of_the_proof_set\n");
+    printf("test_bra_publishes_its_own_row_not_the_resolver_s\n");
     /* Verified in the source at Gate 3, as Gate 2 Rec4 asked: handle_bra
      * does NOT call resolve_conditional_branch - R0021 deliberately
      * duplicated the computation rather than modify R0020's own frozen
-     * handler. So BRA's rows keep publishes_timing = 0 and read
-     * UNAVAILABLE until the flow-control batch attaches Table 8-9's own
-     * BRA rows. */
+     * handler.
+     *
+     * R0345 UPDATE (batch B11, the flow-control batch this test's own
+     * original comment named as its expiry condition). Until B11, BRA's
+     * rows stayed gated 0 and this test asserted UNAVAILABLE. B11
+     * attached Table 8-9's own BRA row, so the assertion is now the
+     * positive one: BRA publishes through its OWN constant
+     * (k_timing_bra), reached from handle_bra's own body, never through
+     * the Bcc resolver. The architectural fact this test was written to
+     * pin down - that the two paths are separate - is unchanged and is
+     * still what is being asserted; only its observable consequence
+     * moved from "no data" to "its own data". */
     seed_instruction(&cpu, &memory, 0x00000100u, (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x02u));
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BRA.B executes");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u),
-          "*** BRA reads UNAVAILABLE, not Bcc's own taken cell: handle_bra does not share "
-          "resolve_conditional_branch, so its row stays gated 0 - a disclosed absence, never a "
-          "plausible-looking wrong number");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 10u, 2u, 0u),
+          "*** BRA.B publishes Table 8-9's own BRA cell 10(2/0) from handle_bra's own body - not "
+          "via resolve_conditional_branch, which it has never called");
 
     seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_BRA_MATCH);
     am_memory_write16(&memory, 0x00000102u, 0x0004u);
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BRA.W executes");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u),
-          "BRA's word form reads UNAVAILABLE for the same reason");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 10u, 2u, 0u),
+          "BRA.W publishes the same 10(2/0): Table 8-9 prints one cell for both displacement "
+          "forms, and BRA - unlike Bcc - has no not-taken case at all");
 }
 
 static void test_lsl_w_dn_publishes_the_table_8_7_formula(void)
@@ -753,7 +762,7 @@ int main(void)
     test_odd_pc_publishes_the_address_error_convention();
     test_bcc_publishes_the_four_table_8_9_cells();
     test_bcc_publication_covers_the_whole_family();
-    test_bra_is_not_part_of_the_proof_set();
+    test_bra_publishes_its_own_row_not_the_resolver_s();
     test_lsl_w_dn_publishes_the_table_8_7_formula();
     test_divu_non_zero_divisor_publishes_the_tabulated_maximum();
     test_divu_zero_divisor_publishes_the_divide_by_zero_entry();

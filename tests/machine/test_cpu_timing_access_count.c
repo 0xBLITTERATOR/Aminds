@@ -5664,6 +5664,529 @@ static void test_match_rows_b10(void)
 
 }
 
+/* ---------------------------------------------------------------- */
+/* R0345 (batch B11): Table 8-9's remaining rows. The MATCH half -     */
+/* BRA.W, BSR.W and every DBcc cell whose documented r/w the model     */
+/* really performs (cc true, and cc false with the count not yet       */
+/* expired). The three cells that DIVERGE live in the exception-list   */
+/* function below, not here.                                           */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b11(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b11\n");
+
+    /* BRA.W - word displacement really is read: documented (2/0) matches */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x00u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BRA.W executes");
+    expect_match("BRA.W", &cpu);
+
+    /* BSR.W - documented (2/2) matches */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSR_MATCH | 0x00u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BSR.W executes");
+    expect_match("BSR.W", &cpu);
+
+    /* dbt cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBT_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbt cc true executes");
+    expect_match("dbt cc true", &cpu);
+
+    /* dbra branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBRA_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbra branch taken executes");
+    expect_match("dbra branch taken", &cpu);
+
+    /* dbhi cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBHI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbhi cc true executes");
+    expect_match("dbhi cc true", &cpu);
+
+    /* dbhi branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBHI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbhi branch taken executes");
+    expect_match("dbhi branch taken", &cpu);
+
+    /* dbls cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbls cc true executes");
+    expect_match("dbls cc true", &cpu);
+
+    /* dbls branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbls branch taken executes");
+    expect_match("dbls branch taken", &cpu);
+
+    /* dbcc cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBCC_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbcc cc true executes");
+    expect_match("dbcc cc true", &cpu);
+
+    /* dbcc branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBCC_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbcc branch taken executes");
+    expect_match("dbcc branch taken", &cpu);
+
+    /* dbcs cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBCS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbcs cc true executes");
+    expect_match("dbcs cc true", &cpu);
+
+    /* dbcs branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBCS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbcs branch taken executes");
+    expect_match("dbcs branch taken", &cpu);
+
+    /* dbne cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBNE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbne cc true executes");
+    expect_match("dbne cc true", &cpu);
+
+    /* dbne branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBNE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbne branch taken executes");
+    expect_match("dbne branch taken", &cpu);
+
+    /* dbeq cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBEQ_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbeq cc true executes");
+    expect_match("dbeq cc true", &cpu);
+
+    /* dbeq branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBEQ_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbeq branch taken executes");
+    expect_match("dbeq branch taken", &cpu);
+
+    /* dbvc cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBVC_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbvc cc true executes");
+    expect_match("dbvc cc true", &cpu);
+
+    /* dbvc branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBVC_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_V);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbvc branch taken executes");
+    expect_match("dbvc branch taken", &cpu);
+
+    /* dbvs cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBVS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_V);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbvs cc true executes");
+    expect_match("dbvs cc true", &cpu);
+
+    /* dbvs branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBVS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbvs branch taken executes");
+    expect_match("dbvs branch taken", &cpu);
+
+    /* dbpl cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBPL_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbpl cc true executes");
+    expect_match("dbpl cc true", &cpu);
+
+    /* dbpl branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBPL_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbpl branch taken executes");
+    expect_match("dbpl branch taken", &cpu);
+
+    /* dbmi cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBMI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbmi cc true executes");
+    expect_match("dbmi cc true", &cpu);
+
+    /* dbmi branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBMI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbmi branch taken executes");
+    expect_match("dbmi branch taken", &cpu);
+
+    /* dbge cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBGE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbge cc true executes");
+    expect_match("dbge cc true", &cpu);
+
+    /* dbge branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBGE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbge branch taken executes");
+    expect_match("dbge branch taken", &cpu);
+
+    /* dblt cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLT_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dblt cc true executes");
+    expect_match("dblt cc true", &cpu);
+
+    /* dblt branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLT_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dblt branch taken executes");
+    expect_match("dblt branch taken", &cpu);
+
+    /* dbgt cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBGT_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbgt cc true executes");
+    expect_match("dbgt cc true", &cpu);
+
+    /* dbgt branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBGT_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbgt branch taken executes");
+    expect_match("dbgt branch taken", &cpu);
+
+    /* dble cc true */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dble cc true executes");
+    expect_match("dble cc true", &cpu);
+
+    /* dble branch taken */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000005u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dble branch taken executes");
+    expect_match("dble branch taken", &cpu);
+
+}
+
+/* ---------------------------------------------------------------- */
+/* R0345: the three NEW exception-list entries. All three are S-1's   */
+/* fetch-ahead, the same phenomenon X-P1 already records for Bcc.B -  */
+/* which anticipated BRA.B, but conditionally ("if resolver-shared"), */
+/* and handle_bra is NOT resolver-shared. Recorded explicitly rather  */
+/* than folded into X-P1 by assumption.                               */
+/*   X-P8  BRA.B                     documented (2/0), real (1/0)     */
+/*   X-P9  BSR.B                     documented (2/2), real (1/2)     */
+/*   X-P10 DBcc, counter expired     documented (3/0), real (2/0)     */
+/* ---------------------------------------------------------------- */
+
+static void test_conditional_exception_list(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_conditional_exception_list\n");
+
+    /* X-P8: BRA.B carries its displacement in the opcode - no extension word exists */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x02u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("BRA.B", "X-P8", &cpu, 1u, 0u, 1u);
+
+    /* X-P9: BSR.B, same missing fetch; both stack writes really happen */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSR_MATCH | 0x02u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("BSR.B", "X-P9", &cpu, 1u, 2u, 1u);
+
+    /* dbra counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBRA_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbra counter expired executes");
+    expect_recorded_difference("dbra counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbhi counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBHI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbhi counter expired executes");
+    expect_recorded_difference("dbhi counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbls counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbls counter expired executes");
+    expect_recorded_difference("dbls counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbcc counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBCC_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_C);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbcc counter expired executes");
+    expect_recorded_difference("dbcc counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbcs counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBCS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbcs counter expired executes");
+    expect_recorded_difference("dbcs counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbne counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBNE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbne counter expired executes");
+    expect_recorded_difference("dbne counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbeq counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBEQ_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbeq counter expired executes");
+    expect_recorded_difference("dbeq counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbvc counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBVC_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_V);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbvc counter expired executes");
+    expect_recorded_difference("dbvc counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbvs counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBVS_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbvs counter expired executes");
+    expect_recorded_difference("dbvs counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbpl counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBPL_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbpl counter expired executes");
+    expect_recorded_difference("dbpl counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbmi counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBMI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbmi counter expired executes");
+    expect_recorded_difference("dbmi counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbge counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBGE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_N);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbge counter expired executes");
+    expect_recorded_difference("dbge counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dblt counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLT_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dblt counter expired executes");
+    expect_recorded_difference("dblt counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dbgt counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBGT_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)((uint16_t)AM_CPU_SR_Z);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dbgt counter expired executes");
+    expect_recorded_difference("dbgt counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+    /* dble counter expired */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DBLE_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)(0u);
+    cpu.d[0] = 0x00000000u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "dble counter expired executes");
+    expect_recorded_difference("dble counter expired", "X-P10", &cpu, 2u, 0u, 1u);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -5827,6 +6350,8 @@ int main(void)
     test_match_rows_b8e();
     test_match_rows_b9();
     test_match_rows_b10();
+    test_match_rows_b11();
+    test_conditional_exception_list();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

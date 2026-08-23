@@ -1002,6 +1002,33 @@ static const am_cpu_timing_cell_t k_timing_btst_pcix = { 14u, 3u, 0u }; /* Table
 static const am_cpu_timing_cell_t k_timing_btst_imm_pcix = { 18u, 4u, 0u }; /* Table 8-8 BTST Static, Memory (Byte) base + Table 8-1 EA(pcix, Byte) */
 
 /*
+ * Table 8-9 (Conditional). Bcc's own three cells were attached at
+ * R0326 (proof set); this block completes the table with BRA, BSR and
+ * DBcc.
+ *
+ * BRA and BSR print the SAME cell for Byte and Word displacement, so
+ * each needs one constant, not two. The consequence is a documented-vs-
+ * real divergence on the BYTE forms only: a byte-displacement branch
+ * has no extension word to read, so it performs one read fewer than the
+ * printed figure claims. That is S-1's fetch-ahead again, and the same
+ * phenomenon R0326's X-P1 already records for Bcc.B - which anticipated
+ * BRA.B explicitly but conditionally ("if resolver-shared"), and
+ * handle_bra is NOT resolver-shared. Recorded as X-P8/X-P9 rather than
+ * silently folded into X-P1.
+ *
+ * DBcc prints THREE outcome-dependent cells, extending the
+ * outcome-dependent EXACT selection R0341 established for Scc from two
+ * constants to three. Unlike Scc, the cells differ in `r` as well as
+ * `n` (2, 2, 3): the counter-expired cell's third read is prefetch the
+ * model does not perform - X-P10.
+ */
+static const am_cpu_timing_cell_t k_timing_bra = { 10u, 2u, 0u }; /* Table 8-9 BRA, Byte and Word (always taken); byte form is 1 read short - X-P8 */
+static const am_cpu_timing_cell_t k_timing_bsr = { 18u, 2u, 2u }; /* Table 8-9 BSR, Byte and Word (always taken); byte form is 1 read short - X-P9 */
+static const am_cpu_timing_cell_t k_timing_dbcc_cc_true = { 12u, 2u, 0u }; /* Table 8-9 DBcc, cc true - no branch, no decrement */
+static const am_cpu_timing_cell_t k_timing_dbcc_branch_taken = { 10u, 2u, 0u }; /* Table 8-9 DBcc, cc false and count NOT expired - branch taken */
+static const am_cpu_timing_cell_t k_timing_dbcc_expired = { 14u, 3u, 0u }; /* Table 8-9 DBcc, cc false and counter EXPIRED; real access is 1 read short - X-P10 */
+
+/*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
  * two-word instruction, which is only intelligible through the prefetch
@@ -51449,6 +51476,7 @@ static am_status_t handle_bra(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     }
 
     cpu->pc = (uint32_t)((int64_t)base + (int64_t)displacement);
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_bra); /* B11 */
     return AM_OK;
 }
 
@@ -51696,6 +51724,7 @@ static am_status_t handle_bsr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
 
     (void)am_cpu_set_a7(cpu, new_a7); /* cannot fail: cpu already validated above */
     cpu->pc = branch_target;
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_bsr); /* B11 */
     return AM_OK;
 }
 
@@ -53762,6 +53791,7 @@ static am_status_t resolve_dbcc(am_cpu_t *cpu, const am_memory_t *memory, uint16
 
     if (condition_true) {
         cpu->pc = base + 2u;
+        timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_dbcc_cc_true); /* B11 */
         return AM_OK;
     }
 
@@ -53774,8 +53804,10 @@ static am_status_t resolve_dbcc(am_cpu_t *cpu, const am_memory_t *memory, uint16
         if (new_low != 0xFFFFu) {
             int32_t displacement = (int32_t)(int16_t)ext_word;
             cpu->pc = (uint32_t)((int64_t)base + (int64_t)displacement);
+            timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_dbcc_branch_taken); /* B11 */
         } else {
             cpu->pc = base + 2u;
+            timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_dbcc_expired); /* B11 */
         }
     }
     return AM_OK;
@@ -55041,7 +55073,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_EORI_L_IX_MASK, AM_CPU_OPCODE_EORI_L_IX_MATCH, handle_eori_l_ix, 1u },
     { AM_CPU_OPCODE_EORI_L_AW_MASK, AM_CPU_OPCODE_EORI_L_AW_MATCH, handle_eori_l_aw, 1u },
     { AM_CPU_OPCODE_EORI_L_AL_MASK, AM_CPU_OPCODE_EORI_L_AL_MATCH, handle_eori_l_al, 1u },
-    { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra, 0u },
+    { AM_CPU_OPCODE_BRA_MASK,           AM_CPU_OPCODE_BRA_MATCH,           handle_bra, 1u },
     { AM_CPU_OPCODE_BHI_MASK,           AM_CPU_OPCODE_BHI_MATCH,           handle_bhi, 1u },
     { AM_CPU_OPCODE_BLS_MASK,           AM_CPU_OPCODE_BLS_MATCH,           handle_bls, 1u },
     { AM_CPU_OPCODE_BCC_MASK,           AM_CPU_OPCODE_BCC_MATCH,           handle_bcc, 1u },
@@ -55056,7 +55088,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BLT_MASK,           AM_CPU_OPCODE_BLT_MATCH,           handle_blt, 1u },
     { AM_CPU_OPCODE_BGT_MASK,           AM_CPU_OPCODE_BGT_MATCH,           handle_bgt, 1u },
     { AM_CPU_OPCODE_BLE_MASK,           AM_CPU_OPCODE_BLE_MATCH,           handle_ble, 1u },
-    { AM_CPU_OPCODE_BSR_MASK,           AM_CPU_OPCODE_BSR_MATCH,           handle_bsr, 0u },
+    { AM_CPU_OPCODE_BSR_MASK,           AM_CPU_OPCODE_BSR_MATCH,           handle_bsr, 1u },
     { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts, 0u },
     { AM_CPU_OPCODE_ILLEGAL_MASK,       AM_CPU_OPCODE_ILLEGAL_MATCH,       handle_illegal, 0u },
     { AM_CPU_OPCODE_RTE_MASK,           AM_CPU_OPCODE_RTE_MATCH,           handle_rte, 0u },
@@ -55081,22 +55113,22 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SLT_MASK,           AM_CPU_OPCODE_SLT_MATCH,           handle_slt, 1u },
     { AM_CPU_OPCODE_SGT_MASK,           AM_CPU_OPCODE_SGT_MATCH,           handle_sgt, 1u },
     { AM_CPU_OPCODE_SLE_MASK,           AM_CPU_OPCODE_SLE_MATCH,           handle_sle, 1u },
-    { AM_CPU_OPCODE_DBT_MASK,           AM_CPU_OPCODE_DBT_MATCH,           handle_dbt, 0u },
-    { AM_CPU_OPCODE_DBRA_MASK,          AM_CPU_OPCODE_DBRA_MATCH,          handle_dbra, 0u },
-    { AM_CPU_OPCODE_DBHI_MASK,          AM_CPU_OPCODE_DBHI_MATCH,          handle_dbhi, 0u },
-    { AM_CPU_OPCODE_DBLS_MASK,          AM_CPU_OPCODE_DBLS_MATCH,          handle_dbls, 0u },
-    { AM_CPU_OPCODE_DBCC_MASK,          AM_CPU_OPCODE_DBCC_MATCH,          handle_dbcc, 0u },
-    { AM_CPU_OPCODE_DBCS_MASK,          AM_CPU_OPCODE_DBCS_MATCH,          handle_dbcs, 0u },
-    { AM_CPU_OPCODE_DBNE_MASK,          AM_CPU_OPCODE_DBNE_MATCH,          handle_dbne, 0u },
-    { AM_CPU_OPCODE_DBEQ_MASK,          AM_CPU_OPCODE_DBEQ_MATCH,          handle_dbeq, 0u },
-    { AM_CPU_OPCODE_DBVC_MASK,          AM_CPU_OPCODE_DBVC_MATCH,          handle_dbvc, 0u },
-    { AM_CPU_OPCODE_DBVS_MASK,          AM_CPU_OPCODE_DBVS_MATCH,          handle_dbvs, 0u },
-    { AM_CPU_OPCODE_DBPL_MASK,          AM_CPU_OPCODE_DBPL_MATCH,          handle_dbpl, 0u },
-    { AM_CPU_OPCODE_DBMI_MASK,          AM_CPU_OPCODE_DBMI_MATCH,          handle_dbmi, 0u },
-    { AM_CPU_OPCODE_DBGE_MASK,          AM_CPU_OPCODE_DBGE_MATCH,          handle_dbge, 0u },
-    { AM_CPU_OPCODE_DBLT_MASK,          AM_CPU_OPCODE_DBLT_MATCH,          handle_dblt, 0u },
-    { AM_CPU_OPCODE_DBGT_MASK,          AM_CPU_OPCODE_DBGT_MATCH,          handle_dbgt, 0u },
-    { AM_CPU_OPCODE_DBLE_MASK,          AM_CPU_OPCODE_DBLE_MATCH,          handle_dble, 0u },
+    { AM_CPU_OPCODE_DBT_MASK,           AM_CPU_OPCODE_DBT_MATCH,           handle_dbt, 1u },
+    { AM_CPU_OPCODE_DBRA_MASK,          AM_CPU_OPCODE_DBRA_MATCH,          handle_dbra, 1u },
+    { AM_CPU_OPCODE_DBHI_MASK,          AM_CPU_OPCODE_DBHI_MATCH,          handle_dbhi, 1u },
+    { AM_CPU_OPCODE_DBLS_MASK,          AM_CPU_OPCODE_DBLS_MATCH,          handle_dbls, 1u },
+    { AM_CPU_OPCODE_DBCC_MASK,          AM_CPU_OPCODE_DBCC_MATCH,          handle_dbcc, 1u },
+    { AM_CPU_OPCODE_DBCS_MASK,          AM_CPU_OPCODE_DBCS_MATCH,          handle_dbcs, 1u },
+    { AM_CPU_OPCODE_DBNE_MASK,          AM_CPU_OPCODE_DBNE_MATCH,          handle_dbne, 1u },
+    { AM_CPU_OPCODE_DBEQ_MASK,          AM_CPU_OPCODE_DBEQ_MATCH,          handle_dbeq, 1u },
+    { AM_CPU_OPCODE_DBVC_MASK,          AM_CPU_OPCODE_DBVC_MATCH,          handle_dbvc, 1u },
+    { AM_CPU_OPCODE_DBVS_MASK,          AM_CPU_OPCODE_DBVS_MATCH,          handle_dbvs, 1u },
+    { AM_CPU_OPCODE_DBPL_MASK,          AM_CPU_OPCODE_DBPL_MATCH,          handle_dbpl, 1u },
+    { AM_CPU_OPCODE_DBMI_MASK,          AM_CPU_OPCODE_DBMI_MATCH,          handle_dbmi, 1u },
+    { AM_CPU_OPCODE_DBGE_MASK,          AM_CPU_OPCODE_DBGE_MATCH,          handle_dbge, 1u },
+    { AM_CPU_OPCODE_DBLT_MASK,          AM_CPU_OPCODE_DBLT_MATCH,          handle_dblt, 1u },
+    { AM_CPU_OPCODE_DBGT_MASK,          AM_CPU_OPCODE_DBGT_MATCH,          handle_dbgt, 1u },
+    { AM_CPU_OPCODE_DBLE_MASK,          AM_CPU_OPCODE_DBLE_MATCH,          handle_dble, 1u },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
