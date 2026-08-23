@@ -34,6 +34,43 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**FASE DI DESIGN DI ADR-0015 APERTA (2026-08-23) — R0352, il percorso
+bus temporizzato.** Autorizzata esplicitamente da Francesco («procedi
+con la fase di design»), sulla configurazione di modello che la policy
+prescrive: sessione su `claude-fable-5[1m]` impostata da lui via CLI,
+pin di repo `fable`/fallback `opus` in vigore, effort `xhigh` (la
+discrepanza nominale xhigh/"Max" di R0326 resta aperta e ridichiarata).
+
+Prodotti finora: **il record di evidenze di Gate 0**
+(`releases/R0352_Machine_Timing_Timed_Bus_Path/docs/gate0_bus_path_design_record.md`
+— inventario obbligazioni (a)-(i) + registrati; tre scoperte contro il
+codice: la collisione puntatori-di-cablaggio vs memcmp cross-istanza
+dello skeleton, la misura degli intermedi `const`, l'assenza di stato
+STOP su `am_cpu_t`; e le trascrizioni dalle fonti: l'ordine delle parole
+a 32 bit regolato dal TESTO del manuale — «the second word of that
+operand is located at address n+2» — non dalla figura; i limiti di
+Appendix B per H-6; la parita' H-3 presa dalla struttura di Figure 6-9
+per disciplina F-13) e **ADR-0015 Proposed**
+(`docs/adr/0015-timed-bus-path.md`, 13 decisioni: modulo `am_bus`;
+attacco su `am_memory_t` con i sei accessor esistenti come percorso
+temporizzato e sestetto `storage_*` non temporizzato; ordine per-CCK;
+clausola (iii) con addebito del resto da `last_instruction_timing`;
+contratto di fallimento; **X-C6** per il resto negativo di H-8;
+contratto di determinismo raffinato «wiring is identity, not state»;
+reset riordinato timing→chipset→memory→cpu con cck=20 e **X-P15**;
+clausola (ii)+STOP+poll+**X-C7** decisi qui e implementati da R0353;
+split in due release; S-2 confermata senza primitiva di lock; conferme
+strutturali D5/D6 programmate come obblighi di Gate).
+
+**Prossimo: Gate 2 in due passaggi** (`gate-architecture-review` con
+override `model: fable`, secondo passaggio CIECO per prassi stabilita
+di questo progetto), verbatim in `R0352/docs/`, set di condizioni fuso
+presentato a Francesco con richiesta esplicita di approvazione.
+**Nessuna implementazione prima della sua approvazione** (Manifest
+Sec 6.3).
+
+---
+
 **IL ROLLOUT DEI DATI DI INSTRUCTION TIMING E' COMPLETO. 1164 righe
 dispatch su 1164 pubblicano; nessuna legge piu' `UNAVAILABLE`.**
 
@@ -1542,57 +1579,23 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Il rollout dei dati e' finito. Cio' che resta NON e' un batch di
-dati.**
+**Gate 2 di ADR-0015, primo passaggio**: invocare
+`gate-architecture-review` con `model: fable` esplicito (override di
+fase design; fallback `opus` SOLO se Fable risulta indisponibile per
+quella specifica invocazione, registrandolo). Poi il **secondo
+passaggio cieco** (il reviewer non apre il primo rapporto finche' il
+proprio verdetto non e' congelato; appendice di riconciliazione dopo).
+Entrambi salvati verbatim in `R0352/docs/`. Poi: fondere i set di
+condizioni, presentarli a Francesco con la domanda esplicita
+(«applico le modifiche e approvi?»), e FERMARSI — l'approvazione di
+Gate 2 e dell'ADR e' sua. Se Francesco fornisce una propria specifica
+di review strutturata (come per ADR-0012 e ADR-0013), eseguirla
+verbatim come passaggio indipendente aggiuntivo.
 
-Stato della milestone dopo R0351:
-
-| Componente | Stato |
-|---|---|
-| Master clock CCK + `am_machine_step` clausola (i) — ADR-0013, R0325 | **completo** |
-| Meccanismo di esposizione del timing — ADR-0014, R0326 | **completo** |
-| Rollout dei dati, batch B1–B17 (R0327–R0351) | **completo — 1164/1164** |
-| Percorso bus temporizzato — **ADR-0015** | **non aperto** |
-
-**Il prossimo passo e' la Release di cablaggio del bus (ADR-0015), ed e'
-lavoro ARCHITETTURALE, non esecutivo.** Deve decidere le obbligazioni
-(a)-(i) di ADR-0013 Alternatives C: la forma della distinzione
-timed/untimed; il significato di `const am_memory_t *` quando una read
-puo' far avanzare la macchina; l'ordinamento sub-CCK fra il tick dei
-partecipanti e l'accesso della CPU allo slot concesso; l'ordine delle
-due parole di un accesso a 32 bit; il contratto dello step quando un
-handler fallisce a meta' istruzione; il bus attaccato da
-`am_machine_init` in poi; quale singolo componente possiede il
-conteggio per istruzione dei cicli bus realmente eseguiti; come si
-rompe il ciclo di dipendenza Memory → Bus → Chipset → Memory; e se i
-cicli bus della sequenza di reset sono temporizzati. Piu' le clausole
-(ii)-(iii) di `am_machine_step`, la regola dello slot pari (H-3), il
-poll di interrupt al confine e lo stato STOP.
-
-**Questo richiede: ricerca, un ADR nuovo, un Gate 2 di Architecture
-Review e l'APPROVAZIONE DI FRANCESCO.** Manifest Sec 6.3 e' esplicito
-che l'architettura di base non si modifica unilateralmente — si propone,
-si spiegano impatto e alternative, si attende approvazione — e la
-Preface riserva a Francesco l'autorita' finale su architettura e
-approvazione delle release. **Una sessione non puo' aprire ADR-0015 di
-propria iniziativa sotto il grant di autonomia**, che copre l'esecuzione
-di release entro un'architettura gia' approvata, non la creazione di
-architettura nuova.
-
-Nota di policy: il design phase di questa milestone ha un pin di
-modello proprio (`CLAUDE.md`, sezione "Machine Timing milestone —
-design-phase model override"): Fable a effort Max per ricerca, design,
-specifica tecnica e il verdetto di Gate 2, con `gate-architecture-review`
-invocato esplicitamente. Il pin vive in `.claude/settings.json`.
-
-**Due gap di implementazione CPU che la campagna ha fatto emergere**
-restano registrati sotto e appartengono alla milestone CPU
-Architecture, non a questa: le forme memoria mancanti di Scc (R0341) e
-S-4, il read read-modify-write mancante di `handle_move_sr_dest_*`
-(R0349). Entrambi sono stati trovati dal cross-check strumentato, che
-confronta il traffico bus reale di un handler con cio' che il manuale
-dice debba fare — la campagna e' stata anche un test differenziale
-della CPU contro la Section 8, non solo attaccatura di dati.
+Dopo l'approvazione: chiusura della fase di design (rimozione del pin
+di modello da `.claude/settings.json` in un commit ordinario, come
+CLAUDE.md prescrive), poi Gate 3 di R0352 secondo la decisione di
+Gate 2 sul modello.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
