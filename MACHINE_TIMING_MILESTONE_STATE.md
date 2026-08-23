@@ -34,6 +34,20 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0339 FROZEN (2026-08-23) — batch B8's own second slice (NBCD,
+Table 8-6's own row, 8 forms) is attached.** Byte-only, sharing
+R0338's own CLR/NEG/NEGX/NOT shape exactly: bare handler name
+(`handle_nbcd`) is the Register form, memory forms perform a real
+read-then-write (confirmed against `handle_nbcd_ai`). No pre-existing
+test used NBCD as its own "still un-attached" placeholder (TST holds
+that role since R0338), so no disclosed correction was needed this
+time. The access-count cross-check covered all 8 forms exhaustively,
+given the small scope. Gate 4 (clean out-of-tree rebuild): **21,410
+`[PASS]`, 0 `[FAIL]`, 104 banners, 0 warnings, rc 0**; 21,410 − 32 =
+21,378, exactly R0338's own baseline. `include/aminds/am_cpu.h`
+untouched. NBCD now at 100% coverage of its own existing dispatch-
+table surface.
+
 **R0338 FROZEN (2026-08-23) — batch B8's own first slice (CLR/NEG/
 NEGX/NOT, Table 8-6's own rows, 96 forms) is attached.** The first
 Release to leave Table 8-5 behind (B7's five slices closed it
@@ -314,12 +328,22 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0338 — CPU Instruction Timing, Data Batch B8 First Slice (CLR/NEG/NEGX/NOT)**
-(`releases/R0338_CPU_Instruction_Timing_Clr_Neg_Negx_Not/`). **Status:
-FROZEN (2026-08-23).** No Gate 2, Sonnet throughout, main session. The
-next work is batch **B8's own second slice** (NBCD, Scc, TAS, or TST
-— see "Next Atomic Action" for the shape survey and the TST-as-
-placeholder obligation) — see the sequence table too.
+**R0339 — CPU Instruction Timing, Data Batch B8 Second Slice (NBCD)**
+(`releases/R0339_CPU_Instruction_Timing_Nbcd/`). **Status: FROZEN
+(2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
+work is batch **B8's own third slice** (TAS — see "Next Atomic Action"
+for the atomic-cost verification question) — see the sequence table
+too.
+
+What R0339 built: 8 `static const am_cpu_timing_cell_t` constants — 1
+standalone `Register` value and 7 `Table 8-6 Memory base + Table 8-1
+EA` compositions; 8 `timing_publish_cell(...)` calls; 8 row-gate
+flips. `include/aminds/am_cpu.h` untouched. New suite
+`test_cpu_timing_nbcd.c` (16 checks, all 8 forms); the shared
+`test_cpu_timing_access_count.c` extended with `test_match_rows_b8b`
+covering all 8 forms exhaustively (16 checks). Both suites passed on
+their first run. No disclosed correction needed this time — NBCD was
+never used as a pre-existing test's own placeholder opcode.
 
 What R0338 built: 96 `static const am_cpu_timing_cell_t` constants —
 12 standalone `Register` values (CLR/NEG/NEGX/NOT at B/W/L) and 84
@@ -713,7 +737,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0336 | Batch B7, fourth slice: Table 8-5's MOVEQ row, 1 row | **FROZEN 2026-08-23.** EXACT, the smallest possible slice - one dispatch row, one printed value, confirmed zero memory access and the register-at-bits-11-9 convention by direct code inspection. MOVEQ at 100% coverage. |
 | R0337 | Batch B7, fifth and FINAL slice: Table 8-5's ADDQ/SUBQ rows + Table 8-1, 52 rows | **FROZEN 2026-08-23. Table 8-5 closed entirely.** All EXACT, confirmed the footnote's own correct reading (absent Byte An form, not absent Long) and the genuine ADDQ-vs-SUBQ Word `op #,An` asymmetry (4 vs 8) by direct code inspection. ADDQ/SUBQ at 100% coverage. |
 | R0338 | Batch B8, first slice: Table 8-6's CLR/NEG/NEGX/NOT rows + Table 8-1, 96 rows | **FROZEN 2026-08-23.** All EXACT, confirmed the real-read-then-write memory shape and the bare-size register-form naming convention by direct code inspection. Disclosed correction: CLR.W swapped to TST.W in 3 pre-existing "unattached form" tests (R0327's own predicted recurrence). CLR/NEG/NEGX/NOT at 100% coverage. |
-| B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's remaining mnemonics (NBCD, Scc, TAS, TST); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0339 | Batch B8, second slice: Table 8-6's NBCD row + Table 8-1, 8 rows | **FROZEN 2026-08-23.** All EXACT, exhaustive cross-check, no disclosed correction needed. NBCD at 100% coverage. |
+| B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's remaining mnemonics (Scc, TAS, TST); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -825,68 +850,52 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B8, second slice — NBCD, TAS, or TST (pick one, not Scc yet).**
-R0338 closed B8's own first slice (CLR/NEG/NEGX/NOT, 96 forms),
-confirming the real-read-then-write memory shape and the bare-size
-register-form naming convention. Table 8-6's own remaining four
-mnemonics (NBCD, Scc, TAS, TST) are each a genuinely different shape
-from each other, so the next slice should pick ONE, not combine them:
+**Batch B8, third slice — TAS.** R0339 closed B8's own second slice
+(NBCD, 8 forms), confirming the same real-read-then-write memory shape
+and bare-size register-form convention R0338 established, with no
+disclosed correction needed. TAS is Table 8-6's own next mnemonic:
+also Byte-only, sharing the same handler-naming pattern already
+confirmed this session (`handle_tas` for the register form,
+`handle_tas_ai` through `handle_tas_al` for the 7 memory forms — 8
+handlers total, matching NBCD's own shape exactly). **To be verified,
+not assumed, at this slice's own Gate 0 before any constant is
+written:** TAS's own printed `Memory` cost (`14(2/1)+`) is well above
+CLR/NEG/NOT/NBCD's own shared `8(1/1)+` — read `handle_tas_ai`'s own
+body directly and determine whether the higher cost reflects a
+genuinely different real bus-access pattern (TAS is documented on real
+68000 hardware as an indivisible read-test-and-set cycle, which could
+plausibly show up as more than one real read, or a locked/held bus
+cycle this model's own `--wrap` instrumentation would count
+differently), or whether the handler performs the exact same
+single-read-single-write shape as NBCD's own and the higher `14` is
+simply a larger documented `n` with unchanged `r`/`w` (the "`n`
+differs, `r`/`w` does not" pattern this campaign has now confirmed
+repeatedly - Table 8-4's `**` bumps, R0328; ANDI's own Long value,
+R0334; ADDQ-vs-SUBQ's own Word An asymmetry, R0337). Do not assume
+either answer before reading the code.
 
-- **NBCD** is Byte-only. Already confirmed at this session's own
-  survey (re-confirm, don't inherit, at the slice's own Gate 0):
-  `handle_nbcd` (bare, no suffix) is the Register form, `handle_nbcd_ai`
-  through `handle_nbcd_al` are the 7 memory forms — 8 handlers total,
-  matching Table 8-6's own `Register`=`6(1/0)`/`Memory`=`8(1/1)+` row
-  exactly (one size only, no B/W/L split at all). Its own BCD (packed
-  decimal) semantics are irrelevant to timing data. Likely the
-  simplest remaining slice.
-- **TAS** is also Byte-only, same bare-register-form/`_ai`-suffix
-  handler-naming pattern already confirmed this session
-  (`handle_tas`, `handle_tas_ai`, ... 8 handlers total). Its own
-  `Memory` cost is unusually high (`14(2/1)+`, well above CLR/NEG/
-  NOT's own `8(1/1)+`) — consistent with the 68000's own documented
-  indivisible read-test-and-set bus cycle, but this must be verified
-  against `handle_tas_ai`'s own real bus-access pattern (does it
-  perform MORE real accesses than CLR's own 1-read-1-write shape, or
-  the same access count with a larger documented `n` only - the "`n`
-  differs, `r`/`w` does not" pattern yet again?) before assuming which
-  explanation is correct.
-- **TST** is read-only at every size (`Register`=`4(1/0)`, `Memory`=
-  `4(1/0)+` at BOTH B/W and Long - no "double for Long" pattern the
-  CLR-family shows), 8 modes × 3 sizes = 24 handlers expected (matches
-  the R0338 handler-count survey already done: `tst: 24 handlers`).
-  **Important:** TST is now the placeholder opcode in three
-  pre-existing tests (`test_cpu_timing_exposure.c` ×2,
-  `test_cpu_timing_access_count.c` ×1) that need a "still un-attached
-  form" to exercise the UNAVAILABLE-masking behaviour, per R0338's own
-  disclosed correction. Whichever future slice attaches TST MUST repeat
-  R0338's own exercise: find a new still-gated-0 placeholder (a
-  remaining Table 8-6 mnemonic, or reach ahead to an untouched Table
-  8-7+ mnemonic) BEFORE implementing TST's own rows, confirm the three
-  call sites, swap them, and disclose the correction the same way
-  R0327 and R0338 both did. **For this reason, TST should probably be
-  attached LAST among NBCD/Scc/TAS/TST** (or at minimum, not before a
-  suitable replacement placeholder is already lined up), so the
-  placeholder obligation doesn't block an otherwise-ready slice.
-- **Scc** varies by **condition outcome**, not operand size - `Byte,
-  False`=`4(1/0)`/`8(1/1)+` (register/memory), `Byte, True`=`6(1/0)`/
-  `8(1/1)+` - the register form's own cost depends on whether the
-  condition evaluated true or false (the memory form's own cost does
-  not). This is a genuinely new AXIS of variation for a data-rollout
-  batch and needs its own careful Gate 0: does `handle_s<cc>`'s own
-  code (16 distinct handlers: `handle_st`, `handle_sf`, `handle_seq`,
-  `handle_sne`, `handle_scc`, `handle_scs`, `handle_shi`, `handle_sls`,
-  `handle_spl`, `handle_smi`, `handle_sge`, `handle_slt`, `handle_sgt`,
-  `handle_sle`, `handle_svc`, `handle_svs` - confirmed present this
-  session) branch on its own condition result in a way that would let
-  it publish a DIFFERENT cell per outcome (mirroring Bcc's own
-  taken/not-taken distinction at Table 8-9, already handled by
-  ADR-0013's own design), or does the model only support one static
-  per-row cell today (which would make Scc's own accurate publication
-  a genuinely new mechanism question, not a plain data-attachment one
-  - flag for possible Gate 2 escalation if so). Scc deserves its own
-  dedicated slice, attempted only once the escalation question is
-  actually answered.
+After TAS, Table 8-6's own remaining two mnemonics are Scc and TST,
+each carrying their own distinct obligation:
+
+- **Scc** varies by condition outcome, not size (`Byte, False`=
+  `4(1/0)`/`8(1/1)+`, `Byte, True`=`6(1/0)`/`8(1/1)+`). Its own Gate 0
+  must determine whether `handle_s<cc>`'s own code can publish a
+  DIFFERENT cell per condition outcome (mirroring Bcc's own
+  taken/not-taken distinction at Table 8-9) or whether accurate Scc
+  publication needs a genuinely new mechanism - flag for possible Gate
+  2 escalation if so, rather than force a single static cell onto a
+  genuinely outcome-dependent instruction.
+- **TST** now carries the placeholder-swap obligation R0338's own
+  disclosed correction created: three pre-existing tests
+  (`test_cpu_timing_exposure.c` ×2, `test_cpu_timing_access_count.c`
+  ×1) currently use `TST.W` as their own "still un-attached form"
+  example. Whichever future slice attaches TST MUST find a new
+  still-gated-0 placeholder BEFORE implementing TST's own rows (a
+  remaining Table 8-6 mnemonic if any is still open at that point, or
+  reach ahead into Table 8-7+), confirm the three call sites, swap
+  them, and disclose the correction in that Release's own documents -
+  the same way R0327 and R0338 both already did for their own
+  predecessors.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
