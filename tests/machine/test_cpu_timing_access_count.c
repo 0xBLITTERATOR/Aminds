@@ -5060,6 +5060,610 @@ static void test_match_rows_b9(void)
 
 }
 
+/* ---------------------------------------------------------------- */
+/* R0344 (batch B10): Table 8-8 Bit Manipulation, all 68 forms.       */
+/* The first batch to mix MAXIMUM and EXACT rows. Only `n` is a       */
+/* maximum on the six starred Long register forms of BCHG/BCLR/BSET;  */
+/* r/w are exact everywhere, which is what this file measures - so    */
+/* every one of the 68 rows is a MATCH row, starred or not.           */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b10(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b10\n");
+
+    /* bchg dn_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_DN_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg dn_dn executes");
+    expect_match("bchg dn_dn", &cpu);
+
+    /* bchg imm_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_DN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_dn executes");
+    expect_match("bchg imm_dn", &cpu);
+
+    /* bchg ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_AI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg ai executes");
+    expect_match("bchg ai", &cpu);
+
+    /* bchg pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_PI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg pi executes");
+    expect_match("bchg pi", &cpu);
+
+    /* bchg pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg pd executes");
+    expect_match("bchg pd", &cpu);
+
+    /* bchg di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_DI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg di executes");
+    expect_match("bchg di", &cpu);
+
+    /* bchg ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IX_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg ix executes");
+    expect_match("bchg ix", &cpu);
+
+    /* bchg aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_AW_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg aw executes");
+    expect_match("bchg aw", &cpu);
+
+    /* bchg al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_AL_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg al executes");
+    expect_match("bchg al", &cpu);
+
+    /* bchg imm_ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_ai executes");
+    expect_match("bchg imm_ai", &cpu);
+
+    /* bchg imm_pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_pi executes");
+    expect_match("bchg imm_pi", &cpu);
+
+    /* bchg imm_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_pd executes");
+    expect_match("bchg imm_pd", &cpu);
+
+    /* bchg imm_di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_di executes");
+    expect_match("bchg imm_di", &cpu);
+
+    /* bchg imm_ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_ix executes");
+    expect_match("bchg imm_ix", &cpu);
+
+    /* bchg imm_aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_aw executes");
+    expect_match("bchg imm_aw", &cpu);
+
+    /* bchg imm_al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCHG_IMM_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bchg imm_al executes");
+    expect_match("bchg imm_al", &cpu);
+
+    /* bclr dn_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_DN_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr dn_dn executes");
+    expect_match("bclr dn_dn", &cpu);
+
+    /* bclr imm_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_DN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_dn executes");
+    expect_match("bclr imm_dn", &cpu);
+
+    /* bclr ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_AI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr ai executes");
+    expect_match("bclr ai", &cpu);
+
+    /* bclr pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_PI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr pi executes");
+    expect_match("bclr pi", &cpu);
+
+    /* bclr pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr pd executes");
+    expect_match("bclr pd", &cpu);
+
+    /* bclr di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_DI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr di executes");
+    expect_match("bclr di", &cpu);
+
+    /* bclr ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IX_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr ix executes");
+    expect_match("bclr ix", &cpu);
+
+    /* bclr aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_AW_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr aw executes");
+    expect_match("bclr aw", &cpu);
+
+    /* bclr al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_AL_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr al executes");
+    expect_match("bclr al", &cpu);
+
+    /* bclr imm_ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_ai executes");
+    expect_match("bclr imm_ai", &cpu);
+
+    /* bclr imm_pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_pi executes");
+    expect_match("bclr imm_pi", &cpu);
+
+    /* bclr imm_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_pd executes");
+    expect_match("bclr imm_pd", &cpu);
+
+    /* bclr imm_di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_di executes");
+    expect_match("bclr imm_di", &cpu);
+
+    /* bclr imm_ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_ix executes");
+    expect_match("bclr imm_ix", &cpu);
+
+    /* bclr imm_aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_aw executes");
+    expect_match("bclr imm_aw", &cpu);
+
+    /* bclr imm_al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BCLR_IMM_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bclr imm_al executes");
+    expect_match("bclr imm_al", &cpu);
+
+    /* bset dn_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_DN_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset dn_dn executes");
+    expect_match("bset dn_dn", &cpu);
+
+    /* bset imm_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_DN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_dn executes");
+    expect_match("bset imm_dn", &cpu);
+
+    /* bset ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_AI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset ai executes");
+    expect_match("bset ai", &cpu);
+
+    /* bset pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_PI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset pi executes");
+    expect_match("bset pi", &cpu);
+
+    /* bset pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset pd executes");
+    expect_match("bset pd", &cpu);
+
+    /* bset di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_DI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset di executes");
+    expect_match("bset di", &cpu);
+
+    /* bset ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IX_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset ix executes");
+    expect_match("bset ix", &cpu);
+
+    /* bset aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_AW_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset aw executes");
+    expect_match("bset aw", &cpu);
+
+    /* bset al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_AL_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset al executes");
+    expect_match("bset al", &cpu);
+
+    /* bset imm_ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_ai executes");
+    expect_match("bset imm_ai", &cpu);
+
+    /* bset imm_pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_pi executes");
+    expect_match("bset imm_pi", &cpu);
+
+    /* bset imm_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_pd executes");
+    expect_match("bset imm_pd", &cpu);
+
+    /* bset imm_di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_di executes");
+    expect_match("bset imm_di", &cpu);
+
+    /* bset imm_ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_ix executes");
+    expect_match("bset imm_ix", &cpu);
+
+    /* bset imm_aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_aw executes");
+    expect_match("bset imm_aw", &cpu);
+
+    /* bset imm_al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BSET_IMM_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "bset imm_al executes");
+    expect_match("bset imm_al", &cpu);
+
+    /* btst dn_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_DN_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst dn_dn executes");
+    expect_match("btst dn_dn", &cpu);
+
+    /* btst imm_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_DN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_dn executes");
+    expect_match("btst imm_dn", &cpu);
+
+    /* btst ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_AI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst ai executes");
+    expect_match("btst ai", &cpu);
+
+    /* btst pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_PI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst pi executes");
+    expect_match("btst pi", &cpu);
+
+    /* btst pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_PD_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst pd executes");
+    expect_match("btst pd", &cpu);
+
+    /* btst di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_DI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst di executes");
+    expect_match("btst di", &cpu);
+
+    /* btst ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IX_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst ix executes");
+    expect_match("btst ix", &cpu);
+
+    /* btst aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_AW_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst aw executes");
+    expect_match("btst aw", &cpu);
+
+    /* btst al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_AL_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst al executes");
+    expect_match("btst al", &cpu);
+
+    /* btst pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_PCDI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst pcdi executes");
+    expect_match("btst pcdi", &cpu);
+
+    /* btst pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_PCIX_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst pcix executes");
+    expect_match("btst pcix", &cpu);
+
+    /* btst imm_ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_ai executes");
+    expect_match("btst imm_ai", &cpu);
+
+    /* btst imm_pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_pi executes");
+    expect_match("btst imm_pi", &cpu);
+
+    /* btst imm_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_pd executes");
+    expect_match("btst imm_pd", &cpu);
+
+    /* btst imm_di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_di executes");
+    expect_match("btst imm_di", &cpu);
+
+    /* btst imm_ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_ix executes");
+    expect_match("btst imm_ix", &cpu);
+
+    /* btst imm_aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_aw executes");
+    expect_match("btst imm_aw", &cpu);
+
+    /* btst imm_al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_al executes");
+    expect_match("btst imm_al", &cpu);
+
+    /* btst imm_pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_pcdi executes");
+    expect_match("btst imm_pcdi", &cpu);
+
+    /* btst imm_pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_BTST_IMM_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "btst imm_pcix executes");
+    expect_match("btst imm_pcix", &cpu);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -5222,6 +5826,7 @@ int main(void)
     test_match_rows_b8d();
     test_match_rows_b8e();
     test_match_rows_b9();
+    test_match_rows_b10();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
