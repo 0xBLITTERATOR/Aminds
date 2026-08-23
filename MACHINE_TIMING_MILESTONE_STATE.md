@@ -34,6 +34,50 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0348 FROZEN (2026-08-23) — batch B14: Table 8-11 (Multiprecision,
+19 righe). Tabella chiusa. Discarica l'obbligo di sostituzione del
+placeholder.**
+
+**(1) Tutte e 19 le forme combaciano — registrato come RISULTATO, non
+come silenzio.** Nessuna voce di exception list, nessuna convenzione
+numerata, nessuna semplificazione dichiarata, nessun flag di
+trascrizione: prima tabella dalla 8-5 senza nulla in sospeso. Vale la
+pena dirlo esplicitamente: a questo punto la campagna ha accumulato
+S-2 (bus lock di TAS), S-3 (parola extra di MOVEM) e sei voci Class P
+su Bcc/BRA/BSR/DBcc/JMP/JSR/MOVEM. Lasciato non qualificato,
+quell'accumulo si potrebbe leggere come una **deriva sistematica** tra
+le cifre del manuale e questo modello. Table 8-11 e' la controprova:
+19 forme, tre famiglie, entrambe le direzioni, registro e memoria, e
+ogni cifra stampata e' semplicemente vera del modello com'e' scritto.
+Le divergenze registrate altrove sono fatti **localizzati** su
+istruzioni specifiche, non una deriva.
+
+**(2) Placeholder: quinto passaggio del testimone, scelto per
+longevita'.** `MOVE.L (An),Dn` (R0327) → `CLR.W` (R0338) → `TST.W`
+(R0342) → `ASL.W (An)` (R0343) → `CMPM.W (An)+,(An)+` (R0345) →
+**`MULU.W (An),D0`** (`AM_CPU_OPCODE_MULU_W_AI_MATCH = 0xC0D0`,
+`handle_mulu_w_ai`). Due vincoli hanno guidato la scelta, ed **entrambi
+sono ora scritti nei commenti dei test stessi** invece di vivere solo
+in un release document dove il batch successivo doveva andarli a
+cercare:
+- **word o long, mai byte** — il test sul percorso trapped ha bisogno
+  di un accesso che fallisca davvero a indirizzo dispari, e un accesso
+  byte non fallisce mai (vincolo emerso a R0345);
+- **longevita'** — `MULU.W (An)` appartiene al residuo stellato di
+  Table 8-4 (MULU/MULS/DIVU/DIVS), che e' **l'ultimo batch rimasto
+  alla campagna**. Le forme memoria di Table 8-12 o MOVEP avrebbero
+  funzionato ma sarebbero state ritirate due batch dopo, forzando
+  un altro swap. Questo dovrebbe essere l'ultimo passaggio.
+Gate 4 eseguito PRIMA dello swap: fallito su tutti e tre i call site
+che asseriscono. Il quarto (`test_publication_is_deterministic`) non
+asserisce un `kind` e non e' fallito; commento corretto per
+accuratezza.
+
+Gate 4: **23.181 `[PASS]`, 0 `[FAIL]`, 113 banner, 0 warning, rc 0**;
+23.181 − 76 = 23.105, esatta baseline di R0347.
+`include/aminds/am_cpu.h` intatto. **Model note (rule 14):** Opus,
+scelta CLI di Francesco.
+
 **R0347 FROZEN (2026-08-23) — batch B13: MOVEM (28 righe). Table 8-10
 CHIUSA. Il batch piu' articolato della campagna finora, e discarica la
 quarantena che R0326 aveva imposto diciannove Release prima.**
@@ -626,6 +670,18 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
+**R0348 — CPU Instruction Timing, Data Batch B14 (Table 8-11,
+Multiprecision)**
+(`releases/R0348_CPU_Instruction_Timing_Multiprecision/`). **Status:
+FROZEN (2026-08-23).** Nessun Gate 2. Opus (scelta CLI di Francesco),
+sessione principale. **Table 8-11 chiusa.**
+
+Cosa ha costruito R0348: 19 costanti; 19 publish site dopo l'unico
+`cpu->pc +=` di ciascun handler; 19 flip di gate. Nuova suite
+`test_cpu_timing_multiprecision.c` (38 check) piu' `test_match_rows_b14`
+(38 check) — nessuna funzione di exception list, perche' non serve.
+Swap del placeholder su 4 call site.
+
 **R0347 — CPU Instruction Timing, Data Batch B13 (Table 8-10: MOVEM)**
 (`releases/R0347_CPU_Instruction_Timing_Movem/`). **Status: FROZEN
 (2026-08-23).** Nessun Gate 2 — ADR-0014 Decision 4 nomina `12+4n`.
@@ -1185,6 +1241,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0345 | Batch B11: Table 8-9's remaining rows (BRA, BSR, 16 DBcc), 18 rows | **FROZEN 2026-08-23. Table 8-9 closed (32/32).** DBcc ha TRE celle outcome-dependent che differiscono in `r` oltre che in `n` - pattern Scc di R0341 esteso da due costanti a tre, mappatura letta dai tre percorsi di successo di `resolve_dbcc`. Tre nuove voci exception list: X-P8 (BRA.B), X-P9 (BSR.B), X-P10 (DBcc counter expired), tutte fetch-ahead S-1; **non accorpate a X-P1**, la cui clausola "(if resolver-shared)" e' falsa. Correzione dichiarata a un test congelato di R0326: RISCRITTURA, non sostituzione, perche' BRA ne era il soggetto e non un placeholder. Opus per scelta CLI. |
 | R0346 | Batch B12: Table 8-10's JMP/JSR/LEA/PEA rows, 28 di 56 righe | **FROZEN 2026-08-23. Table 8-10 NON chiusa.** MOVEM (28 righe) deferito con causa: possiede due celle in quarantena da R0326 Sec 8.3 piu' la formula popcount e l'asse di direzione - il suo Release deve regolare le celle con convenzioni numerate. Celle complete, nessuna composizione con Table 8-1 (primo batch dal R0327). Nuova voce X-P11: 4 forme con -1 read (JMP ai/ix/pcix, JSR ai); LEA e PEA combaciano ovunque perche' non trasferiscono il controllo. Asimmetria JMP 14(3/0) vs JSR 22(2/2) su ix notata ma NON messa in quarantena: F-10 ha segnalato due altre celle in questa tabella e non questa. Opus per scelta CLI. |
 | R0347 | Batch B13: Table 8-10's MOVEM rows, 28 righe | **FROZEN 2026-08-23. Table 8-10 CHIUSA.** Discarica la quarantena R0326 Sec 8.3: **X-C3** (`12+8n(3+2n/0)`) e **X-C4** (`16+4n(4+n/0)`), entrambe pubblicate come kind CONVENTION. Immagine di pagina NON ottenuta - dichiarato, non glissato; presa la via della convenzione numerata che Sec 8.3 prevede. Corroborate da misura: a n=8 il valore stampato di MOVEM.L `(An)+` avrebbe il modello che ECCEDE il documentato di 7 read, direzione impossibile sotto prefetch. Prima forma con `n`, `r` E `w` tutti dipendenti dal conteggio (struct a 6 coefficienti). Nuove S-3 e X-P12: le 16 forme M→R leggono una parola in meno perche' il 68000 ne legge una oltre l'ultimo registro - **non** S-1, quindi helper dedicato. Opus per scelta CLI. |
+| R0348 | Batch B14: Table 8-11 (ADDX, SUBX, CMPM, ABCD, SBCD), 19 righe | **FROZEN 2026-08-23. Table 8-11 chiusa.** **Tutte e 19 combaciano** - nessuna voce di eccezione, convenzione, semplificazione o flag: prima tabella dalla 8-5 senza nulla in sospeso, registrato come risultato perche' e' la controprova che le divergenze altrove sono localizzate e non una deriva sistematica. Discarica l'obbligo del placeholder: `CMPM.W` → **`MULU.W (An)`**, scelto per longevita' (residuo stellato di Table 8-4 = ultimo batch della campagna) e per il vincolo word-or-long; entrambi i motivi ora scritti nei commenti dei test. Gate 4 pre-swap fallito su 3 call site, come previsto. Opus per scelta CLI. |
 | B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's last remaining mnemonic (TST, carries the placeholder-swap obligation - reserved successor: ASL.W (An)); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice; TAS's own future locked-bus-cycle obligation, S-2; and Scc's own missing memory-form addressing modes, a CPU Architecture milestone concern, not Machine Timing's own) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
@@ -1323,33 +1380,42 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Table 8-10 e' chiusa** (56/56: 28 a R0346, 28 a R0347).
+**Table 8-11 e' chiusa. Nessuno swap di placeholder e' piu' dovuto
+fino all'ultimo batch** (`MULU.W (An)` e' stato scelto apposta per
+sopravvivere fino a li').
 
-**Aprire Table 8-11 (Multiprecision) come prossimo batch** — ADDX,
-SUBX, CMPM, ABCD, SBCD, 19 righe. **Eredita l'obbligo di sostituzione
-del placeholder:** `CMPM.W (An)+,(An)+` e' il placeholder corrente in
-quattro call site (`test_cpu_timing_exposure.c` x3,
-`test_cpu_timing_access_count.c` x1) e attaccare Table 8-11 li rompe
-tutti. Quel Release deve:
-1. **riservare un successore IN ANTICIPO** (disciplina stabilita da
-   R0341 e ripetuta da R0343) — serve una forma memoria a WORD o LONG
-   ancora gated 0, perche' il test sul percorso trapped ha bisogno di un
-   accesso che fallisca davvero a indirizzo dispari, e un accesso byte
-   non fallisce mai. Candidati residui: le forme memoria di Table 8-12
-   (MOVE from SR `<ea>`, MOVE to SR/CCR `<ea>`) o MOVEP;
-2. eseguire Gate 4 PRIMA dello swap, per osservare il fallimento invece
-   di assumerlo;
-3. dichiarare la correzione nel proprio Release Document.
+**Aprire Table 8-12 (Miscellaneous) come prossimo batch** — 65 righe,
+la tabella residua piu' grande. Porta **la terza e ultima cella in
+quarantena** di R0326 Sec 8.3:
 
-Dopo Table 8-11: Table 8-12 (65 righe — porta la **terza** cella in
-quarantena di R0326 Sec 8.3: RTR, stampata `20(2/0)`, giudicata
-**semanticamente impossibile** perche' RTR deve leggere almeno quattro
-parole (opcode, parola CCR, PC alto, PC basso); proposta `20(5/0)`, che
-sara' **X-C5**. Include anche le sei forme CCR/SR di ANDI/EORI/ORI
-differite da R0334, e nota l'asimmetria MOVE to CCR `12(1/0)` vs MOVE
-to SR `12(2/0)` che R0326 ha osservato ma NON messo in quarantena),
-Table 8-13 (MOVEP, 4 righe), il residuo di Table 8-4
-(MULU/MULS/DIVU/DIVS, 43 righe, massimi stellati → Classe M) e ILLEGAL.
+- **RTR**, stampata `20(2/0)`, giudicata **semanticamente impossibile**:
+  RTR deve leggere almeno quattro parole (opcode, parola CCR, PC alto,
+  PC basso), quindi `r = 2` non puo' essere giusto. Proposta
+  `20(5/0)`, che corrisponde al pattern zero-idle di RTS `16(4/0)` piu'
+  la parola CCR. Sara' **X-C5**, kind CONVENTION.
+- Nota metodologica: a differenza delle due celle MOVEM (segnalate su
+  base di pattern di colonna), questa e' segnalata su base **semantica**.
+  La corroborazione dovrebbe quindi venire dal conteggio di read
+  dell'handler reale — se `handle_rtr` esegue 5 read word-equivalenti,
+  la proposta e' confermata direttamente dal codice.
+
+Table 8-12 contiene anche:
+- le **sei forme CCR/SR di ANDI/EORI/ORI** differite da R0334;
+- MOVE da/verso SR/CCR/USP, CHK, EXG, EXT, LINK, UNLK, RTS, RTE, RTR,
+  TRAPV, RESET, NOP e STOP (questi ultimi due gia' attaccati dal proof
+  set di R0326 — verificare quali righe sono gia' gated 1 prima di
+  contare lo scope, come fatto per Bcc a R0345);
+- l'asimmetria che R0326 ha **osservato ma NON messo in quarantena**:
+  MOVE to CCR `12(1/0)` accanto a MOVE to SR `12(2/0)`. Sec 8.3 dice
+  esplicitamente che «rolls out as printed, with its batch noting the
+  asymmetry» — quindi va pubblicata com'e' stampata, con l'asimmetria
+  documentata, non trattata come un errore.
+
+Dopo Table 8-12: Table 8-13 (MOVEP, 4 righe), poi il residuo stellato
+di Table 8-4 (MULU/MULS/DIVU/DIVS, 43 righe, Classe M → kind MAXIMUM,
+**e il batch che finalmente ritira il placeholder `MULU.W (An)`**), e
+ILLEGAL. Poi il rollout e' completo e resta la Release di cablaggio del
+bus (ADR-0015).
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
