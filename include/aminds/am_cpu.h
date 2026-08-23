@@ -18199,6 +18199,52 @@
 #define AM_CPU_OPCODE_DBLE_MATCH ((uint16_t)0x5FC8u)
 
 /*
+ * Classification of a published instruction-timing value (R0326,
+ * ADR-0014 Decision 1). It makes the disclosure MACHINE-READABLE: a
+ * consumer never has to read prose to learn whether a figure is the
+ * documented cell, a tabulated maximum, a numbered convention, or
+ * simply not attached yet.
+ *
+ * NONE is deliberately 0 so that am_cpu_init's own memset yields "no
+ * successful execution since init/reset" for free.
+ */
+typedef enum am_cpu_timing_kind {
+    AM_CPU_TIMING_KIND_NONE        = 0, /* no successful execution since init/reset */
+    AM_CPU_TIMING_KIND_UNAVAILABLE = 1, /* executed; this form's data is not attached yet */
+    AM_CPU_TIMING_KIND_EXACT       = 2, /* the documented cell or formula, exact */
+    AM_CPU_TIMING_KIND_MAXIMUM     = 3, /* a tabulated maximum - a recorded convention, ADR-0013 3(c) */
+    AM_CPU_TIMING_KIND_CONVENTION  = 4  /* fixed by a numbered per-form convention - see
+                                         * releases/R0326_CPU_Instruction_Timing_Exposure/specs/
+                                         * instruction_timing_semantics.md Sec 8 */
+} am_cpu_timing_kind_t;
+
+/*
+ * The documented cost of one execution, in the M68000 User's Manual
+ * Section 8's own vocabulary: n(r/w).
+ *
+ * Four uint16_t DELIBERATELY: the struct then carries no padding bytes
+ * (sizeof == 8, asserted by test), so the whole-struct memcmp
+ * comparisons this project's determinism and untouched-on-failure tests
+ * rely on stay exact.
+ *
+ * `n` is the total number of 68000 clock periods - n/2 colour clocks,
+ * since the 68000 clock is exactly 2 x CCK (ADR-0013 Decision 1).
+ * `r`/`w` are DOCUMENTED word bus-cycle counts, never measured ones: a
+ * 32-bit access is TWO bus cycles, because the timed unit is the 16-bit
+ * word transfer (ADR-0013 Decision 3(a)). The actual number of accesses
+ * a handler performs is a validation-harness quantity at R0326 (see
+ * tests/machine/test_cpu_timing_access_count.c) and a bus-path quantity
+ * from ADR-0015 on; it is never CPU state, so that one quantity keeps
+ * one owner (Manifest Sec 15.6).
+ */
+typedef struct am_cpu_instruction_timing {
+    uint16_t kind; /* an am_cpu_timing_kind_t value */
+    uint16_t n;    /* total 68000 clock periods */
+    uint16_t r;    /* documented word read bus cycles */
+    uint16_t w;    /* documented word write bus cycles */
+} am_cpu_instruction_timing_t;
+
+/*
  * MC68000 register file.
  *
  * `a` holds only A0-A6 (7 entries): A7 is not a physical register on
@@ -18220,6 +18266,45 @@ typedef struct am_cpu {
     uint32_t ssp;      /* Supervisor Stack Pointer */
     uint32_t pc;       /* Program Counter */
     uint16_t sr;       /* Status Register: system byte + CCR low byte */
+
+    /*
+     * The documented cost of the most recent SUCCESSFUL execution
+     * (R0326, ADR-0014 Decision 1). CPU-owned execution state
+     * (Manifest Sec 15.6) and plain observable state (Sec 15.7): read
+     * it directly, exactly like pc or sr - there is no accessor, no
+     * hook, and reading it has no side effect.
+     *
+     * The contract, in full:
+     *
+     * - After am_cpu_init, and after a SUCCESSFUL am_cpu_reset: all
+     *   four fields 0, i.e. kind == AM_CPU_TIMING_KIND_NONE. The reset
+     *   SEQUENCE's own documented cost - Table 8-14, RESET 40(6/0) -
+     *   is deliberately NOT published: reset-sequence timing is
+     *   ADR-0013 obligation C(i), owned by ADR-0015.
+     * - After am_cpu_execute_instruction returns AM_OK, the field
+     *   describes THAT execution - the outcome that actually happened,
+     *   not the form in the abstract: a branch taken or not taken, a
+     *   division or its Divide-by-Zero entry, a memory form or the
+     *   Address Error entry that consumed it. kind == UNAVAILABLE with
+     *   n == r == w == 0 means the executed form's data has not been
+     *   attached yet (the rollout state) - a disclosed absence, never
+     *   an approximation.
+     * - After any non-AM_OK return, the field is BIT-FOR-BIT
+     *   UNTOUCHED: this codebase's "cpu untouched on failure" contract
+     *   extends to it verbatim.
+     * - It never holds a stale value that could pass for fresh data:
+     *   every successful execution rewrites it.
+     * - A DIRECT bench call to am_cpu_raise_exception (with one of the
+     *   instruction-originated vectors it maps) or to
+     *   am_cpu_raise_address_error also publishes: those primitives
+     *   cannot know their caller, so a direct invocation publishes
+     *   exactly as an execution-path one does.
+     * - am_cpu_request_autovector_interrupt publishes NOTHING: vectors
+     *   24-31 are excluded until H-6 (the autovectored
+     *   interrupt-acknowledge duration and E-clock phase) is resolved
+     *   at the bus-wiring Release.
+     */
+    am_cpu_instruction_timing_t last_instruction_timing;
 } am_cpu_t;
 
 /*

@@ -1,0 +1,485 @@
+/*
+ * test_cpu_timing_access_count.c
+ *
+ * Host-Side Automated Validation for R0326 - CPU Instruction Timing
+ * Exposure (ADR-0014): the ACTUAL-versus-DOCUMENTED cross-check.
+ *
+ * The other R0326 suite (test_cpu_timing_exposure.c) asserts that the
+ * CPU publishes the right documented cell. This one asks the harder,
+ * independent question the Gate 2 record required: does the handler
+ * actually perform the bus cycles the M68000 User's Manual says it
+ * does? Section 8 thereby becomes a check on every handler's Memory
+ * access discipline, not just a table of numbers the CPU repeats.
+ *
+ * MECHANISM (specs/instruction_timing_semantics.md Sec 7). This test
+ * executable - and only this one - is linked with GNU linker symbol
+ * interposition (-Wl,--wrap=) on all six am_memory_* accessors. The
+ * __wrap_ functions below count WORD-EQUIVALENT bus cycles - read8,
+ * read16, write8 and write16 as one each, read32 and write32 as TWO
+ * (ADR-0013 Decision 3(a): the timed unit is the 16-bit word transfer,
+ * so a 32-bit access is two separately granted bus cycles) - and then
+ * delegate to the __real_ implementation, returning its result
+ * unchanged. No machine source file and no call site is touched, and
+ * the machine objects linked here are byte-identical to those in every
+ * other binary: the instrument is structurally incapable of becoming
+ * part of the machine model (Manifest Sec 15.7).
+ *
+ * TRANSCRIPTION PROVENANCE (Manifest Sec 6.4). The documented figures
+ * are not restated here: each stanza compares the counted values
+ * against the values the CPU itself published, which
+ * test_cpu_timing_exposure.c independently checks against the M68000
+ * User's Manual Section 8 tables transcribed in R0325's Research
+ * record, finding F-10. The EXPECTED ACTUALS for the exception-list
+ * forms were re-traced at test-authoring time from the handler code
+ * itself (the dispatcher's opcode fetch, each handler's own accesses,
+ * and the exception primitives' vector read plus frame writes), and
+ * they agree cell-for-cell with the recorded table in
+ * specs/instruction_timing_semantics.md Sec 8.4 - the disagreement
+ * that specification requires to be reported as a defect did not
+ * arise.
+ *
+ * WHY THE DIFFERENCES EXIST, in one line: the 68000 fetches ahead
+ * (Section 8's totals "include instruction fetch", Table 8-14 counts
+ * "the fetch of the first instruction of the handler routine"), and
+ * this model deliberately does not reproduce that fetch-ahead -
+ * disclosed simplification S-1. Every difference below is therefore a
+ * MISSING READ, never an extra access, and each one carries its
+ * exception-list identifier.
+ *
+ * These tests were written BEFORE the implementation existed (Manifest
+ * Sec 5.1/5.5), against
+ * releases/R0326_CPU_Instruction_Timing_Exposure/specs/validation_strategy.md.
+ */
+#include "aminds/am_cpu.h"
+#include "aminds/am_memory.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static int g_failures = 0;
+
+#define CHECK(cond, message) \
+    do { \
+        if (cond) { \
+            printf("  [PASS] %s\n", message); \
+        } else { \
+            printf("  [FAIL] %s\n", message); \
+            g_failures++; \
+        } \
+    } while (0)
+
+/* ---------------------------------------------------------------- */
+/* The instrument: word-equivalent counting at the am_memory_*       */
+/* boundary, via GNU ld --wrap. Test-local; nothing in the machine   */
+/* model knows it exists.                                            */
+/* ---------------------------------------------------------------- */
+
+static unsigned g_reads;
+static unsigned g_writes;
+
+am_status_t __real_am_memory_read32(const am_memory_t *memory, uint32_t address, uint32_t *out_value);
+am_status_t __real_am_memory_write32(am_memory_t *memory, uint32_t address, uint32_t value);
+am_status_t __real_am_memory_read16(const am_memory_t *memory, uint32_t address, uint16_t *out_value);
+am_status_t __real_am_memory_write16(am_memory_t *memory, uint32_t address, uint16_t value);
+am_status_t __real_am_memory_read8(const am_memory_t *memory, uint32_t address, uint8_t *out_value);
+am_status_t __real_am_memory_write8(am_memory_t *memory, uint32_t address, uint8_t value);
+
+am_status_t __wrap_am_memory_read32(const am_memory_t *memory, uint32_t address, uint32_t *out_value);
+am_status_t __wrap_am_memory_write32(am_memory_t *memory, uint32_t address, uint32_t value);
+am_status_t __wrap_am_memory_read16(const am_memory_t *memory, uint32_t address, uint16_t *out_value);
+am_status_t __wrap_am_memory_write16(am_memory_t *memory, uint32_t address, uint16_t value);
+am_status_t __wrap_am_memory_read8(const am_memory_t *memory, uint32_t address, uint8_t *out_value);
+am_status_t __wrap_am_memory_write8(am_memory_t *memory, uint32_t address, uint8_t value);
+
+am_status_t __wrap_am_memory_read32(const am_memory_t *memory, uint32_t address, uint32_t *out_value)
+{
+    g_reads += 2u; /* ADR-0013 3(a): a 32-bit access is two word bus cycles */
+    return __real_am_memory_read32(memory, address, out_value);
+}
+
+am_status_t __wrap_am_memory_write32(am_memory_t *memory, uint32_t address, uint32_t value)
+{
+    g_writes += 2u;
+    return __real_am_memory_write32(memory, address, value);
+}
+
+am_status_t __wrap_am_memory_read16(const am_memory_t *memory, uint32_t address, uint16_t *out_value)
+{
+    g_reads += 1u;
+    return __real_am_memory_read16(memory, address, out_value);
+}
+
+am_status_t __wrap_am_memory_write16(am_memory_t *memory, uint32_t address, uint16_t value)
+{
+    g_writes += 1u;
+    return __real_am_memory_write16(memory, address, value);
+}
+
+am_status_t __wrap_am_memory_read8(const am_memory_t *memory, uint32_t address, uint8_t *out_value)
+{
+    g_reads += 1u; /* a byte access occupies a full bus cycle */
+    return __real_am_memory_read8(memory, address, out_value);
+}
+
+am_status_t __wrap_am_memory_write8(am_memory_t *memory, uint32_t address, uint8_t value)
+{
+    g_writes += 1u;
+    return __real_am_memory_write8(memory, address, value);
+}
+
+static void counters_reset(void)
+{
+    g_reads = 0u;
+    g_writes = 0u;
+}
+
+/*
+ * Seeds one opcode word and points pc at it, then zeroes the counters -
+ * so the seeding writes (which go through the wrapped accessors too)
+ * are never mistaken for the instruction's own bus cycles.
+ */
+static void seed_instruction(am_cpu_t *cpu, am_memory_t *memory,
+                             uint32_t address, uint16_t opcode)
+{
+    am_cpu_init(cpu);
+    am_memory_init(memory);
+    am_memory_write16(memory, address, opcode);
+    cpu->pc = address;
+}
+
+/*
+ * A MATCH row: the handler performed exactly the word bus cycles the
+ * CPU published. Compares against the published values rather than a
+ * second copy of the table, so the two suites cannot agree by both
+ * repeating one transcription error.
+ */
+static void expect_match(const char *form, const am_cpu_t *cpu)
+{
+    char message[256];
+
+    snprintf(message, sizeof(message),
+             "%s: actual (%u/%u) equals the published documented (%u/%u)",
+             form, g_reads, g_writes,
+             (unsigned)cpu->last_instruction_timing.r,
+             (unsigned)cpu->last_instruction_timing.w);
+    CHECK(g_reads == cpu->last_instruction_timing.r
+          && g_writes == cpu->last_instruction_timing.w, message);
+}
+
+/*
+ * An EXCEPTION-LIST row: the actual stream differs from the documented
+ * counts, by exactly the recorded amount and in exactly the recorded
+ * direction. Both halves are asserted, so the list is enforced rather
+ * than narrated.
+ */
+static void expect_recorded_difference(const char *form, const char *entry_id,
+                                       const am_cpu_t *cpu,
+                                       unsigned expected_reads, unsigned expected_writes,
+                                       unsigned recorded_missing_reads)
+{
+    char message[320];
+
+    snprintf(message, sizeof(message),
+             "%s: actual (%u/%u) is the expected-actual recorded for %s - %u fewer read cycle(s) "
+             "than the documented (%u/%u), the fetch-ahead S-1 does not model, writes identical",
+             form, g_reads, g_writes, entry_id, recorded_missing_reads,
+             (unsigned)cpu->last_instruction_timing.r,
+             (unsigned)cpu->last_instruction_timing.w);
+    CHECK(g_reads == expected_reads
+          && g_writes == expected_writes
+          && (unsigned)cpu->last_instruction_timing.r == g_reads + recorded_missing_reads
+          && (unsigned)cpu->last_instruction_timing.w == g_writes, message);
+}
+
+/* ---------------------------------------------------------------- */
+/* The instrument validates itself first                             */
+/* ---------------------------------------------------------------- */
+
+static void test_the_harness_counts_word_equivalents(void)
+{
+    am_memory_t memory = {0};
+    uint32_t long_value = 0u;
+    uint16_t word_value = 0u;
+    uint8_t byte_value = 0u;
+
+    printf("test_the_harness_counts_word_equivalents\n");
+    am_memory_init(&memory);
+
+    counters_reset();
+    am_memory_read32(&memory, 0x00000100u, &long_value);
+    CHECK(g_reads == 2u && g_writes == 0u,
+          "*** one am_memory_read32 counts TWO read cycles - the ADR-0013 3(a) unit, proven in "
+          "the instrument before it judges any handler");
+
+    counters_reset();
+    am_memory_write32(&memory, 0x00000100u, 0u);
+    CHECK(g_reads == 0u && g_writes == 2u, "one am_memory_write32 counts two write cycles");
+
+    counters_reset();
+    am_memory_read16(&memory, 0x00000100u, &word_value);
+    CHECK(g_reads == 1u && g_writes == 0u, "one am_memory_read16 counts one read cycle");
+
+    counters_reset();
+    am_memory_write16(&memory, 0x00000100u, 0u);
+    CHECK(g_reads == 0u && g_writes == 1u, "one am_memory_write16 counts one write cycle");
+
+    counters_reset();
+    am_memory_read8(&memory, 0x00000100u, &byte_value);
+    CHECK(g_reads == 1u && g_writes == 0u,
+          "one am_memory_read8 counts one read cycle - a byte access occupies a full bus cycle");
+
+    counters_reset();
+    am_memory_write8(&memory, 0x00000100u, 0u);
+    CHECK(g_reads == 0u && g_writes == 1u, "one am_memory_write8 counts one write cycle");
+
+    counters_reset();
+    CHECK(g_reads == 0u && g_writes == 0u, "the counters really do reset between measurements");
+}
+
+/* ---------------------------------------------------------------- */
+/* Match rows: actual == documented                                  */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows\n");
+
+    /* NOP - only the dispatcher's own opcode fetch. */
+    seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_NOP);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("NOP", &cpu);
+
+    /* MOVE.L D1,(A0) - one 32-bit store, counted as two write cycles. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_DN_AI_MATCH | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0xDEADBEEFu;
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L Dn,(An)", &cpu);
+
+    /* MOVE.W (A0),D1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000200u, 0x1234u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.W (An),Dn", &cpu);
+
+    /* ADD.W (A0),D1 - the "+EA" composition form. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADD_W_AI_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000200u, 0x0001u);
+    cpu.a[0] = 0x00000200u;
+    cpu.d[1] = 0x00000002u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("ADD.W (An),Dn", &cpu);
+
+    /* Bcc byte displacement, NOT taken - no extension word is read. */
+    seed_instruction(&cpu, &memory, 0x00000100u,
+                     (uint16_t)(AM_CPU_OPCODE_BEQ_MATCH | 0x02u));
+    cpu.sr = 0u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("Bcc.B not taken", &cpu);
+
+    /* Bcc word displacement, taken - opcode plus extension word. */
+    seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_BEQ_MATCH);
+    am_memory_write16(&memory, 0x00000102u, 0x0004u);
+    cpu.sr = AM_CPU_SR_Z;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("Bcc.W taken", &cpu);
+
+    /* Bcc word displacement, not taken - the extension word is read
+     * either way, matching hardware's unconditional fetch. */
+    seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_BEQ_MATCH);
+    am_memory_write16(&memory, 0x00000102u, 0x0004u);
+    cpu.sr = 0u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("Bcc.W not taken", &cpu);
+
+    /* LSL.W #4,D1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LSL_W_DN_MATCH | (uint16_t)(4u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[1] = 0x00000001u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("LSL.W #q,Dn", &cpu);
+
+    /* DIVU.W D1,D0, normal division. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DIVU_W_MATCH | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00000064u;
+    cpu.d[1] = 0x00000005u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("DIVU.W Dn,Dn, non-zero divisor", &cpu);
+
+    /* DIVU.W D1,D0, quotient overflow - the third outcome. */
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x00100000u;
+    cpu.d[1] = 0x00000001u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("DIVU.W Dn,Dn, overflow with V set", &cpu);
+}
+
+static void test_stop_matches_its_own_convention(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_stop_matches_its_own_convention\n");
+    seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_STOP_MATCH);
+    am_memory_write16(&memory, 0x00000102u, 0x2700u);
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(g_reads == 2u && g_writes == 0u
+          && (unsigned)cpu.last_instruction_timing.r == g_reads
+          && (unsigned)cpu.last_instruction_timing.w == g_writes,
+          "*** STOP, supervisor mode: the two real fetches - the opcode word and the immediate "
+          "sr word - are counted, and they equal the (2/0) convention X-C1 publishes. The "
+          "PRINTED cell, Table 8-12's 4(0/0), claims zero reads for a two-word instruction; "
+          "that is only intelligible through the prefetch stream S-1 does not model, which is "
+          "precisely what X-C1 records");
+}
+
+/* ---------------------------------------------------------------- */
+/* Exception-list rows: actual differs, by the recorded amount       */
+/* ---------------------------------------------------------------- */
+
+static void test_exception_list_rows(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_exception_list_rows\n");
+
+    /* X-P1: Bcc byte displacement, branch TAKEN. Documented 10(2/0);
+     * the second read is the target fetch hardware performs ahead. */
+    seed_instruction(&cpu, &memory, 0x00000100u,
+                     (uint16_t)(AM_CPU_OPCODE_BEQ_MATCH | 0x02u));
+    cpu.sr = AM_CPU_SR_Z;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("Bcc.B taken", "X-P1", &cpu, 1u, 0u, 1u);
+
+    /* X-P2: TRAP #3. Documented 34(4/3); the missing read is the
+     * handler's own first-instruction fetch Table 8-14 counts. */
+    seed_instruction(&cpu, &memory, 0x00000100u,
+                     (uint16_t)(AM_CPU_OPCODE_TRAP_MATCH | 3u));
+    am_memory_write32(&memory, 35u * 4u, 0x00000280u);
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("TRAP #n", "X-P2", &cpu, 3u, 3u, 1u);
+
+    /* X-P3: Privilege Violation entry, reached through STOP in user
+     * mode. */
+    seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_STOP_MATCH);
+    am_memory_write32(&memory, 8u * 4u, 0x00000280u);
+    cpu.sr = 0u;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("Privilege Violation entry, STOP in user mode", "X-P3",
+                               &cpu, 3u, 3u, 1u);
+
+    /* X-P4: Divide by Zero entry, reached through DIVU's Dn form. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DIVU_W_MATCH | (0u << 9) | 1u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 5u * 4u, 0x00000280u);
+    cpu.d[0] = 0x00000064u;
+    cpu.d[1] = 0x00000000u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("Divide by Zero entry, DIVU.W Dn,Dn", "X-P4", &cpu, 3u, 3u, 1u);
+
+    /* X-P5: Address Error entry on a DATA access - MOVE.W (An),Dn with
+     * an odd An. Seven word writes: the Group 0 frame is 14 bytes. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 3u * 4u, 0x00000280u);
+    cpu.a[0] = 0x00000201u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("Address Error entry, data access", "X-P5", &cpu, 3u, 7u, 1u);
+
+    /* X-P6: Address Error entry on the instruction FETCH - an odd pc.
+     * Two reads missing, not one: the faulting fetch itself is never
+     * performed, because the alignment check precedes it. */
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write32(&memory, 3u * 4u, 0x00000280u);
+    cpu.pc = 0x00000101u;
+    cpu.sr = AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("Address Error entry, instruction fetch at an odd pc", "X-P6",
+                               &cpu, 2u, 7u, 2u);
+}
+
+/* ---------------------------------------------------------------- */
+/* The campaign's baseline discipline                                */
+/* ---------------------------------------------------------------- */
+
+static void test_an_unattached_form_is_measured_and_recorded(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    char message[256];
+
+    printf("test_an_unattached_form_is_measured_and_recorded\n");
+    seed_instruction(&cpu, &memory, 0x00000100u,
+                     (uint16_t)(AM_CPU_OPCODE_CLR_W_MATCH | 0u));
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    snprintf(message, sizeof(message),
+             "CLR.W Dn, a form whose data its own campaign batch still owes: it performs (%u/%u) "
+             "actual word bus cycles today - recorded, not asserted against any documented cell, "
+             "because none is attached yet", g_reads, g_writes);
+    CHECK(g_reads >= 1u, message);
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE
+          && cpu.last_instruction_timing.n == 0u
+          && cpu.last_instruction_timing.r == 0u
+          && cpu.last_instruction_timing.w == 0u,
+          "and it publishes UNAVAILABLE 0(0/0) - so the measurement above cannot be mistaken for "
+          "a validated documented value");
+}
+
+int main(void)
+{
+    printf("=== Aminds R0326 CPU Instruction Timing - actual access-count cross-check ===\n\n");
+
+    test_the_harness_counts_word_equivalents();
+    test_match_rows();
+    test_stop_matches_its_own_convention();
+    test_exception_list_rows();
+    test_an_unattached_form_is_measured_and_recorded();
+
+    printf("\n");
+    if (g_failures == 0) {
+        printf("=== RESULT: ALL CHECKS PASSED ===\n");
+        return 0;
+    }
+    printf("=== RESULT: %d CHECK(S) FAILED ===\n", g_failures);
+    return 1;
+}
