@@ -6187,6 +6187,298 @@ static void test_conditional_exception_list(void)
 
 }
 
+/* ---------------------------------------------------------------- */
+/* R0346 (batch B12): Table 8-10's JMP/JSR/LEA/PEA rows. 24 of the 28  */
+/* forms match their documented r/w exactly; the four that do not are  */
+/* in the X-P11 function below, not here.                              */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b12(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b12\n");
+
+    /* jmp di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JMP_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jmp di executes");
+    expect_match("jmp di", &cpu);
+
+    /* jmp aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JMP_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jmp aw executes");
+    expect_match("jmp aw", &cpu);
+
+    /* jmp al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JMP_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jmp al executes");
+    expect_match("jmp al", &cpu);
+
+    /* jmp pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JMP_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jmp pcdi executes");
+    expect_match("jmp pcdi", &cpu);
+
+    /* jsr di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JSR_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jsr di executes");
+    expect_match("jsr di", &cpu);
+
+    /* jsr ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JSR_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jsr ix executes");
+    expect_match("jsr ix", &cpu);
+
+    /* jsr aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JSR_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jsr aw executes");
+    expect_match("jsr aw", &cpu);
+
+    /* jsr al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JSR_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jsr al executes");
+    expect_match("jsr al", &cpu);
+
+    /* jsr pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JSR_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jsr pcdi executes");
+    expect_match("jsr pcdi", &cpu);
+
+    /* jsr pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JSR_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "jsr pcix executes");
+    expect_match("jsr pcix", &cpu);
+
+    /* lea ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LEA_AI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "lea ai executes");
+    expect_match("lea ai", &cpu);
+
+    /* lea di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LEA_DI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "lea di executes");
+    expect_match("lea di", &cpu);
+
+    /* lea ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LEA_IX_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "lea ix executes");
+    expect_match("lea ix", &cpu);
+
+    /* lea aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LEA_AW_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "lea aw executes");
+    expect_match("lea aw", &cpu);
+
+    /* lea al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LEA_AL_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "lea al executes");
+    expect_match("lea al", &cpu);
+
+    /* lea pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LEA_PCDI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "lea pcdi executes");
+    expect_match("lea pcdi", &cpu);
+
+    /* lea pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LEA_PCIX_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "lea pcix executes");
+    expect_match("lea pcix", &cpu);
+
+    /* pea ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_PEA_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "pea ai executes");
+    expect_match("pea ai", &cpu);
+
+    /* pea di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_PEA_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "pea di executes");
+    expect_match("pea di", &cpu);
+
+    /* pea ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_PEA_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "pea ix executes");
+    expect_match("pea ix", &cpu);
+
+    /* pea aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_PEA_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "pea aw executes");
+    expect_match("pea aw", &cpu);
+
+    /* pea al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_PEA_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "pea al executes");
+    expect_match("pea al", &cpu);
+
+    /* pea pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_PEA_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "pea pcdi executes");
+    expect_match("pea pcdi", &cpu);
+
+    /* pea pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_PEA_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "pea pcix executes");
+    expect_match("pea pcix", &cpu);
+
+}
+
+/* ---------------------------------------------------------------- */
+/* R0346: X-P11 - four Table 8-10 control forms whose documented read */
+/* count includes a target prefetch this model does not perform       */
+/* (S-1). Uniform -1 read; writes identical.                          */
+/* ---------------------------------------------------------------- */
+
+static void test_table_8_10_prefetch_exception_list(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_table_8_10_prefetch_exception_list\n");
+
+    /* jmp ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JMP_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("jmp ai", "X-P11", &cpu, 1u, 0u, 1u);
+
+    /* jmp ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JMP_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("jmp ix", "X-P11", &cpu, 2u, 0u, 1u);
+
+    /* jmp pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JMP_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("jmp pcix", "X-P11", &cpu, 2u, 0u, 1u);
+
+    /* jsr ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_JSR_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.sr = (uint16_t)AM_CPU_SR_SUPERVISOR;
+    cpu.ssp = 0x00000300u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("jsr ai", "X-P11", &cpu, 1u, 2u, 1u);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -6352,6 +6644,8 @@ int main(void)
     test_match_rows_b10();
     test_match_rows_b11();
     test_conditional_exception_list();
+    test_match_rows_b12();
+    test_table_8_10_prefetch_exception_list();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
