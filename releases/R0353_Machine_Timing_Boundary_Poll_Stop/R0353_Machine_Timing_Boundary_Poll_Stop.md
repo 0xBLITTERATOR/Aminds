@@ -2,10 +2,26 @@
 ## Machine Timing — Boundary Poll, Clause (ii), the STOP State, X-C7
 
 **Release ID:** R0353
-**Status:** GATE 3 — implementing ADR-0015 Decisions 10/11 (the second
-implementation half). ADR-0015 is Accepted subject to Francesco's
-ratification; both Gate 2 passes evaluated these decisions explicitly
-(no new Gate 2 is due — this Release implements reviewed decisions).
+**Status:** FROZEN (2026-08-24 — Host-Side validation confirmed on
+Debian ARM64). ADR-0015 Accepted subject to Francesco's ratification;
+both Gate 2 passes evaluated Decisions 10/11 explicitly (no new Gate 2
+due). Gate 3: Opus via `gate-new-mechanism-implementation`, first-run
+green on its own clean build, with two prominently-flagged corrections
+(X-P16: the wired entry's real access is (2/3), THREE reads short of
+the published (5/3) — two the S-1 prefetch pair, one the
+never-performed acknowledge cycle, the very cycle that makes X-C7 a
+convention; and the disclosed §11.1 rewrite of R0326's frozen
+`test_the_interrupt_primitive_publishes_nothing`, whose asserted
+absence was exactly the publication ADR-0015 D10 requires). Gate 4:
+independently re-run by the orchestrating session — **23,797 [PASS],
+0 [FAIL], 118 banners, 0 warnings, rc 0** (23,659 + 135 + 3,
+reconciled) — plus a spot review of the three-clause step (rule-14
+note: Sonnet default unavailable in-session; gap recorded). Gate 5:
+this freeze. ADR-0012's re-examination discharged with the code trace
+cited by line (docs/README.md). New finding, third of its family: a
+CPU halted for an ODD number of clause-(i) steps wakes mis-phased and
+pays one H-3 denial CCK — clause (i) is 1 CCK, an odd number, so
+halted time flips slot parity.
 **Milestone:** Machine Timing (Roadmap v1.3, Sec 9)
 **Manifest Version:** 1.3 · **Roadmap Version:** 1.3
 **Date opened:** 2026-08-23
