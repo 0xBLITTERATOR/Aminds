@@ -34,6 +34,21 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0329 FROZEN (2026-08-23) — the third data-rollout batch (B3:
+SUB/SUBA, Table 8-4's own row + Table 8-1, 78 forms) is attached; the
+first batch since B1 with no authoring correction needed.** Table 8-4's
+SUB row was confirmed byte-for-byte identical to ADD/ADDA's own printed
+row by direct comparison (not assumed by mnemonic analogy); R0328's own
+opcode-encoding finding (register operand fixed at bits 11-9 regardless
+of direction) was verified against SUB's own handler code before the
+test generator was written, and held unchanged — both new/extended
+suites passed on their first run. Gate 4 (clean out-of-tree rebuild):
+**20,016 `[PASS]`, 0 `[FAIL]`, 94 banners, 0 warnings, rc 0**;
+20,016 − 208 = 19,808, exactly R0328's own baseline.
+`include/aminds/am_cpu.h` untouched. SUB/SUBA's own addressing-mode
+surface now at 100% timing-data coverage — the second mnemonic family,
+after MOVE/MOVEA, to reach it.
+
 **R0328 FROZEN (2026-08-23) — the second data-rollout batch (B2:
 ADD/ADDA, Table 8-4's own row + Table 8-1, 77 forms) is attached.** Gate
 0 surveyed all nine Table 8-4 mnemonics (343 rows total) and scoped this
@@ -101,11 +116,24 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0328 — CPU Instruction Timing, Data Batch B2 (ADD/ADDA)**
-(`releases/R0328_CPU_Instruction_Timing_Add/`). **Status: FROZEN
-(2026-08-23).** No Gate 2 (same reasoning as R0327), Sonnet throughout,
-main session. The next work is batch **B3** (SUB/SUBA) — see the
-sequence table and "Next Atomic Action".
+**R0329 — CPU Instruction Timing, Data Batch B3 (SUB/SUBA)**
+(`releases/R0329_CPU_Instruction_Timing_Sub/`). **Status: FROZEN
+(2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
+work is batch **B4** (AND/OR/EOR) — see the sequence table and
+"Next Atomic Action".
+
+What R0329 built: 78 `static const am_cpu_timing_cell_t` constants
+composing Table 8-4's SUB row (confirmed byte-for-byte identical to
+ADD/ADDA's own printed row by direct comparison, not assumed) with
+Table 8-1's EA cells; 78 `timing_publish_cell(...)` calls; 78 row-gate
+flips. `include/aminds/am_cpu.h` untouched. New suite
+`test_cpu_timing_sub.c` (156 checks, all 78 forms); the shared
+`test_cpu_timing_access_count.c` extended with `test_match_rows_b3`
+(26 forms, 52 checks). **First batch since B1 with no authoring
+correction:** R0328's own opcode-encoding finding was verified against
+SUB's own handler code before the generator was written, and held
+unchanged — both suites passed on their first run. SUB/SUBA's own
+addressing-mode surface now at 100% timing-data coverage.
 
 What R0328 built: 77 `static const am_cpu_timing_cell_t` constants, each
 a composition of Table 8-4's single ADD/ADDA row and Table 8-1's
@@ -337,11 +365,12 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0325 | CCK master clock; `am_machine_step` meaning (ADR-0013) | **FROZEN 2026-08-22** |
 | R0326 | CPU publishes `n(r/w)` per executed instruction (Manifest Sec 20.3) — **ADR-0014, Accepted 2026-08-23** | **ACTIVE.** Gates 0–2 complete on Fable; Gate 2 PASS WITH CONDITIONS; mechanism + a ten-form proof set. New CPU execution state → singleton, rule 13. **The seven-batch data rollout after it runs as ordinary SEQUENTIAL Releases** — see the batching note below |
 | R0327 | Batch B1: Table 8-2/8-3 (MOVE/MOVEA), 76 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found. |
-| R0328 | Batch B2: Table 8-4's ADD/ADDA row + Table 8-1, 77 rows | **FROZEN 2026-08-23.** All EXACT, `**` bump resolved and verified, no divergence found. Table 8-4's other eight mnemonics (343 rows total) deliberately NOT done here — see B3–B(n) below. |
-| B3 | SUB/SUBA — Table 8-4's own separate SUB row (identical printed values to ADD/ADDA, but a distinct mnemonic, its own Release) | mechanically identical to B2; the composition mechanism is proven, only the mnemonic prefix and MASK/MATCH constants differ |
-| B4 | AND/OR/EOR — a genuinely different Table 8-4 row shape (`op<ea>,Dn`/`op Dn,<M>` only, no `op<ea>,An` column; EOR's own `***` "only available effective address mode is data register direct" restriction to verify against the actual handler set, not assume) | |
-| B5 | CMP/CMPA — no write direction at all (Table 8-4's own "—" for `op Dn,<M>`) | |
-| B6–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0328 | Batch B2: Table 8-4's ADD/ADDA row + Table 8-1, 77 rows | **FROZEN 2026-08-23.** All EXACT, `**` bump resolved and verified, no divergence found. |
+| R0329 | Batch B3: Table 8-4's SUB row + Table 8-1, 78 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found, no authoring correction needed. SUB/SUBA at 100% coverage. |
+| B4 | AND/OR — Table 8-4's two-column shape (`op<ea>,Dn`/`op Dn,<M>`, no `op<ea>,An`), 106 rows (AND 52, OR 54). AND has a pre-existing PC-relative asymmetry (B/W lack it, L has it) — not a defect, verify it's still true, don't "fix" it. | re-scoped from the original AND/OR/EOR grouping; EOR moved to its own batch, B5, for the reason in that row |
+| B5 | EOR — genuinely different shape from AND/OR: all 24 handlers are `dn_XX` (Dn always the source field), no `imm`/`pcdi`/`pcix`/`an` forms, and Table 8-4's own `***` footnote needs verifying against the real handler code before any constant is written (working hypothesis: the `***` cell is `EOR Dn,Dn`'s own register-only cost, cheaper than `EOR Dn,<M>`'s memory-write cost — see "Next Atomic Action" above for the full account) | |
+| B6 | CMP/CMPA — no write direction at all (Table 8-4's own "—" for `op Dn,<M>`) | |
+| B7–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -453,25 +482,51 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B3 — SUB/SUBA** (Table 8-4's own separate "SUB" row; identical
-printed values to ADD/ADDA, per the source table itself, but SUB is a
-distinct mnemonic with its own handler set and its own dispatch rows,
-so it is still its own Release under Roadmap Sec 10's "one concept"
-reading). Its own Gate 0 confirms the row count (expect 78, matching
-ADD/ADDA's own shape exactly — 18 SUB.B + 18 SUB.W + 18 SUB.L + 12
-SUBA.W + 12 SUBA.L) and whether any SUB form was already attached by an
-earlier Release (check before assuming none were — R0326's own proof
-set only touched MOVE/ADD/DIVU/STOP/TRAP/Bcc, so SUB should be fully
-un-migrated, but verify). Shape: identical mechanism to B2 (base+EA
-composition, the same `**` bump rule at Long size — already proven and
-does not need re-deriving, only re-applying with SUB's own MASK/MATCH
-constants and handler names); the register-field convention fix B2's
-own Gate 3 found (register operand always at bits 11-9, never swapped)
-applies to SUB too, since it shares ADD's own standard-instruction
-opcode format — build the test generator with that convention from the
-start this time, not by rediscovering it. B3 runs as an ordinary
-sequential Release — **not** batched (see the batching note above; only
-Francesco can extend it).
+**Batch B4 — AND/OR** (NOT AND/OR/EOR together — EOR's own shape is
+genuinely different, see below; re-scoped from the earlier plan).
+Surveyed at R0329's own close: AND has **52** handlers (17 B + 17 W +
+18 L — AND.B/W lack a `pcdi` source form entirely; only AND.L has one,
+a pre-existing asymmetry this codebase's own CPU milestone history
+already documents, not a defect to fix here), OR has **54** (the
+standard 18+18+18). Table 8-4's AND/OR rows have only TWO columns each
+(`op<ea>,Dn` and `op Dn,<M>` — no `op<ea>,An` column, since no
+ANDA/ORA exists on real hardware or in this codebase), values `4(1/0)+
+/ 8(1/1)+` at Byte/Word and `6(1/0)+** / 12(1/2)+` at Long (the same
+`**` bump rule, already proven at B2/B3 — reuse the resolved reading,
+do not re-derive). Verify AND's and OR's own row text independently
+against the markdown source before use (do not assume identical to
+ADD/SUB's row even though the shape and bump rule are the same
+mechanism — the base VALUES must still be read from AND's/OR's own
+printed cells, per this project's own "verify, don't assume" practice
+established at R0329). Opcode-encoding convention: verify against
+AND's/OR's own handler code before writing the test generator (expect
+it to match ADD/SUB's — same standard-instruction format — but check,
+the way R0329 checked rather than assumed). 106 rows total; B4 runs as
+an ordinary sequential Release, not batched.
+
+**EOR is deferred to its own Release, B5**, because its shape is
+genuinely different and needs its own careful Gate 0/1, not a rushed
+extension of B4. Surveyed: EOR has 24 handlers, ALL shaped
+`handle_eor_[bwl]_dn_XX` (Dn is always the source register field; XX
+ranges over `{ai,al,aw,di,dn,ix,pd,pi}` — note `dn` itself is one of
+the eight XX values, encoding `EOR Dn,Dn`; EOR has NO `imm`, `pcdi`,
+`pcix`, or `an` forms at all, and no `XX_dn` forms in the other
+direction). Table 8-4's own EOR row is `— / 4(1/0)*** / 8(1/1)+` at
+Byte/Word and `— / 8(1/0)*** / 12(1/2)+` at Long, where `***` reads
+"Only available effective address mode is data register direct" for
+the middle (`op<ea>,Dn`) column. **Working hypothesis, to be verified
+(not assumed) at B5's own Gate 0/1 before any code is written:** the
+`***`-marked cell is the cost of `EOR Dn,Dn` specifically (a
+register-only, no-memory-access case, cheaper than a real memory
+write) — i.e., `handle_eor_X_dn_dn` should use the middle column's own
+base cell (with EA=Dn, contributing 0), while every other
+`handle_eor_X_dn_YY` (YY ≠ dn) uses the *third* column's base
+(`op Dn,<M>`) + Table 8-1's own EA(YY). This reading is architecturally
+consistent with ADD/SUB's own Dn,Dn cost being cheaper than their
+memory-destination cost in the very same table, but it has NOT been
+checked against EOR's own actual handler code the way B2/B3 checked
+their own field conventions — do that first, as B5's own opening step,
+before writing any constant.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
@@ -480,8 +535,8 @@ not reach it (no research or design is involved: the data is already
 transcribed in F-10 and the contract is Accepted). Escalate only if its
 own Gate 0 genuinely finds otherwise.
 
-After B3: B4 (AND/OR/EOR), B5 (CMP/CMPA), B6–B(n) in the sequence table,
-then the bus-wiring Release (ADR-0015).
+After B4/B5: B6 (CMP/CMPA, no write direction at all), B7–B(n) for the
+remaining Section 8 tables, then the bus-wiring Release (ADR-0015).
 
 ---
 
