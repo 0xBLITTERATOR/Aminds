@@ -7225,6 +7225,934 @@ static void test_match_rows_b14(void)
 
 }
 
+/* ---------------------------------------------------------------- */
+/* R0349 (batch B15): Table 8-12's MATCH half - 36 forms whose         */
+/* documented r/w the model really performs. MOVE to CCR matches at    */
+/* every mode; MOVE to SR does not, and lives in the X-P13 function.   */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b15(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b15\n");
+
+    /* chk_w */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w executes");
+    expect_match("chk_w", &cpu);
+
+    /* chk_w_ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_ai executes");
+    expect_match("chk_w_ai", &cpu);
+
+    /* chk_w_al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_al executes");
+    expect_match("chk_w_al", &cpu);
+
+    /* chk_w_aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_aw executes");
+    expect_match("chk_w_aw", &cpu);
+
+    /* chk_w_di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_di executes");
+    expect_match("chk_w_di", &cpu);
+
+    /* chk_w_imm */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_IMM_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_imm executes");
+    expect_match("chk_w_imm", &cpu);
+
+    /* chk_w_ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_ix executes");
+    expect_match("chk_w_ix", &cpu);
+
+    /* chk_w_pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_pcdi executes");
+    expect_match("chk_w_pcdi", &cpu);
+
+    /* chk_w_pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_pcix executes");
+    expect_match("chk_w_pcix", &cpu);
+
+    /* chk_w_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_pd executes");
+    expect_match("chk_w_pd", &cpu);
+
+    /* chk_w_pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_pi executes");
+    expect_match("chk_w_pi", &cpu);
+
+    /* exg_aa */
+    opcode = (uint16_t)(AM_CPU_OPCODE_EXG_AA_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "exg_aa executes");
+    expect_match("exg_aa", &cpu);
+
+    /* exg_da */
+    opcode = (uint16_t)(AM_CPU_OPCODE_EXG_DA_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "exg_da executes");
+    expect_match("exg_da", &cpu);
+
+    /* exg_dd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_EXG_DD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "exg_dd executes");
+    expect_match("exg_dd", &cpu);
+
+    /* ext_l */
+    opcode = (uint16_t)(AM_CPU_OPCODE_EXT_L_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ext_l executes");
+    expect_match("ext_l", &cpu);
+
+    /* ext_w */
+    opcode = (uint16_t)(AM_CPU_OPCODE_EXT_W_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ext_w executes");
+    expect_match("ext_w", &cpu);
+
+    /* link */
+    opcode = (uint16_t)(AM_CPU_OPCODE_LINK_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "link executes");
+    expect_match("link", &cpu);
+
+    /* move_an_usp */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_AN_USP_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_an_usp executes");
+    expect_match("move_an_usp", &cpu);
+
+    /* move_ccr_ai */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_ai executes");
+    expect_match("move_ccr_ai", &cpu);
+
+    /* move_ccr_al */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_al executes");
+    expect_match("move_ccr_al", &cpu);
+
+    /* move_ccr_an */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_AN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_an executes");
+    expect_match("move_ccr_an", &cpu);
+
+    /* move_ccr_aw */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_aw executes");
+    expect_match("move_ccr_aw", &cpu);
+
+    /* move_ccr_di */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_di executes");
+    expect_match("move_ccr_di", &cpu);
+
+    /* move_ccr_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_DN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_dn executes");
+    expect_match("move_ccr_dn", &cpu);
+
+    /* move_ccr_imm */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_IMM_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_imm executes");
+    expect_match("move_ccr_imm", &cpu);
+
+    /* move_ccr_ix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_ix executes");
+    expect_match("move_ccr_ix", &cpu);
+
+    /* move_ccr_pcdi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_pcdi executes");
+    expect_match("move_ccr_pcdi", &cpu);
+
+    /* move_ccr_pcix */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_pcix executes");
+    expect_match("move_ccr_pcix", &cpu);
+
+    /* move_ccr_pd */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_pd executes");
+    expect_match("move_ccr_pd", &cpu);
+
+    /* move_ccr_pi */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_CCR_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_ccr_pi executes");
+    expect_match("move_ccr_pi", &cpu);
+
+    /* move_sr_dest_dn */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_DN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_sr_dest_dn executes");
+    expect_match("move_sr_dest_dn", &cpu);
+
+    /* move_usp_an */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_USP_AN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "move_usp_an executes");
+    expect_match("move_usp_an", &cpu);
+
+    /* reset */
+    opcode = (uint16_t)(AM_CPU_OPCODE_RESET_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "reset executes");
+    expect_match("reset", &cpu);
+
+    /* swap */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SWAP_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "swap executes");
+    expect_match("swap", &cpu);
+
+    /* trapv */
+    opcode = (uint16_t)(AM_CPU_OPCODE_TRAPV_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "trapv executes");
+    expect_match("trapv", &cpu);
+
+    /* unlk */
+    opcode = (uint16_t)(AM_CPU_OPCODE_UNLK_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "unlk executes");
+    expect_match("unlk", &cpu);
+
+    /* ILLEGAL: its own cost is Table 8-14's Illegal Instruction entry
+     * 34(4/3), published centrally - the SAME code path and the SAME
+     * cell X-P2 already records for TRAP #n, so the -1 read there is
+     * the same phenomenon rather than a new one. The entry-level
+     * exception-list rows are about the entry sequence, not about which
+     * instruction triggered it. */
+    opcode = (uint16_t)AM_CPU_OPCODE_ILLEGAL_MATCH;
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 4u * 4u, 0x00000280u);
+    cpu.ssp = 0x00000300u;
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("ILLEGAL", "X-P2 (same central entry)", &cpu, 3u, 3u, 1u);
+
+}
+
+/* ---------------------------------------------------------------- */
+/* R0349: X-P13 - 21 Table 8-12 forms whose documented read count     */
+/* includes a prefetch this model does not perform (S-1). MOVE to SR  */
+/* at every mode, the six ANDI/EORI/ORI-to-CCR/SR forms, and the      */
+/* RTS/RTE/RTR return family. Uniform -1 read.                        */
+/* ---------------------------------------------------------------- */
+
+static void test_miscellaneous_prefetch_exception_list(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_miscellaneous_prefetch_exception_list\n");
+
+    /* andi_b_ccr: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ANDI_B_CCR_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("andi_b_ccr", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* andi_w_sr: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ANDI_W_SR_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("andi_w_sr", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* eori_b_ccr: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_EORI_B_CCR_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("eori_b_ccr", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* eori_w_sr: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_EORI_W_SR_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("eori_w_sr", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* move_sr_ai: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_ai", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* move_sr_al: documented (5/0), real (4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_al", "X-P13", &cpu, 4u, 0u, 1u);
+
+    /* move_sr_an: documented (2/0), real (1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_AN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_an", "X-P13", &cpu, 1u, 0u, 1u);
+
+    /* move_sr_aw: documented (4/0), real (3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_aw", "X-P13", &cpu, 3u, 0u, 1u);
+
+    /* move_sr_di: documented (4/0), real (3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_di", "X-P13", &cpu, 3u, 0u, 1u);
+
+    /* move_sr_dn: documented (2/0), real (1/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DN_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_dn", "X-P13", &cpu, 1u, 0u, 1u);
+
+    /* move_sr_imm: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_IMM_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_imm", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* move_sr_ix: documented (4/0), real (3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_ix", "X-P13", &cpu, 3u, 0u, 1u);
+
+    /* move_sr_pcdi: documented (4/0), real (3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_pcdi", "X-P13", &cpu, 3u, 0u, 1u);
+
+    /* move_sr_pcix: documented (4/0), real (3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_pcix", "X-P13", &cpu, 3u, 0u, 1u);
+
+    /* move_sr_pd: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_pd", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* move_sr_pi: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("move_sr_pi", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* ori_b_ccr: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ORI_B_CCR_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("ori_b_ccr", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* ori_w_sr: documented (3/0), real (2/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ORI_W_SR_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("ori_w_sr", "X-P13", &cpu, 2u, 0u, 1u);
+
+    /* rte: documented (5/0), real (4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_RTE_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("rte", "X-P13", &cpu, 4u, 0u, 1u);
+
+    /* rtr: documented (5/0), real (4/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_RTR_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("rtr", "X-P13", &cpu, 4u, 0u, 1u);
+
+    /* rts: documented (4/0), real (3/0) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_RTS_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000300u, 0x00000180u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_recorded_difference("rts", "X-P13", &cpu, 3u, 0u, 1u);
+
+}
+
+/* ---------------------------------------------------------------- */
+/* R0349: S-4 / X-P14. MOVE from SR to MEMORY documents 8(1/1) - one  */
+/* read and one write, the read-modify-write shape CLR shares. This   */
+/* model's handle_move_sr_dest_* write WITHOUT reading the            */
+/* destination first, while handle_clr_*_* deliberately DO read       */
+/* (with a source comment citing real hardware). That is an           */
+/* inconsistency INSIDE this model, not a prefetch effect, so it gets */
+/* its own helper and its own disclosed simplification rather than    */
+/* being folded into S-1's X-P13 above.                               */
+/* ---------------------------------------------------------------- */
+
+static void expect_move_from_sr_missing_read(const char *form, const am_cpu_t *cpu,
+                                             unsigned expected_reads, unsigned expected_writes)
+{
+    char message[360];
+
+    snprintf(message, sizeof(message),
+             "%s: actual (%u/%u) is the expected-actual recorded for X-P14 - 1 fewer read than the "
+             "documented (%u/%u). Table 8-12 prints MOVE from SR to memory as a read-modify-write, "
+             "the same shape CLR has; this model writes without reading the destination first (S-4), "
+             "unlike handle_clr_* which deliberately does. Writes identical",
+             form, g_reads, g_writes,
+             (unsigned)cpu->last_instruction_timing.r,
+             (unsigned)cpu->last_instruction_timing.w);
+    CHECK(g_reads == expected_reads
+          && g_writes == expected_writes
+          && (unsigned)cpu->last_instruction_timing.r == g_reads + 1u
+          && (unsigned)cpu->last_instruction_timing.w == g_writes, message);
+}
+
+static void test_move_from_sr_missing_read_exception_list(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_move_from_sr_missing_read_exception_list\n");
+
+    /* move_sr_dest_ai: documented (2/1), real (1/1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_move_from_sr_missing_read("move_sr_dest_ai", &cpu, 1u, 1u);
+
+    /* move_sr_dest_al: documented (4/1), real (3/1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_move_from_sr_missing_read("move_sr_dest_al", &cpu, 3u, 1u);
+
+    /* move_sr_dest_aw: documented (3/1), real (2/1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_move_from_sr_missing_read("move_sr_dest_aw", &cpu, 2u, 1u);
+
+    /* move_sr_dest_di: documented (3/1), real (2/1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_move_from_sr_missing_read("move_sr_dest_di", &cpu, 2u, 1u);
+
+    /* move_sr_dest_ix: documented (3/1), real (2/1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0800u);
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_move_from_sr_missing_read("move_sr_dest_ix", &cpu, 2u, 1u);
+
+    /* move_sr_dest_pd: documented (2/1), real (1/1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_move_from_sr_missing_read("move_sr_dest_pd", &cpu, 1u, 1u);
+
+    /* move_sr_dest_pi: documented (2/1), real (1/1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_SR_DEST_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[0] = 0x00000200u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    am_memory_write16(&memory, 0x00000300u, 0x2000u);
+    am_memory_write32(&memory, 0x00000302u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.sr = (uint16_t)(cpu.sr | AM_CPU_SR_SUPERVISOR);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_move_from_sr_missing_read("move_sr_dest_pi", &cpu, 1u, 1u);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -7395,6 +8323,9 @@ int main(void)
     test_match_rows_b13();
     test_movem_extra_read_exception_list();
     test_match_rows_b14();
+    test_match_rows_b15();
+    test_miscellaneous_prefetch_exception_list();
+    test_move_from_sr_missing_read_exception_list();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();
