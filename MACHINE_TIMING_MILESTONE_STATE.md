@@ -62,12 +62,41 @@ clausola (ii)+STOP+poll+**X-C7** decisi qui e implementati da R0353;
 split in due release; S-2 confermata senza primitiva di lock; conferme
 strutturali D5/D6 programmate come obblighi di Gate).
 
-**Prossimo: Gate 2 in due passaggi** (`gate-architecture-review` con
-override `model: fable`, secondo passaggio CIECO per prassi stabilita
-di questo progetto), verbatim in `R0352/docs/`, set di condizioni fuso
-presentato a Francesco con richiesta esplicita di approvazione.
-**Nessuna implementazione prima della sua approvazione** (Manifest
-Sec 6.3).
+**GATE 2 COMPLETATO (2026-08-23), fase di design CHIUSA.** Due
+passaggi indipendenti su Fable, entrambi PASS WITH CONDITIONS (pass 1:
+10 condizioni; pass 2, eseguito CIECO col verdetto congelato prima
+della riconciliazione: 7; il primo tentativo del pass 2 e' morto per
+limite di sessione PRIMA di scrivere alcunche' — retry riuscito su
+Fable, nessun fallback Opus). **Unione fusa e de-duplicata: 13 item
+obbligatori** (pass 2, Appendice A.5), **tutti applicati** al testo
+dell'ADR, al record di Gate 0 e alle nuove specs di Gate 1 (commit
+`49e60cf`). Una contraddizione fattuale risolta con verifica a tre
+metodi al commit citato: **la dispatch table ha 1.165 righe, non
+1.164** — il regex di conteggio della campagna perdeva la riga NOP a
+mask letterale; la conclusione 100%/zero-UNAVAILABLE regge, i conteggi
+assoluti nei documenti vivi sono corretti qui.
+
+**ADR-0015: Accepted SUBJECT TO RATIFICATION** — sotto l'istruzione
+viva di continuazione di Francesco del 2026-08-23 («continua senza
+fermarti con tutte le release della milestone "Machine Timing"»), data
+DOPO che il verdetto del pass 1 gli era stato riportato; stesso
+pattern della rinumerazione ADR applicata a R0326 sotto il grant di
+autonomia. La ratifica esplicita resta sua.
+
+**Chiusura del pin di fase design — scoperta collaterale:** il pin
+`fable`/`opus` NON e' mai stato committato (HEAD non ha mai avuto le
+due chiavi; il pin viveva solo su disco — e' QUESTA la "M
+.claude/settings.json" perpetua osservata da R0328 in poi, ora
+spiegata). Chiavi rimosse dal disco; il file coincide di nuovo con
+HEAD; nessun commit necessario. Le sessioni future partono dal model
+del settings utente.
+
+**Decisione modello per Gate 3 (registrata da entrambi i pass, P2-R1):
+Opus via `gate-new-mechanism-implementation`**; fallback in sessione
+principale solo su indisponibilita' confermata, registrandola. Gate 4:
+default Sonnet non disponibile in sessione (sessione su Fable per
+scelta CLI di Francesco) — gap dichiarato per rule 14, si procede sul
+modello in vigore.
 
 ---
 
@@ -1460,7 +1489,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | H-7 | IPL sample point relative to the instruction's last bus cycle (Figure 5-11) | sample at the start of the step, same CCK as the previous boundary (ADR-0013 Decision 2) | bus-trace evidence; Figure 5-11 re-read at the bus-wiring Release |
 | H-8 | The clocks a partially-executed instruction consumed **before** a Group 0 (Address Error) fault. Table 8-14 documents the entry (50(4/7)); Section 8 documents totals for *completed* instructions; the pre-fault time appears nowhere | the published cost of an Address-Error-consumed execution is the entry cost alone (X-C2, R0326) | bus-trace evidence would show the aborted instruction's pre-fault cycles directly. **Named consequence:** for deep effective addresses the pre-fault plus entry bus cycles can exceed the published 50 clocks (e.g. `MOVE.L (xxx).L,(xxx).L` trapped on its destination write: 7 + 9 word cycles = 64), a second instance of ADR-0013 3(c)'s negative-remainder class — latent while nothing is charged, and a named obligation of ADR-0015 |
 | S-1 (disclosed simplification, Sec 17.6 — not a hypothesis) | The 68000's fetch-ahead is documented to exist (Section 8, Table 8-9, Table 8-14) but is not modelled | none — totals are exact without it; consequence: stale-fetch semantics for code modifying the following word(s) | Historical Validation failure attributable to stale fetch, or bus-trace evidence; remedy is a CPU-internal prefetch queue (ADR-0013 Decision 5's reopen condition) |
-| S-2 (disclosed simplification, registered R0340/B8 slice 3 — not a hypothesis) | TAS's own MC68000-documented indivisible (locked) read-modify-write bus cycle is not modelled — `handle_tas_*`'s own 7 memory forms each perform a plain, interruptible read then a plain, interruptible write, confirmed by direct inspection of every handler. Corroborated by AHRM finding F-6 ("the indivisible read-modify-write cycle... will not fit into a DMA memory access slot"), independently captured in R0325's own research before this question was asked. Extends R0326's own Class P framework (`specs/instruction_timing_semantics.md` Sec 8.4, which explicitly anticipated single-operand mnemonics needing this) with exception-list entry **X-P7**: documented `n(r/w)` is published and charged exactly as composed; the model's own real access is one read short at every memory form (writes identical), confirmed exhaustively (all 7 forms) at R0340's own Gate 4, first run, zero correction needed | none — TAS's own documented figure is published faithfully; consequence: TAS's own real execution in this model is interruptible by DMA in a way the documented figure assumes it is not | bus-trace evidence, or an actual locked-bus-cycle primitive at the bus-wiring Release (ADR-0015) — named obligation, same as S-1's own remedy trigger |
+| S-2 (disclosed simplification, registered R0340/B8 slice 3 — not a hypothesis) | TAS's own MC68000-documented indivisible (locked) read-modify-write bus cycle is not modelled — `handle_tas_*`'s own 7 memory forms each perform a plain, interruptible read then a plain, interruptible write, confirmed by direct inspection of every handler. Corroborated by AHRM finding F-6 ("the indivisible read-modify-write cycle... will not fit into a DMA memory access slot"), independently captured in R0325's own research before this question was asked. Extends R0326's own Class P framework (`specs/instruction_timing_semantics.md` Sec 8.4, which explicitly anticipated single-operand mnemonics needing this) with exception-list entry **X-P7**: documented `n(r/w)` is published and charged exactly as composed; the model's own real access is one read short at every memory form (writes identical), confirmed exhaustively (all 7 forms) at R0340's own Gate 4, first run, zero correction needed | none — TAS's own documented figure is published faithfully; consequence: TAS's own real execution in this model is interruptible by DMA in a way the documented figure assumes it is not | bus-trace evidence, or the Custom Chipset milestone's arbiter work — **trigger transferred by ADR-0015 Decision 12** (no lock primitive at the bus-wiring Release: with no DMA participant a lock is unobservable, and AHRM F-6 makes the eventual enforcement an arbiter-side exclusion whose semantics are Custom Chipset research) |
 
 ## Known Architectural Gaps Registry (this milestone)
 
@@ -1522,7 +1551,30 @@ New in this milestone:
   (AHRM finding F-6 already documents that TAS's own indivisible cycle
   will not fit a DMA slot at all — a hard exclusion the arbiter will
   need to enforce, not merely a timing detail).
-- **Scc's own memory-destination addressing modes are not implemented
+- **Registrazioni di ADR-0015 (fase design, 2026-08-23; implementazione a
+R0352/R0353):** **X-C6** riservata — resto di boundary negativo per
+esecuzioni consumate da Group 0 con EA profondi: si addebita solo il
+tempo realmente concesso, convenzione numerata che risolve la
+conseguenza nominata di H-8 (gate: invariante `4*(r+w) <= n` su tutte
+le celle pubblicate, asserita al Gate 4 di R0352). **X-C7** riservata —
+costo dell'entry di interrupt autovettorizzato = Table 8-14 `44(5/3)`
+come stampato, footnote IACK-4-clock dichiarata, kind CONVENTION,
+pubblicata dal percorso d'entry a R0353; H-6 resta aperta col modello
+E-clock deferito al lavoro CIA/Paula. **X-P15** riservata — la sequenza
+di reset esegue 4 dei 6 read documentati (coppia prefetch S-1).
+**Nuovo open check, non-quarantinante:** l'immagine di pagina di
+Figure 2-6 (M68000 UM) come conferma economica dell'ordine delle parole
+a 32 bit — l'ordine e' regolato dal testo normativo del manuale
+(l'ordinale «the second word» + lo scopo dichiarato della figura),
+inferenza a ragionamento esplicito per disciplina F-13; nessun dato
+pubblicato e nessun grant ne dipende. **H-7:** il re-read di Figure
+5-11 e' discharged by disclosure (waveform illeggibile in forma testo,
+stesso limite di Appendix B); convenzione invariata, resta aperta.
+**Registro gap: l'item ADR-0004/0005 (Machine Bus deferito) si chiude
+con ADR-0015** — il bus e' deciso; conferma strutturale alle release di
+implementazione.
+
+**Scc's own memory-destination addressing modes are not implemented
   at all** — found at R0341 (batch B8, slice 4): every one of the 16
   condition-code dispatch rows uses `MASK=0xFFF8` (register-direct
   only); no `handle_s<cc>_ai`/`_al`/`_aw`/`_di`/`_ix`/`_pd`/`_pi`
