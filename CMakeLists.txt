@@ -1098,6 +1098,16 @@ target_link_libraries(test_cpu_timing_cmpi PRIVATE aminds_machine)
 add_executable(test_cpu_timing_moveq tests/machine/test_cpu_timing_moveq.c)
 target_link_libraries(test_cpu_timing_moveq PRIVATE aminds_machine)
 
+# R0337 (Machine Timing milestone, data-rollout batch B7, fifth and
+# final slice): the 52 ADDQ.B/W/L and SUBQ.B/W/L dispatch rows of
+# Table 8-5's own ADDQ/SUBQ rows - closing Table 8-5 entirely. A 3-bit
+# quick immediate at bits 11-9, no extension word, a genuine three-way
+# destination split (op #,Dn / op #,An / op #,M, the first two both
+# standalone).
+# See releases/R0337_CPU_Instruction_Timing_Addq_Subq/specs/.
+add_executable(test_cpu_timing_addq_subq tests/machine/test_cpu_timing_addq_subq.c)
+target_link_libraries(test_cpu_timing_addq_subq PRIVATE aminds_machine)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
@@ -1200,6 +1210,7 @@ add_test(NAME cpu_timing_addi_subi COMMAND test_cpu_timing_addi_subi)
 add_test(NAME cpu_timing_andi_eori_ori COMMAND test_cpu_timing_andi_eori_ori)
 add_test(NAME cpu_timing_cmpi COMMAND test_cpu_timing_cmpi)
 add_test(NAME cpu_timing_moveq COMMAND test_cpu_timing_moveq)
+add_test(NAME cpu_timing_addq_subq COMMAND test_cpu_timing_addq_subq)
 
 add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running repository verification..."
@@ -1404,10 +1415,12 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_timing_cmpi>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Instruction Timing, data batch B7 slice 4 - MOVEQ - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_timing_moveq>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Instruction Timing, data batch B7 slice 5 - ADDQ/SUBQ - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_timing_addq_subq>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0324 + R0325 + R0326 + R0327 + R0328 + R0329 + R0330 + R0331 + R0332 + R0333 + R0334 + R0335 + R0336 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0324 + R0325 + R0326 + R0327 + R0328 + R0329 + R0330 + R0331 + R0332 + R0333 + R0334 + R0335 + R0336 + R0337 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
@@ -1438,4 +1451,5 @@ add_custom_target(verify
             test_cpu_timing_and_or test_cpu_timing_eor test_cpu_timing_cmp
             test_cpu_timing_addi_subi test_cpu_timing_andi_eori_ori
             test_cpu_timing_cmpi test_cpu_timing_moveq
+            test_cpu_timing_addq_subq
 )
