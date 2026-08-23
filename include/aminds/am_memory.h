@@ -18,6 +18,37 @@
  * Bus yet). Per the Manifest's State Ownership Principle (Sec 15.6),
  * am_memory_t is the sole owner of its backing store - callers must
  * never reach into the `data` field directly.
+ *
+ * R0352 - Machine Timing: The Timed Bus Path wires that direct call to
+ * the machine's clock (ADR-0015, Decisions 2 and 3). Memory now has TWO
+ * access paths over ONE backing store:
+ *
+ *   - THE SIX ACCESSORS BELOW ARE THE CPU'S BUS-CYCLE PATH. With a bus
+ *     attached, each of them obtains a grant from the Machine Bus for
+ *     every 16-bit bus cycle it performs, and machine time advances
+ *     accordingly. With no bus attached - NULL, the zero-init value -
+ *     they behave exactly as they did before R0352, which is the bench
+ *     posture every subsystem-alone test suite uses.
+ *   - THE am_memory_storage_* SEXTET IS THE UNTIMED PATH. Byte-identical
+ *     to the bench behaviour of the six accessors, and it NEVER consults
+ *     the bus. Its users are DMA participants (whose slot the arbiter
+ *     has already granted when it scheduled them), composed-machine test
+ *     seeding, and observation (Manifest Sec 15.7). That it cannot
+ *     re-enter the bus is also what breaks the Memory -> Bus -> Chipset
+ *     -> Memory call cycle (ADR-0015 Alternative E3).
+ *
+ * THE CONST CONTRACT, stated rather than left as an idiom (ADR-0015
+ * Decision 2, obligation (b)):
+ *
+ *   `const am_memory_t *` promises THE STORAGE IS NOT MODIFIED. It has
+ *   never promised that MACHINE TIME STANDS STILL.
+ *
+ * A CPU read is a machine event: it occupies a bus slot and costs
+ * colour clocks whether or not it changes a byte. C's const-qualification
+ * of a pointer MEMBER protects the pointer, not the pointee, so the bus
+ * reachable through a `const am_memory_t *` is fully usable while
+ * `data` remains fully protected - and that protection is doing real
+ * work in the ~48 suites whose snapshot comparisons depend on it.
  */
 #ifndef AMINDS_AM_MEMORY_H
 #define AMINDS_AM_MEMORY_H
@@ -34,16 +65,90 @@
  */
 #define AM_MEMORY_INTERIM_SIZE 1024u
 
+/*
+ * Forward declaration ONLY (ADR-0015 Alternative E3): am_memory.h does
+ * not include am_bus.h, and am_bus.h does not include am_memory.h, so
+ * there is no cycle at type level. Only am_memory.c, which must call
+ * the bus, includes the bus header.
+ */
+struct am_bus;
+
 typedef struct am_memory {
     int initialized;
+    /*
+     * The Machine Bus this memory's timed path consults, or NULL.
+     *
+     * NULL - the zero-init value - IS the bench posture: no bus, no
+     * timing, behaviour byte-identical to R0351's. A composed machine
+     * has this set from am_machine_init onward and never unset; there
+     * is no detach operation, because a machine that lost its bus would
+     * be a machine outside historical time with nothing to say so.
+     *
+     * Wiring, not state (ADR-0015 Decision 8): set once, survives
+     * am_memory_reset, and excluded from cross-instance state
+     * comparisons whose helpers assert its topology instead.
+     */
+    struct am_bus *bus;
     unsigned char data[AM_MEMORY_INTERIM_SIZE];
 } am_memory_t;
 
 /* Initializes memory to a deterministic default state (all bytes 0). */
 am_status_t am_memory_init(am_memory_t *memory);
 
-/* Resets memory to its defined reset state. Idempotent. */
+/*
+ * Resets memory to its defined reset state. Idempotent.
+ *
+ * Preserves BOTH the backing store's contents (RAM survives a CPU
+ * reset on real hardware) and the bus attachment (wiring survives
+ * reset - ADR-0015 Decision 9).
+ */
 am_status_t am_memory_reset(am_memory_t *memory);
+
+/*
+ * Attaches a Machine Bus, turning the six accessors below into the
+ * CPU's timed bus-cycle path (ADR-0015 Decision 2).
+ *
+ * ALL WIRING IS PERFORMED BY am_machine_init, AND BY NOTHING ELSE
+ * (ADR-0015 Decision 1) - am_machine_init is the one component that
+ * already sees every subsystem, so making it the only wiring site is
+ * what keeps the dependency graph acyclic and inspectable.
+ *
+ * Params: memory - must be initialized. bus - must be non-NULL;
+ *         detaching is not an operation this model has.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
+
+/*
+ * THE SIX ACCESSORS BELOW ARE THE CPU'S BUS-CYCLE PATH (ADR-0015
+ * Decision 3). What that adds to each of them, when a bus is attached:
+ *
+ *   - ALL of the accessor's existing validation - null, initialized,
+ *     range - completes BEFORE its first bus cycle. A rejected access
+ *     therefore advances no machine time, and a partially transferred
+ *     access is impossible by construction (accessor atomicity,
+ *     ADR-0015 Decision 2).
+ *   - Byte and word accesses are ONE bus cycle. A 32-bit access is TWO
+ *     bus cycles, LOW ADDRESS (the high-order word) FIRST, each
+ *     obtaining its own grant and performing its own 16-bit transfer at
+ *     that grant. The layout is transcribed from the M68000 User's
+ *     Manual Section 2; the ascending-address ORDER is a stated-
+ *     reasoning inference from the same section's normative text ("the
+ *     second word of that operand is located at address n+2") read with
+ *     Figure 2-6's declared purpose, not a bare transcription. Two
+ *     grants rather than one deliberately declines to invent atomicity
+ *     the hardware does not have: a future DMA write landing between
+ *     the two word cycles must be visible to the second.
+ *   - If a bus cycle cannot be granted, the accessor propagates that
+ *     status immediately and performs NO storage transfer for that
+ *     cycle. For a 32-bit access whose SECOND cycle fails, the first
+ *     word has already been transferred - which is the honest
+ *     consequence of each cycle transferring at its own grant, not a
+ *     defect.
+ *
+ * With no bus attached every one of them behaves exactly as it did
+ * before R0352.
+ */
 
 /*
  * Reads a 32-bit big-endian value (MC68000 byte order: most
@@ -146,5 +251,44 @@ am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
  */
 am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
                               uint8_t value);
+
+/*
+ * The untimed storage path (ADR-0015 Decision 3): six functions that
+ * are byte-identical to the BENCH behaviour of the six accessors above
+ * - same bounds, same byte order, same status codes - and that NEVER
+ * consult the bus, whether one is attached or not.
+ *
+ * They exist because three real callers must reach storage WITHOUT
+ * asking for a bus slot:
+ *
+ *   - DMA participants, when they exist: the arbiter that scheduled a
+ *     participant has already granted its slot, so re-requesting one
+ *     would charge the same cycle twice;
+ *   - composed-machine test seeding: preparing a machine's memory is
+ *     not something the machine's clock should measure;
+ *   - observation (Manifest Sec 15.7): reading state to check it must
+ *     not change the state being checked.
+ *
+ * It is also the structural half of ADR-0015 Alternative E3: a path
+ * that cannot re-enter the bus is what makes Memory -> Bus -> Chipset
+ * -> Memory impossible. `am_cpu.c` contains ZERO calls to this sextet -
+ * every CPU access is a timed one - and that is enforced by
+ * tests/check_bus_discipline.sh rather than by convention.
+ *
+ * Same parameters, same bounds and the same return codes as their
+ * timed counterparts above.
+ */
+am_status_t am_memory_storage_read8(const am_memory_t *memory, uint32_t address,
+                                     uint8_t *out_value);
+am_status_t am_memory_storage_read16(const am_memory_t *memory, uint32_t address,
+                                      uint16_t *out_value);
+am_status_t am_memory_storage_read32(const am_memory_t *memory, uint32_t address,
+                                      uint32_t *out_value);
+am_status_t am_memory_storage_write8(am_memory_t *memory, uint32_t address,
+                                      uint8_t value);
+am_status_t am_memory_storage_write16(am_memory_t *memory, uint32_t address,
+                                       uint16_t value);
+am_status_t am_memory_storage_write32(am_memory_t *memory, uint32_t address,
+                                       uint32_t value);
 
 #endif /* AMINDS_AM_MEMORY_H */

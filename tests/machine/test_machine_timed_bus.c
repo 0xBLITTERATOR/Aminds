@@ -1,0 +1,857 @@
+/*
+ * test_machine_timed_bus.c
+ *
+ * Host-Side Automated Validation for R0352 - Machine Timing: The Timed
+ * Bus Path. Same tiny, dependency-free [PASS]/[FAIL] style as every
+ * other test file in this project.
+ *
+ * These tests were written BEFORE the implementation existed (Manifest
+ * Sec 5.1/5.5), against
+ * releases/R0352_Machine_Timing_Timed_Bus_Path/specs/validation_strategy.md
+ * and the binding traces in that folder's timed_bus_path_semantics.md
+ * Sec 5. Where a number below is normative it is named as such: ADR-0015
+ * Decision 4 declares its own worked example NORMATIVE ("any reading of
+ * this Decision that produces a different trace is the wrong reading"),
+ * so these assertions are the specification's numbers, not the
+ * implementation's.
+ *
+ * What is under test:
+ *
+ *   - am_bus_t as the Machine Bus (ADR-0015 Decision 1): the
+ *     arbitration policy (a CPU slot is eligible iff hpos is EVEN -
+ *     H-3, read from Figure 6-9's structure), the per-CCK catch-up
+ *     order (Timing, then every clocked participant, then the CPU's
+ *     pending access), and the CPU's time-debt bookkeeping.
+ *   - am_memory_t's bus attachment (Decision 2): the six existing
+ *     accessors ARE the CPU's timed bus-cycle path when a bus is
+ *     attached, and the parallel am_memory_storage_* sextet is the
+ *     untimed path (Decision 3).
+ *   - am_machine_step's clause (iii) (ADR-0013 Decision 2): the
+ *     CCK-exact duration of one instruction, bus waits included.
+ *   - am_machine_reset's new order and its documented end state
+ *     (Decision 9): timing -> chipset -> memory -> bus -> cpu, then the
+ *     Table 8-14 RESET remainder, ending at cck == 20.
+ *   - The refined determinism contract (Decision 8): wiring is
+ *     identity, not state - two machines are compared by STATE
+ *     EQUALITY, with the wiring pointers excluded and their topology
+ *     and constancy asserted separately, per instance.
+ *
+ * NOT covered here, deliberately and by R0352's own scope boundary
+ * (ADR-0015 Decision 11): the boundary interrupt poll, clause (ii)'s
+ * exception-processing step, X-C7, the STOP state, level-7 edge
+ * detection and exception priority arbitration - all R0353's. Also out
+ * of scope: real DMA participants, the region model, the bus-cycle
+ * trace hook, and TAS's locked cycle (S-2 stands).
+ *
+ * DISCLOSED INTERIM POSTURE, asserted nowhere because it is an absence:
+ * until R0353, a stepped STOP executes without halting, and the
+ * boundary poll is vacuous because no interrupt source exists.
+ */
+#include "aminds/am_machine.h"
+#include "aminds/am_bus.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static int g_failures = 0;
+
+#define CHECK(cond, message) \
+    do { \
+        if (cond) { \
+            printf("  [PASS] %s\n", message); \
+        } else { \
+            printf("  [FAIL] %s\n", message); \
+            g_failures++; \
+        } \
+    } while (0)
+
+/* The machine's documented reset end state (ADR-0015 Decision 9, and
+ * Decision 4's NORMATIVE worked example): Table 8-14's RESET row is
+ * 40(6/0), and the 68000 clock is exactly 2 x CCK, so reset ends at
+ * CCK 20 with the beam on slot 20 of line 0 of frame 0. */
+#define RESET_END_CCK   20u
+#define RESET_END_HPOS  20u
+
+/* Where this file's seeded programs live, and the initial SSP they are
+ * reset with. Both are inside AM_MEMORY_INTERIM_SIZE (1024) with room
+ * for the deepest exception frame this file provokes (14 bytes). */
+#define PROGRAM_BASE    0x00000100u
+#define INITIAL_SSP     0x00000300u
+
+/* --- The state-equality helper (ADR-0015 Decision 8) --------------------- *
+ *
+ * The determinism property this project has asserted since R0002 -
+ * "two machines fed the same inputs evolve identically" - was asserted
+ * as a cross-instance whole-struct memcmp. That can no longer work, and
+ * the reason is not a defect: from this Release on, am_machine_t
+ * contains WIRING POINTERS (memory->bus, bus->timing, bus->chipset),
+ * and two machines at different addresses necessarily hold different
+ * pointer values. No attachment design survives a cross-instance
+ * memcmp (Gate 0 record; ADR-0015 Decision 8).
+ *
+ * So the property is asserted as EQUALITY OF STATE instead: every field
+ * that machine execution can change, compared field by field, with the
+ * wiring excluded. The exclusion rests on a CHECKED FACT rather than an
+ * exemption - machine_wiring_is_sound() below asserts the topology, and
+ * every caller asserts it again after the run, so "the pointers are set
+ * once at init and never change" is tested, not assumed.
+ */
+static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
+{
+    if (a->initialized != b->initialized) {
+        return 0;
+    }
+    if (memcmp(&a->cpu, &b->cpu, sizeof(a->cpu)) != 0) {
+        return 0;
+    }
+    /* Memory: everything the module owns EXCEPT the bus pointer. */
+    if (a->memory.initialized != b->memory.initialized) {
+        return 0;
+    }
+    if (memcmp(a->memory.data, b->memory.data, sizeof(a->memory.data)) != 0) {
+        return 0;
+    }
+    if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
+        return 0;
+    }
+    if (memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) != 0) {
+        return 0;
+    }
+    /* Bus: the non-pointer fields are its whole state. */
+    if (a->bus.initialized != b->bus.initialized) {
+        return 0;
+    }
+    if (a->bus.cpu_word_cycles != b->bus.cpu_word_cycles) {
+        return 0;
+    }
+    if (a->bus.cycle_cck_debt != b->bus.cycle_cck_debt) {
+        return 0;
+    }
+    return 1;
+}
+
+/*
+ * The wiring topology, per instance: every pointer non-NULL, and every
+ * pointer referencing THIS machine's own subsystems - never another
+ * instance's. This is the checked fact that licenses excluding the
+ * pointers from machine_state_equal above.
+ */
+static int machine_wiring_is_sound(const am_machine_t *m)
+{
+    return m->memory.bus == &m->bus
+        && m->bus.timing == &m->timing
+        && m->bus.chipset == &m->chipset
+        && m->bus.initialized == 1;
+}
+
+/* --- Seeding helpers ----------------------------------------------------- *
+ *
+ * Every seed below goes through the UNTIMED storage sextet
+ * (ADR-0015 Decision 3), which is exactly what it exists for: a
+ * composed machine's memory can be prepared without the preparation
+ * itself consuming machine time. test_the_storage_sextet_advances_no_
+ * machine_time asserts that property directly.
+ */
+static void seed_word(am_machine_t *m, uint32_t address, uint16_t value)
+{
+    am_memory_storage_write16(&m->memory, address, value);
+}
+
+/*
+ * Initializes a machine, seeds the two reset vectors (initial SSP at
+ * address 0, initial PC at address 4) plus the caller's program, and
+ * resets it. On return the machine sits at the documented reset end
+ * state: cck 20, hpos 20 - an EVEN, CPU-eligible slot.
+ */
+static void seed_machine(am_machine_t *m)
+{
+    am_machine_init(m);
+    am_memory_storage_write32(&m->memory, 0x00000000u, INITIAL_SSP);
+    am_memory_storage_write32(&m->memory, 0x00000004u, PROGRAM_BASE);
+}
+
+/* --- 1. Obligation (f): the composed machine's bus is attached ----------- */
+
+static void test_the_composed_machine_has_its_bus_attached(void)
+{
+    am_machine_t m = {0};
+    am_memory_t bench = {0};
+    uint64_t before;
+
+    printf("test_the_composed_machine_has_its_bus_attached\n");
+
+    CHECK(am_machine_init(&m) == AM_OK, "am_machine_init returns AM_OK");
+    CHECK(m.bus.initialized == 1, "the machine's bus subsystem is initialized");
+    CHECK(m.memory.bus == &m.bus,
+          "am_machine_init attaches the machine's OWN bus to its own memory - "
+          "obligation (f): the no-bus posture exists only on the bench");
+    CHECK(m.bus.timing == &m.timing && m.bus.chipset == &m.chipset,
+          "the bus is wired to this machine's own timing and chipset, and to nothing else "
+          "(ADR-0015 Decision 1: all wiring is performed by am_machine_init)");
+    CHECK(m.bus.cpu_word_cycles == 0u && m.bus.cycle_cck_debt == 0u,
+          "a freshly initialized bus owes no time and has granted no cycles");
+
+    /* The attachment is not merely a pointer: a stepped instruction's
+     * own fetch really consumes grant slots. */
+    seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
+    am_memory_storage_write32(&m.memory, 0x00000004u, PROGRAM_BASE);
+    am_memory_storage_write32(&m.memory, 0x00000000u, INITIAL_SSP);
+    am_machine_reset(&m);
+    before = m.timing.cck;
+    CHECK(am_machine_step(&m) == AM_OK, "a step of the composed machine returns AM_OK");
+    CHECK(m.timing.cck > before,
+          "the stepped instruction's own opcode fetch consumed grant slots - the bus really "
+          "is in the path, not merely referenced");
+
+    CHECK(bench.bus == NULL && am_memory_init(&bench) == AM_OK && bench.bus == NULL,
+          "a bench am_memory_t has NO bus attached, before and after init - NULL (zero-init) "
+          "is the bench posture (ADR-0015 Decision 2)");
+}
+
+/* --- 2. Reset: ADR-0015 Decision 4's NORMATIVE worked example ------------ */
+
+static void test_reset_ends_at_the_documented_reset_cost(void)
+{
+    am_machine_t m = {0};
+    am_machine_t once = {0};
+    am_machine_t twice = {0};
+
+    printf("test_reset_ends_at_the_documented_reset_cost\n");
+    seed_machine(&m);
+
+    CHECK(am_machine_reset(&m) == AM_OK, "am_machine_reset returns AM_OK");
+    /*
+     * The NORMATIVE trace (ADR-0015 Decision 4, quoting Decision 9):
+     * the clock is reset first, so the CPU's two vector read32s are four
+     * word bus cycles granted at hpos 0, 2, 4 and 6; the last one's own
+     * two CCK land the machine at cck 8; the machine then charges Table
+     * 8-14's RESET row, 40(6/0) = 20 CCK, as a boundary remainder of
+     * 20 - 2*4 = 12 CCK. 8 + 12 = 20.
+     */
+    CHECK(m.timing.cck == RESET_END_CCK,
+          "reset ends at cck == 20 - Table 8-14's RESET row, 40(6/0), is exactly 20 CCK "
+          "(ADR-0015 Decision 9; Decision 4's worked example is normative)");
+    CHECK(m.timing.hpos == RESET_END_HPOS,
+          "reset ends on slot 20 of the line - an EVEN, CPU-eligible slot (H-3)");
+    CHECK(m.timing.vpos == 0u && m.timing.frame == 0u,
+          "reset ends on line 0 of frame 0 - 20 CCK is well inside the first line");
+    CHECK(m.bus.cpu_word_cycles == 0u,
+          "the boundary charge zeroed the granted-cycle count: the next instruction starts "
+          "its own accounting from zero");
+    CHECK(m.bus.cycle_cck_debt == 0u,
+          "no cycle time is left owed at the end of reset - the last grant's own two CCK "
+          "were settled before the remainder was charged");
+    CHECK(m.cpu.pc == PROGRAM_BASE && m.cpu.ssp == INITIAL_SSP,
+          "the reset sequence really performed its two vector fetches through the timed path");
+    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_NONE,
+          "the CPU publishes NOTHING for reset (R0326's decision, unchanged): the RESET row "
+          "is charged by the machine, which is the component that knows a reset happened");
+
+    /* Wiring survives reset: am_memory_reset preserves the attachment
+     * and am_machine_reset never re-wires (ADR-0015 Decision 9). */
+    CHECK(machine_wiring_is_sound(&m),
+          "the wiring is bit-identical across reset - am_memory_reset preserves the "
+          "attachment and am_machine_reset never re-wires");
+
+    /* Reset idempotence, under state equality rather than memcmp
+     * (ADR-0015 Decision 8). */
+    seed_machine(&once);
+    seed_machine(&twice);
+    CHECK(am_machine_reset(&once) == AM_OK, "first reset returns AM_OK");
+    CHECK(am_machine_reset(&twice) == AM_OK, "first reset (2nd machine) returns AM_OK");
+    CHECK(am_machine_reset(&twice) == AM_OK, "second reset (2nd machine) returns AM_OK");
+    CHECK(machine_state_equal(&once, &twice),
+          "one reset and two resets leave STATE-equal machines - reset is idempotent, and "
+          "each reset re-charges exactly the same 20 CCK from the same origin");
+    CHECK(machine_wiring_is_sound(&once) && machine_wiring_is_sound(&twice),
+          "both machines' wiring is sound after reset - the exclusion in the state-equality "
+          "helper rests on this checked fact, not on an exemption");
+}
+
+/* --- 3. NOP: the smallest instruction charge ----------------------------- */
+
+static void test_nop_charges_two_cck_per_step(void)
+{
+    am_machine_t m = {0};
+
+    printf("test_nop_charges_two_cck_per_step\n");
+    seed_machine(&m);
+    seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
+    seed_word(&m, PROGRAM_BASE + 2u, AM_CPU_OPCODE_NOP);
+    am_machine_reset(&m);
+
+    /*
+     * NOP is Table 8-12's 4(1/0): 4 clocks = 2 CCK, one word bus cycle.
+     * From an EVEN boundary the fetch is granted immediately and costs
+     * exactly its own 2 CCK; the boundary remainder is 4/2 - 2*1 = 0.
+     * The step is therefore exactly 2 CCK, all of it real bus time.
+     */
+    CHECK(am_machine_step(&m) == AM_OK, "the first NOP step returns AM_OK");
+    CHECK(m.timing.cck == RESET_END_CCK + 2u,
+          "one NOP step from an even boundary charges EXACTLY 2 CCK - its single word bus "
+          "cycle, with a zero remainder (Table 8-12 NOP 4(1/0))");
+    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
+          && m.cpu.last_instruction_timing.n == 4u,
+          "the charge came from the instruction's own published EXACT cell, n == 4");
+    CHECK(m.bus.cpu_word_cycles == 0u && m.bus.cycle_cck_debt == 0u,
+          "the boundary left no debt and no carried count");
+
+    CHECK(am_machine_step(&m) == AM_OK, "the second NOP step returns AM_OK");
+    CHECK(m.timing.cck == RESET_END_CCK + 4u,
+          "two back-to-back NOPs cost 4 CCK - consecutive word cycles run at FULL SPEED on "
+          "alternate slots, exactly F-6's description; no parity wait is incurred");
+    CHECK(m.cpu.pc == PROGRAM_BASE + 4u, "both NOPs really executed");
+    CHECK(m.timing.hpos == RESET_END_HPOS + 4u && m.timing.vpos == 0u,
+          "the beam advanced with the instructions, staying on line 0");
+}
+
+/* --- 4. BSR.B, and the parity wait the NEXT step pays -------------------- */
+
+static void test_bsr_charges_nine_and_the_next_step_pays_the_parity_wait(void)
+{
+    am_machine_t m = {0};
+
+    printf("test_bsr_charges_nine_and_the_next_step_pays_the_parity_wait\n");
+    seed_machine(&m);
+    /* BSR.B with an 8-bit displacement of +2: target = (pc + 2) + 2. */
+    seed_word(&m, PROGRAM_BASE, (uint16_t)(AM_CPU_OPCODE_BSR_MATCH | 0x0002u));
+    seed_word(&m, PROGRAM_BASE + 4u, AM_CPU_OPCODE_NOP);
+    am_machine_reset(&m);
+
+    /*
+     * BSR is Table 8-9's 18(2/2) = 9 CCK. This model performs THREE
+     * word bus cycles for the byte form - the opcode fetch plus the two
+     * halves of the 32-bit return-address push - not four: the byte
+     * displacement travels inside the opcode word, so no extension word
+     * is read (exception-list entry X-P9, disclosed simplification
+     * S-1's fetch-ahead). 3 cycles = 6 CCK; remainder 9 - 6 = 3 CCK.
+     * 6 + 3 = 9, and 9 is ODD, so the boundary lands on an ODD slot.
+     */
+    CHECK(am_machine_step(&m) == AM_OK, "the BSR.B step returns AM_OK");
+    CHECK(m.cpu.last_instruction_timing.n == 18u,
+          "BSR publishes Table 8-9's 18(2/2)");
+    CHECK(m.timing.cck == RESET_END_CCK + 9u,
+          "a BSR.B step charges EXACTLY 9 CCK - three granted word cycles (6 CCK) plus a "
+          "3-CCK boundary remainder; the documented total is charged in full, split between "
+          "real bus time and idle time");
+    CHECK((m.timing.hpos & 1u) != 0u,
+          "an odd-CCK instruction leaves the machine on an ODD slot - the boundary is now "
+          "MIS-PHASED with respect to the 68000's even-slot rule");
+    CHECK(m.cpu.pc == PROGRAM_BASE + 4u, "BSR.B branched to (pc + 2) + 2");
+
+    /*
+     * H-3's parity wait, observed on top of a documented total: the
+     * next fetch is not eligible at the odd slot it starts on, so it
+     * pays exactly ONE denial CCK and is then granted at the next
+     * (even) slot. 1 + 2 = 3 CCK for an instruction whose documented
+     * cost is 2 - ADR-0013 clause (iii), "bus waits included".
+     */
+    CHECK(am_machine_step(&m) == AM_OK, "the following NOP step returns AM_OK");
+    CHECK(m.timing.cck == RESET_END_CCK + 9u + 3u,
+          "the NOP after a mis-phased boundary charges 3 CCK - one parity-denial CCK plus "
+          "its own 2 - which is H-3's wait, and NOT part of any documented figure");
+    CHECK((m.timing.hpos & 1u) == 0u,
+          "the denial re-phased the machine: the boundary is even again");
+}
+
+/* --- 5. A 32-bit access is two word cycles, low address first ------------ */
+
+static void test_a_32_bit_access_is_two_word_cycles_low_address_first(void)
+{
+    am_machine_t m = {0};
+    am_machine_t split = {0};
+    uint64_t before;
+    uint32_t value = 0u;
+    uint16_t high = 0u;
+    uint16_t low = 0u;
+
+    printf("test_a_32_bit_access_is_two_word_cycles_low_address_first\n");
+    seed_machine(&m);
+    am_machine_reset(&m);
+    am_memory_storage_write32(&m.memory, 0x00000200u, 0x11223344u);
+
+    /* Part A - the decomposition, at an even (eligible) slot. */
+    before = m.timing.cck;
+    CHECK(am_memory_read32(&m.memory, 0x00000200u, &value) == AM_OK,
+          "a timed 32-bit read returns AM_OK");
+    CHECK(value == 0x11223344u,
+          "the value is the big-endian composition of the two words - the word at address n "
+          "is the HIGH-ORDER word (M68000 UM Sec 2: \"the second word of that operand is "
+          "located at address n+2\")");
+    CHECK(m.bus.cpu_word_cycles == 2u,
+          "one 32-bit access is TWO bus cycles, not one - the timed unit is the 16-bit word "
+          "transfer (ADR-0013 Decision 3(a))");
+    CHECK(am_bus_settle(&m.bus) == AM_OK, "settling the last grant's own debt returns AM_OK");
+    CHECK(m.timing.cck == before + 4u,
+          "the two granted word cycles cost 4 CCK in total - 2 CCK each, back-to-back on "
+          "alternate slots");
+
+    /* Part B - each cycle is tested for eligibility SEPARATELY: a
+     * mis-phased 32-bit access pays exactly one denial, not two. */
+    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK, "elapsing one idle CCK to mis-phase the bus");
+    CHECK((m.timing.hpos & 1u) != 0u, "the bus now sits on an odd slot");
+    before = m.timing.cck;
+    CHECK(am_memory_read32(&m.memory, 0x00000200u, &value) == AM_OK,
+          "a mis-phased timed 32-bit read returns AM_OK");
+    CHECK(am_bus_settle(&m.bus) == AM_OK, "settling returns AM_OK");
+    CHECK(m.timing.cck == before + 5u,
+          "a mis-phased 32-bit access costs 5 CCK - ONE denial plus two 2-CCK cycles: the "
+          "second cycle inherits the corrected phase and waits for nothing");
+
+    /*
+     * Part C - the ORDER, and Alternative C2 itself.
+     *
+     * With a single bus master the order of the two transfers is
+     * otherwise unobservable: ADR-0015 says so in as many words ("C2 is
+     * observably identical to C1 until a second bus master exists").
+     * This check makes it observable the only way available today, by
+     * DELIBERATE BENCH FAULT INJECTION: the clock is marked
+     * uninitialized between the two grants, so the second cycle's own
+     * settle fails, am_memory_write32 propagates immediately, and what
+     * has already reached storage is exactly what the FIRST grant
+     * transferred. Under C1 - two grants, then one 32-bit transfer -
+     * storage would be untouched.
+     *
+     * This is a bench-only manipulation of a subsystem field, done here
+     * and nowhere else, and it is also the only exercise of the
+     * spec's own named propagation case (Sec 2.1 step 2: on a non-AM_OK
+     * bus cycle, propagate immediately and perform NO storage transfer).
+     * The machine is deliberately discarded afterwards.
+     */
+    seed_machine(&split);
+    am_machine_reset(&split);
+    am_memory_storage_write32(&split.memory, 0x00000200u, 0x00000000u);
+    split.timing.initialized = 0;
+    CHECK(am_memory_write32(&split.memory, 0x00000200u, 0xAABBCCDDu)
+              == AM_ERROR_NOT_INITIALIZED,
+          "a bus cycle that cannot be granted propagates its status out of the accessor");
+    CHECK(split.bus.cpu_word_cycles == 1u,
+          "exactly ONE of the two word cycles was granted before the failure");
+    am_memory_storage_read16(&split.memory, 0x00000200u, &high);
+    am_memory_storage_read16(&split.memory, 0x00000202u, &low);
+    CHECK(high == 0xAABBu,
+          "*** the FIRST granted cycle transferred the HIGH-ORDER word to the LOW address: "
+          "32-bit accesses go low-address-first, and each cycle performs its own 16-bit "
+          "transfer AT ITS OWN GRANT (ADR-0015 Alternative C2, not C1)");
+    CHECK(low == 0x0000u,
+          "the second word never reached storage - its own grant never happened, so no "
+          "atomicity the hardware does not have is invented on its behalf");
+}
+
+/* --- 6. X-C6: the negative-remainder convention -------------------------- */
+
+static void test_x_c6_charges_nothing_further_when_granted_time_exceeds_the_cell(void)
+{
+    am_machine_t m = {0};
+    uint64_t before;
+
+    printf("test_x_c6_charges_nothing_further_when_granted_time_exceeds_the_cell\n");
+    seed_machine(&m);
+    /*
+     * A deep-effective-address instruction consumed by a Group 0
+     * exception. ADR-0015 Decision 7 names MOVE.L (xxx).L,(xxx).L as
+     * its worked example; this codebase has no memory-to-memory MOVE
+     * dispatch row (verified: opcode 0x23F9 is undecoded), so the same
+     * shape is exercised with the deepest form that DOES exist -
+     * ADDI.L #imm,(xxx).L trapped on its destination read.
+     *
+     * Real word cycles: opcode fetch (1) + the 32-bit immediate (2) +
+     * the 32-bit absolute address (2) + the Address Error entry's own
+     * seven accesses, which are nine word cycles (vector read32, pc
+     * push32, sr, ir, fault-address push32, status word) = 14. At 2 CCK
+     * each that is 28 CCK of ALREADY-GRANTED time, against X-C2's
+     * published entry cost of 50 clocks = 25 CCK. The remainder is
+     * negative, and a grant that happened cannot be uncharged.
+     */
+    seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_ADDI_L_AL_MATCH);
+    am_memory_storage_write32(&m.memory, PROGRAM_BASE + 2u, 0x11111111u);
+    am_memory_storage_write32(&m.memory, PROGRAM_BASE + 6u, 0x00000201u); /* ODD destination */
+    am_memory_storage_write32(&m.memory, 3u * 4u, 0x00000280u);           /* vector 3 handler */
+    am_machine_reset(&m);
+
+    before = m.timing.cck;
+    CHECK(am_machine_step(&m) == AM_OK,
+          "the step returns AM_OK - ADR-0011's trapped-success contract: the Address Error "
+          "entry completed, so the EXECUTION succeeded");
+    CHECK(m.cpu.pc == 0x00000280u, "the trap really fired - pc is the Address Error handler");
+    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_CONVENTION
+          && m.cpu.last_instruction_timing.n == 50u,
+          "the execution publishes the ENTRY's cost, CONVENTION 50(4/7) - X-C2, not the "
+          "instruction's own cell");
+    CHECK(m.timing.cck == before + 28u,
+          "*** X-C6: the step charged 28 CCK - exactly the time actually GRANTED (14 word "
+          "cycles), and nothing further; 50/2 = 25 CCK would have been LESS than the time "
+          "already spent");
+    CHECK((uint64_t)(m.cpu.last_instruction_timing.n / 2u) < m.timing.cck - before,
+          "the published cost really is smaller than the granted time - this test is "
+          "exercising the negative-remainder branch, not merely passing through it");
+    CHECK(m.bus.cpu_word_cycles == 0u,
+          "the boundary still closed the instruction's accounting: X-C6 charges nothing, it "
+          "does not skip the boundary");
+}
+
+/* --- 7. The failure contract (ADR-0015 Decision 6) ----------------------- */
+
+static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
+{
+    am_machine_t m = {0};
+    am_cpu_t cpu_before;
+    uint64_t after_reset;
+    uint64_t after_first;
+    uint64_t after_second;
+
+    printf("test_a_failed_step_keeps_granted_time_and_is_deterministic\n");
+    seed_machine(&m);
+    /* 0xA000 is a Line-A opcode: a real MC68000 instruction word this
+     * project has simply not decoded (verified undecoded). */
+    seed_word(&m, PROGRAM_BASE, 0xA000u);
+    am_machine_reset(&m);
+    after_reset = m.timing.cck;
+    memcpy(&cpu_before, &m.cpu, sizeof(cpu_before));
+
+    CHECK(am_machine_step(&m) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "a step whose instruction fails returns THAT status, unchanged (Decision 6)");
+    after_first = m.timing.cck;
+    CHECK(after_first == after_reset + 2u,
+          "the opcode fetch's own granted cycle STAYS CHARGED - a grant that happened cannot "
+          "be uncharged - and no remainder is charged on top of it");
+    CHECK(memcmp(&cpu_before, &m.cpu, sizeof(cpu_before)) == 0,
+          "the CPU is byte-for-byte untouched: the handlers' existing contract is unchanged "
+          "by the bus path");
+    CHECK(m.bus.cycle_cck_debt == 0u,
+          "the failed step still settled the granted cycle's own debt before returning");
+
+    CHECK(am_machine_step(&m) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+          "a repeated step retries the same instruction and fails identically");
+    after_second = m.timing.cck;
+    CHECK(after_second - after_first == 2u,
+          "the retry charges exactly the same 2 CCK: the machine is deterministic on failure, "
+          "which is why no poisoned flag is added (Decision 6)");
+    CHECK(memcmp(&cpu_before, &m.cpu, sizeof(cpu_before)) == 0,
+          "the CPU is still untouched after the second failure");
+    /*
+     * DISCLOSED, and asserted nowhere because it cannot be: the machine
+     * is now deterministic but NO LONGER ON THE HISTORICAL TIMELINE,
+     * because real MC68000 hardware has no such failure. That is a
+     * statement about the model's meaning, not about its state.
+     */
+}
+
+/* --- 8. The odd-n branch (ADR-0015 Decision 5(ii)) ----------------------- */
+
+static void test_an_odd_published_n_is_refused(void)
+{
+    am_machine_t m = {0};
+    uint64_t before;
+    uint16_t discarded = 0u;
+
+    printf("test_an_odd_published_n_is_refused\n");
+    seed_machine(&m);
+    am_machine_reset(&m);
+
+    /* Leave one real grant outstanding, so the refusal has something to
+     * settle and the "charges only the settle" half is observable. */
+    CHECK(am_memory_read16(&m.memory, PROGRAM_BASE, &discarded) == AM_OK,
+          "one timed word read is granted, leaving its 2 CCK owed");
+    CHECK(m.bus.cycle_cck_debt == 2u, "the granted cycle's own two CCK are outstanding");
+    before = m.timing.cck;
+
+    CHECK(am_bus_instruction_boundary(&m.bus, 5u) == AM_ERROR_INVALID_ARGUMENT,
+          "*** an ODD published n is REFUSED - never silently floored in n/2 "
+          "(ADR-0015 Decision 5(ii)); no documented 68000 total is odd, so an odd n can only "
+          "be a corrupted publication");
+    CHECK(m.timing.cck == before + 2u,
+          "the refusal charged ONLY the settle - the outstanding grant's own two CCK - and "
+          "no remainder whatsoever");
+    CHECK(m.bus.cpu_word_cycles == 1u,
+          "the refusal cleared nothing either: the granted-cycle count survives, because the "
+          "instruction's accounting was never closed");
+    CHECK(am_bus_instruction_boundary(&m.bus, 4u) == AM_OK,
+          "an EVEN published n on the same bus is accepted");
+    CHECK(m.timing.cck == before + 2u,
+          "and charges no remainder here: 4/2 - 2*1 == 0");
+    CHECK(m.bus.cpu_word_cycles == 0u, "the accepted boundary closed the accounting");
+
+    /*
+     * THE SECOND DISCLOSED BRANCH, AND WHY IT HAS NO TEST OF ITS OWN.
+     *
+     * ADR-0015 Decision 5(i) also makes am_machine_step refuse to charge
+     * an execution that returns AM_OK while publishing kind NONE or
+     * UNAVAILABLE. That branch is STRUCTURALLY UNREACHABLE today: all
+     * 1,165 dispatch rows publish, so no stepped instruction can reach
+     * it, and there is no honest way to construct one - poking the CPU's
+     * published kind would be overwritten by the step's own execution.
+     *
+     * Said out loud rather than left as an untested line: what CAN be
+     * asserted is that the branch's precondition never holds after a
+     * real step, and that the value it guards really is usable.
+     */
+    am_machine_reset(&m);
+    seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
+    CHECK(am_machine_step(&m) == AM_OK, "a real step returns AM_OK");
+    CHECK(m.cpu.last_instruction_timing.kind != (uint16_t)AM_CPU_TIMING_KIND_NONE
+          && m.cpu.last_instruction_timing.kind != (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE
+          && (m.cpu.last_instruction_timing.n & 1u) == 0u,
+          "a real step publishes a usable kind and an EVEN n - the refuse-to-charge and "
+          "odd-n branches guard a case the rollout has made unreachable, and exist so that "
+          "a future Release adding an ungated dispatch row fails a test instead of "
+          "silently drifting the clock");
+}
+
+/* --- 9. The untimed storage sextet --------------------------------------- */
+
+static void test_the_storage_sextet_advances_no_machine_time(void)
+{
+    am_machine_t m = {0};
+    uint64_t before;
+    uint8_t byte_value = 0u;
+    uint16_t word_value = 0u;
+    uint32_t long_value = 0u;
+
+    printf("test_the_storage_sextet_advances_no_machine_time\n");
+    seed_machine(&m);
+    am_machine_reset(&m);
+    before = m.timing.cck;
+
+    CHECK(am_memory_storage_write8(&m.memory, 0x00000200u, 0x5Au) == AM_OK,
+          "storage_write8 on a bus-attached memory returns AM_OK");
+    CHECK(am_memory_storage_write16(&m.memory, 0x00000202u, 0x1234u) == AM_OK,
+          "storage_write16 on a bus-attached memory returns AM_OK");
+    CHECK(am_memory_storage_write32(&m.memory, 0x00000204u, 0x89ABCDEFu) == AM_OK,
+          "storage_write32 on a bus-attached memory returns AM_OK");
+    CHECK(am_memory_storage_read8(&m.memory, 0x00000200u, &byte_value) == AM_OK
+          && byte_value == 0x5Au, "storage_read8 reads back what storage_write8 wrote");
+    CHECK(am_memory_storage_read16(&m.memory, 0x00000202u, &word_value) == AM_OK
+          && word_value == 0x1234u, "storage_read16 reads back what storage_write16 wrote");
+    CHECK(am_memory_storage_read32(&m.memory, 0x00000204u, &long_value) == AM_OK
+          && long_value == 0x89ABCDEFu, "storage_read32 reads back what storage_write32 wrote");
+
+    CHECK(m.timing.cck == before,
+          "*** SIX storage accesses on a fully wired machine advanced NO machine time at all "
+          "- the storage path never consults the bus, which is also what breaks the "
+          "Memory -> Bus -> Chipset -> Memory call cycle (ADR-0015 Alternative E3)");
+    CHECK(m.bus.cpu_word_cycles == 0u && m.bus.cycle_cck_debt == 0u,
+          "and it granted no cycles and owes no time");
+
+    /* The two paths see the same storage: the untimed sextet is not a
+     * separate array, it is the same one without the grant. */
+    CHECK(am_memory_read16(&m.memory, 0x00000202u, &word_value) == AM_OK
+          && word_value == 0x1234u,
+          "the TIMED path reads exactly what the untimed path wrote - one backing store, two "
+          "ways of reaching it");
+}
+
+/* --- 10. Bench invariance ------------------------------------------------ */
+
+static void test_bench_memory_without_a_bus_behaves_exactly_as_before(void)
+{
+    am_memory_t memory = {0};
+    uint8_t byte_value = 0u;
+    uint16_t word_value = 0u;
+    uint32_t long_value = 0u;
+
+    printf("test_bench_memory_without_a_bus_behaves_exactly_as_before\n");
+    /*
+     * Spot re-assertions only. The real guarantee that the bench
+     * posture is byte-identical to R0351's is the ~48 EXISTING suites
+     * that exercise these six accessors and are untouched by this
+     * Release - not these few checks.
+     */
+    CHECK(am_memory_init(&memory) == AM_OK, "bench am_memory_t initializes");
+    CHECK(memory.bus == NULL, "no bus is attached - the bench posture");
+
+    CHECK(am_memory_write32(&memory, 0x00000010u, 0x11223344u) == AM_OK
+          && am_memory_read32(&memory, 0x00000010u, &long_value) == AM_OK
+          && long_value == 0x11223344u,
+          "read32/write32 round-trip unchanged, big-endian byte order preserved");
+    CHECK(am_memory_read16(&memory, 0x00000010u, &word_value) == AM_OK
+          && word_value == 0x1122u,
+          "the word at address n is the high-order half of the long at n");
+    CHECK(am_memory_write16(&memory, 0x00000020u, 0xBEEFu) == AM_OK
+          && am_memory_read16(&memory, 0x00000020u, &word_value) == AM_OK
+          && word_value == 0xBEEFu, "read16/write16 round-trip unchanged");
+    CHECK(am_memory_write8(&memory, 0x00000030u, 0x7Fu) == AM_OK
+          && am_memory_read8(&memory, 0x00000030u, &byte_value) == AM_OK
+          && byte_value == 0x7Fu, "read8/write8 round-trip unchanged");
+    CHECK(am_memory_read32(&memory, AM_MEMORY_INTERIM_SIZE - 3u, &long_value)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "bounds checking is unchanged - and, with a bus attached, a rejected access would "
+          "advance no machine time either: ALL validation completes before the first bus "
+          "cycle (accessor atomicity, ADR-0015 Decision 2)");
+    CHECK(memory.bus == NULL, "and no accessor invented an attachment");
+}
+
+/* --- 11. Determinism as state equality (ADR-0015 Decision 8) ------------- */
+
+static void test_two_composed_machines_are_state_equal_after_1000_steps(void)
+{
+    static am_machine_t a;
+    static am_machine_t b;
+    int i;
+    int every_step_ok = 1;
+
+    printf("test_two_composed_machines_are_state_equal_after_1000_steps\n");
+    /*
+     * A two-instruction loop, so 1,000 steps all execute real
+     * instructions and generate real bus traffic at BOTH parities:
+     * NOP at PROGRAM_BASE, then BRA.B back to it. BRA.B's target is
+     * (pc + 2) + displacement, so from PROGRAM_BASE+2 the displacement
+     * is -4.
+     */
+    seed_machine(&a);
+    seed_machine(&b);
+    seed_word(&a, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
+    seed_word(&b, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
+    seed_word(&a, PROGRAM_BASE + 2u, (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x00FCu));
+    seed_word(&b, PROGRAM_BASE + 2u, (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x00FCu));
+    am_machine_reset(&a);
+    am_machine_reset(&b);
+
+    for (i = 0; i < 1000; i++) {
+        if (am_machine_step(&a) != AM_OK || am_machine_step(&b) != AM_OK) {
+            every_step_ok = 0;
+        }
+    }
+
+    CHECK(every_step_ok, "1,000 steps on each of two independent machines all return AM_OK");
+    CHECK(machine_state_equal(&a, &b),
+          "*** two independently stepped machines are STATE-EQUAL after 1,000 steps - the "
+          "determinism property of R0002 preserved in its refined form (ADR-0015 Decision 8: "
+          "wiring is identity, not state)");
+    CHECK(a.timing.cck == b.timing.cck && a.timing.cck > 1000u,
+          "both measured the same machine time, and real instructions cost more than one CCK "
+          "each");
+    CHECK(machine_wiring_is_sound(&a) && machine_wiring_is_sound(&b),
+          "each machine's wiring is sound and points only into ITSELF - the checked fact the "
+          "state-equality exclusion rests on");
+    CHECK(a.memory.bus != b.memory.bus && a.bus.timing != b.bus.timing,
+          "and the two machines' wiring pointers genuinely DIFFER - which is precisely why a "
+          "cross-instance whole-struct memcmp can no longer be the determinism assertion");
+
+    /* Constancy: the pointers set once at init are the same objects
+     * they were before 1,000 steps and a reset. */
+    am_machine_reset(&a);
+    CHECK(machine_wiring_is_sound(&a), "the wiring is unchanged by 1,000 steps and a reset");
+}
+
+/* --- 12. Argument validation for the new public surface ------------------ *
+ *
+ * Not one of the validation strategy's eleven behavioural tests: this is
+ * the error-contract coverage every module in this project carries, for
+ * the surface R0352 adds. No new status code is introduced - the
+ * refuse-to-charge and odd-n branches reuse AM_ERROR_INVALID_ARGUMENT
+ * (specification Sec 6).
+ */
+static void test_new_api_argument_validation(void)
+{
+    am_machine_t m = {0};
+    am_bus_t uninitialized_bus = {0};
+    am_memory_t uninitialized_memory = {0};
+    am_chipset_t uninitialized_chipset = {0};
+    uint8_t byte_value = 0xA5u;
+    uint16_t word_value = 0xBEEFu;
+    uint32_t long_value = 0xDEADBEEFu;
+
+    printf("test_new_api_argument_validation\n");
+    seed_machine(&m);
+    am_machine_reset(&m);
+
+    CHECK(am_bus_init(NULL, &m.timing, &m.chipset) == AM_ERROR_INVALID_ARGUMENT,
+          "am_bus_init(NULL, ...) is rejected");
+    CHECK(am_bus_init(&uninitialized_bus, NULL, &m.chipset) == AM_ERROR_INVALID_ARGUMENT,
+          "am_bus_init with a NULL timing wire is rejected - a bus with nothing to tick "
+          "could never grant anything");
+    CHECK(am_bus_init(&uninitialized_bus, &m.timing, NULL) == AM_ERROR_INVALID_ARGUMENT,
+          "am_bus_init with a NULL chipset wire is rejected");
+    CHECK(uninitialized_bus.initialized == 0,
+          "no rejected init left the bus half-constructed");
+    CHECK(am_bus_reset(NULL) == AM_ERROR_INVALID_ARGUMENT, "am_bus_reset(NULL) is rejected");
+    CHECK(am_bus_reset(&uninitialized_bus) == AM_ERROR_NOT_INITIALIZED,
+          "am_bus_reset before init is rejected");
+    CHECK(am_bus_settle(&uninitialized_bus) == AM_ERROR_NOT_INITIALIZED,
+          "am_bus_settle before init is rejected");
+    CHECK(am_bus_elapse(&uninitialized_bus, 1u) == AM_ERROR_NOT_INITIALIZED,
+          "am_bus_elapse before init is rejected");
+    CHECK(am_bus_cpu_cycle(&uninitialized_bus, 0u, 0, AM_BUS_WIDTH_WORD)
+              == AM_ERROR_NOT_INITIALIZED,
+          "am_bus_cpu_cycle before init is rejected");
+    CHECK(am_bus_instruction_boundary(&uninitialized_bus, 4u) == AM_ERROR_NOT_INITIALIZED,
+          "am_bus_instruction_boundary before init is rejected");
+    CHECK(am_bus_cpu_cycle(&m.bus, 0u, 0, (am_bus_width_t)7) == AM_ERROR_INVALID_ARGUMENT,
+          "an out-of-range bus width is rejected - never defaulted or clamped");
+    CHECK(m.bus.cpu_word_cycles == 0u && m.timing.cck == RESET_END_CCK,
+          "a rejected bus cycle granted nothing and advanced no machine time");
+
+    CHECK(am_memory_attach_bus(NULL, &m.bus) == AM_ERROR_INVALID_ARGUMENT,
+          "am_memory_attach_bus(NULL, bus) is rejected");
+    CHECK(am_memory_attach_bus(&m.memory, NULL) == AM_ERROR_INVALID_ARGUMENT,
+          "am_memory_attach_bus with a NULL bus is rejected - detaching is not an operation "
+          "this model has");
+    CHECK(am_memory_attach_bus(&uninitialized_memory, &m.bus) == AM_ERROR_NOT_INITIALIZED,
+          "attaching a bus to an uninitialized memory is rejected");
+    CHECK(m.memory.bus == &m.bus, "no rejected attach disturbed the machine's own wiring");
+
+    CHECK(am_memory_storage_read8(NULL, 0u, &byte_value) == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_read16(NULL, 0u, &word_value) == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_read32(NULL, 0u, &long_value) == AM_ERROR_INVALID_ARGUMENT,
+          "every storage read rejects a NULL memory");
+    CHECK(am_memory_storage_read8(&m.memory, 0u, NULL) == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_read16(&m.memory, 0u, NULL) == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_read32(&m.memory, 0u, NULL) == AM_ERROR_INVALID_ARGUMENT,
+          "every storage read rejects a NULL output pointer");
+    CHECK(am_memory_storage_write8(NULL, 0u, 0u) == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_write16(NULL, 0u, 0u) == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_write32(NULL, 0u, 0u) == AM_ERROR_INVALID_ARGUMENT,
+          "every storage write rejects a NULL memory");
+    CHECK(am_memory_storage_read8(&uninitialized_memory, 0u, &byte_value)
+              == AM_ERROR_NOT_INITIALIZED
+          && am_memory_storage_write32(&uninitialized_memory, 0u, 0u)
+              == AM_ERROR_NOT_INITIALIZED,
+          "the storage path rejects an uninitialized memory, exactly as the timed path does");
+    CHECK(am_memory_storage_read8(&m.memory, AM_MEMORY_INTERIM_SIZE, &byte_value)
+              == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_read16(&m.memory, AM_MEMORY_INTERIM_SIZE - 1u, &word_value)
+              == AM_ERROR_INVALID_ARGUMENT
+          && am_memory_storage_read32(&m.memory, AM_MEMORY_INTERIM_SIZE - 3u, &long_value)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "the storage path enforces exactly the same bounds as the timed path");
+    CHECK(byte_value == 0xA5u && word_value == 0xBEEFu && long_value == 0xDEADBEEFu,
+          "no rejected storage read wrote through its output pointer");
+
+    CHECK(am_chipset_tick(NULL, &m.timing) == AM_ERROR_INVALID_ARGUMENT,
+          "am_chipset_tick(NULL, timing) is rejected");
+    CHECK(am_chipset_tick(&uninitialized_chipset, &m.timing) == AM_ERROR_NOT_INITIALIZED,
+          "am_chipset_tick before init is rejected");
+    CHECK(am_chipset_tick(&m.chipset, &m.timing) == AM_OK,
+          "am_chipset_tick on a live chipset returns AM_OK - a no-op participant hook, "
+          "introduced now so the per-CCK order is structural code rather than a comment "
+          "(ADR-0015 Decision 4)");
+    CHECK(m.timing.cck == RESET_END_CCK,
+          "and the participant hook advances no time of its own: only am_timing_tick does");
+}
+
+int main(void)
+{
+    printf("=== Aminds R0352 Machine Timing - The Timed Bus Path verification ===\n\n");
+
+    test_the_composed_machine_has_its_bus_attached();
+    test_reset_ends_at_the_documented_reset_cost();
+    test_nop_charges_two_cck_per_step();
+    test_bsr_charges_nine_and_the_next_step_pays_the_parity_wait();
+    test_a_32_bit_access_is_two_word_cycles_low_address_first();
+    test_x_c6_charges_nothing_further_when_granted_time_exceeds_the_cell();
+    test_a_failed_step_keeps_granted_time_and_is_deterministic();
+    test_an_odd_published_n_is_refused();
+    test_the_storage_sextet_advances_no_machine_time();
+    test_bench_memory_without_a_bus_behaves_exactly_as_before();
+    test_two_composed_machines_are_state_equal_after_1000_steps();
+    test_new_api_argument_validation();
+
+    printf("\n");
+    if (g_failures == 0) {
+        printf("=== RESULT: ALL CHECKS PASSED ===\n");
+        return 0;
+    }
+    printf("=== RESULT: %d CHECK(S) FAILED ===\n", g_failures);
+    return 1;
+}

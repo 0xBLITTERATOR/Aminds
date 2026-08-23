@@ -28,6 +28,7 @@ add_library(aminds_machine STATIC
     src/machine/am_memory.c
     src/machine/am_timing.c
     src/machine/am_chipset.c
+    src/machine/am_bus.c
     src/machine/am_machine.c
 )
 target_include_directories(aminds_machine PUBLIC include)
@@ -988,6 +989,15 @@ target_link_libraries(test_cpu_interrupt PRIVATE aminds_machine)
 add_executable(test_timing_master_clock tests/machine/test_timing_master_clock.c)
 target_link_libraries(test_timing_master_clock PRIVATE aminds_machine)
 
+# --- R0352 Machine Timing - The Timed Bus Path --------------------------------
+# The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
+# the grant loop, and am_machine_step's clause (iii): a step is now one
+# instruction, charged at its documented cost with bus waits included. See
+# docs/adr/0015-timed-bus-path.md and
+# releases/R0352_Machine_Timing_Timed_Bus_Path/specs/.
+add_executable(test_machine_timed_bus tests/machine/test_machine_timed_bus.c)
+target_link_libraries(test_machine_timed_bus PRIVATE aminds_machine)
+
 # --- R0326 CPU Instruction Timing Exposure ----------------------------------
 # ADR-0014: am_cpu_t gains one execution-state field,
 # last_instruction_timing - the documented n(r/w) of the most recent
@@ -1317,6 +1327,7 @@ add_test(NAME cpu_address_error_movem COMMAND test_cpu_address_error_movem)
 add_test(NAME cpu_address_error_sp_relative COMMAND test_cpu_address_error_sp_relative)
 add_test(NAME cpu_interrupt COMMAND test_cpu_interrupt)
 add_test(NAME timing_master_clock COMMAND test_timing_master_clock)
+add_test(NAME machine_timed_bus COMMAND test_machine_timed_bus)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
 add_test(NAME cpu_timing_access_count COMMAND test_cpu_timing_access_count)
 add_test(NAME cpu_timing_move COMMAND test_cpu_timing_move)
@@ -1578,10 +1589,14 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_timing_movep>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Instruction Timing, data batch B17 - Table 8-4 MULU/MULS/DIVU/DIVS - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_timing_mul_div>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Timing - The Timed Bus Path - test suite..."
+    COMMAND $<TARGET_FILE:test_machine_timed_bus>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0352 bus-path structural check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_bus_discipline.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0324 + R0325 + R0326 + R0327 + R0328 + R0329 + R0330 + R0331 + R0332 + R0333 + R0334 + R0335 + R0336 + R0337 + R0338 + R0339 + R0340 + R0341 + R0342 + R0343 + R0344 + R0345 + R0346 + R0347 + R0348 + R0349 + R0350 + R0351 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0324 + R0325 + R0326 + R0327 + R0328 + R0329 + R0330 + R0331 + R0332 + R0333 + R0334 + R0335 + R0336 + R0337 + R0338 + R0339 + R0340 + R0341 + R0342 + R0343 + R0344 + R0345 + R0346 + R0347 + R0348 + R0349 + R0350 + R0351 + R0352 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
@@ -1619,4 +1634,5 @@ add_custom_target(verify
             test_cpu_timing_jmp_jsr_lea_pea test_cpu_timing_movem
             test_cpu_timing_multiprecision test_cpu_timing_miscellaneous
             test_cpu_timing_movep test_cpu_timing_mul_div
+            test_machine_timed_bus
 )

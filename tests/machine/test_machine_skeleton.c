@@ -23,6 +23,65 @@ static int g_failures = 0;
         } \
     } while (0)
 
+/*
+ * DISCLOSED REVISION (R0352, ADR-0015 Decision 8). CAUSE: from R0352 on,
+ * am_machine_t contains WIRING POINTERS - memory->bus, bus->timing,
+ * bus->chipset - set once by am_machine_init. Two machines at different
+ * addresses necessarily hold different values there, so the two
+ * cross-instance whole-struct memcmps this suite has used since R0002
+ * can no longer be the determinism assertion. No attachment design
+ * survives them (Gate 0 record, the wiring-pointer collision finding).
+ *
+ * The PROPERTY is unchanged and is still asserted: two machines fed the
+ * same inputs evolve identically. It is asserted as EQUALITY OF STATE -
+ * every field machine execution can change, compared field by field -
+ * with the wiring excluded and its topology asserted separately by
+ * machine_wiring_is_sound below. The exclusion rests on a checked fact,
+ * not on an exemption. SAME-instance snapshot comparisons, which the
+ * other ~48 suites use, are entirely unaffected.
+ */
+static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
+{
+    if (a->initialized != b->initialized) {
+        return 0;
+    }
+    if (memcmp(&a->cpu, &b->cpu, sizeof(a->cpu)) != 0) {
+        return 0;
+    }
+    if (a->memory.initialized != b->memory.initialized) {
+        return 0;
+    }
+    if (memcmp(a->memory.data, b->memory.data, sizeof(a->memory.data)) != 0) {
+        return 0;
+    }
+    if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
+        return 0;
+    }
+    if (memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) != 0) {
+        return 0;
+    }
+    if (a->bus.initialized != b->bus.initialized) {
+        return 0;
+    }
+    if (a->bus.cpu_word_cycles != b->bus.cpu_word_cycles) {
+        return 0;
+    }
+    if (a->bus.cycle_cck_debt != b->bus.cycle_cck_debt) {
+        return 0;
+    }
+    return 1;
+}
+
+/* The wiring topology, per instance: every pointer non-NULL and
+ * referencing THIS machine's own subsystems. */
+static int machine_wiring_is_sound(const am_machine_t *m)
+{
+    return m->memory.bus == &m->bus
+        && m->bus.timing == &m->timing
+        && m->bus.chipset == &m->chipset
+        && m->bus.initialized == 1;
+}
+
 static void test_init_is_deterministic(void)
 {
     am_machine_t a = {0};
@@ -31,8 +90,13 @@ static void test_init_is_deterministic(void)
     printf("test_init_is_deterministic\n");
     CHECK(am_machine_init(&a) == AM_OK, "first init returns AM_OK");
     CHECK(am_machine_init(&b) == AM_OK, "second, independent init returns AM_OK");
-    CHECK(memcmp(&a, &b, sizeof(a)) == 0,
-          "two independently initialized machines are byte-for-byte identical");
+    /* R0352 disclosed revision, cause above: state equality replaces the
+     * cross-instance memcmp, and the wiring is asserted separately. */
+    CHECK(machine_state_equal(&a, &b),
+          "two independently initialized machines are STATE-identical");
+    CHECK(machine_wiring_is_sound(&a) && machine_wiring_is_sound(&b),
+          "each machine's wiring points only into itself - the checked fact the state "
+          "comparison's exclusion rests on");
 }
 
 static void test_double_init_is_rejected(void)
@@ -57,8 +121,12 @@ static void test_reset_is_idempotent(void)
     CHECK(am_machine_reset(&once) == AM_OK, "first reset returns AM_OK");
     CHECK(am_machine_reset(&twice) == AM_OK, "first reset (2nd machine) returns AM_OK");
     CHECK(am_machine_reset(&twice) == AM_OK, "second reset (2nd machine) returns AM_OK");
-    CHECK(memcmp(&once, &twice, sizeof(once)) == 0,
-          "one reset and two resets leave identical state");
+    /* R0352 disclosed revision, same cause. */
+    CHECK(machine_state_equal(&once, &twice),
+          "one reset and two resets leave STATE-identical machines");
+    CHECK(machine_wiring_is_sound(&once) && machine_wiring_is_sound(&twice),
+          "the wiring survives reset on both machines - am_memory_reset preserves the "
+          "attachment and am_machine_reset never re-wires (ADR-0015 Decision 9)");
 }
 
 static void test_step_advances_deterministically(void)

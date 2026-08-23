@@ -38,6 +38,32 @@
  * releases/R0325_Machine_Timing_Master_Clock/specs/validation_strategy.md
  * and that Release's tests/README.md.
  *
+ * R0352 UPDATE - THE FORETOLD REVISION, AND ONE MORE BESIDE IT. The
+ * Release that implemented clause (iii) is R0352, not R0327 (the
+ * bus-wiring Release was renumbered; ADR-0013's editorial note carries
+ * the mapping). Three of this file's machine-integration tests are
+ * revised here, and the causes are DISTINCT and separately disclosed -
+ * conflating them would put a false cause in the record:
+ *
+ *   (a) C7's own foretold cause, exactly as declared above:
+ *       test_machine_step_is_one_cck and test_machine_runs_one_pal_frame
+ *       fixed an exact CCK count per step. A step is now one
+ *       INSTRUCTION, so those counts are rewritten in terms of what an
+ *       instruction costs. Recorded expectation, not regression.
+ *   (b) ADR-0015 Decision 8, which C7 did NOT foresee:
+ *       test_machine_stepping_is_deterministic compared two machines
+ *       with a cross-instance whole-struct memcmp. am_machine_t now
+ *       contains wiring pointers, which differ between instances by
+ *       construction, so the determinism property is asserted as STATE
+ *       EQUALITY with the wiring asserted separately.
+ *   (c) ADR-0015 Decision 9, a revision OUTSIDE the per-step
+ *       declaration's scope and disclosed on its own account:
+ *       am_machine_reset no longer ends at cck 0. It charges Table
+ *       8-14's RESET row, 40(6/0), and ends at cck 20. The test that
+ *       asserted the origin is rewritten - not replaced - to assert the
+ *       documented reset cost, following R0345's precedent for a frozen
+ *       test whose subject survives in a new form.
+ *
  * These tests were written BEFORE the implementation existed (Manifest
  * Sec 5.1/5.5), against
  * releases/R0325_Machine_Timing_Master_Clock/specs/validation_strategy.md.
@@ -127,6 +153,88 @@ static void expected_position(am_timing_standard_t standard, uint64_t ticks,
         *out_vpos = (uint16_t)(pairs * 2u + 1u);
         *out_hpos = (uint16_t)(within - (uint64_t)AM_TIMING_LINE_CCK_SHORT);
     }
+}
+
+/*
+ * The state-equality helper (R0352, ADR-0015 Decision 8 - revision
+ * cause (b) in this file's header). Compares everything machine
+ * execution can change, excluding the wiring pointers, whose topology
+ * machine_wiring_is_sound asserts separately so that the exclusion
+ * rests on a checked fact rather than an exemption.
+ */
+static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
+{
+    if (a->initialized != b->initialized) {
+        return 0;
+    }
+    if (memcmp(&a->cpu, &b->cpu, sizeof(a->cpu)) != 0) {
+        return 0;
+    }
+    if (a->memory.initialized != b->memory.initialized) {
+        return 0;
+    }
+    if (memcmp(a->memory.data, b->memory.data, sizeof(a->memory.data)) != 0) {
+        return 0;
+    }
+    if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
+        return 0;
+    }
+    if (memcmp(&a->chipset, &b->chipset, sizeof(a->chipset)) != 0) {
+        return 0;
+    }
+    if (a->bus.initialized != b->bus.initialized) {
+        return 0;
+    }
+    if (a->bus.cpu_word_cycles != b->bus.cpu_word_cycles) {
+        return 0;
+    }
+    if (a->bus.cycle_cck_debt != b->bus.cycle_cck_debt) {
+        return 0;
+    }
+    return 1;
+}
+
+static int machine_wiring_is_sound(const am_machine_t *m)
+{
+    return m->memory.bus == &m->bus
+        && m->bus.timing == &m->timing
+        && m->bus.chipset == &m->chipset
+        && m->bus.initialized == 1;
+}
+
+/*
+ * Prepares a composed machine whose reset vectors and program are
+ * seeded through the UNTIMED storage path, so that the preparation
+ * itself costs no machine time (ADR-0015 Decision 3). The program is a
+ * run of NOPs: Table 8-12's 4(1/0), one word bus cycle, so each step
+ * from an even slot costs exactly 2 CCK and leaves the next boundary
+ * even again.
+ *
+ * `nop_count` must fit: the interim backing store is 1,024 bytes and
+ * the program starts at 0x100, so AT MOST 384 NOPs can be seeded, and a
+ * run of steps must stop before pc reaches the end of the store or the
+ * opcode fetch is legitimately rejected as out of range. (A
+ * test-authoring bug caught by this file's own first R0352 run asked
+ * for 512 - the surplus writes were rejected, the surplus NOPs were
+ * never there, and the run ran off the end at step 384. Recorded rather
+ * than silently corrected.)
+ */
+#define R0352_PROGRAM_BASE 0x00000100u
+#define R0352_INITIAL_SSP  0x00000300u
+#define R0352_RESET_CCK    20u
+
+static void seed_nop_machine(am_machine_t *m, uint32_t nop_count)
+{
+    uint32_t i;
+
+    am_machine_init(m);
+    am_memory_storage_write32(&m->memory, 0x00000000u, R0352_INITIAL_SSP);
+    am_memory_storage_write32(&m->memory, 0x00000004u, R0352_PROGRAM_BASE);
+    for (i = 0u; i < nop_count; i++) {
+        am_memory_storage_write16(&m->memory, R0352_PROGRAM_BASE + (i * 2u),
+                                  AM_CPU_OPCODE_NOP);
+    }
+    am_machine_reset(m);
 }
 
 /* --- Argument validation and lifecycle ---------------------------------- */
@@ -507,119 +615,224 @@ static void test_machine_init_selects_the_video_standard(void)
           "a freshly initialized machine sits at the origin of machine time");
 }
 
-static void test_machine_step_is_one_cck(void)
+/*
+ * R0352 REVISION, cause (a) - C7's own foretold one. R0325 asserted
+ * "one am_machine_step is exactly one CCK". A step is now one
+ * INSTRUCTION (clause (iii)), so the assertion is rewritten in terms of
+ * what an instruction costs: NOP is Table 8-12's 4(1/0) - one word bus
+ * cycle and a zero remainder - so from an even, CPU-eligible slot a NOP
+ * step is exactly 2 CCK, and consecutive word cycles run at full speed
+ * on alternate slots (F-6). The function is renamed to say what it now
+ * asserts; R0345's precedent for rewriting rather than replacing a
+ * frozen test.
+ */
+static void test_machine_step_is_one_instruction(void)
 {
     am_machine_t m = {0};
-    am_cpu_t cpu_before;
     am_memory_t memory_before;
     am_chipset_t chipset_before;
     int i;
     int every_step_ok = 1;
-    int every_step_advanced_by_one = 1;
+    int every_step_advanced_by_two = 1;
 
-    printf("test_machine_step_is_one_cck\n");
-    am_machine_init(&m);
-    memcpy(&cpu_before, &m.cpu, sizeof(cpu_before));
+    printf("test_machine_step_is_one_instruction\n");
+    seed_nop_machine(&m, 100u);
     memcpy(&memory_before, &m.memory, sizeof(memory_before));
     memcpy(&chipset_before, &m.chipset, sizeof(chipset_before));
 
     CHECK(am_machine_step(&m) == AM_OK, "the first step returns AM_OK");
-    CHECK(m.timing.cck == 1u,
-          "one am_machine_step is exactly one CCK (ADR-0013 Decision 2, clause (i): "
-          "the CPU is not yet driven by the step)");
+    CHECK(m.timing.cck == R0352_RESET_CCK + 2u,
+          "one am_machine_step is one INSTRUCTION (ADR-0013 Decision 2, clause (iii)): a "
+          "NOP from an even boundary costs exactly its documented 4 clocks = 2 CCK");
 
     for (i = 1; i < 100; i++) {
         uint64_t before = m.timing.cck;
         if (am_machine_step(&m) != AM_OK) {
             every_step_ok = 0;
         }
-        if (m.timing.cck != before + 1u) {
-            every_step_advanced_by_one = 0;
+        if (m.timing.cck != before + 2u) {
+            every_step_advanced_by_two = 0;
         }
     }
     CHECK(every_step_ok, "100 steps all return AM_OK");
-    CHECK(every_step_advanced_by_one, "every step advances cck by exactly 1");
-    CHECK(m.timing.cck == 100u, "cck is 100 after 100 steps");
-    CHECK(m.timing.hpos == 100u && m.timing.vpos == 0u && m.timing.frame == 0u,
-          "100 steps of a PAL machine leave the beam on slot 100 of line 0 of frame 0");
+    CHECK(every_step_advanced_by_two,
+          "every NOP step advances cck by exactly 2 - no parity wait is ever incurred, "
+          "because a 2-CCK instruction leaves the next boundary on an even slot too");
+    CHECK(m.timing.cck == R0352_RESET_CCK + 200u,
+          "cck is the reset cost plus 200 after 100 NOP steps");
+    CHECK(m.timing.hpos == R0352_RESET_CCK + 200u && m.timing.vpos == 0u
+          && m.timing.frame == 0u,
+          "100 NOP steps of a PAL machine leave the beam on slot 220 of line 0 of frame 0");
 
-    CHECK(memcmp(&cpu_before, &m.cpu, sizeof(cpu_before)) == 0,
-          "stepping the machine leaves the CPU byte-for-byte unchanged (no CPU "
-          "participation in the step in this Release)");
+    /* The CPU DID change - that is now the point of the step, and the
+     * inverse of what R0325 asserted here. */
+    CHECK(m.cpu.pc == R0352_PROGRAM_BASE + 200u,
+          "the CPU really executed 100 instructions: pc advanced by 100 opcode words");
     CHECK(memcmp(&memory_before, &m.memory, sizeof(memory_before)) == 0,
-          "stepping the machine leaves Memory byte-for-byte unchanged");
+          "stepping the machine leaves Memory byte-for-byte unchanged - NOP writes nothing, "
+          "and a READ leaves the storage untouched however much machine time it costs");
     CHECK(memcmp(&chipset_before, &m.chipset, sizeof(chipset_before)) == 0,
-          "stepping the machine leaves the chipset byte-for-byte unchanged");
+          "stepping the machine leaves the chipset byte-for-byte unchanged - the per-CCK "
+          "participant hook is a real call and a genuine no-op");
 }
 
-static void test_machine_reset_returns_time_to_the_origin(void)
+/*
+ * R0352 REVISION, cause (c) - ADR-0015 Decision 9, OUTSIDE the C7
+ * per-step declaration's scope and disclosed on its own account.
+ *
+ * R0325's test_machine_reset_returns_time_to_the_origin asserted
+ * cck == 0 after am_machine_reset. That is no longer true, and the
+ * reason is a decision rather than a drift: reset is a documented
+ * MC68000 sequence with a documented cost - Table 8-14's RESET row,
+ * 40(6/0) - and the machine now charges it. The clock is still returned
+ * to the origin FIRST (am_timing_reset is unchanged, and its own tests
+ * above still assert cck == 0 for it); what has changed is that the
+ * machine then spends the 20 CCK the reset sequence takes.
+ *
+ * Rewritten, not replaced: the fact it fixed - "am_machine_reset puts
+ * machine time in a known, documented place" - survives in its new
+ * form, so the test survives with it under a name that says what it now
+ * asserts (R0345's precedent).
+ */
+static void test_machine_reset_ends_at_the_documented_reset_cost(void)
 {
     am_machine_t m = {0};
     int i;
 
-    printf("test_machine_reset_returns_time_to_the_origin\n");
-    am_machine_init(&m);
-    for (i = 0; i < 500; i++) {
+    printf("test_machine_reset_ends_at_the_documented_reset_cost\n");
+    seed_nop_machine(&m, 100u);
+    for (i = 0; i < 50; i++) {
         am_machine_step(&m);
     }
-    CHECK(m.timing.cck == 500u, "cck is 500 after 500 steps");
+    CHECK(m.timing.cck == R0352_RESET_CCK + 100u,
+          "cck is the reset cost plus 100 after 50 NOP steps");
 
     CHECK(am_machine_reset(&m) == AM_OK, "am_machine_reset returns AM_OK");
-    CHECK(m.timing.cck == 0u && m.timing.hpos == 0u && m.timing.vpos == 0u
-          && m.timing.frame == 0u,
-          "am_machine_reset returns machine time to its origin");
+    CHECK(m.timing.cck == R0352_RESET_CCK,
+          "am_machine_reset ends at cck == 20 - the clock IS returned to the origin first, "
+          "and the machine then charges Table 8-14's RESET row, 40(6/0) = 20 CCK "
+          "(ADR-0015 Decision 9)");
+    CHECK(m.timing.hpos == R0352_RESET_CCK && m.timing.vpos == 0u && m.timing.frame == 0u,
+          "and leaves the beam on slot 20 of line 0 of frame 0 - an even, CPU-eligible slot");
     CHECK(m.timing.standard == AM_MACHINE_VIDEO_STANDARD,
           "am_machine_reset preserves the video standard");
+    CHECK(m.cpu.pc == R0352_PROGRAM_BASE,
+          "the reset really re-read its vectors through the timed path");
 }
 
 /*
  * R0325's Observable Result (Release Document Sec 10), asserted rather
- * than argued. Also a C7-declared assertion: it fixes an exact CCK
- * count per am_machine_step and R0327 will revise it.
+ * than argued.
+ *
+ * R0352 REVISION, cause (a) - C7's foretold one. R0325 stepped 70,824
+ * times and asserted cck == 70,824, one CCK per step. A step is now an
+ * instruction, so the observable result is restated in the form it
+ * actually has: the machine EXECUTES INSTRUCTIONS until one historical
+ * PAL frame of Amiga time has elapsed. The frame boundary now falls
+ * INSIDE a step - it is a property of the clock, not of the step - so
+ * the overshoot is bounded rather than zero, and the bound is itself
+ * asserted.
+ *
+ * The program is a BRA.B self-loop (displacement -2: target is
+ * (pc + 2) - 2 = pc), the smallest bounded program that runs forever.
+ * BRA is Table 8-9's 10(2/0) = 5 CCK, of which this model spends one
+ * word cycle (the byte form carries its displacement inside the opcode
+ * - X-P8), so a step costs 5 or 6 CCK depending on the parity it starts
+ * on: 6 is the bound.
  */
 static void test_machine_runs_one_pal_frame(void)
 {
     am_machine_t m = {0};
-    uint32_t i;
+    uint32_t steps = 0u;
     int every_step_ok = 1;
 
     printf("test_machine_runs_one_pal_frame\n");
     am_machine_init(&m);
+    am_memory_storage_write32(&m.memory, 0x00000000u, R0352_INITIAL_SSP);
+    am_memory_storage_write32(&m.memory, 0x00000004u, R0352_PROGRAM_BASE);
+    am_memory_storage_write16(&m.memory, R0352_PROGRAM_BASE,
+                              (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x00FEu));
     am_machine_reset(&m);
 
-    for (i = 0u; i < AM_TIMING_CCK_PER_FRAME_PAL; i++) {
+    while (m.timing.frame == 0u && steps < AM_TIMING_CCK_PER_FRAME_PAL) {
         if (am_machine_step(&m) != AM_OK) {
+            every_step_ok = 0;
+            break;
+        }
+        steps++;
+    }
+
+    CHECK(every_step_ok, "every machine step of a whole PAL frame returns AM_OK");
+    CHECK(m.timing.frame == 1u,
+          "frame is 1 - the machine has measured exactly one historical PAL frame "
+          "of Amiga time, by executing instructions");
+    CHECK(m.timing.cck >= (uint64_t)AM_TIMING_CCK_PER_FRAME_PAL,
+          "cck has passed 70,824 - 312 lines x 227 CCK");
+    CHECK(m.timing.cck < (uint64_t)AM_TIMING_CCK_PER_FRAME_PAL + 6u,
+          "and has passed it by less than one instruction's charge: the frame boundary falls "
+          "INSIDE a step, because it is a property of the clock and not of the step");
+    CHECK(m.timing.vpos == 0u, "vpos is back at the top of the frame");
+    CHECK((uint64_t)m.timing.hpos == m.timing.cck - (uint64_t)AM_TIMING_CCK_PER_FRAME_PAL,
+          "hpos is exactly the overshoot past the frame boundary");
+    CHECK(steps * 6u >= (uint32_t)AM_TIMING_CCK_PER_FRAME_PAL,
+          "and a whole frame took FEWER steps than colour clocks - the direct consequence of "
+          "a step no longer being one CCK");
+}
+
+/*
+ * R0352 REVISION, TWO distinct causes at once, and they are recorded
+ * separately because conflating them would put a false cause in the
+ * record:
+ *   - cause (b), ADR-0015 Decision 8: the cross-instance whole-struct
+ *     memcmp becomes state equality, because am_machine_t now holds
+ *     wiring pointers that differ between instances by construction.
+ *     C7 did NOT foresee this one.
+ *   - cause (a), C7's own: "1,000 steps are 1,000 CCK" fixed an exact
+ *     CCK count per step.
+ */
+static void test_machine_stepping_is_deterministic(void)
+{
+    static am_machine_t a;
+    static am_machine_t b;
+    int i;
+    int every_step_ok = 1;
+
+    printf("test_machine_stepping_is_deterministic\n");
+    seed_nop_machine(&a, 384u);
+    seed_nop_machine(&b, 384u);
+    for (i = 0; i < 300; i++) {
+        if (am_machine_step(&a) != AM_OK || am_machine_step(&b) != AM_OK) {
             every_step_ok = 0;
         }
     }
 
-    CHECK(every_step_ok, "70,824 machine steps all return AM_OK");
-    CHECK(m.timing.cck == 70824u, "cck is 70,824 after 70,824 steps");
-    CHECK(m.timing.frame == 1u,
-          "frame is 1 - the machine has measured exactly one historical PAL frame "
-          "of Amiga time");
-    CHECK(m.timing.vpos == 0u, "vpos is back at the top of the frame");
-    CHECK(m.timing.hpos == 0u, "hpos is back at the start of the line");
-}
-
-static void test_machine_stepping_is_deterministic(void)
-{
-    am_machine_t a = {0};
-    am_machine_t b = {0};
-    int i;
-
-    printf("test_machine_stepping_is_deterministic\n");
-    am_machine_init(&a);
-    am_machine_init(&b);
-    for (i = 0; i < 1000; i++) {
-        am_machine_step(&a);
-        am_machine_step(&b);
-    }
-
-    CHECK(memcmp(&a, &b, sizeof(a)) == 0,
-          "two independently stepped machines are byte-for-byte identical after 1,000 steps");
-    CHECK(a.timing.cck == 1000u,
-          "1,000 steps are 1,000 CCK of machine time (ADR-0013 Decision 2, clause (i))");
+    CHECK(every_step_ok, "300 steps on each of two independent machines all return AM_OK");
+    CHECK(machine_state_equal(&a, &b),
+          "two independently stepped machines are STATE-identical after 300 steps");
+    CHECK(machine_wiring_is_sound(&a) && machine_wiring_is_sound(&b),
+          "each machine's wiring is sound and points only into itself - the checked fact "
+          "the state comparison's exclusion rests on");
+    CHECK(a.memory.bus != b.memory.bus,
+          "and the two machines' wiring pointers genuinely DIFFER - which is exactly why a "
+          "cross-instance whole-struct memcmp can no longer be this assertion");
+    /*
+     * Derived, not recorded: 300 NOP steps are 300 x 2 = 600 CCK of
+     * instruction time, PLUS exactly one parity-denial CCK for every
+     * PAL line boundary the run crosses. A PAL line is 227 CCK - an ODD
+     * number - so slot 226 is followed by slot 0 of the next line and
+     * the even-slot grid RE-PHASES against absolute CCK (am_bus.h says
+     * so in as many words: the parity is a property of hpos, never of
+     * cck). Starting at cck 20 the run crosses the boundaries at cck 227
+     * and cck 454, and no others: 600 + 2 = 602. The vpos check below is
+     * the independent confirmation that it really was two.
+     */
+    CHECK(a.timing.cck == R0352_RESET_CCK + 602u && b.timing.cck == a.timing.cck,
+          "300 NOP steps are 600 CCK of instruction time plus 2 CCK of parity wait - one "
+          "per PAL line boundary crossed, because a 227-CCK line re-phases the even-slot "
+          "grid (ADR-0013 Decision 2, clause (iii): bus waits included)");
+    CHECK(a.timing.vpos == 2u,
+          "and the run really did cross exactly two line boundaries - the independent "
+          "cross-check on the 2 CCK of wait above");
 }
 
 int main(void)
@@ -645,8 +858,8 @@ int main(void)
     test_documentation_constants();
 
     test_machine_init_selects_the_video_standard();
-    test_machine_step_is_one_cck();
-    test_machine_reset_returns_time_to_the_origin();
+    test_machine_step_is_one_instruction();
+    test_machine_reset_ends_at_the_documented_reset_cost();
     test_machine_runs_one_pal_frame();
     test_machine_stepping_is_deterministic();
 
