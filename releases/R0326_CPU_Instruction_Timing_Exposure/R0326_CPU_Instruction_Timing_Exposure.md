@@ -2,8 +2,9 @@
 ## CPU Instruction Timing Exposure
 
 **Release ID:** R0326
-**Status:** PLANNED (design phase complete through Gate 1; Gate 2 —
-Architecture Review — not yet run; no implementation exists)
+**Status:** FROZEN (2026-08-23 — Host-Side validation confirmed on
+Debian ARM64; Gates 0–2 on Fable under the design-phase override, Gate 3
+on Opus, Gate 4/5 by the orchestrating session)
 **Machine Configuration Baseline (Manifest Sec 10.2):** Amiga 500, OCS,
 MC68000; interim 1 KB Memory store (R0003); PAL video timing
 (`AM_MACHINE_VIDEO_STANDARD`, provisional reference configuration,
