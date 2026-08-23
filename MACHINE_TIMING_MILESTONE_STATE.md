@@ -34,6 +34,36 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0340 FROZEN (2026-08-23) — batch B8's own third slice (TAS, Table
+8-6's own row, 8 forms) is attached — the campaign's first genuine
+documented-vs-modelled divergence since X-C1/X-C2 (R0326).** TAS's own
+printed Memory base (14(2/1)+) is +6 clocks/+1 read above CLR/NEG/
+NEGX/NOT/NBCD's own shared base (8(1/1)+). Direct inspection of all 7
+memory-form handlers confirmed each performs the SAME plain
+read-then-write pair as CLR's own, zero extra access — a uniform,
+mode-independent one-read shortfall against naive composition.
+Corroborated by AHRM finding F-6 (already in R0325's own Gate-2-
+reviewed research record, captured for an unrelated DMA-arbitration
+question): "the indivisible read-modify-write cycle [TAS's own]...
+will not fit into a DMA memory access slot" — confirming TAS performs
+a real, locked bus cycle on MC68000 hardware this model does not
+reproduce. Resolved via R0326's own already-approved Class P framework
+(`specs/instruction_timing_semantics.md` Sec 8.4, which explicitly
+anticipated single-operand mnemonics needing exactly this): documented
+`n(r/w)` published faithfully (not adjusted, unlike X-C1's own
+resolution for STOP); the real shortfall independently disclosed and
+tested via a NEW exception-list entry **X-P7** and disclosed
+simplification **S-2** (distinct from S-1's own fetch-ahead). R0326's
+own frozen spec file was NOT edited (Manifest Sec 11.2) — the new
+registration lives in this batch's own documents and here. All new
+checks (exhaustive: all 7 memory forms) **passed on the first Gate 4
+run, zero correction needed** — the strongest available confirmation
+the reasoning was right before any test ran. Gate 4 (clean out-of-tree
+rebuild): **21,435 `[PASS]`, 0 `[FAIL]`, 105 banners, 0 warnings, rc
+0**; 21,435 − 25 = 21,410, exactly R0339's own baseline.
+`include/aminds/am_cpu.h` untouched. TAS now at 100% coverage of its
+own existing dispatch-table surface.
+
 **R0339 FROZEN (2026-08-23) — batch B8's own second slice (NBCD,
 Table 8-6's own row, 8 forms) is attached.** Byte-only, sharing
 R0338's own CLR/NEG/NEGX/NOT shape exactly: bare handler name
@@ -328,12 +358,32 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0339 — CPU Instruction Timing, Data Batch B8 Second Slice (NBCD)**
-(`releases/R0339_CPU_Instruction_Timing_Nbcd/`). **Status: FROZEN
+**R0340 — CPU Instruction Timing, Data Batch B8 Third Slice (TAS)**
+(`releases/R0340_CPU_Instruction_Timing_Tas/`). **Status: FROZEN
 (2026-08-23).** No Gate 2, Sonnet throughout, main session. The next
-work is batch **B8's own third slice** (TAS — see "Next Atomic Action"
-for the atomic-cost verification question) — see the sequence table
-too.
+work is batch **B8's own fourth slice** (Scc or TST — see "Next
+Atomic Action" for both mnemonics' own distinct obligations) — see
+the sequence table too.
+
+What R0340 built: 8 `static const am_cpu_timing_cell_t` constants — 1
+standalone `Register` value and 7 `Table 8-6 Memory base + Table 8-1
+EA` compositions, published exactly as documented; 8
+`timing_publish_cell(...)` calls; 8 row-gate flips.
+`include/aminds/am_cpu.h` untouched. New suite `test_cpu_timing_tas.c`
+(16 checks, all 8 forms, publishing the documented values); the shared
+`test_cpu_timing_access_count.c` extended with `test_match_rows_b8c`
+(Register form, 2 checks) and a NEW exception-list mechanism —
+`expect_tas_lock_difference` plus
+`test_tas_indivisible_lock_exception_list` (all 7 memory forms
+exhaustively, 7 checks) — registering **S-2** (a new disclosed
+simplification: TAS's own MC68000-documented indivisible/locked bus
+cycle is not modelled) and **X-P7** (a new exception-list entry,
+extending R0326's own Class P framework). Corroborated by AHRM finding
+F-6, already in R0325's own Gate-2-reviewed research record. All new
+checks passed on the FIRST Gate 4 run, zero correction — confirming
+the hypothesis was right before any test executed. R0326's own frozen
+spec file was not edited (Manifest Sec 11.2); the new registration
+lives in this batch's own documents and here.
 
 What R0339 built: 8 `static const am_cpu_timing_cell_t` constants — 1
 standalone `Register` value and 7 `Table 8-6 Memory base + Table 8-1
@@ -738,7 +788,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0337 | Batch B7, fifth and FINAL slice: Table 8-5's ADDQ/SUBQ rows + Table 8-1, 52 rows | **FROZEN 2026-08-23. Table 8-5 closed entirely.** All EXACT, confirmed the footnote's own correct reading (absent Byte An form, not absent Long) and the genuine ADDQ-vs-SUBQ Word `op #,An` asymmetry (4 vs 8) by direct code inspection. ADDQ/SUBQ at 100% coverage. |
 | R0338 | Batch B8, first slice: Table 8-6's CLR/NEG/NEGX/NOT rows + Table 8-1, 96 rows | **FROZEN 2026-08-23.** All EXACT, confirmed the real-read-then-write memory shape and the bare-size register-form naming convention by direct code inspection. Disclosed correction: CLR.W swapped to TST.W in 3 pre-existing "unattached form" tests (R0327's own predicted recurrence). CLR/NEG/NEGX/NOT at 100% coverage. |
 | R0339 | Batch B8, second slice: Table 8-6's NBCD row + Table 8-1, 8 rows | **FROZEN 2026-08-23.** All EXACT, exhaustive cross-check, no disclosed correction needed. NBCD at 100% coverage. |
-| B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's remaining mnemonics (Scc, TAS, TST); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0340 | Batch B8, third slice: Table 8-6's TAS row + Table 8-1, 8 rows | **FROZEN 2026-08-23.** All EXACT (documented), registered new disclosed simplification S-2 and exception-list entry X-P7 (TAS's own indivisible bus lock, not modelled, corroborated by AHRM finding F-6). All checks passed first run. TAS at 100% coverage. |
+| B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's remaining mnemonics (Scc, TST); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice, and TAS's own future locked-bus-cycle obligation, S-2) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -757,6 +808,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | H-7 | IPL sample point relative to the instruction's last bus cycle (Figure 5-11) | sample at the start of the step, same CCK as the previous boundary (ADR-0013 Decision 2) | bus-trace evidence; Figure 5-11 re-read at the bus-wiring Release |
 | H-8 | The clocks a partially-executed instruction consumed **before** a Group 0 (Address Error) fault. Table 8-14 documents the entry (50(4/7)); Section 8 documents totals for *completed* instructions; the pre-fault time appears nowhere | the published cost of an Address-Error-consumed execution is the entry cost alone (X-C2, R0326) | bus-trace evidence would show the aborted instruction's pre-fault cycles directly. **Named consequence:** for deep effective addresses the pre-fault plus entry bus cycles can exceed the published 50 clocks (e.g. `MOVE.L (xxx).L,(xxx).L` trapped on its destination write: 7 + 9 word cycles = 64), a second instance of ADR-0013 3(c)'s negative-remainder class — latent while nothing is charged, and a named obligation of ADR-0015 |
 | S-1 (disclosed simplification, Sec 17.6 — not a hypothesis) | The 68000's fetch-ahead is documented to exist (Section 8, Table 8-9, Table 8-14) but is not modelled | none — totals are exact without it; consequence: stale-fetch semantics for code modifying the following word(s) | Historical Validation failure attributable to stale fetch, or bus-trace evidence; remedy is a CPU-internal prefetch queue (ADR-0013 Decision 5's reopen condition) |
+| S-2 (disclosed simplification, registered R0340/B8 slice 3 — not a hypothesis) | TAS's own MC68000-documented indivisible (locked) read-modify-write bus cycle is not modelled — `handle_tas_*`'s own 7 memory forms each perform a plain, interruptible read then a plain, interruptible write, confirmed by direct inspection of every handler. Corroborated by AHRM finding F-6 ("the indivisible read-modify-write cycle... will not fit into a DMA memory access slot"), independently captured in R0325's own research before this question was asked. Extends R0326's own Class P framework (`specs/instruction_timing_semantics.md` Sec 8.4, which explicitly anticipated single-operand mnemonics needing this) with exception-list entry **X-P7**: documented `n(r/w)` is published and charged exactly as composed; the model's own real access is one read short at every memory form (writes identical), confirmed exhaustively (all 7 forms) at R0340's own Gate 4, first run, zero correction needed | none — TAS's own documented figure is published faithfully; consequence: TAS's own real execution in this model is interruptible by DMA in a way the documented figure assumes it is not | bus-trace evidence, or an actual locked-bus-cycle primitive at the bus-wiring Release (ADR-0015) — named obligation, same as S-1's own remedy trigger |
 
 ## Known Architectural Gaps Registry (this milestone)
 
@@ -809,6 +861,15 @@ New in this milestone:
   heading ("across Gates 2–4") vs its bullets (Gates 2–3) in the
   protocol document (Francesco to clarify at leisure); the suite-count
   convention to be stated once in R0325's Gate 4 report.
+- **TAS's own indivisible (locked) read-modify-write bus cycle is not
+  modelled** — registered as disclosed simplification **S-2** and
+  exception-list entry **X-P7** at R0340 (batch B8, slice 3); see the
+  Hypotheses register above. A new, named obligation for the
+  bus-wiring Release (ADR-0015): an actual locked-bus-cycle primitive,
+  should DMA-slot contention around TAS ever need precise modelling
+  (AHRM finding F-6 already documents that TAS's own indivisible cycle
+  will not fit a DMA slot at all — a hard exclusion the arbiter will
+  need to enforce, not merely a timing detail).
 - **Open transcription checks** — now four cells, all quarantined (no
   data published for any form that touches one) until a page-image
   re-check or a batch-registered convention: the two MOVEM cells and the
@@ -819,7 +880,10 @@ New in this milestone:
   table's own zero-idle pattern for RTE (20(5/0)) and RTS (16(4/0)), but
   it is **not adopted**, because the anomaly is most plausibly a
   text-extraction defect and the page image is the cheap decisive check.
-  Owner: batch B7.
+  Owner: whichever future batch reaches Table 8-12 (B7 closed at R0337
+  without touching it — Table 8-12 was never in its own scope; ANDI/
+  EORI/ORI's own deferred CCR/SR forms, R0334, share the same future
+  owner).
 
 ---
 
@@ -850,52 +914,58 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B8, third slice — TAS.** R0339 closed B8's own second slice
-(NBCD, 8 forms), confirming the same real-read-then-write memory shape
-and bare-size register-form convention R0338 established, with no
-disclosed correction needed. TAS is Table 8-6's own next mnemonic:
-also Byte-only, sharing the same handler-naming pattern already
-confirmed this session (`handle_tas` for the register form,
-`handle_tas_ai` through `handle_tas_al` for the 7 memory forms — 8
-handlers total, matching NBCD's own shape exactly). **To be verified,
-not assumed, at this slice's own Gate 0 before any constant is
-written:** TAS's own printed `Memory` cost (`14(2/1)+`) is well above
-CLR/NEG/NOT/NBCD's own shared `8(1/1)+` — read `handle_tas_ai`'s own
-body directly and determine whether the higher cost reflects a
-genuinely different real bus-access pattern (TAS is documented on real
-68000 hardware as an indivisible read-test-and-set cycle, which could
-plausibly show up as more than one real read, or a locked/held bus
-cycle this model's own `--wrap` instrumentation would count
-differently), or whether the handler performs the exact same
-single-read-single-write shape as NBCD's own and the higher `14` is
-simply a larger documented `n` with unchanged `r`/`w` (the "`n`
-differs, `r`/`w` does not" pattern this campaign has now confirmed
-repeatedly - Table 8-4's `**` bumps, R0328; ANDI's own Long value,
-R0334; ADDQ-vs-SUBQ's own Word An asymmetry, R0337). Do not assume
-either answer before reading the code.
-
-After TAS, Table 8-6's own remaining two mnemonics are Scc and TST,
-each carrying their own distinct obligation:
+**Batch B8, fourth slice — Scc or TST (decide explicitly, don't
+default to alphabetical order).** R0340 closed B8's own third slice
+(TAS, 8 forms), resolving the "n differs, r/w does not" question the
+OPPOSITE way from every prior instance: TAS's own real handler code
+genuinely does NOT perform the extra bus access the documented figure
+implies, confirmed by direct inspection of all 7 memory-form handlers
+and corroborated by AHRM finding F-6 (TAS's own indivisible/locked bus
+cycle). Registered as disclosed simplification S-2 and exception-list
+entry X-P7, extending R0326's own Class P framework
+(`specs/instruction_timing_semantics.md` Sec 8.4) without editing that
+frozen file. Table 8-6's own remaining two mnemonics carry their own
+distinct obligations, and combining them would blur two unrelated
+questions:
 
 - **Scc** varies by condition outcome, not size (`Byte, False`=
   `4(1/0)`/`8(1/1)+`, `Byte, True`=`6(1/0)`/`8(1/1)+`). Its own Gate 0
-  must determine whether `handle_s<cc>`'s own code can publish a
-  DIFFERENT cell per condition outcome (mirroring Bcc's own
-  taken/not-taken distinction at Table 8-9) or whether accurate Scc
+  must determine whether `handle_s<cc>`'s own code (16 distinct
+  handlers, confirmed present: `handle_st`, `handle_sf`, `handle_seq`,
+  `handle_sne`, `handle_scc`, `handle_scs`, `handle_shi`,
+  `handle_sls`, `handle_spl`, `handle_smi`, `handle_sge`,
+  `handle_slt`, `handle_sgt`, `handle_sle`, `handle_svc`,
+  `handle_svs`) can publish a DIFFERENT cell per condition outcome
+  (mirroring Bcc's own taken/not-taken distinction at Table 8-9,
+  already handled by ADR-0013's own design) or whether accurate Scc
   publication needs a genuinely new mechanism - flag for possible Gate
   2 escalation if so, rather than force a single static cell onto a
-  genuinely outcome-dependent instruction.
-- **TST** now carries the placeholder-swap obligation R0338's own
+  genuinely outcome-dependent instruction. This is the more
+  architecturally significant of the two remaining mnemonics and
+  deserves to be attempted when there is room to escalate cleanly if
+  the answer turns out to require it.
+- **TST** carries the placeholder-swap obligation R0338's own
   disclosed correction created: three pre-existing tests
   (`test_cpu_timing_exposure.c` ×2, `test_cpu_timing_access_count.c`
   ×1) currently use `TST.W` as their own "still un-attached form"
   example. Whichever future slice attaches TST MUST find a new
-  still-gated-0 placeholder BEFORE implementing TST's own rows (a
-  remaining Table 8-6 mnemonic if any is still open at that point, or
-  reach ahead into Table 8-7+), confirm the three call sites, swap
-  them, and disclose the correction in that Release's own documents -
-  the same way R0327 and R0338 both already did for their own
-  predecessors.
+  still-gated-0 placeholder BEFORE implementing TST's own rows (Scc,
+  if not yet attached, or reach ahead into Table 8-7+), confirm the
+  three call sites, swap them, and disclose the correction in that
+  Release's own documents - the same way R0327 and R0338 both already
+  did for their own predecessors. TST's own composition is otherwise
+  the simplest remaining option: read-only at every size (`Register`=
+  `4(1/0)`, `Memory`=`4(1/0)+` at BOTH B/W and Long - no "double for
+  Long" pattern, consistent with performing no write), 24 handlers
+  expected (8-mode × 3-size grid, already confirmed present:
+  `tst: 24 handlers`).
+
+Given Scc's own possible Gate 2 escalation and TST's own placeholder
+obligation, a reasonable default is: attempt Scc next (the harder
+question, tackled while fresh), and only then TST (once Scc's own
+attachment - or a decision to attempt TST first with a fresh
+placeholder search - has settled which mnemonic remains un-attached
+for the swap).
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
