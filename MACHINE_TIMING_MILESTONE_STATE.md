@@ -133,13 +133,13 @@ one internal `current_line_length` helper (its public face is
      even-slot phase waits, and exception-entry duration event-accurate
      (IR F-04/F-05; A 2.1(b)/W2).
   5. Register H-6 (autovectored IACK duration and E-clock phase convention —
-     User's Manual §3.7, §5, Appendix B to be consulted at R0327) and H-7
+     User's Manual §3.7, §5, Appendix B to be consulted at the bus-wiring Release) and H-7
      (IPL sample point, Figure 5-11) (IR F-05).
   6. C3: the attachment times CPU bus-cycle accesses only; an untimed
      storage path exists for DMA participants, test seeding and observation
-     (Manifest §15.7); ADR-0014 decides its form (IR F-06; A W5a).
+     (Manifest §15.7); ADR-0015 decides its form (IR F-06; A W5a).
   7. Decisions 5 and 6 reworded to "closed at design level; structural
-     confirmation owed at R0327 against the implemented bus path"; reopen
+     confirmation owed at the bus-wiring Release against the implemented bus path"; reopen
      conditions: a prefetch queue, any bus-originated exception, any change
      to ADR-0011's Group 0 pushed-PC convention; mirror in this file's
      registry (IR F-07; A 2.5/W6; B Condition 1).
@@ -152,13 +152,13 @@ one internal `current_line_length` helper (its public face is
      the idle clause and will be revised by the Release implementing the
      executing clause (A C7).
   10. Alternatives C becomes "direction recorded here; decided by
-     ADR-0014", with ADR-0014's obligations (a)–(g) listed, while the
+     ADR-0015", with ADR-0015's obligations (a)–(g) listed, while the
      principles of items 1, 2 and 6 stay in Decision 3 (A W5; IR §5).
   RECOMMENDED (Francesco's discretion): Machine Configuration Baseline line
   in the Release Document (A R1); `frame` wrap note and the stale "Roadmap
   Sec 8" comment (B §7); initiation-vs-ownership sentence (IR §8); H-8
   fetch-ahead functional trigger (IR F-11); reset-order / RESET bus cycles
-  as an ADR-0014 item (IR F-09); R0327's Gate 0 to weigh splitting STOP +
+  as an ADR-0015 item (IR F-09); the bus-wiring Release's Gate 0 to weigh splitting STOP +
   poll into R0328 (IR F-10); rule 13 heading vs bullets (A R5); suite-count
   convention at Gate 4 (A R7); standard-range check precedes `memset` (A R8).
     **Francesco's decisions (2026-08-22): all ten applied; item 3 in pass
@@ -198,8 +198,13 @@ validation N/A.
 - **Architecture design (milestone-wide):**
   `releases/R0325_Machine_Timing_Master_Clock/docs/machine_timing_architecture.md`.
 - **Normative decisions:** `docs/adr/0013-cck-master-clock-and-machine-step.md`
-  (Accepted 2026-08-22). Scheduled: ADR-0014 (R0327, the timed bus path); R0326's
-  Gate 0 decides on its own ADR.
+  (Accepted 2026-08-22, with a 2026-08-23 editorial note recording the
+  renumbering below). **ADR-0014** —
+  `docs/adr/0014-cpu-instruction-timing-exposure.md`, Accepted
+  2026-08-23 — is R0326's own record; its numbering note is the
+  authoritative mapping for the renumbering. Scheduled: **ADR-0015**,
+  the timed bus path (the record ADR-0013 calls "ADR-0014"), at the
+  bus-wiring Release.
 
 ## The execution model, in five sentences (so a compacted session keeps it)
 
@@ -231,10 +236,11 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | Release | Concept | Notes |
 |---|---|---|
 | R0325 | CCK master clock; `am_machine_step` meaning (ADR-0013) | **FROZEN 2026-08-22** |
-| R0326 | CPU publishes `n(r/w)` per executed instruction (Manifest Sec 20.3) | new CPU execution state → singleton, rule 13; host tests per form against Section 8 *and* the actual-access-count check; mechanism Release singleton, data rollout may batch under the Optimization Protocol |
-| R0327 | Timed bus path on Memory's bus attachment + CPU wiring (ADR-0014, resolving ADR-0004/0005); `am_machine_step` executing clause; even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together" |
+| R0326 | CPU publishes `n(r/w)` per executed instruction (Manifest Sec 20.3) — **ADR-0014, Accepted 2026-08-23** | **ACTIVE.** Gates 0–2 complete on Fable; Gate 2 PASS WITH CONDITIONS; mechanism + a ten-form proof set. New CPU execution state → singleton, rule 13. **The seven-batch data rollout after it runs as ordinary SEQUENTIAL Releases** — see the batching note below |
+| B1–B7 (identifiers assigned as each opens) | The instruction-timing data rollout, seven batches keyed to Section 8's own tables (8-2/3 MOVE; 8-4 standard; 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
-| (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface R0327 defines |
+| (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
 | (Platform-layer Release) | real-time pacing against a HAL hardware tick — first Target-Side-applicable Release since R0123 | Francesco performs the hardware step |
 
 ## Hypotheses register (must be carried, never silently promoted)
@@ -246,8 +252,8 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | H-3 | CPU bus-cycle phase vs the even CCK slot; wait when mis-phased | first CPU-eligible free slot ≥ start; mis-phase waits exactly one CCK | same as H-2; first DMA channel |
 | H-4 | ROM/fast accesses phase-aligned to even slots or unconditioned | none needed until regions exist | Memory System milestone |
 | H-5 | Exact refresh slot indices within $00–$07 | none needed until refresh DMA exists | Custom Chipset refresh Release |
-| H-6 | Autovectored interrupt-acknowledge duration and E-clock phase (Table 8-14's 44(5/3) assumes a 4-clock IACK; Amiga IACK is VPA/E-synchronised; E phase undefined at power-on) | none needed before R0327; E phase to be fixed by a documented convention | R0327/ADR-0014: consult User's Manual Sec 3.7, Sec 5, Appendix B |
-| H-7 | IPL sample point relative to the instruction's last bus cycle (Figure 5-11) | sample at the start of the step, same CCK as the previous boundary (ADR-0013 Decision 2) | bus-trace evidence; Figure 5-11 re-read at R0327 |
+| H-6 | Autovectored interrupt-acknowledge duration and E-clock phase (Table 8-14's 44(5/3) assumes a 4-clock IACK; Amiga IACK is VPA/E-synchronised; E phase undefined at power-on) | none needed before the bus-wiring Release; E phase to be fixed by a documented convention | the bus-wiring Release / ADR-0015: consult User's Manual Sec 3.7, Sec 5, Appendix B |
+| H-7 | IPL sample point relative to the instruction's last bus cycle (Figure 5-11) | sample at the start of the step, same CCK as the previous boundary (ADR-0013 Decision 2) | bus-trace evidence; Figure 5-11 re-read at the bus-wiring Release |
 | S-1 (disclosed simplification, Sec 17.6 — not a hypothesis) | The 68000's fetch-ahead is documented to exist (Section 8, Table 8-9, Table 8-14) but is not modelled | none — totals are exact without it; consequence: stale-fetch semantics for code modifying the following word(s) | Historical Validation failure attributable to stale fetch, or bus-trace evidence; remedy is a CPU-internal prefetch queue (ADR-0013 Decision 5's reopen condition) |
 
 ## Known Architectural Gaps Registry (this milestone)
@@ -255,26 +261,28 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 Inherited from `CPU_MILESTONE_STATE.md`, with their new status:
 
 - **Interrupts, DMA, bus arbitration/contention, cycle-accurate timing** —
-  now *this* milestone's job; decomposed into R0326/R0327/R0328+ above.
+  now *this* milestone's job; decomposed into R0326, the B1–B7 data
+  rollout, and the bus-wiring Release in the sequence table above.
 - **A Machine Bus abstraction (ADR-0004/0005)** — to be introduced by
-  R0327 as the timed access path (ADR-0014), earlier than ADR-0005's
+  the bus-wiring Release as the timed access path (ADR-0015), earlier than ADR-0005's
   own predicted trigger, for the reason given in
   `machine_timing_architecture.md` Sec 6.
 - **PC ownership / transient state (`instruction_pc`/`next_pc`)** —
   **closed at design level by ADR-0013 (Decision 5); structural
-  confirmation owed at R0327/ADR-0014** (no participant reachable from
+  confirmation owed at the bus-wiring Release / ADR-0015** (no participant reachable from
   the catch-up loop has any path to `am_cpu_t`, traced in code). No new
   CPU state. Reopen if a prefetch queue, any bus-originated exception, or
   a change to ADR-0011's Group 0 pushed-PC convention is ever introduced.
 - **ADR-0012's re-examination trigger ("a per-access cycle or bus-cycle
   accounting model")** — **re-examined at design level by ADR-0013
   (Decision 6) and standing; structural confirmation owed at
-  R0327/ADR-0014, R0324-style, against the implemented bus path** (bus
+  the bus-wiring Release / ADR-0015, R0324-style, against the implemented bus path** (bus
   path carries no CPU state; ADR-0012's mask-update-immediately-follows
   invariant still holds with the attachment present on `am_memory_t`).
 - **The historical Amiga Chip RAM / full memory map** — unchanged; Memory
   System milestone (after this one). Consequence for this milestone: the
-  only region that exists is historically chip RAM, so R0327's arbiter
+  only region that exists is historically chip RAM, so the bus-wiring
+  Release's arbiter
   treats every access as a chip-bus access, correctly.
 - **Raspberry Pi 4 bare-metal work beyond R0123** — unchanged; the
   real-time pacer is the first Target-Side-applicable Release.
@@ -293,7 +301,7 @@ New in this milestone:
   2026-08-22** as the provisional reference configuration (supersedes the
   "pending confirmation" entry above); still to be absorbed by the
   machine-profile mechanism.
-- **ADR-0014's obligations (a)–(i)** (ADR-0013, Alternatives C) and the
+- **ADR-0015's obligations (a)–(i)** (ADR-0013, Alternatives C) and the
   recommended items not yet applied: the `frame` wrap note and the stale
   "Roadmap Sec 8" placeholder comment (Gate 3 housekeeping); rule 13's
   heading ("across Gates 2–4") vs its bullets (Gates 2–3) in the
@@ -305,29 +313,77 @@ New in this milestone:
 
 ---
 
+## Two items awaiting Francesco's word (neither blocks R0326)
+
+1. **Batching sanction — NOT granted, so not used.** R0326's Gate 2 found
+   that `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` expires by its own
+   text with the CPU Architecture milestone ("Extending it to future
+   milestones requires Francesco's explicit approval"), and that this
+   file's earlier "may batch under the Optimization Protocol" sentence
+   was the session's wording, not his approval. **Until he extends it,
+   the B1–B7 data rollout runs as ordinary sequential Releases** —
+   slower, fully compliant, and nothing in R0326 depends on the grant.
+2. **The ADR renumbering** (R0326's record took ADR-0014 in creation
+   order; the timed-bus-path ADR becomes ADR-0015) was applied under his
+   standing autonomy grant of 2026-08-23 and is **subject to his
+   ratification**. The editorial note in ADR-0013 and the numbering note
+   in ADR-0014 both say so. R0325's frozen documents and the verbatim
+   reviews were deliberately left unedited (Manifest Sec 11.2), so a
+   reader of those still meets the old name — which is exactly what the
+   authoritative mapping exists to resolve.
+3. **`~/.claude/settings.json` carries `"effortLevel": "xhigh"`**, while
+   `CLAUDE.md`, this file and every design-phase record assert
+   `effortLevel: max`. Almost certainly the same tier under a different
+   name, but flagged rather than assumed (Manifest Sec 7.2): either the
+   records' wording is informal and should be read as "the maximum tier",
+   or the setting has drifted and should be corrected.
+
 ## Next Atomic Action
 
-**R0326 — CPU Instruction Timing Exposure — Gate 0.** The CPU publishes
+**R0326 Gate 3 — implementation.** Gates 0–2 are complete (all on Fable
+under the design-phase override; Gate 2 verdict PASS WITH CONDITIONS,
+recorded verbatim at
+`releases/R0326_CPU_Instruction_Timing_Exposure/docs/gate2_architecture_review.md`;
+its four required textual amendments R1–R4 and eight recommendations are
+applied; ADR-0014 is Accepted). Invoke
+`gate-new-mechanism-implementation` explicitly by name on **Opus**, the
+model Gate 2 decided and recorded: acceptance tests first from
+`specs/validation_strategy.md`, then the mechanism and the ten-form proof
+set from `specs/instruction_timing_semantics.md`. Then Gate 4 (re-verify
+independently in a clean build directory, as R0325's Gate 4 did) and Gate
+5 (freeze, three-commit pattern, push).
+
+Afterwards, the B1–B7 data rollout, sequentially — see the batching note
+above.
+
+---
+
+## R0326 in one paragraph (so a compacted session keeps it)
+
+The CPU publishes
 the documented `n(r/w)` of each executed instruction (Manifest Sec 20.3).
-It inherits, as already-decided architecture, ADR-0013 Decision 3(a)
-(**count 16-bit bus cycles, not accessor calls** — a 32-bit access is
-two) and Decision 3(c) (**the total charged is exactly the documented
-`n`**; a negative remainder — STOP is 4(0/0) while its handler performs
-two reads — is a per-form data defect to resolve and disclose, never
-clamp; tabulated maxima, DIVS 158 / DIVU 140, are charged as a recorded
-convention with a disclosed per-form exception list). Source data: the
-Section 8 tables transcribed in R0325's Research record, F-10.
+the documented `n(r/w)` of each executed instruction as new CPU state,
+`last_instruction_timing` — `{ kind, n, r, w }`, four `uint16_t`, written
+by one static helper at the point of last knowledge (the handler, or
+centrally inside `am_cpu_raise_exception` for instruction-originated
+vectors), never by the dispatch table, because an execution consumed by
+an Address Error must publish the entry's cost and not the instruction's.
+`kind` ∈ NONE / UNAVAILABLE / EXACT / MAXIMUM / CONVENTION makes the
+disclosure machine-readable: during the rollout a per-row gate keeps
+un-migrated forms honestly `UNAVAILABLE` rather than stale. Values are
+**documented only** — actual bus-cycle counts stay unowned here (ADR-0013
+obligation C(g) gives them to ADR-0015) and are measured in the test
+harness by linking with GNU `ld --wrap` on the six `am_memory_*` symbols,
+so the cross-check is non-tautological and no machine source or call site
+changes. Two numbered conventions are recorded rather than hidden: **X-C1**
+publishes STOP as 8(2/0) where the source prints 4(0/0) (the printed cell
+is only intelligible through the prefetch stream S-1 does not model; 8 is
+the two real fetches' bus time with zero invented idle — the minimum
+non-fabricated value), and **X-C2/H-8** gives an Address-Error-consumed
+execution the entry cost alone. Source data: the Section 8 tables
+transcribed in R0325's Research record, F-10.
 
-Shape to decide at its own Gate 0: it introduces new CPU execution state,
-so it is a singleton and escalated under Gate Model Policy rule 13; its
-Gate 0 also decides whether it needs an ADR of its own. The mechanism
-Release is a singleton; the per-family data rollout may batch under the
-Optimization Protocol. Design-phase override: if R0326 requires genuinely
-new design work (as opposed to attaching transcribed table data), that
-design runs on Fable at Max per `CLAUDE.md`; its Gate 3 model is decided
-at its own Gate 2.
-
-Then R0327 (timed bus path, ADR-0014 — obligations (a)–(i) are listed in
+Then the bus-wiring Release (timed bus path, ADR-0015 — obligations (a)–(i) are listed in
 ADR-0013's Alternatives C and must all be settled there), with autonomy
 resumed as for the CPU milestone: stop only at a bare-metal validation
 step, a genuinely insurmountable blocker, or a decision this file names

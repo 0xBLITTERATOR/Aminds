@@ -9,6 +9,23 @@ are recorded verbatim in `releases/R0325_Machine_Timing_Master_Clock/docs/`)
 **Release:** R0325_Machine_Timing_Master_Clock
 **Date:** 2026-08-22
 
+> **Editorial note (2026-08-23, added at R0326's Gate 2 under Francesco's
+> standing autonomy grant of the same date; no decision of this ADR is
+> altered, and this note is subject to his ratification.)** The
+> timed-bus-path ADR this document cites throughout as "ADR-0014
+> (R0327)" is renumbered **ADR-0015**, because R0326's own Gate 0
+> concluded that CPU instruction timing exposure needs an ADR of its own
+> — a decision this ADR's Future Implications explicitly left to that
+> Gate — and ADR numbers are assigned in creation order, so R0326's
+> record took ADR-0014 (see its numbering note, which is the
+> authoritative mapping). The bus-wiring Release is likewise no longer
+> bound to the identifier R0327: R0326's data-rollout campaign is
+> recommended to precede it (R0326's Release Document, Sec 15). **Every
+> obligation this ADR assigns to "ADR-0014" or to "R0327" transfers
+> intact to ADR-0015 and to the bus-wiring Release, whatever its
+> identifier.** R0325's own frozen documents and the three verbatim Gate
+> 2 reviews are deliberately left unedited (Manifest Sec 11.2).
+
 ## Context
 
 ADR-0003 (R0002) defined `am_machine_step` as a deliberately abstract
