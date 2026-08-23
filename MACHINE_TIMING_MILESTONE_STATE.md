@@ -34,6 +34,23 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0328 FROZEN (2026-08-23) — the second data-rollout batch (B2:
+ADD/ADDA, Table 8-4's own row + Table 8-1, 77 forms) is attached.** Gate
+0 surveyed all nine Table 8-4 mnemonics (343 rows total) and scoped this
+Release down to ADD/ADDA alone (78 rows, one shared table row) — too
+large to do all nine at once under Roadmap Sec 10. Table 8-4's own `**`
+register-direct/immediate bump rule (ambiguous on a casual read) was
+resolved three independent ways, the strongest being direct inspection
+of `handle_add_l_dn_dn` (1 real read) and `handle_add_l_imm_dn` (3 real
+reads) against the composed prediction — both matched exactly. A genuine
+test-authoring bug was found and fixed at Gate 3: the first-draft test
+suite reused MOVE's own field-swapping opcode convention, which does not
+hold for ADD (register operand always at bits 11-9); 12 first-run
+failures, none reaching a published check, fixed by correcting the
+generator. Gate 4 (clean out-of-tree rebuild): **19,808 `[PASS]`, 0
+`[FAIL]`, 93 banners, 0 warnings, rc 0**; 19,808 − 206 = 19,602, exactly
+R0327's own baseline. `include/aminds/am_cpu.h` untouched.
+
 **R0327 FROZEN (2026-08-23) — the first data-rollout batch (B1:
 MOVE/MOVEA, Tables 8-2/8-3, 76 forms) is attached.** No new mechanism,
 no new CPU state, no ADR — an ordinary, sequential, Sonnet-throughout
@@ -84,13 +101,27 @@ the harness's acknowledgement is the evidence relied on.
 
 ## Active Release
 
-**R0327 — CPU Instruction Timing, Data Batch B1 (MOVE/MOVEA)**
-(`releases/R0327_CPU_Instruction_Timing_Move/`). **Status: FROZEN
-(2026-08-23).** No Gate 2 (Gate 0 found no new architecture/CPU state,
-reasoned explicitly in `docs/README.md`), Sonnet throughout, main
-session (no subagent — the Gate Model Policy's ordinary case for a
-proven-pattern release). The next work is batch **B2** (Table 8-4) —
-see the sequence table and "Next Atomic Action".
+**R0328 — CPU Instruction Timing, Data Batch B2 (ADD/ADDA)**
+(`releases/R0328_CPU_Instruction_Timing_Add/`). **Status: FROZEN
+(2026-08-23).** No Gate 2 (same reasoning as R0327), Sonnet throughout,
+main session. The next work is batch **B3** (SUB/SUBA) — see the
+sequence table and "Next Atomic Action".
+
+What R0328 built: 77 `static const am_cpu_timing_cell_t` constants, each
+a composition of Table 8-4's single ADD/ADDA row and Table 8-1's
+effective-address cells (not a flat matrix like B1 — a base cell plus
+an EA cell, per Section 8's own "+" rule), 77 `timing_publish_cell(...)`
+calls, 77 row-gate flips. `include/aminds/am_cpu.h` untouched. New suite
+`test_cpu_timing_add.c` (154 checks, all 77 forms); R0326/R0327's own
+`test_cpu_timing_access_count.c` extended with a 26-form representative
+sample (52 checks) including both triggers of the Long-size `**`
+register-direct/immediate bump rule at every size — no divergence found
+for any ADD/ADDA form. **Genuine Gate 3 finding:** ADD's opcode encoding
+keeps its register operand fixed at bits 11-9 regardless of direction
+(unlike MOVE's own field-swapping convention); a first-draft test suite
+that assumed MOVE's convention failed 12/154 checks on its first run,
+fixed by correcting the opcode-construction logic, never by adjusting
+an expected value.
 
 What R0327 built: 76 `static const am_cpu_timing_cell_t` constants (one
 per Table 8-2/8-3 cell, each citing its row/column), 76
@@ -306,7 +337,11 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0325 | CCK master clock; `am_machine_step` meaning (ADR-0013) | **FROZEN 2026-08-22** |
 | R0326 | CPU publishes `n(r/w)` per executed instruction (Manifest Sec 20.3) — **ADR-0014, Accepted 2026-08-23** | **ACTIVE.** Gates 0–2 complete on Fable; Gate 2 PASS WITH CONDITIONS; mechanism + a ten-form proof set. New CPU execution state → singleton, rule 13. **The seven-batch data rollout after it runs as ordinary SEQUENTIAL Releases** — see the batching note below |
 | R0327 | Batch B1: Table 8-2/8-3 (MOVE/MOVEA), 76 rows | **FROZEN 2026-08-23.** All EXACT, no divergence found. |
-| B2–B7 (identifiers assigned as each opens) | The rest of the instruction-timing data rollout, six batches keyed to Section 8's own tables (8-4 standard; 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
+| R0328 | Batch B2: Table 8-4's ADD/ADDA row + Table 8-1, 77 rows | **FROZEN 2026-08-23.** All EXACT, `**` bump resolved and verified, no divergence found. Table 8-4's other eight mnemonics (343 rows total) deliberately NOT done here — see B3–B(n) below. |
+| B3 | SUB/SUBA — Table 8-4's own separate SUB row (identical printed values to ADD/ADDA, but a distinct mnemonic, its own Release) | mechanically identical to B2; the composition mechanism is proven, only the mnemonic prefix and MASK/MATCH constants differ |
+| B4 | AND/OR/EOR — a genuinely different Table 8-4 row shape (`op<ea>,Dn`/`op Dn,<M>` only, no `op<ea>,An` column; EOR's own `***` "only available effective address mode is data register direct" restriction to verify against the actual handler set, not assume) | |
+| B5 | CMP/CMPA — no write direction at all (Table 8-4's own "—" for `op Dn,<M>`) | |
+| B6–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-5 immediates; 8-6 single-operand; 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
 | (Custom Chipset milestone) | slot-class table with real DMA channels, Copper/blitter priority, interlace/LOF, refresh slots (H-5) | consumes the arbiter interface the bus-wiring Release defines |
@@ -418,20 +453,23 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Batch B2 — Table 8-4** (ADD/ADDA/AND/CMP/CMPA/EOR/OR/SUB/SUBA, the
-"op ⟨ea⟩,Dn / op ⟨ea⟩,An / op Dn,⟨M⟩" shape). Its own Gate 0 decides its
-exact row set and whether it needs an ADR (it should not, same reasoning
-as B1: ADR-0014 is the contract). Shape, inherited from B1 and R0326:
-flip each row's gate to `1u` in the same change that makes its handler
-publish; transcribe each cell independently in the test file (double-
-entry defence); extend the shared Table 8-1 effective-address constant
-table to whatever addressing modes B2's own forms need (only `(An)` at
-Byte/Word — R0326's own proof-set cell — and `(An)` at Long/EA-composed
-— B1's own `ADD.W (An),Dn` reused the R0326 cell, no new EA cell was
-needed by B1 — exist today; B2 will need most of the other twenty
-Table 8-1 cells); trace and disclose any expected-actual divergence
-found (Table 8-4's `**` register/immediate-long rule is a real
-candidate — check it, don't assume it matches). B2 runs as an ordinary
+**Batch B3 — SUB/SUBA** (Table 8-4's own separate "SUB" row; identical
+printed values to ADD/ADDA, per the source table itself, but SUB is a
+distinct mnemonic with its own handler set and its own dispatch rows,
+so it is still its own Release under Roadmap Sec 10's "one concept"
+reading). Its own Gate 0 confirms the row count (expect 78, matching
+ADD/ADDA's own shape exactly — 18 SUB.B + 18 SUB.W + 18 SUB.L + 12
+SUBA.W + 12 SUBA.L) and whether any SUB form was already attached by an
+earlier Release (check before assuming none were — R0326's own proof
+set only touched MOVE/ADD/DIVU/STOP/TRAP/Bcc, so SUB should be fully
+un-migrated, but verify). Shape: identical mechanism to B2 (base+EA
+composition, the same `**` bump rule at Long size — already proven and
+does not need re-deriving, only re-applying with SUB's own MASK/MATCH
+constants and handler names); the register-field convention fix B2's
+own Gate 3 found (register operand always at bits 11-9, never swapped)
+applies to SUB too, since it shares ADD's own standard-instruction
+opcode format — build the test generator with that convention from the
+start this time, not by rediscovering it. B3 runs as an ordinary
 sequential Release — **not** batched (see the batching note above; only
 Francesco can extend it).
 
@@ -442,8 +480,8 @@ not reach it (no research or design is involved: the data is already
 transcribed in F-10 and the contract is Accepted). Escalate only if its
 own Gate 0 genuinely finds otherwise.
 
-After B2: B3–B7 in the sequence table, then the bus-wiring Release
-(ADR-0015).
+After B3: B4 (AND/OR/EOR), B5 (CMP/CMPA), B6–B(n) in the sequence table,
+then the bus-wiring Release (ADR-0015).
 
 ---
 
