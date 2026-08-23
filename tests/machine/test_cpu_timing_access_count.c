@@ -6479,6 +6479,581 @@ static void test_table_8_10_prefetch_exception_list(void)
 
 }
 
+/* ---------------------------------------------------------------- */
+/* R0347 (batch B13): MOVEM register-to-memory. Documented r/w match   */
+/* the real bus exactly at every mode, size and register count - the   */
+/* extra-word read that makes the M->R direction diverge happens only  */
+/* on reads, so this direction has nothing to disclose.                */
+/* ---------------------------------------------------------------- */
+
+static void test_match_rows_b13(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_b13\n");
+
+    /* movem.w re ai n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re ai n=1 executes");
+    expect_match("movem.w re ai n=1", &cpu);
+
+    /* movem.w re ai n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re ai n=8 executes");
+    expect_match("movem.w re ai n=8", &cpu);
+
+    /* movem.w re pd n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re pd n=1 executes");
+    expect_match("movem.w re pd n=1", &cpu);
+
+    /* movem.w re pd n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re pd n=8 executes");
+    expect_match("movem.w re pd n=8", &cpu);
+
+    /* movem.w re di n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re di n=1 executes");
+    expect_match("movem.w re di n=1", &cpu);
+
+    /* movem.w re di n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re di n=8 executes");
+    expect_match("movem.w re di n=8", &cpu);
+
+    /* movem.w re ix n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re ix n=1 executes");
+    expect_match("movem.w re ix n=1", &cpu);
+
+    /* movem.w re ix n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re ix n=8 executes");
+    expect_match("movem.w re ix n=8", &cpu);
+
+    /* movem.w re aw n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re aw n=1 executes");
+    expect_match("movem.w re aw n=1", &cpu);
+
+    /* movem.w re aw n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re aw n=8 executes");
+    expect_match("movem.w re aw n=8", &cpu);
+
+    /* movem.w re al n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re al n=1 executes");
+    expect_match("movem.w re al n=1", &cpu);
+
+    /* movem.w re al n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_RE_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.w re al n=8 executes");
+    expect_match("movem.w re al n=8", &cpu);
+
+    /* movem.l re ai n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re ai n=1 executes");
+    expect_match("movem.l re ai n=1", &cpu);
+
+    /* movem.l re ai n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re ai n=8 executes");
+    expect_match("movem.l re ai n=8", &cpu);
+
+    /* movem.l re pd n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re pd n=1 executes");
+    expect_match("movem.l re pd n=1", &cpu);
+
+    /* movem.l re pd n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_PD_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000300u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re pd n=8 executes");
+    expect_match("movem.l re pd n=8", &cpu);
+
+    /* movem.l re di n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re di n=1 executes");
+    expect_match("movem.l re di n=1", &cpu);
+
+    /* movem.l re di n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re di n=8 executes");
+    expect_match("movem.l re di n=8", &cpu);
+
+    /* movem.l re ix n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re ix n=1 executes");
+    expect_match("movem.l re ix n=1", &cpu);
+
+    /* movem.l re ix n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re ix n=8 executes");
+    expect_match("movem.l re ix n=8", &cpu);
+
+    /* movem.l re aw n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re aw n=1 executes");
+    expect_match("movem.l re aw n=1", &cpu);
+
+    /* movem.l re aw n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re aw n=8 executes");
+    expect_match("movem.l re aw n=8", &cpu);
+
+    /* movem.l re al n=1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re al n=1 executes");
+    expect_match("movem.l re al n=1", &cpu);
+
+    /* movem.l re al n=8 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "movem.l re al n=8 executes");
+    expect_match("movem.l re al n=8", &cpu);
+
+}
+
+/* ---------------------------------------------------------------- */
+/* R0347: S-3 / X-P12. Every MOVEM memory-to-register form documents  */
+/* one read MORE than this model performs, at every mode, size and    */
+/* register count. The MC68000's MOVEM M->R reads one word beyond the */
+/* last register transferred; movem_{w,l}_er_transfer deliberately do */
+/* not. This is a HARDWARE behaviour, not S-1's instruction prefetch, */
+/* so it gets its own helper: reusing the S-1 one would print the     */
+/* wrong cause, exactly the trap R0340 avoided for TAS's bus lock.    */
+/* ---------------------------------------------------------------- */
+
+static void expect_movem_extra_read_difference(const char *form, const am_cpu_t *cpu,
+                                               unsigned expected_reads, unsigned expected_writes)
+{
+    char message[340];
+
+    snprintf(message, sizeof(message),
+             "%s: actual (%u/%u) is the expected-actual recorded for X-P12 - exactly 1 fewer read "
+             "than the documented (%u/%u). The MC68000 reads one word beyond the last register "
+             "transferred on MOVEM memory-to-register; this model does not (S-3). Writes identical",
+             form, g_reads, g_writes,
+             (unsigned)cpu->last_instruction_timing.r,
+             (unsigned)cpu->last_instruction_timing.w);
+    CHECK(g_reads == expected_reads
+          && g_writes == expected_writes
+          && (unsigned)cpu->last_instruction_timing.r == g_reads + 1u
+          && (unsigned)cpu->last_instruction_timing.w == g_writes, message);
+}
+
+static void test_movem_extra_read_exception_list(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_movem_extra_read_exception_list\n");
+
+    /* movem.w er ai n=1: documented r=3+1*1, real 3 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er ai n=1", &cpu, 3u, 0u);
+
+    /* movem.w er ai n=8: documented r=3+1*8, real 10 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er ai n=8", &cpu, 10u, 0u);
+
+    /* movem.w er pi n=1: documented r=3+1*1, real 3 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er pi n=1", &cpu, 3u, 0u);
+
+    /* movem.w er pi n=8: documented r=3+1*8, real 10 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er pi n=8", &cpu, 10u, 0u);
+
+    /* movem.w er di n=1: documented r=4+1*1, real 4 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er di n=1", &cpu, 4u, 0u);
+
+    /* movem.w er di n=8: documented r=4+1*8, real 11 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er di n=8", &cpu, 11u, 0u);
+
+    /* movem.w er ix n=1: documented r=4+1*1, real 4 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er ix n=1", &cpu, 4u, 0u);
+
+    /* movem.w er ix n=8: documented r=4+1*8, real 11 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er ix n=8", &cpu, 11u, 0u);
+
+    /* movem.w er aw n=1: documented r=4+1*1, real 4 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er aw n=1", &cpu, 4u, 0u);
+
+    /* movem.w er aw n=8: documented r=4+1*8, real 11 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er aw n=8", &cpu, 11u, 0u);
+
+    /* movem.w er al n=1: documented r=5+1*1, real 5 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er al n=1", &cpu, 5u, 0u);
+
+    /* movem.w er al n=8: documented r=5+1*8, real 12 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er al n=8", &cpu, 12u, 0u);
+
+    /* movem.w er pcdi n=1: documented r=4+1*1, real 4 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er pcdi n=1", &cpu, 4u, 0u);
+
+    /* movem.w er pcdi n=8: documented r=4+1*8, real 11 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er pcdi n=8", &cpu, 11u, 0u);
+
+    /* movem.w er pcix n=1: documented r=4+1*1, real 4 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er pcix n=1", &cpu, 4u, 0u);
+
+    /* movem.w er pcix n=8: documented r=4+1*8, real 11 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.w er pcix n=8", &cpu, 11u, 0u);
+
+    /* movem.l er ai n=1: documented r=3+2*1, real 4 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er ai n=1", &cpu, 4u, 0u);
+
+    /* movem.l er ai n=8: documented r=3+2*8, real 18 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_AI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er ai n=8", &cpu, 18u, 0u);
+
+    /* movem.l er pi n=1: documented r=3+2*1, real 4 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er pi n=1", &cpu, 4u, 0u);
+
+    /* movem.l er pi n=8: documented r=3+2*8, real 18 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_PI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er pi n=8", &cpu, 18u, 0u);
+
+    /* movem.l er di n=1: documented r=4+2*1, real 5 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er di n=1", &cpu, 5u, 0u);
+
+    /* movem.l er di n=8: documented r=4+2*8, real 19 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_DI_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er di n=8", &cpu, 19u, 0u);
+
+    /* movem.l er ix n=1: documented r=4+2*1, real 5 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er ix n=1", &cpu, 5u, 0u);
+
+    /* movem.l er ix n=8: documented r=4+2*8, real 19 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_IX_MATCH | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    cpu.a[0] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er ix n=8", &cpu, 19u, 0u);
+
+    /* movem.l er aw n=1: documented r=4+2*1, real 5 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er aw n=1", &cpu, 5u, 0u);
+
+    /* movem.l er aw n=8: documented r=4+2*8, real 19 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_AW_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er aw n=8", &cpu, 19u, 0u);
+
+    /* movem.l er al n=1: documented r=5+2*1, real 6 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er al n=1", &cpu, 6u, 0u);
+
+    /* movem.l er al n=8: documented r=5+2*8, real 20 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_AL_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write32(&memory, 0x00000104u, 0x00000200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er al n=8", &cpu, 20u, 0u);
+
+    /* movem.l er pcdi n=1: documented r=4+2*1, real 5 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er pcdi n=1", &cpu, 5u, 0u);
+
+    /* movem.l er pcdi n=8: documented r=4+2*8, real 19 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0000u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er pcdi n=8", &cpu, 19u, 0u);
+
+    /* movem.l er pcix n=1: documented r=4+2*1, real 5 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0001u);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er pcix n=1", &cpu, 5u, 0u);
+
+    /* movem.l er pcix n=8: documented r=4+2*8, real 19 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MATCH);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FFu);
+    am_memory_write16(&memory, 0x00000104u, 0x0800u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_movem_extra_read_difference("movem.l er pcix n=8", &cpu, 19u, 0u);
+
+}
+
 static void test_stop_matches_its_own_convention(void)
 {
     am_cpu_t cpu = {0};
@@ -6646,6 +7221,8 @@ int main(void)
     test_conditional_exception_list();
     test_match_rows_b12();
     test_table_8_10_prefetch_exception_list();
+    test_match_rows_b13();
+    test_movem_extra_read_exception_list();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_an_unattached_form_is_measured_and_recorded();

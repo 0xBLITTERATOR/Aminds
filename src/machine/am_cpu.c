@@ -1081,6 +1081,71 @@ static const am_cpu_timing_cell_t k_timing_pea_pcdi = { 16u, 2u, 2u }; /* Table 
 static const am_cpu_timing_cell_t k_timing_pea_pcix = { 20u, 2u, 2u }; /* Table 8-10 PEA, pcix - complete cell, EA time already included */
 
 /*
+ * Table 8-10, MOVEM - the campaign's first form whose n, r AND w are
+ * all count-dependent. The shift/rotate batch (R0343) computed only n;
+ * MOVEM's read and write counts scale with the register count too, so
+ * a plain am_cpu_timing_cell_t cannot hold a form. ADR-0014 Decision 4
+ * provides for the shape ("count- and mask-dependent forms use the
+ * documented formulas, `6+2n`, `12+4n` ... with n supplied by the
+ * handler, which alone knows it"); this is its representation.
+ *
+ * TWO CELLS ARE NUMBERED CONVENTIONS, NOT TRANSCRIPTIONS. R0326's own
+ * frozen specs/instruction_timing_semantics.md Sec 8.3 quarantined
+ * them and forbade any batch from attaching them "until the User's
+ * Manual page image confirms them, or - if the image is unobtainable -
+ * until the batch registers a numbered convention with the proposed
+ * value". The orchestrating session cannot obtain the page image, so
+ * this Release takes the convention route, and those two forms publish
+ * kind CONVENTION rather than EXACT so the distinction is machine
+ * readable:
+ *   X-C3  MOVEM.L M->R, (An)+     printed 12+8n(3+n/0)  -> 12+8n(3+2n/0)
+ *   X-C4  MOVEM.W M->R, (d16,PC)  printed 16+4n(4n/0)   -> 16+4n(4+n/0)
+ *
+ * The memory-to-register forms document one read more than this model
+ * performs at every mode and size: the MC68000's own MOVEM M->R reads
+ * one word beyond the last register transferred, which the transfer
+ * helpers here deliberately do not do. Disclosed simplification S-3,
+ * exception-list entry X-P12. Register-to-memory forms match exactly.
+ */
+typedef struct am_cpu_movem_timing {
+    uint16_t n_base;
+    uint16_t n_per;
+    uint16_t r_base;
+    uint16_t r_per;
+    uint16_t w_base;
+    uint16_t w_per;
+} am_cpu_movem_timing_t;
+
+static const am_cpu_movem_timing_t k_timing_movem_w_er_ai = { 12u, 4u, 3u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, ai: 12+4n(3+1n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_w_er_pi = { 12u, 4u, 3u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, pi: 12+4n(3+1n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_w_er_di = { 16u, 4u, 4u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, di: 16+4n(4+1n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_w_er_ix = { 18u, 4u, 4u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, ix: 18+4n(4+1n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_w_er_aw = { 16u, 4u, 4u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, aw: 16+4n(4+1n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_w_er_al = { 20u, 4u, 5u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, al: 20+4n(5+1n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_w_er_pcdi = { 16u, 4u, 4u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, pcdi: 16+4n(4+1n/0) - NUMBERED CONVENTION X-C4, printed value quarantined by R0326 Sec 8.3 */
+static const am_cpu_movem_timing_t k_timing_movem_w_er_pcix = { 18u, 4u, 4u, 1u, 0u, 0u }; /* Table 8-10 MOVEM M->R W, pcix: 18+4n(4+1n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_ai = { 12u, 8u, 3u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, ai: 12+8n(3+2n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_pi = { 12u, 8u, 3u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, pi: 12+8n(3+2n/0) - NUMBERED CONVENTION X-C3, printed value quarantined by R0326 Sec 8.3 */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_di = { 16u, 8u, 4u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, di: 16+8n(4+2n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_ix = { 18u, 8u, 4u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, ix: 18+8n(4+2n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_aw = { 16u, 8u, 4u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, aw: 16+8n(4+2n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_al = { 20u, 8u, 5u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, al: 20+8n(5+2n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_pcdi = { 16u, 8u, 4u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, pcdi: 16+8n(4+2n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_l_er_pcix = { 18u, 8u, 4u, 2u, 0u, 0u }; /* Table 8-10 MOVEM M->R L, pcix: 18+8n(4+2n/0) */
+static const am_cpu_movem_timing_t k_timing_movem_w_re_ai = { 8u, 4u, 2u, 0u, 0u, 1u }; /* Table 8-10 MOVEM R->M W, ai: 8+4n(2/1n) */
+static const am_cpu_movem_timing_t k_timing_movem_w_re_pd = { 8u, 4u, 2u, 0u, 0u, 1u }; /* Table 8-10 MOVEM R->M W, pd: 8+4n(2/1n) */
+static const am_cpu_movem_timing_t k_timing_movem_w_re_di = { 12u, 4u, 3u, 0u, 0u, 1u }; /* Table 8-10 MOVEM R->M W, di: 12+4n(3/1n) */
+static const am_cpu_movem_timing_t k_timing_movem_w_re_ix = { 14u, 4u, 3u, 0u, 0u, 1u }; /* Table 8-10 MOVEM R->M W, ix: 14+4n(3/1n) */
+static const am_cpu_movem_timing_t k_timing_movem_w_re_aw = { 12u, 4u, 3u, 0u, 0u, 1u }; /* Table 8-10 MOVEM R->M W, aw: 12+4n(3/1n) */
+static const am_cpu_movem_timing_t k_timing_movem_w_re_al = { 16u, 4u, 4u, 0u, 0u, 1u }; /* Table 8-10 MOVEM R->M W, al: 16+4n(4/1n) */
+static const am_cpu_movem_timing_t k_timing_movem_l_re_ai = { 8u, 8u, 2u, 0u, 0u, 2u }; /* Table 8-10 MOVEM R->M L, ai: 8+8n(2/2n) */
+static const am_cpu_movem_timing_t k_timing_movem_l_re_pd = { 8u, 8u, 2u, 0u, 0u, 2u }; /* Table 8-10 MOVEM R->M L, pd: 8+8n(2/2n) */
+static const am_cpu_movem_timing_t k_timing_movem_l_re_di = { 12u, 8u, 3u, 0u, 0u, 2u }; /* Table 8-10 MOVEM R->M L, di: 12+8n(3/2n) */
+static const am_cpu_movem_timing_t k_timing_movem_l_re_ix = { 14u, 8u, 3u, 0u, 0u, 2u }; /* Table 8-10 MOVEM R->M L, ix: 14+8n(3/2n) */
+static const am_cpu_movem_timing_t k_timing_movem_l_re_aw = { 12u, 8u, 3u, 0u, 0u, 2u }; /* Table 8-10 MOVEM R->M L, aw: 12+8n(3/2n) */
+static const am_cpu_movem_timing_t k_timing_movem_l_re_al = { 16u, 8u, 4u, 0u, 0u, 2u }; /* Table 8-10 MOVEM R->M L, al: 16+8n(4/2n) */
+
+/*
  * X-C1 (numbered convention, specs/instruction_timing_semantics.md
  * Sec 8.1). Table 8-12 prints STOP as 4(0/0) - zero read cycles for a
  * two-word instruction, which is only intelligible through the prefetch
@@ -1164,6 +1229,43 @@ static void timing_publish_shift_register(am_cpu_t *cpu, uint16_t base,
                    (uint16_t)((uint32_t)base
                               + (AM_CPU_TIMING_SHIFT_REGISTER_PER_COUNT * count)),
                    1u, 0u);
+}
+
+/*
+ * The number of registers a MOVEM mask selects - the `n` of Table
+ * 8-10's formulas, which only the handler knows (ADR-0014 Decision 4).
+ * Counted from the mask word itself, exactly as the transfer helpers
+ * iterate it, so the published figure and the real transfer can never
+ * disagree about how many registers moved.
+ */
+static uint32_t movem_register_count(uint16_t register_list)
+{
+    uint32_t count = 0u;
+    uint32_t i;
+
+    for (i = 0u; i < 16u; i++) {
+        if (((register_list >> i) & 0x0001u) != 0u) {
+            count++;
+        }
+    }
+    return count;
+}
+
+/*
+ * Publishes one MOVEM form. Unlike every earlier batch, all three of
+ * n, r and w scale with the register count, so the whole tuple is
+ * computed rather than selected. `kind` is a parameter because two of
+ * the 28 forms publish CONVENTION (X-C3, X-C4) rather than EXACT - see
+ * the am_cpu_movem_timing_t block above.
+ */
+static void timing_publish_movem(am_cpu_t *cpu, uint16_t kind,
+                                 const am_cpu_movem_timing_t *f,
+                                 uint32_t registers)
+{
+    timing_publish(cpu, kind,
+                   (uint16_t)((uint32_t)f->n_base + ((uint32_t)f->n_per * registers)),
+                   (uint16_t)((uint32_t)f->r_base + ((uint32_t)f->r_per * registers)),
+                   (uint16_t)((uint32_t)f->w_base + ((uint32_t)f->w_per * registers)));
 }
 
 /*
@@ -8647,6 +8749,7 @@ static am_status_t handle_movem_w_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 4u; /* opcode word + register-list extension word; AI has no ea-specific extension word */
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_er_ai, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -8680,6 +8783,7 @@ static am_status_t handle_movem_w_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
                                                        * matching Musashi's own AY=ea placement after its
                                                        * own transfer loop, not per-iteration */
     cpu->pc += 4u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_er_pi, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -8720,6 +8824,7 @@ static am_status_t handle_movem_w_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u; /* opcode word + register-list word + one displacement extension word */
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_er_di, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -8777,6 +8882,7 @@ static am_status_t handle_movem_w_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_er_ix, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -8811,6 +8917,7 @@ static am_status_t handle_movem_w_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_er_aw, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -8843,6 +8950,7 @@ static am_status_t handle_movem_w_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 8u; /* opcode word + register-list word + four address bytes */
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_er_al, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -8883,6 +8991,7 @@ static am_status_t handle_movem_w_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, &k_timing_movem_w_er_pcdi, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -8939,6 +9048,7 @@ static am_status_t handle_movem_w_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_er_pcix, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9065,6 +9175,7 @@ static am_status_t handle_movem_w_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 4u; /* opcode word + register-list extension word; AI has no ea-specific extension word */
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_re_ai, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9096,6 +9207,7 @@ static am_status_t handle_movem_w_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
 
     write_address_register(cpu, reg_dst, final_ea); /* predecrement committed only after full success */
     cpu->pc += 4u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_re_pd, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9136,6 +9248,7 @@ static am_status_t handle_movem_w_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u; /* opcode word + register-list word + one displacement extension word */
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_re_di, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9193,6 +9306,7 @@ static am_status_t handle_movem_w_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_re_ix, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9227,6 +9341,7 @@ static am_status_t handle_movem_w_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_re_aw, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9259,6 +9374,7 @@ static am_status_t handle_movem_w_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 8u; /* opcode word + register-list word + four address bytes */
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_w_re_al, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9414,6 +9530,7 @@ static am_status_t handle_movem_l_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 4u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_er_ai, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9445,6 +9562,7 @@ static am_status_t handle_movem_l_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     write_address_register(cpu, reg_src, final_ea);
     cpu->pc += 4u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, &k_timing_movem_l_er_pi, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9485,6 +9603,7 @@ static am_status_t handle_movem_l_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_er_di, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9542,6 +9661,7 @@ static am_status_t handle_movem_l_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_er_ix, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9576,6 +9696,7 @@ static am_status_t handle_movem_l_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_er_aw, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9608,6 +9729,7 @@ static am_status_t handle_movem_l_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 8u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_er_al, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9647,6 +9769,7 @@ static am_status_t handle_movem_l_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_er_pcdi, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9703,6 +9826,7 @@ static am_status_t handle_movem_l_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_er_pcix, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9733,6 +9857,7 @@ static am_status_t handle_movem_l_re_ai(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 4u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_re_ai, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9764,6 +9889,7 @@ static am_status_t handle_movem_l_re_pd(am_cpu_t *cpu, am_memory_t *memory, uint
 
     write_address_register(cpu, reg_dst, final_ea);
     cpu->pc += 4u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_re_pd, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9804,6 +9930,7 @@ static am_status_t handle_movem_l_re_di(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_re_di, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9861,6 +9988,7 @@ static am_status_t handle_movem_l_re_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_re_ix, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9895,6 +10023,7 @@ static am_status_t handle_movem_l_re_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 6u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_re_aw, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -9927,6 +10056,7 @@ static am_status_t handle_movem_l_re_al(am_cpu_t *cpu, am_memory_t *memory, uint
     }
 
     cpu->pc += 8u;
+    timing_publish_movem(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_movem_l_re_al, movem_register_count(register_list)); /* B13 */
     return AM_OK;
 }
 
@@ -54205,34 +54335,34 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_DIVS_W_PCDI_MASK, AM_CPU_OPCODE_DIVS_W_PCDI_MATCH, handle_divs_w_pcdi, 0u },
     { AM_CPU_OPCODE_DIVS_W_PCIX_MASK, AM_CPU_OPCODE_DIVS_W_PCIX_MATCH, handle_divs_w_pcix, 0u },
     { AM_CPU_OPCODE_DIVS_W_IMM_MASK,  AM_CPU_OPCODE_DIVS_W_IMM_MATCH,  handle_divs_w_imm, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AI_MATCH,   handle_movem_w_er_ai, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_PI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_PI_MATCH,   handle_movem_w_er_pi, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_DI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_DI_MATCH,   handle_movem_w_er_di, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_IX_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_IX_MATCH,   handle_movem_w_er_ix, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_AW_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AW_MATCH,   handle_movem_w_er_aw, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_AL_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AL_MATCH,   handle_movem_w_er_al, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MASK, AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MATCH, handle_movem_w_er_pcdi, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MASK, AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MATCH, handle_movem_w_er_pcix, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_RE_AI_MASK, AM_CPU_OPCODE_MOVEM_W_RE_AI_MATCH, handle_movem_w_re_ai, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_RE_PD_MASK, AM_CPU_OPCODE_MOVEM_W_RE_PD_MATCH, handle_movem_w_re_pd, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_RE_DI_MASK, AM_CPU_OPCODE_MOVEM_W_RE_DI_MATCH, handle_movem_w_re_di, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_RE_IX_MASK, AM_CPU_OPCODE_MOVEM_W_RE_IX_MATCH, handle_movem_w_re_ix, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_RE_AW_MASK, AM_CPU_OPCODE_MOVEM_W_RE_AW_MATCH, handle_movem_w_re_aw, 0u },
-    { AM_CPU_OPCODE_MOVEM_W_RE_AL_MASK, AM_CPU_OPCODE_MOVEM_W_RE_AL_MATCH, handle_movem_w_re_al, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_AI_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_AI_MATCH,   handle_movem_l_er_ai, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_PI_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_PI_MATCH,   handle_movem_l_er_pi, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_DI_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_DI_MATCH,   handle_movem_l_er_di, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_IX_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_IX_MATCH,   handle_movem_l_er_ix, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_AW_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_AW_MATCH,   handle_movem_l_er_aw, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_AL_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_AL_MATCH,   handle_movem_l_er_al, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MASK, AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MATCH, handle_movem_l_er_pcdi, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MASK, AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MATCH, handle_movem_l_er_pcix, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_RE_AI_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AI_MATCH, handle_movem_l_re_ai, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_RE_PD_MASK, AM_CPU_OPCODE_MOVEM_L_RE_PD_MATCH, handle_movem_l_re_pd, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_RE_DI_MASK, AM_CPU_OPCODE_MOVEM_L_RE_DI_MATCH, handle_movem_l_re_di, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_RE_IX_MASK, AM_CPU_OPCODE_MOVEM_L_RE_IX_MATCH, handle_movem_l_re_ix, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_RE_AW_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AW_MATCH, handle_movem_l_re_aw, 0u },
-    { AM_CPU_OPCODE_MOVEM_L_RE_AL_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH, handle_movem_l_re_al, 0u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AI_MATCH,   handle_movem_w_er_ai, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_PI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_PI_MATCH,   handle_movem_w_er_pi, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_DI_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_DI_MATCH,   handle_movem_w_er_di, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_IX_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_IX_MATCH,   handle_movem_w_er_ix, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_AW_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AW_MATCH,   handle_movem_w_er_aw, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_AL_MASK,   AM_CPU_OPCODE_MOVEM_W_ER_AL_MATCH,   handle_movem_w_er_al, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MASK, AM_CPU_OPCODE_MOVEM_W_ER_PCDI_MATCH, handle_movem_w_er_pcdi, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MASK, AM_CPU_OPCODE_MOVEM_W_ER_PCIX_MATCH, handle_movem_w_er_pcix, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_RE_AI_MASK, AM_CPU_OPCODE_MOVEM_W_RE_AI_MATCH, handle_movem_w_re_ai, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_RE_PD_MASK, AM_CPU_OPCODE_MOVEM_W_RE_PD_MATCH, handle_movem_w_re_pd, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_RE_DI_MASK, AM_CPU_OPCODE_MOVEM_W_RE_DI_MATCH, handle_movem_w_re_di, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_RE_IX_MASK, AM_CPU_OPCODE_MOVEM_W_RE_IX_MATCH, handle_movem_w_re_ix, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_RE_AW_MASK, AM_CPU_OPCODE_MOVEM_W_RE_AW_MATCH, handle_movem_w_re_aw, 1u },
+    { AM_CPU_OPCODE_MOVEM_W_RE_AL_MASK, AM_CPU_OPCODE_MOVEM_W_RE_AL_MATCH, handle_movem_w_re_al, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_AI_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_AI_MATCH,   handle_movem_l_er_ai, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_PI_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_PI_MATCH,   handle_movem_l_er_pi, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_DI_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_DI_MATCH,   handle_movem_l_er_di, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_IX_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_IX_MATCH,   handle_movem_l_er_ix, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_AW_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_AW_MATCH,   handle_movem_l_er_aw, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_AL_MASK,   AM_CPU_OPCODE_MOVEM_L_ER_AL_MATCH,   handle_movem_l_er_al, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MASK, AM_CPU_OPCODE_MOVEM_L_ER_PCDI_MATCH, handle_movem_l_er_pcdi, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MASK, AM_CPU_OPCODE_MOVEM_L_ER_PCIX_MATCH, handle_movem_l_er_pcix, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_RE_AI_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AI_MATCH, handle_movem_l_re_ai, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_RE_PD_MASK, AM_CPU_OPCODE_MOVEM_L_RE_PD_MATCH, handle_movem_l_re_pd, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_RE_DI_MASK, AM_CPU_OPCODE_MOVEM_L_RE_DI_MATCH, handle_movem_l_re_di, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_RE_IX_MASK, AM_CPU_OPCODE_MOVEM_L_RE_IX_MATCH, handle_movem_l_re_ix, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_RE_AW_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AW_MATCH, handle_movem_l_re_aw, 1u },
+    { AM_CPU_OPCODE_MOVEM_L_RE_AL_MASK, AM_CPU_OPCODE_MOVEM_L_RE_AL_MATCH, handle_movem_l_re_al, 1u },
     { AM_CPU_OPCODE_MOVEP_W_ER_MASK, AM_CPU_OPCODE_MOVEP_W_ER_MATCH, handle_movep_w_er, 0u },
     { AM_CPU_OPCODE_MOVEP_L_ER_MASK, AM_CPU_OPCODE_MOVEP_L_ER_MATCH, handle_movep_l_er, 0u },
     { AM_CPU_OPCODE_MOVEP_W_RE_MASK, AM_CPU_OPCODE_MOVEP_W_RE_MATCH, handle_movep_w_re, 0u },
