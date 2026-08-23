@@ -34,6 +34,38 @@ is decided per Release at Gate 2 and recorded in the Release Document.
 
 ## Milestone status
 
+**R0343 FROZEN (2026-08-23) — batch B9 (Table 8-7, Shift/Rotate, 103
+rows) is attached — Table 8-7 closed, and the campaign's FIRST
+computed-`n` publication.** Table 8-7 prints ONE row for all eight
+mnemonics: Register `6+2n(1/0)` (Byte/Word), `8+2n(1/0)` (Long);
+Memory `8(1/1)+`, WORD ONLY (Long prints "-", and no byte/long
+memory-shift handler exists either). **The architecture question was
+settled from ADR-0014's own text, not escalated:** Decision 1 defines
+`EXACT` as "the documented cell OR FORMULA", and Decision 4 says
+"count- and mask-dependent forms use the documented formulas (`6+2n`,
+`12+4n` with `n` supplied by the handler, which alone knows it)" — the
+formula is named verbatim in the Accepted ADR, and R0326 had already
+attached one proof-set form of this shape (`LSL.W #n,Dn`, the only
+shift row previously gated 1). No new mechanism, Class, ADR or Gate 2.
+**The finding that mattered:** every register-count handler has TWO
+`cpu->pc +=` publication paths (a first for this campaign), and the
+early-return path is NOT uniformly a zero-count path — ROXL/ROXR guard
+on `shift == orig_shift % 9/17/33`, so `ROXL.B` by 9 does NO net
+rotation yet still costs `6+2*9 = 24` clocks. The published `n` is
+therefore ALWAYS the raw `& 0x3F` count, never the reduced one;
+asserted per size for both ROXL and ROXR rather than described. All
+104 handlers were verified programmatically (count derivation,
+masking, memory-access shape), not sampled. Memory cells double-entry
+verified and found numerically identical to Table 8-6's CLR Byte/Word
+row. Placeholder swap discharged: `ASL.W (An)` → `CMPM.W (An)+,(An)+`
+(a WORD form was required — the trapped test needs an access that
+really faults at an odd address, which a byte form never does).
+Gate 4: **22,283 `[PASS]`, 0 `[FAIL]`, 108 banners, 0 warnings, rc 0**;
+22,283 − 632 = 21,651, exactly R0342's baseline.
+`include/aminds/am_cpu.h` untouched. **Model note (rule 14):** run on
+**Opus**, set by Francesco at the CLI — a recorded deviation from rule
+11's Sonnet default, his choice, not a self-escalation.
+
 **R0342 FROZEN (2026-08-23) — batch B8's own fifth and FINAL slice
 (TST, Table 8-6's own row, 24 forms) is attached — Table 8-6 closed
 entirely.** TST prints the SAME `4(1/0)`/`4(1/0)+` pair at every size
@@ -417,6 +449,24 @@ the harness's acknowledgement is the evidence relied on.
 ---
 
 ## Active Release
+
+**R0343 — CPU Instruction Timing, Data Batch B9 (Table 8-7,
+Shift/Rotate)**
+(`releases/R0343_CPU_Instruction_Timing_Shift_Rotate/`). **Status:
+FROZEN (2026-08-23).** No Gate 2 — ADR-0014 Decisions 1 and 4 name this
+exact case, so the provision was already approved. Opus throughout
+(Francesco's CLI choice), main session. **Table 8-7 is now closed.**
+
+What R0343 built: 1 new macro (`AM_CPU_TIMING_SHIFT_REGISTER_BASE_LONG
+8u`, extending R0326's own family); 7 shared `k_timing_shift_mem_*`
+cells (one printed row → one set of constants); 1 file-local static
+helper `timing_publish_shift_register`; 127 publish sites across 103
+handlers (the 24 register-count handlers take two each); 103 row-gate
+flips. `include/aminds/am_cpu.h` untouched. New suite
+`test_cpu_timing_shift_rotate.c` (364 checks) and `test_match_rows_b9`
+in the shared access-count file (268 checks) — both first-run clean.
+`handle_lsl_w_dn` (R0326's proof-set form) deliberately NOT refactored
+through the new helper (Manifest Sec 6.5).
 
 **R0342 — CPU Instruction Timing, Data Batch B8 Fifth and FINAL Slice
 (TST)** (`releases/R0342_CPU_Instruction_Timing_Tst/`). **Status:
@@ -892,6 +942,7 @@ evidence exists. The CPU initiates clock advance; Timing owns the clock.
 | R0340 | Batch B8, third slice: Table 8-6's TAS row + Table 8-1, 8 rows | **FROZEN 2026-08-23.** All EXACT (documented), registered new disclosed simplification S-2 and exception-list entry X-P7 (TAS's own indivisible bus lock, not modelled, corroborated by AHRM finding F-6). All checks passed first run. TAS at 100% coverage. |
 | R0341 | Batch B8, fourth slice: Table 8-6's Scc row (Register only), 16 rows | **FROZEN 2026-08-23.** Gate 0 reversed-burden-of-proof: Outcome A, existing mechanism (Bcc/STOP/DIVU's own outcome-dependent EXACT pattern) sufficient, no escalation. Zero divergence, all checks first-run clean. Scc's own Memory column has no dispatch row at all (disclosed CPU-implementation gap). Register-direct form at 100% coverage. |
 | R0342 | Batch B8, fifth and FINAL slice: Table 8-6's TST row + Table 8-1, 24 rows | **FROZEN 2026-08-23. Table 8-6 closed entirely.** All EXACT, confirmed TST's own size-invariant, no-"double for Long" composition (Memory base equals Register at every size) by direct code inspection; double-entry verified against both a hand-typed Table 8-1 and a re-derivation from R0338's own already-verified CLR constants. Discharged R0341's own reserved placeholder-swap obligation (`TST.W` → `ASL.W (An)`, 4 call sites), necessity and sufficiency both confirmed by actual before/after Gate 4 runs. TST at 100% coverage. |
+| R0343 | Batch B9: Table 8-7's single Shift/Rotate row (all 8 mnemonics) + Table 8-1, 103 rows | **FROZEN 2026-08-23. Table 8-7 closed.** The campaign's FIRST computed-`n` publication (`6+2n`/`8+2n`), settled as EXACT from ADR-0014's own Decisions 1 and 4 rather than escalated - the formula is named verbatim in the Accepted ADR. Found and pinned the raw-vs-effective count trap: ROXL/ROXR take a zero-net-effect early return at count mod 9/17/33 yet still cost `base+2*count`; asserted per size. All 104 handlers verified programmatically. Placeholder swap discharged (`ASL.W (An)` -> `CMPM.W (An)+,(An)+`, a WORD form being required). Run on Opus at Francesco's CLI choice (rule 14 deviation, recorded). |
 | B8 (further slices) / B9–B(n) (identifiers assigned as each opens) | The rest of the instruction-timing data rollout: Table 8-6's last remaining mnemonic (TST, carries the placeholder-swap obligation - reserved successor: ASL.W (An)); 8-7/8 shifts+bits; 8-9/10 flow control+MOVEM; 8-11/12/13 the rest (including Table 8-12's own ANDI/EORI/ORI-to-CCR/SR forms, deferred from B7's second slice; TAS's own future locked-bus-cycle obligation, S-2; and Scc's own missing memory-form addressing modes, a CPU Architecture milestone concern, not Machine Timing's own) | each flips its row gates, extends the exception list, carries its own independent test transcription; **sequential, not batched** until Francesco extends the Optimization Protocol |
 | (after the campaign) | Timed bus path on Memory's bus attachment + CPU wiring (**ADR-0015**, resolving ADR-0004/0005); `am_machine_step` clauses (ii)–(iii); even-slot rule (H-3); interrupt boundary poll (level 0); STOP state | closes ADR-0012's "both halves together". Campaign-first is a **chosen** dependency, not a forced one — Francesco may pull this Release forward, with `UNAVAILABLE` forms taking a disclosed refuse-to-step posture |
 | R0328+ | level-7 edge detection, exception priority arbitration, `am_machine_run_*` helpers as first needed | |
@@ -1030,35 +1081,31 @@ New in this milestone:
 
 ## Next Atomic Action
 
-**Table 8-6 is closed.** R0342 attached TST (24 forms), its own last
-remaining mnemonic, discharging R0341's own reserved placeholder-swap
-obligation (`TST.W` → `ASL.W (An)`) along the way. Scc's own
-Memory-column gap (R0341) and ANDI/EORI/ORI's own six Table 8-12
-CCR/SR forms (deferred at R0334) remain recorded above as
-out-of-scope, not unfinished business of Table 8-6 itself.
+**Table 8-7 is closed.** R0343 attached its 103 remaining rows and
+discharged the `ASL.W (An)` placeholder-swap obligation (successor:
+`CMPM.W (An)+,(An)+`, Table 8-11, confirmed gated 0).
 
-**Open Table 8-7 (Shift/Rotate) next.** Its own Register column is
-COUNT-DEPENDENT (`6+2n`/`8+2n`), a genuinely new axis this campaign
-has not yet attached — similar in kind to MULU/MULS's own `38+2n`
-formula at Table 8-4 (R0326 already published), but requiring its own
-fresh Gate 0: verify whether the model's own shift/rotate handlers
-(`handle_asl_w_dn`, `handle_asl_w_dn_r`, and siblings for
-ASR/LSL/LSR/ROL/ROR/ROXL/ROXR) compute a variable shift count the same
-way the count-dependent formula assumes, before assuming the formula
-composes cleanly — do not assume by analogy to MULU/MULS alone. Note
-also: `handle_asl_w_ai` (R0342's own placeholder-swap target) is no
-longer available as a future "still un-attached form" placeholder once
-Table 8-7's own Memory row is attached — whichever slice attaches it
-inherits the next placeholder-swap obligation and must reserve a fresh
-successor in advance, per this campaign's own now-three-times-repeated
-discipline (R0327, R0338, R0341/R0342).
+**Open Table 8-8 (Bit Manipulation) next** — BCHG/BCLR/BSET/BTST,
+across four printed columns (Dynamic/Static x Register/Memory). Its own
+new wrinkle: the **Long register forms are STARRED** (`8(1/0)*`,
+`10(1/0)*`, `12(2/0)*`, `14(2/0)*`), i.e. tabulated maxima. That makes
+it the first batch since R0326's DIVU to publish `MAXIMUM`, and
+ADR-0014's Class **M** covers it explicitly ("the starred Table 8-8
+long forms"). Byte forms are memory-only and Long forms are
+register-only in that table - verify that asymmetry against the real
+dispatch surface before assuming it, per this campaign's standing
+discipline. Table 8-8 does not touch `CMPM.W`, so **no placeholder swap
+is due next Release**; whichever batch attaches Table 8-11 inherits it
+and must reserve a fresh successor in advance.
 
-After Table 8-7: Table 8-8 (bit manipulation), Table 8-9
-(conditional), Table 8-10 (JMP/JSR/LEA/PEA/MOVEM), Table 8-11
-(multiprecision - ADDX, CMPM, SUBX, ABCD, SBCD), Table 8-12
-(miscellaneous, including ANDI/EORI/ORI's own six deferred CCR/SR
-forms from R0334), and whatever Table 8-13/8-14 still needs beyond
-X-C1/X-C2's own already-published conventions.
+After Table 8-8: Table 8-9 (conditional - Bcc/BRA/BSR/DBcc, partly
+attached already via R0326's own proof set), Table 8-10
+(JMP/JSR/LEA/PEA/MOVEM - note its own `n = number of registers`
+formula, a second count-dependent axis), Table 8-11 (multiprecision -
+ADDX, CMPM, SUBX, ABCD, SBCD), Table 8-12 (miscellaneous, including
+ANDI/EORI/ORI's own six deferred CCR/SR forms from R0334), and whatever
+Table 8-13/8-14 still needs beyond X-C1/X-C2's own already-published
+conventions.
 
 Model policy for a data batch: it introduces no new architecture and no
 new CPU state, so it is **not** escalated — Gate Model Policy rule 11's
