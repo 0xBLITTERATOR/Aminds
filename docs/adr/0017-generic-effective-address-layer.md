@@ -1,12 +1,22 @@
 # ADR-0017: The Generic Effective-Address Layer
 
-**Status:** **Accepted subject to ratification** — AMENDED 2026-08-24
-after Gate 2, then adopted under Francesco's written instruction of
-2026-08-24 ("sei autorizzato a tirare dritto fino al freeze, col
-pattern «Accepted subject to ratification» già usato per ADR-0015 e
-ADR-0016"), given after both Gate 2 verdicts and this amended text
-were reported to him. Final authority remains his (§6.3); the
-consolidated ratification item is recorded in the milestone state file.
+**Status:** Accepted — **RATIFIED by Francesco in writing,
+2026-08-24** ("ok ratifico"), given after the substance of the
+ratification was put to him: the layer becoming the pattern for future
+families, H-EA1's status as a hypothesis over the 218 previously
+untested cells, the amendment to ADR-0007's one-row-one-handler
+expectation, the quarantined cell left disclosed rather than resolved,
+the ADDX/ABCD divergence left as §24.3 debt, and the disjointness test
+reading the table from source rather than through a new accessor. He
+ratified as written, choosing none of the alternative directions
+offered.
+
+History of the acceptance: AMENDED 2026-08-24 after Gate 2, then
+adopted under his instruction of the same day ("sei autorizzato a
+tirare dritto fino al freeze, col pattern «Accepted subject to
+ratification» già usato per ADR-0015 e ADR-0016"), given after both
+Gate 2 verdicts and the amended text were reported to him — that
+ratification has now arrived.
 Francesco approved the APPROACH explicitly in writing on 2026-08-24
 ("Procedi con la scelta B"), which is the §6.3 architectural
 authorisation this ADR needed to be drafted at all. **Gate 2 is

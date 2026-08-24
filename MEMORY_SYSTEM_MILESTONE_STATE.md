@@ -363,7 +363,21 @@ Su approvazione scritta di Francesco («Procedi con la scelta B», poi
   da risolvere contro fonte primaria dalla prossima release che tocca
   quella famiglia.
 
-**RATIFICA IN ATTESA:** ADR-0017 (Accepted subject to ratification).
+**RATIFICA EVASA:** ADR-0017 **ratificata da Francesco il 2026-08-24**
+("ok ratifico"), dopo che gli è stata esposta la sostanza: lo strato
+come metodo per le famiglie future, H-EA1 come IPOTESI sulle 218 celle
+prive di testimone, l'emendamento all'aspettativa "una riga un handler"
+di ADR-0007, la cella in quarantena lasciata dichiarata anziché
+risolta, la divergenza ADDX/ABCD lasciata a debito §24.3, e il test di
+disgiunzione che legge la tabella dai sorgenti invece di aggiungere un
+accessore. Ratificata così com'è: nessuna delle direzioni alternative
+offerte è stata scelta.
+
+**Nessuna ratifica pendente.** Restano aperti, per decisione esplicita
+e non per dimenticanza: il controllo di trascrizione F-10 sulla cella
+`MOVE.L (d16,PC),(xxx).L` (serve l'immagine di pagina, o una
+convenzione numerata che Francesco autorizzi) e il debito §24.3 della
+famiglia ADDX/ABCD.
 
 ## Next Atomic Action
 
