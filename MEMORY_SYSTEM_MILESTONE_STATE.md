@@ -322,6 +322,49 @@ minuti un buco che 300+ release di test disciplinati non avevano
 toccato. Vanno eseguiti PRESTO in ogni milestone futura, non come giro
 d'onore finale.
 
+## R0361 — FROZEN (2026-08-24): lo strato generico di effective address
+
+Su approvazione scritta di Francesco («Procedi con la scelta B», poi
+«sei autorizzato a tirare dritto fino al freeze, col pattern
+"Accepted subject to ratification"»).
+
+- **ADR-0017** — Accepted subject to ratification. **Gate 2 a due
+  passaggi indipendenti, il secondo CIECO** (lanciati in parallelo):
+  entrambi PASS WITH CONDITIONS, unione di **15 condizioni** applicata.
+  Review archiviate verbatim in `releases/R0361_.../docs/`.
+- **Due correzioni fatte ALLE review**, non accettate a scatola chiusa:
+  (a) l'invariante di timing proposto dal pass 1 addebita la
+  destinazione in memoria come lettura → **168 false violazioni su
+  216**; corretto (la destinazione contribuisce solo le proprie parole
+  di estensione) riproduce **215/216**; (b) il pass 2 aveva ragione sul
+  conteggio delle costanti: **62, non 60** — il mio 60 era un artefatto
+  del pattern di estrazione (due definizioni allineate a colonna).
+- **La contraddizione più grave, trovata solo dal passaggio cieco:**
+  l'ADR diceva insieme che lo strato commette l'effetto collaterale e
+  che lo restituisce «pendente» al chiamante. Sono due CPU diverse; la
+  seconda rompe entrambe le asserzioni congelate di R0360.
+- **Cella in quarantena onorata:** `MOVE.L (d16,PC),(xxx).L` — tutte le
+  evidenze puntano a 32(6/2) ma ADR-0014 vieta di scriverlo senza
+  immagine di pagina. La riga porta `publishes_timing = 0` e pubblica
+  UNAVAILABLE: **primo uso del meccanismo di assenza dichiarata in
+  1.394 righe**. Il controllo di trascrizione F-10 resta APERTO.
+- **Risultato:** matrice MOVE da 62/280 a **279 EXACT + 1 UNAVAILABLE**;
+  62 handler ritirati, **62 costanti pubbliche RITENUTE** (3.517 righe
+  di derivazione, 87 riferimenti nei test); `am_cpu.c` netto −960
+  righe; righe MOVE spostate in TESTA alla tabella (profondità media
+  di scansione da 1.254 a ~140 invece che il contrario).
+- **Gate 4 verificato in sessione indipendente**, non accettato dal
+  report: 0 warning, verify 119/119 con 25.336 check, scansione completa dei
+  65.536 opcode con **0 collisioni**, 0 encoding MOVEA catturati, i tre
+  cross-check di timing, e i due binari R0359 **non ricompilati**
+  identici al golden a parità di step e CCK.
+- **Debito registrato (§24.3):** la famiglia ADDX/ABCD usa la
+  convenzione OPPOSTA (commit tutto-o-niente). Non toccata da R0361;
+  da risolvere contro fonte primaria dalla prossima release che tocca
+  quella famiglia.
+
+**RATIFICA IN ATTESA:** ADR-0017 (Accepted subject to ratification).
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
