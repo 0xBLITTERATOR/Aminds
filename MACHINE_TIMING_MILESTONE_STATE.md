@@ -86,7 +86,10 @@ sveglia mis-fasata e paga un CCK di denial H-3 (famiglia del re-phase
 per-scanline di R0352; meccanismo nuovo: l'ozio della CPU, non il
 beam). Gate 4 rieseguito indipendentemente: 23.797/0/118/0, rc 0.
 
-**RATIFICHE CONSOLIDATE IN ATTESA DI FRANCESCO:**
+**RATIFICHE CONSOLIDATE IN ATTESA DI FRANCESCO** *(EVASE: ratifica
+scritta di Francesco, 2026-08-24 — "Ratifica Francesco — Memory System
++ Configurazione Macchina", §1: ADR-0015 ratificata; le deviazioni
+rule-14 prese atto. Lista storica conservata sotto.)*:
 1. **ADR-0015 → Accepted** (ora "subject to ratification"): l'unione
    Gate 2 a 13 item e' applicata; i due rapporti verbatim in
    `R0352/docs/`; la domanda storica e' «applico le modifiche e

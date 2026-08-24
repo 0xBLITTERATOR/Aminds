@@ -240,9 +240,18 @@ completo, tre deviazioni rule-14 registrate (i Gate 3, tutti per 529
 transitori sul subagent Opus, tutti col fallback registrato in
 anticipo).
 
-**RATIFICHE CONSOLIDATE IN ATTESA DI FRANCESCO** (autorità finale
-§6.3; il lavoro è proseguito sotto l'istruzione di continuazione, mai
-come approvazione implicita):
+**RATIFICHE CONSOLIDATE — EVASE (ratifica scritta di Francesco,
+2026-08-24: "Ratifica Francesco — Memory System + Configurazione
+Macchina")**: ADR-0015 ratificata; ADR-0016 ratificata così come
+scritta, U16 inclusa; le tre deviazioni rule-14 prese atto senza
+obiezioni; ADR-0005 → Superseded confermato. Con la stessa ratifica
+Francesco ha fissato la CONFIGURAZIONE MACCHINA (chip 512 KB
+invariata; SLOW RAM 512 KB a $C00000–$C7FFFF da attivare come
+release di configurazione R0358; fast RAM esplicitamente fuori
+scope; Kickstart 1.3 v34.5 come target dichiarato della futura
+milestone Historical Boot — motivazione registrata: massima
+compatibilità, Fat Agnus 1MB scartato perché rompe software 1.3-era
+che assume chip da 512 KB). Lista storica:
 
 1. **ADR-0015** (Machine Timing, R0352/R0353) — "Accepted subject to
    ratification"; lista consolidata già in

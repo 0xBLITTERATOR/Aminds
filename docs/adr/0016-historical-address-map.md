@@ -1,9 +1,13 @@
 # ADR-0016: The Historical Address Map — Region Decode, the Reset Overlay, and Storage Ownership
 
-**Status:** Accepted — under Francesco's live continuation instruction
-of 2026-08-24 («Continua con tutte le release per la milestone "Memory
-System"»), given after both Gate 2 verdicts existed; **subject to his
-ratification** (the ADR-0015 pattern). Gate 2: two independent Opus
+**Status:** Accepted — **RATIFIED by Francesco in writing, 2026-08-24,
+"così come scritta"** ("Ratifica Francesco — Memory System +
+Configurazione Macchina", §1), explicitly INCLUDING the U16
+implication below. History of the acceptance: adopted under his live
+continuation instruction of 2026-08-24 («Continua con tutte le release
+per la milestone "Memory System"»), given after both Gate 2 verdicts
+existed, subject to ratification (the ADR-0015 pattern) — that
+ratification has now arrived. Gate 2: two independent Opus
 passes, both PASS WITH CONDITIONS (pass 1: 12; pass 2, run blind with
 executed evidence: 14); the merged union of **16 conditions**
 (pass 2's Appendix A.5) is applied in this text. Reviews verbatim in

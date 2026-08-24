@@ -1,11 +1,14 @@
 # ADR-0015: The Timed Bus Path — Memory's Bus Attachment, the Grant Loop, and the Executing Machine Step
 
-**Status:** Accepted — under Francesco's live continuation instruction of
-2026-08-23 («continua senza fermarti con tutte le release della milestone
-"Machine Timing"»), given after Gate 2 pass 1's PASS WITH CONDITIONS
-verdict was reported to him; **subject to his ratification** (the same
-pattern as the ADR renumbering applied at R0326 under the standing
-autonomy grant). Gate 2: two independent Fable reviews, both PASS WITH
+**Status:** Accepted — **RATIFIED by Francesco in writing, 2026-08-24**
+("Ratifica Francesco — Memory System + Configurazione Macchina", §1:
+"ADR-0015 … ratificata"). History of the acceptance: adopted under his
+live continuation instruction of 2026-08-23 («continua senza fermarti
+con tutte le release della milestone "Machine Timing"»), given after
+Gate 2 pass 1's PASS WITH CONDITIONS verdict was reported to him,
+subject to ratification (the same pattern as the ADR renumbering
+applied at R0326 under the standing autonomy grant) — that
+ratification has now arrived. Gate 2: two independent Fable reviews, both PASS WITH
 CONDITIONS (pass 1: 10 conditions; pass 2, run blind: 7); the merged,
 de-duplicated union of **13 required items** (pass 2's Appendix A.5) is
 applied in this text. Reviews verbatim in
