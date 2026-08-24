@@ -4,11 +4,47 @@
 #include <stdio.h>
 #include <string.h>
 
+/*
+ * R0365/ADR-0018 Decision 4 - the dispatch index's builder, declared
+ * here and DEFINED next to k_opcode_table, some 53,000 lines below.
+ *
+ * A forward declaration rather than a relocation, deliberately: the
+ * builder must live beside the table it derives from, am_cpu_init has
+ * stood at the top of this file since R0002, and moving either one
+ * across 53,000 lines to satisfy C's declaration order would be
+ * exactly the incidental refactoring Manifest Sec 6.5 forbids inside a
+ * feature Release.
+ */
+static void dispatch_index_build(void);
+
 am_status_t am_cpu_init(am_cpu_t *cpu)
 {
     if (cpu == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
+    /*
+     * R0365/ADR-0018 Decision 4. The build sits AFTER the NULL check -
+     * an invalid argument is still an invalid argument - and is itself
+     * guarded, once per process. Everything else about this function
+     * is unchanged: EVERY call still zeroes the CPU, still sets
+     * `initialized`, and still returns AM_OK. Only the build is
+     * guarded, and no caller can tell the difference between the first
+     * call and the ten-thousandth.
+     *
+     * WHY THIS IS THE RIGHT PLACE, and why "built before first
+     * dispatch" is GUARANTEED rather than merely required
+     * (ADR-0018 Decision 5): am_cpu_execute_instruction rejects
+     * !cpu->initialized, `cpu->initialized = 1` occurs in exactly one
+     * place in this repository - the line below - and am_cpu_reset
+     * requires it too. No instance can therefore reach a dispatch
+     * without having run this builder. Registered under Manifest
+     * Sec 24.3: a future savestate restoring an am_cpu_t into a fresh
+     * process by copy would carry `initialized` across without the
+     * build having run, and every opcode would report NOT_IMPLEMENTED
+     * with the CPU untouched - legal, silent and wrong. No such
+     * feature exists today.
+     */
+    dispatch_index_build();
     memset(cpu, 0, sizeof(*cpu));
     cpu->initialized = 1;
     return AM_OK;
@@ -52997,28 +53033,49 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
 
 /*
  * Opcode dispatch table (ADR-0007). Private to this file: no caller
- * outside am_cpu_execute_instruction needs to inspect it. Linearly
- * scanned - one thousand three hundred and ninety-four entries do not
- * justify a heavier mechanism (Manifest Sec 4.6).
+ * outside am_cpu_execute_instruction needs to inspect it. One thousand
+ * three hundred and ninety-four entries.
  *
- * R0361 FIXES A STALE FIGURE AND DISCHARGES ADR-0007'S REVISIT
- * TRIGGER. The count above read "one thousand one hundred and
- * sixty-five" from R0344 until this Release; the table had held 1,176
- * rows since R0360. ADR-0007 pre-registered revisiting this design
- * "if/when the table's size or decode-dimension count (e.g. a matched
- * top-level opcode needing its own addressing-mode sub-decode) makes
- * linear scan or a flat table a genuine constraint" - R0361 engages
- * BOTH limbs at once (1,176 -> 1,394 rows, and handle_move_generic's
- * own addressing-mode sub-decode), and the answer recorded by
- * ADR-0017 Decision 6 is: KEEP the flat, linearly-scanned table.
- * Manifest Sec 7.3 ranks Performance fifth and the measured cost is
- * bounded; the 280 MOVE rows are placed at the FRONT, which turns
- * what would have been a 3.5x scan-depth regression for the
- * instruction compiled code uses most into an improvement, at a
- * bounded cost to the families behind them. ADR-0007's expectation
- * that "every new instruction adds exactly one row and one static
- * handler" is amended by ADR-0017 to allow MANY rows behind ONE
- * handler.
+ * NO LONGER LINEARLY SCANNED (R0365, ADR-0018). The table is still the
+ * single source of truth and is unchanged in every byte, but the
+ * dispatcher no longer walks it: g_dispatch_index, built once from
+ * these rows and defined immediately after them, maps each of the
+ * 44,944 covered opcodes straight to its row. Row POSITION therefore
+ * no longer carries any cost, which retires the bargain the next
+ * paragraph records.
+ *
+ * R0361 FIXED A STALE FIGURE AND DISCHARGED ADR-0007'S REVISIT
+ * TRIGGER; R0365 ANSWERED IT AGAIN, THE OTHER WAY. The count above
+ * read "one thousand one hundred and sixty-five" from R0344 until
+ * R0361; the table had held 1,176 rows since R0360. ADR-0007
+ * pre-registered revisiting this design "if/when the table's size or
+ * decode-dimension count (e.g. a matched top-level opcode needing its
+ * own addressing-mode sub-decode) makes linear scan or a flat table a
+ * genuine constraint" - R0361 engaged BOTH limbs at once (1,176 ->
+ * 1,394 rows, and handle_move_generic's own addressing-mode
+ * sub-decode), and the answer recorded by ADR-0017 Decision 6 was:
+ * KEEP the flat, linearly-scanned table, on a scan-DEPTH measurement.
+ * ADR-0018 SUPERSEDES that answer on a TIME measurement - 95-98% of
+ * execution time was the scan - and amends ADR-0017 Decision 6
+ * explicitly, not only ADR-0007. What survives unchanged is the FLAT
+ * TABLE; what is retired is the SCAN.
+ *
+ * THE FRONT-PLACEMENT OF THE 280 MOVE ROWS THEREFORE COSTS AND SAVES
+ * NOTHING NOW, and is deliberately left exactly as R0361 wrote it:
+ * reverting it would be a second change to this structure in a Release
+ * that has one concept, and R0365's zero-diff list names this table
+ * (ADR-0018 Decision 2). Its own rationale is preserved in the block
+ * comment at the head of those rows, and it now reads as history.
+ *
+ * ADR-0017 DECISION 6'S DISJOINTNESS REQUIREMENT IS PROMOTED, not
+ * merely retained: it was a safety check on a row reordering, and it
+ * is now the correctness premise of the dispatcher itself
+ * (ADR-0018, Amends). tests/machine/test_cpu_dispatch_index.c owns
+ * that assertion for the whole table.
+ *
+ * ADR-0007's expectation that "every new instruction adds exactly one
+ * row and one static handler" is amended by ADR-0017 to allow MANY
+ * rows behind ONE handler.
  */
 typedef am_status_t (*am_cpu_opcode_handler_t)(am_cpu_t *cpu,
                                                 am_memory_t *memory,
@@ -54612,11 +54669,142 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_CMP_L_AN_DN_MASK,   AM_CPU_OPCODE_CMP_L_AN_DN_MATCH,   handle_cmp_l_an_dn, 1u },
 };
 
+/*
+ * ==========================================================================
+ * R0365 / ADR-0018 - the direct dispatch index.
+ *
+ * Instruction decode stops being a search and becomes an address
+ * computation. g_dispatch_index[opcode] holds ROW NUMBER + 1 for every
+ * opcode some row of k_opcode_table matches, and 0 for the 20,592 that
+ * no row matches - the same disclosed absence the linear scan produced
+ * by falling off the end. 44,944 of the 65,536 entries are written.
+ *
+ * WHY, in one number: the model was spending 95-98% of its execution
+ * time deciding which function to call. Measured, fitted at R^2 ~ 0.998
+ * on two independent hosts, and confirmed by a working prototype during
+ * Gate 2 (16.9x end to end on R0362's timed guest). ADR-0007 chose the
+ * linear scan when this project decoded a handful of instructions and
+ * pre-registered its own revisit trigger; ADR-0017 Decision 6 reached
+ * that trigger with a scan-DEPTH measurement and answered "keep it";
+ * ADR-0018 answers it again with a TIME measurement and replaces it.
+ *
+ * DERIVED, NEVER TRANSCRIBED (ADR-0018 Decision 2). k_opcode_table
+ * remains the single source of truth and is not modified in any way by
+ * this Release - it is on R0365's zero-diff list. The index cannot
+ * drift from its source, because it has no independent existence.
+ *
+ * ROW NUMBERS, NOT FUNCTION POINTERS (ADR-0018 Decision 3), for an
+ * architectural reason and not a cache one: the dispatcher needs both
+ * `handler` and `publishes_timing`, and both live in the row. A pointer
+ * table would need a SECOND parallel structure to carry the gate -
+ * exactly the positional-alignment fragility ADR-0014 Alternative B
+ * rejected. The 131,072-byte footprint (against 576-786 KB for the
+ * pointer variants) is a secondary benefit. The row+1 encoding caps the
+ * table at 65,535 rows; it holds 1,394.
+ *
+ * NOT MACHINE STATE, and Manifest Sec 16.3 engaged head-on
+ * (ADR-0018 Decision 8). This is the machine model's FIRST file-scope
+ * mutable object - every other file-scope datum in src/machine/ is
+ * `static const` - and Sec 16.3 prohibits global mutable state. The
+ * defence, made rather than assumed: it is a pure function of a
+ * `static const` table, carries no information whatever about the
+ * emulated machine, and can be recomputed from nothing at any time -
+ * identity, not state. It is written once and never again; it is
+ * internal to one component; it is never a communication path between
+ * components; and it is never observable outside this file (Sec 15.7).
+ * It MUST REMAIN OUTSIDE am_cpu_t: machine_state_equal walks
+ * am_machine_t's members, so its exclusion from every cross-instance
+ * state comparison is a property of where it is declared.
+ *
+ * BARE METAL, recorded rather than inherited (ADR-0018 Decision 11).
+ * `.bss` arrives zeroed - on the host by C's static-storage guarantee,
+ * on the Raspberry Pi 4 by src/hal/rpi4/boot.S zeroing
+ * __bss_start..__bss_end before kernel_main, with link.ld marking
+ * .bss (NOLOAD) so kernel8.img grows by ZERO bytes. The 16 KiB stack
+ * sits ABOVE .bss, so a larger .bss moves the stack rather than
+ * shrinking it. The build loop below therefore calls no libc: the
+ * target links -nostdlib -ffreestanding -fno-builtin, and there is
+ * nothing here to memset.
+ * ==========================================================================
+ */
+static uint16_t g_dispatch_index[65536];
+static int g_dispatch_index_built;
+
+/*
+ * Builds the index once per process, by FREE-BIT SUBSET ENUMERATION.
+ *
+ * For a row, the opcodes it matches are exactly `match` with every
+ * subset of its free bits (the bits its mask does not constrain) set.
+ * `sub = (sub - free) & free` walks those subsets in a do/while, so
+ * the cost is the number of opcodes actually covered - 44,944 writes,
+ * measured at 28.7 us - and not 1,394 x 65,536 = 91,356,224 tests.
+ * ADR-0018 Decision 4 names the idiom explicitly because the naive
+ * double loop is what in-repo precedent would otherwise suggest.
+ *
+ * TWO DEFECT CONDITIONS, and what happens on each. Neither uses
+ * assert() - it is used nowhere in this project and compiles out under
+ * NDEBUG, precisely the Release build that matters - neither prints,
+ * and neither changes this function's or am_cpu_init's contract.
+ * Enforcement is a host test that fails `verify`
+ * (tests/machine/test_cpu_dispatch_index.c), which is deliberate
+ * DOUBLE ENTRY with R0361's source-parsing assertion in
+ * test_cpu_move_matrix.c, not duplication to be tidied away.
+ *
+ *   1. A row whose `match` has bits outside its `mask` is SKIPPED
+ *      ENTIRELY (ADR-0018 Decision 6). This is the one input class
+ *      where the two structures genuinely disagree: such a row is
+ *      unreachable under (op & mask) == match and reachable under
+ *      subset enumeration, so enumerating it would turn dead code into
+ *      live dispatch, silently. Skipping preserves the linear scan's
+ *      behaviour exactly. Zero rows violate it today.
+ *   2. On a collision - an entry already written - the FIRST WRITER
+ *      WINS (ADR-0018 Decision 7). Rows are walked in ascending order,
+ *      so that is ADR-0007's first-match-wins byte for byte, and a
+ *      defective table can never change the machine's behaviour.
+ */
+static void dispatch_index_build(void)
+{
+    size_t row;
+    size_t rows;
+
+    if (g_dispatch_index_built) {
+        return;
+    }
+
+    rows = sizeof(k_opcode_table) / sizeof(k_opcode_table[0]);
+    for (row = 0; row < rows; row++) {
+        uint16_t mask = k_opcode_table[row].mask;
+        uint16_t match = k_opcode_table[row].match;
+        uint16_t free_bits;
+        uint16_t sub;
+
+        if ((uint16_t)(match & (uint16_t)~mask) != 0u) {
+            continue; /* defect 1 - unreachable under the scan, so unreachable here */
+        }
+
+        free_bits = (uint16_t)~mask;
+        sub = 0u;
+        do {
+            uint16_t opcode = (uint16_t)(match | sub);
+            if (g_dispatch_index[opcode] == 0u) {
+                g_dispatch_index[opcode] = (uint16_t)(row + 1u);
+            } else {
+                /* defect 2 - first writer wins; this later row is dropped,
+                 * exactly as the linear scan would have skipped past it. */
+            }
+            sub = (uint16_t)((sub - free_bits) & free_bits);
+        } while (sub != 0u);
+    }
+
+    g_dispatch_index_built = 1;
+}
+
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
 {
+    const am_cpu_opcode_entry_t *entry;
     am_status_t status;
     uint16_t opcode;
-    size_t i;
+    uint16_t row;
 
     if (cpu == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -54639,24 +54827,28 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
         return status; /* cpu untouched */
     }
 
-    for (i = 0; i < sizeof(k_opcode_table) / sizeof(k_opcode_table[0]); i++) {
-        if ((uint16_t)(opcode & k_opcode_table[i].mask) == k_opcode_table[i].match) {
-            status = k_opcode_table[i].handler(cpu, memory, opcode);
-            /* R0326/ADR-0014 Decision 3 - the freshness backstop. A row
-             * whose timing data is not attached yet reports a disclosed
-             * absence rather than the PREVIOUS execution's values, so a
-             * stale figure can never masquerade as fresh data. The write
-             * sits BEHIND status == AM_OK deliberately: pre-writing
-             * UNAVAILABLE before dispatch would look simpler but would
-             * mutate the CPU on failure paths, breaking the
-             * untouched-on-failure contract - which is exactly why the
-             * row gate exists at all. */
-            if (status == AM_OK && k_opcode_table[i].publishes_timing == 0u) {
-                timing_publish(cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u);
-            }
-            return status;
-        }
+    /* R0365/ADR-0018 - two dependent loads and one indirect call, no
+     * loop. The entry holds ROW NUMBER + 1, so 0 means "no row": the
+     * same disclosed absence the linear scan produced by falling off
+     * the end of the table, reported the same way. */
+    row = g_dispatch_index[opcode];
+    if (row == 0u) {
+        return AM_ERROR_OPCODE_NOT_IMPLEMENTED; /* cpu untouched, pc not advanced */
     }
 
-    return AM_ERROR_OPCODE_NOT_IMPLEMENTED; /* cpu untouched, pc not advanced */
+    entry = &k_opcode_table[row - 1u];
+    status = entry->handler(cpu, memory, opcode);
+    /* R0326/ADR-0014 Decision 3 - the freshness backstop. A row
+     * whose timing data is not attached yet reports a disclosed
+     * absence rather than the PREVIOUS execution's values, so a
+     * stale figure can never masquerade as fresh data. The write
+     * sits BEHIND status == AM_OK deliberately: pre-writing
+     * UNAVAILABLE before dispatch would look simpler but would
+     * mutate the CPU on failure paths, breaking the
+     * untouched-on-failure contract - which is exactly why the
+     * row gate exists at all. */
+    if (status == AM_OK && entry->publishes_timing == 0u) {
+        timing_publish(cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u);
+    }
+    return status;
 }

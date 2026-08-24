@@ -1292,6 +1292,40 @@ target_link_libraries(test_cpu_timing_mul_div PRIVATE aminds_machine)
 add_executable(test_memory_map tests/machine/test_memory_map.c)
 target_link_libraries(test_memory_map PRIVATE aminds_machine)
 
+# R0365 (ADR-0018): the direct dispatch index. Proves the indexed
+# dispatcher observably identical to the linear scan it replaces over
+# ALL 65,536 opcodes, and owns the whole-table disjointness and
+# match-outside-mask assertions the index's correctness now rests on.
+#
+# This suite #includes src/machine/am_cpu.c rather than only linking
+# the library: its reference model must CALL the first-matching row's
+# handler, and k_opcode_table is file-static. That adds no public API
+# (Manifest Sec 15.7) - see the file's own header for the discipline
+# that comes with it. It still links aminds_machine for am_memory/
+# am_bus/am_timing; am_cpu.o is not drawn out of the archive because
+# this translation unit already defines every symbol it holds, and
+# nothing else this target references reaches am_cpu.
+add_executable(test_cpu_dispatch_index tests/machine/test_cpu_dispatch_index.c)
+target_link_libraries(test_cpu_dispatch_index PRIVATE aminds_machine)
+
+# R0365 (ADR-0018): the benchmark that produced the ADR's cost model,
+# committed with its iteration counts so the least-squares fit can be
+# RE-RUN rather than believed (Gate 2 pass 1 condition 10). A build
+# target and NOTHING ELSE - no add_test, and deliberately not part of
+# `verify`: a timing measurement is not a pass/fail gate and must never
+# fail a build because the host was busy. Run it by hand:
+#   cmake --build build --target bench_dispatch_cost && ./build/bench_dispatch_cost
+# and configure Release first, or the numbers are a fact about compiler
+# flags (R0363). Like the suite above it #includes am_cpu.c, to reach
+# k_opcode_table's row depths and to time the builder.
+#
+# It is NOT EXCLUDE_FROM_ALL, deliberately: an ordinary build compiles
+# it, so it stays -Wall -Wextra -Werror clean in both configurations.
+# R0364 exists because a warning that only appeared in Release went
+# unnoticed while `verify` - a Debug build - stayed green.
+add_executable(bench_dispatch_cost tests/bench/bench_dispatch_cost.c)
+target_link_libraries(bench_dispatch_cost PRIVATE aminds_machine)
+
 # R0355 (ADR-0016 D8/U3): the test-local fault-injection harness. The
 # historical map retired the range check that tests used to force a CPU
 # memory access to fail; every suite listed here injects those failures
@@ -1472,8 +1506,22 @@ if(M68K_GCC AND M68K_OBJCOPY)
         COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/rulez68k.out
         COMMAND ${CMAKE_COMMAND} -E echo
                 "R0362: twenty lines, each on time, and the guest halted."
+        # R0365 (ADR-0018, spec Sec 5 item 3): the guest re-run is this
+        # Release's third acceptance test - 26.9 million instructions through
+        # the new dispatcher must reproduce R0362's totals BIT-IDENTICALLY.
+        # It is asserted HERE rather than in `verify` for the same reason the
+        # target itself is outside `verify`: it needs the m68k cross toolchain
+        # and about a minute of wall clock, and the mandatory gate must depend
+        # on neither.
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "R0365: asserting the run is bit-identical to the pre-index values..."
+        COMMAND grep -qF "20 lines, 26916013 steps, 134782605 colour clocks"
+                ${CMAKE_BINARY_DIR}/rulez68k.out
+        COMMAND grep -qF "=== RESULT: ALL CHECKS PASSED ===" ${CMAKE_BINARY_DIR}/rulez68k.out
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "R0365: 26,916,013 steps and 134,782,605 colour clocks - unchanged."
         DEPENDS am68k_timed_check ${CMAKE_BINARY_DIR}/rulez68k.bin
-        COMMENT "R0362 timed-guest acceptance (host-side)")
+        COMMENT "R0362 timed-guest acceptance (host-side), with R0365's identity assertion")
 
     add_custom_target(execution68k
         COMMAND ${CMAKE_COMMAND} -E echo "R0359: executing the 68000 smoke program..."
@@ -1590,6 +1638,7 @@ add_test(NAME timing_master_clock COMMAND test_timing_master_clock)
 add_test(NAME machine_timed_bus COMMAND test_machine_timed_bus)
 add_test(NAME machine_boundary_poll COMMAND test_machine_boundary_poll)
 add_test(NAME memory_map COMMAND test_memory_map)
+add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
 add_test(NAME cpu_timing_access_count COMMAND test_cpu_timing_access_count)
 add_test(NAME cpu_timing_move COMMAND test_cpu_timing_move)
@@ -1859,6 +1908,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_machine_boundary_poll>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Memory System - The Historical Map - test suite..."
     COMMAND $<TARGET_FILE:test_memory_map>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0352 bus-path structural check..."
@@ -1903,5 +1954,5 @@ add_custom_target(verify
             test_cpu_timing_multiprecision test_cpu_timing_miscellaneous
             test_cpu_timing_movep test_cpu_timing_mul_div
             test_machine_timed_bus test_machine_boundary_poll
-            test_memory_map
+            test_memory_map test_cpu_dispatch_index
 )
