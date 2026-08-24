@@ -444,6 +444,71 @@ questo repository debba continuare a defaultare a `Debug`.
 mantenendo i simboli; `Debug` mantiene il default più debuggabile.
 R0363 non la decide da sola.
 
+## R0364 + R0365 — FROZEN (2026-08-24): l'indice di dispatch diretto
+
+Su richiesta di Francesco («definisci ed implementa un sistema di
+dispatch il più efficiente e moderno possibile»).
+
+**R0364 — riparazione della build Release.** `-DCMAKE_BUILD_TYPE=Release`
+non compilava affatto su albero pulito (uno `strncpy` in un file di
+test di R0361 che GCC 14 rifiuta a `-O3`). Sopravvissuto perché
+`verify` compila in Debug. **Seconda volta in tre release che il
+default Debug nasconde qualcosa** (R0363 ci aveva trovato dietro un
+dato di performance 5,3× pessimistico). Isolato in release propria.
+
+**R0365 — ADR-0018, l'indice diretto.** `static uint16_t
+g_dispatch_index[65536]` (131.072 byte in `.bss`), costruito una volta
+da `k_opcode_table` per enumerazione dei sottoinsiemi di bit liberi:
+44.944 scritture, 26 µs, zero chiamate emesse. La scansione lineare di
+1.394 righe sparisce.
+
+- **Gate 2 a due passaggi, il secondo CIECO E PROTOTIPANTE**: ha
+  ricostruito la modifica e l'ha misurata prima di crederci. Entrambi
+  PASS WITH CONDITIONS, **30 condizioni** fuse e applicate.
+- **Quattro errori miei corretti dal Gate 2**, con un pattern comune:
+  (a) il «3,1 ns per il fetch» era misurato **senza bus attaccato** —
+  nella postura reale sono **10,4 ns**, e il fetch diventa il ~90% del
+  costo appena sparisce la scansione; (b) ho pubblicato «~70×» **senza
+  il carico**, una release dopo aver costruito R0363 apposta per
+  impedirlo — il carico di R0362 usa le due righe calde più profonde
+  della tabella; (c) avevo emendato solo ADR-0007 invece di **ADR-0017
+  Decisione 6**, che è la decisione in vigore e che **tu avevi
+  ratificato**; (d) argomentavo §15.6 mentre il confine attraversato
+  era **§16.3** — è il primo oggetto mutabile a scope di file in tutto
+  `src/machine/` (verificato: prima erano zero).
+- **Gate 3 (Opus, escalation decisa dal Gate 2):** test scritti PRIMA
+  contro il dispatcher immutato, poi **tre mutanti per dimostrare che
+  sanno fallire**. Il mutante che conta: una riga con bit di `match`
+  fuori dalla `mask` è codice morto sotto scansione e **dispatch vivo**
+  sotto indice — senza la guardia di Decisione 6 il primo caso avrebbe
+  implementato in silenzio un opcode illegale.
+- **Gate 4 verificato in sessione indipendente:** Debug verify
+  25.356/0; Release ctest 120/120; zero warning in entrambe;
+  `k_opcode_table` **byte-identica** a HEAD (137.308 byte, confrontata
+  programmaticamente); identità su tutti i 65.536 opcode.
+- **Misurato da me: 15,339 s → 0,773 s, da 2,477× a 49,139× la
+  velocità reale dell'Amiga**, con 26.916.013 step e 134.782.605
+  colour clock **identici al bit**.
+- **Risposta definitiva a «il più moderno possibile»:** dopo l'indice
+  il dispatch è ~0,6 ns su ~12, cioè **il 5%**, mentre il fetch
+  caricato sul bus è il ~90%. Threaded dispatch e JIT attaccherebbero
+  una frazione di quel 5%, e un JIT non può saltare il fetch perché
+  ADR-0015 impone l'addebito. **Il dispatch ha smesso di essere dove
+  sta il tempo: la prossima domanda è sul bus.**
+
+**RATIFICA IN ATTESA:** ADR-0018 (Accepted subject to ratification).
+
+**Registrato e non fatto (§24.3):** dopo R0365 il ~90% del costo per
+istruzione è un `am_memory_read16` caricato sul bus — ogni ulteriore
+velocità è una questione del percorso di accesso di ADR-0015, non del
+dispatch. E: un futuro savestate che ripristinasse un `am_cpu_t` in un
+processo nuovo salterebbe la costruzione dell'indice e farebbe
+riportare `NOT_IMPLEMENTED` a ogni opcode, in silenzio.
+
+**DECISIONE ANCORA APERTA per Francesco** (da R0363, ora con due
+evidenze): se questo repository debba continuare a defaultare a
+`Debug`.
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
