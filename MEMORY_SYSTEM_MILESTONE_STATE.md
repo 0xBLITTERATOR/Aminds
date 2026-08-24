@@ -514,6 +514,46 @@ istruzione è un `am_memory_read16` caricato sul bus — ogni ulteriore
 velocità è una questione del percorso di accesso di ADR-0015, non del
 dispatch.
 
+### RISULTATO NEGATIVO MISURATO (2026-08-24) — non ripetere
+
+Su richiesta di Francesco è stato **tentato e revocato** un indice a
+pagine da 4 KB per il resolver della mappa di memoria, sul modello di
+ADR-0018. Motivazione apparente: `resolve_cycle` fa una scansione
+lineare di 10 righe, percorsa **tre volte per ogni read16** (una per la
+classe di bus, due per la regola per-byte di R0355) — sembrava lo
+stesso difetto strutturale del dispatcher.
+
+**Non lo è, e la misura lo dimostra:**
+
+| | wall clock (guest 26,9M istr.) | velocità |
+|---|---|---|
+| scansione lineare | 0,755 s | **50,3x** |
+| indice a pagine | 0,879–0,926 s | **41–43x** |
+
+**Regressione del 15%.** Il motivo: **la chip RAM è la RIGA 1** della
+tabella finestre, e praticamente tutti gli accessi (codice e dati)
+finiscono lì — quindi la scansione trovava il risultato al primo
+confronto ed era già O(1) nel caso comune. L'indice aggiungeva un ramo
+di guardia, uno shift, e un accesso a un array mutabile da 8 KB che
+compete per la cache con la memoria del guest, sostituendo due
+confronti contro una riga `const` permanentemente calda.
+
+**La differenza col dispatcher:** lì le istruzioni calde stavano alle
+righe 767 e 1341 su 1394. Qui la riga calda è la prima. *Una scansione
+lineare non è un difetto: è un difetto solo se ciò che cerchi sta in
+fondo.*
+
+**Trappola di misura incontrata e da ricordare:** il primo benchmark
+usava un indirizzo costante di compilazione e riportava il resolver a
+2,56 ns con la scansione — la costante permetteva al compilatore di
+ripiegare parte del confronto, cosa impossibile con un array mutabile.
+Il numero che conta è sempre il carico reale.
+
+Conseguenza per la pianificazione: **il 90% sul bus resta aggredibile
+solo dentro `am_bus_cpu_cycle`** (7,7 ns su 10,7), che è il catch-up
+per colour clock di ADR-0015 — cioè fedeltà storica, non spreco. E la
+sua forma cambierà quando il chipset porterà partecipanti DMA veri.
+
 ## R0366 — FROZEN (2026-08-24): chiuso il buco savestate
 
 Su istruzione di Francesco, scarica il debito §24.3 che ADR-0018
