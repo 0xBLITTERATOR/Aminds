@@ -1,6 +1,13 @@
 # ADR-0005: CPU-to-Memory Interaction — Direct Call, Not a Machine Bus (Yet)
 
-**Status:** Accepted
+**Status:** Superseded (2026-08-24, Memory System milestone close).
+The direct call survives as the SYNTAX of the interaction, but both
+halves of this ADR's substance have been replaced by accepted
+successors: the "not a Machine Bus (yet)" half by ADR-0015 (the six
+accessors ARE the timed bus-cycle path since R0352), and the
+interim-store half by ADR-0016 (the historical address map since
+R0355). R0003's own frozen specification is deliberately NOT edited
+(Manifest Sec 11.2); this status line is the retirement record.
 **Release:** R0003_CPU_Reset_Sequence
 **Date:** 2026-08-09
 

@@ -177,9 +177,95 @@ Fatti chiave:
   lista expected-non-empty della spec, byte per byte; protetti tutti
   zero-diff. Entrambe le suite toccate verdi alla prima build.
 
+## R0357 — FROZEN (2026-08-24)
+
+**L'overlay di reset: implementato, verificato, congelato.** Fatti
+chiave:
+
+- **Gate 3 in sessione principale per la terza finestra consecutiva**
+  (rule-14): subagent Opus ritentato come prescritto — tre 529
+  consecutivi, albero intatto. Pattern ambientale, non architetturale;
+  la raccomandazione "ritenta prima il subagent" resta valida.
+- **Meccanica:** `overlay` su `am_memory_t` (stato del DECODE);
+  `resolve_timed_cycle` — l'overlay vive SOLO nel resolver timed (U10
+  per costruzione, sestetto cieco all'overlay); redirect
+  $000000–$03FFFF → `rom[]` stessa offset (H-M6), scritture ignorate
+  (F-M2), classe UNCONDITIONED (coerenza D3, asserita a slot dispari:
+  2 CCK con overlay ON, 3 con OFF sullo stesso indirizzo);
+  `am_memory_reset` ASSERISCE (power-on è un reset, D4);
+  `handle_reset` ri-asserisce in 4 righe status-checked prima di
+  pc+=2 (U9; diff di am_cpu.c ispezionato = solo quello).
+- **Migrazione composta (enumerazione empirica):** 4 suite
+  (cpu_reset, timed_bus, boundary_poll, master_clock) col rimedio a
+  COPPIA nei wrapper `machine_reset_dismissing_overlay` / seed helper;
+  seed chip dei vettori RIMOSSI, non lasciati come peso morto; helper
+  di state-equality (4 file) ora confrontano `overlay` (è stato
+  posseduto — disclosure n.1 del Release Document).
+- **SCOPERTA:** l'accoppiamento nascosto in boundary_poll — la fase
+  bench riusava la macchina `a` e passava solo perché i seed dei
+  vettori CANCELLAVANO per caso i suoi residui. Ora gira su `fresh`,
+  con commento causale. (Stessa lezione della scoperta Address-Error
+  di R0355: una migrazione che elimina un side effect trova i test
+  che ci si appoggiavano.)
+- **Gate 4:** verify PASS 118/118, zero warning; traccia normativa di
+  reset INVARIATA byte-per-byte sotto l'overlay (hpos 0/2/4/6, cck 20
+  — la prova eseguita del pass 2 del Gate 2, ora congelata in suite).
+
+## Bookkeeping di chiusura milestone (P1-R5) — ESEGUITO (2026-08-24)
+
+- **H-4 → convenzione:** ROM UNCONDITIONED, decisa da ADR-0016 D1/D3,
+  implementata da R0356, asserita a slot dispari. Chiusa.
+- **F-8 discharged:** il "region model (F-8)" promesso dai commenti di
+  am_bus.h è arrivato come la colonna classe di R0356 + il decode di
+  R0355; il commento dell'enum in am_bus.h lo dice esplicitamente.
+- **H-M1…H-M7 aperte** con trigger: H-M1/H-M3 (convenzioni
+  unmapped/device — scadono quando un owner reclama una finestra);
+  H-M4 (CIA unconditioned — scade con l'E clock, milestone CIA);
+  H-M5 (ROM write silenziosa — scade se una fonte primaria mostra
+  altro); H-M6 (una immagine, no ripetizione — scade con evidenza di
+  mirroring); H-M7 (custom-reg arbitrated per inferenza — HA UN
+  OSSERVABILE che può fallire: il pin a 3 CCK di R0356, C8).
+- **ADR-0005 ritirato:** Status → Superseded (ADR-0015 per la metà
+  "niente bus", ADR-0016 per la metà interim store); la spec congelata
+  di R0003 NON toccata (§11.2).
+- Dashboard Machine Timing: NON aggiornata — il suo scope era la
+  milestone Machine Timing, chiusa; le release Memory System non le
+  appartengono.
+
+## MILESTONE MEMORY SYSTEM — COMPLETA (2026-08-24)
+
+R0354 (ricerca + ADR-0016 + Gate 2 a due passaggi) → R0355 (la mappa)
+→ R0356 (la classe) → R0357 (l'overlay). 118/118 suite verdi, verify
+completo, tre deviazioni rule-14 registrate (i Gate 3, tutti per 529
+transitori sul subagent Opus, tutti col fallback registrato in
+anticipo).
+
+**RATIFICHE CONSOLIDATE IN ATTESA DI FRANCESCO** (autorità finale
+§6.3; il lavoro è proseguito sotto l'istruzione di continuazione, mai
+come approvazione implicita):
+
+1. **ADR-0015** (Machine Timing, R0352/R0353) — "Accepted subject to
+   ratification"; lista consolidata già in
+   MACHINE_TIMING_MILESTONE_STATE.md.
+2. **ADR-0016** (Memory System, R0354–R0357) — "Accepted subject to
+   ratification". NOTA U16: approvarlo ratifica per implicazione la
+   parte di ADR-0015 che emenda (firma di am_bus_cpu_cycle, semantica
+   del sestetto §24.2, ordine di reset).
+3. **Le tre deviazioni rule-14** (Gate 3 di R0355/R0356/R0357 in
+   sessione principale su claude-fable-5 dopo 3×529 ciascuna) — da
+   prendere atto.
+4. **ADR-0005 → Superseded** (bookkeeping di chiusura, sopra).
+
 ## Next Atomic Action
 
-**R0357 — l'overlay di reset.** Gate 1 (specs) →
+**Nessuna release aperta.** La milestone è completa; l'istruzione di
+continuazione («Continua con tutte le release per la milestone
+"Memory System"») è esaurita. Alla ripresa: (1) portare a Francesco le
+ratifiche consolidate qui sopra; (2) la prossima milestone si apre
+solo per Roadmap §12 e su sua conferma — aggiornare il passo 1 di
+CLAUDE.md quando il nuovo state file esisterà.
+
+*(Storico — il piano originario di R0357, eseguito come sopra:* Gate 1 (specs) →
 Gate 3 (RITENTARE Opus via `gate-new-mechanism-implementation`;
 fallback main-session solo su indisponibilità confermata, registrata) →
 Gate 4 in sessione orchestrante → freeze. Le specs di R0357 devono
@@ -219,7 +305,7 @@ Al termine delle tre release: bookkeeping di accettazione (P1-R5 —
 H-4 a convenzione, F-8 discharged, H-M1…H-M7 aperte, ADR-0005 ritirato
 con la spec congelata di R0003 NON editata per §11.2), poi le ratifiche
 consolidate a Francesco (ADR-0016 e, per implicazione U16, la parte
-emendata di ADR-0015).
+emendata di ADR-0015). — eseguito; vedi le sezioni di chiusura sopra.)*
 
 *(Superato: R0354 Gate 0 — Research, completato sopra.)* Produce
 `releases/R0354_Memory_System_Address_Map/docs/research_memory_system_ground_truth.md`
