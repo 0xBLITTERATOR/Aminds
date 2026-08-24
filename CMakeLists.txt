@@ -1400,6 +1400,12 @@ find_program(M68K_OBJCOPY m68k-linux-gnu-objcopy
 add_executable(am68k_host_run tests/execution/am68k_host_run.c)
 target_link_libraries(am68k_host_run PRIVATE aminds_machine)
 
+# R0362's timed-guest harness: like the runner above it is ordinary host
+# C linking the machine library, so it stays compiled and warning-clean
+# even where no cross toolchain exists.
+add_executable(am68k_timed_check tests/execution/am68k_timed_check.c)
+target_link_libraries(am68k_timed_check PRIVATE aminds_machine)
+
 if(M68K_GCC AND M68K_OBJCOPY)
     set(M68K_CFLAGS -m68000 -ffreestanding -fno-builtin -nostdlib -O2
                     -fomit-frame-pointer -Wall -Wextra)
@@ -1435,6 +1441,39 @@ if(M68K_GCC AND M68K_OBJCOPY)
         DEPENDS ${EXEC_DIR}/crt0.s ${EXEC_DIR}/cpu_test_suite.c
                 ${EXEC_DIR}/runtime68k.c ${EXEC_DIR}/link.ld
         COMMENT "R0359: compiling the 68000 CPU test suite")
+
+    # R0362 - the timed guest: one line every two seconds of MODELLED
+    # AMIGA TIME, from a loop written for sixty iterations that stops at
+    # the twentieth. Its own target, deliberately NOT part of `verify`:
+    # forty seconds of Amiga time is roughly a minute of wall clock, and
+    # the mandatory gate must stay fast.
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/rulez68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/crt0.s
+                -o ${CMAKE_BINARY_DIR}/crt0_rulez.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/rulez.c
+                -o ${CMAKE_BINARY_DIR}/rulez68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/runtime68k.c
+                -o ${CMAKE_BINARY_DIR}/runtime_rulez.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/crt0_rulez.o ${CMAKE_BINARY_DIR}/rulez68k.o
+                ${CMAKE_BINARY_DIR}/runtime_rulez.o
+                -o ${CMAKE_BINARY_DIR}/rulez68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/rulez68k.elf ${CMAKE_BINARY_DIR}/rulez68k.bin
+        DEPENDS ${EXEC_DIR}/rulez.c ${EXEC_DIR}/crt0.s ${EXEC_DIR}/runtime68k.c
+                ${EXEC_DIR}/link.ld
+        COMMENT "R0362: compiling the timed 68000 guest")
+
+    add_custom_target(timed68k
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "R0362: running the timed guest - about a minute of wall clock"
+        COMMAND $<TARGET_FILE:am68k_timed_check> ${CMAKE_BINARY_DIR}/rulez68k.bin
+                > ${CMAKE_BINARY_DIR}/rulez68k.out
+        COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/rulez68k.out
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "R0362: twenty lines, each on time, and the guest halted."
+        DEPENDS am68k_timed_check ${CMAKE_BINARY_DIR}/rulez68k.bin
+        COMMENT "R0362 timed-guest acceptance (host-side)")
 
     add_custom_target(execution68k
         COMMAND ${CMAKE_COMMAND} -E echo "R0359: executing the 68000 smoke program..."
