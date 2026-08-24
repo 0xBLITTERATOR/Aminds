@@ -798,6 +798,76 @@ affermazione: registri 63,80% → 67,32% (ADDX.W), 86,24% → 89,52%
 
 ---
 
+## R0371 — **GATE 2 FAIL** (2026-08-25), non implementata
+
+Seguendo la sonda oltre R0370, i vettori hanno portato a un difetto più
+profondo: il 68000 **committa il predecremento `-(An)` prima
+dell'accesso** e non lo annulla se l'accesso fallisce. Su 817 casi
+`ADDX.W -(Ay),-(Ax)` con indirizzo dispari, 761 lasciano il registro
+decrementato e **zero** lo lasciano intatto. Questo emenda ADR-0017
+Decisione 4 — che nel suo stesso testo aveva registrato la divergenza
+come debito §24.3 "da risolvere contro una fonte primaria".
+
+Redatta ADR-0019 e lanciata la revisione indipendente di Gate 2, come
+Francesco richiede per ogni ADR di nuova architettura. **Verdetto: FAIL**,
+nove ritrovamenti bloccanti. Release rimandata a Gate 0 e Gate 1;
+**nulla è stato implementato**. Verdetto archiviato in
+`releases/R0371_.../docs/gate2_review.md`; ADR-0019 riportata a
+**Proposed**.
+
+Ho riverificato di persona i tre ritrovamenti decisivi prima di
+accettarli:
+
+1. **"Osservabile solo su fault" è FALSO.** `am_cpu.c` documenta *"cpu
+   completely untouched"* sul percorso `am_status_t != AM_OK` in **1.981
+   punti**, e l'harness memfault di R0355 rende quel percorso
+   osservabile — e non è un fault del 68000. Applicando la regola si
+   rompono 23 CHECK congelati, 21 su quel percorso.
+2. **Esiste un controesempio sul percorso di successo.** `am_cpu.h:1353`
+   documenta che MOVEM, quando il proprio registro indirizzo è nella
+   lista, scrive il valore **originale** — ottenuto proprio differendo
+   il commit alla fine. `MOVEM.W A1-A3,-(A3)` non fallisce da nessuna
+   parte e cambierebbe comportamento.
+3. **Due errori aritmetici nella mia evidenza.** 761 + 0 = 761, non 817:
+   i 56 mancanti (tutti `Ay == A7`) non li avevo dichiarati in quella
+   tabella. E i 269 sono un **sottoinsieme** degli 817, quindi "1.086
+   casi" li contava due volte. Corretti in loco.
+
+Il revisore ha anche fornito un argomento migliore del mio a favore
+della *direzione* dell'ADR: **un accesso a byte non può mai sollevare un
+Address Error**, ed è esattamente per questo che R0370 misura ADDX.B al
+100% mentre ADDX.W sta al 67,32%. Lo scope va rifatto: i siti che
+computano un indirizzo con side effect e poi vi accedono sono **221**,
+non 10, e MOVEM va **escluso**, non incluso.
+
+## R0372 — FROZEN (2026-08-25): un'asserzione congelata che non
+## verificava nulla
+
+Ritrovamento indipendente della stessa revisione, verificato da me per
+esecuzione diretta prima di accettarlo.
+`test_move_l_dn_pi_odd_destination_traps_without_incrementing_an` passava
+da sempre per il motivo sbagliato: la sua macro metteva il registro
+**sorgente** nel campo **destinazione**, assemblando `$22C0` =
+`MOVE.L D0,(A1)+` invece di `MOVE.L D1,(A0)+`. Nessuna trap: pc
+0x20→0x22, ssp invariato, e A0 intatto **perché A0 non era nemmeno un
+operando**. Entrambe le asserzioni passavano — `== AM_OK` è anche il
+ritorno di successo.
+
+Corretta la macro e **rinforzato il test perché non possa tornare vacuo**:
+ora asserisce `pc == $200` (vettorizzazione) e `ssp == $300 − 14` (frame
+group-0), cose che nessuna istruzione meramente riuscita può produrre.
+
+**Lezione permanente:** in questo progetto `== AM_OK` non è evidenza di
+una trap. Un test di Address Error deve asserire l'indirizzo del vettore
+e il frame.
+
+Conta per R0371: delle tre asserzioni che fissano il comportamento che
+R0371 vuole invertire, **una non conteneva nulla**. La copertura del
+percorso di fault è più sottile di quanto la dimensione della suite
+suggerisca.
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
