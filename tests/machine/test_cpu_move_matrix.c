@@ -1393,9 +1393,20 @@ static int load_opcode_constants(void)
         if (sscanf(line, "#define %63s ((uint16_t)0x%Xu)", name, &value) == 2 &&
             strncmp(name, "AM_CPU_OPCODE_", 14) == 0 && value <= 0xFFFFu &&
             g_constant_count < MAX_CONSTANTS) {
-            strncpy(g_constants[g_constant_count].name, name,
-                    sizeof(g_constants[0].name) - 1u);
-            g_constants[g_constant_count].name[sizeof(g_constants[0].name) - 1u] = '\0';
+            /* R0364: memcpy of a length the parse has already bounded,
+             * instead of strncpy. The `%63s` conversion above cannot
+             * produce more than 63 characters plus its NUL, so the copy
+             * is exact and cannot truncate - but GCC 14 at -O3 cannot
+             * see that through sscanf and rejects the strncpy form under
+             * -Werror=stringop-truncation, which broke the Release build
+             * while `verify` (a Debug build) stayed green. */
+            {
+                size_t name_length = strlen(name);
+                if (name_length >= sizeof(g_constants[0].name)) {
+                    continue; /* unreachable via %63s; explicit, not assumed */
+                }
+                memcpy(g_constants[g_constant_count].name, name, name_length + 1u);
+            }
             g_constants[g_constant_count].value = (uint16_t)value;
             g_constant_count++;
         }
