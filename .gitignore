@@ -14,3 +14,6 @@ build_verify_run.log
 .vscode/
 .idea/
 compile_commands.json
+
+# R0367: the reference-vector corpus is fetched, never committed
+/vectors/

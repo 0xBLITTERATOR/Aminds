@@ -1551,6 +1551,35 @@ else()
         "not defined (set M68K_TOOLCHAIN_ROOT to enable it).")
 endif()
 
+# --- R0367: the reference-vector track --------------------------------------
+#
+# Compares this CPU against SingleStepTests/m68000 - vectors generated
+# from MAME's microcoded 68000 core. The project's first check against a
+# SECOND IMPLEMENTATION rather than against the manual or itself.
+#
+# NOT part of `verify`, and it never will be: the corpus is ~138 MB of
+# third-party data that is deliberately not committed (see
+# tools/fetch_vectors.sh), so the mandatory gate must not depend on it.
+#
+# The runner links the six am_memory_* accessors through --wrap onto a
+# flat 16 MiB array, because the vectors place code anywhere in the
+# address space while this machine models an Amiga 500 - Gate 0 measured
+# 6% agreement with the historical map in the way and 100% without it.
+# Nothing in src/machine knows this harness exists (Manifest Sec 15.7).
+add_executable(am68k_vectors
+    tests/vectors/am68k_vectors.c
+    tests/vectors/vecmem.c)
+target_include_directories(am68k_vectors PRIVATE tests/vectors)
+target_link_libraries(am68k_vectors PRIVATE aminds_machine)
+target_link_options(am68k_vectors PRIVATE
+    -Wl,--wrap=am_memory_read8
+    -Wl,--wrap=am_memory_read16
+    -Wl,--wrap=am_memory_read32
+    -Wl,--wrap=am_memory_write8
+    -Wl,--wrap=am_memory_write16
+    -Wl,--wrap=am_memory_write32
+)
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)

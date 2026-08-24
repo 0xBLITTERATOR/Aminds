@@ -1,0 +1,199 @@
+/*
+ * am68k_vectors.c - R0367's reference-vector runner.
+ *
+ * Compares this CPU against SingleStepTests/m68000 - test vectors
+ * generated from MAME's microcoded 68000 core. It is the project's
+ * first check against a SECOND IMPLEMENTATION rather than against the
+ * manual or against itself.
+ *
+ * A DISAGREEMENT IS A QUESTION, NOT A VERDICT (Manifest Sec 6.4). The
+ * corpus is another emulator's opinion; its own README says so. Every
+ * divergence this runner reports must be investigated against the
+ * Authorized Technical Ground Truth before anything is changed here.
+ *
+ * Input: a flattened case stream on stdin (one case per line), produced
+ * by tools/vecflat.py from the decoded JSON. The vectors themselves are
+ * ~138 MB and are NOT committed - they are fetched on demand.
+ *
+ * Reported per mnemonic, and never silently aggregated away:
+ *   registers  d0-d7, a0-a6, usp, ssp        - directly comparable
+ *   sr         every flag                     - directly comparable
+ *   pc         with the -4 prefetch offset    - see H-V1
+ *   memory     every byte the case names      - directly comparable
+ *   cycles     published n vs the vector's `length`
+ *
+ * Not compared, with reasons in the Gate 0 research record: prefetch
+ * pipeline state (Aminds has none - S-1) and the bus transaction
+ * stream (same cause).
+ */
+#include "aminds/am_cpu.h"
+#include "aminds/am_memory.h"
+#include "vecmem.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_RAM 64
+
+struct tally {
+    long cases;
+    long executed;
+    long regs;
+    long sr;
+    long pc;
+    long memory;
+    long cycles;
+    long all;
+    long not_implemented;
+    long trapped;        /* our model took an exception during the case */
+    long trapped_agreed;
+};
+
+static am_cpu_t g_cpu;
+static am_memory_t g_memory;   /* never actually consulted: every access is wrapped */
+
+static void report(const char *what, long ok, long total)
+{
+    double pct = (total > 0) ? (100.0 * (double)ok / (double)total) : 0.0;
+    printf("  %-28s %7ld / %-7ld  %6.2f%%\n", what, ok, total, pct);
+}
+
+int main(void)
+{
+    static char line[1 << 16];
+    struct tally t;
+    long first_divergences = 0;
+
+    memset(&t, 0, sizeof(t));
+
+    while (fgets(line, sizeof(line), stdin) != NULL) {
+        unsigned long id[19];
+        unsigned long fd[19];
+        unsigned long ram_n;
+        unsigned long ram_a[MAX_RAM];
+        unsigned long ram_v[MAX_RAM];
+        unsigned long fram_n;
+        unsigned long fram_a[MAX_RAM];
+        unsigned long fram_v[MAX_RAM];
+        unsigned long length;
+        char *p = line;
+        int consumed = 0;
+        unsigned long i;
+        int regs_ok = 1;
+        int mem_ok = 1;
+        int sr_ok;
+        int pc_ok;
+        int cyc_ok;
+
+        for (i = 0; i < 19u; i++) {
+            if (sscanf(p, "%lu%n", &id[i], &consumed) != 1) { break; }
+            p += consumed;
+        }
+        if (i != 19u) { continue; }
+        if (sscanf(p, "%lu%n", &ram_n, &consumed) != 1 || ram_n > MAX_RAM) { continue; }
+        p += consumed;
+        for (i = 0; i < ram_n; i++) {
+            if (sscanf(p, "%lu %lu%n", &ram_a[i], &ram_v[i], &consumed) != 2) { break; }
+            p += consumed;
+        }
+        if (i != ram_n) { continue; }
+        for (i = 0; i < 19u; i++) {
+            if (sscanf(p, "%lu%n", &fd[i], &consumed) != 1) { break; }
+            p += consumed;
+        }
+        if (i != 19u) { continue; }
+        if (sscanf(p, "%lu%n", &fram_n, &consumed) != 1 || fram_n > MAX_RAM) { continue; }
+        p += consumed;
+        for (i = 0; i < fram_n; i++) {
+            if (sscanf(p, "%lu %lu%n", &fram_a[i], &fram_v[i], &consumed) != 2) { break; }
+            p += consumed;
+        }
+        if (i != fram_n) { continue; }
+        if (sscanf(p, "%lu", &length) != 1) { continue; }
+
+        t.cases++;
+
+        /* Set the machine up exactly as the case describes. */
+        vecmem_clear();
+        am_cpu_init(&g_cpu);
+        am_memory_init(&g_memory);
+        for (i = 0; i < 8u; i++) { g_cpu.d[i] = (uint32_t)id[i]; }
+        for (i = 0; i < 7u; i++) { g_cpu.a[i] = (uint32_t)id[8u + i]; }
+        g_cpu.usp = (uint32_t)id[15];
+        g_cpu.ssp = (uint32_t)id[16];
+        g_cpu.sr = (uint16_t)id[17];
+        g_cpu.pc = (uint32_t)id[18] - 4u;    /* their m_au is our pc + 4 (F-V3) */
+        for (i = 0; i < ram_n; i++) {
+            vecmem_write8((uint32_t)ram_a[i], (uint8_t)ram_v[i]);
+        }
+
+        if (am_cpu_execute_instruction(&g_cpu, &g_memory) != AM_OK) {
+            t.not_implemented++;
+            continue;
+        }
+        t.executed++;
+
+        for (i = 0; i < 8u; i++) { if (g_cpu.d[i] != (uint32_t)fd[i]) { regs_ok = 0; } }
+        for (i = 0; i < 7u; i++) { if (g_cpu.a[i] != (uint32_t)fd[8u + i]) { regs_ok = 0; } }
+        if (g_cpu.usp != (uint32_t)fd[15] || g_cpu.ssp != (uint32_t)fd[16]) { regs_ok = 0; }
+        for (i = 0; i < fram_n; i++) {
+            if (vecmem_read8((uint32_t)fram_a[i]) != (uint8_t)fram_v[i]) { mem_ok = 0; }
+        }
+        sr_ok = (g_cpu.sr == (uint16_t)fd[17]);
+        pc_ok = (g_cpu.pc == (uint32_t)fd[18] - 4u);
+        cyc_ok = (g_cpu.last_instruction_timing.kind
+                      == (uint16_t)AM_CPU_TIMING_KIND_EXACT
+                  && g_cpu.last_instruction_timing.n == (uint16_t)length);
+
+        /*
+         * Did this case take an exception in our model? The entry
+         * publishes its own CONVENTION cell (ADR-0010 for Address
+         * Error), which is how a case that FAULTED is told apart from
+         * one that merely disagrees - without it a fault reads as a
+         * cycle-count divergence and hides the real question.
+         */
+        if (g_cpu.last_instruction_timing.kind
+                == (uint16_t)AM_CPU_TIMING_KIND_CONVENTION) {
+            t.trapped++;
+            if (regs_ok && mem_ok && sr_ok && pc_ok) {
+                t.trapped_agreed++;
+            }
+        }
+
+        t.regs += regs_ok;
+        t.memory += mem_ok;
+        t.sr += sr_ok;
+        t.pc += pc_ok;
+        t.cycles += cyc_ok;
+        if (regs_ok && mem_ok && sr_ok && pc_ok && cyc_ok) {
+            t.all++;
+        } else if (first_divergences < 3) {
+            first_divergences++;
+            printf("  divergence: regs=%d mem=%d sr=%d pc=%d cycles=%d"
+                   "   sr %04X vs %04X   pc %06X vs %06X   n %u vs %lu\n",
+                   regs_ok, mem_ok, sr_ok, pc_ok, cyc_ok,
+                   (unsigned)g_cpu.sr, (unsigned)fd[17],
+                   (unsigned)g_cpu.pc, (unsigned)(fd[18] - 4u),
+                   (unsigned)g_cpu.last_instruction_timing.n, length);
+        }
+    }
+
+    printf("\n  cases read                   %ld\n", t.cases);
+    printf("  refused (NOT_IMPLEMENTED)    %ld\n", t.not_implemented);
+    if (t.executed == 0) {
+        printf("  nothing executed\n");
+        return 1;
+    }
+    report("registers d/a/usp/ssp", t.regs, t.executed);
+    report("sr (every flag)", t.sr, t.executed);
+    report("pc (with the -4 offset)", t.pc, t.executed);
+    report("memory", t.memory, t.executed);
+    report("cycles (published n)", t.cycles, t.executed);
+    report("ALL FIVE", t.all, t.executed);
+    printf("\n  of which took an exception   %ld  (state agreed on %ld)\n",
+           t.trapped, t.trapped_agreed);
+    printf("  NOTE: an exception case publishes its entry CONVENTION cell,\n"
+           "        not the faulting instruction's cycle count, so `cycles`\n"
+           "        is not comparable for those - see the Gate 0 record.\n");
+    return (t.all == t.executed && t.not_implemented == 0) ? 0 : 1;
+}
