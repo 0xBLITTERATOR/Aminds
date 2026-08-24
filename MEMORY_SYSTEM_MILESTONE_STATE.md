@@ -286,9 +286,50 @@ zero-diff sui protetti.
 R0354 → R0355 → R0356 → R0357 → R0358. Tutte le ratifiche evase (vedi
 sopra). Clausola di chiusura della ratifica di Francesco onorata.
 
+## R0359 + R0360 — FROZEN (2026-08-24): prima esecuzione 68000
+
+Su richiesta scritta di Francesco (2026-08-24, "Prima Esecuzione 68000
+su Aminds, host-side"):
+
+- **R0359** — canale I/O deciso al Gate 0: **TRAP #15 hostcall**
+  servito dal RUNNER host-side (zero modifiche a src/machine; il guest
+  esegue una TRAP vera attraverso il meccanismo di eccezioni; la mappa
+  ratificata resta intoccata). Toolchain m68k assente → installata in
+  user-space (niente root): pacchetti Debian ufficiali via `apt-get
+  download` + `dpkg -x` in `~/m68k-cross/root/usr`; CMake la trova via
+  `M68K_TOOLCHAIN_ROOT`, target `execution68k` guardato, `verify`
+  NON esteso (non deve dipendere da un toolchain esterno).
+  **Risultati: smoke "AMINDS 68000 OK" (85 step, 757 CCK); suite
+  11/11 PASS (224.517 step, 1.026.552 CCK ≈ 0,147 s di tempo A500),
+  entrambi byte-identici ai golden.** Il file allegato
+  `cpu_test_suite.c` NON è mai arrivato sul filesystem: RICOSTRUITO
+  dalla specifica della richiesta e segnalato come sostituibile
+  drop-in (disclosure §4 del Release Document).
+- **R0360** — aperta DURANTE R0359 (protocollo concorrente): l'audit
+  statico di decodifica sui primi binari reali ha trovato **46
+  istruzioni non decodificate, 23 opcode distinti**, tutte nel
+  quadrante {sorgenti → memoria} e {An → Dn} che i test scritti a mano
+  non raggiungono mai e che il codice compilato usa ovunque. Undici
+  forme implementate con le loro celle EXACT (1.165 → 1.176 righe);
+  residuo della matrice REGISTRATO come voce di completamento aperta.
+  8/8 righe MATCH sul cross-check access-count; 17 test scaduti
+  riscritti in forma positiva (precedente R0345). Dopo R0360 gli
+  stessi binari (non ricompilati) audiscono a ZERO.
+
+**LEZIONE DA PORTARE AVANTI:** i binari reali sono uno strumento di
+copertura che nessun test interno sostituisce — hanno trovato in dieci
+minuti un buco che 300+ release di test disciplinati non avevano
+toccato. Vanno eseguiti PRESTO in ogni milestone futura, non come giro
+d'onore finale.
+
 ## Next Atomic Action
 
-**Nessuna release aperta.** La prossima milestone si apre solo per
+**Nessuna release aperta.** Prossimi passi naturali, in ordine di
+dipendenza, quando Francesco li confermerà: (1) la ripetizione
+bare-metal su Raspberry Pi 4 degli stessi binari (Release separata già
+prevista dalla richiesta; la Bare-Metal Target Validation resta sua);
+(2) l'eventuale campagna di completamento della matrice MOVE (voce
+registrata in R0360 §5). La prossima milestone si apre solo per
 Roadmap §12 e su conferma di Francesco — aggiornare il passo 1 di
 CLAUDE.md quando il nuovo state file esisterà. Il target Kickstart
 1.3 (v34.5) per Historical Boot è registrato qui e in R0358.
