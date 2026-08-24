@@ -653,6 +653,79 @@ restare eseguibile da un checkout pulito, senza rete.
 
 ---
 
+## R0368 — FROZEN (2026-08-25): BTST Dn,#<data> e Scc <ea> in memoria
+
+Francesco, dopo aver visto la sonda su MCL68: *"chiudi le due forme e
+poi rivalutiamo l'adozione di MCL68."* Chiuse le due, e solo quelle.
+
+**Origine.** Sonda esplorativa (Roadmap §6, scartata) sulla suite MCL68
+di MicroCoreLabs: **763 opcode distinti, 758 decodificati (99,3%)**. I
+mancanti erano `FFFF` (il marcatore `SIMHALT` di Easy68K) e due forme
+vere. Chiuse **architetturalmente** — tutte e 7 le modalità
+data-alterable di Scc per tutte e 16 le condizioni, 112 righe, non solo
+l'`(xxx).L` che la sonda eseguiva. Implementare sul test invece che
+sull'architettura è l'hack di compatibilità nascosto che §7.2 vieta.
+
+**Ground truth, consultata direttamente** (MC68000UM, Sezione 8):
+Table 8-1 `#<data>` = 4(1/0); Table 8-8 BTST Byte Dynamic/Memory
+4(1/0)+; **Table 8-6 `Scc Byte` memoria = 8(1/1)+ per ENTRAMBI gli
+esiti** — la forma in memoria scrive il byte comunque, quindi non c'è
+split vero/falso. I test di timing girano tutti con condizione **falsa**
+perché un errore di quel tipo è invisibile nella forma a registro.
+
+**Il pericolo di adiacenza DBcc (bloccante).** `Scc` è
+`0101 cccc 11 mmmrrr`, `DBcc` è `0101 cccc 11 001 rrr`: dieci bit
+iniziali identici, separati solo dal modo `001`. Una maschera `0xFFC0`
+per condizione inghiottirebbe DBcc. Appoggiarsi all'ordinamento
+first-writer-wins di ADR-0018 renderebbe la correttezza dipendente dalla
+posizione in tabella — implicito e fragile. Maschere strette:
+**nessuna riga nuova copre il modo 001**, DBcc sopravvive per
+costruzione, e un test esegue `0x54C8` per verificarlo.
+
+**H-1 — l'unica divergenza, e come è stata risolta.** Per
+`BTST Dn,#<data>` il manuale compone 4+4 = **8(2/0)**; il corpus R0367
+dice **10**, unanime su 58 casi. L'estrazione non è in dubbio: lo stesso
+metodo riproduce **20 celle BTST su 20** già implementate. Ma **il
+manuale non ammette nessuna composizione che dia 10**: l'unica
+aritmetica che ci arriva è 6 (Dynamic/Register) + 4, e quella riga non
+porta il `+`, quindi non può sommare tempi di EA. Il corpus è generato
+da MAME, non è Authorized Ground Truth e non scavalca il manuale
+(§11.1). **Implementato 8**, divergenza registrata con il suo trigger di
+falsificazione (una traccia bus hardware, o una cella Motorola esplicita
+per la destinazione immediata). È **S-6 di R0367 al suo primo caso
+reale**: una divergenza trattata come domanda, investigata contro il
+manuale, risolta a favore del manuale — non azzittita per alzare una
+percentuale.
+
+**Risultato contro i vettori di riferimento:** Scc **2500/2500 su tutte
+e cinque le dimensioni**, cicli inclusi. BTST 100% su registri, sr, pc,
+memoria; i 58 scarti sui cicli sono **esattamente e solo** i 58 casi di
+H-1.
+
+**Verifica:** `verify` 25.414 PASS, zero FAIL; build Release pulita
+(lezione R0364). I conteggi esatti di ADR-0018 aggiornati — 1.394 →
+**1.507** righe, 44.944 → **45.624** opcode coperti, 20.592 → **19.912**
+scoperti — e **predetti dall'aritmetica prima di essere misurati**
+(8 + 16×42 = 680), con la conta indipendente del test che conferma
+45.624 esatti.
+
+### Debito registrato, non inseguito: ABCD è sbagliata
+
+Chiuse le due forme, la sonda MCL68 passa da 366 a **334.880 istruzioni**
+(~915×) e si ferma su un assert **semantico**: il test esaustivo ABCD
+(10.000 combinazioni). Il conteggio dei riporti è esatto
+(`d4 = $5AFC`), la **somma dei risultati** no (`d5 = $1C4E44` contro
+`$1C9A34`). Quantificato indipendentemente sui vettori: **ABCD registri
+88,84%, sr 67,88%, memoria 90,72%.**
+
+Due fonti indipendenti — una suite scritta a mano con oracolo Easy68K e
+un corpus generato da MAME — concordano che la nostra aritmetica
+decimale è sbagliata. È esattamente la classe di difetto che una suite
+scritta dallo stesso autore del modello non può trovare. **Soggetto
+della prossima release**, non piegato dentro questa.
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
