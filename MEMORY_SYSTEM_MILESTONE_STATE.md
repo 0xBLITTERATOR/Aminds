@@ -103,22 +103,73 @@ preservati via `--wrap`, mai cancellati (U3, §24.2); lo stack target da
 16 KiB in `link.ld` vieta l'allocazione su stack della macchina sul
 bare-metal (U14 — nota di design, istanze target solo static/.bss).
 
+## R0355 — FROZEN (2026-08-24)
+
+**La mappa storica degli indirizzi: implementata, verificata,
+congelata.** Fatti chiave per la ripresa:
+
+- **Gate 3 in sessione principale** (deviazione rule-14 registrata):
+  tre 529 consecutivi sull'invocazione del subagent
+  `gate-new-mechanism-implementation` (Opus) ne hanno confermato
+  l'indisponibilità per la finestra; è scattato il fallback che il
+  piano della release aveva registrato in anticipo — implementazione
+  in sessione principale su claude-fable-5 (effort max da settings
+  utente). Record completo in `releases/R0355_.../docs/README.md`.
+  **Per R0356/R0357: RITENTARE prima il subagent Opus** — i 529 erano
+  transitori, il fallback non è un precedente.
+- **Core:** `am_memory_t` = mappa (chip 512 KiB + ROM 256 KiB +
+  finestre DEVICE/UNMAPPED da tabella normativa commentata riga per
+  riga su ADR-0016 D1); resolver per-ciclo mascherato a 24 bit; wrap
+  $FFFFFE→$000000; trasferimenti word risolti PER BYTE (chiusura del
+  seam a $FFFFFF — disclosure n.1 del Release Document);
+  `am_memory_load_rom` (oversize rifiutato, zero-fill); sestetto
+  storage = host API con errore su non-storage (U6, disclosure §24.2
+  in `am_memory.h`); range check RITIRATO.
+- **Harness:** `tests/machine/memfault.{h,c}`, `--wrap` sui sei
+  accessor timed; `fail_address` PERSISTENTE, `fail_nth` one-shot;
+  fallimento whole-call PRIMA di ogni trasferimento;
+  `MEMFAULT_SUITES` = 63 suite in CMakeLists (mai
+  `test_cpu_timing_access_count`).
+- **Migrazione, misurata:** enumerazione empirica 59 suite / 700
+  funzioni / 1.410 asserzioni (vs. le 421 grep-accoppiate dell'ADR —
+  riconciliazione nel catalogo); 703 funzioni armate in 62 file;
+  catalogo completo per-funzione in
+  `releases/R0355_.../docs/migration_catalog.md`.
+- **SCOPERTA (da leggere prima di migrare qualunque altro test):** 69
+  test word/long a indirizzo DISPARI passavano da R0272 in poi
+  attraverso un meccanismo mai dichiarato — Address Error → push del
+  frame su SSP wrappato → range check sul push. Ri-espressi a EA PARI
+  con fault iniettato lì. Lezione in `docs/README.md`.
+- **Gate 4:** `verify` PASS completo, 118/118, zero warning
+  (incl. nuovo `-Wframe-larger-than=4500000`), zero-diff su tutti i
+  file protetti (spec §8), audit del testo stantio pulito (8 note
+  storiche al passato, deliberate). Stack host ≥ 8 MiB richiesto
+  (default Linux) — nota di esecuzione test.
+- **Interim dichiarato e asserito:** ogni finestra ARBITRATED; le due
+  asserzioni di parità odd-slot in `test_memory_map.c` sono le righe
+  che R0356 aggiornerà (expiry programmato, stile R0326).
+
 ## Next Atomic Action
 
-**R0355 — la mappa storica degli indirizzi.** Gate 1 (specs) →
-Gate 3 (Opus via `gate-new-mechanism-implementation`) → Gate 4 in
-sessione orchestrante → freeze. Poi R0356, poi R0357, ciascuna con lo
-stesso treno. Le specs di R0355 devono contrattualizzare: il resolver
-per-ciclo con maschera a 24 bit e wrap a $FFFFFE→$000000 (U1/C6); la
-tabella normativa delle finestre (ADR-0016 D1); il sestetto storage
-come host API con errore su finestre non-storage (U6/C7); l'harness
-`--wrap` di fault-injection test-locale e il catalogo di migrazione
-delle 421 funzioni (C2 — ogni edit preserva cio' che il test provava);
-lo stack budget host asserito (C10); l'interim ARBITRATED-ovunque
-dichiarato. Al termine delle tre release: bookkeeping di accettazione
-(P1-R5 — H-4 a convenzione, F-8 discharged, H-M1…H-M7 aperte, ADR-0005
-ritirato con la spec congelata di R0003 NON editata per §11.2), poi le
-ratifiche consolidate a Francesco.
+**R0356 — la classe di accesso del bus.** Gate 1 (specs) →
+Gate 3 (RITENTARE Opus via `gate-new-mechanism-implementation`;
+fallback main-session solo su indisponibilità confermata, registrata) →
+Gate 4 in sessione orchestrante → freeze. Poi R0357. Le specs di R0356
+devono contrattualizzare (ADR-0016 D3, U5/C4): `am_bus_access_class_t
+{ARBITRATED, UNCONDITIONED}` come parametro di `am_bus_cpu_cycle`,
+validato come width; ramo UNCONDITIONED che salda il debito, SALTA il
+loop di eleggibilità, granta subito (sempre 2 CCK) e **INCREMENTA
+`cpu_word_cycles` esattamente come ARBITRATED** (U5 — il conteggio è
+di cicli word GRANTATI, non arbitrati); Memory passa la classe per
+finestra (ROM/CIA/device UNCONDITIONED per H-4/H-M4, chip e
+custom-register ARBITRATED per H-M7); estensione del test di
+validazione argomenti del bus; aggiornamento delle DUE asserzioni di
+parità odd-slot in `test_memory_map.c` (3→2 CCK — l'expiry programmato
+di R0355) con citazione. Al termine delle tre release: bookkeeping di
+accettazione (P1-R5 — H-4 a convenzione, F-8 discharged, H-M1…H-M7
+aperte, ADR-0005 ritirato con la spec congelata di R0003 NON editata
+per §11.2), poi le ratifiche consolidate a Francesco (ADR-0016 e, per
+implicazione U16, la parte emendata di ADR-0015).
 
 *(Superato: R0354 Gate 0 — Research, completato sopra.)* Produce
 `releases/R0354_Memory_System_Address_Map/docs/research_memory_system_ground_truth.md`
