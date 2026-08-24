@@ -726,6 +726,78 @@ della prossima release**, non piegato dentro questa.
 
 ---
 
+## R0369 + R0370 — FROZEN (2026-08-25): MCL68 adottato, e il primo
+## difetto reale che ha trovato
+
+Francesco: *"ok includiamo MCL68 per le verifiche e prosegui ad eseguire
+la sonda e ad implementare le fix eseguendo tutte le release che
+serviranno senza chiedere più il mio consenso."* Mandato permanente,
+registrato in memoria.
+
+**R0369** installa la suite MCL68 (Ted Fried, MIT, 61.480 byte) dentro
+`verify`. Terzo oracolo, e **indipendente da MAME**: il suo riferimento è
+la lettura umana del manuale Motorola verificata su Easy68K. Aggiunge
+ciò che i vettori isolati non possono dare — sequenze, stack, `BSR`/`JSR`,
+tabella dei vettori di eccezione popolata — e non può dare i cicli, che
+sono esattamente la colonna dei vettori. Committata (a differenza dei
+138 MB del corpus) perché `verify` deve girare da checkout pulito.
+Meccanismo a **cricchetto**: la suite deve raggiungere almeno N
+istruzioni, N sale e non scende mai. I fallimenti si auto-diagnosticano
+via 1.106 siti mappati dal listato dell'assemblatore.
+
+**R0370** corregge i due difetti che MCL68 ha nominato in pochi secondi.
+
+*Difetto 1 — la correzione decimale.* Dodici handler BCD portavano
+ciascuno la propria copia di un algoritmo "decimale pulito" che sottrae
+10 una volta sola. Il 68000 non funziona così: somma in **binario** e poi
+corregge. Sostituiti da due primitive condivise. Stabilite empiricamente
+ma **validate contro il manuale**: su tutti i 20.000 casi BCD validi
+riproducono l'aritmetica decimale pura — la definizione del manuale — e
+sul dominio indefinito combaciano col corpus al 100% (ABCD 1256/1256,
+SBCD 1230/1230, NBCD 403/403). Un'asimmetria dichiarata: il `$60` segue
+il riporto **decimale** in `bcd_add` e il prestito **binario** in
+`bcd_sub`; nessuna regola simmetrica riproduce entrambi. V **non è
+modellato** — il manuale lo dichiara indefinito e nessuna regola provata
+lo riproduce (meglio 97,77%), quindi indovinarlo sarebbe conoscenza
+fabbricata.
+
+*Difetto 2 — il predecremento con registro uguale.* `-(Ay),-(Ax)` con
+`Ay == Ax` decrementa **due volte**; noi rileggevamo il registro, che
+viene riscritto solo dopo entrambi gli accessi, quindi i due operandi
+venivano dallo stesso indirizzo. Trovato dai vettori: esattamente i 153
+casi di ABCD e i 147 di SBCD. Presente anche in **ADDX e SUBX** — otto
+handler corretti in totale, perché correggere il BCD lasciando ADDX rotto
+sapendolo non era difendibile.
+
+**Quarantena MCL68.** Correggere l'aritmetica non ha fatto passare il
+test ABCD di MCL68, e l'indagine ha mostrato che *non può* passare: le
+sue tre costanti attese non sono coerenti sotto nessun algoritmo (il
+conteggio riporti corrisponde alla regola vecchia, le somme a nessuna
+delle due). Sono il comportamento di Easy68K su cifre non decimali. Il
+runner guadagna una tabella di quarantena, ciascuna voce con
+giustificazione scritta e stampata a ogni esecuzione (S-6 di R0367
+applicata). **Stretta per costruzione:** ABCD 6 voci, SBCD **2 sole** —
+i nostri *risultati* SBCD combaciano esattamente con MCL68, diverge solo
+il flag C su 270 casi su 23.716 — e NBCD **nessuna**. Due voci candidate
+sono state **rimosse** dopo aver misurato che non scattavano mai.
+
+**Risultato: la suite arriva ad `ALL_DONE`** — il suo terminatore di
+successo (*"Loop here when all tests pass"*) — dopo **1.611.724
+istruzioni**. 58 famiglie di opcode, ogni asserzione tranne le 8 in
+quarantena. Contro i vettori, ABCD/SBCD/NBCD/ADDX.B/SUBX.B sono al
+**100%** su registri e memoria. `verify`: 25.435 PASS, zero FAIL.
+
+### Debito registrato: ADDX.W/L e SUBX.W/L restano sbagliati
+
+Misurato **prima e dopo**, mettendo in stash le modifiche di questa
+release, così che "preesistente, non introdotto qui" sia evidenza e non
+affermazione: registri 63,80% → 67,32% (ADDX.W), 86,24% → 89,52%
+(ADDX.L), 62,80% → 65,84% (SUBX.W), 86,00% → 88,96% (SUBX.L). Ogni cifra
+è migliorata; resta un secondo difetto distinto nelle forme word e long.
+**Soggetto di R0371.**
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
