@@ -876,6 +876,19 @@ static const am_cpu_timing_cell_t k_timing_tas_pi = { 18u, 3u, 1u }; /* Table 8-
 
 static const am_cpu_timing_cell_t k_timing_scc_dn_false = { 4u, 1u, 0u }; /* Table 8-6 Scc, Byte False, Register - standalone complete value; outcome-dependent, selected dynamically in resolve_scc, the same pattern Bcc/STOP/DIVU already use */
 static const am_cpu_timing_cell_t k_timing_scc_dn_true = { 6u, 1u, 0u }; /* Table 8-6 Scc, Byte True, Register - standalone complete value; outcome-dependent, selected dynamically in resolve_scc */
+/* R0368 - Scc with a MEMORY destination. Table 8-6 gives a SINGLE cell,
+ * 8(1/1)+, for Byte/False AND Byte/True alike: unlike the register form
+ * Scc writes its byte whether the condition holds or not, so only the
+ * value written is outcome-dependent, never the timing. Composed with
+ * Table 8-1's effective-address times. Independently corroborated on
+ * all seven forms by the R0367 reference-vector track. */
+static const am_cpu_timing_cell_t k_timing_scc_ai = { 12u, 2u, 1u }; /* Table 8-6 Scc Byte Memory 8(1/1) + Table 8-1 EA(ai, Byte) 4(1/0) */
+static const am_cpu_timing_cell_t k_timing_scc_pi = { 12u, 2u, 1u }; /* Table 8-6 Scc Byte Memory 8(1/1) + Table 8-1 EA(pi, Byte) 4(1/0) */
+static const am_cpu_timing_cell_t k_timing_scc_pd = { 14u, 2u, 1u }; /* Table 8-6 Scc Byte Memory 8(1/1) + Table 8-1 EA(pd, Byte) 6(1/0) */
+static const am_cpu_timing_cell_t k_timing_scc_di = { 16u, 3u, 1u }; /* Table 8-6 Scc Byte Memory 8(1/1) + Table 8-1 EA(di, Byte) 8(2/0) */
+static const am_cpu_timing_cell_t k_timing_scc_ix = { 18u, 3u, 1u }; /* Table 8-6 Scc Byte Memory 8(1/1) + Table 8-1 EA(ix, Byte) 10(2/0) */
+static const am_cpu_timing_cell_t k_timing_scc_aw = { 16u, 3u, 1u }; /* Table 8-6 Scc Byte Memory 8(1/1) + Table 8-1 EA(aw, Byte) 8(2/0) */
+static const am_cpu_timing_cell_t k_timing_scc_al = { 20u, 4u, 1u }; /* Table 8-6 Scc Byte Memory 8(1/1) + Table 8-1 EA(al, Byte) 12(3/0) */
 
 static const am_cpu_timing_cell_t k_timing_tst_b_reg = { 4u, 1u, 0u }; /* Table 8-6 TST Register, standalone complete value (4, 1, 0) - Byte, identical across all sizes (no write, no long-doubling) */
 static const am_cpu_timing_cell_t k_timing_tst_w_reg = { 4u, 1u, 0u }; /* Table 8-6 TST Register, standalone complete value (4, 1, 0) - Word, identical across all sizes (no write, no long-doubling) */
@@ -982,6 +995,15 @@ static const am_cpu_timing_cell_t k_timing_bset_imm_aw = { 20u, 4u, 1u }; /* Tab
 static const am_cpu_timing_cell_t k_timing_bset_al = { 20u, 4u, 1u }; /* Table 8-8 BSET Dynamic, Memory (Byte) base + Table 8-1 EA(al, Byte) */
 static const am_cpu_timing_cell_t k_timing_bset_imm_al = { 24u, 5u, 1u }; /* Table 8-8 BSET Static, Memory (Byte) base + Table 8-1 EA(al, Byte) */
 static const am_cpu_timing_cell_t k_timing_btst_dn_dn = { 6u, 1u, 0u }; /* Table 8-8 BTST Dynamic, Register (Long) */
+/* R0368 - BTST Dn,#<data>. Table 8-8 BTST Dynamic, Memory (Byte)
+ * 4(1/0)+ plus Table 8-1 EA(#<data>, Byte) 4(1/0) = 8(2/0). The R0367
+ * reference corpus reports 10 for this one cell, unanimously over 58
+ * cases; the manual admits NO composition that yields 10, because its
+ * Dynamic/Register row (6) carries no `+` and so may not take an
+ * effective-address time at all. The Authorized source outranks the
+ * corpus (Manifest Sec 11.1), so 8 stands and the divergence is
+ * recorded as R0368's H-1 with its own falsifying trigger. */
+static const am_cpu_timing_cell_t k_timing_btst_dn_imm = { 8u, 2u, 0u }; /* Table 8-8 BTST Dynamic, Memory (Byte) + Table 8-1 EA(imm, Byte) */
 static const am_cpu_timing_cell_t k_timing_btst_imm_dn = { 10u, 2u, 0u }; /* Table 8-8 BTST Static, Register (Long) */
 static const am_cpu_timing_cell_t k_timing_btst_ai = { 8u, 2u, 0u }; /* Table 8-8 BTST Dynamic, Memory (Byte) base + Table 8-1 EA(ai, Byte) */
 static const am_cpu_timing_cell_t k_timing_btst_imm_ai = { 12u, 3u, 0u }; /* Table 8-8 BTST Static, Memory (Byte) base + Table 8-1 EA(ai, Byte) */
@@ -36984,6 +37006,46 @@ static am_status_t handle_jsr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
  * the tested bit's own value; N/V/C are untouched; BTST modifies
  * nothing in the destination.
  */
+/*
+ * BTST Dn,#<data> handler (Motorola MC68000 User's Manual, Table 8-8):
+ * R0368. The dynamic BTST with an IMMEDIATE destination - legal for
+ * BTST alone among the bit instructions, because BTST does not write
+ * its destination, so #<data> is a legal DATA (not alterable) mode for
+ * it while remaining illegal for BCHG/BCLR/BSET.
+ *
+ * The operand is a BYTE, so the bit number in Dn is taken modulo 8 -
+ * the rule every memory-destination BTST form already follows.
+ * handle_btst_dn_dn's modulo 32 belongs to the register destination
+ * alone (Table 8-8's Long row) and deliberately does not apply here.
+ */
+static am_status_t handle_btst_dn_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_bitnum;
+    uint8_t bit_number;
+    uint32_t operand;
+    ea_out_t out;
+    int bit_is_zero;
+    am_status_t status;
+
+    reg_bitnum = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = ea_read(cpu, memory, 7u, 4u, 1u, cpu->pc + 2u, &operand, &out);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+    if (out.trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+
+    bit_number = (uint8_t)(cpu->d[reg_bitnum] % 8u);
+    bit_is_zero = ((operand >> bit_number) & 0x01u) == 0u;
+
+    set_z_flag_from_tested_bit(cpu, bit_is_zero);
+    cpu->pc += 2u + out.ext_bytes;
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_btst_dn_imm); /* B10 */
+    return AM_OK;
+}
+
 static am_status_t handle_btst_dn_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_bitnum;
@@ -52733,100 +52795,141 @@ static am_status_t handle_move_sr_dest_al(am_cpu_t *cpu, am_memory_t *memory, ui
  * below supplies only its own one-line condition test, per ADR-0007.
  * See releases/R0023_CPU_Program_Control_Scc/specs/scc_semantics.md.
  */
-static am_status_t resolve_scc(am_cpu_t *cpu, uint16_t opcode, int condition_true)
+/*
+ * R0368: the timing cell for a memory destination, selected by mode.
+ * Mode 7 reaches here only as reg 0 ((xxx).W) or reg 1 ((xxx).L) - no
+ * dispatch row presents any other, and ea_write refuses them anyway.
+ */
+static const am_cpu_timing_cell_t *scc_memory_cell(uint8_t mode, uint8_t reg)
 {
+    switch (mode) {
+    case 2u: return &k_timing_scc_ai;
+    case 3u: return &k_timing_scc_pi;
+    case 4u: return &k_timing_scc_pd;
+    case 5u: return &k_timing_scc_di;
+    case 6u: return &k_timing_scc_ix;
+    default: return (reg == 0u) ? &k_timing_scc_aw : &k_timing_scc_al;
+    }
+}
+
+static am_status_t resolve_scc(am_cpu_t *cpu, am_memory_t *memory,
+                               uint16_t opcode, int condition_true)
+{
+    uint8_t mode;
     uint8_t reg;
     uint8_t byte_result;
+    ea_out_t out;
+    am_status_t status;
 
+    mode = (uint8_t)((opcode >> 3) & 0x07u);
     reg = (uint8_t)(opcode & 0x07u);
     byte_result = condition_true ? 0xFFu : 0x00u;
-    cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | byte_result;
-    cpu->pc += 2u; /* opcode word only; Scc Dn has no extension words */
+
+    if (mode == 0u) { /* Scc Dn - R0023's own path, unchanged */
+        cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | byte_result;
+        cpu->pc += 2u; /* opcode word only; Scc Dn has no extension words */
+        timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT,
+                             condition_true ? &k_timing_scc_dn_true : &k_timing_scc_dn_false); /* B8 */
+        return AM_OK;
+    }
+
+    /* R0368: memory destination, through ADR-0017's generic layer.
+     * Mode 001 (An direct) is DBcc's encoding and is covered by no Scc
+     * row, so it cannot arrive here (F-5). */
+    status = ea_write(cpu, memory, mode, reg, 1u, cpu->pc + 2u,
+                      (uint32_t)byte_result, &out);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched */
+    }
+    if (out.trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    cpu->pc += 2u + out.ext_bytes;
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT,
-                         condition_true ? &k_timing_scc_dn_true : &k_timing_scc_dn_false); /* B8 */
+                         scc_memory_cell(mode, reg));
     return AM_OK;
 }
 
 static am_status_t handle_st(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
-    (void)memory;
-    return resolve_scc(cpu, opcode, 1);
+    return resolve_scc(cpu, memory,
+                        opcode, 1);
 }
 
 static am_status_t handle_sf(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
-    (void)memory;
-    return resolve_scc(cpu, opcode, 0);
+    return resolve_scc(cpu, memory,
+                        opcode, 0);
 }
 
 static am_status_t handle_shi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u) && ((cpu->sr & AM_CPU_SR_Z) == 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_sls(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u) || ((cpu->sr & AM_CPU_SR_Z) != 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_scc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) == 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_scs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_C) != 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_sne(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) == 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_seq(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_Z) != 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_svc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) == 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_svs(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_V) != 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_spl(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) == 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_smi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     int condition_true = ((cpu->sr & AM_CPU_SR_N) != 0u);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_sge(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
@@ -52834,8 +52937,8 @@ static am_status_t handle_sge(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
     int condition_true = (n == v);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_slt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
@@ -52843,8 +52946,8 @@ static am_status_t handle_slt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     int n = (cpu->sr & AM_CPU_SR_N) != 0u;
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
     int condition_true = (n != v);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_sgt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
@@ -52853,8 +52956,8 @@ static am_status_t handle_sgt(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
     int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
     int condition_true = (n == v) && !z;
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 static am_status_t handle_sle(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
@@ -52863,8 +52966,8 @@ static am_status_t handle_sle(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
     int v = (cpu->sr & AM_CPU_SR_V) != 0u;
     int z = (cpu->sr & AM_CPU_SR_Z) != 0u;
     int condition_true = z || (n != v);
-    (void)memory;
-    return resolve_scc(cpu, opcode, condition_true);
+    return resolve_scc(cpu, memory,
+                        opcode, condition_true);
 }
 
 /*
@@ -54127,6 +54230,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_JMP_PCDI_MASK, AM_CPU_OPCODE_JMP_PCDI_MATCH, handle_jmp_pcdi, 1u },
     { AM_CPU_OPCODE_JMP_PCIX_MASK, AM_CPU_OPCODE_JMP_PCIX_MATCH, handle_jmp_pcix, 1u },
     { AM_CPU_OPCODE_BTST_DN_DN_MASK,    AM_CPU_OPCODE_BTST_DN_DN_MATCH,    handle_btst_dn_dn, 1u },
+    { AM_CPU_OPCODE_BTST_DN_IMM_MASK,    AM_CPU_OPCODE_BTST_DN_IMM_MATCH,   handle_btst_dn_imm, 1u }, /* R0368 */
     { AM_CPU_OPCODE_BCHG_DN_DN_MASK,    AM_CPU_OPCODE_BCHG_DN_DN_MATCH,    handle_bchg_dn_dn, 1u },
     { AM_CPU_OPCODE_BCLR_DN_DN_MASK,    AM_CPU_OPCODE_BCLR_DN_DN_MATCH,    handle_bclr_dn_dn, 1u },
     { AM_CPU_OPCODE_BSET_DN_DN_MASK,    AM_CPU_OPCODE_BSET_DN_DN_MATCH,    handle_bset_dn_dn, 1u },
@@ -54647,6 +54751,125 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_SLT_MASK,           AM_CPU_OPCODE_SLT_MATCH,           handle_slt, 1u },
     { AM_CPU_OPCODE_SGT_MASK,           AM_CPU_OPCODE_SGT_MATCH,           handle_sgt, 1u },
     { AM_CPU_OPCODE_SLE_MASK,           AM_CPU_OPCODE_SLE_MATCH,           handle_sle, 1u },
+    /* ------------------------------------------------------------ */
+    /* R0368: Scc with a MEMORY destination, 16 conditions x 7 data-  */
+    /* alterable modes. The masks are deliberately narrow so that     */
+    /* mode 001 - DBcc's encoding, which shares Scc's ten leading     */
+    /* bits - is covered by NO row here. DBcc therefore survives by   */
+    /* construction rather than by this table's ordering.             */
+    /* ------------------------------------------------------------ */
+    { AM_CPU_OPCODE_ST_AI_MASK, AM_CPU_OPCODE_ST_AI_MATCH, handle_st, 1u },
+    { AM_CPU_OPCODE_ST_PI_MASK, AM_CPU_OPCODE_ST_PI_MATCH, handle_st, 1u },
+    { AM_CPU_OPCODE_ST_PD_MASK, AM_CPU_OPCODE_ST_PD_MATCH, handle_st, 1u },
+    { AM_CPU_OPCODE_ST_DI_MASK, AM_CPU_OPCODE_ST_DI_MATCH, handle_st, 1u },
+    { AM_CPU_OPCODE_ST_IX_MASK, AM_CPU_OPCODE_ST_IX_MATCH, handle_st, 1u },
+    { AM_CPU_OPCODE_ST_AW_MASK, AM_CPU_OPCODE_ST_AW_MATCH, handle_st, 1u },
+    { AM_CPU_OPCODE_ST_AL_MASK, AM_CPU_OPCODE_ST_AL_MATCH, handle_st, 1u },
+    { AM_CPU_OPCODE_SF_AI_MASK, AM_CPU_OPCODE_SF_AI_MATCH, handle_sf, 1u },
+    { AM_CPU_OPCODE_SF_PI_MASK, AM_CPU_OPCODE_SF_PI_MATCH, handle_sf, 1u },
+    { AM_CPU_OPCODE_SF_PD_MASK, AM_CPU_OPCODE_SF_PD_MATCH, handle_sf, 1u },
+    { AM_CPU_OPCODE_SF_DI_MASK, AM_CPU_OPCODE_SF_DI_MATCH, handle_sf, 1u },
+    { AM_CPU_OPCODE_SF_IX_MASK, AM_CPU_OPCODE_SF_IX_MATCH, handle_sf, 1u },
+    { AM_CPU_OPCODE_SF_AW_MASK, AM_CPU_OPCODE_SF_AW_MATCH, handle_sf, 1u },
+    { AM_CPU_OPCODE_SF_AL_MASK, AM_CPU_OPCODE_SF_AL_MATCH, handle_sf, 1u },
+    { AM_CPU_OPCODE_SHI_AI_MASK, AM_CPU_OPCODE_SHI_AI_MATCH, handle_shi, 1u },
+    { AM_CPU_OPCODE_SHI_PI_MASK, AM_CPU_OPCODE_SHI_PI_MATCH, handle_shi, 1u },
+    { AM_CPU_OPCODE_SHI_PD_MASK, AM_CPU_OPCODE_SHI_PD_MATCH, handle_shi, 1u },
+    { AM_CPU_OPCODE_SHI_DI_MASK, AM_CPU_OPCODE_SHI_DI_MATCH, handle_shi, 1u },
+    { AM_CPU_OPCODE_SHI_IX_MASK, AM_CPU_OPCODE_SHI_IX_MATCH, handle_shi, 1u },
+    { AM_CPU_OPCODE_SHI_AW_MASK, AM_CPU_OPCODE_SHI_AW_MATCH, handle_shi, 1u },
+    { AM_CPU_OPCODE_SHI_AL_MASK, AM_CPU_OPCODE_SHI_AL_MATCH, handle_shi, 1u },
+    { AM_CPU_OPCODE_SLS_AI_MASK, AM_CPU_OPCODE_SLS_AI_MATCH, handle_sls, 1u },
+    { AM_CPU_OPCODE_SLS_PI_MASK, AM_CPU_OPCODE_SLS_PI_MATCH, handle_sls, 1u },
+    { AM_CPU_OPCODE_SLS_PD_MASK, AM_CPU_OPCODE_SLS_PD_MATCH, handle_sls, 1u },
+    { AM_CPU_OPCODE_SLS_DI_MASK, AM_CPU_OPCODE_SLS_DI_MATCH, handle_sls, 1u },
+    { AM_CPU_OPCODE_SLS_IX_MASK, AM_CPU_OPCODE_SLS_IX_MATCH, handle_sls, 1u },
+    { AM_CPU_OPCODE_SLS_AW_MASK, AM_CPU_OPCODE_SLS_AW_MATCH, handle_sls, 1u },
+    { AM_CPU_OPCODE_SLS_AL_MASK, AM_CPU_OPCODE_SLS_AL_MATCH, handle_sls, 1u },
+    { AM_CPU_OPCODE_SCC_AI_MASK, AM_CPU_OPCODE_SCC_AI_MATCH, handle_scc, 1u },
+    { AM_CPU_OPCODE_SCC_PI_MASK, AM_CPU_OPCODE_SCC_PI_MATCH, handle_scc, 1u },
+    { AM_CPU_OPCODE_SCC_PD_MASK, AM_CPU_OPCODE_SCC_PD_MATCH, handle_scc, 1u },
+    { AM_CPU_OPCODE_SCC_DI_MASK, AM_CPU_OPCODE_SCC_DI_MATCH, handle_scc, 1u },
+    { AM_CPU_OPCODE_SCC_IX_MASK, AM_CPU_OPCODE_SCC_IX_MATCH, handle_scc, 1u },
+    { AM_CPU_OPCODE_SCC_AW_MASK, AM_CPU_OPCODE_SCC_AW_MATCH, handle_scc, 1u },
+    { AM_CPU_OPCODE_SCC_AL_MASK, AM_CPU_OPCODE_SCC_AL_MATCH, handle_scc, 1u },
+    { AM_CPU_OPCODE_SCS_AI_MASK, AM_CPU_OPCODE_SCS_AI_MATCH, handle_scs, 1u },
+    { AM_CPU_OPCODE_SCS_PI_MASK, AM_CPU_OPCODE_SCS_PI_MATCH, handle_scs, 1u },
+    { AM_CPU_OPCODE_SCS_PD_MASK, AM_CPU_OPCODE_SCS_PD_MATCH, handle_scs, 1u },
+    { AM_CPU_OPCODE_SCS_DI_MASK, AM_CPU_OPCODE_SCS_DI_MATCH, handle_scs, 1u },
+    { AM_CPU_OPCODE_SCS_IX_MASK, AM_CPU_OPCODE_SCS_IX_MATCH, handle_scs, 1u },
+    { AM_CPU_OPCODE_SCS_AW_MASK, AM_CPU_OPCODE_SCS_AW_MATCH, handle_scs, 1u },
+    { AM_CPU_OPCODE_SCS_AL_MASK, AM_CPU_OPCODE_SCS_AL_MATCH, handle_scs, 1u },
+    { AM_CPU_OPCODE_SNE_AI_MASK, AM_CPU_OPCODE_SNE_AI_MATCH, handle_sne, 1u },
+    { AM_CPU_OPCODE_SNE_PI_MASK, AM_CPU_OPCODE_SNE_PI_MATCH, handle_sne, 1u },
+    { AM_CPU_OPCODE_SNE_PD_MASK, AM_CPU_OPCODE_SNE_PD_MATCH, handle_sne, 1u },
+    { AM_CPU_OPCODE_SNE_DI_MASK, AM_CPU_OPCODE_SNE_DI_MATCH, handle_sne, 1u },
+    { AM_CPU_OPCODE_SNE_IX_MASK, AM_CPU_OPCODE_SNE_IX_MATCH, handle_sne, 1u },
+    { AM_CPU_OPCODE_SNE_AW_MASK, AM_CPU_OPCODE_SNE_AW_MATCH, handle_sne, 1u },
+    { AM_CPU_OPCODE_SNE_AL_MASK, AM_CPU_OPCODE_SNE_AL_MATCH, handle_sne, 1u },
+    { AM_CPU_OPCODE_SEQ_AI_MASK, AM_CPU_OPCODE_SEQ_AI_MATCH, handle_seq, 1u },
+    { AM_CPU_OPCODE_SEQ_PI_MASK, AM_CPU_OPCODE_SEQ_PI_MATCH, handle_seq, 1u },
+    { AM_CPU_OPCODE_SEQ_PD_MASK, AM_CPU_OPCODE_SEQ_PD_MATCH, handle_seq, 1u },
+    { AM_CPU_OPCODE_SEQ_DI_MASK, AM_CPU_OPCODE_SEQ_DI_MATCH, handle_seq, 1u },
+    { AM_CPU_OPCODE_SEQ_IX_MASK, AM_CPU_OPCODE_SEQ_IX_MATCH, handle_seq, 1u },
+    { AM_CPU_OPCODE_SEQ_AW_MASK, AM_CPU_OPCODE_SEQ_AW_MATCH, handle_seq, 1u },
+    { AM_CPU_OPCODE_SEQ_AL_MASK, AM_CPU_OPCODE_SEQ_AL_MATCH, handle_seq, 1u },
+    { AM_CPU_OPCODE_SVC_AI_MASK, AM_CPU_OPCODE_SVC_AI_MATCH, handle_svc, 1u },
+    { AM_CPU_OPCODE_SVC_PI_MASK, AM_CPU_OPCODE_SVC_PI_MATCH, handle_svc, 1u },
+    { AM_CPU_OPCODE_SVC_PD_MASK, AM_CPU_OPCODE_SVC_PD_MATCH, handle_svc, 1u },
+    { AM_CPU_OPCODE_SVC_DI_MASK, AM_CPU_OPCODE_SVC_DI_MATCH, handle_svc, 1u },
+    { AM_CPU_OPCODE_SVC_IX_MASK, AM_CPU_OPCODE_SVC_IX_MATCH, handle_svc, 1u },
+    { AM_CPU_OPCODE_SVC_AW_MASK, AM_CPU_OPCODE_SVC_AW_MATCH, handle_svc, 1u },
+    { AM_CPU_OPCODE_SVC_AL_MASK, AM_CPU_OPCODE_SVC_AL_MATCH, handle_svc, 1u },
+    { AM_CPU_OPCODE_SVS_AI_MASK, AM_CPU_OPCODE_SVS_AI_MATCH, handle_svs, 1u },
+    { AM_CPU_OPCODE_SVS_PI_MASK, AM_CPU_OPCODE_SVS_PI_MATCH, handle_svs, 1u },
+    { AM_CPU_OPCODE_SVS_PD_MASK, AM_CPU_OPCODE_SVS_PD_MATCH, handle_svs, 1u },
+    { AM_CPU_OPCODE_SVS_DI_MASK, AM_CPU_OPCODE_SVS_DI_MATCH, handle_svs, 1u },
+    { AM_CPU_OPCODE_SVS_IX_MASK, AM_CPU_OPCODE_SVS_IX_MATCH, handle_svs, 1u },
+    { AM_CPU_OPCODE_SVS_AW_MASK, AM_CPU_OPCODE_SVS_AW_MATCH, handle_svs, 1u },
+    { AM_CPU_OPCODE_SVS_AL_MASK, AM_CPU_OPCODE_SVS_AL_MATCH, handle_svs, 1u },
+    { AM_CPU_OPCODE_SPL_AI_MASK, AM_CPU_OPCODE_SPL_AI_MATCH, handle_spl, 1u },
+    { AM_CPU_OPCODE_SPL_PI_MASK, AM_CPU_OPCODE_SPL_PI_MATCH, handle_spl, 1u },
+    { AM_CPU_OPCODE_SPL_PD_MASK, AM_CPU_OPCODE_SPL_PD_MATCH, handle_spl, 1u },
+    { AM_CPU_OPCODE_SPL_DI_MASK, AM_CPU_OPCODE_SPL_DI_MATCH, handle_spl, 1u },
+    { AM_CPU_OPCODE_SPL_IX_MASK, AM_CPU_OPCODE_SPL_IX_MATCH, handle_spl, 1u },
+    { AM_CPU_OPCODE_SPL_AW_MASK, AM_CPU_OPCODE_SPL_AW_MATCH, handle_spl, 1u },
+    { AM_CPU_OPCODE_SPL_AL_MASK, AM_CPU_OPCODE_SPL_AL_MATCH, handle_spl, 1u },
+    { AM_CPU_OPCODE_SMI_AI_MASK, AM_CPU_OPCODE_SMI_AI_MATCH, handle_smi, 1u },
+    { AM_CPU_OPCODE_SMI_PI_MASK, AM_CPU_OPCODE_SMI_PI_MATCH, handle_smi, 1u },
+    { AM_CPU_OPCODE_SMI_PD_MASK, AM_CPU_OPCODE_SMI_PD_MATCH, handle_smi, 1u },
+    { AM_CPU_OPCODE_SMI_DI_MASK, AM_CPU_OPCODE_SMI_DI_MATCH, handle_smi, 1u },
+    { AM_CPU_OPCODE_SMI_IX_MASK, AM_CPU_OPCODE_SMI_IX_MATCH, handle_smi, 1u },
+    { AM_CPU_OPCODE_SMI_AW_MASK, AM_CPU_OPCODE_SMI_AW_MATCH, handle_smi, 1u },
+    { AM_CPU_OPCODE_SMI_AL_MASK, AM_CPU_OPCODE_SMI_AL_MATCH, handle_smi, 1u },
+    { AM_CPU_OPCODE_SGE_AI_MASK, AM_CPU_OPCODE_SGE_AI_MATCH, handle_sge, 1u },
+    { AM_CPU_OPCODE_SGE_PI_MASK, AM_CPU_OPCODE_SGE_PI_MATCH, handle_sge, 1u },
+    { AM_CPU_OPCODE_SGE_PD_MASK, AM_CPU_OPCODE_SGE_PD_MATCH, handle_sge, 1u },
+    { AM_CPU_OPCODE_SGE_DI_MASK, AM_CPU_OPCODE_SGE_DI_MATCH, handle_sge, 1u },
+    { AM_CPU_OPCODE_SGE_IX_MASK, AM_CPU_OPCODE_SGE_IX_MATCH, handle_sge, 1u },
+    { AM_CPU_OPCODE_SGE_AW_MASK, AM_CPU_OPCODE_SGE_AW_MATCH, handle_sge, 1u },
+    { AM_CPU_OPCODE_SGE_AL_MASK, AM_CPU_OPCODE_SGE_AL_MATCH, handle_sge, 1u },
+    { AM_CPU_OPCODE_SLT_AI_MASK, AM_CPU_OPCODE_SLT_AI_MATCH, handle_slt, 1u },
+    { AM_CPU_OPCODE_SLT_PI_MASK, AM_CPU_OPCODE_SLT_PI_MATCH, handle_slt, 1u },
+    { AM_CPU_OPCODE_SLT_PD_MASK, AM_CPU_OPCODE_SLT_PD_MATCH, handle_slt, 1u },
+    { AM_CPU_OPCODE_SLT_DI_MASK, AM_CPU_OPCODE_SLT_DI_MATCH, handle_slt, 1u },
+    { AM_CPU_OPCODE_SLT_IX_MASK, AM_CPU_OPCODE_SLT_IX_MATCH, handle_slt, 1u },
+    { AM_CPU_OPCODE_SLT_AW_MASK, AM_CPU_OPCODE_SLT_AW_MATCH, handle_slt, 1u },
+    { AM_CPU_OPCODE_SLT_AL_MASK, AM_CPU_OPCODE_SLT_AL_MATCH, handle_slt, 1u },
+    { AM_CPU_OPCODE_SGT_AI_MASK, AM_CPU_OPCODE_SGT_AI_MATCH, handle_sgt, 1u },
+    { AM_CPU_OPCODE_SGT_PI_MASK, AM_CPU_OPCODE_SGT_PI_MATCH, handle_sgt, 1u },
+    { AM_CPU_OPCODE_SGT_PD_MASK, AM_CPU_OPCODE_SGT_PD_MATCH, handle_sgt, 1u },
+    { AM_CPU_OPCODE_SGT_DI_MASK, AM_CPU_OPCODE_SGT_DI_MATCH, handle_sgt, 1u },
+    { AM_CPU_OPCODE_SGT_IX_MASK, AM_CPU_OPCODE_SGT_IX_MATCH, handle_sgt, 1u },
+    { AM_CPU_OPCODE_SGT_AW_MASK, AM_CPU_OPCODE_SGT_AW_MATCH, handle_sgt, 1u },
+    { AM_CPU_OPCODE_SGT_AL_MASK, AM_CPU_OPCODE_SGT_AL_MATCH, handle_sgt, 1u },
+    { AM_CPU_OPCODE_SLE_AI_MASK, AM_CPU_OPCODE_SLE_AI_MATCH, handle_sle, 1u },
+    { AM_CPU_OPCODE_SLE_PI_MASK, AM_CPU_OPCODE_SLE_PI_MATCH, handle_sle, 1u },
+    { AM_CPU_OPCODE_SLE_PD_MASK, AM_CPU_OPCODE_SLE_PD_MATCH, handle_sle, 1u },
+    { AM_CPU_OPCODE_SLE_DI_MASK, AM_CPU_OPCODE_SLE_DI_MATCH, handle_sle, 1u },
+    { AM_CPU_OPCODE_SLE_IX_MASK, AM_CPU_OPCODE_SLE_IX_MATCH, handle_sle, 1u },
+    { AM_CPU_OPCODE_SLE_AW_MASK, AM_CPU_OPCODE_SLE_AW_MATCH, handle_sle, 1u },
+    { AM_CPU_OPCODE_SLE_AL_MASK, AM_CPU_OPCODE_SLE_AL_MATCH, handle_sle, 1u },
     { AM_CPU_OPCODE_DBT_MASK,           AM_CPU_OPCODE_DBT_MATCH,           handle_dbt, 1u },
     { AM_CPU_OPCODE_DBRA_MASK,          AM_CPU_OPCODE_DBRA_MATCH,          handle_dbra, 1u },
     { AM_CPU_OPCODE_DBHI_MASK,          AM_CPU_OPCODE_DBHI_MATCH,          handle_dbhi, 1u },

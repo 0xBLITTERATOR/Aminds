@@ -395,10 +395,175 @@ static void test_slt_truth_table(void) { run_truth_table("SLT", AM_CPU_OPCODE_SL
 static void test_sgt_truth_table(void) { run_truth_table("SGT", AM_CPU_OPCODE_SGT_MATCH, expected_gt); }
 static void test_sle_truth_table(void) { run_truth_table("SLE", AM_CPU_OPCODE_SLE_MATCH, expected_le); }
 
+
+/* ---------------------------------------------------------------- */
+/* R0368: Scc with a MEMORY destination.                             */
+/*                                                                   */
+/* Table 8-6 gives ONE cell, 8(1/1)+, for Byte/False AND Byte/True   */
+/* alike - the memory form writes its byte either way, so unlike the */
+/* register form nothing but the value written is outcome-dependent. */
+/* These tests assert that asymmetry directly, because getting it    */
+/* wrong is invisible in the register form.                          */
+/* ---------------------------------------------------------------- */
+
+static void test_scc_memory_writes_ff_when_condition_holds(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte = 0x00u;
+
+    printf("test_scc_memory_writes_ff_when_condition_holds\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SEQ_AI_MATCH | 3u));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+    cpu.sr = AM_CPU_SR_Z; /* SEQ's condition holds */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SEQ (A3) returns AM_OK");
+    CHECK(am_memory_read8(&memory, 0x00000200u, &byte) == AM_OK, "destination byte readable");
+    CHECK(byte == 0xFFu, "the destination byte is 0xFF: condition held");
+    CHECK(cpu.pc == 0x00000012u, "pc advanced by the opcode word only");
+}
+
+static void test_scc_memory_writes_00_when_condition_fails(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte = 0xAAu;
+
+    printf("test_scc_memory_writes_00_when_condition_fails\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write8(&memory, 0x00000200u, 0xAAu);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SEQ_AI_MATCH | 3u));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+    cpu.sr = 0u; /* SEQ's condition fails */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SEQ (A3) returns AM_OK");
+    CHECK(am_memory_read8(&memory, 0x00000200u, &byte) == AM_OK, "destination byte readable");
+    CHECK(byte == 0x00u,
+          "the destination byte is written 0x00, NOT left alone: the memory "
+          "form writes on both outcomes");
+}
+
+static void test_scc_memory_writes_exactly_one_byte(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t before = 0u;
+    uint8_t after = 0u;
+
+    printf("test_scc_memory_writes_exactly_one_byte\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write8(&memory, 0x00000201u, 0x5Au); /* the neighbour */
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_ST_AI_MATCH | 3u));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+
+    CHECK(am_memory_read8(&memory, 0x00000201u, &before) == AM_OK, "neighbour readable");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ST (A3) returns AM_OK");
+    CHECK(am_memory_read8(&memory, 0x00000201u, &after) == AM_OK, "neighbour still readable");
+    CHECK(after == 0x5Au && before == 0x5Au, "the adjacent byte is untouched");
+}
+
+static void test_scc_memory_absolute_long_reaches_its_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte = 0u;
+
+    printf("test_scc_memory_absolute_long_reaches_its_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* SCC (xxx).L - the exact encoding MicroCoreLabs' MCL68 suite uses. */
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_SCC_AL_MATCH);
+    am_memory_write16(&memory, 0x00000012u, 0x0000u);
+    am_memory_write16(&memory, 0x00000014u, 0x0300u);
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u; /* C clear: SCC (carry clear) holds */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SCC (xxx).L returns AM_OK");
+    CHECK(am_memory_read8(&memory, 0x00000300u, &byte) == AM_OK, "destination byte readable");
+    CHECK(byte == 0xFFu, "the absolute long destination byte is 0xFF");
+    CHECK(cpu.pc == 0x00000016u, "pc advanced past both address words");
+}
+
+static void test_scc_memory_predecrement_updates_the_address_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte = 0u;
+
+    printf("test_scc_memory_predecrement_updates_the_address_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_ST_PD_MATCH | 4u));
+    cpu.pc = 0x00000010u;
+    cpu.a[4] = 0x00000201u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ST -(A4) returns AM_OK");
+    CHECK(cpu.a[4] == 0x00000200u, "A4 predecremented by one for a byte operand");
+    CHECK(am_memory_read8(&memory, 0x00000200u, &byte) == AM_OK, "destination readable");
+    CHECK(byte == 0xFFu, "the byte landed at the decremented address");
+}
+
+static void test_scc_memory_leaves_every_flag_alone(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t sr_before;
+
+    printf("test_scc_memory_leaves_every_flag_alone\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SF_AI_MATCH | 3u));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_X | AM_CPU_SR_N | AM_CPU_SR_Z | AM_CPU_SR_V | AM_CPU_SR_C);
+    sr_before = cpu.sr;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF (A3) returns AM_OK");
+    CHECK(cpu.sr == sr_before, "Scc writes no condition code, at any destination");
+}
+
+static void test_scc_memory_rows_do_not_swallow_dbcc(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_memory_rows_do_not_swallow_dbcc\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* 0x54C8 is DBCC D0,<disp> - mode 001, which shares Scc's ten
+     * leading bits. R0368's masks are narrow precisely so that no Scc
+     * row covers mode 001; if one did, this would decode as an Scc
+     * writing through an address register and the displacement word
+     * would never be consumed. */
+    am_memory_write16(&memory, 0x00000010u, 0x54C8u);
+    am_memory_write16(&memory, 0x00000012u, 0x0004u);
+    cpu.pc = 0x00000010u;
+    cpu.d[0] = 3u;
+    cpu.sr = AM_CPU_SR_C; /* CC false, so DBcc decrements and branches */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "0x54C8 executes");
+    CHECK((cpu.d[0] & 0xFFFFu) == 2u, "D0's low word was DECREMENTED: this is DBCC, not Scc");
+    CHECK(cpu.pc == 0x00000016u, "pc followed DBcc's displacement, not Scc's length");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Program Control verification (R0023: Scc, 16 conditions) ===\n\n");
 
+    test_scc_memory_writes_ff_when_condition_holds();
+    test_scc_memory_writes_00_when_condition_fails();
+    test_scc_memory_writes_exactly_one_byte();
+    test_scc_memory_absolute_long_reaches_its_address();
+    test_scc_memory_predecrement_updates_the_address_register();
+    test_scc_memory_leaves_every_flag_alone();
+    test_scc_memory_rows_do_not_swallow_dbcc();
     test_scc_sets_low_byte_to_0xff_when_true();
     test_scc_sets_low_byte_to_0x00_when_false();
     test_scc_preserves_upper_three_bytes();

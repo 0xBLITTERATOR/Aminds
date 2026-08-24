@@ -783,10 +783,174 @@ static void test_sle_false_timing(void)
           "sle_false publishes 4(1/0) - Table 8-6 Scc, Byte False, Register");
 }
 
+
+/* ---------------------------------------------------------------- */
+/* R0368: Scc with a MEMORY destination.                             */
+/* Table 8-6 gives 8(1/1)+ for Byte/False AND Byte/True alike - the  */
+/* memory form has NO true/false split, because it writes its byte   */
+/* either way. Each test below therefore runs with the condition     */
+/* FALSE, where a mistakenly outcome-dependent implementation would  */
+/* publish the register form's 4 rather than the memory form's base. */
+/* Every cell here is independently corroborated by the R0367        */
+/* reference-vector track (Scc: 2500/2500 including cycles).         */
+/* ---------------------------------------------------------------- */
+
+static void test_scc_ai_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_ai_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SF_AI_MATCH | 3u));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF <ai> executes");
+    /* Table 8-6 Scc, Byte, Memory 8(1/1) + Table 8-1 EA(ai, Byte) 4(1/0) */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 12u &&
+          cpu.last_instruction_timing.r == 2u &&
+          cpu.last_instruction_timing.w == 1u,
+          "SF <ai> publishes 12(2/1) - Table 8-6 Scc Byte Memory + Table 8-1 EA(ai, Byte) 4(1/0)");
+}
+
+static void test_scc_pi_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_pi_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SF_PI_MATCH | 3u));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF <pi> executes");
+    /* Table 8-6 Scc, Byte, Memory 8(1/1) + Table 8-1 EA(pi, Byte) 4(1/0) */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 12u &&
+          cpu.last_instruction_timing.r == 2u &&
+          cpu.last_instruction_timing.w == 1u,
+          "SF <pi> publishes 12(2/1) - Table 8-6 Scc Byte Memory + Table 8-1 EA(pi, Byte) 4(1/0)");
+}
+
+static void test_scc_pd_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_pd_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SF_PD_MATCH | 3u));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000201u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF <pd> executes");
+    /* Table 8-6 Scc, Byte, Memory 8(1/1) + Table 8-1 EA(pd, Byte) 6(1/0) */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 14u &&
+          cpu.last_instruction_timing.r == 2u &&
+          cpu.last_instruction_timing.w == 1u,
+          "SF <pd> publishes 14(2/1) - Table 8-6 Scc Byte Memory + Table 8-1 EA(pd, Byte) 6(1/0)");
+}
+
+static void test_scc_di_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_di_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SF_DI_MATCH | 3u));
+    am_memory_write16(&memory, 0x00000012u, 0x0010u);
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF <di> executes");
+    /* Table 8-6 Scc, Byte, Memory 8(1/1) + Table 8-1 EA(di, Byte) 8(2/0) */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 16u &&
+          cpu.last_instruction_timing.r == 3u &&
+          cpu.last_instruction_timing.w == 1u,
+          "SF <di> publishes 16(3/1) - Table 8-6 Scc Byte Memory + Table 8-1 EA(di, Byte) 8(2/0)");
+}
+
+static void test_scc_ix_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_ix_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_SF_IX_MATCH | 3u));
+    am_memory_write16(&memory, 0x00000012u, 0x0010u);
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF <ix> executes");
+    /* Table 8-6 Scc, Byte, Memory 8(1/1) + Table 8-1 EA(ix, Byte) 10(2/0) */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 18u &&
+          cpu.last_instruction_timing.r == 3u &&
+          cpu.last_instruction_timing.w == 1u,
+          "SF <ix> publishes 18(3/1) - Table 8-6 Scc Byte Memory + Table 8-1 EA(ix, Byte) 10(2/0)");
+}
+
+static void test_scc_aw_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_aw_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_SF_AW_MATCH);
+    am_memory_write16(&memory, 0x00000012u, 0x0300u);
+    cpu.pc = 0x00000010u;
+    
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF <aw> executes");
+    /* Table 8-6 Scc, Byte, Memory 8(1/1) + Table 8-1 EA(aw, Byte) 8(2/0) */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 16u &&
+          cpu.last_instruction_timing.r == 3u &&
+          cpu.last_instruction_timing.w == 1u,
+          "SF <aw> publishes 16(3/1) - Table 8-6 Scc Byte Memory + Table 8-1 EA(aw, Byte) 8(2/0)");
+}
+
+static void test_scc_al_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_scc_al_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_SF_AL_MATCH);
+    am_memory_write16(&memory, 0x00000012u, 0x0000u);
+    am_memory_write16(&memory, 0x00000014u, 0x0300u);
+    cpu.pc = 0x00000010u;
+    
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SF <al> executes");
+    /* Table 8-6 Scc, Byte, Memory 8(1/1) + Table 8-1 EA(al, Byte) 12(3/0) */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 20u &&
+          cpu.last_instruction_timing.r == 4u &&
+          cpu.last_instruction_timing.w == 1u,
+          "SF <al> publishes 20(4/1) - Table 8-6 Scc Byte Memory + Table 8-1 EA(al, Byte) 12(3/0)");
+}
+
 int main(void)
 {
     printf("=== Aminds R0341 Machine Timing - Batch B8 fourth slice (Scc) verification ===\n\n");
 
+    test_scc_ai_timing();
+    test_scc_pi_timing();
+    test_scc_pd_timing();
+    test_scc_di_timing();
+    test_scc_ix_timing();
+    test_scc_aw_timing();
+    test_scc_al_timing();
     test_st_timing();
     test_sf_timing();
     test_shi_true_timing();

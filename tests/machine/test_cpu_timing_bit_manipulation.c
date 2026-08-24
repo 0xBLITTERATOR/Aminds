@@ -821,10 +821,44 @@ static void test_btst_timing(void)
 
 }
 
+
+static void test_btst_dn_imm_timing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_dn_imm_timing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_BTST_DN_IMM_MATCH);
+    am_memory_write16(&memory, 0x00000012u, 0x0088u);
+    cpu.pc = 0x00000010u;
+    cpu.d[0] = 3u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST Dn,#<data> executes");
+    /* Table 8-8 BTST Dynamic, Memory (Byte) 4(1/0) + Table 8-1
+     * EA(#<data>, Byte) 4(1/0) = 8(2/0).
+     *
+     * R0368 H-1: the R0367 reference corpus reports 10 here, over all
+     * 58 of its cases. The Authorized source admits no composition
+     * that produces 10 - its Dynamic/Register row carries no `+`, so
+     * no effective-address time may be added to it - and the manual
+     * outranks the corpus (Manifest Sec 11.1). This assertion is
+     * therefore DELIBERATELY at odds with the corpus, and is the
+     * anchor that would have to be revisited if a bus-level hardware
+     * trace ever settled the cell the other way. */
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 8u &&
+          cpu.last_instruction_timing.r == 2u &&
+          cpu.last_instruction_timing.w == 0u,
+          "BTST Dn,#<data> publishes 8(2/0) - Table 8-8 Dynamic Memory + Table 8-1 EA(imm)");
+}
+
 int main(void)
 {
     printf("=== Aminds R0344 Machine Timing - Batch B10 (Table 8-8 Bit Manipulation) verification ===\n\n");
 
+    test_btst_dn_imm_timing();
     test_bchg_timing();
     test_bclr_timing();
     test_bset_timing();

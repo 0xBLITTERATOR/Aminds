@@ -1710,6 +1710,114 @@ static void test_btst_imm_pcdi_does_not_misdecode_register_form_shape(void)
           "immediate form's 6");
 }
 
+
+/* ---------------------------------------------------------------- */
+/* R0368: BTST Dn,#<data> - the dynamic BTST with an IMMEDIATE       */
+/* destination. Legal for BTST alone among the bit instructions,     */
+/* because BTST does not write its destination.                      */
+/*                                                                   */
+/* The operand is a BYTE, so the bit number is taken modulo 8, NOT   */
+/* modulo 32 as in the register-destination form. That distinction   */
+/* is what these tests exist to pin down: a modulo-32 implementation */
+/* passes every small-bit-number case and fails only above 7.        */
+/* ---------------------------------------------------------------- */
+
+static void test_btst_dn_imm_reports_a_set_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_dn_imm_reports_a_set_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_BTST_DN_IMM_MATCH | (5u << 9)));
+    am_memory_write16(&memory, 0x00000012u, 0x0088u); /* the MCL68 suite's own operand */
+    cpu.pc = 0x00000010u;
+    cpu.d[5] = 3u;                 /* bit 3 of 0x88 is 1 */
+    cpu.sr = AM_CPU_SR_Z;          /* poisoned: must be cleared */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D5,#$88 returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is CLEAR: the tested bit was 1");
+    CHECK(cpu.pc == 0x00000014u, "pc advanced past the immediate extension word");
+}
+
+static void test_btst_dn_imm_reports_a_clear_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_dn_imm_reports_a_clear_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_BTST_DN_IMM_MATCH | (5u << 9)));
+    am_memory_write16(&memory, 0x00000012u, 0x0088u);
+    cpu.pc = 0x00000010u;
+    cpu.d[5] = 0u;                 /* bit 0 of 0x88 is 0 */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D5,#$88 returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is SET: the tested bit was 0");
+}
+
+static void test_btst_dn_imm_takes_the_bit_number_modulo_eight(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_dn_imm_takes_the_bit_number_modulo_eight\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_BTST_DN_IMM_MATCH | (1u << 9)));
+    am_memory_write16(&memory, 0x00000012u, 0x0001u); /* only bit 0 is set */
+    cpu.pc = 0x00000010u;
+    cpu.d[1] = 24u;                /* 24 % 8 == 0; 24 % 32 == 24 */
+    cpu.sr = AM_CPU_SR_Z;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D1,#$01 returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u,
+          "bit number 24 wrapped to bit 0 (modulo 8, the BYTE rule), not to bit 24");
+}
+
+static void test_btst_dn_imm_uses_the_low_byte_of_the_extension_word(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_btst_dn_imm_uses_the_low_byte_of_the_extension_word\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_BTST_DN_IMM_MATCH | (2u << 9)));
+    am_memory_write16(&memory, 0x00000012u, 0xFF00u); /* high byte all ones, low byte zero */
+    cpu.pc = 0x00000010u;
+    cpu.d[2] = 7u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D2,#$00 returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u,
+          "Z set: the operand is the LOW byte of the extension word, the high byte is ignored");
+}
+
+static void test_btst_dn_imm_writes_no_other_flag_and_no_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t sr_before;
+
+    printf("test_btst_dn_imm_writes_no_other_flag_and_no_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, (uint16_t)(AM_CPU_OPCODE_BTST_DN_IMM_MATCH | (0u << 9)));
+    am_memory_write16(&memory, 0x00000012u, 0x00FFu);
+    cpu.pc = 0x00000010u;
+    cpu.d[0] = 1u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_X | AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C);
+    sr_before = cpu.sr;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "BTST D0,#$FF returns AM_OK");
+    CHECK(cpu.d[0] == 1u, "the bit-number register is not modified");
+    CHECK((cpu.sr & (uint16_t)(AM_CPU_SR_X | AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C))
+          == (sr_before & (uint16_t)(AM_CPU_SR_X | AM_CPU_SR_N | AM_CPU_SR_V | AM_CPU_SR_C)),
+          "X, N, V and C are all untouched: BTST writes Z alone");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Bit Manipulation verification "
@@ -1718,6 +1826,11 @@ int main(void)
            "R0253: BTST Dn,(An) - Memory <ea> destination form, "
            "R0257: BTST (d16,PC)/(d8,PC,Xn) - PC-relative control addressing) ===\n\n");
 
+    test_btst_dn_imm_reports_a_set_bit();
+    test_btst_dn_imm_reports_a_clear_bit();
+    test_btst_dn_imm_takes_the_bit_number_modulo_eight();
+    test_btst_dn_imm_uses_the_low_byte_of_the_extension_word();
+    test_btst_dn_imm_writes_no_other_flag_and_no_register();
     test_btst_returns_ok_and_advances_pc();
     test_btst_sets_z_when_tested_bit_is_zero();
     test_btst_clears_z_when_tested_bit_is_one();
