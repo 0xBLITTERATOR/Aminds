@@ -54827,6 +54827,29 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
         return status; /* cpu untouched */
     }
 
+    /*
+     * R0366 - the dispatcher guarantees its own precondition.
+     *
+     * R0365 built the index in am_cpu_init and relied on `initialized`
+     * being unforgeable: only am_cpu_init sets it, and dispatch
+     * requires it. But `initialized` is an ordinary struct field and
+     * survives a byte copy, so a future savestate restore would carry
+     * it into a process where am_cpu_init never ran - leaving the
+     * index all zeros and turning EVERY opcode into a silent
+     * AM_ERROR_OPCODE_NOT_IMPLEMENTED. ADR-0018 Decision 5 registered
+     * that under Sec 24.3 and named this as the resolution path.
+     *
+     * The check is a load of a static that is 1 for the whole life of
+     * the process after the first call, so it predicts perfectly; the
+     * measured cost is below this host's timer resolution. am_cpu_init
+     * still builds the index, which is now an optimisation - it
+     * front-loads the 26 us so no single instruction ever pays it -
+     * rather than the guarantee.
+     */
+    if (!g_dispatch_index_built) {
+        dispatch_index_build();
+    }
+
     /* R0365/ADR-0018 - two dependent loads and one indirect call, no
      * loop. The entry holds ROW NUMBER + 1, so 0 means "no row": the
      * same disclosed absence the linear scan produced by falling off

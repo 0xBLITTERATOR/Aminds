@@ -1308,6 +1308,13 @@ target_link_libraries(test_memory_map PRIVATE aminds_machine)
 add_executable(test_cpu_dispatch_index tests/machine/test_cpu_dispatch_index.c)
 target_link_libraries(test_cpu_dispatch_index PRIVATE aminds_machine)
 
+# R0366: the restore hole. Its own executable BECAUSE the hole is only
+# observable in a process where the dispatch index has never been built -
+# any suite that has called am_cpu_init even once has already closed the
+# window. It must never gain a second test that calls am_cpu_init.
+add_executable(test_cpu_dispatch_restore tests/machine/test_cpu_dispatch_restore.c)
+target_link_libraries(test_cpu_dispatch_restore PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the benchmark that produced the ADR's cost model,
 # committed with its iteration counts so the least-squares fit can be
 # RE-RUN rather than believed (Gate 2 pass 1 condition 10). A build
@@ -1639,6 +1646,7 @@ add_test(NAME machine_timed_bus COMMAND test_machine_timed_bus)
 add_test(NAME machine_boundary_poll COMMAND test_machine_boundary_poll)
 add_test(NAME memory_map COMMAND test_memory_map)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
+add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
 add_test(NAME cpu_timing_access_count COMMAND test_cpu_timing_access_count)
 add_test(NAME cpu_timing_move COMMAND test_cpu_timing_move)
@@ -1910,6 +1918,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_memory_map>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
+    COMMAND $<TARGET_FILE:test_cpu_dispatch_restore>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0352 bus-path structural check..."
@@ -1954,5 +1964,5 @@ add_custom_target(verify
             test_cpu_timing_multiprecision test_cpu_timing_miscellaneous
             test_cpu_timing_movep test_cpu_timing_mul_div
             test_machine_timed_bus test_machine_boundary_poll
-            test_memory_map test_cpu_dispatch_index
+            test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
 )

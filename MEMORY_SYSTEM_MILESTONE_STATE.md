@@ -512,9 +512,41 @@ del dispatcher.
 **Registrato e non fatto (§24.3):** dopo R0365 il ~90% del costo per
 istruzione è un `am_memory_read16` caricato sul bus — ogni ulteriore
 velocità è una questione del percorso di accesso di ADR-0015, non del
-dispatch. E: un futuro savestate che ripristinasse un `am_cpu_t` in un
-processo nuovo salterebbe la costruzione dell'indice e farebbe
-riportare `NOT_IMPLEMENTED` a ogni opcode, in silenzio.
+dispatch.
+
+## R0366 — FROZEN (2026-08-24): chiuso il buco savestate
+
+Su istruzione di Francesco, scarica il debito §24.3 che ADR-0018
+Decisione 5 aveva registrato, **lungo il percorso di risoluzione che
+quella ADR ratificata già nominava** — quindi nessuna nuova ADR.
+
+- **Il buco:** `initialized` è un campo di struct e sopravvive a una
+  copia di byte. Un ripristino da savestate lo porterebbe in un
+  processo dove `am_cpu_init` non è mai girata, l'indice resterebbe a
+  zero e **ogni opcode risponderebbe `NOT_IMPLEMENTED` con la CPU
+  intatta** — legale, silenzioso e completamente sbagliato.
+- **Dimostrato, non argomentato:** test scritto prima ed eseguito
+  contro R0365 → **3 asserzioni rosse**, esattamente il fallimento
+  previsto.
+- **Il fix:** il dispatcher garantisce la propria precondizione (se
+  l'indice non c'è, lo costruisce). `am_cpu_init` continua a
+  costruirlo, ma adesso è un'**ottimizzazione** che anticipa i 26 µs,
+  non più la garanzia.
+- **Costo: nulla di misurabile.** 26,9M istruzioni: 0,773 s prima →
+  0,755/0,755/0,757 s dopo (49,1× → ~50,3×). Dentro la varianza tra
+  giri, e dal lato favorevole. Il ramo è predetto perfettamente. **Il
+  compromesso sicurezza-contro-velocità che tutti si aspettano qui non
+  esisteva** — ed è l'assunzione che esista la ragione per cui le
+  precondizioni restano non verificate.
+- **Il test può funzionare solo da solo:** una guardia statica non si
+  può azzerare, quindi il buco è invisibile a qualunque processo che
+  abbia già chiamato `am_cpu_init`. Eseguibile dedicato, un test solo,
+  `am_cpu_init` chiamata da nessuna parte — vincolo scritto sia
+  nell'header del file sia nel commento CMake, perché chi aggiungesse
+  un secondo test lo disarmerebbe vedendo solo verde.
+- **Gate 4:** Debug verify 25.362/0; Release ctest **121/121**; zero
+  warning in entrambe; `k_opcode_table` ancora byte-identica;
+  zero-diff sui protetti.
 
 **DECISIONE ANCORA APERTA per Francesco** (da R0363, ora con due
 evidenze): se questo repository debba continuare a defaultare a
