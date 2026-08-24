@@ -16,8 +16,12 @@
  *      of PAL colour clocks;
  *   3. the guest halts through STOP rather than running out of steps.
  * It also reports the measured ratio between modelled Amiga time and
- * host wall-clock time, which is a fact about this host and is printed
- * rather than asserted.
+ * host wall-clock time. That number is printed, never asserted - and
+ * it is ALWAYS printed together with the build configuration that
+ * produced it, because it is meaningless without one: an unoptimised
+ * build of this model runs about five times slower than an optimised
+ * one, so quoting the ratio bare invites a conclusion about the
+ * machine that is really a fact about the compiler flags (R0363).
  */
 /* clock_gettime is POSIX, and this project compiles to a strict C
  * standard; the wall-clock reading is reported, never asserted. */
@@ -39,6 +43,24 @@
 #define LOAD_ADDRESS     0x00000FFCu
 #define ENTRY_ADDRESS    0x00001000u
 #define STEP_CAP         400000000ull
+
+/*
+ * The build configuration, detected rather than assumed: __OPTIMIZE__
+ * is defined by GCC and Clang at -O1 and above, NDEBUG by CMake's
+ * Release and RelWithDebInfo configurations. A performance number
+ * quoted without this is a number about the compiler, not the model.
+ */
+#if defined(__OPTIMIZE__)
+#define IS_OPTIMISED_BUILD 1
+#if defined(NDEBUG)
+#define BUILD_CONFIGURATION "optimised, NDEBUG"
+#else
+#define BUILD_CONFIGURATION "optimised"
+#endif
+#else
+#define IS_OPTIMISED_BUILD 0
+#define BUILD_CONFIGURATION "UNOPTIMISED (-O0, the CMake Debug default)"
+#endif
 
 #define EXPECTED_LINES   20
 #define EXPECTED_TEXT    "Amind Rulez!!\n"
@@ -172,8 +194,15 @@ int main(int argc, char **argv)
            lines, steps, (unsigned long long)m->timing.cck,
            (double)m->timing.cck / (double)AM_TIMING_CCK_HZ_PAL);
     printf("host wall clock %.3f s -> this machine runs at %.3fx real "
-           "Amiga speed on this host\n",
-           wall, ((double)m->timing.cck / (double)AM_TIMING_CCK_HZ_PAL) / wall);
+           "Amiga speed on this host, built %s\n",
+           wall, ((double)m->timing.cck / (double)AM_TIMING_CCK_HZ_PAL) / wall,
+           BUILD_CONFIGURATION);
+    if (!IS_OPTIMISED_BUILD) {
+        printf("NOTE: this is an UNOPTIMISED build. The ratio above is a fact "
+               "about the compiler flags, not about the machine model - "
+               "configure with -DCMAKE_BUILD_TYPE=Release for a figure that "
+               "means something about Aminds.\n");
+    }
 
     if (failures == 0) {
         printf("=== RESULT: ALL CHECKS PASSED ===\n");

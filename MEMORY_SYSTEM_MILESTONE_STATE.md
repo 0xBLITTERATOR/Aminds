@@ -398,15 +398,51 @@ ventesima.
 - **Risultato:** 708.276 iterazioni → errore peggiore **8 CCK su
   7.093.790** (2,3 ppm) su diciannove intervalli consecutivi;
   26.916.013 istruzioni, 134.782.605 CCK, **38,000 s di tempo Amiga**.
-- **Dato nuovo sul progetto:** questo host esegue il modello a
-  **0,469× la velocità reale dell'Amiga**, quindi guardandolo una riga
-  appare ogni ~4,3 secondi veri e non ogni 2. Pacing in tempo reale
-  valutato e NON implementato: può solo rallentare un modello troppo
-  veloce, e questo è più lento dell'hardware che modella.
+- **Dato nuovo sul progetto — POI CORRETTO DA R0363, vedi sotto:** la
+  misura di R0362 (0,469×) era presa su build **Debug**, cioè senza
+  ottimizzazione. Il dato vero è **2,477×**. Pacing in tempo reale
+  valutato e NON implementato in R0362 sulla base del numero errato;
+  con 2,477× il pacing avrebbe invece un senso, ed è registrato come
+  possibile lavoro futuro se si vorrà guardare i programmi a velocità
+  reale.
 - Target `timed68k`, fuori da `verify` (81 s di wall clock). `verify`
   invariato a 119/119.
 - **Primo test del progetto che asserisce QUANDO e non solo COSA**, e
   su una scala di decine di secondi di tempo modellato.
+
+## R0363 — FROZEN (2026-08-24): onestà nelle misure di performance
+
+Nata da una domanda di Francesco («perché 0,469×? devo preoccuparmi?»).
+Risposta: **no, e il numero era fuorviante.**
+
+- **Il build di default di questo repository è `Debug`**
+  (`CMakeLists.txt` riga 12): `-g`, **nessuna ottimizzazione**. Stessa
+  macchina, stesso guest, build `Release`: **2,477×** invece di 0,469×.
+  **Fattore 5,3 dal solo compilatore**, confermato a 5,1× su un secondo
+  carico indipendente (la suite di R0359: 0,456 s → 0,090 s).
+- **Il difetto non era la lentezza ma la misura**: R0362 ha pubblicato
+  un rapporto di performance senza la configurazione di build che lo
+  produceva, facendo leggere un fatto sui flag del compilatore come un
+  fatto sul modello. Ora l'harness rileva da solo `__OPTIMIZE__` e
+  `NDEBUG` e non può più stampare il rapporto senza il contesto.
+- **Fattore secondario misurato:** la tabella di dispatch è a scansione
+  lineare e le due istruzioni del ciclo di ritardo stanno alle righe
+  **767 e 1341 su 1394** — ~2.100 righe percorse per iterazione. È il
+  costo che ADR-0017 Decisione 6 aveva dichiarato e accettato quando
+  R0361 ha portato MOVE in testa. Ora è a verbale con un numero.
+- **NON si afferma nulla sul Raspberry Pi 4:** non è misurabile da qui,
+  ed è misura di Francesco. E 2,477× è il margine di OGGI: mancano DMA
+  del chipset, video, audio e blitter, che se lo mangeranno.
+- **Registrato e non fatto:** l'indice per primo nibble che
+  eliminerebbe la scansione lineare. §7.3 mette Performance quinta,
+  niente è troppo lento, e ottimizzare senza necessità misurata è
+  macchineria senza caso.
+
+**DECISIONE APERTA PER FRANCESCO** (§6.3, territorio ADR-0001): se
+questo repository debba continuare a defaultare a `Debug`.
+`RelWithDebInfo` renderebbe significative le misure occasionali
+mantenendo i simboli; `Debug` mantiene il default più debuggabile.
+R0363 non la decide da sola.
 
 ## Next Atomic Action
 
