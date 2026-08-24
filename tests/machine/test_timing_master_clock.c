@@ -173,6 +173,9 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->memory.initialized != b->memory.initialized) {
         return 0;
     }
+    if (a->memory.overlay != b->memory.overlay) {
+        return 0; /* R0357: the overlay is owned decode STATE, not wiring */
+    }
     /* R0355 (ADR-0016): the interim store became the historical map's
      * two storage windows - state equality compares both. */
     if (memcmp(a->memory.chip, b->memory.chip, sizeof(a->memory.chip)) != 0) {
@@ -230,16 +233,30 @@ static int machine_wiring_is_sound(const am_machine_t *m)
 
 static void seed_nop_machine(am_machine_t *m, uint32_t nop_count)
 {
+    unsigned char vector_image[8];
     uint32_t i;
 
     am_machine_init(m);
-    am_memory_storage_write32(&m->memory, 0x00000000u, R0352_INITIAL_SSP);
-    am_memory_storage_write32(&m->memory, 0x00000004u, R0352_PROGRAM_BASE);
+    /* R0357 (ADR-0016 U4/C3): the vector pair moves into a synthetic
+     * ROM image - the composed reset reads it through the overlay, and
+     * the helper performs the software dismissal afterwards so the
+     * chip-seeded NOP program is visible (disclosed bypass of the
+     * future CIA write path). */
+    vector_image[0] = (unsigned char)(R0352_INITIAL_SSP >> 24);
+    vector_image[1] = (unsigned char)((R0352_INITIAL_SSP >> 16) & 0xFFu);
+    vector_image[2] = (unsigned char)((R0352_INITIAL_SSP >> 8) & 0xFFu);
+    vector_image[3] = (unsigned char)(R0352_INITIAL_SSP & 0xFFu);
+    vector_image[4] = (unsigned char)(R0352_PROGRAM_BASE >> 24);
+    vector_image[5] = (unsigned char)((R0352_PROGRAM_BASE >> 16) & 0xFFu);
+    vector_image[6] = (unsigned char)((R0352_PROGRAM_BASE >> 8) & 0xFFu);
+    vector_image[7] = (unsigned char)(R0352_PROGRAM_BASE & 0xFFu);
+    am_memory_load_rom(&m->memory, vector_image, 8u);
     for (i = 0u; i < nop_count; i++) {
         am_memory_storage_write16(&m->memory, R0352_PROGRAM_BASE + (i * 2u),
                                   AM_CPU_OPCODE_NOP);
     }
     am_machine_reset(m);
+    am_memory_set_overlay(&m->memory, 0); /* R0357: the dismissal half of the pair */
 }
 
 /* --- Argument validation and lifecycle ---------------------------------- */

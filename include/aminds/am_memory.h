@@ -114,6 +114,23 @@ typedef struct am_memory {
      * comparisons whose helpers assert its topology instead.
      */
     struct am_bus *bus;
+    /*
+     * The reset ROM overlay (R0357, ADR-0016 Decisions 4/5; AHRM
+     * node0171 via F-M2): while non-zero, the six TIMED accessors -
+     * with or without a bus attached - decode $000000-$03FFFF to the
+     * ROM image (one image, no repetition - H-M6) and ignore writes
+     * there; the STORAGE SEXTET IGNORES IT ALWAYS (U10), so seeding
+     * and observation keep talking to the chip RAM underneath.
+     *
+     * Asserted by am_memory_reset (power-on IS a reset) and by the
+     * RESET instruction (F-M2); dismissed by software via
+     * am_memory_set_overlay(mem, 0). On real hardware the dismissal
+     * is a CIAA PRA write (OVL, bit 0, $BFE001 - node012E); that path
+     * belongs to the CIA milestone, and until it exists callers
+     * perform the dismissal directly - a DISCLOSED bypass, not a
+     * hidden one.
+     */
+    int overlay;
     unsigned char chip[AM_MEMORY_CHIP_SIZE]; /* $000000-$07FFFF */
     unsigned char rom[AM_MEMORY_ROM_SIZE];   /* $FC0000-$FFFFFF; read-only
                                               * on the timed path - loaded
@@ -122,7 +139,8 @@ typedef struct am_memory {
 
 /*
  * Initializes memory to a deterministic default state (all storage
- * bytes 0, no bus attached, no ROM image loaded).
+ * bytes 0, no bus attached, no ROM image loaded, overlay OFF - the
+ * overlay belongs to RESET, not to construction; see am_memory_reset).
  *
  * SIZE NOTE (ADR-0016 B2/C10): am_memory_t is now ~768 KB. Host tests
  * keep stack instances (default host stack 8 MiB; the build guards
@@ -138,6 +156,12 @@ am_status_t am_memory_init(am_memory_t *memory);
  * Preserves the storage contents (RAM contents survive a CPU reset on
  * real hardware, and the ROM's contents are the ROM's) and the bus
  * attachment (wiring survives reset - ADR-0015 Decision 9).
+ *
+ * ASSERTS THE RESET OVERLAY (R0357, ADR-0016 Decision 4): power-on is
+ * a reset, and at reset the hardware makes the System ROM respond at
+ * $000000 until software dismisses it - so a composed am_machine_reset
+ * performs the historical sequence with no extra step, and the CPU's
+ * vector fetches at $0/$4 read the ROM image through the timed path.
  */
 am_status_t am_memory_reset(am_memory_t *memory);
 
@@ -173,6 +197,16 @@ am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
  */
 am_status_t am_memory_load_rom(am_memory_t *memory,
                                const unsigned char *data, uint32_t size);
+
+/*
+ * Sets or clears the reset ROM overlay (R0357 - see the field's own
+ * doc comment above for the complete semantics and the disclosed
+ * CIAA bypass). Any non-zero `active` stores 1.
+ *
+ * Params: memory - must be initialized.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_memory_set_overlay(am_memory_t *memory, int active);
 
 /*
  * THE SIX ACCESSORS BELOW ARE THE CPU'S BUS-CYCLE PATH (ADR-0015

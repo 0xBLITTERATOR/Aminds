@@ -98,6 +98,35 @@ static resolved_t resolve_cycle(uint32_t address)
     return r;
 }
 
+/*
+ * Resolution FOR THE TIMED PATH (R0357, ADR-0016 Decisions 4/5): the
+ * reset overlay is a property of the decode the CPU sees, so it lives
+ * here and ONLY here - the storage sextet keeps calling resolve_cycle
+ * directly and never sees it (U10), which is what keeps seeding and
+ * observation honest while the overlay hides the chip RAM from the
+ * program. While asserted, $000000-$03FFFF IS the ROM image: same
+ * offsets (window and image are both 256 KiB - one image, no
+ * repetition, H-M6), ROM's own UNCONDITIONED class (the cycle is
+ * physically a ROM access - D3 consistency), writes ignored by the
+ * storage helpers' existing non-chip silence (F-M2). R0355's per-byte
+ * rule is preserved by construction: every byte of a word transfer
+ * arrives here with its own address, so the $03FFFF/$040000 seam
+ * splits between image and chip exactly as the map's own seams do.
+ */
+static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t address)
+{
+    uint32_t masked = address & 0x00FFFFFFu;
+    resolved_t r;
+
+    if (memory->overlay && masked < 0x00040000u) {
+        r.kind = AM_MEMORY_REGION_ROM;
+        r.offset = masked;
+        r.cls = AM_BUS_ACCESS_UNCONDITIONED;
+        return r;
+    }
+    return resolve_cycle(address);
+}
+
 static uint8_t storage_byte_read(const am_memory_t *memory, resolved_t r)
 {
     if (r.kind == AM_MEMORY_REGION_CHIP) {
@@ -129,16 +158,27 @@ static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
  * (Address Error), so no historical behaviour is being invented here,
  * only an out-of-bounds index being kept impossible.
  */
-static uint16_t storage_word_read(const am_memory_t *memory, uint32_t address)
+/* `timed` selects the resolver: the timed path honours the overlay,
+ * the storage path never does (R0357, U10). */
+static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int timed)
 {
-    return (uint16_t)(((uint16_t)storage_byte_read(memory, resolve_cycle(address)) << 8)
-                    | (uint16_t)storage_byte_read(memory, resolve_cycle(address + 1u)));
+    resolved_t hi = timed ? resolve_timed_cycle(memory, address)
+                          : resolve_cycle(address);
+    resolved_t lo = timed ? resolve_timed_cycle(memory, address + 1u)
+                          : resolve_cycle(address + 1u);
+    return (uint16_t)(((uint16_t)storage_byte_read(memory, hi) << 8)
+                    | (uint16_t)storage_byte_read(memory, lo));
 }
 
-static void storage_word_write(am_memory_t *memory, uint32_t address, uint16_t value)
+static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t value,
+                            int timed)
 {
-    storage_byte_write(memory, resolve_cycle(address), (uint8_t)(value >> 8));
-    storage_byte_write(memory, resolve_cycle(address + 1u), (uint8_t)(value & 0xFFu));
+    resolved_t hi = timed ? resolve_timed_cycle(memory, address)
+                          : resolve_cycle(address);
+    resolved_t lo = timed ? resolve_timed_cycle(memory, address + 1u)
+                          : resolve_cycle(address + 1u);
+    storage_byte_write(memory, hi, (uint8_t)(value >> 8));
+    storage_byte_write(memory, lo, (uint8_t)(value & 0xFFu));
 }
 
 /*
@@ -180,8 +220,22 @@ am_status_t am_memory_reset(am_memory_t *memory)
      * Deliberately does not clear storage: on real hardware RAM
      * contents survive a reset, and the ROM's contents are the ROM's.
      * The bus attachment survives too (ADR-0015 Decision 9: wiring is
-     * identity, not state). The reset OVERLAY arrives with R0357.
+     * identity, not state).
      */
+    memory->overlay = 1; /* R0357 (ADR-0016 D4): power-on is a reset, and at
+                          * reset the ROM responds at $000000 (node0171) */
+    return AM_OK;
+}
+
+am_status_t am_memory_set_overlay(am_memory_t *memory, int active)
+{
+    if (memory == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    memory->overlay = active ? 1 : 0;
     return AM_OK;
 }
 
@@ -246,18 +300,18 @@ am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
      * masked and resolved INDEPENDENTLY (ADR-0016 U1) - the $FFFFFE
      * case wraps its second word to $000000. */
     status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD,
-                       resolve_cycle(address).cls);
+                       resolve_timed_cycle(memory, address).cls);
     if (status != AM_OK) {
         return status;
     }
-    high = storage_word_read(memory, address);
+    high = path_word_read(memory, address, 1);
 
     status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD,
-                       resolve_cycle(address + 2u).cls);
+                       resolve_timed_cycle(memory, address + 2u).cls);
     if (status != AM_OK) {
         return status;
     }
-    low = storage_word_read(memory, address + 2u);
+    low = path_word_read(memory, address + 2u, 1);
 
     *out_value = ((uint32_t)high << 16) | (uint32_t)low;
     return AM_OK;
@@ -276,20 +330,20 @@ am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
     }
 
     status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD,
-                       resolve_cycle(address).cls);
+                       resolve_timed_cycle(memory, address).cls);
     if (status != AM_OK) {
         return status;
     }
-    storage_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
+    path_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu), 1);
 
     status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD,
-                       resolve_cycle(address + 2u).cls);
+                       resolve_timed_cycle(memory, address + 2u).cls);
     if (status != AM_OK) {
         return status; /* first word already transferred at its own grant -
                         * the per-cycle model's honest partial-write case,
                         * exactly as R0352 documented it */
     }
-    storage_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu));
+    path_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu), 1);
     return AM_OK;
 }
 
@@ -309,11 +363,11 @@ am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
      * CYCLE ADDRESS resolves to; R0355's per-byte seam composition
      * does not split a cycle's class (R0356, disclosed). */
     status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD,
-                       resolve_cycle(address).cls);
+                       resolve_timed_cycle(memory, address).cls);
     if (status != AM_OK) {
         return status;
     }
-    *out_value = storage_word_read(memory, address);
+    *out_value = path_word_read(memory, address, 1);
     return AM_OK;
 }
 
@@ -330,11 +384,11 @@ am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
     }
 
     status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD,
-                       resolve_cycle(address).cls);
+                       resolve_timed_cycle(memory, address).cls);
     if (status != AM_OK) {
         return status;
     }
-    storage_word_write(memory, address, value);
+    path_word_write(memory, address, value, 1);
     return AM_OK;
 }
 
@@ -351,11 +405,11 @@ am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
     }
 
     status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_BYTE,
-                       resolve_cycle(address).cls);
+                       resolve_timed_cycle(memory, address).cls);
     if (status != AM_OK) {
         return status;
     }
-    *out_value = storage_byte_read(memory, resolve_cycle(address));
+    *out_value = storage_byte_read(memory, resolve_timed_cycle(memory, address));
     return AM_OK;
 }
 
@@ -372,11 +426,11 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
     }
 
     status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_BYTE,
-                       resolve_cycle(address).cls);
+                       resolve_timed_cycle(memory, address).cls);
     if (status != AM_OK) {
         return status;
     }
-    storage_byte_write(memory, resolve_cycle(address), value);
+    storage_byte_write(memory, resolve_timed_cycle(memory, address), value);
     return AM_OK;
 }
 
@@ -411,8 +465,8 @@ am_status_t am_memory_storage_read32(const am_memory_t *memory, uint32_t address
     if (!storage_readable(r_high.kind) || !storage_readable(r_low.kind)) {
         return AM_ERROR_INVALID_ARGUMENT; /* host API: non-storage read reported (ADR-0016 U6) */
     }
-    *out_value = ((uint32_t)storage_word_read(memory, address) << 16)
-               | (uint32_t)storage_word_read(memory, address + 2u);
+    *out_value = ((uint32_t)path_word_read(memory, address, 0) << 16)
+               | (uint32_t)path_word_read(memory, address + 2u, 0);
     return AM_OK;
 }
 
@@ -433,8 +487,8 @@ am_status_t am_memory_storage_write32(am_memory_t *memory, uint32_t address,
     if (r_high.kind != AM_MEMORY_REGION_CHIP || r_low.kind != AM_MEMORY_REGION_CHIP) {
         return AM_ERROR_INVALID_ARGUMENT; /* seeding outside chip is a mistake, reported */
     }
-    storage_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
-    storage_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu));
+    path_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu), 0);
+    path_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu), 0);
     return AM_OK;
 }
 
@@ -453,7 +507,7 @@ am_status_t am_memory_storage_read16(const am_memory_t *memory, uint32_t address
     if (!storage_readable(r.kind)) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
-    *out_value = storage_word_read(memory, address);
+    *out_value = path_word_read(memory, address, 0);
     return AM_OK;
 }
 
@@ -472,7 +526,7 @@ am_status_t am_memory_storage_write16(am_memory_t *memory, uint32_t address,
     if (r.kind != AM_MEMORY_REGION_CHIP) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
-    storage_word_write(memory, address, value);
+    path_word_write(memory, address, value, 0);
     return AM_OK;
 }
 

@@ -132,6 +132,9 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->memory.initialized != b->memory.initialized) {
         return 0;
     }
+    if (a->memory.overlay != b->memory.overlay) {
+        return 0; /* R0357: the overlay is owned decode STATE, not wiring */
+    }
     /* R0355 (ADR-0016): the interim store became the historical map's
      * two storage windows - state equality compares both. */
     if (memcmp(a->memory.chip, b->memory.chip, sizeof(a->memory.chip)) != 0) {
@@ -196,11 +199,45 @@ static void seed_machine(am_machine_t *m)
     uint8_t level;
 
     am_machine_init(m);
-    am_memory_storage_write32(&m->memory, 0x00000000u, INITIAL_SSP);
-    am_memory_storage_write32(&m->memory, 0x00000004u, PROGRAM_BASE);
+    /* R0357: the SSP/PC vector pair lives in the reset wrapper's ROM
+     * image now; the INTERRUPT vectors below stay in chip, read at
+     * entry time with the overlay already dismissed. */
     for (level = 1u; level <= 7u; level++) {
         am_memory_storage_write32(&m->memory, (uint32_t)(24u + level) * 4u, HANDLER_BASE);
     }
+}
+
+/*
+ * R0357 (ADR-0016 U4/C3): the composed reset now performs the
+ * historical sequence - the CPU's vector fetches read the ROM OVERLAY,
+ * not chip RAM. Every reset in this file goes through this wrapper:
+ * it places the suite's SSP/PC pair in a synthetic ROM image (even
+ * values - P1-R3), resets, then performs the software dismissal the
+ * future CIA write path will own (node012E; a DISCLOSED bypass), so
+ * the chip-seeded programs and vectors below stay visible to the CPU.
+ */
+static am_status_t machine_reset_dismissing_overlay(am_machine_t *m)
+{
+    unsigned char vector_image[8];
+    am_status_t status;
+
+    vector_image[0] = (unsigned char)(INITIAL_SSP >> 24);
+    vector_image[1] = (unsigned char)((INITIAL_SSP >> 16) & 0xFFu);
+    vector_image[2] = (unsigned char)((INITIAL_SSP >> 8) & 0xFFu);
+    vector_image[3] = (unsigned char)(INITIAL_SSP & 0xFFu);
+    vector_image[4] = (unsigned char)(PROGRAM_BASE >> 24);
+    vector_image[5] = (unsigned char)((PROGRAM_BASE >> 16) & 0xFFu);
+    vector_image[6] = (unsigned char)((PROGRAM_BASE >> 8) & 0xFFu);
+    vector_image[7] = (unsigned char)(PROGRAM_BASE & 0xFFu);
+    status = am_memory_load_rom(&m->memory, vector_image, 8u);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_machine_reset(m);
+    if (status != AM_OK) {
+        return status;
+    }
+    return am_memory_set_overlay(&m->memory, 0);
 }
 
 /*
@@ -240,7 +277,7 @@ static void test_a_level_0_poll_leaves_clause_iii_byte_identical(void)
     seed_machine(&m);
     seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
     seed_word(&m, PROGRAM_BASE + 2u, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(m.chipset.ipl == 0u,
           "a reset chipset presents level 0 - \"all lines negated indicates no interrupt "
@@ -274,7 +311,7 @@ static void test_a_level_0_poll_leaves_clause_iii_byte_identical(void)
     seed_machine(&reference);
     seed_word(&reference, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
     seed_word(&reference, PROGRAM_BASE + 2u, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&reference);
+    machine_reset_dismissing_overlay(&reference);
     CHECK(am_machine_step(&reference) == AM_OK, "the reference machine steps identically");
     CHECK(machine_state_equal(&m, &reference),
           "two machines stepped with level 0 presented are STATE-EQUAL - the poll is a pure "
@@ -298,7 +335,7 @@ static void test_a_masked_interrupt_is_not_taken_and_the_step_is_clause_iii(void
     /* MOVE #$2500,SR: Supervisor, trace clear, mask 5. */
     seed_move_to_sr(&m, 0x2500u);
     seed_word(&m, PROGRAM_BASE + 4u, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(am_machine_step(&m) == AM_OK, "the MOVE #$2500,SR step returns AM_OK");
     CHECK(mask_of(&m) == 5u, "the CPU itself loaded interrupt mask 5");
@@ -353,7 +390,7 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
     seed_move_to_sr(&m, 0x2000u);
     seed_word(&m, PROGRAM_BASE + 4u, AM_CPU_OPCODE_NOP);
     seed_word(&m, HANDLER_BASE, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(am_machine_step(&m) == AM_OK, "the MOVE #$2000,SR step returns AM_OK");
     CHECK(mask_of(&m) == 0u, "the CPU itself loaded interrupt mask 0");
@@ -401,7 +438,7 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
      */
     seed_machine(&probe);
     seed_move_to_sr(&probe, 0x2000u);
-    am_machine_reset(&probe);
+    machine_reset_dismissing_overlay(&probe);
     CHECK(am_machine_step(&probe) == AM_OK, "the probe machine lowers its mask the same way");
     probe.bus.cpu_word_cycles = 0u;
     probe_before = probe.timing.cck;
@@ -432,7 +469,7 @@ static void test_the_entry_s_real_accesses_are_the_recorded_difference(void)
     printf("test_the_entry_s_real_accesses_are_the_recorded_difference\n");
     seed_machine(&m);
     seed_move_to_sr(&m, 0x2000u);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     am_machine_step(&m);
     m.bus.cpu_word_cycles = 0u;
     am_cpu_request_autovector_interrupt(&m.cpu, &m.memory, 3u, &taken);
@@ -496,7 +533,7 @@ static void test_stop_halts_the_cpu_at_one_cck_per_step(void)
     seed_machine(&m);
     seed_stop(&m, PROGRAM_BASE, 0x2000u); /* Supervisor, mask 0 */
     seed_word(&m, PROGRAM_BASE + 4u, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(m.cpu.stopped == 0, "a freshly reset CPU is not stopped");
     CHECK(am_machine_step(&m) == AM_OK, "the STOP step returns AM_OK");
@@ -555,7 +592,7 @@ static void test_stop_exits_only_through_a_taken_interrupt(void)
     seed_stop(&m, PROGRAM_BASE, 0x2300u); /* Supervisor, mask 3 */
     seed_word(&m, PROGRAM_BASE + 4u, AM_CPU_OPCODE_NOP);
     seed_word(&m, HANDLER_BASE, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(am_machine_step(&m) == AM_OK, "the STOP #$2300 step returns AM_OK");
     CHECK(m.cpu.stopped == 1 && mask_of(&m) == 3u,
@@ -637,7 +674,7 @@ static void test_level_7_is_edge_triggered_and_does_not_retrigger(void)
     seed_word(&m, HANDLER_BASE, AM_CPU_OPCODE_NOP);
     seed_word(&m, HANDLER_BASE + 2u, AM_CPU_OPCODE_NOP);
     seed_word(&m, HANDLER_BASE + 4u, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(mask_of(&m) == 7u,
           "reset leaves the mask at 7 - and level 7 is taken anyway, so this test also "
@@ -691,7 +728,7 @@ static void test_levels_one_to_six_are_level_sensitive(void)
     seed_move_to_sr(&m, 0x2000u);
     seed_word(&m, HANDLER_BASE, AM_CPU_OPCODE_MOVE_SR_IMM_MATCH);
     seed_word(&m, HANDLER_BASE + 2u, 0x2000u); /* the handler lowers the mask again */
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     CHECK(am_machine_step(&m) == AM_OK, "the MOVE #$2000,SR step returns AM_OK");
 
     m.chipset.ipl = 6u;
@@ -734,7 +771,7 @@ static void test_the_pushed_sr_is_the_pre_entry_copy_read_back_from_storage(void
     seed_move_to_sr(&m, 0x2205u); /* S=1, T=0, mask 2, X and C set */
     seed_word(&m, PROGRAM_BASE + 4u, AM_CPU_OPCODE_NOP);
     seed_word(&m, HANDLER_BASE, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     CHECK(am_machine_step(&m) == AM_OK, "the MOVE #$2205,SR step returns AM_OK");
 
     pre_entry_sr = m.cpu.sr;
@@ -823,7 +860,7 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
      */
     seed_machine(&m);
     seed_stop(&m, PROGRAM_BASE, 0x2700u);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     CHECK(am_machine_step(&m) == AM_OK, "the STOP #$2700 step returns AM_OK");
     CHECK(m.cpu.stopped == 1, "the CPU is halted with the mask STOP loaded, 7");
     m.chipset.ipl = 6u;
@@ -832,7 +869,7 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
           "all three fields are now non-zero - a stopped CPU, a held (but inhibited) level 6, "
           "and the sample the poll recorded");
 
-    CHECK(am_machine_reset(&m) == AM_OK, "am_machine_reset returns AM_OK");
+    CHECK(machine_reset_dismissing_overlay(&m) == AM_OK, "am_machine_reset returns AM_OK");
     CHECK(m.chipset.ipl == 0u,
           "*** reset zeroes the presented level - am_chipset_reset returns the chipset to a "
           "state where nothing is requesting anything");
@@ -853,17 +890,24 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
      * init-state CPU - pc 0, all registers 0, mask 0. The poll runs
      * there too, sees level 0 and declines.
      */
-    seed_machine(&a);
-    seed_word(&a, 0x00000000u, AM_CPU_OPCODE_NOP);
-    seed_word(&a, 0x00000002u, AM_CPU_OPCODE_NOP);
-    before = a.timing.cck;
+    /* R0357: this phase runs on `fresh` (already in exactly the
+     * initialized-but-never-reset posture) instead of borrowing `a`.
+     * The old flow could reuse `a` only because seed_machine's chip
+     * vector writes incidentally erased these two NOPs before the
+     * determinism phase below; with the vectors living in the reset
+     * wrapper's ROM image (U4/C3) that erasure is gone, and reusing
+     * `a` would smuggle a hidden chip difference into the two-machine
+     * comparison. */
+    seed_word(&fresh, 0x00000000u, AM_CPU_OPCODE_NOP);
+    seed_word(&fresh, 0x00000002u, AM_CPU_OPCODE_NOP);
+    before = fresh.timing.cck;
     CHECK(before == 0u, "an initialized-but-never-reset machine sits at the origin of time");
-    CHECK(am_machine_step(&a) == AM_OK,
+    CHECK(am_machine_step(&fresh) == AM_OK,
           "it steps without error - a legitimate bench posture, not an error");
-    CHECK(a.cpu.pc == 0x00000002u && a.timing.cck == before + 2u,
+    CHECK(fresh.cpu.pc == 0x00000002u && fresh.timing.cck == before + 2u,
           "and the step was clause (iii): the poll saw level 0 on a never-reset machine and "
           "declined, exactly as it does on a reset one");
-    CHECK(a.cpu.stopped == 0 && a.bus.prev_ipl == 0u,
+    CHECK(fresh.cpu.stopped == 0 && fresh.bus.prev_ipl == 0u,
           "no new state was disturbed by stepping a never-reset machine");
 
     /* Determinism, under state equality, across a run that exercises
@@ -875,8 +919,8 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
     seed_stop(&b, PROGRAM_BASE, 0x2000u);
     seed_word(&a, HANDLER_BASE, AM_CPU_OPCODE_NOP);
     seed_word(&b, HANDLER_BASE, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&a);
-    am_machine_reset(&b);
+    machine_reset_dismissing_overlay(&a);
+    machine_reset_dismissing_overlay(&b);
     for (i = 0; i < 40; i++) {
         if (i == 5) {
             a.chipset.ipl = 4u;
@@ -915,7 +959,7 @@ static void test_new_api_argument_validation(void)
 
     printf("test_new_api_argument_validation\n");
     seed_machine(&m);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(am_chipset_ipl(NULL, &level) == AM_ERROR_INVALID_ARGUMENT,
           "am_chipset_ipl(NULL, out) is rejected");

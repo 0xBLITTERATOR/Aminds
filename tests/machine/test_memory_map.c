@@ -22,6 +22,7 @@
  */
 #include "aminds/am_memory.h"
 #include "aminds/am_machine.h"
+#include "aminds/am_cpu.h" /* R0357: the RESET-instruction overlay test */
 #include "aminds/am_bus.h"
 #include "aminds/am_timing.h"
 #include "memfault.h"
@@ -616,6 +617,178 @@ static void test_a_nop_step_fetched_from_rom_costs_two_cck(void)
     CHECK(m.cpu.pc == AM_MEMORY_ROM_BASE + 2u, "NOP advanced pc within the ROM window");
 }
 
+/* ------------------------------------------------------------------ */
+/* Group 10 (R0357) - the reset ROM overlay (ADR-0016 Decisions 4/5;  */
+/* AHRM node0171 via F-M2). Spec Sec 5 items 1-7.                     */
+/* ------------------------------------------------------------------ */
+static void test_reset_overlay_decode_and_scope(void)
+{
+    am_memory_t mem;
+    uint16_t w = 0u;
+
+    printf("test_reset_overlay_decode_and_scope\n");
+
+    /* 1. Defaults and validation. */
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    CHECK(mem.overlay == 0,
+          "init leaves the overlay OFF - the overlay belongs to RESET, not construction");
+    CHECK(am_memory_set_overlay(NULL, 1) == AM_ERROR_INVALID_ARGUMENT,
+          "set_overlay rejects NULL");
+    {
+        static am_memory_t uninit; /* zero-initialized, never am_memory_init'd */
+        CHECK(am_memory_set_overlay(&uninit, 1) == AM_ERROR_NOT_INITIALIZED,
+              "set_overlay rejects an uninitialized memory");
+    }
+
+    /* 2. The redirect, and U10's scope, asserted BOTH ways. */
+    fill_rom_pattern();
+    CHECK(am_memory_load_rom(&mem, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
+          "ROM image loads");
+    CHECK(am_memory_storage_write16(&mem, 0x000000u, 0xC1AAu) == AM_OK,
+          "chip $000000 seeded through the sextet");
+    CHECK(am_memory_set_overlay(&mem, 1) == AM_OK, "overlay asserted");
+    CHECK(am_memory_read16(&mem, 0x000000u, &w) == AM_OK && w == rom_word_at(0u),
+          "timed read16($0) returns the ROM image while the overlay is on "
+          "(node0171: the ROM responds at $000000)");
+    CHECK(am_memory_write16(&mem, 0x000000u, 0xFFFFu) == AM_OK,
+          "timed write16($0) is silently ignored under the overlay (F-M2: "
+          "\"must assume that memory is not available\")");
+    CHECK(am_memory_storage_read16(&mem, 0x000000u, &w) == AM_OK && w == 0xC1AAu,
+          "THE SEXTET STILL READS THE CHIP UNDERNEATH - the overlay is timed-path "
+          "decode only (U10), so seeding and observation stay honest");
+    CHECK(am_memory_storage_write16(&mem, 0x000002u, 0xBEEFu) == AM_OK,
+          "...and the sextet still writes chip under the overlay (U10)");
+    /* The memfault harness sits ABOVE the decode (it compares CALL
+     * addresses), so the overlay changes nothing about injection. */
+    memfault_fail_address(0x000000u);
+    CHECK(am_memory_read16(&mem, 0x000000u, &w) == AM_ERROR_INVALID_ARGUMENT,
+          "an armed fault still fires on an overlay-redirected address - the "
+          "harness is upstream of the decode (R0357)");
+    memfault_reset();
+
+    CHECK(am_memory_set_overlay(&mem, 0) == AM_OK, "overlay dismissed");
+    CHECK(am_memory_read16(&mem, 0x000000u, &w) == AM_OK && w == 0xC1AAu,
+          "dismissal restores the chip decode - the software's own step on real "
+          "hardware (CIAA PRA - the CIA milestone's future write path)");
+
+    /* 3. Boundaries: one image, no repetition (H-M6). */
+    CHECK(am_memory_set_overlay(&mem, 1) == AM_OK, "overlay re-asserted for the boundary probes");
+    CHECK(am_memory_read16(&mem, 0x03FFFEu, &w) == AM_OK
+              && w == rom_word_at(AM_MEMORY_ROM_SIZE - 2u),
+          "$03FFFE reads the image's LAST word - window and image are both 256 KiB");
+    CHECK(am_memory_storage_write16(&mem, 0x040000u, 0x5150u) == AM_OK
+              && am_memory_read16(&mem, 0x040000u, &w) == AM_OK && w == 0x5150u,
+          "$040000 is chip even with the overlay ON - one image, no repetition (H-M6)");
+
+    /* 4. am_memory_reset asserts it; contents preserved. */
+    CHECK(am_memory_set_overlay(&mem, 0) == AM_OK
+              && am_memory_reset(&mem) == AM_OK && mem.overlay == 1,
+          "am_memory_reset ASSERTS the overlay - power-on is a reset (ADR-0016 D4)");
+    CHECK(am_memory_storage_read16(&mem, 0x000000u, &w) == AM_OK && w == 0xC1AAu,
+          "reset still preserves the chip contents underneath");
+}
+
+static void test_reset_instruction_reasserts_the_overlay(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t mem;
+    uint16_t w = 0u;
+
+    printf("test_reset_instruction_reasserts_the_overlay\n");
+
+    /* 5. The C9 bench exemption, asserted as the new visible truth. */
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    fill_rom_pattern();
+    CHECK(am_memory_load_rom(&mem, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
+          "ROM image loads");
+    am_cpu_init(&cpu);
+    CHECK(am_memory_storage_write16(&mem, 0x000100u, 0x4E70u) == AM_OK,
+          "RESET opcode seeded at $000100");
+    cpu.pc = 0x000100u;
+    cpu.sr = 0x2000u; /* supervisor - RESET is privileged */
+    CHECK(am_cpu_execute_instruction(&cpu, &mem) == AM_OK,
+          "RESET executes in supervisor mode");
+    CHECK(mem.overlay == 1,
+          "*** the RESET instruction re-asserted the overlay (F-M2's third quote; "
+          "ADR-0016 D5) - the C9 bench exemption made test-visible");
+    CHECK(am_memory_read16(&mem, 0x000000u, &w) == AM_OK && w == rom_word_at(0u),
+          "...so a bench read at $0 now returns ROM for the remaining life of this memory");
+    CHECK(cpu.pc == 0x000102u, "pc advanced past the RESET opcode");
+
+    /* U9's ordering, probed from the reachable side: on an
+     * initialized memory set_overlay cannot fail, so the overlay
+     * call's only observable ordering partner is the privilege check
+     * that PRECEDES it - a user-mode RESET raises Privilege Violation
+     * and must NOT touch the overlay. (The uninitialized-memory
+     * failure path is unreachable through execute: the opcode fetch
+     * fails first; validated directly on set_overlay above.) */
+    CHECK(am_memory_set_overlay(&mem, 0) == AM_OK, "overlay cleared for the user-mode probe");
+    CHECK(am_memory_storage_write32(&mem, 32u, 0x00000200u) == AM_OK,
+          "vector 8 (Privilege Violation) seeded");
+    CHECK(am_memory_storage_write32(&mem, 0u, 0x00000400u) == AM_OK,
+          "a stack for the exception frame");
+    cpu.pc = 0x000100u;
+    cpu.sr = 0x0000u; /* user mode */
+    cpu.usp = 0x00000380u;
+    cpu.ssp = 0x00000380u;
+    CHECK(am_cpu_execute_instruction(&cpu, &mem) == AM_OK,
+          "a user-mode RESET raises Privilege Violation (the exception entry succeeds)");
+    CHECK(mem.overlay == 0,
+          "...and the overlay is NOT asserted - the privilege check precedes the "
+          "overlay call (U9's ordering, from the other side)");
+}
+
+static void test_machine_reset_performs_the_historical_sequence(void)
+{
+    am_machine_t m = {0};
+    unsigned char image[8];
+    uint64_t before;
+    uint16_t w = 0u;
+
+    printf("test_machine_reset_performs_the_historical_sequence\n");
+
+    /* 6. Vectors from the image, overlay on, dismissal restores chip. */
+    CHECK(am_machine_init(&m) == AM_OK, "composed machine initializes");
+    image[0] = 0x00u; image[1] = 0x00u; image[2] = 0x03u; image[3] = 0x00u; /* SSP $000300 */
+    image[4] = 0x00u; image[5] = 0x00u; image[6] = 0x01u; image[7] = 0x00u; /* PC  $000100 */
+    CHECK(am_memory_load_rom(&m.memory, image, 8u) == AM_OK,
+          "a synthetic vector image loads (even SSP/PC - P1-R3)");
+    CHECK(am_memory_storage_write16(&m.memory, 0x000000u, 0xAAAAu) == AM_OK,
+          "chip $0 seeded UNDER the future overlay");
+    CHECK(am_machine_reset(&m) == AM_OK, "am_machine_reset returns AM_OK");
+    CHECK(m.memory.overlay == 1, "the composed reset asserted the overlay (D4)");
+    CHECK(m.cpu.ssp == 0x00000300u && m.cpu.pc == 0x00000100u,
+          "*** ssp and pc came FROM THE ROM IMAGE through the timed path - the "
+          "historical reset sequence, with no extra step in am_machine_reset");
+    CHECK(am_memory_set_overlay(&m.memory, 0) == AM_OK, "software dismissal");
+    CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK && w == 0xAAAAu,
+          "the chip RAM is visible again after dismissal");
+
+    /* 7. Class consistency at an odd slot: overlay-redirected cycles
+     * carry ROM's UNCONDITIONED class (D3 consistency). */
+    CHECK(am_memory_set_overlay(&m.memory, 1) == AM_OK, "overlay back on for the class probe");
+    CHECK(am_bus_settle(&m.bus) == AM_OK, "debt settled before the parity probes");
+    if (m.timing.hpos % 2u == 0u) {
+        CHECK(am_timing_tick(&m.timing) == AM_OK, "tick onto an odd slot");
+    }
+    CHECK(m.timing.hpos % 2u == 1u, "precondition: an odd slot");
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK && w == 0x0000u,
+          "an overlay-redirected read at $0 is granted and returns the synthetic "
+          "image's own first word (the SSP's high half)");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+          "overlay-redirected cycle from an odd slot costs 2 CCK - it is physically "
+          "a ROM access and carries ROM's UNCONDITIONED class (R0357, D3 consistency)");
+    CHECK(am_memory_set_overlay(&m.memory, 0) == AM_OK, "overlay off");
+    CHECK(m.timing.hpos % 2u == 1u, "still on an odd slot (2 CCK from odd lands odd)");
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK && w == 0xAAAAu,
+          "the same address with the overlay OFF reads chip");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+          "...and costs 3 CCK from the odd slot - chip is ARBITRATED (H-3): the "
+          "class followed the DECODE, not the address");
+}
+
 int main(void)
 {
     printf("=== Aminds R0355 Memory System - The Historical Map verification ===\n\n");
@@ -631,6 +804,9 @@ int main(void)
     test_am_memory_t_size_is_what_the_docs_claim();
     test_interim_timing_every_window_arbitrated();
     test_a_nop_step_fetched_from_rom_costs_two_cck();
+    test_reset_overlay_decode_and_scope();
+    test_reset_instruction_reasserts_the_overlay();
+    test_machine_reset_performs_the_historical_sequence();
 
     printf("\n");
     if (g_failures == 0) {

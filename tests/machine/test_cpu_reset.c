@@ -202,16 +202,34 @@ static void test_memory_read_write_accept_every_address_on_the_map(void)
 static void test_machine_reset_cascades_cpu_reset_correctly(void)
 {
     am_machine_t m = {0};
+    unsigned char vector_image[8];
 
     printf("test_machine_reset_cascades_cpu_reset_correctly\n");
     am_machine_init(&m);
-    seed_reset_vector(&m.memory);
+
+    /* R0357 (ADR-0016 U4/C3): the composed reset fetches its vectors
+     * through the ROM OVERLAY, so the pair moves into a synthetic
+     * image (TEST_PC's odd value is deliberate and safe here: reset
+     * STORES pc, and this test never executes from it - the bit-
+     * faithful transfer is what is under test). */
+    vector_image[0] = (unsigned char)(TEST_SSP >> 24);
+    vector_image[1] = (unsigned char)((TEST_SSP >> 16) & 0xFFu);
+    vector_image[2] = (unsigned char)((TEST_SSP >> 8) & 0xFFu);
+    vector_image[3] = (unsigned char)(TEST_SSP & 0xFFu);
+    vector_image[4] = (unsigned char)(TEST_PC >> 24);
+    vector_image[5] = (unsigned char)((TEST_PC >> 16) & 0xFFu);
+    vector_image[6] = (unsigned char)((TEST_PC >> 8) & 0xFFu);
+    vector_image[7] = (unsigned char)(TEST_PC & 0xFFu);
+    CHECK(am_memory_load_rom(&m.memory, vector_image, 8u) == AM_OK,
+          "the synthetic vector image loads");
 
     CHECK(am_machine_reset(&m) == AM_OK, "am_machine_reset returns AM_OK");
+    CHECK(m.memory.overlay == 1,
+          "the reset asserted the ROM overlay - power-on is a reset (ADR-0016 D4)");
     CHECK(m.cpu.ssp == TEST_SSP,
-          "machine.cpu.ssp reflects the seeded memory after am_machine_reset");
+          "machine.cpu.ssp reflects the ROM image after am_machine_reset (R0357)");
     CHECK(m.cpu.pc == TEST_PC,
-          "machine.cpu.pc reflects the seeded memory after am_machine_reset");
+          "machine.cpu.pc reflects the ROM image after am_machine_reset (R0357)");
     CHECK(m.cpu.sr == 0x2700u,
           "machine.cpu.sr is 0x2700 after am_machine_reset");
 }

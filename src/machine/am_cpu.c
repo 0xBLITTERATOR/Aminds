@@ -52508,8 +52508,18 @@ static am_status_t handle_reset(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
         return status;
     }
 
-    cpu->pc += 2u; /* RESET's own real effect (pulsing the external RESET line) is entirely
-                     * outside this codebase's own current scope - see the header doc comment */
+    /* R0357 (ADR-0016 Decision 5, F-M2): RESET re-asserts the ROM
+     * overlay - the half of the instruction's effect this model now
+     * carries. Before pc advances, so a failure leaves the cpu
+     * byte-for-byte untouched (U9). */
+    status = am_memory_set_overlay(memory, 1);
+    if (status != AM_OK) {
+        return status;
+    }
+
+    cpu->pc += 2u; /* RESET's OTHER real effect (pulsing the external RESET line and
+                     * with it the peripherals) remains outside this codebase's own
+                     * current scope - see the header doc comment */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_reset); /* B15 */
     return AM_OK;
 }

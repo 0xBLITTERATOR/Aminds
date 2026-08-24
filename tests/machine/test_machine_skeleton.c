@@ -51,6 +51,9 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->memory.initialized != b->memory.initialized) {
         return 0;
     }
+    if (a->memory.overlay != b->memory.overlay) {
+        return 0; /* R0357: the overlay is owned decode STATE, not wiring */
+    }
     /* R0355 (ADR-0016): the interim store became the historical map's
      * two storage windows - state equality compares both. */
     if (memcmp(a->memory.chip, b->memory.chip, sizeof(a->memory.chip)) != 0) {

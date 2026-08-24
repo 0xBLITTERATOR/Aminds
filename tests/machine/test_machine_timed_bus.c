@@ -109,6 +109,9 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->memory.initialized != b->memory.initialized) {
         return 0;
     }
+    if (a->memory.overlay != b->memory.overlay) {
+        return 0; /* R0357: the overlay is owned decode STATE, not wiring */
+    }
     /* R0355 (ADR-0016): the interim store became the historical map's
      * two storage windows - state equality compares both. */
     if (memcmp(a->memory.chip, b->memory.chip, sizeof(a->memory.chip)) != 0) {
@@ -172,9 +175,43 @@ static void seed_word(am_machine_t *m, uint32_t address, uint16_t value)
 static void seed_machine(am_machine_t *m)
 {
     am_machine_init(m);
-    am_memory_storage_write32(&m->memory, 0x00000000u, INITIAL_SSP);
-    am_memory_storage_write32(&m->memory, 0x00000004u, PROGRAM_BASE);
+    /* R0357: the SSP/PC vector pair lives in the reset wrapper's ROM
+     * image now - the composed reset reads it through the overlay. */
 }
+
+/*
+ * R0357 (ADR-0016 U4/C3): the composed reset now performs the
+ * historical sequence - the CPU's vector fetches read the ROM OVERLAY,
+ * not chip RAM. Every reset in this file goes through this wrapper:
+ * it places the suite's SSP/PC pair in a synthetic ROM image (even
+ * values - P1-R3), resets, then performs the software dismissal the
+ * future CIA write path will own (node012E; a DISCLOSED bypass), so
+ * the chip-seeded programs and vectors below stay visible to the CPU.
+ */
+static am_status_t machine_reset_dismissing_overlay(am_machine_t *m)
+{
+    unsigned char vector_image[8];
+    am_status_t status;
+
+    vector_image[0] = (unsigned char)(INITIAL_SSP >> 24);
+    vector_image[1] = (unsigned char)((INITIAL_SSP >> 16) & 0xFFu);
+    vector_image[2] = (unsigned char)((INITIAL_SSP >> 8) & 0xFFu);
+    vector_image[3] = (unsigned char)(INITIAL_SSP & 0xFFu);
+    vector_image[4] = (unsigned char)(PROGRAM_BASE >> 24);
+    vector_image[5] = (unsigned char)((PROGRAM_BASE >> 16) & 0xFFu);
+    vector_image[6] = (unsigned char)((PROGRAM_BASE >> 8) & 0xFFu);
+    vector_image[7] = (unsigned char)(PROGRAM_BASE & 0xFFu);
+    status = am_memory_load_rom(&m->memory, vector_image, 8u);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_machine_reset(m);
+    if (status != AM_OK) {
+        return status;
+    }
+    return am_memory_set_overlay(&m->memory, 0);
+}
+
 
 /* --- 1. Obligation (f): the composed machine's bus is attached ----------- */
 
@@ -200,9 +237,7 @@ static void test_the_composed_machine_has_its_bus_attached(void)
     /* The attachment is not merely a pointer: a stepped instruction's
      * own fetch really consumes grant slots. */
     seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
-    am_memory_storage_write32(&m.memory, 0x00000004u, PROGRAM_BASE);
-    am_memory_storage_write32(&m.memory, 0x00000000u, INITIAL_SSP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "a step of the composed machine returns AM_OK");
     CHECK(m.timing.cck > before,
@@ -225,11 +260,14 @@ static void test_reset_ends_at_the_documented_reset_cost(void)
     printf("test_reset_ends_at_the_documented_reset_cost\n");
     seed_machine(&m);
 
-    CHECK(am_machine_reset(&m) == AM_OK, "am_machine_reset returns AM_OK");
+    CHECK(machine_reset_dismissing_overlay(&m) == AM_OK, "am_machine_reset returns AM_OK");
     /*
      * The NORMATIVE trace (ADR-0015 Decision 4, quoting Decision 9):
      * the clock is reset first, so the CPU's two vector read32s are four
-     * word bus cycles granted at hpos 0, 2, 4 and 6; the last one's own
+     * word bus cycles - UNCONDITIONED through the reset overlay since
+     * R0357, with the SAME trace: granted at hpos 0, 2, 4 and 6 (the
+     * even slots the arbitrated path also produced, none waiting, as
+     * ADR-0016's own Gate 2 proved by execution); the last one's own
      * two CCK land the machine at cck 8; the machine then charges Table
      * 8-14's RESET row, 40(6/0) = 20 CCK, as a boundary remainder of
      * 20 - 2*4 = 12 CCK. 8 + 12 = 20.
@@ -248,7 +286,8 @@ static void test_reset_ends_at_the_documented_reset_cost(void)
           "no cycle time is left owed at the end of reset - the last grant's own two CCK "
           "were settled before the remainder was charged");
     CHECK(m.cpu.pc == PROGRAM_BASE && m.cpu.ssp == INITIAL_SSP,
-          "the reset sequence really performed its two vector fetches through the timed path");
+          "the reset sequence really performed its two vector fetches through the timed "
+          "path - from the ROM overlay's image since R0357 (ADR-0016 D4)");
     CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_NONE,
           "the CPU publishes NOTHING for reset (R0326's decision, unchanged): the RESET row "
           "is charged by the machine, which is the component that knows a reset happened");
@@ -263,9 +302,9 @@ static void test_reset_ends_at_the_documented_reset_cost(void)
      * (ADR-0015 Decision 8). */
     seed_machine(&once);
     seed_machine(&twice);
-    CHECK(am_machine_reset(&once) == AM_OK, "first reset returns AM_OK");
-    CHECK(am_machine_reset(&twice) == AM_OK, "first reset (2nd machine) returns AM_OK");
-    CHECK(am_machine_reset(&twice) == AM_OK, "second reset (2nd machine) returns AM_OK");
+    CHECK(machine_reset_dismissing_overlay(&once) == AM_OK, "first reset returns AM_OK");
+    CHECK(machine_reset_dismissing_overlay(&twice) == AM_OK, "first reset (2nd machine) returns AM_OK");
+    CHECK(machine_reset_dismissing_overlay(&twice) == AM_OK, "second reset (2nd machine) returns AM_OK");
     CHECK(machine_state_equal(&once, &twice),
           "one reset and two resets leave STATE-equal machines - reset is idempotent, and "
           "each reset re-charges exactly the same 20 CCK from the same origin");
@@ -284,7 +323,7 @@ static void test_nop_charges_two_cck_per_step(void)
     seed_machine(&m);
     seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
     seed_word(&m, PROGRAM_BASE + 2u, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     /*
      * NOP is Table 8-12's 4(1/0): 4 clocks = 2 CCK, one word bus cycle.
@@ -322,7 +361,7 @@ static void test_bsr_charges_nine_and_the_next_step_pays_the_parity_wait(void)
     /* BSR.B with an 8-bit displacement of +2: target = (pc + 2) + 2. */
     seed_word(&m, PROGRAM_BASE, (uint16_t)(AM_CPU_OPCODE_BSR_MATCH | 0x0002u));
     seed_word(&m, PROGRAM_BASE + 4u, AM_CPU_OPCODE_NOP);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     /*
      * BSR is Table 8-9's 18(2/2) = 9 CCK. This model performs THREE
@@ -373,7 +412,7 @@ static void test_a_32_bit_access_is_two_word_cycles_low_address_first(void)
 
     printf("test_a_32_bit_access_is_two_word_cycles_low_address_first\n");
     seed_machine(&m);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     am_memory_storage_write32(&m.memory, 0x00000200u, 0x11223344u);
 
     /* Part A - the decomposition, at an even (eligible) slot. */
@@ -425,7 +464,7 @@ static void test_a_32_bit_access_is_two_word_cycles_low_address_first(void)
      * The machine is deliberately discarded afterwards.
      */
     seed_machine(&split);
-    am_machine_reset(&split);
+    machine_reset_dismissing_overlay(&split);
     am_memory_storage_write32(&split.memory, 0x00000200u, 0x00000000u);
     split.timing.initialized = 0;
     CHECK(am_memory_write32(&split.memory, 0x00000200u, 0xAABBCCDDu)
@@ -473,7 +512,7 @@ static void test_x_c6_charges_nothing_further_when_granted_time_exceeds_the_cell
     am_memory_storage_write32(&m.memory, PROGRAM_BASE + 2u, 0x11111111u);
     am_memory_storage_write32(&m.memory, PROGRAM_BASE + 6u, 0x00000201u); /* ODD destination */
     am_memory_storage_write32(&m.memory, 3u * 4u, 0x00000280u);           /* vector 3 handler */
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK,
@@ -511,7 +550,7 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
     /* 0xA000 is a Line-A opcode: a real MC68000 instruction word this
      * project has simply not decoded (verified undecoded). */
     seed_word(&m, PROGRAM_BASE, 0xA000u);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     after_reset = m.timing.cck;
     memcpy(&cpu_before, &m.cpu, sizeof(cpu_before));
 
@@ -553,7 +592,7 @@ static void test_an_odd_published_n_is_refused(void)
 
     printf("test_an_odd_published_n_is_refused\n");
     seed_machine(&m);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     /* Leave one real grant outstanding, so the refusal has something to
      * settle and the "charges only the settle" half is observable. */
@@ -592,7 +631,7 @@ static void test_an_odd_published_n_is_refused(void)
      * asserted is that the branch's precondition never holds after a
      * real step, and that the value it guards really is usable.
      */
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     seed_word(&m, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
     CHECK(am_machine_step(&m) == AM_OK, "a real step returns AM_OK");
     CHECK(m.cpu.last_instruction_timing.kind != (uint16_t)AM_CPU_TIMING_KIND_NONE
@@ -616,7 +655,7 @@ static void test_the_storage_sextet_advances_no_machine_time(void)
 
     printf("test_the_storage_sextet_advances_no_machine_time\n");
     seed_machine(&m);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
     before = m.timing.cck;
 
     CHECK(am_memory_storage_write8(&m.memory, 0x00000200u, 0x5Au) == AM_OK,
@@ -714,8 +753,8 @@ static void test_two_composed_machines_are_state_equal_after_1000_steps(void)
     seed_word(&b, PROGRAM_BASE, AM_CPU_OPCODE_NOP);
     seed_word(&a, PROGRAM_BASE + 2u, (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x00FCu));
     seed_word(&b, PROGRAM_BASE + 2u, (uint16_t)(AM_CPU_OPCODE_BRA_MATCH | 0x00FCu));
-    am_machine_reset(&a);
-    am_machine_reset(&b);
+    machine_reset_dismissing_overlay(&a);
+    machine_reset_dismissing_overlay(&b);
 
     for (i = 0; i < 1000; i++) {
         if (am_machine_step(&a) != AM_OK || am_machine_step(&b) != AM_OK) {
@@ -740,7 +779,7 @@ static void test_two_composed_machines_are_state_equal_after_1000_steps(void)
 
     /* Constancy: the pointers set once at init are the same objects
      * they were before 1,000 steps and a reset. */
-    am_machine_reset(&a);
+    machine_reset_dismissing_overlay(&a);
     CHECK(machine_wiring_is_sound(&a), "the wiring is unchanged by 1,000 steps and a reset");
 }
 
@@ -764,7 +803,7 @@ static void test_new_api_argument_validation(void)
 
     printf("test_new_api_argument_validation\n");
     seed_machine(&m);
-    am_machine_reset(&m);
+    machine_reset_dismissing_overlay(&m);
 
     CHECK(am_bus_init(NULL, &m.timing, &m.chipset) == AM_ERROR_INVALID_ARGUMENT,
           "am_bus_init(NULL, ...) is rejected");
