@@ -61,14 +61,66 @@ to him.**
 
 ## Milestone status
 
-**OPENED 2026-08-24.** No release frozen yet. R0354 (research +
-architecture design + ADR-0016) is the opening release, mirroring
-R0325's shape: Research (Roadmap §6) → architecture design → ADR →
-two-pass Gate 2 → Francesco.
+**GATE 2 DI ADR-0016 COMPLETO (2026-08-24); UNIONE APPLICATA; FASE
+IMPLEMENTATIVA APERTA sotto l'istruzione di continuazione («Continua
+con tutte le release per la milestone "Memory System"»).**
+
+R0354 (apertura): ricerca F-M1…F-M6 + H-4/H-M1…H-M7, architettura,
+ADR-0016. Gate 2: due passaggi Opus indipendenti (il secondo CIECO,
+con evidenza ESEGUITA: ricompilato con store a 512 KB → 1.123
+asserzioni fallite in 41 suite su 117, il vero raggio d'urto; e provato
+per esecuzione che la traccia normativa di reset di ADR-0015 D9
+sopravvive alla classe UNCONDITIONED). Unione fusa: **16 condizioni +
+4 raccomandazioni, tutte applicate** (commit successivo a questo
+aggiornamento). Tre contraddizioni fattuali risolte verso il pass 2 —
+inclusa la piu' importante di governance: **approvare ADR-0016 ratifica
+per implicazione la parte di ADR-0015 che emenda** (firma di
+`am_bus_cpu_cycle`, significato di `am_memory_reset` nell'ordine di
+reset) — ora dichiarato nello Status dell'ADR (U16), perche' una firma
+non faccia silenziosamente due lavori.
+
+**ADR-0016: Accepted SUBJECT TO RATIFICATION** (pattern ADR-0015),
+sotto l'istruzione di continuazione data DOPO l'esistenza di entrambi i
+verdetti.
+
+**Split implementativo adottato (U15, default dell'unione): TRE
+release** — R0355 la mappa (+ migrazione del test tree via il lever
+`-Wl,--wrap` esistente, C2/U3), R0356 la classe di accesso del bus
+(UNCONDITIONED che CONTA i cicli, U5), R0357 l'overlay di reset (con il
+rimedio a COPPIA per le suite composte: ROM sintetica + clear
+post-reset, C3/U4; flag odd-SSP per il suo Gate 0, P1-R3). Ordine
+forzato dalle dipendenze. Gate 3 di tutte e tre: **Opus via
+`gate-new-mechanism-implementation`** (raccomandazione registrata da
+entrambi i pass, §8 del pass 2). Interim dichiarato: fino a R0356 la
+mappa di R0355 tempifica ogni finestra come ARBITRATED.
+
+Scoperte di processo del Gate 2 degne di nota: il resolver DEVE essere
+per-ciclo (out-of-bounds a ogni confine di finestra altrimenti, U1);
+UNCONDITIONED deve incrementare `cpu_word_cycles` o ogni istruzione
+ROM-resident costa il doppio (U5); i 421 test accoppiati al limite da
+1 KB sono il SOLO meccanismo di fault-injection del codebase e vanno
+preservati via `--wrap`, mai cancellati (U3, §24.2); lo stack target da
+16 KiB in `link.ld` vieta l'allocazione su stack della macchina sul
+bare-metal (U14 — nota di design, istanze target solo static/.bss).
 
 ## Next Atomic Action
 
-**R0354 Gate 0 — Research.** Produce
+**R0355 — la mappa storica degli indirizzi.** Gate 1 (specs) →
+Gate 3 (Opus via `gate-new-mechanism-implementation`) → Gate 4 in
+sessione orchestrante → freeze. Poi R0356, poi R0357, ciascuna con lo
+stesso treno. Le specs di R0355 devono contrattualizzare: il resolver
+per-ciclo con maschera a 24 bit e wrap a $FFFFFE→$000000 (U1/C6); la
+tabella normativa delle finestre (ADR-0016 D1); il sestetto storage
+come host API con errore su finestre non-storage (U6/C7); l'harness
+`--wrap` di fault-injection test-locale e il catalogo di migrazione
+delle 421 funzioni (C2 — ogni edit preserva cio' che il test provava);
+lo stack budget host asserito (C10); l'interim ARBITRATED-ovunque
+dichiarato. Al termine delle tre release: bookkeeping di accettazione
+(P1-R5 — H-4 a convenzione, F-8 discharged, H-M1…H-M7 aperte, ADR-0005
+ritirato con la spec congelata di R0003 NON editata per §11.2), poi le
+ratifiche consolidate a Francesco.
+
+*(Superato: R0354 Gate 0 — Research, completato sopra.)* Produce
 `releases/R0354_Memory_System_Address_Map/docs/research_memory_system_ground_truth.md`
 from the primary sources (AHRM nodes — node00D3 is the memory map,
 already fetched to the session scratchpad at R0325 alongside nodes not

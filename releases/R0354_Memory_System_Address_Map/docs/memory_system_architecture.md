@@ -52,13 +52,20 @@ Two boundaries follow:
   the CPU decode — is schematic lore, so the split is recorded as a
   convention inside H-M6's family, not asserted as sourced fact.)
 
-Posture consequences, stated early because they are the blast radius:
-**bench init leaves the overlay OFF** (a bench `am_memory_t` is a
-developer's bench, not a powered-on A500 — every existing CPU suite
-keeps its semantics untouched); **`am_memory_reset` asserts it** (reset
-is the historical act); the composed suites that reset-then-seed gain
-one disclosed line (`clear_overlay` — standing in for Kickstart's own
-first act) or seed a synthetic ROM instead.
+Posture consequences, stated early because they are the blast radius
+(corrected at Gate 2 — C3/C9): **init leaves the overlay OFF; reset
+asserts it (power-on is a reset)** — every existing bench suite keeps
+its semantics untouched **except one stated path**: a bench suite that
+executes the RESET instruction turns the overlay on for that
+`am_memory_t`'s remaining life (no suite observes memory after RESET
+today, so nothing breaks — the exemption is stated rather than left
+true by accident). The composed suites seed BEFORE they reset, and the
+overlay is asserted INSIDE `am_machine_reset` — so the migration is a
+PAIR: a synthetic ROM with F-M2's ID/JMP/entry layout, plus one
+post-reset `am_memory_set_overlay(&m.memory, 0)` line (Kickstart's own
+first act, untimed, costing no CCK). The overlay's scope, stated once:
+a property of the decode, honoured by the six timed accessors with or
+without a bus, ignored by the storage sextet always.
 
 ## 4. Storage, sizes, and the ROM's contents
 
@@ -83,5 +90,7 @@ their space follows H-M1.
 | Release | One concept | Scope |
 |---|---|---|
 | **R0354** | (this) research + ADR-0016 | docs only |
-| **R0355** | The historical address map | region decode + chip/ROM storage + overlay + conventions H-M1/3/4/5/6 + timing classes (H-4) + ROM load + RESET-instruction overlay hook + disclosed suite revisions |
-| R0356+ | profile parameterisation (slow RAM etc.) when machine profiles arrive; device windows are claimed by their own milestones | — |
+| **R0355** | The historical address map | region decode + resolver + chip/ROM storage + 24-bit masking + conventions H-M1/H-M3/H-M5 + `am_memory_load_rom` + retirement of the interim store + the disclosed test-tree migration (ADR-0016 D8/C2) |
+| **R0356** | The bus access class | `am_bus_access_class_t` + the UNCONDITIONED branch + H-4's convention + H-M4's CIA-window posture |
+| **R0357** | The reset overlay | `overlay` state + `am_memory_set_overlay` + `am_memory_reset`'s assertion + `handle_reset`'s hook + the composed-suite migration (ADR-0016 D8/C3) |
+| R0358+ | profile parameterisation (slow RAM etc.) when machine profiles arrive; device windows are claimed by their own milestones | — |
