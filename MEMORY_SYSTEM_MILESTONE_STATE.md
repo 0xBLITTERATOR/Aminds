@@ -265,14 +265,33 @@ che assume chip da 512 KB). Lista storica:
    prendere atto.
 4. **ADR-0005 → Superseded** (bookkeeping di chiusura, sopra).
 
+## R0358 — FROZEN (2026-08-24): la configurazione Slow RAM
+
+Su ratifica scritta di Francesco (2026-08-24, §2/§3): attivata la
+finestra SLOW da 512 KB a $C00000–$C7FFFF (ARBITRATED — provision
+"when configured" di ADR-0016 D1/D7, nessun nuovo ADR, Gate 0
+registrato), resto della finestra UNMAPPED, chip di R0355 intatta,
+fast RAM fuori scope, **Kickstart 1.3 (v34.5) registrato come target
+della futura milestone Historical Boot** (nota di contesto, zero
+anticipazioni di codice). Sestetto: scrivibile chip+slow
+(storage_writable — ROM resta solo load_rom). Probe di riga di R0355
+scaduta con trail; pin ARBITRATED a slot dispari; seam $C7FFFF;
+sizeof ~1,25 MiB. Frame guard INVARIATA: tre funzioni convertite a
+static (precedente timed_bus). verify 118/118, zero warning,
+zero-diff sui protetti.
+
+## MILESTONE MEMORY SYSTEM — DEFINITIVAMENTE CHIUSA E RATIFICATA
+## (2026-08-24, configurazione inclusa)
+
+R0354 → R0355 → R0356 → R0357 → R0358. Tutte le ratifiche evase (vedi
+sopra). Clausola di chiusura della ratifica di Francesco onorata.
+
 ## Next Atomic Action
 
-**Nessuna release aperta.** La milestone è completa; l'istruzione di
-continuazione («Continua con tutte le release per la milestone
-"Memory System"») è esaurita. Alla ripresa: (1) portare a Francesco le
-ratifiche consolidate qui sopra; (2) la prossima milestone si apre
-solo per Roadmap §12 e su sua conferma — aggiornare il passo 1 di
-CLAUDE.md quando il nuovo state file esisterà.
+**Nessuna release aperta.** La prossima milestone si apre solo per
+Roadmap §12 e su conferma di Francesco — aggiornare il passo 1 di
+CLAUDE.md quando il nuovo state file esisterà. Il target Kickstart
+1.3 (v34.5) per Historical Boot è registrato qui e in R0358.
 
 *(Storico — il piano originario di R0357, eseguito come sopra:* Gate 1 (specs) →
 Gate 3 (RITENTARE Opus via `gate-new-mechanism-implementation`;

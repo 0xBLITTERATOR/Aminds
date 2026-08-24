@@ -25,7 +25,10 @@ Before any release work on this repository:
 
 1. Read the active milestone's own persistent state file. **Currently:
    `MEMORY_SYSTEM_MILESTONE_STATE.md`** (Memory System milestone,
-   Roadmap — opened 2026-08-24 at Francesco's instruction;
+   Roadmap — opened 2026-08-24 at Francesco's instruction; COMPLETED
+   AND RATIFIED 2026-08-24, R0354–R0358 with the ratified machine
+   configuration — no milestone is open; the next opens per Roadmap
+   §12 on Francesco's confirmation;
    `MACHINE_TIMING_MILESTONE_STATE.md` and `CPU_MILESTONE_STATE.md` are
    closed history kept for precedent). *Update this line when the
    active milestone changes.*
