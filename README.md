@@ -17,6 +17,9 @@ project is going.
 New to the project, or to C/CMake? Start here:
 [docs/guides/build-and-verify.md](./docs/guides/build-and-verify.md)
 
+Want to write and run your own MC68000 programs on the machine?
+[docs/guides/running-68000-programs.md](./docs/guides/running-68000-programs.md)
+
 Already comfortable with CMake:
 
     cmake -S . -B build
