@@ -149,27 +149,77 @@ congelata.** Fatti chiave per la ripresa:
   asserzioni di parità odd-slot in `test_memory_map.c` sono le righe
   che R0356 aggiornerà (expiry programmato, stile R0326).
 
+## R0356 — FROZEN (2026-08-24)
+
+**La classe di accesso del bus: implementata, verificata, congelata.**
+Fatti chiave:
+
+- **Gate 3 di nuovo in sessione principale** (rule-14): il subagent
+  Opus È STATO ritentato come prescritto — tre invocazioni, tre 529
+  consecutivi (il terzo morto dopo 46 tool call di sola lettura;
+  albero verificato intatto ogni volta). Stessa causa transitoria di
+  R0355, finestra diversa. **R0357: ritentare ancora il subagent
+  prima del fallback.**
+- **Meccanica:** `am_bus_access_class_t {ARBITRATED, UNCONDITIONED}`;
+  `am_bus_cpu_cycle(..., cls)` validato come width (C7);
+  UNCONDITIONED = settle_debt → NIENTE loop di eleggibilità → grant
+  identico (debito 2 CCK, `cpu_word_cycles++` — U5). Tabella finestre
+  con colonna classe (chip+custom-reg ARBITRATED, tutto il resto
+  UNCONDITIONED); un ciclo = una classe (il seam per-byte di R0355 non
+  la divide — disclosed).
+- **Test:** matrice a 4 vie odd-slot (ROM 2 / CIA 2 / chip 3 /
+  custom-reg 3 CCK — gli expiry di R0355 onorati con trail; H-M7 ora
+  ha un osservabile che può scadere, C8); U5 diretto
+  (cpu_word_cycles++ su grant UNCONDITIONED) e U5 a livello macchina
+  (step di NOP fetchato DA ROM = 2 CCK, non 4); probe di rifiuto
+  `(am_bus_access_class_t)7`.
+- **Gate 4:** verify PASS 118/118, zero warning; changed set ==
+  lista expected-non-empty della spec, byte per byte; protetti tutti
+  zero-diff. Entrambe le suite toccate verdi alla prima build.
+
 ## Next Atomic Action
 
-**R0356 — la classe di accesso del bus.** Gate 1 (specs) →
+**R0357 — l'overlay di reset.** Gate 1 (specs) →
 Gate 3 (RITENTARE Opus via `gate-new-mechanism-implementation`;
 fallback main-session solo su indisponibilità confermata, registrata) →
-Gate 4 in sessione orchestrante → freeze. Poi R0357. Le specs di R0356
-devono contrattualizzare (ADR-0016 D3, U5/C4): `am_bus_access_class_t
-{ARBITRATED, UNCONDITIONED}` come parametro di `am_bus_cpu_cycle`,
-validato come width; ramo UNCONDITIONED che salda il debito, SALTA il
-loop di eleggibilità, granta subito (sempre 2 CCK) e **INCREMENTA
-`cpu_word_cycles` esattamente come ARBITRATED** (U5 — il conteggio è
-di cicli word GRANTATI, non arbitrati); Memory passa la classe per
-finestra (ROM/CIA/device UNCONDITIONED per H-4/H-M4, chip e
-custom-register ARBITRATED per H-M7); estensione del test di
-validazione argomenti del bus; aggiornamento delle DUE asserzioni di
-parità odd-slot in `test_memory_map.c` (3→2 CCK — l'expiry programmato
-di R0355) con citazione. Al termine delle tre release: bookkeeping di
-accettazione (P1-R5 — H-4 a convenzione, F-8 discharged, H-M1…H-M7
-aperte, ADR-0005 ritirato con la spec congelata di R0003 NON editata
-per §11.2), poi le ratifiche consolidate a Francesco (ADR-0016 e, per
-implicazione U16, la parte emendata di ADR-0015).
+Gate 4 in sessione orchestrante → freeze. Le specs di R0357 devono
+contrattualizzare (ADR-0016 D4/D5, U4/U9/U10/C3/C9):
+
+- `int overlay;` su `am_memory_t` + `am_memory_set_overlay(mem, active)`
+  (stato del DECODE: onorato dai sei accessor TIMED con o senza bus,
+  IGNORATO SEMPRE dal sestetto storage — U10, scope preciso);
+- init lo lascia OFF; `am_memory_reset` lo ASSERISCE (power-on è un
+  reset, D4) — quindi `am_machine_reset` esegue la sequenza storica
+  senza passi extra; attenzione all'ordine dentro am_machine_reset;
+- mentre asserito: letture in $000000–$03FFFF risolvono su `rom[]`
+  (UNA immagine, niente ripetizione — H-M6), scritture lì ignorate
+  (F-M2); il resto della mappa invariato; classe bus del ciclo
+  overlay-redirected: quella della finestra ROM? — NO: da decidere in
+  spec citando l'ADR (il ciclo è fisicamente un accesso ROM → 
+  UNCONDITIONED, coerente con D3; dichiararlo);
+- `handle_reset` ri-asserisce l'overlay (F-M2 terza citazione): edit di
+  QUATTRO righe con status controllato, PRIMA di `pc += 2u` (U9);
+  Alternative E registrata per §7.5 (U9); esenzione bench dichiarata
+  (C9: una suite bench che esegue RESET accende l'overlay per il resto
+  della vita di quell'am_memory_t — oggi nessuna suite osserva memoria
+  dopo RESET, `test_cpu_reset_stop.c` guarda solo lo stato CPU);
+- rimedio a COPPIA per le suite composte (C3/U4): ROM sintetica con
+  ID/JMP + entry ai vettori $0/$4 via load_rom + clear
+  dell'overlay DOPO am_machine_reset (`am_memory_set_overlay(&m.memory,
+  0)`) nelle suite che seedano chip bassa; i test di reset composto
+  riscritti per asserire pc/ssp DALL'IMMAGINE ROM;
+- flag Gate 0 P1-R3: SSP dispari nell'immagine ROM di test — evitare
+  (il fetch dei vettori non deve inciampare nel gap odd-address);
+- test: overlay ON dopo machine reset (vettori dalla ROM), OFF dopo
+  set_overlay(0) (chip torna visibile), RESET instruction lo riaccende
+  (esenzione bench asserita), sestetto ignora l'overlay SEMPRE,
+  interazione col memfault harness invariata.
+
+Al termine delle tre release: bookkeeping di accettazione (P1-R5 —
+H-4 a convenzione, F-8 discharged, H-M1…H-M7 aperte, ADR-0005 ritirato
+con la spec congelata di R0003 NON editata per §11.2), poi le ratifiche
+consolidate a Francesco (ADR-0016 e, per implicazione U16, la parte
+emendata di ADR-0015).
 
 *(Superato: R0354 Gate 0 — Research, completato sopra.)* Produce
 `releases/R0354_Memory_System_Address_Map/docs/research_memory_system_ground_truth.md`
