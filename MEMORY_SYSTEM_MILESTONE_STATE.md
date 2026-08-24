@@ -592,6 +592,67 @@ quella ADR ratificata già nominava** — quindi nessuna nuova ADR.
 evidenze): se questo repository debba continuare a defaultare a
 `Debug`.
 
+## R0367 — FROZEN (2026-08-24): la traccia dei vettori di riferimento
+
+Francesco: *"Imposta la traccia dei vettori di riferimento."* Fatto.
+Release osservazionale: `src/` e `include/` invariati (`git diff`
+vuoto), un solo target CMake guardato, fuori da `verify`.
+
+**Il risultato, con la sua esclusione attaccata:**
+
+> Su 7 famiglie e 17.500 casi di SingleStepTests/m68000 (generati dal
+> core microcodato di MAME), **3.655 casi (20,9%) sono esclusi** perché
+> il nostro modello vi solleva un Address Error, il che rende la cella
+> dei cicli non comparabile. Sui **13.845 casi restanti l'accordo è
+> 13.845 / 13.845 = 100%**, simultaneamente su registri, sr, pc,
+> memoria **e conteggio cicli**.
+
+È la prima volta che questo CPU viene misurato contro qualcosa che non
+ha scritto. La colonna dei cicli al 100% è la parte che nessun test
+scritto dallo stesso autore del modello avrebbe potuto stabilire.
+
+**I due bloccanti di Gate 0, risolti per misura prima di ogni cifra:**
+- **F-V3** — il `pc` dei vettori è `m_au` di MAME, **il nostro + 4**.
+  Misurato, non assunto. Il runner carica `pc − 4` e confronta `pc + 4`.
+- **F-V4** — la mappa storica A500 nasconde i vettori: NOP dava sr 12%,
+  pc 6%, cicli 6%; filtrato ai 74 casi su 2.500 interamente in chip RAM,
+  100% su tutti e quattro. **F-V5**: memoria piatta via la leva `--wrap`
+  già stabilita da R0355, test-local, zero modifiche al modello.
+
+**Debiti registrati, non dimenticati:**
+1. **I 3.655 casi con eccezione** — split totale e pulito (in *nessuno*
+   lo stato concorda), quindi causa strutturale, non 3.655 bug. Tre
+   spiegazioni candidate, nessuna testata: MAME non fa fault dove lo
+   facciamo noi; il frame group-0 differisce; oppure l'harness non
+   semina la tabella dei vettori e i due modelli divergono *dopo* il
+   fault, per colpa dell'harness. Le prime due sarebbero un ritrovamento
+   reale, la terza un artefatto. **Soggetto della prossima release.**
+2. **H-V1** (offset −4 costante) corroborata su tutte e 7 le famiglie ma
+   **non testata sulle istruzioni che scrivono il pc** — branch, jump,
+   return — che sono esattamente dove l'ipotesi è a rischio. Da
+   rimisurare, mai assumere (S-2 lo rende normativo).
+3. 120 dei 127 file del corpus mai eseguiti.
+
+**La regola che governa questa traccia** (`specs/vector_track_method.md`,
+S-6, normativa): il corpus è l'opinione di una seconda implementazione,
+il cui README avverte che i bug di MAME sono riprodotti nei vettori. Non
+è Authorized Technical Ground Truth (§4.3.1) e non scavalca il manuale
+MC68000 (§11.1). **Nessuna divergenza può essere risolta cambiando il
+CPU prima di essere investigata contro il manuale e l'investigazione
+registrata.** Una divergenza è una domanda, non un verdetto (§6.4).
+
+S-5, ugualmente normativa: ogni cifra pubblicata da questa traccia porta
+accanto il proprio conteggio di esclusioni — la lezione di R0363 resa
+regola.
+
+**Perché fuori da `verify`, in modo permanente:** il corpus è ~138 MB di
+dati di terze parti deliberatamente non committati (`tools/fetch_vectors.sh`
+li scarica e li decodifica con il `decode.py` del repository upstream,
+non con una reimplementazione che potrebbe divergere). `verify` deve
+restare eseguibile da un checkout pulito, senza rete.
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
