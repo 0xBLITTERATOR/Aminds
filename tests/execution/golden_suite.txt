@@ -1,0 +1,13 @@
+AMINDS 68000 CPU TEST SUITE
+TEST 01 factorial-iter-12: PASS
+TEST 02 factorial-rec-10: PASS
+TEST 03 gcd-1071-462: PASS
+TEST 04 gcd-240-46368: PASS
+TEST 05 sieve-count-1000: PASS
+TEST 06 sieve-sum-100: PASS
+TEST 07 quicksort-checksum: PASS
+TEST 08 lcg-1000: PASS
+TEST 09 ackermann-3-3: PASS
+TEST 10 fixed16.16-muldiv: PASS
+TEST 11 bresenham-0-0-11-7: PASS
+RESULT: 11/11 PASS

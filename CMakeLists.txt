@@ -1357,6 +1357,84 @@ foreach(memfault_suite IN LISTS MEMFAULT_SUITES)
     )
 endforeach()
 
+# --- R0359: host-side execution of real 68000 binaries ----------------------
+#
+# Guarded by construction: the targets below exist ONLY when an m68k cross
+# compiler is found, so a clone without one builds and verifies exactly as
+# before. The `verify` target is deliberately NOT extended - the execution
+# check is its own target (`execution68k`), because it depends on a toolchain
+# outside this repository (Manifest Sec 15.7: validation machinery stays
+# outside the machine model, and here also outside the mandatory gate).
+set(M68K_TOOLCHAIN_ROOT "$ENV{HOME}/m68k-cross/root/usr"
+    CACHE PATH "Root of the m68k-linux-gnu cross toolchain (R0359)")
+find_program(M68K_GCC m68k-linux-gnu-gcc
+    HINTS ${M68K_TOOLCHAIN_ROOT}/bin NO_CACHE)
+find_program(M68K_OBJCOPY m68k-linux-gnu-objcopy
+    HINTS ${M68K_TOOLCHAIN_ROOT}/bin NO_CACHE)
+
+# The host-side runner is built unconditionally: it is ordinary host C and
+# links the machine library, so it stays compiled (and warning-clean) even
+# where no cross toolchain exists.
+add_executable(am68k_host_run tests/execution/am68k_host_run.c)
+target_link_libraries(am68k_host_run PRIVATE aminds_machine)
+
+if(M68K_GCC AND M68K_OBJCOPY)
+    set(M68K_CFLAGS -m68000 -ffreestanding -fno-builtin -nostdlib -O2
+                    -fomit-frame-pointer -Wall -Wextra)
+    set(EXEC_DIR ${CMAKE_SOURCE_DIR}/tests/execution)
+    set(M68K_ENV ${CMAKE_COMMAND} -E env
+        LD_LIBRARY_PATH=${M68K_TOOLCHAIN_ROOT}/lib/aarch64-linux-gnu)
+
+    # Program 1 - the I/O smoke test (self-contained assembly).
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/smoke68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/smoke.s
+                -o ${CMAKE_BINARY_DIR}/smoke68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/smoke68k.o -o ${CMAKE_BINARY_DIR}/smoke68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/smoke68k.elf ${CMAKE_BINARY_DIR}/smoke68k.bin
+        DEPENDS ${EXEC_DIR}/smoke.s ${EXEC_DIR}/link.ld
+        COMMENT "R0359: assembling the 68000 smoke program")
+
+    # Program 2 - the C test suite (crt0 + suite + the 68000 runtime helpers;
+    # libgcc deliberately not linked, see the Release Document Sec 3).
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/suite68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/crt0.s
+                -o ${CMAKE_BINARY_DIR}/crt068k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/cpu_test_suite.c
+                -o ${CMAKE_BINARY_DIR}/suite68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/runtime68k.c
+                -o ${CMAKE_BINARY_DIR}/runtime68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/crt068k.o ${CMAKE_BINARY_DIR}/suite68k.o
+                ${CMAKE_BINARY_DIR}/runtime68k.o -o ${CMAKE_BINARY_DIR}/suite68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/suite68k.elf ${CMAKE_BINARY_DIR}/suite68k.bin
+        DEPENDS ${EXEC_DIR}/crt0.s ${EXEC_DIR}/cpu_test_suite.c
+                ${EXEC_DIR}/runtime68k.c ${EXEC_DIR}/link.ld
+        COMMENT "R0359: compiling the 68000 CPU test suite")
+
+    add_custom_target(execution68k
+        COMMAND ${CMAKE_COMMAND} -E echo "R0359: executing the 68000 smoke program..."
+        COMMAND $<TARGET_FILE:am68k_host_run> ${CMAKE_BINARY_DIR}/smoke68k.bin
+                > ${CMAKE_BINARY_DIR}/smoke68k.out
+        COMMAND ${CMAKE_COMMAND} -E compare_files
+                ${EXEC_DIR}/golden_smoke.txt ${CMAKE_BINARY_DIR}/smoke68k.out
+        COMMAND ${CMAKE_COMMAND} -E echo "R0359: executing the 68000 CPU test suite..."
+        COMMAND $<TARGET_FILE:am68k_host_run> ${CMAKE_BINARY_DIR}/suite68k.bin
+                > ${CMAKE_BINARY_DIR}/suite68k.out
+        COMMAND ${CMAKE_COMMAND} -E compare_files
+                ${EXEC_DIR}/golden_suite.txt ${CMAKE_BINARY_DIR}/suite68k.out
+        COMMAND ${CMAKE_COMMAND} -E echo "R0359: both guests matched their golden output."
+        DEPENDS am68k_host_run ${CMAKE_BINARY_DIR}/smoke68k.bin
+                ${CMAKE_BINARY_DIR}/suite68k.bin
+        COMMENT "R0359 first-68000-execution acceptance (host-side)")
+else()
+    message(STATUS
+        "R0359: m68k cross toolchain not found - the execution68k target is "
+        "not defined (set M68K_TOOLCHAIN_ROOT to enable it).")
+endif()
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
