@@ -355,7 +355,8 @@ static void test_bsr_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed BSR with identical starting state are byte-for-byte "
           "identical, including the pushed stack value");
 }

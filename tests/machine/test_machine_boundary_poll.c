@@ -143,6 +143,9 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (memcmp(a->memory.rom, b->memory.rom, sizeof(a->memory.rom)) != 0) {
         return 0;
     }
+    if (memcmp(a->memory.slow, b->memory.slow, sizeof(a->memory.slow)) != 0) {
+        return 0; /* R0358: the third storage window */
+    }
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
         return 0;
     }
@@ -830,10 +833,13 @@ static void test_the_pushed_sr_is_the_pre_entry_copy_read_back_from_storage(void
 
 static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
 {
-    am_machine_t m = {0};
-    am_machine_t a = {0};
-    am_machine_t b = {0};
-    am_machine_t fresh = {0};
+    /* R0358: static - four ~1.3 MiB instances no longer fit the frame
+     * guard (P1-R4); the test runs once, and statics are zero-initialized,
+     * the same posture test_machine_timed_bus already uses. */
+    static am_machine_t m;
+    static am_machine_t a;
+    static am_machine_t b;
+    static am_machine_t fresh;
     uint64_t before;
     int i;
     int every_step_ok = 1;

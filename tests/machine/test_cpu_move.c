@@ -2231,7 +2231,8 @@ static void test_move_l_dn_ai_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.L Dn,(An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -2278,7 +2279,8 @@ static void test_move_l_dn_ai_repeated_n_times_is_reproducible(void)
     }
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "repeating the same 4-instruction MOVE.L Dn,(An) sequence twice is reproducible");
 }
 
@@ -3392,7 +3394,8 @@ static void test_move_b_dn_ai_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.B Dn,(An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -3439,7 +3442,8 @@ static void test_move_b_dn_ai_repeated_n_times_is_reproducible(void)
     }
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "repeating the same 4-instruction MOVE.B Dn,(An) sequence twice is reproducible");
 }
 
@@ -3807,7 +3811,8 @@ static void test_move_w_dn_ai_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.W Dn,(An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -3854,7 +3859,8 @@ static void test_move_w_dn_ai_repeated_n_times_is_reproducible(void)
     }
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "repeating the same 4-instruction MOVE.W Dn,(An) sequence twice is reproducible");
 }
 
@@ -4579,7 +4585,8 @@ static void test_move_l_dn_pi_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.L Dn,(An)+ with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -5733,7 +5740,8 @@ static void test_move_b_dn_pi_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.B Dn,(An)+ with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -6126,7 +6134,8 @@ static void test_move_w_dn_pi_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.W Dn,(An)+ with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -6945,7 +6954,8 @@ static void test_move_l_dn_pd_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.L Dn,-(An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -8178,7 +8188,8 @@ static void test_move_b_dn_pd_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.B Dn,-(An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -8605,7 +8616,8 @@ static void test_move_w_dn_pd_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.W Dn,-(An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -9189,7 +9201,8 @@ static void test_move_l_di_dn_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.L (d16,An),Dn instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -9743,7 +9756,8 @@ static void test_move_l_dn_di_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.L Dn,(d16,An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -9784,7 +9798,8 @@ static void test_move_l_dn_di_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.L Dn,(d16,An) instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -11398,7 +11413,8 @@ static void test_move_b_dn_di_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.B Dn,(d16,An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -11439,7 +11455,8 @@ static void test_move_b_dn_di_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.B Dn,(d16,An) instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -11974,7 +11991,8 @@ static void test_move_w_dn_di_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.W Dn,(d16,An) with identical starting state "
           "are byte-for-byte identical, including the stored memory content");
 }
@@ -12015,7 +12033,8 @@ static void test_move_w_dn_di_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.W Dn,(d16,An) instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -13487,7 +13506,8 @@ static void test_move_l_dn_ix_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.L Dn,(d8,An,Xn) with identical starting "
           "state are byte-for-byte identical, including the stored memory content");
 }
@@ -13530,7 +13550,8 @@ static void test_move_l_dn_ix_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.L Dn,(d8,An,Xn) instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -15727,7 +15748,8 @@ static void test_move_b_dn_ix_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.B Dn,(d8,An,Xn) with identical starting "
           "state are byte-for-byte identical, including the stored memory content");
 }
@@ -15770,7 +15792,8 @@ static void test_move_b_dn_ix_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.B Dn,(d8,An,Xn) instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -16509,7 +16532,8 @@ static void test_move_w_dn_ix_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.W Dn,(d8,An,Xn) with identical starting "
           "state are byte-for-byte identical, including the stored memory content");
 }
@@ -16552,7 +16576,8 @@ static void test_move_w_dn_ix_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.W Dn,(d8,An,Xn) instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -17522,7 +17547,8 @@ static void test_move_l_dn_aw_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.L Dn,(xxx).W with identical starting state are "
           "byte-for-byte identical, including the stored memory content");
 }
@@ -17561,7 +17587,8 @@ static void test_move_l_dn_aw_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.L Dn,(xxx).W instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -18975,7 +19002,8 @@ static void test_move_b_dn_aw_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.B Dn,(xxx).W with identical starting state are "
           "byte-for-byte identical, including the stored memory content");
 }
@@ -19014,7 +19042,8 @@ static void test_move_b_dn_aw_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.B Dn,(xxx).W instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -19464,7 +19493,8 @@ static void test_move_w_dn_aw_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.W Dn,(xxx).W with identical starting state are "
           "byte-for-byte identical, including the stored memory content");
 }
@@ -19503,7 +19533,8 @@ static void test_move_w_dn_aw_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.W Dn,(xxx).W instructions (pc advancing by 4 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 16u, "pc advances by exactly 4*N after N instructions");
@@ -20519,7 +20550,8 @@ static void test_move_l_dn_al_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.L Dn,(xxx).L with identical starting state are "
           "byte-for-byte identical, including the stored memory content");
 }
@@ -20558,7 +20590,8 @@ static void test_move_l_dn_al_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.L Dn,(xxx).L instructions (pc advancing by 6 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 24u, "pc advances by exactly 6*N after N instructions");
@@ -21972,7 +22005,8 @@ static void test_move_b_dn_al_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.B Dn,(xxx).L with identical starting state are "
           "byte-for-byte identical, including the stored memory content");
 }
@@ -22011,7 +22045,8 @@ static void test_move_b_dn_al_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.B Dn,(xxx).L instructions (pc advancing by 6 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 24u, "pc advances by exactly 6*N after N instructions");
@@ -22461,7 +22496,8 @@ static void test_move_w_dn_al_is_deterministic_across_instances(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "two independently executed MOVE.W Dn,(xxx).L with identical starting state are "
           "byte-for-byte identical, including the stored memory content");
 }
@@ -22500,7 +22536,8 @@ static void test_move_w_dn_al_repeated_n_times_is_reproducible(void)
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
               && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
-              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0
+              && memcmp(memory_a.slow, memory_b.slow, sizeof(memory_a.slow)) == 0, /* R0358 */
           "four repeated MOVE.W Dn,(xxx).L instructions (pc advancing by 6 each time) "
           "produce byte-for-byte identical results across two independent instances");
     CHECK(cpu_a.pc == 0x00000200u + 24u, "pc advances by exactly 6*N after N instructions");

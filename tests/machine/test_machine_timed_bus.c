@@ -120,6 +120,9 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (memcmp(a->memory.rom, b->memory.rom, sizeof(a->memory.rom)) != 0) {
         return 0;
     }
+    if (memcmp(a->memory.slow, b->memory.slow, sizeof(a->memory.slow)) != 0) {
+        return 0; /* R0358: the third storage window */
+    }
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
         return 0;
     }

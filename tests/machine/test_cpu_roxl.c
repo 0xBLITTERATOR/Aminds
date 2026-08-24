@@ -346,14 +346,17 @@ static void test_roxl_l_r_returns_ok_and_advances_pc(void)
 
 static void test_roxl_l_r_effective_shift_zero_equivalence_for_orig_shift_0_and_33(void)
 {
-    am_cpu_t cpu_zero_x1 = {0};
-    am_cpu_t cpu_33_x1 = {0};
-    am_cpu_t cpu_zero_x0 = {0};
-    am_cpu_t cpu_33_x0 = {0};
-    am_memory_t memory_zero_x1 = {0};
-    am_memory_t memory_33_x1 = {0};
-    am_memory_t memory_zero_x0 = {0};
-    am_memory_t memory_33_x0 = {0};
+    /* R0358: static - four ~1.3 MiB instances no longer fit the frame
+     * guard (P1-R4); the test runs once, and statics are zero-initialized,
+     * the same posture test_machine_timed_bus already uses. */
+    static am_cpu_t cpu_zero_x1;
+    static am_cpu_t cpu_33_x1;
+    static am_cpu_t cpu_zero_x0;
+    static am_cpu_t cpu_33_x0;
+    static am_memory_t memory_zero_x1;
+    static am_memory_t memory_33_x1;
+    static am_memory_t memory_zero_x0;
+    static am_memory_t memory_33_x0;
 
     printf("test_roxl_l_r_effective_shift_zero_equivalence_for_orig_shift_0_and_33\n");
 

@@ -11,7 +11,9 @@
  * R0352 (ADR-0015) made the six public accessors the CPU's TIMED
  * bus-cycle path when a bus is attached; that contract is unchanged
  * here - each 16-bit cycle still obtains its grant before its own
- * transfer. R0356 delivered ADR-0016 Decision 3's access class: each
+ * transfer. R0358 activates the ratified configuration's slow-RAM
+ * window ($C00000-$C7FFFF, ADR-0016 D1/D7's "when configured"
+ * provision). R0356 delivered ADR-0016 Decision 3's access class: each
  * cycle now carries its window's class to the bus (chip and the
  * custom-register window ARBITRATED; ROM, CIA, placeholder devices
  * and unmapped space UNCONDITIONED), closing R0355's disclosed
@@ -35,6 +37,7 @@
 typedef enum am_memory_region_kind {
     AM_MEMORY_REGION_CHIP,     /* storage: chip[]                                */
     AM_MEMORY_REGION_ROM,      /* storage: rom[]; read-only on the timed path    */
+    AM_MEMORY_REGION_SLOW,     /* storage: slow[] (R0358, the ratified config)   */
     AM_MEMORY_REGION_DEVICE,   /* named placeholder: reads $0000, writes ignored */
     AM_MEMORY_REGION_UNMAPPED  /* H-M1: reads $0000, writes ignored              */
 } am_memory_region_kind_t;
@@ -53,9 +56,9 @@ static const region_row_t k_window_table[] = {
     { 0x200000u, 0x9FFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: primary auto-config space (unclaimed placeholder) */
     { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b); class H-M4 until the E clock exists */
     { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01); class H-M4 */
-    /* $C00000-$D7FFFF slow RAM: absent in the reference configuration ->
-     * UNMAPPED fall-through (ADR-0016 D1/D7: when configured it becomes
-     * a second arbitrated storage window). */
+    { 0xC00000u, 0xC7FFFFu, AM_MEMORY_REGION_SLOW, AM_BUS_ACCESS_ARBITRATED },      /* F-M1: "Internal expansion (slow) memory (on some systems)" - CONFIGURED, per Francesco's written ratification of 2026-08-24, through ADR-0016 D1/D7's own "when configured" provision. ARBITRATED: behind Agnus even though the custom chips cannot use it. */
+    /* $C80000-$D7FFFF: the rest of the slow window is NOT populated in
+     * the ratified configuration -> UNMAPPED fall-through (R0358). */
     { 0xDC0000u, 0xDCFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: real time clock (absent; placeholder) */
     { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
     { 0xE80000u, 0xE8FFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: auto-config space */
@@ -135,6 +138,9 @@ static uint8_t storage_byte_read(const am_memory_t *memory, resolved_t r)
     if (r.kind == AM_MEMORY_REGION_ROM) {
         return memory->rom[r.offset];
     }
+    if (r.kind == AM_MEMORY_REGION_SLOW) {
+        return memory->slow[r.offset];
+    }
     return 0x00u;
 }
 
@@ -142,6 +148,8 @@ static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
 {
     if (r.kind == AM_MEMORY_REGION_CHIP) {
         memory->chip[r.offset] = value;
+    } else if (r.kind == AM_MEMORY_REGION_SLOW) {
+        memory->slow[r.offset] = value;
     }
 }
 
@@ -445,7 +453,15 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
 
 static int storage_readable(am_memory_region_kind_t k)
 {
-    return k == AM_MEMORY_REGION_CHIP || k == AM_MEMORY_REGION_ROM;
+    return k == AM_MEMORY_REGION_CHIP || k == AM_MEMORY_REGION_ROM
+        || k == AM_MEMORY_REGION_SLOW;
+}
+
+/* RAM the host path may seed: chip and slow - ROM only through
+ * am_memory_load_rom (R0358 keeps R0355's asymmetry intact). */
+static int storage_writable(am_memory_region_kind_t k)
+{
+    return k == AM_MEMORY_REGION_CHIP || k == AM_MEMORY_REGION_SLOW;
 }
 
 am_status_t am_memory_storage_read32(const am_memory_t *memory, uint32_t address,
@@ -484,8 +500,8 @@ am_status_t am_memory_storage_write32(am_memory_t *memory, uint32_t address,
     }
     r_high = resolve_cycle(address);
     r_low = resolve_cycle(address + 2u);
-    if (r_high.kind != AM_MEMORY_REGION_CHIP || r_low.kind != AM_MEMORY_REGION_CHIP) {
-        return AM_ERROR_INVALID_ARGUMENT; /* seeding outside chip is a mistake, reported */
+    if (!storage_writable(r_high.kind) || !storage_writable(r_low.kind)) {
+        return AM_ERROR_INVALID_ARGUMENT; /* seeding outside RAM is a mistake, reported (R0358: chip or slow) */
     }
     path_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu), 0);
     path_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu), 0);
@@ -523,7 +539,7 @@ am_status_t am_memory_storage_write16(am_memory_t *memory, uint32_t address,
         return AM_ERROR_NOT_INITIALIZED;
     }
     r = resolve_cycle(address);
-    if (r.kind != AM_MEMORY_REGION_CHIP) {
+    if (!storage_writable(r.kind)) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     path_word_write(memory, address, value, 0);
@@ -561,7 +577,7 @@ am_status_t am_memory_storage_write8(am_memory_t *memory, uint32_t address,
         return AM_ERROR_NOT_INITIALIZED;
     }
     r = resolve_cycle(address);
-    if (r.kind != AM_MEMORY_REGION_CHIP) {
+    if (!storage_writable(r.kind)) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     storage_byte_write(memory, r, value);

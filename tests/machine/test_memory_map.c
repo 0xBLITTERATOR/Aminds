@@ -125,10 +125,16 @@ static void test_window_decode_one_probe_per_normative_row(void)
     CHECK(am_memory_read16(&mem, 0xBFF000u, &w) == AM_OK && w == 0x0000u,
           "row $BFF000 UNMAPPED: reads $0000");
 
-    /* $C00000-$D7FFFF UNMAPPED (slow RAM absent in the reference
-     * configuration - D1/D7) */
-    CHECK(am_memory_read16(&mem, 0xC00000u, &w) == AM_OK && w == 0x0000u,
-          "row $C00000 UNMAPPED (slow RAM absent): reads $0000");
+    /* $C00000-$C7FFFF SLOW storage (R0358). R0355 probed this row as
+     * UNMAPPED, "slow RAM absent in the reference configuration";
+     * Francesco's written ratification of 2026-08-24 configured the
+     * A501 trapdoor window through ADR-0016 D1/D7's own "when
+     * configured" provision, and this probe expired with it. */
+    CHECK(am_memory_storage_write16(&mem, 0xC00000u, 0x510Bu) == AM_OK
+              && am_memory_read16(&mem, 0xC00000u, &w) == AM_OK && w == 0x510Bu,
+          "row $C00000 SLOW storage (R0358, ratified config): round-trips");
+    CHECK(am_memory_read16(&mem, 0xC80000u, &w) == AM_OK && w == 0x0000u,
+          "row $C80000 UNMAPPED: the unpopulated rest of the slow window reads $0000");
 
     /* $D80000-$DBFFFF UNMAPPED */
     CHECK(am_memory_read16(&mem, 0xD80000u, &w) == AM_OK && w == 0x0000u,
@@ -475,10 +481,14 @@ static void test_am_memory_t_size_is_what_the_docs_claim(void)
           "chip window is exactly 512 KiB (node00D3 rows 1-2)");
     CHECK(sizeof(((am_memory_t *)0)->rom) == AM_MEMORY_ROM_SIZE,
           "ROM window is exactly 256 KiB (node00D3's 256K System ROM)");
-    CHECK(sizeof(am_memory_t) >= AM_MEMORY_CHIP_SIZE + AM_MEMORY_ROM_SIZE,
-          "am_memory_t carries both storage windows");
-    CHECK(sizeof(am_memory_t) <= AM_MEMORY_CHIP_SIZE + AM_MEMORY_ROM_SIZE + 64u,
-          "~768 KiB total: header fields and padding stay under 64 bytes "
+    CHECK(sizeof(((am_memory_t *)0)->slow) == AM_MEMORY_SLOW_SIZE,
+          "slow window is exactly 512 KiB (R0358, the ratified A501 trapdoor)");
+    CHECK(sizeof(am_memory_t) >= AM_MEMORY_CHIP_SIZE + AM_MEMORY_ROM_SIZE
+              + AM_MEMORY_SLOW_SIZE,
+          "am_memory_t carries all three storage windows (R0358)");
+    CHECK(sizeof(am_memory_t) <= AM_MEMORY_CHIP_SIZE + AM_MEMORY_ROM_SIZE
+              + AM_MEMORY_SLOW_SIZE + 64u,
+          "~1.25 MiB total: header fields and padding stay under 64 bytes "
           "(host stacks hold it; the 16 KiB target stack does NOT - "
           "target instances are static/.bss only, ADR-0016 C10)");
 }
@@ -789,6 +799,96 @@ static void test_machine_reset_performs_the_historical_sequence(void)
           "class followed the DECODE, not the address");
 }
 
+/* ------------------------------------------------------------------ */
+/* Group 11 (R0358) - the slow RAM configuration: 512 KB of A501      */
+/* trapdoor storage at $C00000-$C7FFFF, ARBITRATED, activated by      */
+/* Francesco's written ratification of 2026-08-24 through ADR-0016    */
+/* D1/D7's "when configured" provision. The CHIP pattern, verbatim.   */
+/* ------------------------------------------------------------------ */
+static void test_slow_ram_window_and_conventions(void)
+{
+    am_memory_t mem;
+    uint16_t w = 0u;
+    uint8_t b = 0u;
+
+    printf("test_slow_ram_window_and_conventions\n");
+
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+
+    /* Roundtrips at both ends, both paths. */
+    CHECK(am_memory_storage_write16(&mem, AM_MEMORY_SLOW_BASE, 0xA501u) == AM_OK
+              && am_memory_read16(&mem, AM_MEMORY_SLOW_BASE, &w) == AM_OK
+              && w == 0xA501u,
+          "slow $C00000: sextet seed, timed read");
+    CHECK(am_memory_write16(&mem, 0xC7FFFEu, 0x1A3Cu) == AM_OK
+              && am_memory_storage_read16(&mem, 0xC7FFFEu, &w) == AM_OK
+              && w == 0x1A3Cu,
+          "slow $C7FFFE (last word): timed write, sextet read");
+
+    /* The unpopulated remainder keeps R0355's conventions. */
+    CHECK(am_memory_read16(&mem, 0xC80000u, &w) == AM_OK && w == 0x0000u,
+          "$C80000 reads $0000 - the rest of the slow window is NOT populated "
+          "in the ratified configuration (R0358)");
+    CHECK(am_memory_read16(&mem, 0xD7FFFEu, &w) == AM_OK && w == 0x0000u,
+          "$D7FFFE reads $0000 - UNMAPPED to the window's documented end");
+    CHECK(am_memory_storage_write16(&mem, 0xC80000u, 0xFFFFu)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "sextet write to the unpopulated remainder is reported (U6)");
+
+    /* Masking (F-M5) reaches slow like every window. */
+    CHECK(am_memory_read16(&mem, 0x01C00000u, &w) == AM_OK && w == 0xA501u,
+          "timed read16 at $1C00000 equals slow $C00000 - 24-bit masking");
+
+    /* The seam at slow's last byte: per-byte resolution composes
+     * slow[last] with $C80000's $00 (the R0355 seam rule). */
+    CHECK(am_memory_read16(&mem, 0xC7FFFFu, &w) == AM_OK && w == 0x3C00u,
+          "word read at $C7FFFF composes slow's last byte with the "
+          "unmapped remainder's $00");
+
+    /* The overlay redirects $000000-$03FFFF only - slow is untouched. */
+    CHECK(am_memory_set_overlay(&mem, 1) == AM_OK
+              && am_memory_read16(&mem, AM_MEMORY_SLOW_BASE, &w) == AM_OK
+              && w == 0xA501u
+              && am_memory_set_overlay(&mem, 0) == AM_OK,
+          "slow RAM is visible with the overlay ON - the redirect covers "
+          "$000000-$03FFFF only (R0357)");
+    (void)b;
+}
+
+static void test_slow_ram_is_arbitrated_and_seeding_is_free(void)
+{
+    am_machine_t m = {0};
+    uint64_t before;
+    uint32_t words_before;
+    uint16_t w = 0u;
+
+    printf("test_slow_ram_is_arbitrated_and_seeding_is_free\n");
+
+    CHECK(am_machine_init(&m) == AM_OK, "composed machine initializes");
+    before = m.timing.cck;
+    words_before = m.bus.cpu_word_cycles;
+    CHECK(am_memory_storage_write16(&m.memory, AM_MEMORY_SLOW_BASE, 0xC0DEu) == AM_OK
+              && m.timing.cck == before && m.bus.cpu_word_cycles == words_before,
+          "seeding slow through the sextet costs 0 CCK and 0 word cycles");
+
+    /* ARBITRATED at an odd slot: 1 CCK eligibility wait + 2 CCK cycle -
+     * the same H-3 contention chip pays, because the trapdoor sits
+     * behind Agnus even though the custom chips cannot use it
+     * (ADR-0016 D1's class column, activated by R0358). */
+    CHECK(am_bus_settle(&m.bus) == AM_OK, "settled before the parity probe");
+    if (m.timing.hpos % 2u == 0u) {
+        CHECK(am_timing_tick(&m.timing) == AM_OK, "tick onto an odd slot");
+    }
+    CHECK(m.timing.hpos % 2u == 1u, "precondition: an odd slot");
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, AM_MEMORY_SLOW_BASE, &w) == AM_OK
+              && w == 0xC0DEu,
+          "slow read16 from an odd slot is granted and returns the seed");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+          "slow RAM from an odd slot costs 3 CCK - ARBITRATED, exactly like "
+          "chip (R0358; ADR-0016 D1/D7)");
+}
+
 int main(void)
 {
     printf("=== Aminds R0355 Memory System - The Historical Map verification ===\n\n");
@@ -807,6 +907,8 @@ int main(void)
     test_reset_overlay_decode_and_scope();
     test_reset_instruction_reasserts_the_overlay();
     test_machine_reset_performs_the_historical_sequence();
+    test_slow_ram_window_and_conventions();
+    test_slow_ram_is_arbitrated_and_seeding_is_free();
 
     printf("\n");
     if (g_failures == 0) {

@@ -91,6 +91,21 @@
 #define AM_MEMORY_ROM_BASE   0xFC0000u
 
 /*
+ * The third storage window (R0358): 512 KB of A501 trapdoor slow RAM
+ * at $C00000-$C7FFFF - the configuration Francesco ratified in
+ * writing on 2026-08-24, activating the provision ADR-0016
+ * Decision 1/7 already normed ("SLOW storage, ARBITRATED, when
+ * configured"). ARBITRATED because it sits behind Agnus's arbitration
+ * even though the custom chips cannot use it; invisible to them,
+ * which is exactly why the ratification chose it over 1 MB of
+ * contiguous chip RAM (a known portion of Kickstart-1.3-era software
+ * assumes 512 KB chip and breaks otherwise - the recorded
+ * motivation). $C80000-$D7FFFF stays UNMAPPED.
+ */
+#define AM_MEMORY_SLOW_SIZE  (512u * 1024u)
+#define AM_MEMORY_SLOW_BASE  0xC00000u
+
+/*
  * Forward declaration ONLY (ADR-0015 Alternative E3): am_memory.h does
  * not include am_bus.h, and am_bus.h does not include am_memory.h, so
  * there is no cycle at type level. Only am_memory.c, which must call
@@ -135,6 +150,7 @@ typedef struct am_memory {
     unsigned char rom[AM_MEMORY_ROM_SIZE];   /* $FC0000-$FFFFFF; read-only
                                               * on the timed path - loaded
                                               * only by am_memory_load_rom */
+    unsigned char slow[AM_MEMORY_SLOW_SIZE]; /* $C00000-$C7FFFF (R0358) */
 } am_memory_t;
 
 /*
@@ -142,7 +158,8 @@ typedef struct am_memory {
  * bytes 0, no bus attached, no ROM image loaded, overlay OFF - the
  * overlay belongs to RESET, not to construction; see am_memory_reset).
  *
- * SIZE NOTE (ADR-0016 B2/C10): am_memory_t is now ~768 KB. Host tests
+ * SIZE NOTE (ADR-0016 B2/C10; R0358): am_memory_t is now ~1.25 MB
+ * (chip + ROM + slow). Host tests
  * keep stack instances (default host stack 8 MiB; the build guards
  * frame growth with -Wframe-larger-than). On the bare-metal target the
  * 16 KiB stack in link.ld means machine instances live in static
