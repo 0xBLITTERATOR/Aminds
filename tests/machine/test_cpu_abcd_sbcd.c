@@ -492,11 +492,162 @@ static void test_sbcd_pd_source_read_failure_leaves_cpu_and_memory_completely_un
     memfault_reset();
 }
 
+
+/* ---------------------------------------------------------------- */
+/* R0370: the decimal correction, and the same-register predecrement */
+/*                                                                   */
+/* Two independent defects, both found by instruments this project   */
+/* did not write, and neither visible to a test written by the same  */
+/* hand as the code.                                                 */
+/* ---------------------------------------------------------------- */
+
+static void test_abcd_valid_bcd_is_plain_decimal_arithmetic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned a_tens, a_ones, b_tens, b_ones;
+    int failures = 0;
+
+    printf("test_abcd_valid_bcd_is_plain_decimal_arithmetic\n");
+
+    /* The whole DEFINED domain, exhaustively: every valid-BCD operand
+     * pair. This is the manual's own definition of ABCD - Source(10) +
+     * Destination(10) + X - and nothing about the undefined domain may
+     * be allowed to disturb it. */
+    for (a_tens = 0; a_tens <= 9u; a_tens++) {
+    for (a_ones = 0; a_ones <= 9u; a_ones++) {
+    for (b_tens = 0; b_tens <= 9u; b_tens++) {
+    for (b_ones = 0; b_ones <= 9u; b_ones++) {
+        unsigned a = (a_tens << 4) | a_ones;
+        unsigned b = (b_tens << 4) | b_ones;
+        unsigned sum = (a_tens * 10u + a_ones) + (b_tens * 10u + b_ones);
+        unsigned expect = (((sum / 10u) % 10u) << 4) | (sum % 10u);
+        unsigned expect_c = (sum > 99u) ? 1u : 0u;
+
+        am_cpu_init(&cpu);
+        am_memory_init(&memory);
+        am_memory_write16(&memory, 0x00000010u, 0xC300u); /* ABCD D0,D1 */
+        cpu.pc = 0x00000010u;
+        cpu.d[0] = (uint32_t)b;
+        cpu.d[1] = (uint32_t)a;
+        if (am_cpu_execute_instruction(&cpu, &memory) != AM_OK) { failures++; continue; }
+        if ((cpu.d[1] & 0xFFu) != expect) { failures++; }
+        if (((cpu.sr & AM_CPU_SR_C) ? 1u : 0u) != expect_c) { failures++; }
+    }}}}
+    CHECK(failures == 0,
+          "all 10,000 valid-BCD ABCD pairs reproduce plain decimal arithmetic");
+}
+
+static void test_abcd_low_digit_correction_can_carry_twice(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_abcd_low_digit_correction_can_carry_twice\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, 0xC300u); /* ABCD D0,D1 */
+    cpu.pc = 0x00000010u;
+    cpu.d[0] = 0x0Fu;
+    cpu.d[1] = 0x0Fu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ABCD $0F,$0F executes");
+    /* $F + $F is 30; the +6 correction makes 36, which carries TWO into
+     * the high digit. The pre-R0370 algorithm subtracted 10 exactly once
+     * and then masked, producing $14. */
+    CHECK((cpu.d[1] & 0xFFu) == 0x24u,
+          "the low-digit correction carries twice: $24, not the single-subtract $14");
+}
+
+static void test_abcd_predecrement_same_register_decrements_twice(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte = 0u;
+
+    printf("test_abcd_predecrement_same_register_decrements_twice\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* ABCD -(A3),-(A3): source at A3-1, destination at A3-2. */
+    am_memory_write16(&memory, 0x00000010u, 0xC70Bu);
+    am_memory_write8(&memory, 0x000001FFu, 0x01u); /* the source byte, at A3-1 */
+    am_memory_write8(&memory, 0x000001FEu, 0x02u); /* the destination byte, at A3-2 */
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ABCD -(A3),-(A3) executes");
+    CHECK(cpu.a[3] == 0x000001FEu,
+          "A3 was predecremented TWICE - once per operand - ending at $1FE");
+    CHECK(am_memory_read8(&memory, 0x000001FEu, &byte) == AM_OK, "destination readable");
+    CHECK(byte == 0x03u,
+          "the result was written at A3-2 and is $02 + $01: the two operands "
+          "are DIFFERENT bytes, not the same one read twice");
+}
+
+static void test_sbcd_predecrement_same_register_decrements_twice(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte = 0u;
+
+    printf("test_sbcd_predecrement_same_register_decrements_twice\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, 0x870Bu); /* SBCD -(A3),-(A3) */
+    am_memory_write8(&memory, 0x000001FFu, 0x01u); /* source */
+    am_memory_write8(&memory, 0x000001FEu, 0x05u); /* destination */
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SBCD -(A3),-(A3) executes");
+    CHECK(cpu.a[3] == 0x000001FEu, "A3 predecremented twice, ending at $1FE");
+    CHECK(am_memory_read8(&memory, 0x000001FEu, &byte) == AM_OK, "destination readable");
+    CHECK(byte == 0x04u, "$05 - $01 = $04, computed from two distinct bytes");
+}
+
+static void test_sbcd_valid_bcd_is_plain_decimal_arithmetic(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    unsigned a_tens, a_ones, b_tens, b_ones;
+    int failures = 0;
+
+    printf("test_sbcd_valid_bcd_is_plain_decimal_arithmetic\n");
+    for (a_tens = 0; a_tens <= 9u; a_tens++) {
+    for (a_ones = 0; a_ones <= 9u; a_ones++) {
+    for (b_tens = 0; b_tens <= 9u; b_tens++) {
+    for (b_ones = 0; b_ones <= 9u; b_ones++) {
+        unsigned a = (a_tens << 4) | a_ones;
+        unsigned b = (b_tens << 4) | b_ones;
+        int diff = (int)(a_tens * 10u + a_ones) - (int)(b_tens * 10u + b_ones);
+        unsigned wrapped = (unsigned)((diff % 100 + 100) % 100);
+        unsigned expect = ((wrapped / 10u) << 4) | (wrapped % 10u);
+        unsigned expect_c = (diff < 0) ? 1u : 0u;
+
+        am_cpu_init(&cpu);
+        am_memory_init(&memory);
+        am_memory_write16(&memory, 0x00000010u, 0x8300u); /* SBCD D0,D1 */
+        cpu.pc = 0x00000010u;
+        cpu.d[0] = (uint32_t)b;
+        cpu.d[1] = (uint32_t)a;
+        if (am_cpu_execute_instruction(&cpu, &memory) != AM_OK) { failures++; continue; }
+        if ((cpu.d[1] & 0xFFu) != expect) { failures++; }
+        if (((cpu.sr & AM_CPU_SR_C) ? 1u : 0u) != expect_c) { failures++; }
+    }}}}
+    CHECK(failures == 0,
+          "all 10,000 valid-BCD SBCD pairs reproduce plain decimal arithmetic");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Arithmetic - ABCD and SBCD, "
            "Dy,Dx and -(Ay),-(Ax) verification (R0293) ===\n");
 
+    test_abcd_valid_bcd_is_plain_decimal_arithmetic();
+    test_sbcd_valid_bcd_is_plain_decimal_arithmetic();
+    test_abcd_low_digit_correction_can_carry_twice();
+    test_abcd_predecrement_same_register_decrements_twice();
+    test_sbcd_predecrement_same_register_decrements_twice();
     test_abcd_basic_no_carry();
     test_abcd_low_nibble_correction();
     test_abcd_decimal_carry_wraps_and_sets_carry();

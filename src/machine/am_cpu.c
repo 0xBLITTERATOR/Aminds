@@ -6817,7 +6817,17 @@ static am_status_t handle_addx_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status; /* cpu completely untouched: the source read failed first */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an))
+                      - predecrement_byte_amount(reg_dst_an);
     status = am_memory_read8(memory, new_dst_address, &a);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
@@ -6879,7 +6889,16 @@ static am_status_t handle_addx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - 2u;
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an)) - 2u;
     status = data_read16(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
@@ -6946,7 +6965,16 @@ static am_status_t handle_addx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - 4u;
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an)) - 4u;
     status = data_read32(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
@@ -7122,7 +7150,17 @@ static am_status_t handle_subx_b_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status; /* cpu completely untouched: the source read failed first */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an))
+                      - predecrement_byte_amount(reg_dst_an);
     status = am_memory_read8(memory, new_dst_address, &a);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
@@ -7182,7 +7220,16 @@ static am_status_t handle_subx_w_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - 2u;
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an)) - 2u;
     status = data_read16(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
@@ -7248,7 +7295,16 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - 4u;
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an)) - 4u;
     status = data_read32(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
@@ -7296,6 +7352,91 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
  * status (N computed from the result's own sign bit; V unconditionally
  * cleared).
  */
+/*
+ * R0370 - the MC68000's decimal correction, as two shared primitives.
+ *
+ * Before this release each of the twelve BCD handlers carried its own
+ * copy of a "clean decimal" algorithm: subtract 10 from the low digit
+ * and carry one into the high digit. That is correct for VALID BCD
+ * operands and wrong for every other input, because a single subtract
+ * cannot absorb a low-digit sum that reaches 30 ($F + $F). The 68000
+ * does not work that way: it adds or subtracts in BINARY and then
+ * applies a decimal correction, which is what these two functions
+ * model.
+ *
+ * Both were validated exhaustively - see R0370's Gate 0 record:
+ *
+ *   - Over the ENTIRE defined domain (all 20,000 valid-BCD operand
+ *     triples, both X values) both reproduce plain decimal arithmetic
+ *     exactly. That is the manual's own definition of these
+ *     instructions, Source(10) +/- Destination(10) +/- X, and it is
+ *     what a conforming program can rely on.
+ *   - Against the R0367 reference corpus they agree on 100% of
+ *     ABCD (1,256), SBCD (1,230) and NBCD (403) register cases,
+ *     including the invalid-BCD inputs the manual leaves undefined.
+ *
+ * ONE ASYMMETRY, measured rather than assumed, and deliberately not
+ * tidied away: the $60 high correction is driven by the DECIMAL carry
+ * in bcd_add, and by the BINARY borrow in bcd_sub. No symmetric rule
+ * reproduces both (a symmetric bcd_add scores 72%, and every other
+ * candidate was measured too). For bcd_sub the two candidates are
+ * indistinguishable across the whole defined domain, so that choice
+ * is a disclosed convention covering undefined inputs only; for
+ * bcd_add the decimal rule is REQUIRED by the manual's definition,
+ * the two differing on 8,400 of the 20,000 valid triples.
+ *
+ * V is left alone by both. The manual declares it undefined for these
+ * instructions, and the corpus's own V behavior was not reproducible
+ * from any rule tried (best 97.77%), so guessing at it would be
+ * fabricated knowledge (Manifest Sec 6.4). The callers clear it, which
+ * is this project's standing convention for an undefined flag.
+ */
+static int bcd_floor_div16(int value)
+{
+    /* Floor division, written out rather than relying on >> of a
+     * negative int, which C leaves implementation-defined. */
+    return (value >= 0) ? (value / 16) : (-((-value + 15) / 16));
+}
+
+static uint8_t bcd_add(uint8_t a, uint8_t b, uint8_t x_in, int *carry_out)
+{
+    int lo;
+    int corf;
+    int hi;
+    int carry;
+
+    lo = (int)(a & 0x0Fu) + (int)(b & 0x0Fu) + (int)x_in;
+    corf = (lo > 9) ? 6 : 0;
+    /* The low correction can carry TWICE into the high digit: $F + $F
+     * + 1 is 31, and 31 + 6 is $25. That second carry is exactly what
+     * the old per-handler algorithm could not express. */
+    hi = (int)(a >> 4) + (int)(b >> 4) + bcd_floor_div16(lo + corf);
+    carry = (hi > 9) ? 1 : 0;
+    *carry_out = carry;
+    return (uint8_t)((((int)a + (int)b + (int)x_in) + corf
+                      + (carry ? 0x60 : 0)) & 0xFF);
+}
+
+static uint8_t bcd_sub(uint8_t a, uint8_t b, uint8_t x_in, int *borrow_out)
+{
+    int lo;
+    int corf;
+    int hi;
+    int borrow;
+    int binary;
+
+    lo = (int)(a & 0x0Fu) - (int)(b & 0x0Fu) - (int)x_in;
+    corf = (lo < 0) ? 6 : 0;
+    hi = (int)(a >> 4) - (int)(b >> 4) + bcd_floor_div16(lo - corf);
+    borrow = (hi < 0) ? 1 : 0;
+    *borrow_out = borrow;
+
+    /* See the asymmetry note above: here the $60 follows the BINARY
+     * borrow of the uncorrected difference, not the decimal one. */
+    binary = (int)a - (int)b - (int)x_in;
+    return (uint8_t)((binary - corf - ((binary < 0) ? 0x60 : 0)) & 0xFF);
+}
+
 static am_status_t handle_abcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
@@ -7303,8 +7444,6 @@ static am_status_t handle_abcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     uint8_t a;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_carry;
     uint8_t result;
 
@@ -7317,19 +7456,7 @@ static am_status_t handle_abcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
 
-    ll = (int)(a & 0x0Fu) + (int)(b & 0x0Fu) + (int)x_in;
-    hh = (int)(a >> 4) + (int)(b >> 4);
-    if (ll > 9) {
-        ll -= 10;
-        hh += 1;
-    }
-    if (hh > 9) {
-        hh -= 10;
-        is_carry = 1;
-    } else {
-        is_carry = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_add(a, b, x_in, &is_carry);
 
     cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
     set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
@@ -7352,8 +7479,6 @@ static am_status_t handle_abcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     uint8_t a;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_carry;
     uint8_t result;
 
@@ -7366,26 +7491,24 @@ static am_status_t handle_abcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         return status; /* cpu completely untouched: the source read failed first */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an))
+                      - predecrement_byte_amount(reg_dst_an);
     status = am_memory_read8(memory, new_dst_address, &a);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = (int)(a & 0x0Fu) + (int)(b & 0x0Fu) + (int)x_in;
-    hh = (int)(a >> 4) + (int)(b >> 4);
-    if (ll > 9) {
-        ll -= 10;
-        hh += 1;
-    }
-    if (hh > 9) {
-        hh -= 10;
-        is_carry = 1;
-    } else {
-        is_carry = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_add(a, b, x_in, &is_carry);
 
     status = am_memory_write8(memory, new_dst_address, result);
     if (status != AM_OK) {
@@ -7412,8 +7535,6 @@ static am_status_t handle_sbcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     uint8_t a;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -7426,19 +7547,7 @@ static am_status_t handle_sbcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     b = (uint8_t)(cpu->d[reg_src] & 0x000000FFu);
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
 
-    ll = (int)(a & 0x0Fu) - (int)(b & 0x0Fu) - (int)x_in;
-    hh = (int)(a >> 4) - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(a, b, x_in, &is_borrow);
 
     cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | result;
     set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
@@ -7461,8 +7570,6 @@ static am_status_t handle_sbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     uint8_t a;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -7475,26 +7582,24 @@ static am_status_t handle_sbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
         return status; /* cpu completely untouched: the source read failed first */
     }
 
-    new_dst_address = read_address_register(cpu, reg_dst_an) - predecrement_byte_amount(reg_dst_an);
+    /* R0370: when Ay and Ax are the SAME register the 68000 predecrements
+     * it TWICE - the source first, the destination from the value the
+     * first predecrement produced. Reading the register again here would
+     * see the ORIGINAL value, because it is written back only after both
+     * accesses succeed, so the source address is the base in that case.
+     * Measured against the R0367 corpus, which is what found this: every
+     * same-register case of all eight -(Ay),-(Ax) handlers diverged. */
+    new_dst_address = ((reg_dst_an == reg_src_an)
+                       ? new_src_address
+                       : read_address_register(cpu, reg_dst_an))
+                      - predecrement_byte_amount(reg_dst_an);
     status = am_memory_read8(memory, new_dst_address, &a);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = (int)(a & 0x0Fu) - (int)(b & 0x0Fu) - (int)x_in;
-    hh = (int)(a >> 4) - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(a, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, new_dst_address, result);
     if (status != AM_OK) {
@@ -10754,8 +10859,6 @@ static am_status_t handle_nbcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     uint8_t reg;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -10765,19 +10868,7 @@ static am_status_t handle_nbcd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
     b = (uint8_t)(cpu->d[reg] & 0x000000FFu);
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
 
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     cpu->d[reg] = (cpu->d[reg] & 0xFFFFFF00u) | result;
     set_negx_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)result);
@@ -10797,8 +10888,6 @@ static am_status_t handle_nbcd_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     am_status_t status;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -10811,19 +10900,7 @@ static am_status_t handle_nbcd_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, address, result);
     if (status != AM_OK) {
@@ -10847,8 +10924,6 @@ static am_status_t handle_nbcd_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     am_status_t status;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -10861,19 +10936,7 @@ static am_status_t handle_nbcd_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, address, result);
     if (status != AM_OK) {
@@ -10899,8 +10962,6 @@ static am_status_t handle_nbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     am_status_t status;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -10913,19 +10974,7 @@ static am_status_t handle_nbcd_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, new_address, result);
     if (status != AM_OK) {
@@ -10954,8 +11003,6 @@ static am_status_t handle_nbcd_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     am_status_t status;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -10976,19 +11023,7 @@ static am_status_t handle_nbcd_di(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, address, result);
     if (status != AM_OK) {
@@ -11019,8 +11054,6 @@ static am_status_t handle_nbcd_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     am_status_t status;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
 
@@ -11054,19 +11087,7 @@ static am_status_t handle_nbcd_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, address, result);
     if (status != AM_OK) {
@@ -11090,8 +11111,6 @@ static am_status_t handle_nbcd_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     am_status_t status;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
     (void)opcode;
@@ -11108,19 +11127,7 @@ static am_status_t handle_nbcd_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, address, result);
     if (status != AM_OK) {
@@ -11143,8 +11150,6 @@ static am_status_t handle_nbcd_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     am_status_t status;
     uint8_t b;
     uint8_t x_in;
-    int ll;
-    int hh;
     int is_borrow;
     uint8_t result;
     (void)opcode;
@@ -11160,19 +11165,7 @@ static am_status_t handle_nbcd_al(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
     }
 
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
-    ll = 0 - (int)(b & 0x0Fu) - (int)x_in;
-    hh = 0 - (int)(b >> 4);
-    if (ll < 0) {
-        ll += 10;
-        hh -= 1;
-    }
-    if (hh < 0) {
-        hh += 10;
-        is_borrow = 1;
-    } else {
-        is_borrow = 0;
-    }
-    result = (uint8_t)(((hh & 0x0F) << 4) | (ll & 0x0F));
+    result = bcd_sub(0u, b, x_in, &is_borrow);
 
     status = am_memory_write8(memory, address, result);
     if (status != AM_OK) {

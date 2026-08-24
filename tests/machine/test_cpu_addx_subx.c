@@ -631,11 +631,70 @@ static void test_subx_l_pd_destination_read_failure_leaves_cpu_and_memory_comple
     memfault_reset();
 }
 
+
+/* ---------------------------------------------------------------- */
+/* R0370: the same-register predecrement.                            */
+/*                                                                   */
+/* ADDX/SUBX -(Ay),-(Ax) with Ay == Ax predecrements the register    */
+/* TWICE: the source is fetched from An-size and the destination     */
+/* from An-2*size. Before R0370 both operands were taken from the    */
+/* SAME address, because the register was read a second time before  */
+/* the first predecrement had been written back. Found by the R0367  */
+/* reference vectors, which reported every same-register case as a   */
+/* divergence.                                                       */
+/* ---------------------------------------------------------------- */
+
+static void test_addx_b_predecrement_same_register_decrements_twice(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t byte = 0u;
+
+    printf("test_addx_b_predecrement_same_register_decrements_twice\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, 0xD70Bu); /* ADDX.B -(A3),-(A3) */
+    am_memory_write8(&memory, 0x000001FFu, 0x11u);    /* source, at A3-1 */
+    am_memory_write8(&memory, 0x000001FEu, 0x22u);    /* destination, at A3-2 */
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADDX.B -(A3),-(A3) executes");
+    CHECK(cpu.a[3] == 0x000001FEu, "A3 predecremented twice, ending at $1FE");
+    CHECK(am_memory_read8(&memory, 0x000001FEu, &byte) == AM_OK, "destination readable");
+    CHECK(byte == 0x33u,
+          "$22 + $11 = $33: two DISTINCT bytes, not one byte added to itself");
+}
+
+static void test_subx_w_predecrement_same_register_decrements_twice(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t word = 0u;
+
+    printf("test_subx_w_predecrement_same_register_decrements_twice\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, 0x974Bu); /* SUBX.W -(A3),-(A3) */
+    am_memory_write16(&memory, 0x000001FEu, 0x0011u); /* source, at A3-2 */
+    am_memory_write16(&memory, 0x000001FCu, 0x0099u); /* destination, at A3-4 */
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000200u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "SUBX.W -(A3),-(A3) executes");
+    CHECK(cpu.a[3] == 0x000001FCu,
+          "A3 predecremented twice by the OPERAND size, ending at $1FC");
+    CHECK(am_memory_read16(&memory, 0x000001FCu, &word) == AM_OK, "destination readable");
+    CHECK(word == 0x0088u, "$0099 - $0011 = $0088, from two distinct words");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Arithmetic - ADDX.B/.W/.L and SUBX.B/.W/.L, "
            "Dy,Dx and -(Ay),-(Ax) verification (R0292) ===\n");
 
+    test_addx_b_predecrement_same_register_decrements_twice();
+    test_subx_w_predecrement_same_register_decrements_twice();
     test_addx_l_basic_x_clear();
     test_addx_l_x_set_consumes_incoming_extend();
     test_addx_l_carry_boundary();
