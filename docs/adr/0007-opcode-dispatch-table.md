@@ -1,6 +1,19 @@
 # ADR-0007: Introducing the {mask, match, handler} Opcode Dispatch Table
 
-**Status:** Accepted
+**Status:** Accepted — **AMENDED by ADR-0018** (2026-08-24, ratified
+by Francesco in the same instruction that ratified ADR-0018). The table
+itself, its `(mask, match, handler)` row shape and its exactness
+property are UNCHANGED and remain in force. Two things are superseded:
+the **linear first-match scan** (replaced by a direct index derived
+from this same table — the table stays the single source of truth), and
+the Future Implications expectation below that "every new instruction
+adds exactly one row and one static handler", which ADR-0017 had
+already stretched to many rows behind one handler.
+
+The revisit trigger this ADR pre-registered — *"if/when the table's
+size or decode-dimension count makes linear scan a genuine
+constraint"* — was **discharged** by ADR-0018 with a measurement: at
+1,394 rows the scan was 95-98% of execution time.
 **Release:** R0005_CPU_Instruction_Decoding
 **Date:** 2026-08-09
 

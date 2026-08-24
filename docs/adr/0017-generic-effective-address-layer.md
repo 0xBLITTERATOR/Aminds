@@ -28,6 +28,19 @@ and `gate2_review_pass2_blind.md`. Their merged, de-duplicated union of
 the reviews themselves (recorded in §Gate 2 outcome below). Both reviews closed by
 submitting their verdicts for Francesco's approval; that approval
 arrived as the instruction quoted in the Status above.
+**Amended:** Decision 6's answer to ADR-0007's revisit trigger — *"keep
+the flat, linearly-scanned table"* — is **superseded by ADR-0018**
+(2026-08-24, ratified by Francesco in the same instruction). That
+answer was correct when it was given: it had a scan-DEPTH measurement
+(mean 359 to 1,254 comparisons) but no TIME measurement, and the time
+measurement is what changed the calculus. Two consequences are recorded
+here rather than left to be inferred: Decision 6's front-placement of
+the 280 MOVE rows becomes moot under an O(1) index (R0365 deliberately
+did NOT revert it — §6.5), and Decision 6's **disjointness requirement
+is PROMOTED**, from a safety check on a row reordering to the
+correctness premise of the dispatcher itself. Everything else in this
+ADR — the effective-address layer, its semantics, its timing tables —
+is untouched and remains in force.
 **Release:** R0361_CPU_Generic_Effective_Address_Layer
 **Date:** 2026-08-24
 

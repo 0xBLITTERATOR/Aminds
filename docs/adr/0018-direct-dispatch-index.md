@@ -1,9 +1,20 @@
 # ADR-0018: The Direct Dispatch Index
 
-**Status:** **Accepted subject to ratification** — AMENDED 2026-08-24
-after Gate 2, then adopted under Francesco's instruction of the same
-day ("OK procedi"), given after both verdicts and this amended text
-were reported to him. Final authority remains his (§6.3).
+**Status:** Accepted — **RATIFIED by Francesco in writing,
+2026-08-24** ("OK ratifico ADR-0018 ed emendo ADR-0007 e ADR-0017"),
+given after the substance was put to him: the mechanism and its
+guarantees, the amendment of two ADRs rather than one, the promotion of
+ADR-0017 Decision 6's disjointness requirement to a correctness
+premise, the §16.3 exception for the machine model's first file-scope
+mutable object, the constraint that the index remain outside
+`am_cpu_t`, and Alternative E's §4.5.1 reopen trigger. **He ratified as
+written and, in the same instruction, confirmed the amendments to
+ADR-0007 and ADR-0017**, which are recorded in those documents.
+
+History: AMENDED 2026-08-24 after Gate 2, then adopted under his
+instruction of the same day ("OK procedi"), given after both verdicts
+and the amended text were reported to him — that ratification has now
+arrived.
 Francesco authorised the work in writing on 2026-08-24 ("Procedi,
 voglio che tu predisponga una nuova ADR e che definisci ed implementi
 un sistema di dispatch il più efficiente e moderno possibile").

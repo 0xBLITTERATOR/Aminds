@@ -496,7 +496,18 @@ da `k_opcode_table` per enumerazione dei sottoinsiemi di bit liberi:
   ADR-0015 impone l'addebito. **Il dispatch ha smesso di essere dove
   sta il tempo: la prossima domanda è sul bus.**
 
-**RATIFICA IN ATTESA:** ADR-0018 (Accepted subject to ratification).
+**RATIFICA EVASA:** ADR-0018 **ratificata da Francesco il 2026-08-24**
+("OK ratifico ADR-0018 ed emendo ADR-0007 e ADR-0017"), dopo che gli è
+stata esposta la sostanza. Con la stessa istruzione ha **confermato gli
+emendamenti ad ADR-0007 e ADR-0017**, ora registrati nei rispettivi
+documenti: in ADR-0007 sono superate la scansione lineare e
+l'aspettativa «una riga un handler» (il trigger di revisione che quella
+ADR aveva pre-registrato è DISCHARGED con misura); in ADR-0017 è
+superata la Decisione 6 nella parte che ri-affermava la tabella piatta,
+e il suo requisito di disgiunzione è PROMOSSO a premessa di correttezza
+del dispatcher.
+
+**Nessuna ratifica pendente.**
 
 **Registrato e non fatto (§24.3):** dopo R0365 il ~90% del costo per
 istruzione è un `am_memory_read16` caricato sul bus — ogni ulteriore
