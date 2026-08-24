@@ -35,7 +35,14 @@ static int g_failures = 0;
     } while (0)
 
 #define OPCODE_MOVE_W_PI_DN(dst, src) ((uint16_t)(AM_CPU_OPCODE_MOVE_W_PI_DN_MATCH | ((dst) << 9) | (src)))
-#define OPCODE_MOVE_L_DN_PI(src, an)  ((uint16_t)(AM_CPU_OPCODE_MOVE_L_DN_PI_MATCH | ((src) << 9) | (an)))
+/* R0372: MOVE encodes its DESTINATION register in bits 11-9 and its
+ * SOURCE register in bits 2-0. For MOVE.L Dn,(An)+ the destination is
+ * the address register, so `an` belongs in bits 11-9 - the opposite of
+ * what this macro did until R0372, which silently assembled a different,
+ * non-trapping instruction. See tests/machine/test_cpu_move.c:214, whose
+ * move_opcode(MATCH, dst_an, src) call has the fields the right way
+ * round. */
+#define OPCODE_MOVE_L_DN_PI(src, an)  ((uint16_t)(AM_CPU_OPCODE_MOVE_L_DN_PI_MATCH | ((an) << 9) | (src)))
 #define OPCODE_MOVE_W_DI_DN(dst, an)  ((uint16_t)(AM_CPU_OPCODE_MOVE_W_DI_DN_MATCH | ((dst) << 9) | (an)))
 #define OPCODE_CMPI_W_AI(an)          ((uint16_t)(AM_CPU_OPCODE_CMPI_W_AI_MATCH | (an)))
 #define OPCODE_TST_W_AI(an)           ((uint16_t)(AM_CPU_OPCODE_TST_W_AI_MATCH | (an)))
@@ -85,6 +92,16 @@ static void test_move_l_dn_pi_odd_destination_traps_without_incrementing_an(void
     cpu.ssp = 0x00000300u;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L D1,(A0)+ at an odd address traps");
+    /* R0372: this test asserted only AM_OK and an unchanged A0, and both
+     * held for the wrong reason - the macro assembled MOVE.L D0,(A1)+,
+     * which does not trap, and A0 was unchanged because it was not an
+     * operand at all. The two checks below are what make the trap a
+     * fact: no instruction that merely SUCCEEDS can move the pc to the
+     * vector or push a seven-word frame. */
+    CHECK(cpu.pc == 0x00000200u,
+          "pc vectored through the Address Error vector - the trap actually fired");
+    CHECK(cpu.ssp == 0x00000300u - 14u,
+          "the seven-word group-0 frame was pushed");
     CHECK(cpu.a[0] == 0x00000103u, "*** A0 was NOT incremented - the postincrement side effect never commits on a trap");
 }
 

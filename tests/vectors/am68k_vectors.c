@@ -58,9 +58,15 @@ static void report(const char *what, long ok, long total)
     printf("  %-28s %7ld / %-7ld  %6.2f%%\n", what, ok, total, pct);
 }
 
+/* R0371: a histogram of which OPCODES diverge. A family-level
+ * percentage says something is wrong; this says WHICH form, which is
+ * the difference between a number and a lead. */
+static unsigned long g_div_by_opcode[65536];
+
 int main(void)
 {
     static char line[1 << 16];
+    unsigned long divergent_opcodes = 0;
     struct tally t;
     long first_divergences = 0;
 
@@ -70,6 +76,7 @@ int main(void)
         unsigned long id[19];
         unsigned long fd[19];
         unsigned long ram_n;
+        unsigned opcode_word;
         unsigned long ram_a[MAX_RAM];
         unsigned long ram_v[MAX_RAM];
         unsigned long fram_n;
@@ -126,6 +133,10 @@ int main(void)
         for (i = 0; i < ram_n; i++) {
             vecmem_write8((uint32_t)ram_a[i], (uint8_t)ram_v[i]);
         }
+        /* AFTER seeding, and before executing: the instruction word the
+         * case actually runs. */
+        opcode_word = (unsigned)((vecmem_read8(g_cpu.pc) << 8)
+                                 | vecmem_read8(g_cpu.pc + 1u));
 
         if (am_cpu_execute_instruction(&g_cpu, &g_memory) != AM_OK) {
             t.not_implemented++;
@@ -167,7 +178,11 @@ int main(void)
         t.cycles += cyc_ok;
         if (regs_ok && mem_ok && sr_ok && pc_ok && cyc_ok) {
             t.all++;
-        } else if (first_divergences < 3) {
+        } else {
+            g_div_by_opcode[opcode_word & 0xFFFFu]++;
+        }
+        if (!(regs_ok && mem_ok && sr_ok && pc_ok && cyc_ok)
+                && first_divergences < 3) {
             first_divergences++;
             printf("  divergence: regs=%d mem=%d sr=%d pc=%d cycles=%d"
                    "   sr %04X vs %04X   pc %06X vs %06X   n %u vs %lu\n",
@@ -175,7 +190,32 @@ int main(void)
                    (unsigned)g_cpu.sr, (unsigned)fd[17],
                    (unsigned)g_cpu.pc, (unsigned)(fd[18] - 4u),
                    (unsigned)g_cpu.last_instruction_timing.n, length);
+            printf("              opcode %04X\n", opcode_word);
+            if (!regs_ok) {
+                unsigned k;
+                for (k = 0; k < 8u; k++) {
+                    if (g_cpu.d[k] != (uint32_t)fd[k]) {
+                        printf("              d%u  %08lX vs %08lX\n",
+                               k, (unsigned long)g_cpu.d[k], fd[k]);
+                    }
+                }
+                for (k = 0; k < 7u; k++) {
+                    if (g_cpu.a[k] != (uint32_t)fd[8u + k]) {
+                        printf("              a%u  %08lX vs %08lX\n",
+                               k, (unsigned long)g_cpu.a[k], fd[8u + k]);
+                    }
+                }
+                if (g_cpu.usp != (uint32_t)fd[15]) {
+                    printf("              usp %08lX vs %08lX\n",
+                           (unsigned long)g_cpu.usp, fd[15]);
+                }
+                if (g_cpu.ssp != (uint32_t)fd[16]) {
+                    printf("              ssp %08lX vs %08lX\n",
+                           (unsigned long)g_cpu.ssp, fd[16]);
+                }
+            }
         }
+        if (0) { (void)divergent_opcodes; }
     }
 
     printf("\n  cases read                   %ld\n", t.cases);
@@ -190,6 +230,26 @@ int main(void)
     report("memory", t.memory, t.executed);
     report("cycles (published n)", t.cycles, t.executed);
     report("ALL FIVE", t.all, t.executed);
+    {
+        unsigned long shown;
+        printf("\n  most divergent opcodes (form, not just family):\n");
+        for (shown = 0; shown < 8u; shown++) {
+            unsigned long best = 0;
+            unsigned long best_i = 0;
+            unsigned long i;
+            for (i = 0; i < 65536u; i++) {
+                if (g_div_by_opcode[i] > best) { best = g_div_by_opcode[i]; best_i = i; }
+            }
+            if (best == 0) { break; }
+            printf("      %04lX  %6lu case(s)\n", best_i, best);
+            g_div_by_opcode[best_i] = 0;
+            divergent_opcodes++;
+        }
+        if (divergent_opcodes == 0) {
+            printf("      none - every case agreed\n");
+        }
+    }
+
     printf("\n  of which took an exception   %ld  (state agreed on %ld)\n",
            t.trapped, t.trapped_agreed);
     printf("  NOTE: an exception case publishes its entry CONVENTION cell,\n"
