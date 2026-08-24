@@ -782,13 +782,19 @@ static void test_new_api_argument_validation(void)
           "am_bus_settle before init is rejected");
     CHECK(am_bus_elapse(&uninitialized_bus, 1u) == AM_ERROR_NOT_INITIALIZED,
           "am_bus_elapse before init is rejected");
-    CHECK(am_bus_cpu_cycle(&uninitialized_bus, 0u, 0, AM_BUS_WIDTH_WORD)
+    CHECK(am_bus_cpu_cycle(&uninitialized_bus, 0u, 0, AM_BUS_WIDTH_WORD,
+                           AM_BUS_ACCESS_ARBITRATED)
               == AM_ERROR_NOT_INITIALIZED,
           "am_bus_cpu_cycle before init is rejected");
     CHECK(am_bus_instruction_boundary(&uninitialized_bus, 4u) == AM_ERROR_NOT_INITIALIZED,
           "am_bus_instruction_boundary before init is rejected");
-    CHECK(am_bus_cpu_cycle(&m.bus, 0u, 0, (am_bus_width_t)7) == AM_ERROR_INVALID_ARGUMENT,
+    CHECK(am_bus_cpu_cycle(&m.bus, 0u, 0, (am_bus_width_t)7,
+                           AM_BUS_ACCESS_ARBITRATED) == AM_ERROR_INVALID_ARGUMENT,
           "an out-of-range bus width is rejected - never defaulted or clamped");
+    CHECK(am_bus_cpu_cycle(&m.bus, 0u, 0, AM_BUS_WIDTH_WORD,
+                           (am_bus_access_class_t)7) == AM_ERROR_INVALID_ARGUMENT,
+          "an out-of-range access class is rejected - never defaulted or clamped "
+          "(R0356, ADR-0016 D3/C7)");
     CHECK(m.bus.cpu_word_cycles == 0u && m.timing.cck == RESET_END_CCK,
           "a rejected bus cycle granted nothing and advanced no machine time");
 

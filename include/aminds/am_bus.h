@@ -94,6 +94,33 @@ typedef enum am_bus_width {
     AM_BUS_WIDTH_WORD = 1
 } am_bus_width_t;
 
+/*
+ * The access class of one bus cycle (R0356, ADR-0016 Decision 3) - the
+ * region model F-8 promised, delivered as exactly one bit of decode:
+ *
+ *   - ARBITRATED: the cycle contends for the CPU's even slot (H-3)
+ *     exactly as R0352 built it. Chip RAM, and the custom-register
+ *     window by inference H-M7.
+ *   - UNCONDITIONED: no slot-eligibility test - the grant is
+ *     immediate, and the cycle still costs its two CCK. ROM (H-4's
+ *     convention), the CIA pages (H-M4, until the E clock exists),
+ *     every placeholder device, and unmapped space.
+ *
+ * WHAT THE CLASS DOES NOT CHANGE (U5/C4): the grant's accounting.
+ * UNCONDITIONED increments cpu_word_cycles exactly as ARBITRATED does,
+ * because the instruction boundary's remainder charge is
+ * published_n/2 - 2*cpu_word_cycles over GRANTED word cycles, not
+ * arbitrated ones - a class that did not count would charge its own
+ * two CCK and then the full remainder again, doubling the cost of
+ * every ROM-resident instruction. Only the eligibility loop is
+ * class-conditional; the debt, the transfer point and the accounting
+ * are one engine.
+ */
+typedef enum am_bus_access_class {
+    AM_BUS_ACCESS_ARBITRATED = 0,
+    AM_BUS_ACCESS_UNCONDITIONED = 1
+} am_bus_access_class_t;
+
 typedef struct am_bus {
     int initialized;
 
@@ -201,21 +228,25 @@ am_status_t am_bus_reset(am_bus_t *bus);
  *
  * `address`, `is_write` and `width` are carried, not consulted: they
  * are ADR-0013 Decision 6's bus-cycle vocabulary, the attachment point
- * Manifest Sec 23.2's future trace hook was promised, and what the
- * future region model (F-8) will decode. Today's arbiter treats every
- * CPU cycle alike; recording them anywhere would be state without a
- * consumer.
+ * Manifest Sec 23.2's future trace hook was promised. `cls` (R0356) is
+ * the first of them to be CONSULTED - the promised region decode,
+ * arrived as ADR-0016 Decision 3's access class: it selects whether
+ * the slot-eligibility loop runs, and nothing else (see
+ * am_bus_access_class_t above for what deliberately does not change).
  *
  * Params: bus - must be initialized.
  *         address - the byte address of the transfer.
  *         is_write - 0 for a read cycle, non-zero for a write cycle.
  *         width - AM_BUS_WIDTH_BYTE or AM_BUS_WIDTH_WORD; any other
  *                 value is rejected, never defaulted or clamped.
+ *         cls - AM_BUS_ACCESS_ARBITRATED or AM_BUS_ACCESS_UNCONDITIONED;
+ *               validated exactly as width is (ADR-0016 D3/C7).
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED,
  *          or whatever status a participant's own tick reported.
  */
 am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
-                             int is_write, am_bus_width_t width);
+                             int is_write, am_bus_width_t width,
+                             am_bus_access_class_t cls);
 
 /*
  * Pays any outstanding cycle debt, and nothing else: after this returns

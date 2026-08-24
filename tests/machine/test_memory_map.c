@@ -483,18 +483,21 @@ static void test_am_memory_t_size_is_what_the_docs_claim(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* Group 8 - the INTERIM timing posture, disclosed (spec Sec 7.8):    */
-/* THIS release every window pays arbitrated chip-bus timing - ROM    */
-/* included. R0356 attaches ADR-0016 Decision 3's access classes,     */
-/* after which a ROM cycle entered at an ODD slot will cost 2 CCK,    */
-/* not 3, and THE TWO parity assertions below are the ones that       */
-/* release will legitimately update - a scheduled expiry, named here  */
-/* the way R0326's quarantines were.                                  */
+/* Group 8 - the per-window timing class (ADR-0016 Decision 3).       */
+/* R0355 shipped this group as the disclosed ARBITRATED-everywhere    */
+/* interim, naming its two odd-slot parity assertions as scheduled    */
+/* expiries for R0356 - which arrived and updated them: ROM and CIA   */
+/* cycles are UNCONDITIONED (no slot-eligibility wait, 2 CCK from any */
+/* slot, still counted in cpu_word_cycles per U5), while chip and the */
+/* custom-register window (inference H-M7) still pay the H-3 parity   */
+/* wait. The R0355 comments are kept beneath their updates, the way   */
+/* R0326's quarantine trail is kept.                                  */
 /* ------------------------------------------------------------------ */
 static void test_interim_timing_every_window_arbitrated(void)
 {
     am_machine_t m = {0};
     uint64_t before;
+    uint32_t words_before;
     uint16_t w = 0u;
 
     printf("test_interim_timing_every_window_arbitrated\n");
@@ -513,33 +516,104 @@ static void test_interim_timing_every_window_arbitrated(void)
     CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
           "chip word cycle from an even slot costs 2 CCK");
 
-    /* ROM from an even slot: same 2 CCK this release. */
+    /* ROM from an even slot: 2 CCK - and the grant COUNTS (U5). */
     before = m.timing.cck;
+    words_before = m.bus.cpu_word_cycles;
     CHECK(am_memory_read16(&m.memory, AM_MEMORY_ROM_BASE, &w) == AM_OK
               && w == rom_word_at(0u),
           "ROM read16 is granted and returns the image");
+    CHECK(m.bus.cpu_word_cycles == words_before + 1u,
+          "an UNCONDITIONED grant increments cpu_word_cycles exactly as an "
+          "ARBITRATED one (U5) - the boundary charge counts GRANTED word "
+          "cycles, and a class that did not count would double-charge every "
+          "ROM-resident instruction");
     CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
           "ROM word cycle from an even slot costs 2 CCK");
 
-    /* Force an ODD slot: an arbitrated cycle must wait one CCK for
-     * the next even slot (H-3), so the access costs 3. */
+    /* Force an ODD slot. R0355 asserted 3 CCK here and named R0356 as
+     * this line's scheduled expiry; R0356 delivered the class, and an
+     * UNCONDITIONED cycle no longer waits for the even slot. */
     CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
           "one manual tick lands the beam on an odd slot");
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, AM_MEMORY_ROM_BASE, &w) == AM_OK,
           "ROM read16 from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
-          "INTERIM: ROM pays the parity wait this release (3 CCK) - "
-          "R0356's UNCONDITIONED class will make this 2 and update this line");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+          "ROM from an odd slot costs 2 CCK - UNCONDITIONED skips the "
+          "eligibility wait (R0356, ADR-0016 D3; was 3 under R0355's "
+          "disclosed interim)");
 
-    CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
-          "back onto an odd slot");
+    /* The beam is now back on an odd slot (2 CCK from odd lands odd). */
+    CHECK(m.timing.hpos % 2u == 1u,
+          "an UNCONDITIONED cycle can END on an odd slot - nothing re-phases it");
     before = m.timing.cck;
     CHECK(am_memory_read8(&m.memory, 0xBFE001u, (uint8_t *)&w) == AM_OK,
           "CIA-A read8 from an odd slot is granted");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+          "the CIA window from an odd slot costs 2 CCK - UNCONDITIONED per "
+          "H-M4 until the E clock exists (R0356, ADR-0016 D3; was 3 under "
+          "R0355's disclosed interim)");
+
+    /* ARBITRATED still waits - pinned beside the class that does not.
+     * Chip from this odd slot: 1 CCK eligibility wait + 2 CCK cycle. */
+    CHECK(m.timing.hpos % 2u == 1u, "still on an odd slot for the chip probe");
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK,
+          "chip read16 from an odd slot is granted");
     CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
-          "INTERIM: the CIA window pays the parity wait too (3 CCK) - "
-          "R0356's UNCONDITIONED class will make this 2 and update this line");
+          "chip from an odd slot still costs 3 CCK - ARBITRATED waits for "
+          "the even slot (H-3), unchanged by R0356");
+
+    /* The custom-register window is ARBITRATED by inference H-M7 (not
+     * by F-M4 - ADR-0016 C8): pinned test-visibly so the inference has
+     * an observable to expire against if the Custom Chipset milestone
+     * ever proves otherwise. After chip's 3 CCK the beam is even; one
+     * tick makes it odd again. */
+    CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
+          "back onto an odd slot for the custom-register probe");
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, 0xDFF002u, &w) == AM_OK && w == 0x0000u,
+          "custom-register read16 from an odd slot is granted (reads $0000)");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+          "the custom-register window from an odd slot costs 3 CCK - "
+          "ARBITRATED by inference H-M7 (R0356, ADR-0016 C8)");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 9 (R0356) - the U5 observable at the machine level: one      */
+/* am_machine_step of a NOP FETCHED FROM ROM costs exactly 2 CCK.     */
+/* The step zeroes cpu_word_cycles, the fetch grants one word cycle   */
+/* (2 CCK debt), and the boundary charges published 4/2 minus         */
+/* 2*granted = 0. A class that failed to count would leave granted    */
+/* at 0 and charge the full remainder AGAIN: 4 CCK per step, every    */
+/* ROM-resident instruction double-charged - exactly the defect U5    */
+/* exists to make impossible.                                         */
+/* ------------------------------------------------------------------ */
+static void test_a_nop_step_fetched_from_rom_costs_two_cck(void)
+{
+    am_machine_t m = {0};
+    unsigned char nop_image[2];
+    uint64_t before;
+
+    printf("test_a_nop_step_fetched_from_rom_costs_two_cck\n");
+
+    CHECK(am_machine_init(&m) == AM_OK, "composed machine initializes");
+    nop_image[0] = 0x4Eu; /* NOP, big-endian */
+    nop_image[1] = 0x71u;
+    CHECK(am_memory_load_rom(&m.memory, nop_image, 2u) == AM_OK,
+          "a two-byte NOP image loads at the base of the ROM window");
+    m.cpu.pc = AM_MEMORY_ROM_BASE;
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.hpos % 2u == 0u,
+          "precondition: settled, on an even slot");
+
+    before = m.timing.cck;
+    CHECK(am_machine_step(&m) == AM_OK, "one step of the NOP-from-ROM machine");
+    CHECK(m.timing.cck - before == 2u,
+          "the step costs exactly 2 CCK: fetch grant 2 + boundary charge "
+          "4/2 - 2*1 = 0. If UNCONDITIONED did not count word cycles the "
+          "boundary would charge 2 more - 4 CCK per step, every ROM-resident "
+          "instruction double-charged (U5/C4, ADR-0016 D3)");
+    CHECK(m.cpu.pc == AM_MEMORY_ROM_BASE + 2u, "NOP advanced pc within the ROM window");
 }
 
 int main(void)
@@ -556,6 +630,7 @@ int main(void)
     test_memfault_harness_self_test();
     test_am_memory_t_size_is_what_the_docs_claim();
     test_interim_timing_every_window_arbitrated();
+    test_a_nop_step_fetched_from_rom_costs_two_cck();
 
     printf("\n");
     if (g_failures == 0) {

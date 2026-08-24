@@ -11,9 +11,11 @@
  * R0352 (ADR-0015) made the six public accessors the CPU's TIMED
  * bus-cycle path when a bus is attached; that contract is unchanged
  * here - each 16-bit cycle still obtains its grant before its own
- * transfer - and the INTERIM timing posture of this Release is that
- * every window is arbitrated (the access class arrives with R0356,
- * ADR-0016 Decision 3; disclosed in R0355's own documents).
+ * transfer. R0356 delivered ADR-0016 Decision 3's access class: each
+ * cycle now carries its window's class to the bus (chip and the
+ * custom-register window ARBITRATED; ROM, CIA, placeholder devices
+ * and unmapped space UNCONDITIONED), closing R0355's disclosed
+ * ARBITRATED-everywhere interim.
  */
 #include "aminds/am_memory.h"
 #include "aminds/am_bus.h"
@@ -41,23 +43,24 @@ typedef struct region_row {
     uint32_t base;        /* first byte address, inclusive  */
     uint32_t limit;       /* last byte address, inclusive   */
     am_memory_region_kind_t kind;
+    am_bus_access_class_t cls;   /* R0356: ADR-0016 D1's timing-class column */
 } region_row_t;
 
 static const region_row_t k_window_table[] = {
-    { 0x000000u, 0x07FFFFu, AM_MEMORY_REGION_CHIP },     /* F-M1 rows 1-2: 512 KB chip (reference config) */
+    { 0x000000u, 0x07FFFFu, AM_MEMORY_REGION_CHIP, AM_BUS_ACCESS_ARBITRATED },       /* F-M1 rows 1-2: 512 KB chip (reference config) */
     /* $080000-$0FFFFF Extended chip: deliberately undecoded on the A500
      * reference configuration (ADR-0016 D1) -> UNMAPPED fall-through. */
-    { 0x200000u, 0x9FFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: primary auto-config space (unclaimed placeholder) */
-    { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b) */
-    { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01) */
+    { 0x200000u, 0x9FFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: primary auto-config space (unclaimed placeholder) */
+    { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b); class H-M4 until the E clock exists */
+    { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01); class H-M4 */
     /* $C00000-$D7FFFF slow RAM: absent in the reference configuration ->
      * UNMAPPED fall-through (ADR-0016 D1/D7: when configured it becomes
      * a second arbitrated storage window). */
-    { 0xDC0000u, 0xDCFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: real time clock (absent; placeholder) */
-    { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: custom chip registers (Custom Chipset milestone claims it; timing class H-M7 arrives with R0356) */
-    { 0xE80000u, 0xE8FFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: auto-config space */
-    { 0xE90000u, 0xEFFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: secondary auto-config space */
-    { 0xFC0000u, 0xFFFFFFu, AM_MEMORY_REGION_ROM },      /* F-M1: 256K System ROM */
+    { 0xDC0000u, 0xDCFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: real time clock (absent; placeholder) */
+    { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ARBITRATED },     /* F-M1: custom chip registers (Custom Chipset milestone claims it); ARBITRATED by inference H-M7, NOT by F-M4 - node0005 addresses only chip/slow/ROM/fast (ADR-0016 C8) */
+    { 0xE80000u, 0xE8FFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: auto-config space */
+    { 0xE90000u, 0xEFFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: secondary auto-config space */
+    { 0xFC0000u, 0xFFFFFFu, AM_MEMORY_REGION_ROM, AM_BUS_ACCESS_UNCONDITIONED },     /* F-M1: 256K System ROM; class H-4's convention, settled by ADR-0016 */
 };
 
 /*
@@ -72,6 +75,7 @@ static const region_row_t k_window_table[] = {
 typedef struct resolved {
     am_memory_region_kind_t kind;
     uint32_t offset;      /* byte offset into the backing array (storage kinds only) */
+    am_bus_access_class_t cls;   /* R0356: the window's ADR-0016 D1 timing class */
 } resolved_t;
 
 static resolved_t resolve_cycle(uint32_t address)
@@ -84,11 +88,13 @@ static resolved_t resolve_cycle(uint32_t address)
         if (masked >= k_window_table[i].base && masked <= k_window_table[i].limit) {
             r.kind = k_window_table[i].kind;
             r.offset = masked - k_window_table[i].base;
+            r.cls = k_window_table[i].cls;
             return r;
         }
     }
     r.kind = AM_MEMORY_REGION_UNMAPPED;
     r.offset = 0u;
+    r.cls = AM_BUS_ACCESS_UNCONDITIONED; /* H-M1's space never contends (ADR-0016 D1) */
     return r;
 }
 
@@ -143,12 +149,13 @@ static void storage_word_write(am_memory_t *memory, uint32_t address, uint16_t v
  * hardware put on its pins (ADR-0016 C6).
  */
 static am_status_t bus_cycle(const am_memory_t *memory, uint32_t masked_address,
-                             int is_write, am_bus_width_t width)
+                             int is_write, am_bus_width_t width,
+                             am_bus_access_class_t cls)
 {
     if (memory->bus == NULL) {
         return AM_OK;
     }
-    return am_bus_cpu_cycle(memory->bus, masked_address, is_write, width);
+    return am_bus_cpu_cycle(memory->bus, masked_address, is_write, width, cls);
 }
 
 am_status_t am_memory_init(am_memory_t *memory)
@@ -238,13 +245,15 @@ am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
     /* Two word cycles, low address (high-order word) first, each
      * masked and resolved INDEPENDENTLY (ADR-0016 U1) - the $FFFFFE
      * case wraps its second word to $000000. */
-    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD,
+                       resolve_cycle(address).cls);
     if (status != AM_OK) {
         return status;
     }
     high = storage_word_read(memory, address);
 
-    status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD,
+                       resolve_cycle(address + 2u).cls);
     if (status != AM_OK) {
         return status;
     }
@@ -266,13 +275,15 @@ am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
         return AM_ERROR_NOT_INITIALIZED;
     }
 
-    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD,
+                       resolve_cycle(address).cls);
     if (status != AM_OK) {
         return status;
     }
     storage_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
 
-    status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD,
+                       resolve_cycle(address + 2u).cls);
     if (status != AM_OK) {
         return status; /* first word already transferred at its own grant -
                         * the per-cycle model's honest partial-write case,
@@ -294,7 +305,11 @@ am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
         return AM_ERROR_NOT_INITIALIZED;
     }
 
-    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD);
+    /* One cycle, one grant, one class - the class is the window the
+     * CYCLE ADDRESS resolves to; R0355's per-byte seam composition
+     * does not split a cycle's class (R0356, disclosed). */
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD,
+                       resolve_cycle(address).cls);
     if (status != AM_OK) {
         return status;
     }
@@ -314,7 +329,8 @@ am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
         return AM_ERROR_NOT_INITIALIZED;
     }
 
-    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD,
+                       resolve_cycle(address).cls);
     if (status != AM_OK) {
         return status;
     }
@@ -334,7 +350,8 @@ am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
         return AM_ERROR_NOT_INITIALIZED;
     }
 
-    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_BYTE);
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_BYTE,
+                       resolve_cycle(address).cls);
     if (status != AM_OK) {
         return status;
     }
@@ -354,7 +371,8 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
         return AM_ERROR_NOT_INITIALIZED;
     }
 
-    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_BYTE);
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_BYTE,
+                       resolve_cycle(address).cls);
     if (status != AM_OK) {
         return status;
     }

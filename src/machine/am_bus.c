@@ -120,7 +120,8 @@ am_status_t am_bus_reset(am_bus_t *bus)
 }
 
 am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
-                             int is_write, am_bus_width_t width)
+                             int is_write, am_bus_width_t width,
+                             am_bus_access_class_t cls)
 {
     am_status_t status;
 
@@ -132,6 +133,10 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
     }
     if (width != AM_BUS_WIDTH_BYTE && width != AM_BUS_WIDTH_WORD) {
         return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (cls != AM_BUS_ACCESS_ARBITRATED && cls != AM_BUS_ACCESS_UNCONDITIONED) {
+        return AM_ERROR_INVALID_ARGUMENT; /* validated as width is - never
+                                           * defaulted or clamped (ADR-0016 D3/C7) */
     }
     /*
      * Carried, not consulted - see am_bus.h. Marked used explicitly so
@@ -157,11 +162,21 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
      * machine is ALREADY at - its start CCK, whose participants' state
      * is current by construction. Each denial costs exactly one CCK,
      * entered through the same (1)-(2) order.
+     *
+     * R0356 (ADR-0016 Decision 3): the eligibility test is what the
+     * access class selects, and it is ALL it selects. An UNCONDITIONED
+     * cycle - ROM, CIA, placeholder devices, unmapped space - never
+     * contended for the chip bus on real hardware, so it proceeds
+     * straight to its grant; the grant itself (the debt, the transfer
+     * point, the cpu_word_cycles accounting) is identical for both
+     * classes, per U5's double-charge argument in am_bus.h.
      */
-    while (!cpu_slot_is_eligible(bus)) {
-        status = enter_one_cck(bus);
-        if (status != AM_OK) {
-            return status;
+    if (cls == AM_BUS_ACCESS_ARBITRATED) {
+        while (!cpu_slot_is_eligible(bus)) {
+            status = enter_one_cck(bus);
+            if (status != AM_OK) {
+                return status;
+            }
         }
     }
 

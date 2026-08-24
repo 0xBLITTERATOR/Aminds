@@ -50,11 +50,13 @@
  *     comment below for the deliberate asymmetry and its Sec 24.2
  *     disclosure.
  *
- * INTERIM TIMING POSTURE OF THIS RELEASE, disclosed: every window pays
- * arbitrated chip-bus timing, ROM and CIA included. The per-window
- * access class (ROM/CIA unconditioned - ADR-0016 Decision 3) arrives
- * with R0356, which extends am_bus_cpu_cycle; this release deliberately
- * leaves that signature untouched (Smallest Correct Change, Sec 6.5).
+ * TIMING CLASS (R0356, closing R0355's disclosed interim): every
+ * 16-bit cycle carries its window's ADR-0016 Decision 3 access class
+ * to the bus. Chip RAM and the custom-register window are ARBITRATED
+ * (the H-3 even-slot contention, custom registers by inference H-M7);
+ * ROM (H-4's convention), the CIA pages (H-M4, until the E clock
+ * exists), placeholder devices and unmapped space are UNCONDITIONED -
+ * an immediate 2-CCK grant that still counts in cpu_word_cycles (U5).
  *
  * THE CONST CONTRACT, stated rather than left as an idiom (ADR-0015
  * Decision 2, obligation (b)):
