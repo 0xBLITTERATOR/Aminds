@@ -379,6 +379,35 @@ e non per dimenticanza: il controllo di trascrizione F-10 sulla cella
 convenzione numerata che Francesco autorizzi) e il debito §24.3 della
 famiglia ADDX/ABCD.
 
+## R0362 — FROZEN (2026-08-24): il guest temporizzato
+
+Su richiesta di Francesco: un binario 68000 con un loop scritto per 60
+iterazioni che stampa "Amind Rulez!!" ogni due secondi e si ferma alla
+ventesima.
+
+- **Decisione di Gate 0:** «due secondi» = **tempo Amiga modellato**
+  (2 × 3.546.895 = 7.093.790 CCK), non wall clock dell'host. È l'unica
+  lettura deterministica, riproducibile su qualunque host e misurabile
+  dall'interno.
+- **Calibrazione MISURATA, non calcolata.** Il conto da manuale per
+  `SUBQ.L`+`BNE` dà 9 CCK/iterazione; il costo vero nel modello è
+  **~10,015** — perché il costo pubblicato include le attese di bus
+  (ADR-0013 clausola iii) e perché la linea PAL è 227 CCK, DISPARI, e
+  ri-fasa la griglia dei slot pari una volta per scanline. Calibrare
+  dal manuale avrebbe prodotto un ritardo corto del 10%.
+- **Risultato:** 708.276 iterazioni → errore peggiore **8 CCK su
+  7.093.790** (2,3 ppm) su diciannove intervalli consecutivi;
+  26.916.013 istruzioni, 134.782.605 CCK, **38,000 s di tempo Amiga**.
+- **Dato nuovo sul progetto:** questo host esegue il modello a
+  **0,469× la velocità reale dell'Amiga**, quindi guardandolo una riga
+  appare ogni ~4,3 secondi veri e non ogni 2. Pacing in tempo reale
+  valutato e NON implementato: può solo rallentare un modello troppo
+  veloce, e questo è più lento dell'hardware che modella.
+- Target `timed68k`, fuori da `verify` (81 s di wall clock). `verify`
+  invariato a 119/119.
+- **Primo test del progetto che asserisce QUANDO e non solo COSA**, e
+  su una scala di decine di secondi di tempo modellato.
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
