@@ -143,6 +143,19 @@ static const am_cpu_timing_cell_t k_timing_move_l_dn_ix = { 18u, 2u, 2u }; /* Ta
 static const am_cpu_timing_cell_t k_timing_move_l_dn_pd = { 12u, 1u, 2u }; /* Table 8-3, row Dn, column -(An) */
 static const am_cpu_timing_cell_t k_timing_move_l_dn_pi = { 12u, 1u, 2u }; /* Table 8-3, row Dn, column (An)+ */
 static const am_cpu_timing_cell_t k_timing_move_l_imm_dn = { 12u, 3u, 0u }; /* Table 8-3, row #<data>, column Dn */
+/* R0360 - the real-code slice's own cells (UM Tables 8-2/8-3/8-4,
+ * transcribed in the Release Document and double-read there). */
+static const am_cpu_timing_cell_t k_timing_move_l_an_dn = { 4u, 1u, 0u };   /* Table 8-3, row An, column Dn */
+static const am_cpu_timing_cell_t k_timing_add_l_an_dn = { 8u, 1u, 0u };    /* Table 8-4 op <ea>,Dn long [bumped] + Table 8-1 An = 0(0/0) */
+static const am_cpu_timing_cell_t k_timing_sub_l_an_dn = { 8u, 1u, 0u };    /* Table 8-4 SUB, same shape */
+static const am_cpu_timing_cell_t k_timing_cmp_l_an_dn = { 6u, 1u, 0u };    /* Table 8-4 CMP long (no bump) + An = 0(0/0) */
+static const am_cpu_timing_cell_t k_timing_move_l_imm_pd = { 20u, 3u, 2u }; /* Table 8-3, row #<data>, column -(An) */
+static const am_cpu_timing_cell_t k_timing_move_l_an_pd = { 12u, 1u, 2u };  /* Table 8-3, row An, column -(An) */
+static const am_cpu_timing_cell_t k_timing_move_l_di_pd = { 24u, 4u, 2u };  /* Table 8-3, row (d16,An), column -(An) */
+static const am_cpu_timing_cell_t k_timing_move_l_al_pd = { 28u, 5u, 2u };  /* Table 8-3, row (xxx).L, column -(An) */
+static const am_cpu_timing_cell_t k_timing_move_l_pi_pi = { 20u, 3u, 2u };  /* Table 8-3, row (An)+, column (An)+ */
+static const am_cpu_timing_cell_t k_timing_move_b_imm_ix = { 18u, 3u, 1u }; /* Table 8-2, row #<data>, column (d8,An,Xn) */
+static const am_cpu_timing_cell_t k_timing_move_l_imm_aw = { 24u, 4u, 2u }; /* Table 8-3, row #<data>, column (xxx).W */
 static const am_cpu_timing_cell_t k_timing_move_l_ix_dn = { 18u, 4u, 0u }; /* Table 8-3, row (d8,An,Xn), column Dn */
 static const am_cpu_timing_cell_t k_timing_move_l_pcdi_dn = { 16u, 4u, 0u }; /* Table 8-3, row (d16,PC), column Dn */
 static const am_cpu_timing_cell_t k_timing_move_l_pcix_dn = { 18u, 4u, 0u }; /* Table 8-3, row (d8,PC,Xn), column Dn */
@@ -54642,6 +54655,491 @@ typedef struct am_cpu_opcode_entry {
     uint8_t publishes_timing;
 } am_cpu_opcode_entry_t;
 
+
+/* ------------------------------------------------------------------ */
+/* R0360 - the MOVE-matrix REAL-CODE SLICE (see the constants block   */
+/* in am_cpu.h and the Release Document). Eleven handlers, each an    */
+/* established idiom with the operand roles recombined; nothing new   */
+/* mechanically, which is exactly what Gate 0 recorded.               */
+/* ------------------------------------------------------------------ */
+
+/*
+ * MOVE.L An,Dn (PRM): the An-source column of the MOVE matrix at long
+ * size. MOVE from an address register SETS flags exactly as any MOVE
+ * does (only MOVEA suppresses them): N/Z from the full 32-bit value,
+ * V/C cleared, X untouched.
+ */
+static am_status_t handle_move_l_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t value;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    value = read_address_register(cpu, reg_src_an);
+
+    cpu->d[reg_dst] = value;
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only; MOVE.L An,Dn has no extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_l_an_dn); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * ADD.L An,Dn (PRM): byte-identical to handle_add_l_dn_dn with the
+ * source read switched to the address-register file (An is a legal
+ * <ea> source for ADD at word/long; this slice implements the long
+ * form real code used). Full X/N/Z/V/C addition flags.
+ */
+static am_status_t handle_add_l_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    a = cpu->d[reg_dst];
+    b = read_address_register(cpu, reg_src_an);
+    result = a + b;
+
+    is_carry = (((uint64_t)a + (uint64_t)b) >> 32) != 0u;
+    is_overflow = ((~(a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_add_l_an_dn); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * SUB.L An,Dn (PRM): handle_sub_l_dn_dn with the An source, same
+ * borrow/overflow computation, X/N/Z/V/C.
+ */
+static am_status_t handle_sub_l_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    a = cpu->d[reg_dst];
+    b = read_address_register(cpu, reg_src_an);
+    result = a - b;
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    cpu->d[reg_dst] = result;
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_sub_l_an_dn); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * CMP.L An,Dn (PRM): handle_cmp_l_dn_dn with the An source - the
+ * difference is computed for flags only and never stored; X untouched
+ * (CMP never touches X).
+ */
+static am_status_t handle_cmp_l_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint32_t a;
+    uint32_t b;
+    uint32_t result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    a = cpu->d[reg_dst];
+    b = read_address_register(cpu, reg_src_an);
+    result = a - b; /* computed for flags only - never stored */
+
+    is_borrow = a < b;
+    is_overflow = (((a ^ b) & (a ^ result)) & 0x80000000u) != 0u;
+
+    set_nz_flags(cpu, result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_cmp_l_an_dn); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L #imm,-(An) (PRM): the immediate-source column meets the
+ * predecrement destination - gcc's constant-argument push. The
+ * immediate is fetched first (cpu untouched on failure); the write
+ * uses the established predecrement order (register committed only
+ * after a successful, untrapped write - handle_move_l_dn_pd's own
+ * contract).
+ */
+static am_status_t handle_move_l_imm_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint32_t value;
+    uint32_t new_address;
+    am_status_t status;
+    int trapped;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the immediate read failed */
+    }
+
+    new_address = read_address_register(cpu, reg_dst_an) - 4u;
+    status = data_write32(cpu, memory, new_address, value, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu untouched - An is NOT decremented */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address);
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + two immediate extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_l_imm_pd); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L An,-(An) (PRM): the address-register source meets the
+ * predecrement destination - gcc's register-argument push for pointer
+ * arguments. The source VALUE is read before the decrement, so
+ * MOVE.L A3,-(A3) stores A3's ORIGINAL value (68000 behaviour, and
+ * the natural consequence of the established value-first order).
+ */
+static am_status_t handle_move_l_an_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src_an;
+    uint32_t value;
+    uint32_t new_address;
+    am_status_t status;
+    int trapped;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    value = read_address_register(cpu, reg_src_an);
+    new_address = read_address_register(cpu, reg_dst_an) - 4u;
+
+    status = data_write32(cpu, memory, new_address, value, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu untouched - An is NOT decremented */
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address);
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_l_an_pd); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L (d16,An),-(An) (PRM): displacement source read first (the
+ * extension word, then the operand - each leaving the cpu untouched
+ * on failure, a trap consuming the instruction), then the
+ * predecrement write with its established commit order.
+ */
+static am_status_t handle_move_l_di_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src_an;
+    uint16_t ext_word;
+    uint32_t src_address;
+    uint32_t value;
+    uint32_t new_address;
+    am_status_t status;
+    int trapped;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the extension-word read failed first */
+    }
+
+    src_address = read_address_register(cpu, reg_src_an)
+                + (uint32_t)(int32_t)(int16_t)ext_word;
+    status = data_read32(cpu, memory, src_address, &value, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the source read failed */
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+
+    new_address = read_address_register(cpu, reg_dst_an) - 4u;
+    status = data_write32(cpu, memory, new_address, value, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu untouched - An is NOT decremented */
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address);
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_l_di_pd); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L (xxx).L,-(An) (PRM): absolute-long source (two extension
+ * words) into the predecrement destination.
+ */
+static am_status_t handle_move_l_al_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint32_t src_address;
+    uint32_t value;
+    uint32_t new_address;
+    am_status_t status;
+    int trapped;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &src_address);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the address words' read failed first */
+    }
+
+    status = data_read32(cpu, memory, src_address, &value, &trapped);
+    if (status != AM_OK) {
+        return status;
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+
+    new_address = read_address_register(cpu, reg_dst_an) - 4u;
+    status = data_write32(cpu, memory, new_address, value, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu untouched - An is NOT decremented */
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+
+    write_address_register(cpu, reg_dst_an, new_address);
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode word + two address extension words */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_l_al_pd); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L (An)+,(An)+ (PRM): the memory-to-memory postincrement copy.
+ * PER-OPERAND COMMIT, the cmpm precedent: the source postincrement
+ * stands as soon as the source read succeeds - it is NOT rolled back
+ * if the destination write then fails - because on real hardware each
+ * operand access is its own completed bus transaction. Same-register
+ * case: the write lands at original+4 and the register nets +8, the
+ * sequential-semantics consequence asserted by test.
+ */
+static am_status_t handle_move_l_pi_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint8_t reg_src_an;
+    uint32_t src_address;
+    uint32_t dst_address;
+    uint32_t value;
+    am_status_t status;
+    int trapped;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    src_address = read_address_register(cpu, reg_src_an);
+    status = data_read32(cpu, memory, src_address, &value, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the source read failed */
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+    write_address_register(cpu, reg_src_an, src_address + 4u); /* committed */
+
+    dst_address = read_address_register(cpu, reg_dst_an);
+    status = data_write32(cpu, memory, dst_address, value, &trapped);
+    if (status != AM_OK) {
+        return status; /* source increment stands (per-operand commit) */
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+    write_address_register(cpu, reg_dst_an, dst_address + 4u);
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_l_pi_pi); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * MOVE.B #imm,(d8,An,Xn) (PRM): immediate byte (a full extension word,
+ * low byte significant - the R0057 rule) into the brief-format indexed
+ * destination (the established inline decode). Byte access: no
+ * alignment trap by nature.
+ */
+static am_status_t handle_move_b_imm_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst_an;
+    uint16_t imm_word;
+    uint16_t ext_word;
+    uint8_t index_is_an;
+    uint8_t index_reg;
+    uint8_t index_is_long;
+    int8_t disp8;
+    uint32_t base;
+    int32_t index_value;
+    uint32_t address;
+    uint8_t byte_value;
+    am_status_t status;
+
+    reg_dst_an = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &imm_word);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the immediate read failed first */
+    }
+    status = am_memory_read16(memory, cpu->pc + 4u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the brief extension read failed */
+    }
+
+    index_is_an = (uint8_t)((ext_word >> 15) & 0x01u);
+    index_reg = (uint8_t)((ext_word >> 12) & 0x07u);
+    index_is_long = (uint8_t)((ext_word >> 11) & 0x01u);
+    disp8 = (int8_t)(ext_word & 0x00FFu);
+
+    if (index_is_an != 0u) {
+        index_value = (int32_t)read_address_register(cpu, index_reg);
+    } else {
+        index_value = (int32_t)cpu->d[index_reg];
+    }
+    if (index_is_long == 0u) {
+        index_value = (int32_t)(int16_t)(uint16_t)index_value;
+    }
+
+    base = read_address_register(cpu, reg_dst_an);
+    address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
+    byte_value = (uint8_t)(imm_word & 0x00FFu);
+
+    status = am_memory_write8(memory, address, byte_value);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the write failed */
+    }
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 6u; /* opcode + immediate word + brief extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_b_imm_ix); /* R0360 */
+    return AM_OK;
+}
+
+/*
+ * MOVE.L #imm,(xxx).W (PRM): immediate long into the sign-extended
+ * absolute-short destination. SOURCE extension words precede
+ * DESTINATION extension words in the instruction stream (the 68000's
+ * ordering rule), so the immediate sits at pc+2 and the address word
+ * at pc+6; total length 8.
+ */
+static am_status_t handle_move_l_imm_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint32_t value;
+    uint16_t addr_word;
+    uint32_t dst_address;
+    am_status_t status;
+    int trapped;
+
+    (void)opcode; /* fully fixed encoding: both operand fields are literal */
+
+    status = am_memory_read32(memory, cpu->pc + 2u, &value);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the immediate read failed first */
+    }
+    status = am_memory_read16(memory, cpu->pc + 6u, &addr_word);
+    if (status != AM_OK) {
+        return status; /* cpu untouched: the address word's read failed */
+    }
+
+    dst_address = (uint32_t)(int32_t)(int16_t)addr_word;
+    status = data_write32(cpu, memory, dst_address, value, &trapped);
+    if (status != AM_OK) {
+        return status;
+    }
+    if (trapped) {
+        return AM_OK;
+    }
+
+    set_nz_flags(cpu, value);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 8u; /* opcode + two immediate words + one address word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_l_imm_aw); /* R0360 */
+    return AM_OK;
+}
+
 static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { 0xFFFFu,                          AM_CPU_OPCODE_NOP,                 handle_nop, 1u },
     { AM_CPU_OPCODE_MOVEQ_MASK,         AM_CPU_OPCODE_MOVEQ_MATCH,         handle_moveq, 1u },
@@ -55808,6 +56306,18 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_DBLT_MASK,          AM_CPU_OPCODE_DBLT_MATCH,          handle_dblt, 1u },
     { AM_CPU_OPCODE_DBGT_MASK,          AM_CPU_OPCODE_DBGT_MATCH,          handle_dbgt, 1u },
     { AM_CPU_OPCODE_DBLE_MASK,          AM_CPU_OPCODE_DBLE_MATCH,          handle_dble, 1u },
+    /* R0360 - the MOVE-matrix real-code slice (11 rows, all EXACT). */
+    { AM_CPU_OPCODE_MOVE_L_AN_DN_MASK,  AM_CPU_OPCODE_MOVE_L_AN_DN_MATCH,  handle_move_l_an_dn, 1u },
+    { AM_CPU_OPCODE_ADD_L_AN_DN_MASK,   AM_CPU_OPCODE_ADD_L_AN_DN_MATCH,   handle_add_l_an_dn, 1u },
+    { AM_CPU_OPCODE_SUB_L_AN_DN_MASK,   AM_CPU_OPCODE_SUB_L_AN_DN_MATCH,   handle_sub_l_an_dn, 1u },
+    { AM_CPU_OPCODE_CMP_L_AN_DN_MASK,   AM_CPU_OPCODE_CMP_L_AN_DN_MATCH,   handle_cmp_l_an_dn, 1u },
+    { AM_CPU_OPCODE_MOVE_L_IMM_PD_MASK, AM_CPU_OPCODE_MOVE_L_IMM_PD_MATCH, handle_move_l_imm_pd, 1u },
+    { AM_CPU_OPCODE_MOVE_L_AN_PD_MASK,  AM_CPU_OPCODE_MOVE_L_AN_PD_MATCH,  handle_move_l_an_pd, 1u },
+    { AM_CPU_OPCODE_MOVE_L_DI_PD_MASK,  AM_CPU_OPCODE_MOVE_L_DI_PD_MATCH,  handle_move_l_di_pd, 1u },
+    { AM_CPU_OPCODE_MOVE_L_AL_PD_MASK,  AM_CPU_OPCODE_MOVE_L_AL_PD_MATCH,  handle_move_l_al_pd, 1u },
+    { AM_CPU_OPCODE_MOVE_L_PI_PI_MASK,  AM_CPU_OPCODE_MOVE_L_PI_PI_MATCH,  handle_move_l_pi_pi, 1u },
+    { AM_CPU_OPCODE_MOVE_B_IMM_IX_MASK, AM_CPU_OPCODE_MOVE_B_IMM_IX_MATCH, handle_move_b_imm_ix, 1u },
+    { AM_CPU_OPCODE_MOVE_L_IMM_AW_MASK, AM_CPU_OPCODE_MOVE_L_IMM_AW_MATCH, handle_move_l_imm_aw, 1u },
 };
 
 am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)

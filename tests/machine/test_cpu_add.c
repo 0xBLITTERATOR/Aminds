@@ -23694,6 +23694,121 @@ static void test_add_size_field_discriminates_b_w_l(void)
           "the three sibling 0xF1F8-shaped ADD masks never cross-dispatch");
 }
 
+
+/* ================================================================== */
+/* R0360 - ADD.L An,Dn: the address-register source column, proved   */
+/* missing by the first real compiled 68000 binaries (R0359). Same    */
+/* flag semantics as the frozen Dn,Dn handler with the source read    */
+/* switched to the address-register file.                             */
+/* ================================================================== */
+
+static uint16_t add_l_an_dn_opcode(unsigned dst, unsigned src_an)
+{
+    return (uint16_t)(AM_CPU_OPCODE_ADD_L_AN_DN_MATCH | (dst << 9) | src_an);
+}
+
+static void test_add_l_an_dn_computes_from_the_address_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_an_dn_computes_from_the_address_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_an_dn_opcode(1, 2));
+    cpu.pc = 0x00000010u;
+    cpu.d[1] = 100u;
+    cpu.a[2] = 40u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADD.L A2,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 140u, "D1 holds the sum of D1 and A2");
+    CHECK(cpu.a[2] == 40u, "A2 - the source - is unchanged");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2 - no extension word");
+}
+
+static void test_add_l_an_dn_sets_flags_like_its_dn_dn_sibling(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_an_dn_sets_flags_like_its_dn_dn_sibling\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_an_dn_opcode(0, 1));
+    cpu.pc = 0x00000010u;
+    cpu.d[0] = 0u;
+    cpu.a[1] = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for a zero result");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear");
+    CHECK((cpu.sr & AM_CPU_SR_V) == 0u, "V is clear - no signed overflow here");
+}
+
+static void test_add_l_an_dn_uses_a7_when_the_source_is_seven(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_an_dn_uses_a7_when_the_source_is_seven\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_an_dn_opcode(3, 7));
+    cpu.pc = 0x00000010u;
+    cpu.d[3] = 1000u;
+    cpu.sr = 0u;             /* user mode: A7 is the USP */
+    cpu.usp = 250u;
+    cpu.ssp = 999999u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ADD.L A7,D3 returns AM_OK");
+    CHECK(cpu.d[3] == 1250u,
+          "A7 resolves through the ACTIVE stack pointer (the USP in user mode), "
+          "not the supervisor one");
+}
+
+static void test_add_l_an_dn_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_an_dn_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_an_dn_opcode(5, 3));
+    cpu.pc = 0x00000010u;
+    poison_registers(&cpu);
+    cpu.d[5] = 7u;
+    cpu.a[3] = 3u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[4] == 0xDEAD0004u && cpu.d[6] == 0xDEAD0006u,
+          "no other data register is disturbed");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[2] == 0xBEEF0002u && cpu.a[3] == 3u,
+          "no address register is disturbed, the source included");
+}
+
+static void test_add_l_an_dn_publishes_its_exact_cell(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_add_l_an_dn_publishes_its_exact_cell\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, add_l_an_dn_opcode(1, 2));
+    cpu.pc = 0x00000010u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
+              && cpu.last_instruction_timing.n == 8u
+              && cpu.last_instruction_timing.r == 1u
+              && cpu.last_instruction_timing.w == 0u,
+          "ADD.L An,Dn publishes Table 8-4 op <ea>,Dn long [bumped] + An = 0(0/0): 8(1/0)");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Arithmetic verification "
@@ -24836,6 +24951,13 @@ int main(void)
 
     /* Cross-size (R0013) */
     test_add_size_field_discriminates_b_w_l();
+
+    /* ADD.L An,Dn - the R0360 real-code slice */
+    test_add_l_an_dn_computes_from_the_address_register();
+    test_add_l_an_dn_sets_flags_like_its_dn_dn_sibling();
+    test_add_l_an_dn_uses_a7_when_the_source_is_seven();
+    test_add_l_an_dn_targets_correct_registers_only();
+    test_add_l_an_dn_publishes_its_exact_cell();
 
     printf("\n");
     if (g_failures == 0) {

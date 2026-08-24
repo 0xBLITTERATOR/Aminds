@@ -4182,6 +4182,44 @@
 #define AM_CPU_OPCODE_MOVE_L_IMM_DN_MATCH ((uint16_t)0x203Cu)
 
 /*
+ * R0360 - the MOVE-matrix REAL-CODE SLICE (Release Document Sec 1-3):
+ * the eleven forms the first real compiled binaries (R0359) proved
+ * missing, each at its observed size. The milestone's original MOVE
+ * coverage was {every source -> Dn} + {Dn -> every destination}; real
+ * gcc output lives in the remaining quadrant (immediate and register
+ * arguments pushed to the stack, address registers read and compared
+ * directly). Encodings derived from the standard MOVE layout (size
+ * bits 13-12, dest reg/mode bits 11-6, source mode/reg bits 5-0) and
+ * the family layouts of ADD/SUB/CMP (opmode 010 = long, source mode
+ * 001 = An); each verified against the opcode words objdump produced
+ * for the R0359 binaries (releases/R0359_.../docs/). The residue of
+ * the matrix stays undecoded and REGISTERED (R0360 Release Document
+ * Sec 5) - a disclosed absence, never a wrong execution.
+ */
+#define AM_CPU_OPCODE_MOVE_L_AN_DN_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_AN_DN_MATCH  ((uint16_t)0x2008u)
+#define AM_CPU_OPCODE_ADD_L_AN_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_L_AN_DN_MATCH   ((uint16_t)0xD088u)
+#define AM_CPU_OPCODE_SUB_L_AN_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_L_AN_DN_MATCH   ((uint16_t)0x9088u)
+#define AM_CPU_OPCODE_CMP_L_AN_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_L_AN_DN_MATCH   ((uint16_t)0xB088u)
+#define AM_CPU_OPCODE_MOVE_L_IMM_PD_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_L_IMM_PD_MATCH ((uint16_t)0x213Cu)
+#define AM_CPU_OPCODE_MOVE_L_AN_PD_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_AN_PD_MATCH  ((uint16_t)0x2108u)
+#define AM_CPU_OPCODE_MOVE_L_DI_PD_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_DI_PD_MATCH  ((uint16_t)0x2128u)
+#define AM_CPU_OPCODE_MOVE_L_AL_PD_MASK   ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_L_AL_PD_MATCH  ((uint16_t)0x2139u)
+#define AM_CPU_OPCODE_MOVE_L_PI_PI_MASK   ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_MOVE_L_PI_PI_MATCH  ((uint16_t)0x20D8u)
+#define AM_CPU_OPCODE_MOVE_B_IMM_IX_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_MOVE_B_IMM_IX_MATCH ((uint16_t)0x11BCu)
+#define AM_CPU_OPCODE_MOVE_L_IMM_AW_MASK  ((uint16_t)0xFFFFu)
+#define AM_CPU_OPCODE_MOVE_L_IMM_AW_MATCH ((uint16_t)0x21FCu)
+
+/*
  * MOVE.B #imm,Dn / MOVE.W #imm,Dn (Motorola MC68000 Family
  * Programmer's Reference Manual): R0057's own byte/word second wave
  * for the (only) read direction. Since Immediate addressing has no

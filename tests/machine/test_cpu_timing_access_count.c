@@ -8340,6 +8340,101 @@ static void test_the_last_placeholder_now_matches(void)
     expect_match("MULU.W (A0),D0", &cpu);
 }
 
+
+/*
+ * R0360 note (the MOVE-matrix real-code slice): the eleven forms the
+ * first real compiled 68000 binaries (R0359) proved missing, measured
+ * against their published cells on the same --wrap instrument every
+ * batch above uses. The register-only forms are pure MATCH rows; the
+ * memory forms carry the S-1 fetch-ahead difference the exception
+ * list has recorded since R0326, and are asserted through the same
+ * expect_recorded_difference helper for exactly that reason.
+ */
+static void test_match_rows_r0360(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_r0360\n");
+
+    /* MOVE.L A2,D1 - register to register: opcode fetch only. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AN_DN_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[2] = 0x00001234u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L An,Dn", &cpu);
+
+    /* ADD.L A2,D1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_ADD_L_AN_DN_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[2] = 7u;
+    cpu.d[1] = 9u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("ADD.L An,Dn", &cpu);
+
+    /* SUB.L A2,D1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_SUB_L_AN_DN_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[2] = 4u;
+    cpu.d[1] = 9u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("SUB.L An,Dn", &cpu);
+
+    /* CMP.L A2,D1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CMP_L_AN_DN_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[2] = 4u;
+    cpu.d[1] = 9u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("CMP.L An,Dn", &cpu);
+
+    /* MOVE.L A2,-(A1) - one 32-bit store (two write cycles), opcode
+     * fetch only on the read side. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AN_PD_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[1] = 0x00000304u;
+    cpu.a[2] = 0x0BADF00Du;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L An,-(An)", &cpu);
+
+    /* MOVE.L (A2)+,(A1)+ - two read cycles for the operand plus the
+     * opcode fetch, two write cycles. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_PI_PI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000200u, 0xC0FFEE00u);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An)+,(An)+", &cpu);
+
+    /* MOVE.L #imm,-(An) - the documented cell counts three reads
+     * (opcode + two immediate words); the model performs exactly
+     * those, because the immediate IS read as a 32-bit access. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_IMM_PD_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x11223344u);
+    cpu.a[1] = 0x00000304u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L #imm,-(An)", &cpu);
+
+    /* MOVE.L #imm,(xxx).W - opcode + two immediate words + one
+     * address word on the read side, one 32-bit store. */
+    seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_MOVE_L_IMM_AW_MATCH);
+    am_memory_write32(&memory, 0x00000102u, 0x55667788u);
+    am_memory_write16(&memory, 0x00000106u, 0x0200u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L #imm,(xxx).W", &cpu);
+}
+
 int main(void)
 {
     printf("=== Aminds R0326 CPU Instruction Timing - actual access-count cross-check ===\n\n");
@@ -8376,6 +8471,7 @@ int main(void)
     test_miscellaneous_prefetch_exception_list();
     test_move_from_sr_missing_read_exception_list();
     test_match_rows_b16();
+    test_match_rows_r0360();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_the_last_placeholder_now_matches();

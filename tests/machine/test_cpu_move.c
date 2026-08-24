@@ -67,7 +67,15 @@ static int g_failures = 0;
 /* MOVE.L An,Dn shape (source mode 001, "Address Register Direct",
  * instead of 010, "Address Register Indirect"): 0x2008 (dst=D0,
  * src=A0). A different, legal, but NOT YET IMPLEMENTED addressing
- * mode - must not be misdecoded as (An),Dn's own indirect fetch. */
+ * mode - must not be misdecoded as (An),Dn's own indirect fetch.
+ *
+ * R0360 UPDATE: implemented. The FACT each test below asserts - that
+ * its own mask does not swallow source mode 001 - is unchanged and
+ * still worth asserting; only its observable consequence expired. The
+ * tests are REWRITTEN, not deleted (the R0345 precedent): each now
+ * proves the shape executes as MOVE.L An,Dn (A0's value into D0, pc
+ * +2) and therefore did NOT take the sibling mode's own path, which
+ * would have fetched from memory instead. */
 #define OPCODE_MOVE_L_AN_DIRECT_SHAPE ((uint16_t)0x2008u)
 
 /* MOVE.L (An),(An) shape (source mode 010 instead of 000, on top of
@@ -105,6 +113,15 @@ static void poison_registers(am_cpu_t *cpu)
     }
     cpu->usp = 0xCAFEBABEu;
     cpu->ssp = 0xF00DF00Du;
+}
+
+/* R0360: poison every register EXCEPT A0, for the rewritten
+ * An-direct-shape tests whose source register is A0 itself. */
+static void poison_registers_keep_a0(am_cpu_t *cpu)
+{
+    uint32_t saved = cpu->a[0];
+    poison_registers(cpu);
+    cpu->a[0] = saved;
 }
 
 static uint16_t move_opcode(uint16_t match, unsigned dst, unsigned src)
@@ -1781,7 +1798,6 @@ static void test_move_l_ai_read_failure_leaves_cpu_completely_unchanged(void)
 static void test_move_l_ai_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_ai_does_not_misdecode_an_direct_source_shape\n");
@@ -1789,12 +1805,15 @@ static void test_move_l_ai_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as (An),Dn's own "
-          "mode-010 indirect fetch - MOVE.L An,Dn is a distinct, not-yet-implemented addressing mode");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into (An),Dn's own mode-010 indirect fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_ai_is_deterministic_across_instances(void)
@@ -4126,7 +4145,6 @@ static void test_move_l_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
 static void test_move_l_pi_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_pi_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -4134,12 +4152,15 @@ static void test_move_l_pi_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as postincrement's "
-          "own mode-011 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into postincrement's own mode-011 fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_pi_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -6434,7 +6455,6 @@ static void test_move_l_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
 static void test_move_l_pd_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_pd_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -6442,12 +6462,15 @@ static void test_move_l_pd_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as predecrement's "
-          "own mode-100 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into predecrement's own mode-100 fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_pd_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -9049,7 +9072,6 @@ static void test_move_l_di_dn_effective_address_read_failure_leaves_cpu_complete
 static void test_move_l_di_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_di_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -9057,12 +9079,15 @@ static void test_move_l_di_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-101 displacement fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-101 displacement fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_di_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -12591,7 +12616,6 @@ static void test_move_l_ix_dn_effective_address_read_failure_leaves_cpu_complete
 static void test_move_l_ix_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_ix_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -12599,12 +12623,15 @@ static void test_move_l_ix_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-110 indexed fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-110 indexed fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_ix_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -16871,7 +16898,6 @@ static void test_move_l_aw_dn_effective_address_read_failure_leaves_cpu_complete
 static void test_move_l_aw_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_aw_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -16879,12 +16905,15 @@ static void test_move_l_aw_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/000 absolute-short fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/000 absolute-short fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_aw_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -17877,7 +17906,6 @@ static void test_move_b_aw_dn_effective_address_read_failure_leaves_cpu_complete
 static void test_move_b_aw_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_b_aw_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -17885,12 +17913,15 @@ static void test_move_b_aw_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/000 absolute-short byte fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/000 absolute-short byte fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_b_aw_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -19829,7 +19860,6 @@ static void test_move_l_al_dn_effective_address_read_failure_leaves_cpu_complete
 static void test_move_l_al_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_al_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -19837,12 +19867,15 @@ static void test_move_l_al_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/001 absolute-long fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/001 absolute-long fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_al_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -20858,7 +20891,6 @@ static void test_move_b_al_dn_effective_address_read_failure_leaves_cpu_complete
 static void test_move_b_al_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_b_al_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -20866,12 +20898,15 @@ static void test_move_b_al_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/001 absolute-long byte fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/001 absolute-long byte fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_b_al_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -22831,7 +22866,6 @@ static void test_move_l_pcdi_dn_effective_address_read_failure_leaves_cpu_comple
 static void test_move_l_pcdi_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_pcdi_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -22839,12 +22873,15 @@ static void test_move_l_pcdi_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/010 PC-relative-displacement fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/010 PC-relative-displacement fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_pcdi_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -23326,7 +23363,6 @@ static void test_move_b_pcdi_dn_effective_address_read_failure_leaves_cpu_comple
 static void test_move_b_pcdi_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_b_pcdi_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -23334,12 +23370,15 @@ static void test_move_b_pcdi_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/010 PC-relative-displacement byte fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/010 PC-relative-displacement byte fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_b_pcdi_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -24536,7 +24575,6 @@ static void test_move_l_pcix_dn_effective_address_read_failure_leaves_cpu_comple
 static void test_move_l_pcix_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_pcix_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -24544,12 +24582,15 @@ static void test_move_l_pcix_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/011 PC-relative-indexed fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/011 PC-relative-indexed fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_pcix_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -25288,7 +25329,6 @@ static void test_move_b_pcix_dn_effective_address_read_failure_leaves_cpu_comple
 static void test_move_b_pcix_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_b_pcix_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -25296,12 +25336,15 @@ static void test_move_b_pcix_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/011 PC-relative-indexed fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/011 PC-relative-indexed fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_b_pcix_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -26027,7 +26070,6 @@ static void test_move_w_pcix_dn_effective_address_read_failure_leaves_cpu_comple
 static void test_move_w_pcix_dn_does_not_misdecode_movea_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_w_pcix_dn_does_not_misdecode_movea_shaped_opcode\n");
@@ -26035,12 +26077,15 @@ static void test_move_w_pcix_dn_does_not_misdecode_movea_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/011 PC-relative-indexed fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/011 PC-relative-indexed fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_w_pcix_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -26502,7 +26547,6 @@ static void test_move_l_imm_dn_immediate_read_failure_leaves_cpu_completely_unch
 static void test_move_l_imm_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_imm_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -26510,12 +26554,15 @@ static void test_move_l_imm_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/100 Immediate fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/100 Immediate fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_l_imm_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -27030,7 +27077,6 @@ static void test_move_b_imm_dn_immediate_read_failure_leaves_cpu_completely_unch
 static void test_move_b_imm_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_b_imm_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -27038,12 +27084,15 @@ static void test_move_b_imm_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/100 Immediate fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/100 Immediate fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_b_imm_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -27533,7 +27582,6 @@ static void test_move_w_imm_dn_immediate_read_failure_leaves_cpu_completely_unch
 static void test_move_w_imm_dn_does_not_misdecode_movea_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_w_imm_dn_does_not_misdecode_movea_shaped_opcode\n");
@@ -27541,12 +27589,15 @@ static void test_move_w_imm_dn_does_not_misdecode_movea_shaped_opcode(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0360: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as this "
-          "Release's own mode-111/100 Immediate fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0360: the source-mode-001 (An direct) opcode now EXECUTES - the mask "
+          "still does not swallow it into this Release's own mode-111/100 Immediate fetch");
+    CHECK(cpu.d[0] == 0x0BADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.L A0,D0 - the register value, not a memory "
+          "fetch, which is what taking the sibling mode's path would have produced");
 }
 
 static void test_move_w_imm_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -27810,6 +27861,619 @@ static void test_move_w_imm_dn_repeated_n_times_is_reproducible(void)
               && (cpu_a.d[2] & 0xFFFFu) == 0x002Au && (cpu_a.d[3] & 0xFFFFu) == 0x002Au,
           "each of the four instructions independently read its own immediate value "
           "correctly, with no shared-address arithmetic needed at all");
+}
+
+
+/* ================================================================== */
+/* R0360 - the MOVE-matrix REAL-CODE SLICE. Eight MOVE forms the      */
+/* first real compiled 68000 binaries (R0359) proved missing: the     */
+/* quadrant of the orthogonal matrix that hand-written per-mnemonic   */
+/* programs never reach, and that gcc output lives in.                */
+/* ================================================================== */
+
+static uint16_t move_l_an_dn_opcode(unsigned dst, unsigned src_an)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_L_AN_DN_MATCH, dst, src_an);
+}
+
+static uint16_t move_l_imm_pd_opcode(unsigned dst_an)
+{
+    return (uint16_t)(AM_CPU_OPCODE_MOVE_L_IMM_PD_MATCH | (dst_an << 9));
+}
+
+static uint16_t move_l_an_pd_opcode(unsigned dst_an, unsigned src_an)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_L_AN_PD_MATCH, dst_an, src_an);
+}
+
+static uint16_t move_l_di_pd_opcode(unsigned dst_an, unsigned src_an)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_L_DI_PD_MATCH, dst_an, src_an);
+}
+
+static uint16_t move_l_al_pd_opcode(unsigned dst_an)
+{
+    return (uint16_t)(AM_CPU_OPCODE_MOVE_L_AL_PD_MATCH | (dst_an << 9));
+}
+
+static uint16_t move_l_pi_pi_opcode(unsigned dst_an, unsigned src_an)
+{
+    return move_opcode(AM_CPU_OPCODE_MOVE_L_PI_PI_MATCH, dst_an, src_an);
+}
+
+static uint16_t move_b_imm_ix_opcode(unsigned dst_an)
+{
+    return (uint16_t)(AM_CPU_OPCODE_MOVE_B_IMM_IX_MATCH | (dst_an << 9));
+}
+
+/* --- MOVE.L An,Dn ------------------------------------------------- */
+
+static void test_move_l_an_dn_moves_the_full_address_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_an_dn_moves_the_full_address_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_dn_opcode(1, 2));
+    cpu.pc = 0x00000010u;
+    cpu.a[2] = 0xDEADBEEFu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L A2,D1 returns AM_OK");
+    CHECK(cpu.d[1] == 0xDEADBEEFu, "D1 receives A2's full 32-bit value");
+    CHECK(cpu.a[2] == 0xDEADBEEFu, "A2 is unchanged");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2 - no extension word");
+}
+
+static void test_move_l_an_dn_sets_flags_unlike_movea(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_an_dn_sets_flags_unlike_movea\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_dn_opcode(0, 1));
+    cpu.pc = 0x00000010u;
+    cpu.a[1] = 0x80000000u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_Z);
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L A1,D0 returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u,
+          "*** MOVE from an ADDRESS register SETS N - only MOVEA suppresses the flags");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is cleared for a non-zero value");
+    CHECK((cpu.sr & (AM_CPU_SR_V | AM_CPU_SR_C)) == 0u, "V and C are cleared unconditionally");
+}
+
+static void test_move_l_an_dn_sets_z_for_zero_and_leaves_x(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_an_dn_sets_z_for_zero_and_leaves_x\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_dn_opcode(3, 4));
+    cpu.pc = 0x00000010u;
+    cpu.a[4] = 0u;
+    cpu.sr = AM_CPU_SR_X;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L A4,D3 returns AM_OK");
+    CHECK((cpu.sr & AM_CPU_SR_Z) != 0u, "Z is set for a zero value");
+    CHECK((cpu.sr & AM_CPU_SR_X) != 0u, "X is unaffected, as MOVE never touches it");
+}
+
+static void test_move_l_an_dn_uses_a7_when_the_source_is_seven(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_an_dn_uses_a7_when_the_source_is_seven\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_dn_opcode(0, 7));
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u;               /* user mode: A7 is the USP */
+    cpu.usp = 0x00001234u;
+    cpu.ssp = 0x0000FFFFu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L A7,D0 returns AM_OK");
+    CHECK(cpu.d[0] == 0x00001234u, "A7 resolves through the active stack pointer (USP here)");
+}
+
+static void test_move_l_an_dn_targets_correct_registers_only(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_an_dn_targets_correct_registers_only\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_dn_opcode(5, 3));
+    cpu.pc = 0x00000010u;
+    poison_registers(&cpu);
+    cpu.a[3] = 0x00ABCDEFu;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.d[5] == 0x00ABCDEFu, "D5 receives the value");
+    CHECK(cpu.d[0] == 0xDEAD0000u && cpu.d[4] == 0xDEAD0004u && cpu.d[6] == 0xDEAD0006u,
+          "no other data register is disturbed");
+    CHECK(cpu.a[0] == 0xBEEF0000u && cpu.a[2] == 0xBEEF0002u,
+          "no other address register is disturbed");
+}
+
+static void test_move_l_an_dn_publishes_its_exact_cell(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_an_dn_publishes_its_exact_cell\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_dn_opcode(1, 2));
+    cpu.pc = 0x00000010u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
+              && cpu.last_instruction_timing.n == 4u
+              && cpu.last_instruction_timing.r == 1u
+              && cpu.last_instruction_timing.w == 0u,
+          "MOVE.L An,Dn publishes Table 8-3 row An column Dn: 4(1/0)");
+}
+
+/* --- MOVE.L #imm,-(An) -------------------------------------------- */
+
+static void test_move_l_imm_pd_pushes_the_immediate(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+    uint32_t original = 0;
+
+    printf("test_move_l_imm_pd_pushes_the_immediate\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_imm_pd_opcode(3));
+    am_memory_write32(&memory, 0x00000012u, 0x1CE1CE1Cu);
+    am_memory_write32(&memory, 0x00000204u, 0xBBBBBBBBu); /* poison at the ORIGINAL address */
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000204u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L #imm,-(A3) returns AM_OK");
+    am_memory_read32(&memory, 0x00000200u, &stored);
+    am_memory_read32(&memory, 0x00000204u, &original);
+    CHECK(stored == 0x1CE1CE1Cu, "the immediate is stored at the NEW (decremented) address");
+    CHECK(original == 0xBBBBBBBBu, "the original address is untouched");
+    CHECK(cpu.a[3] == 0x00000200u, "A3 is decremented by exactly 4");
+    CHECK(cpu.pc == 0x00000016u, "pc advances by 6 - opcode plus two immediate words");
+}
+
+static void test_move_l_imm_pd_sets_flags_from_the_value(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_imm_pd_sets_flags_from_the_value\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_imm_pd_opcode(1));
+    am_memory_write32(&memory, 0x00000012u, 0xFFFFFFFFu);
+    cpu.pc = 0x00000010u;
+    cpu.a[1] = 0x00000300u;
+    cpu.sr = (uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C);
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set from the stored value");
+    CHECK((cpu.sr & AM_CPU_SR_Z) == 0u, "Z is clear");
+    CHECK((cpu.sr & (AM_CPU_SR_V | AM_CPU_SR_C)) == 0u, "V and C are cleared unconditionally");
+}
+
+static void test_move_l_imm_pd_a7_decrements_by_four(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_imm_pd_a7_decrements_by_four\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_imm_pd_opcode(7));
+    am_memory_write32(&memory, 0x00000012u, 0x11112222u);
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0u;
+    cpu.usp = 0x00000400u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L #imm,-(A7) returns AM_OK");
+    CHECK(cpu.usp == 0x000003FCu,
+          "A7 decrements by FOUR at long size - the byte-size A7 exception does not apply here");
+}
+
+static void test_move_l_imm_pd_write_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_l_imm_pd_write_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_imm_pd_opcode(1));
+    am_memory_write32(&memory, 0x00000012u, 0x33334444u);
+    cpu.pc = 0x00000010u;
+    cpu.a[1] = 0x00000204u;
+    memfault_fail_address(0x00000200u); /* R0355 (ADR-0016 D8): the write's own address */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the injected write failure propagates");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - A1 is NOT decremented on a failed write");
+    memfault_reset();
+}
+
+/* --- MOVE.L An,-(An) ---------------------------------------------- */
+
+static void test_move_l_an_pd_pushes_the_address_register(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_an_pd_pushes_the_address_register\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_pd_opcode(1, 2));
+    cpu.pc = 0x00000010u;
+    cpu.a[1] = 0x00000204u;
+    cpu.a[2] = 0x0BADF00Du;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L A2,-(A1) returns AM_OK");
+    am_memory_read32(&memory, 0x00000200u, &stored);
+    CHECK(stored == 0x0BADF00Du, "A2's value is stored at the decremented address");
+    CHECK(cpu.a[1] == 0x00000200u, "A1 is decremented by 4");
+    CHECK(cpu.a[2] == 0x0BADF00Du, "A2 - the source - is unchanged");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2");
+}
+
+static void test_move_l_an_pd_same_register_stores_the_original_value(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_an_pd_same_register_stores_the_original_value\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_pd_opcode(3, 3));
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000204u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE.L A3,-(A3) returns AM_OK");
+    am_memory_read32(&memory, 0x00000200u, &stored);
+    CHECK(stored == 0x00000204u,
+          "*** SAME REGISTER: the value stored is A3's ORIGINAL contents, read before the "
+          "decrement - the sequential source-then-destination order of the 68000");
+    CHECK(cpu.a[3] == 0x00000200u, "and A3 ends decremented by 4");
+}
+
+static void test_move_l_an_pd_write_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_l_an_pd_write_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_an_pd_opcode(1, 2));
+    cpu.pc = 0x00000010u;
+    cpu.a[1] = 0x00000304u;
+    cpu.a[2] = 0x12345678u;
+    memfault_fail_address(0x00000300u); /* R0355 (ADR-0016 D8) */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the injected write failure propagates");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
+}
+
+/* --- MOVE.L (d16,An),-(An) ---------------------------------------- */
+
+static void test_move_l_di_pd_copies_through_both_modes(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_di_pd_copies_through_both_modes\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_pd_opcode(1, 2));
+    am_memory_write16(&memory, 0x00000012u, 0x0010u); /* d16 = +16 */
+    am_memory_write32(&memory, 0x00000110u, 0xFEEDFACEu);
+    cpu.pc = 0x00000010u;
+    cpu.a[2] = 0x00000100u;
+    cpu.a[1] = 0x00000304u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.L (16,A2),-(A1) returns AM_OK");
+    am_memory_read32(&memory, 0x00000300u, &stored);
+    CHECK(stored == 0xFEEDFACEu, "the source operand at A2+16 lands at the decremented A1");
+    CHECK(cpu.a[1] == 0x00000300u, "A1 is decremented by 4");
+    CHECK(cpu.a[2] == 0x00000100u, "A2 - the source base - is unchanged");
+    CHECK(cpu.pc == 0x00000014u, "pc advances by 4 - opcode plus one displacement word");
+}
+
+static void test_move_l_di_pd_sign_extends_a_negative_displacement(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_di_pd_sign_extends_a_negative_displacement\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_pd_opcode(1, 2));
+    am_memory_write16(&memory, 0x00000012u, 0xFFF0u); /* d16 = -16 */
+    am_memory_write32(&memory, 0x000000F0u, 0xA5A5A5A5u);
+    cpu.pc = 0x00000010u;
+    cpu.a[2] = 0x00000100u;
+    cpu.a[1] = 0x00000404u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read32(&memory, 0x00000400u, &stored);
+    CHECK(stored == 0xA5A5A5A5u,
+          "a negative displacement sign-extends: the source is A2-16, not A2+65520");
+}
+
+static void test_move_l_di_pd_source_read_failure_leaves_cpu_completely_unchanged(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_l_di_pd_source_read_failure_leaves_cpu_completely_unchanged\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_di_pd_opcode(1, 2));
+    am_memory_write16(&memory, 0x00000012u, 0x0000u);
+    cpu.pc = 0x00000010u;
+    cpu.a[2] = 0x00000100u;
+    cpu.a[1] = 0x00000304u;
+    memfault_fail_address(0x00000100u); /* the SOURCE read fails first */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the injected source-read failure propagates");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
+          "cpu state is completely unchanged - the destination is never touched");
+    memfault_reset();
+}
+
+/* --- MOVE.L (xxx).L,-(An) ----------------------------------------- */
+
+static void test_move_l_al_pd_copies_from_an_absolute_long_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_al_pd_copies_from_an_absolute_long_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_al_pd_opcode(4));
+    am_memory_write32(&memory, 0x00000012u, 0x00000180u);
+    am_memory_write32(&memory, 0x00000180u, 0x5A5A1234u);
+    cpu.pc = 0x00000010u;
+    cpu.a[4] = 0x00000284u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.L (xxx).L,-(A4) returns AM_OK");
+    am_memory_read32(&memory, 0x00000280u, &stored);
+    CHECK(stored == 0x5A5A1234u, "the absolute-long source lands at the decremented A4");
+    CHECK(cpu.a[4] == 0x00000280u, "A4 is decremented by 4");
+    CHECK(cpu.pc == 0x00000016u, "pc advances by 6 - opcode plus two address words");
+}
+
+/* --- MOVE.L (An)+,(An)+ ------------------------------------------- */
+
+static void test_move_l_pi_pi_copies_memory_to_memory(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_pi_pi_copies_memory_to_memory\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_pi_pi_opcode(1, 2));
+    am_memory_write32(&memory, 0x00000100u, 0xC0FFEE00u);
+    cpu.pc = 0x00000010u;
+    cpu.a[2] = 0x00000100u; /* source */
+    cpu.a[1] = 0x00000200u; /* destination */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.L (A2)+,(A1)+ returns AM_OK");
+    am_memory_read32(&memory, 0x00000200u, &stored);
+    CHECK(stored == 0xC0FFEE00u, "the long word is copied memory-to-memory");
+    CHECK(cpu.a[2] == 0x00000104u, "the SOURCE register is postincremented by 4");
+    CHECK(cpu.a[1] == 0x00000204u, "the DESTINATION register is postincremented by 4");
+    CHECK(cpu.pc == 0x00000012u, "pc advances by exactly 2");
+}
+
+static void test_move_l_pi_pi_same_register_nets_eight(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_pi_pi_same_register_nets_eight\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_pi_pi_opcode(3, 3));
+    am_memory_write32(&memory, 0x00000100u, 0x77778888u);
+    cpu.pc = 0x00000010u;
+    cpu.a[3] = 0x00000100u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.L (A3)+,(A3)+ returns AM_OK");
+    am_memory_read32(&memory, 0x00000104u, &stored);
+    CHECK(stored == 0x77778888u,
+          "*** SAME REGISTER: the destination address is the ALREADY-INCREMENTED one "
+          "(0x104), because source and destination are evaluated in sequence");
+    CHECK(cpu.a[3] == 0x00000108u, "and the register nets +8 - two independent increments");
+}
+
+static void test_move_l_pi_pi_write_failure_leaves_the_source_increment_standing(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_pi_pi_write_failure_leaves_the_source_increment_standing\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_l_pi_pi_opcode(1, 2));
+    am_memory_write32(&memory, 0x00000100u, 0x99990000u);
+    cpu.pc = 0x00000010u;
+    cpu.a[2] = 0x00000100u;
+    cpu.a[1] = 0x00000200u;
+    memfault_fail_address(0x00000200u); /* the DESTINATION write fails */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "the injected destination-write failure propagates");
+    CHECK(cpu.a[2] == 0x00000104u,
+          "*** the SOURCE postincrement is NOT rolled back - it committed as its own "
+          "completed operand access, the same policy CMPM's own destination-failure test "
+          "asserts (R0264)");
+    CHECK(cpu.a[1] == 0x00000200u, "the destination register is untouched - its write never landed");
+    CHECK(cpu.pc == 0x00000010u, "pc is NOT advanced");
+    memfault_reset();
+}
+
+/* --- MOVE.B #imm,(d8,An,Xn) --------------------------------------- */
+
+static void test_move_b_imm_ix_stores_the_immediate_byte(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t stored = 0;
+
+    printf("test_move_b_imm_ix_stores_the_immediate_byte\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_b_imm_ix_opcode(1));
+    am_memory_write16(&memory, 0x00000012u, 0x0042u); /* immediate word, low byte significant */
+    am_memory_write16(&memory, 0x00000014u, ix_extension_word(0, 2, 1, 4)); /* D2, long, +4 */
+    cpu.pc = 0x00000010u;
+    cpu.a[1] = 0x00000100u;
+    cpu.d[2] = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.B #imm,(4,A1,D2.L) returns AM_OK");
+    am_memory_read8(&memory, 0x00000114u, &stored);
+    CHECK(stored == 0x42u, "the immediate byte lands at A1 + D2 + 4");
+    CHECK(cpu.pc == 0x00000016u,
+          "pc advances by 6 - opcode, immediate word, brief extension word");
+}
+
+static void test_move_b_imm_ix_reads_a_full_word_and_uses_its_low_byte(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint8_t stored = 0;
+
+    printf("test_move_b_imm_ix_reads_a_full_word_and_uses_its_low_byte\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, move_b_imm_ix_opcode(1));
+    am_memory_write16(&memory, 0x00000012u, 0xFF7Fu); /* high byte must be ignored */
+    am_memory_write16(&memory, 0x00000014u, ix_extension_word(0, 0, 1, 0));
+    cpu.pc = 0x00000010u;
+    cpu.a[1] = 0x00000120u;
+    cpu.d[0] = 0u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+    am_memory_read8(&memory, 0x00000120u, &stored);
+    CHECK(stored == 0x7Fu,
+          "the immediate occupies a FULL extension word and only its low byte is stored "
+          "(the R0057 rule, restated at this destination)");
+    CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N reflects the stored byte, not the discarded half");
+}
+
+/* --- MOVE.L #imm,(xxx).W ------------------------------------------ */
+
+static void test_move_l_imm_aw_stores_at_the_sign_extended_address(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0;
+
+    printf("test_move_l_imm_aw_stores_at_the_sign_extended_address\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_MOVE_L_IMM_AW_MATCH);
+    am_memory_write32(&memory, 0x00000012u, 0x00000FFCu); /* the immediate */
+    am_memory_write16(&memory, 0x00000016u, 0x00BCu);     /* the destination word */
+    cpu.pc = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.L #imm,(xxx).W returns AM_OK");
+    am_memory_read32(&memory, 0x000000BCu, &stored);
+    CHECK(stored == 0x00000FFCu,
+          "*** the vector-install idiom real code uses: the immediate lands at the absolute "
+          "short address - this exact instruction opens both R0359 guest programs");
+    CHECK(cpu.pc == 0x00000018u,
+          "pc advances by 8 - opcode, two immediate words, one address word (SOURCE "
+          "extensions precede DESTINATION extensions)");
+}
+
+static void test_move_l_imm_aw_sign_extends_high_addresses(void)
+{
+    am_cpu_t cpu = {0};
+    am_cpu_t before;
+    am_memory_t memory = {0};
+
+    printf("test_move_l_imm_aw_sign_extends_high_addresses\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_MOVE_L_IMM_AW_MATCH);
+    am_memory_write32(&memory, 0x00000012u, 0x11223344u);
+    am_memory_write16(&memory, 0x00000016u, 0x8000u); /* top bit set: -32768 */
+    cpu.pc = 0x00000010u;
+    memfault_fail_address(0x00FF8000u); /* the sign-extended address, masked (R0355) */
+    before = cpu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+          "*** SIGN-EXTENSION: 0x8000 addresses 0xFFFF8000, whose masked image is where the "
+          "fault is injected - a zero-extended read would never reach it");
+    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
+}
+
+static void test_move_l_imm_aw_publishes_its_exact_cell(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_l_imm_aw_publishes_its_exact_cell\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_MOVE_L_IMM_AW_MATCH);
+    am_memory_write32(&memory, 0x00000012u, 0u);
+    am_memory_write16(&memory, 0x00000016u, 0x0200u);
+    cpu.pc = 0x00000010u;
+
+    am_cpu_execute_instruction(&cpu, &memory);
+
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
+              && cpu.last_instruction_timing.n == 24u
+              && cpu.last_instruction_timing.r == 4u
+              && cpu.last_instruction_timing.w == 2u,
+          "MOVE.L #imm,(xxx).W publishes Table 8-3 row #<data> column (xxx).W: 24(4/2)");
 }
 
 int main(void)
@@ -29117,6 +29781,33 @@ int main(void)
     test_move_w_imm_dn_does_not_misdecode_pcix_shape();
     test_move_w_imm_dn_is_deterministic_across_instances();
     test_move_w_imm_dn_repeated_n_times_is_reproducible();
+
+    /* MOVE-matrix real-code slice (R0360) */
+    test_move_l_an_dn_moves_the_full_address_register();
+    test_move_l_an_dn_sets_flags_unlike_movea();
+    test_move_l_an_dn_sets_z_for_zero_and_leaves_x();
+    test_move_l_an_dn_uses_a7_when_the_source_is_seven();
+    test_move_l_an_dn_targets_correct_registers_only();
+    test_move_l_an_dn_publishes_its_exact_cell();
+    test_move_l_imm_pd_pushes_the_immediate();
+    test_move_l_imm_pd_sets_flags_from_the_value();
+    test_move_l_imm_pd_a7_decrements_by_four();
+    test_move_l_imm_pd_write_failure_leaves_cpu_completely_unchanged();
+    test_move_l_an_pd_pushes_the_address_register();
+    test_move_l_an_pd_same_register_stores_the_original_value();
+    test_move_l_an_pd_write_failure_leaves_cpu_completely_unchanged();
+    test_move_l_di_pd_copies_through_both_modes();
+    test_move_l_di_pd_sign_extends_a_negative_displacement();
+    test_move_l_di_pd_source_read_failure_leaves_cpu_completely_unchanged();
+    test_move_l_al_pd_copies_from_an_absolute_long_address();
+    test_move_l_pi_pi_copies_memory_to_memory();
+    test_move_l_pi_pi_same_register_nets_eight();
+    test_move_l_pi_pi_write_failure_leaves_the_source_increment_standing();
+    test_move_b_imm_ix_stores_the_immediate_byte();
+    test_move_b_imm_ix_reads_a_full_word_and_uses_its_low_byte();
+    test_move_l_imm_aw_stores_at_the_sign_extended_address();
+    test_move_l_imm_aw_sign_extends_high_addresses();
+    test_move_l_imm_aw_publishes_its_exact_cell();
 
     printf("\n");
     if (g_failures == 0) {
