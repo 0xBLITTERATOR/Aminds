@@ -1906,6 +1906,60 @@ static void test_move_w_pi_dn_timing(void)
           "move_w_pi_dn publishes Table 8-2 row (An)+ column Dn: 8(2/0)");
 }
 
+/*
+ * R0361 - THE ONE QUARANTINED CELL, asserted as an absence.
+ *
+ * MOVE.L (d16,PC),(xxx).L is printed 32(5/2) in Table 8-3 while the
+ * table's own additive structure requires 32(6/2), and the access
+ * pattern agrees with the structure (opcode 1 + displacement word 1 +
+ * source long 2 + destination address words 2 = 6 reads). That is the
+ * discrepancy research finding F-10 flagged at R0325; R0326 quarantined
+ * the cell and R0327 explicitly left it untouched.
+ *
+ * ADR-0014 Decision 5 permits a flagged cell to carry data only after a
+ * page-image verification or a numbered convention. R0361 adopts
+ * NEITHER - and deliberately does not adopt the structurally-derived
+ * 32(6/2) either, because a structural argument is not a page image.
+ * The form became implementable at R0361 (it is one of the 280 cells),
+ * so its dispatch row carries publishes_timing = 0 and the machine
+ * reports UNAVAILABLE: the disclosed-absence mechanism ADR-0014 built
+ * for exactly this case. R0361 is recorded as having touched the cell
+ * without resolving it, and the open transcription check stays open.
+ */
+static void test_move_l_pcdi_al_publishes_unavailable_under_quarantine(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint32_t stored = 0u;
+
+    printf("test_move_l_pcdi_al_publishes_unavailable_under_quarantine\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* MOVE.L (d16,PC),(xxx).L - 0x23FA, the only fixed encoding in the
+     * matrix whose both operands are sub-modes of mode 7. */
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_MOVE_L_PCDI_AL_MATCH);
+    am_memory_write16(&memory, 0x00000012u, 0x01EEu); /* 0x12 + 0x1EE = 0x200 */
+    am_memory_write32(&memory, 0x00000014u, 0x00000280u);
+    am_memory_write32(&memory, 0x00000200u, 0x0BADC0DEu);
+    cpu.pc = 0x00000010u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "MOVE.L (d16,PC),(xxx).L executes - the form is implemented");
+    am_memory_read32(&memory, 0x00000280u, &stored);
+    CHECK(stored == 0x0BADC0DEu && cpu.pc == 0x00000018u,
+          "...and it really moved the long and advanced pc by 8 (2 + 2 + 4)");
+    CHECK(cpu.last_instruction_timing.kind
+              == (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE &&
+          cpu.last_instruction_timing.n == 0u &&
+          cpu.last_instruction_timing.r == 0u &&
+          cpu.last_instruction_timing.w == 0u,
+          "*** but it publishes UNAVAILABLE, not a number: Table 8-3's own "
+          "(d16,PC)/(xxx).L cell is the one finding F-10 flagged and ADR-0014 "
+          "Decision 5 quarantined. Neither the printed 32(5/2) nor the "
+          "structurally-derived 32(6/2) is adopted - a structural argument is not "
+          "a page image. R0361 touched the cell without resolving it");
+}
+
 int main(void)
 {
     printf("=== Aminds R0327 Machine Timing - Batch B1 (MOVE/MOVEA) verification ===\n\n");
@@ -1986,6 +2040,9 @@ int main(void)
     test_move_w_pcix_dn_timing();
     test_move_w_pd_dn_timing();
     test_move_w_pi_dn_timing();
+
+    /* R0361 - the one cell that publishes an absence. */
+    test_move_l_pcdi_al_publishes_unavailable_under_quarantine();
 
     printf("\n");
     if (g_failures == 0) {

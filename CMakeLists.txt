@@ -352,6 +352,27 @@ target_link_libraries(test_cpu_ext PRIVATE aminds_machine)
 add_executable(test_cpu_move tests/machine/test_cpu_move.c)
 target_link_libraries(test_cpu_move PRIVATE aminds_machine)
 
+# --- R0361 CPU Generic Effective-Address Layer - the MOVE matrix ------------
+# The acceptance suite for the layer that replaced the 62 hand-written MOVE
+# handlers with one: the 280-cell sweep, H-EA1's side-effect combinations, the
+# field-order trap, masked-preserve and widen-for-flags-only, (xxx).W sign
+# extension, the byte immediate's full word, Address Error on an odd
+# destination, the three timing cross-checks and the dispatch-table
+# disjointness assertion. See
+# releases/R0361_CPU_Generic_Effective_Address_Layer/specs/.
+#
+# AM_SOURCE_DIR: the disjointness assertion needs k_opcode_table's own (mask,
+# match) pairs, which are file-static in am_cpu.c. Rather than add public API
+# for a test's benefit, the suite parses the table and the header's opcode
+# constants out of the repository sources and then proves the parse faithful
+# against the real dispatcher over all 65,536 opcodes - so it needs to know
+# where those sources are. Validation machinery only; nothing in src/machine
+# knows this definition exists (Manifest Sec 15.7).
+add_executable(test_cpu_move_matrix tests/machine/test_cpu_move_matrix.c)
+target_link_libraries(test_cpu_move_matrix PRIVATE aminds_machine)
+target_compile_definitions(test_cpu_move_matrix
+    PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # --- R0010/R0013/R0059-R0086 CPU Arithmetic (ADD.L/B/W Dn,Dn; (An),Dn; Dn,(An); (An)+,Dn; Dn,(An)+; -(An),Dn; Dn,-(An); (d16,An),Dn; Dn,(d16,An); (d8,An,Xn),Dn; Dn,(d8,An,Xn); (xxx).W,Dn; Dn,(xxx).W; (xxx).L,Dn; Dn,(xxx).L; (d16,PC),Dn; (d8,PC,Xn),Dn; #imm,Dn) --
 # R0010: ADD.L Dn,Dn, this project's first instruction with genuine,
 # data-dependent V (signed overflow) and C (unsigned carry) computation, and
@@ -1317,6 +1338,7 @@ set(MEMFAULT_SUITES
     test_cpu_lsr
     test_cpu_move
     test_cpu_move_ccr
+    test_cpu_move_matrix
     test_cpu_move_sr
     test_cpu_movem
     test_cpu_movem_long
@@ -1446,6 +1468,7 @@ add_test(NAME cpu_not COMMAND test_cpu_not)
 add_test(NAME cpu_swap COMMAND test_cpu_swap)
 add_test(NAME cpu_ext COMMAND test_cpu_ext)
 add_test(NAME cpu_move COMMAND test_cpu_move)
+add_test(NAME cpu_move_matrix COMMAND test_cpu_move_matrix)
 add_test(NAME cpu_add COMMAND test_cpu_add)
 add_test(NAME cpu_sub COMMAND test_cpu_sub)
 add_test(NAME cpu_cmp COMMAND test_cpu_cmp)
@@ -1577,6 +1600,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cpu_ext>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Move - Dn,Dn plus An-indirect plus An-postincrement plus An-predecrement, all sizes and directions built so far including the A7 byte-size exceptions - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_move>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Generic Effective-Address Layer - the MOVE matrix, all 280 legal cells - test suite..."
+    COMMAND $<TARGET_FILE:test_cpu_move_matrix>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Arithmetic - ADD.L/B/W - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_add>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Arithmetic - SUB.L/B/W - test suite..."

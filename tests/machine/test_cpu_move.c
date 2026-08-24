@@ -90,6 +90,24 @@ static int g_failures = 0;
  * dst=D0, src=A0), 0x3008 (word, dst=D0, src=A0). Different, legal,
  * but NOT YET IMPLEMENTED addressing modes at these sizes - must not
  * be misdecoded as (An),Dn's own indirect fetch. */
+
+/* R0361 UPDATE, for the WORD shape only (0x3008). MOVE.W An,Dn is one
+ * of the 218 cells the generic effective-address layer implements, so
+ * it is now legal-and-implemented and the three assertions that used
+ * it - test_move_w_{ai,pi,pd}_dn_does_not_misdecode_an_direct_source_
+ * shape - are REWRITTEN IN PLACE, POSITIVELY (the R0345/R0360
+ * precedent), never deleted. The FACT each of them asserts, that its
+ * own mask does not swallow source mode 001, is unchanged and still
+ * worth asserting; only its observable consequence expired. Each now
+ * proves the shape executes as MOVE.W A0,D0 - A0's LOW WORD into D0's
+ * low word, upper bits preserved, pc +2 - and therefore did NOT take
+ * the sibling mode's own memory-fetching path.
+ *
+ * The BYTE shape (0x1008) is UNCHANGED and still rejected: An is
+ * illegal as a source at byte size on real hardware (address registers
+ * cannot hold byte quantities), which is exactly why the matrix has
+ * 280 legal cells and not 288. Every assertion using
+ * OPCODE_MOVE_B_AN_DIRECT_SHAPE passes untouched. */
 #define OPCODE_MOVE_B_AN_DIRECT_SHAPE ((uint16_t)0x1008u)
 #define OPCODE_MOVE_W_AN_DIRECT_SHAPE ((uint16_t)0x3008u)
 
@@ -99,6 +117,18 @@ static int g_failures = 0;
  * different, legal, but NOT YET IMPLEMENTED memory-to-memory
  * addressing combination at these sizes - must not be misdecoded as
  * Dn,(An)'s own register-to-memory store. */
+
+/* R0361 UPDATE, for all three sizes (0x1090, 0x2090, 0x3090). The
+ * memory-to-memory quadrant is exactly what the generic
+ * effective-address layer opened: MOVE.B/W/L (An),(An) are now
+ * legal-and-implemented, so the three assertions using these shapes -
+ * test_move_{l,w,b}_dn_ai_does_not_misdecode_memory_to_memory_shaped_
+ * opcode - are REWRITTEN IN PLACE, POSITIVELY (the R0345/R0360
+ * precedent), never deleted. The fact each asserts is unchanged: its
+ * own mask does not swallow source mode 010. Each now proves the
+ * shape really moved MEMORY to memory - the value at (A0) survives and
+ * the flags reflect it - where taking the sibling mode's path would
+ * have stored the poisoned D0 instead. */
 #define OPCODE_MOVE_B_AI_AI_SHAPE ((uint16_t)0x1090u)
 #define OPCODE_MOVE_W_AI_AI_SHAPE ((uint16_t)0x3090u)
 
@@ -2208,7 +2238,6 @@ static void test_move_l_dn_ai_does_not_misdecode_movea_shaped_opcode(void)
 static void test_move_l_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_l_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode\n");
@@ -2216,12 +2245,22 @@ static void test_move_l_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_L_AI_AI_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x00000100u; /* R0361: source AND destination, now really used */
+    poison_registers_keep_a0(&cpu);
+    am_memory_write32(&memory, 0x00000100u, 0x11223344u);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-010 opcode (a not-yet-implemented memory-to-memory form) is "
-          "rejected, not misdecoded as Dn,(An)'s own register-to-memory store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0361: the source-mode-010 opcode now EXECUTES as the memory-to-memory form - "
+          "the mask still does not swallow it into Dn,(An)'s own register-to-memory store");
+    {
+        uint32_t stored = 0u;
+        am_memory_read32(&memory, 0x00000100u, &stored);
+        CHECK(stored == 0x11223344u && cpu.pc == 0x00000012u &&
+              (cpu.sr & AM_CPU_SR_N) == 0u,
+              "...and it moved MEMORY to memory: the long at (A0) is unchanged and N is "
+              "clear, where taking the sibling mode's path would have stored D0's own "
+              "poisoned 0xDEAD0000 and set N");
+    }
 }
 
 static void test_move_l_dn_ai_is_deterministic_across_instances(void)
@@ -2969,7 +3008,6 @@ static void test_move_w_ai_dn_read_failure_leaves_cpu_completely_unchanged(void)
 static void test_move_w_ai_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_w_ai_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -2977,12 +3015,16 @@ static void test_move_w_ai_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_W_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0361: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as (An),Dn's own "
-          "mode-010 indirect fetch - MOVE.W An,Dn is a distinct, not-yet-implemented addressing mode");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0361: the source-mode-001 (An direct) opcode now EXECUTES at word size - "
+          "the mask still does not swallow it into (An),Dn's own mode-010 indirect fetch");
+    CHECK(cpu.d[0] == 0xDEADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.W A0,D0 - A0's LOW WORD only, D0's upper 16 bits "
+          "preserved, no memory fetch, which is what taking the sibling mode's path "
+          "would have produced");
 }
 
 static void test_move_w_ai_dn_is_deterministic_across_instances(void)
@@ -3371,7 +3413,6 @@ static void test_move_b_dn_ai_does_not_misdecode_movea_shaped_opcode(void)
 static void test_move_b_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_b_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode\n");
@@ -3379,12 +3420,22 @@ static void test_move_b_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_B_AI_AI_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x00000100u; /* R0361: source AND destination, now really used */
+    poison_registers_keep_a0(&cpu);
+    am_memory_write8(&memory, 0x00000100u, 0x7Fu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-010 opcode (a not-yet-implemented memory-to-memory form) is "
-          "rejected, not misdecoded as Dn,(An)'s own register-to-memory store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0361: the source-mode-010 opcode now EXECUTES as the memory-to-memory form - "
+          "the mask still does not swallow it into Dn,(An)'s own register-to-memory store");
+    {
+        uint8_t stored = 0u;
+        am_memory_read8(&memory, 0x00000100u, &stored);
+        CHECK(stored == 0x7Fu && cpu.pc == 0x00000012u &&
+              (cpu.sr & AM_CPU_SR_Z) == 0u,
+              "...and it moved MEMORY to memory: the byte at (A0) is unchanged and Z is "
+              "clear, where taking the sibling mode's path would have stored D0's own "
+              "zero low byte and set Z");
+    }
 }
 
 static void test_move_b_dn_ai_is_deterministic_across_instances(void)
@@ -3788,7 +3839,6 @@ static void test_move_w_dn_ai_does_not_misdecode_movea_shaped_opcode(void)
 static void test_move_w_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_w_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode\n");
@@ -3796,12 +3846,22 @@ static void test_move_w_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_W_AI_AI_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x00000100u; /* R0361: source AND destination, now really used */
+    poison_registers_keep_a0(&cpu);
+    am_memory_write16(&memory, 0x00000100u, 0x1234u);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-010 opcode (a not-yet-implemented memory-to-memory form) is "
-          "rejected, not misdecoded as Dn,(An)'s own register-to-memory store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0361: the source-mode-010 opcode now EXECUTES as the memory-to-memory form - "
+          "the mask still does not swallow it into Dn,(An)'s own register-to-memory store");
+    {
+        uint16_t stored = 0u;
+        am_memory_read16(&memory, 0x00000100u, &stored);
+        CHECK(stored == 0x1234u && cpu.pc == 0x00000012u &&
+              (cpu.sr & AM_CPU_SR_Z) == 0u,
+              "...and it moved MEMORY to memory: the word at (A0) is unchanged and Z is "
+              "clear, where taking the sibling mode's path would have stored D0's own "
+              "zero low word and set Z");
+    }
 }
 
 static void test_move_w_dn_ai_is_deterministic_across_instances(void)
@@ -5308,7 +5368,6 @@ static void test_move_w_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
 static void test_move_w_pi_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_w_pi_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -5316,12 +5375,16 @@ static void test_move_w_pi_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_W_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0361: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as postincrement's "
-          "own mode-011 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0361: the source-mode-001 (An direct) opcode now EXECUTES at word size - "
+          "the mask still does not swallow it into postincrement's own mode-011 fetch");
+    CHECK(cpu.d[0] == 0xDEADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.W A0,D0 - A0's LOW WORD only, D0's upper 16 bits "
+          "preserved, no memory fetch, which is what taking the sibling mode's path "
+          "would have produced");
 }
 
 static void test_move_w_pi_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -7706,7 +7769,6 @@ static void test_move_w_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
 static void test_move_w_pd_dn_does_not_misdecode_an_direct_source_shape(void)
 {
     am_cpu_t cpu = {0};
-    am_cpu_t before;
     am_memory_t memory = {0};
 
     printf("test_move_w_pd_dn_does_not_misdecode_an_direct_source_shape\n");
@@ -7714,12 +7776,16 @@ static void test_move_w_pd_dn_does_not_misdecode_an_direct_source_shape(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, OPCODE_MOVE_W_AN_DIRECT_SHAPE);
     cpu.pc = 0x00000010u;
-    before = cpu;
+    cpu.a[0] = 0x0BADC0DEu; /* R0361: the An source, now really read */
+    poison_registers_keep_a0(&cpu);
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a source-mode-001 (An direct) opcode is rejected, not misdecoded as predecrement's "
-          "own mode-100 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0361: the source-mode-001 (An direct) opcode now EXECUTES at word size - "
+          "the mask still does not swallow it into predecrement's own mode-100 fetch");
+    CHECK(cpu.d[0] == 0xDEADC0DEu && cpu.pc == 0x00000012u,
+          "...and it executed as MOVE.W A0,D0 - A0's LOW WORD only, D0's upper 16 bits "
+          "preserved, no memory fetch, which is what taking the sibling mode's path "
+          "would have produced");
 }
 
 static void test_move_w_pd_dn_does_not_misdecode_plain_indirect_shape(void)

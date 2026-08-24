@@ -8435,6 +8435,258 @@ static void test_match_rows_r0360(void)
     expect_match("MOVE.L #imm,(xxx).W", &cpu);
 }
 
+/*
+ * R0361 note (the generic effective-address layer): test_match_rows_r0361
+ * extends the same file and the same --wrap instrument with the MOVE
+ * batch ADR-0017 Decision 7 requires. The instrument validates r and w
+ * only and is structurally BLIND to n, which is why the ADR pairs it
+ * with three transcription cross-checks; what it can do, and what no
+ * other instrument does, is confirm that the ONE shared code path now
+ * serving 280 forms really performs the bus cycles the tables claim.
+ *
+ * The batch reaches EVERY source mode (against a memory destination, so
+ * the source's own cycles are never the only ones), EVERY destination
+ * mode (against a memory source, likewise), and BOTH memory-to-memory
+ * extremes: the cheapest, MOVE.B (An),(An), and the most expensive form
+ * in the whole matrix, MOVE.L (xxx).L,(xxx).L at 36(7/2).
+ *
+ * The one form deliberately absent is MOVE.L (d16,PC),(xxx).L: it
+ * publishes UNAVAILABLE under its ADR-0014 Decision 5 quarantine, so
+ * there is no documented count for the instrument to match. It is
+ * asserted, as UNAVAILABLE, in test_cpu_timing_move.c.
+ */
+static void test_match_rows_r0361(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+    uint16_t opcode;
+
+    printf("test_match_rows_r0361\n");
+
+    /* ---- every SOURCE mode, into the (A1) memory destination ---- */
+
+    /* MOVE.L D0,(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_DN_AI_MATCH | (1u << 9) | 0u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.d[0] = 0x11223344u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L Dn,(An)", &cpu);
+
+    /* MOVE.L A2,(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AN_AI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    cpu.a[2] = 0x11223344u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L An,(An)", &cpu);
+
+    /* MOVE.L (A2),(A1) - the memory-to-memory long form. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_AI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),(An)", &cpu);
+
+    /* MOVE.L (A2)+,(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_PI_AI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An)+,(An)", &cpu);
+
+    /* MOVE.L -(A2),(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_PD_AI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000204u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L -(An),(An)", &cpu);
+
+    /* MOVE.L (d16,A2),(A1) - displacement 0. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_DI_AI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (d16,An),(An)", &cpu);
+
+    /* MOVE.L (d8,A2,D2.W),(A1) - index D2 = 0, displacement 0. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_IX_AI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x2000u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.d[2] = 0u;
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (d8,An,Xn),(An)", &cpu);
+
+    /* MOVE.L (xxx).W,(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AW_AI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0200u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (xxx).W,(An)", &cpu);
+
+    /* MOVE.L (xxx).L,(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AL_AI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (xxx).L,(An)", &cpu);
+
+    /* MOVE.L (d16,PC),(A1) - base is the extension word's own address. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_PCDI_AI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x00FEu); /* 0x102 + 0xFE = 0x200 */
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (d16,PC),(An)", &cpu);
+
+    /* MOVE.L (d8,PC,D3.L),(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_PCIX_AI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x3800u); /* index D3, long, disp 0 */
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.d[3] = 0x000000FEu;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (d8,PC,Xn),(An)", &cpu);
+
+    /* MOVE.L #imm,(A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_IMM_AI_MATCH | (1u << 9));
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x11223344u);
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L #imm,(An)", &cpu);
+
+    /* ---- every DESTINATION mode, from the (A2) memory source ---- */
+
+    /* MOVE.L (A2),D1 */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_DN_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),Dn", &cpu);
+
+    /* MOVE.L (A2),(A1)+ */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_PI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),(An)+", &cpu);
+
+    /* MOVE.L (A2),-(A1) - the destination predecrement, charged as (An)
+     * rather than as the source-side -(An) it looks like. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_PD_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000284u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),-(An)", &cpu);
+
+    /* MOVE.L (A2),(d16,A1) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_DI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0000u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),(d16,An)", &cpu);
+
+    /* MOVE.L (A2),(d8,A1,D2.W) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_IX_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x2000u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.d[2] = 0u;
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),(d8,An,Xn)", &cpu);
+
+    /* MOVE.L (A2),(xxx).W */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_AW_MATCH | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write16(&memory, 0x00000102u, 0x0280u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),(xxx).W", &cpu);
+
+    /* MOVE.L (A2),(xxx).L */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_L_AI_AL_MATCH | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000280u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    cpu.a[2] = 0x00000200u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (An),(xxx).L", &cpu);
+
+    /* ---- the two memory-to-memory extremes ---- */
+
+    /* MOVE.B (A2),(A1) - the cheapest memory-to-memory form, 12(2/1),
+     * and a byte access on BOTH sides: no alignment wrapper anywhere. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_B_AI_AI_MATCH | (1u << 9) | 2u);
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write8(&memory, 0x00000200u, 0x5Au);
+    cpu.a[2] = 0x00000200u;
+    cpu.a[1] = 0x00000280u;
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.B (An),(An)", &cpu);
+
+    /* MOVE.L (xxx).L,(xxx).L - the most expensive cell in the matrix,
+     * 36(7/2): opcode 1 + source address 2 + source long 2 = 5 reads
+     * plus the destination's own 2 address words, and 2 writes. */
+    opcode = AM_CPU_OPCODE_MOVE_L_AL_AL_MATCH;
+    seed_instruction(&cpu, &memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    am_memory_write32(&memory, 0x00000106u, 0x00000280u);
+    am_memory_write32(&memory, 0x00000200u, 0x11223344u);
+    counters_reset();
+    am_cpu_execute_instruction(&cpu, &memory);
+    expect_match("MOVE.L (xxx).L,(xxx).L", &cpu);
+}
+
 int main(void)
 {
     printf("=== Aminds R0326 CPU Instruction Timing - actual access-count cross-check ===\n\n");
@@ -8472,6 +8724,7 @@ int main(void)
     test_move_from_sr_missing_read_exception_list();
     test_match_rows_b16();
     test_match_rows_r0360();
+    test_match_rows_r0361();
     test_stop_matches_its_own_convention();
     test_exception_list_rows();
     test_the_last_placeholder_now_matches();
