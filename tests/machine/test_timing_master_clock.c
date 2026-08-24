@@ -173,7 +173,12 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->memory.initialized != b->memory.initialized) {
         return 0;
     }
-    if (memcmp(a->memory.data, b->memory.data, sizeof(a->memory.data)) != 0) {
+    /* R0355 (ADR-0016): the interim store became the historical map's
+     * two storage windows - state equality compares both. */
+    if (memcmp(a->memory.chip, b->memory.chip, sizeof(a->memory.chip)) != 0) {
+        return 0;
+    }
+    if (memcmp(a->memory.rom, b->memory.rom, sizeof(a->memory.rom)) != 0) {
         return 0;
     }
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {

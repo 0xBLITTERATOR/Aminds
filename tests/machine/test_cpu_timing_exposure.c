@@ -44,6 +44,7 @@
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -640,18 +641,21 @@ static void test_a_failing_memory_access_leaves_the_cpu_untouched(void)
     seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_NOP);
     am_cpu_execute_instruction(&cpu, &memory);
 
-    /* MOVE.W (A0),D1 with A0 past the interim store's end: an EVEN
-     * address, so no trap - a genuine mid-instruction Memory failure. */
+    /* MOVE.W (A0),D1 with the operand read injected to fail (R0355,
+     * ADR-0016 D8 - the range check is retired): an EVEN address, so
+     * no trap - a genuine mid-instruction Memory failure. */
     opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH | (1u << 9) | 0u);
     am_memory_write16(&memory, cpu.pc, opcode);
-    cpu.a[0] = AM_MEMORY_INTERIM_SIZE;
+    cpu.a[0] = 0x00000400u;
+    memfault_fail_address(0x00000400u);
     before = cpu;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "an out-of-range operand read fails with AM_ERROR_INVALID_ARGUMENT");
+          "an injected operand-read failure (R0355) returns AM_ERROR_INVALID_ARGUMENT");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "*** the whole am_cpu_t is byte-for-byte unchanged after a mid-instruction Memory "
           "failure - the publication sits after the handler's last fallible operation, so a "
           "half-executed instruction publishes nothing");
+    memfault_reset();
 }
 
 static void test_an_uninitialized_cpu_leaves_the_field_untouched(void)

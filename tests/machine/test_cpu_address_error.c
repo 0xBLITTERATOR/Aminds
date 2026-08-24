@@ -14,6 +14,7 @@
  * status word. See ADR-0010 for the full derivation.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -125,6 +126,8 @@ static void test_raise_address_error_pc_push_failure_leaves_cpu_and_memory_compl
      * the FIRST frame write (pc, at new_ssp+10) lands far outside the valid range. */
     cpu.pc = 0x00000100u;
     cpu.ssp = 0x00000000u; /* new_ssp = 0-14 underflows to 0xFFFFFFF2; pc push lands at 0xFFFFFFFC */
+    memfault_fail_address(0x00FFFFFCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -132,6 +135,7 @@ static void test_raise_address_error_pc_push_failure_leaves_cpu_and_memory_compl
           "the pc push fails (ssp underflows far outside the valid Memory range)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 /* ---------------------------------------------------------------- */

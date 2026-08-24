@@ -2,40 +2,59 @@
  * am_memory.h
  *
  * Memory subsystem boundary. R0002 - Machine Skeleton established this
- * as an architectural placeholder. R0003 - CPU Reset Sequence gives it
- * an interim, minimal real backing store: a flat, byte-addressable
- * array, sized to match the real MC68000 exception vector table
- * (256 vectors x 4 bytes = 1024 bytes, addresses 0x000000-0x0003FF),
- * so the size is historically grounded rather than arbitrary. R0003
- * itself only reads two of those 256 vector slots (initial SSP at
- * address 0, initial PC at address 4) - the general vector-table-driven
- * exception mechanism, and the historical Amiga Chip RAM / address map,
- * both remain out of scope until later Releases (see
- * specs/interim_memory_model.md under
- * releases/R0003_CPU_Reset_Sequence/).
+ * as an architectural placeholder; R0003 - CPU Reset Sequence gave it
+ * an interim 1 KB backing store sized to the MC68000 exception vector
+ * table, explicitly documented as a stand-in for the historical Amiga
+ * address map "until later Releases".
  *
- * Per ADR-0005, the CPU calls am_memory_read32() directly (no Machine
- * Bus yet). Per the Manifest's State Ownership Principle (Sec 15.6),
- * am_memory_t is the sole owner of its backing store - callers must
- * never reach into the `data` field directly.
+ * R0355 - Memory System: The Historical Map IS that later Release
+ * (ADR-0016, Accepted subject to ratification). am_memory_t is now the
+ * historical address map of the reference Amiga 500 OCS configuration:
  *
- * R0352 - Machine Timing: The Timed Bus Path wires that direct call to
- * the machine's clock (ADR-0015, Decisions 2 and 3). Memory now has TWO
- * access paths over ONE backing store:
+ *   - TWO STORAGE WINDOWS: 512 KB chip RAM at $000000-$07FFFF and the
+ *     256 KB System ROM at $FC0000-$FFFFFF (AHRM Appendix D, node00D3,
+ *     research record F-M1). The interim store and its range check are
+ *     RETIRED - AM_MEMORY_INTERIM_SIZE has no successor alias.
+ *   - DEVICE WINDOWS AS NAMED PLACEHOLDERS: the CIA pages, the custom
+ *     chip register block, the RTC and auto-config spaces decode to
+ *     their documented windows, read as $0000 and ignore writes until
+ *     the milestone that owns each claims it (ADR-0016 H-M3).
+ *   - EVERYTHING ELSE IS UNMAPPED: reads return $0000, writes are
+ *     ignored, status AM_OK - the disclosed convention for space the
+ *     hardware decodes to nothing (ADR-0016 H-M1).
+ *   - RESOLUTION IS PER 16-BIT CYCLE (ADR-0016 U1): every cycle masks
+ *     its address to the physical 24 address bits (A23-A1 plus UDS/LDS
+ *     - research record F-M5) and resolves its own window, so a 32-bit
+ *     access can legally straddle two windows, and $FFFFFE wraps its
+ *     second word to $000000 exactly as the 24-bit bus does.
+ *
+ * Consequently THE RANGE CHECK IS GONE: no address a caller can form
+ * is "out of range" any more - it is a window, or it is the UNMAPPED
+ * convention. Tests that need an accessor to FAIL use the test-local
+ * -Wl,--wrap fault-injection harness (tests/machine/memfault.h), which
+ * nothing in src/machine knows exists (Manifest Sec 15.7).
+ *
+ * R0352 - Machine Timing: The Timed Bus Path wired the six accessors
+ * to the machine's clock (ADR-0015, Decisions 2 and 3). That contract
+ * is unchanged: memory has TWO access paths over ONE backing store.
  *
  *   - THE SIX ACCESSORS BELOW ARE THE CPU'S BUS-CYCLE PATH. With a bus
- *     attached, each of them obtains a grant from the Machine Bus for
- *     every 16-bit bus cycle it performs, and machine time advances
+ *     attached, each obtains a grant from the Machine Bus for every
+ *     16-bit bus cycle it performs, and machine time advances
  *     accordingly. With no bus attached - NULL, the zero-init value -
- *     they behave exactly as they did before R0352, which is the bench
- *     posture every subsystem-alone test suite uses.
- *   - THE am_memory_storage_* SEXTET IS THE UNTIMED PATH. Byte-identical
- *     to the bench behaviour of the six accessors, and it NEVER consults
- *     the bus. Its users are DMA participants (whose slot the arbiter
- *     has already granted when it scheduled them), composed-machine test
- *     seeding, and observation (Manifest Sec 15.7). That it cannot
- *     re-enter the bus is also what breaks the Memory -> Bus -> Chipset
- *     -> Memory call cycle (ADR-0015 Alternative E3).
+ *     no time passes, which is the bench posture every subsystem-alone
+ *     test suite uses.
+ *   - THE am_memory_storage_* SEXTET IS THE UNTIMED HOST PATH. It
+ *     NEVER consults the bus. Since R0355 it is no longer
+ *     byte-identical to the bench accessors - see its own block
+ *     comment below for the deliberate asymmetry and its Sec 24.2
+ *     disclosure.
+ *
+ * INTERIM TIMING POSTURE OF THIS RELEASE, disclosed: every window pays
+ * arbitrated chip-bus timing, ROM and CIA included. The per-window
+ * access class (ROM/CIA unconditioned - ADR-0016 Decision 3) arrives
+ * with R0356, which extends am_bus_cpu_cycle; this release deliberately
+ * leaves that signature untouched (Smallest Correct Change, Sec 6.5).
  *
  * THE CONST CONTRACT, stated rather than left as an idiom (ADR-0015
  * Decision 2, obligation (b)):
@@ -46,9 +65,8 @@
  * A CPU read is a machine event: it occupies a bus slot and costs
  * colour clocks whether or not it changes a byte. C's const-qualification
  * of a pointer MEMBER protects the pointer, not the pointee, so the bus
- * reachable through a `const am_memory_t *` is fully usable while
- * `data` remains fully protected - and that protection is doing real
- * work in the ~48 suites whose snapshot comparisons depend on it.
+ * reachable through a `const am_memory_t *` is fully usable while the
+ * storage arrays remain fully protected.
  */
 #ifndef AMINDS_AM_MEMORY_H
 #define AMINDS_AM_MEMORY_H
@@ -58,12 +76,17 @@
 #include "aminds/am_status.h"
 
 /*
- * Interim backing store size. Matches the real MC68000 exception vector
- * table exactly (256 vectors x 4 bytes), not the historical Amiga Chip
- * RAM map - see the header comment above and
- * specs/interim_memory_model.md.
+ * The two storage windows of the reference A500 configuration
+ * (ADR-0016 Decision 1; AHRM node00D3 via research record F-M1):
+ * 512 KB chip RAM and the 256 KB System ROM at $FC0000. The sizes are
+ * the source's, not tuning knobs. AM_MEMORY_INTERIM_SIZE (R0003) is
+ * RETIRED with no compatibility alias - a caller still naming it is a
+ * caller still assuming the interim model, and must be migrated, not
+ * humoured.
  */
-#define AM_MEMORY_INTERIM_SIZE 1024u
+#define AM_MEMORY_CHIP_SIZE  (512u * 1024u)
+#define AM_MEMORY_ROM_SIZE   (256u * 1024u)
+#define AM_MEMORY_ROM_BASE   0xFC0000u
 
 /*
  * Forward declaration ONLY (ADR-0015 Alternative E3): am_memory.h does
@@ -79,28 +102,40 @@ typedef struct am_memory {
      * The Machine Bus this memory's timed path consults, or NULL.
      *
      * NULL - the zero-init value - IS the bench posture: no bus, no
-     * timing, behaviour byte-identical to R0351's. A composed machine
-     * has this set from am_machine_init onward and never unset; there
-     * is no detach operation, because a machine that lost its bus would
-     * be a machine outside historical time with nothing to say so.
+     * timing. A composed machine has this set from am_machine_init
+     * onward and never unset; there is no detach operation, because a
+     * machine that lost its bus would be a machine outside historical
+     * time with nothing to say so.
      *
      * Wiring, not state (ADR-0015 Decision 8): set once, survives
      * am_memory_reset, and excluded from cross-instance state
      * comparisons whose helpers assert its topology instead.
      */
     struct am_bus *bus;
-    unsigned char data[AM_MEMORY_INTERIM_SIZE];
+    unsigned char chip[AM_MEMORY_CHIP_SIZE]; /* $000000-$07FFFF */
+    unsigned char rom[AM_MEMORY_ROM_SIZE];   /* $FC0000-$FFFFFF; read-only
+                                              * on the timed path - loaded
+                                              * only by am_memory_load_rom */
 } am_memory_t;
 
-/* Initializes memory to a deterministic default state (all bytes 0). */
+/*
+ * Initializes memory to a deterministic default state (all storage
+ * bytes 0, no bus attached, no ROM image loaded).
+ *
+ * SIZE NOTE (ADR-0016 B2/C10): am_memory_t is now ~768 KB. Host tests
+ * keep stack instances (default host stack 8 MiB; the build guards
+ * frame growth with -Wframe-larger-than). On the bare-metal target the
+ * 16 KiB stack in link.ld means machine instances live in static
+ * storage or .bss ONLY - never on a target stack.
+ */
 am_status_t am_memory_init(am_memory_t *memory);
 
 /*
  * Resets memory to its defined reset state. Idempotent.
  *
- * Preserves BOTH the backing store's contents (RAM survives a CPU
- * reset on real hardware) and the bus attachment (wiring survives
- * reset - ADR-0015 Decision 9).
+ * Preserves the storage contents (RAM contents survive a CPU reset on
+ * real hardware, and the ROM's contents are the ROM's) and the bus
+ * attachment (wiring survives reset - ADR-0015 Decision 9).
  */
 am_status_t am_memory_reset(am_memory_t *memory);
 
@@ -120,146 +155,141 @@ am_status_t am_memory_reset(am_memory_t *memory);
 am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
 
 /*
- * THE SIX ACCESSORS BELOW ARE THE CPU'S BUS-CYCLE PATH (ADR-0015
- * Decision 3). What that adds to each of them, when a bus is attached:
+ * Loads a System ROM image. Host-level and untimed: this models
+ * inserting the ROM chip, not a bus transaction, and it is the ONLY
+ * way to place bytes in the ROM window - the timed path ignores ROM
+ * writes (H-M5) and the storage path rejects them (see the sextet).
  *
- *   - ALL of the accessor's existing validation - null, initialized,
- *     range - completes BEFORE its first bus cycle. A rejected access
- *     therefore advances no machine time, and a partially transferred
- *     access is impossible by construction (accessor atomicity,
- *     ADR-0015 Decision 2).
+ * size > AM_MEMORY_ROM_SIZE is REJECTED, never truncated (ADR-0016
+ * C7): a truncated ROM is a fabricated ROM. Copies `size` bytes to the
+ * start of the window and zero-fills the remainder; size 0 (data may
+ * then be NULL) clears the window.
+ *
+ * Params: memory - must be initialized. data - image bytes, non-NULL
+ *         when size > 0. size - byte count, at most AM_MEMORY_ROM_SIZE.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_memory_load_rom(am_memory_t *memory,
+                               const unsigned char *data, uint32_t size);
+
+/*
+ * THE SIX ACCESSORS BELOW ARE THE CPU'S BUS-CYCLE PATH (ADR-0015
+ * Decision 3), decoding through the historical map (ADR-0016). For
+ * each of them:
+ *
+ *   - Validation is NULL/initialized ONLY, completed before the first
+ *     bus cycle. The range check is RETIRED: every 32-bit address is
+ *     accepted, masked per cycle to the physical 24 bits (F-M5), and
+ *     resolved against the normative window table. A rejected call
+ *     still advances no machine time - but the only rejections left on
+ *     this path are host-API misuse (NULL, uninitialized), not
+ *     addresses.
  *   - Byte and word accesses are ONE bus cycle. A 32-bit access is TWO
  *     bus cycles, LOW ADDRESS (the high-order word) FIRST, each
- *     obtaining its own grant and performing its own 16-bit transfer at
- *     that grant. The layout is transcribed from the M68000 User's
- *     Manual Section 2; the ascending-address ORDER is a stated-
- *     reasoning inference from the same section's normative text ("the
- *     second word of that operand is located at address n+2") read with
- *     Figure 2-6's declared purpose, not a bare transcription. Two
- *     grants rather than one deliberately declines to invent atomicity
- *     the hardware does not have: a future DMA write landing between
- *     the two word cycles must be visible to the second.
+ *     obtaining its own grant and performing its own 16-bit transfer
+ *     at that grant, and EACH masked and resolved independently
+ *     (ADR-0016 U1) - at $FFFFFE the second word wraps to $000000.
+ *     The layout is transcribed from the M68000 User's Manual
+ *     Section 2; two grants rather than one deliberately declines to
+ *     invent atomicity the hardware does not have.
  *   - If a bus cycle cannot be granted, the accessor propagates that
  *     status immediately and performs NO storage transfer for that
  *     cycle. For a 32-bit access whose SECOND cycle fails, the first
- *     word has already been transferred - which is the honest
- *     consequence of each cycle transferring at its own grant, not a
- *     defect.
+ *     word has already been transferred - the honest consequence of
+ *     each cycle transferring at its own grant.
+ *   - WHAT A CYCLE DOES depends on its resolved window: chip RAM
+ *     transfers storage; ROM transfers storage on reads and SILENTLY
+ *     IGNORES writes with AM_OK (H-M5 - hardware raises no exception
+ *     for a ROM write, and neither does this path); DEVICE and
+ *     UNMAPPED windows read $0000 per word ($00 per byte) and ignore
+ *     writes with AM_OK (H-M3/H-M1).
  *
- * With no bus attached every one of them behaves exactly as it did
- * before R0352.
+ * With no bus attached the decode and conventions above are identical;
+ * only the grants (and machine time) disappear - the bench posture.
+ *
+ * No odd-address (alignment) check is performed: the Address Error
+ * exception remains a documented, deliberately deferred gap (R0003's
+ * "Known Architectural Gaps", unchanged by this release).
  */
 
 /*
  * Reads a 32-bit big-endian value (MC68000 byte order: most
  * significant byte at the lowest address) starting at address.
  *
- * No odd-address (alignment) check is performed. Real MC68000 hardware
- * raises an Address Error exception on a word/long access to an odd
- * address; this is a known, deliberately deferred gap - see the
- * "Known Architectural Gaps" section of
- * releases/R0003_CPU_Reset_Sequence/specs/reset_exception_sequence.md.
- * It is deferred, not silently dropped, until bus/exception handling
- * exists.
- *
  * Params: memory - must be initialized.
- *         address - byte offset; address+4 must not exceed
- *                   AM_MEMORY_INTERIM_SIZE.
+ *         address - any 32-bit address; each word cycle masks it to
+ *                   24 bits and resolves its own window (ADR-0016).
  *         out_value - receives the value on AM_OK. Unmodified otherwise.
- * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer, or address
- *          out of range), AM_ERROR_NOT_INITIALIZED.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer),
+ *          AM_ERROR_NOT_INITIALIZED, or a propagated bus status.
  */
 am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
                               uint32_t *out_value);
 
 /*
  * Writes a 32-bit big-endian value at address. Exists so callers
- * outside this module (tests, and later real store instructions) can
- * place values into memory without reaching into memory->data
+ * outside this module (tests, and real store instructions) can place
+ * values into memory without reaching into the storage arrays
  * directly, per the Manifest's State Ownership Principle (Sec 15.6).
- * Not used by am_cpu_reset itself - RESET only reads.
  *
- * Same address-range and odd-address behavior as am_memory_read32.
+ * Same masking, resolution and per-window conventions as
+ * am_memory_read32; writes into ROM/DEVICE/UNMAPPED windows are
+ * silently ignored (AM_OK) per H-M5/H-M3/H-M1.
  */
 am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
                                uint32_t value);
 
 /*
- * Reads a 16-bit big-endian value (MC68000 byte order) starting at
- * address. Introduced in R0004 - CPU Instruction Cycle: MC68000
- * opcode fetch is always word-sized. Same bounds-checking and
- * deliberately-deferred odd-address posture as am_memory_read32 - see
- * its doc comment and
- * releases/R0004_CPU_Instruction_Cycle/specs/cpu_instruction_cycle.md,
- * "Known Architectural Gaps".
+ * Reads a 16-bit big-endian value (MC68000 byte order) at address.
+ * Introduced in R0004 - CPU Instruction Cycle: MC68000 opcode fetch is
+ * always word-sized.
  *
  * Params: memory - must be initialized.
- *         address - byte offset; address+2 must not exceed
- *                   AM_MEMORY_INTERIM_SIZE.
+ *         address - any 32-bit address; masked to 24 bits, one cycle.
  *         out_value - receives the value on AM_OK. Unmodified otherwise.
- * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer, or address
- *          out of range), AM_ERROR_NOT_INITIALIZED.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer),
+ *          AM_ERROR_NOT_INITIALIZED, or a propagated bus status.
  */
 am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
                               uint16_t *out_value);
 
 /*
- * Writes a 16-bit big-endian value at address. Exists purely for test
- * seeding symmetry with am_memory_read16 (State Ownership, Manifest
- * Sec 15.6), mirroring why am_memory_write32 exists. Not called by
- * am_cpu_execute_instruction itself - R0004's only decoded
- * instruction (NOP) has no operand to write.
- *
- * Same address-range and odd-address behavior as am_memory_read16.
+ * Writes a 16-bit big-endian value at address (State Ownership,
+ * Manifest Sec 15.6). Same masking, resolution and per-window
+ * conventions as am_memory_read16.
  */
 am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
                                uint16_t value);
 
 /*
- * Reads an 8-bit value at address. Introduced in R0027 - CPU Move
- * (MOVE.B (An),Dn): the project's first byte-granular memory access -
- * every prior instruction touching Memory (opcode/extension-word
- * fetch, MOVE.L (An),Dn/Dn,(An)) only ever read or wrote 16 or 32 bits
- * at a time. A single byte has no endianness of its own, so unlike
- * am_memory_read16/read32 there is no byte-order composition to
- * perform - this is a direct array read behind the bounds check.
+ * Reads an 8-bit value at address. Introduced in R0027 - CPU Move: the
+ * project's first byte-granular memory access. A single byte has no
+ * endianness of its own, so there is no byte-order composition - a
+ * direct storage read behind the resolver.
  *
  * Params: memory - must be initialized.
- *         address - byte offset; must not exceed
- *                   AM_MEMORY_INTERIM_SIZE - 1.
+ *         address - any 32-bit address; masked to 24 bits, one cycle.
  *         out_value - receives the value on AM_OK. Unmodified otherwise.
- * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer, or address
- *          out of range), AM_ERROR_NOT_INITIALIZED.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer),
+ *          AM_ERROR_NOT_INITIALIZED, or a propagated bus status.
  */
 am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
                              uint8_t *out_value);
 
 /*
- * Writes an 8-bit value at address. Originally added purely for
- * test-seeding symmetry with am_memory_read8 (State Ownership,
- * Manifest Sec 15.6), mirroring why am_memory_write16 and
- * am_memory_write32 exist - R0027 only read a byte from Memory, it
- * did not write one. R0309's own MOVEP.W/.L handlers are the first
- * CPU handlers to call this directly, for MOVEP's own genuinely
- * byte-interleaved transfer (each byte of a register occupies its
- * own separate, non-contiguous Memory location) - every prior byte-
- * sized write in this codebase wrote a byte as part of a wider
- * partial-width register update, never a standalone byte-granular
- * Memory write.
- *
- * Same address-range behavior as am_memory_read8.
+ * Writes an 8-bit value at address. R0309's MOVEP.W/.L handlers are
+ * the first CPU handlers to call this directly, for MOVEP's genuinely
+ * byte-interleaved transfer. Same masking, resolution and per-window
+ * conventions as am_memory_read8.
  */
 am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
                               uint8_t value);
 
 /*
  * The untimed storage path (ADR-0015 Decision 3): six functions that
- * are byte-identical to the BENCH behaviour of the six accessors above
- * - same bounds, same byte order, same status codes - and that NEVER
- * consult the bus, whether one is attached or not.
- *
- * They exist because three real callers must reach storage WITHOUT
- * asking for a bus slot:
+ * NEVER consult the bus, whether one is attached or not. They exist
+ * because three real callers must reach storage WITHOUT asking for a
+ * bus slot:
  *
  *   - DMA participants, when they exist: the arbiter that scheduled a
  *     participant has already granted its slot, so re-requesting one
@@ -272,11 +302,33 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
  * It is also the structural half of ADR-0015 Alternative E3: a path
  * that cannot re-enter the bus is what makes Memory -> Bus -> Chipset
  * -> Memory impossible. `am_cpu.c` contains ZERO calls to this sextet -
- * every CPU access is a timed one - and that is enforced by
+ * every CPU access is a timed one - enforced by
  * tests/check_bus_discipline.sh rather than by convention.
  *
- * Same parameters, same bounds and the same return codes as their
- * timed counterparts above.
+ * SINCE R0355 THIS SEXTET IS A HOST API WITH THE MAP UNDERNEATH, AND
+ * IS DELIBERATELY NOT BYTE-IDENTICAL TO THE TIMED PATH'S CONVENTIONS
+ * (ADR-0016 Decision 2, condition U6). Controlled redefinition under
+ * Manifest Sec 24.2, disclosed per ADR-0016 U8 - this block amends
+ * ADR-0015 Decision 3's original "byte-identical to the bench
+ * behaviour" description:
+ *
+ *   - CHIP window: reads and writes are raw storage transfers.
+ *   - ROM window: reads are raw storage; a WRITE returns
+ *     AM_ERROR_INVALID_ARGUMENT and stores nothing. ROM is loaded by
+ *     am_memory_load_rom alone; a seed aimed at ROM is a mistake in
+ *     the test, and hiding it would prove nothing.
+ *   - DEVICE / UNMAPPED windows: ANY access returns
+ *     AM_ERROR_INVALID_ARGUMENT (no distinct enum member - this doc
+ *     states the meaning). Where the TIMED path keeps hardware's
+ *     silence (reads $0000, writes vanish, AM_OK), the HOST path
+ *     reports, because its callers are seeding and observing tests: a
+ *     silently discarded seed is a test that proves nothing. The
+ *     asymmetry between the two paths is the point, not an accident.
+ *
+ * Same 24-bit masking and per-cycle window resolution as the timed
+ * path; a 32-bit call whose two words resolve to different kinds
+ * fails whole-call (nothing stored) unless BOTH words land in windows
+ * this path accepts.
  */
 am_status_t am_memory_storage_read8(const am_memory_t *memory, uint32_t address,
                                      uint8_t *out_value);

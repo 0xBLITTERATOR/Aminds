@@ -15,6 +15,7 @@
  * BOTH address registers only after every fallible step succeeds.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -320,8 +321,10 @@ static void test_addx_l_pd_source_read_failure_leaves_cpu_and_memory_completely_
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000000C0u, addx_l_pd_opcode(1u, 2u));
     cpu.pc = 0x000000C0u;
-    cpu.a[2] = 0x00000000u; /* Ay-4 underflows past Memory's own range */
+    cpu.a[2] = 0x00000000u; /* Ay-4 underflows and wraps - the injected fault's target (R0355) */
     cpu.a[1] = 0x00000304u;
+    memfault_fail_address(0x00FFFFFCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -329,6 +332,7 @@ static void test_addx_l_pd_source_read_failure_leaves_cpu_and_memory_completely_
           "the source read fails before any register or memory mutation is attempted");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged - neither Ay nor Ax was committed");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_addx_l_pd_destination_read_failure_leaves_cpu_and_memory_completely_unchanged(void)
@@ -345,7 +349,9 @@ static void test_addx_l_pd_destination_read_failure_leaves_cpu_and_memory_comple
     am_memory_write32(&memory, 0x00000200u, 20u);
     cpu.pc = 0x000000D0u;
     cpu.a[2] = 0x00000204u; /* Ay: valid source */
-    cpu.a[1] = 0x00000000u; /* Ax-4 underflows past Memory's own range */
+    cpu.a[1] = 0x00000000u; /* Ax-4 underflows and wraps - the injected fault's target (R0355) */
+    memfault_fail_address(0x00FFFFFCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -356,6 +362,7 @@ static void test_addx_l_pd_destination_read_failure_leaves_cpu_and_memory_comple
           "Ay is NOT committed ahead of the destination read's own possible failure, the full-"
           "atomicity discipline deliberately chosen over CMPM's own partial-commit precedent");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_addx_b_pd_basic(void)
@@ -609,7 +616,9 @@ static void test_subx_l_pd_destination_read_failure_leaves_cpu_and_memory_comple
     am_memory_write32(&memory, 0x00000200u, 5u);
     cpu.pc = 0x00000160u;
     cpu.a[2] = 0x00000204u; /* Ay: valid source */
-    cpu.a[1] = 0x00000000u; /* Ax-4 underflows past Memory's own range */
+    cpu.a[1] = 0x00000000u; /* Ax-4 underflows and wraps - the injected fault's target (R0355) */
+    memfault_fail_address(0x00FFFFFCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -619,6 +628,7 @@ static void test_subx_l_pd_destination_read_failure_leaves_cpu_and_memory_comple
           "cpu state is completely unchanged - Ay is NOT committed ahead of the destination "
           "read's own possible failure, mirroring ADDX's own full-atomicity discipline");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 int main(void)

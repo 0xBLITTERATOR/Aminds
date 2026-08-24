@@ -26,6 +26,7 @@
  * Violation/specs/.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -167,9 +168,10 @@ static void test_raise_exception_vector_read_failure_leaves_cpu_completely_uncha
     am_cpu_t cpu = {0};
     am_cpu_t before;
     am_memory_t memory = {0}; /* deliberately NOT am_memory_init'd - every vector_number*4 for a
-                                * uint8_t vector tops out at 1020, always within Memory's own
-                                * 1024-byte range, so an uninitialized memory is the only way to
-                                * make the vector read itself fail */
+                                * uint8_t vector tops out at 1020, well inside chip RAM - and
+                                * on the historical map no address can fail at all (ADR-0016) -
+                                * so an uninitialized memory is the only way to make the vector
+                                * read itself fail */
 
     printf("test_raise_exception_vector_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
@@ -195,6 +197,8 @@ static void test_raise_exception_pc_push_failure_leaves_cpu_and_memory_completel
     am_memory_write32(&memory, 16u, 0x00000200u);
     cpu.pc = 0x00000100u;
     cpu.ssp = 0x00000003u; /* new_ssp = -3 wraps huge; pc push (at new_ssp+2) fails */
+    memfault_fail_address(0x00FFFFFFu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -202,6 +206,7 @@ static void test_raise_exception_pc_push_failure_leaves_cpu_and_memory_completel
           "*** the pc push fails FIRST, before sr is ever touched");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_raise_exception_is_deterministic_across_instances(void)
@@ -389,15 +394,18 @@ static void test_rte_sr_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000200u, rte_opcode());
     cpu.pc = 0x00000200u;
-    cpu.ssp = 0x00000400u; /* EVEN, exactly Memory's own 1024-byte size - out of range without
-                             * triggering R0323's own alignment check first */
+    cpu.ssp = 0x00000400u; /* EVEN, so the injected failure below is what
+                             * fires, not R0323's own alignment check */
     cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: Supervisor set so this test still exercises the
                                      * sr-pop failure path, not the Privilege Violation path */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the sr pop fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_rte_pc_pop_failure_leaves_cpu_completely_unchanged(void)
@@ -412,15 +420,18 @@ static void test_rte_pc_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_write16(&memory, 0x00000200u, rte_opcode());
     am_memory_write16(&memory, 0x000003FCu, 0x0000u); /* sr pop SUCCEEDS */
     cpu.pc = 0x00000200u;
-    cpu.ssp = 0x000003FCu; /* +2 = 1022; pc pop (4 bytes from 1022) runs past 1024 */
+    cpu.ssp = 0x000003FCu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.sr = AM_CPU_SR_SUPERVISOR; /* R0281: Supervisor set so this test still exercises the
                                      * pc-pop failure path, not the Privilege Violation path */
+    memfault_fail_address(0x000003FCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the sr pop SUCCEEDS but the subsequent pc pop fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - sr is NOT partially restored");
+    memfault_reset();
 }
 
 static void test_rte_targets_correct_memory_only(void)

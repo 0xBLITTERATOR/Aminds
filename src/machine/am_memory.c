@@ -1,79 +1,154 @@
+/*
+ * am_memory.c
+ *
+ * R0003 established the interim 1 KB store this file carried through
+ * R0354. R0355 (ADR-0016, Accepted subject to ratification) retires it:
+ * am_memory_t is now the HISTORICAL ADDRESS MAP of the reference A500 -
+ * a per-cycle region decode over the 24-bit space (F-M5), chip RAM and
+ * System ROM as storage, and the documented device windows as named
+ * placeholders whose behaviour belongs to their own future milestones.
+ *
+ * R0352 (ADR-0015) made the six public accessors the CPU's TIMED
+ * bus-cycle path when a bus is attached; that contract is unchanged
+ * here - each 16-bit cycle still obtains its grant before its own
+ * transfer - and the INTERIM timing posture of this Release is that
+ * every window is arbitrated (the access class arrives with R0356,
+ * ADR-0016 Decision 3; disclosed in R0355's own documents).
+ */
 #include "aminds/am_memory.h"
 #include "aminds/am_bus.h"
 #include <stddef.h>
 #include <string.h>
 
 /*
- * The raw transfers, behind every path in this file.
- *
- * They exist so that the TIMED accessors and the UNTIMED storage sextet
- * cannot drift apart: "byte-identical to the bench behaviour of the six
- * accessors" (ADR-0015 Decision 3) is guaranteed here STRUCTURALLY, by
- * both paths performing literally the same transfer, rather than by two
- * parallel copies of the byte-order composition that a later edit could
- * silently desynchronise.
- *
- * They perform no validation of their own: every caller below completes
- * ALL validation before reaching them (accessor atomicity, ADR-0015
- * Decision 2).
+ * The normative window table - ADR-0016 Decision 1, row for row, each
+ * entry commented with the source row it transcribes (AHRM Appendix D,
+ * node00D3, via F-M1; conventions marked). Ordered, non-overlapping,
+ * covering the full 16 MB once the UNMAPPED default is counted: the
+ * resolver falls through to UNMAPPED for any address no row claims,
+ * which is itself ADR-0016's H-M1 posture for node00D3's "Reserved.
+ * Do not use." space and for the $BF0000-$BFCFFF range the source
+ * names not at all (D1 note c).
  */
-static uint8_t storage_load8(const am_memory_t *memory, uint32_t address)
+typedef enum am_memory_region_kind {
+    AM_MEMORY_REGION_CHIP,     /* storage: chip[]                                */
+    AM_MEMORY_REGION_ROM,      /* storage: rom[]; read-only on the timed path    */
+    AM_MEMORY_REGION_DEVICE,   /* named placeholder: reads $0000, writes ignored */
+    AM_MEMORY_REGION_UNMAPPED  /* H-M1: reads $0000, writes ignored              */
+} am_memory_region_kind_t;
+
+typedef struct region_row {
+    uint32_t base;        /* first byte address, inclusive  */
+    uint32_t limit;       /* last byte address, inclusive   */
+    am_memory_region_kind_t kind;
+} region_row_t;
+
+static const region_row_t k_window_table[] = {
+    { 0x000000u, 0x07FFFFu, AM_MEMORY_REGION_CHIP },     /* F-M1 rows 1-2: 512 KB chip (reference config) */
+    /* $080000-$0FFFFF Extended chip: deliberately undecoded on the A500
+     * reference configuration (ADR-0016 D1) -> UNMAPPED fall-through. */
+    { 0x200000u, 0x9FFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: primary auto-config space (unclaimed placeholder) */
+    { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b) */
+    { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01) */
+    /* $C00000-$D7FFFF slow RAM: absent in the reference configuration ->
+     * UNMAPPED fall-through (ADR-0016 D1/D7: when configured it becomes
+     * a second arbitrated storage window). */
+    { 0xDC0000u, 0xDCFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: real time clock (absent; placeholder) */
+    { 0xDFF000u, 0xDFFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: custom chip registers (Custom Chipset milestone claims it; timing class H-M7 arrives with R0356) */
+    { 0xE80000u, 0xE8FFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: auto-config space */
+    { 0xE90000u, 0xEFFFFFu, AM_MEMORY_REGION_DEVICE },   /* F-M1: secondary auto-config space */
+    { 0xFC0000u, 0xFFFFFFu, AM_MEMORY_REGION_ROM },      /* F-M1: 256K System ROM */
+};
+
+/*
+ * Resolution happens PER 16-BIT CYCLE, never per accessor call
+ * (ADR-0016 U1): each cycle masks its own address to the physical
+ * 24-bit bus (F-M5) and resolves it independently, so a 32-bit access
+ * at $FFFFFE transfers its first word at ROM's last word and its
+ * second at chip's first - the wrap a 24-bit bus performs. The
+ * resolved window's extent is the array bound; the retired
+ * in_range/wrap guards are not replaced (ADR-0016 C6).
+ */
+typedef struct resolved {
+    am_memory_region_kind_t kind;
+    uint32_t offset;      /* byte offset into the backing array (storage kinds only) */
+} resolved_t;
+
+static resolved_t resolve_cycle(uint32_t address)
 {
-    return (uint8_t)memory->data[address];
+    resolved_t r;
+    uint32_t masked = address & 0x00FFFFFFu;
+    size_t i;
+
+    for (i = 0u; i < sizeof(k_window_table) / sizeof(k_window_table[0]); i++) {
+        if (masked >= k_window_table[i].base && masked <= k_window_table[i].limit) {
+            r.kind = k_window_table[i].kind;
+            r.offset = masked - k_window_table[i].base;
+            return r;
+        }
+    }
+    r.kind = AM_MEMORY_REGION_UNMAPPED;
+    r.offset = 0u;
+    return r;
 }
 
-static uint16_t storage_load16(const am_memory_t *memory, uint32_t address)
+static uint8_t storage_byte_read(const am_memory_t *memory, resolved_t r)
 {
-    return (uint16_t)(((uint32_t)memory->data[address] << 8)
-                     | ((uint32_t)memory->data[address + 1]));
+    if (r.kind == AM_MEMORY_REGION_CHIP) {
+        return memory->chip[r.offset];
+    }
+    if (r.kind == AM_MEMORY_REGION_ROM) {
+        return memory->rom[r.offset];
+    }
+    return 0x00u;
 }
 
-static void storage_store8(am_memory_t *memory, uint32_t address, uint8_t value)
+static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
 {
-    memory->data[address] = (unsigned char)value;
-}
-
-static void storage_store16(am_memory_t *memory, uint32_t address, uint16_t value)
-{
-    memory->data[address]     = (unsigned char)((value >> 8) & 0xFFu);
-    memory->data[address + 1] = (unsigned char)(value & 0xFFu);
+    if (r.kind == AM_MEMORY_REGION_CHIP) {
+        memory->chip[r.offset] = value;
+    }
 }
 
 /*
- * Bounds, in one place per width, for the same reason: the timed and
- * untimed paths must reject exactly the same addresses. The
- * address + n < address term catches the wrap a 32-bit address near the
- * top of the range would otherwise produce.
+ * 16-bit big-endian storage transfers. EACH BYTE resolves its own
+ * masked address: a word access never indexes past its window's array,
+ * because the second byte is not "offset + 1" - it is its own address,
+ * masked and decoded like any other (the same per-address rule U1
+ * applies between the two words of a 32-bit access). For every aligned
+ * access, and for every unaligned access interior to a window, this is
+ * byte-identical to composing p[0]/p[1]; at a window's last byte it is
+ * the DEFINED continuation of the deferred odd-address gap (R0003) -
+ * real hardware cannot issue a word transfer at an odd address at all
+ * (Address Error), so no historical behaviour is being invented here,
+ * only an out-of-bounds index being kept impossible.
  */
-static int in_range8(uint32_t address)
+static uint16_t storage_word_read(const am_memory_t *memory, uint32_t address)
 {
-    return address < AM_MEMORY_INTERIM_SIZE;
+    return (uint16_t)(((uint16_t)storage_byte_read(memory, resolve_cycle(address)) << 8)
+                    | (uint16_t)storage_byte_read(memory, resolve_cycle(address + 1u)));
 }
 
-static int in_range16(uint32_t address)
+static void storage_word_write(am_memory_t *memory, uint32_t address, uint16_t value)
 {
-    return !(address + 2u < address) && (address + 2u <= AM_MEMORY_INTERIM_SIZE);
-}
-
-static int in_range32(uint32_t address)
-{
-    return !(address + 4u < address) && (address + 4u <= AM_MEMORY_INTERIM_SIZE);
+    storage_byte_write(memory, resolve_cycle(address), (uint8_t)(value >> 8));
+    storage_byte_write(memory, resolve_cycle(address + 1u), (uint8_t)(value & 0xFFu));
 }
 
 /*
- * One CPU bus cycle, when a bus is attached.
- *
- * `memory` is const because a READ is a const operation on the storage
- * - and yet it costs machine time. That is the whole of ADR-0015
- * Decision 2's const contract in one function signature: C's
- * const-qualification of the `bus` MEMBER makes the pointer itself
- * const, not the am_bus_t it refers to, so the grant is entirely legal
- * while `data` stays fully protected.
+ * The timed bus cycle - unchanged from R0352 (ADR-0015): consult the
+ * attached bus once per 16-bit cycle, BEFORE that cycle's own storage
+ * transfer; no bus attached is the bench posture. The cycle's address
+ * is the MASKED address, so the future trace hook sees what the
+ * hardware put on its pins (ADR-0016 C6).
  */
-static am_status_t bus_cycle(const am_memory_t *memory, uint32_t address,
+static am_status_t bus_cycle(const am_memory_t *memory, uint32_t masked_address,
                              int is_write, am_bus_width_t width)
 {
-    return am_bus_cpu_cycle(memory->bus, address, is_write, width);
+    if (memory->bus == NULL) {
+        return AM_OK;
+    }
+    return am_bus_cpu_cycle(memory->bus, masked_address, is_write, width);
 }
 
 am_status_t am_memory_init(am_memory_t *memory)
@@ -83,9 +158,6 @@ am_status_t am_memory_init(am_memory_t *memory)
     }
     memset(memory, 0, sizeof(*memory));
     memory->initialized = 1;
-    /* `bus` is left NULL by the memset above: no bus attached is the
-     * bench posture, and am_machine_init is the only thing that ever
-     * changes it (ADR-0015 Decision 1). */
     return AM_OK;
 }
 
@@ -98,14 +170,10 @@ am_status_t am_memory_reset(am_memory_t *memory)
         return AM_ERROR_NOT_INITIALIZED;
     }
     /*
-     * Deliberately does not clear `data`: on real MC68000/Amiga
-     * hardware, RAM contents survive a CPU reset - only CPU state is
-     * defined to change. Clearing it here would be historically wrong.
-     *
-     * Deliberately does not clear `bus` either: wiring survives reset
-     * (ADR-0015 Decision 9). A memory that lost its attachment here
-     * would have to be re-wired by someone, which would put a second
-     * wiring site into the codebase.
+     * Deliberately does not clear storage: on real hardware RAM
+     * contents survive a reset, and the ROM's contents are the ROM's.
+     * The bus attachment survives too (ADR-0015 Decision 9: wiring is
+     * identity, not state). The reset OVERLAY arrives with R0357.
      */
     return AM_OK;
 }
@@ -118,10 +186,40 @@ am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus)
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-
     memory->bus = bus;
     return AM_OK;
 }
+
+am_status_t am_memory_load_rom(am_memory_t *memory,
+                               const unsigned char *data, uint32_t size)
+{
+    if (memory == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (size > AM_MEMORY_ROM_SIZE) {
+        return AM_ERROR_INVALID_ARGUMENT; /* rejected, never truncated (ADR-0016 C7) */
+    }
+    if (data == NULL && size != 0u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    memset(memory->rom, 0, sizeof(memory->rom));
+    if (size != 0u) {
+        memcpy(memory->rom, data, size);
+    }
+    return AM_OK;
+}
+
+/* ------------------------------------------------------------------ */
+/* The six timed accessors - the CPU's bus-cycle path (ADR-0015),      */
+/* decoding through the historical map (ADR-0016). Validation is       */
+/* complete before any bus cycle: NULL/uninitialised are the only host */
+/* errors on this path - the range check is RETIRED (ADR-0016 D1), and */
+/* what used to be out-of-range is now a mapped window or the H-M1     */
+/* convention.                                                         */
+/* ------------------------------------------------------------------ */
 
 am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
                               uint32_t *out_value)
@@ -136,34 +234,21 @@ am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range32(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
 
-    if (memory->bus == NULL) {
-        *out_value = ((uint32_t)storage_load16(memory, address) << 16)
-                   | (uint32_t)storage_load16(memory, address + 2u);
-        return AM_OK;
-    }
-
-    /*
-     * TWO bus cycles, low address first, each transferring at its own
-     * grant (ADR-0015 Decision 2, Alternative C2). *out_value is written
-     * only once both words are in hand, so a failed second cycle leaves
-     * the caller's output untouched - the accessor's own documented
-     * contract, unchanged.
-     */
-    status = bus_cycle(memory, address, 0, AM_BUS_WIDTH_WORD);
+    /* Two word cycles, low address (high-order word) first, each
+     * masked and resolved INDEPENDENTLY (ADR-0016 U1) - the $FFFFFE
+     * case wraps its second word to $000000. */
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD);
     if (status != AM_OK) {
         return status;
     }
-    high = storage_load16(memory, address);
+    high = storage_word_read(memory, address);
 
-    status = bus_cycle(memory, address + 2u, 0, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD);
     if (status != AM_OK) {
         return status;
     }
-    low = storage_load16(memory, address + 2u);
+    low = storage_word_read(memory, address + 2u);
 
     *out_value = ((uint32_t)high << 16) | (uint32_t)low;
     return AM_OK;
@@ -180,35 +265,20 @@ am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range32(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
 
-    if (memory->bus == NULL) {
-        storage_store16(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
-        storage_store16(memory, address + 2u, (uint16_t)(value & 0xFFFFu));
-        return AM_OK;
-    }
-
-    /*
-     * Each granted cycle stores its own word immediately, so a failure
-     * between the two leaves the first word written. That is Alternative
-     * C2's honest consequence, not a defect: under C1 - two grants then
-     * one 32-bit store - a future DMA write landing between the two word
-     * cycles would be invisible to the second, which is an atomicity the
-     * MC68000's 16-bit bus does not have.
-     */
-    status = bus_cycle(memory, address, 1, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD);
     if (status != AM_OK) {
         return status;
     }
-    storage_store16(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
+    storage_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
 
-    status = bus_cycle(memory, address + 2u, 1, AM_BUS_WIDTH_WORD);
+    status = bus_cycle(memory, (address + 2u) & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD);
     if (status != AM_OK) {
-        return status;
+        return status; /* first word already transferred at its own grant -
+                        * the per-cycle model's honest partial-write case,
+                        * exactly as R0352 documented it */
     }
-    storage_store16(memory, address + 2u, (uint16_t)(value & 0xFFFFu));
+    storage_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu));
     return AM_OK;
 }
 
@@ -223,18 +293,12 @@ am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range16(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
 
-    if (memory->bus != NULL) {
-        status = bus_cycle(memory, address, 0, AM_BUS_WIDTH_WORD);
-        if (status != AM_OK) {
-            return status;
-        }
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_WORD);
+    if (status != AM_OK) {
+        return status;
     }
-
-    *out_value = storage_load16(memory, address);
+    *out_value = storage_word_read(memory, address);
     return AM_OK;
 }
 
@@ -249,18 +313,12 @@ am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range16(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
 
-    if (memory->bus != NULL) {
-        status = bus_cycle(memory, address, 1, AM_BUS_WIDTH_WORD);
-        if (status != AM_OK) {
-            return status;
-        }
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_WORD);
+    if (status != AM_OK) {
+        return status;
     }
-
-    storage_store16(memory, address, value);
+    storage_word_write(memory, address, value);
     return AM_OK;
 }
 
@@ -275,18 +333,12 @@ am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range8(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
 
-    if (memory->bus != NULL) {
-        status = bus_cycle(memory, address, 0, AM_BUS_WIDTH_BYTE);
-        if (status != AM_OK) {
-            return status;
-        }
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 0, AM_BUS_WIDTH_BYTE);
+    if (status != AM_OK) {
+        return status;
     }
-
-    *out_value = storage_load8(memory, address);
+    *out_value = storage_byte_read(memory, resolve_cycle(address));
     return AM_OK;
 }
 
@@ -301,130 +353,145 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range8(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
 
-    if (memory->bus != NULL) {
-        status = bus_cycle(memory, address, 1, AM_BUS_WIDTH_BYTE);
-        if (status != AM_OK) {
-            return status;
-        }
+    status = bus_cycle(memory, address & 0x00FFFFFFu, 1, AM_BUS_WIDTH_BYTE);
+    if (status != AM_OK) {
+        return status;
     }
-
-    storage_store8(memory, address, value);
+    storage_byte_write(memory, resolve_cycle(address), value);
     return AM_OK;
 }
 
-/* --- The untimed storage path (ADR-0015 Decision 3) --------------------- *
- *
- * Identical validation, identical transfers, and NO bus consultation on
- * any path - which is what breaks the Memory -> Bus -> Chipset ->
- * Memory call cycle (ADR-0015 Alternative E3). Note that not one of the
- * six functions below mentions `memory->bus` at all: the absence is the
- * mechanism.
- */
+/* ------------------------------------------------------------------ */
+/* The storage sextet - the untimed path (ADR-0015 Decision 3), now a  */
+/* HOST API with the map underneath (ADR-0016 U6): it resolves through */
+/* the same table, but on a non-storage target it does NOT silently    */
+/* succeed - a silently discarded seed is a test that proves nothing.  */
+/* ROM is writable ONLY through am_memory_load_rom; a storage write    */
+/* into the ROM window is a seeding mistake and is reported.           */
+/* ------------------------------------------------------------------ */
 
-am_status_t am_memory_storage_read8(const am_memory_t *memory, uint32_t address,
-                                     uint8_t *out_value)
+static int storage_readable(am_memory_region_kind_t k)
 {
-    if (memory == NULL || out_value == NULL) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-    if (!memory->initialized) {
-        return AM_ERROR_NOT_INITIALIZED;
-    }
-    if (!in_range8(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-
-    *out_value = storage_load8(memory, address);
-    return AM_OK;
-}
-
-am_status_t am_memory_storage_read16(const am_memory_t *memory, uint32_t address,
-                                      uint16_t *out_value)
-{
-    if (memory == NULL || out_value == NULL) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-    if (!memory->initialized) {
-        return AM_ERROR_NOT_INITIALIZED;
-    }
-    if (!in_range16(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-
-    *out_value = storage_load16(memory, address);
-    return AM_OK;
+    return k == AM_MEMORY_REGION_CHIP || k == AM_MEMORY_REGION_ROM;
 }
 
 am_status_t am_memory_storage_read32(const am_memory_t *memory, uint32_t address,
                                       uint32_t *out_value)
 {
+    resolved_t r_high;
+    resolved_t r_low;
+
     if (memory == NULL || out_value == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range32(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
+    r_high = resolve_cycle(address);
+    r_low = resolve_cycle(address + 2u);
+    if (!storage_readable(r_high.kind) || !storage_readable(r_low.kind)) {
+        return AM_ERROR_INVALID_ARGUMENT; /* host API: non-storage read reported (ADR-0016 U6) */
     }
-
-    *out_value = ((uint32_t)storage_load16(memory, address) << 16)
-               | (uint32_t)storage_load16(memory, address + 2u);
-    return AM_OK;
-}
-
-am_status_t am_memory_storage_write8(am_memory_t *memory, uint32_t address,
-                                      uint8_t value)
-{
-    if (memory == NULL) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-    if (!memory->initialized) {
-        return AM_ERROR_NOT_INITIALIZED;
-    }
-    if (!in_range8(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-
-    storage_store8(memory, address, value);
-    return AM_OK;
-}
-
-am_status_t am_memory_storage_write16(am_memory_t *memory, uint32_t address,
-                                       uint16_t value)
-{
-    if (memory == NULL) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-    if (!memory->initialized) {
-        return AM_ERROR_NOT_INITIALIZED;
-    }
-    if (!in_range16(address)) {
-        return AM_ERROR_INVALID_ARGUMENT;
-    }
-
-    storage_store16(memory, address, value);
+    *out_value = ((uint32_t)storage_word_read(memory, address) << 16)
+               | (uint32_t)storage_word_read(memory, address + 2u);
     return AM_OK;
 }
 
 am_status_t am_memory_storage_write32(am_memory_t *memory, uint32_t address,
                                        uint32_t value)
 {
+    resolved_t r_high;
+    resolved_t r_low;
+
     if (memory == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     if (!memory->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    if (!in_range32(address)) {
+    r_high = resolve_cycle(address);
+    r_low = resolve_cycle(address + 2u);
+    if (r_high.kind != AM_MEMORY_REGION_CHIP || r_low.kind != AM_MEMORY_REGION_CHIP) {
+        return AM_ERROR_INVALID_ARGUMENT; /* seeding outside chip is a mistake, reported */
+    }
+    storage_word_write(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
+    storage_word_write(memory, address + 2u, (uint16_t)(value & 0xFFFFu));
+    return AM_OK;
+}
+
+am_status_t am_memory_storage_read16(const am_memory_t *memory, uint32_t address,
+                                      uint16_t *out_value)
+{
+    resolved_t r;
+
+    if (memory == NULL || out_value == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    r = resolve_cycle(address);
+    if (!storage_readable(r.kind)) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    *out_value = storage_word_read(memory, address);
+    return AM_OK;
+}
 
-    storage_store16(memory, address, (uint16_t)((value >> 16) & 0xFFFFu));
-    storage_store16(memory, address + 2u, (uint16_t)(value & 0xFFFFu));
+am_status_t am_memory_storage_write16(am_memory_t *memory, uint32_t address,
+                                       uint16_t value)
+{
+    resolved_t r;
+
+    if (memory == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    r = resolve_cycle(address);
+    if (r.kind != AM_MEMORY_REGION_CHIP) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    storage_word_write(memory, address, value);
+    return AM_OK;
+}
+
+am_status_t am_memory_storage_read8(const am_memory_t *memory, uint32_t address,
+                                     uint8_t *out_value)
+{
+    resolved_t r;
+
+    if (memory == NULL || out_value == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    r = resolve_cycle(address);
+    if (!storage_readable(r.kind)) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    *out_value = storage_byte_read(memory, r);
+    return AM_OK;
+}
+
+am_status_t am_memory_storage_write8(am_memory_t *memory, uint32_t address,
+                                      uint8_t value)
+{
+    resolved_t r;
+
+    if (memory == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    r = resolve_cycle(address);
+    if (r.kind != AM_MEMORY_REGION_CHIP) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    storage_byte_write(memory, r, value);
     return AM_OK;
 }

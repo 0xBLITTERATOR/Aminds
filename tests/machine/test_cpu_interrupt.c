@@ -31,6 +31,7 @@
  * not build; testing them now would mean inventing it.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -343,9 +344,10 @@ static void test_vector_read_failure_propagates_and_leaves_the_mask_un_updated(v
 {
     am_cpu_t cpu = {0};
     am_cpu_t cpu_before;
-    am_memory_t memory = {0}; /* deliberately NOT am_memory_init'd - every autovector address is
-                                * well inside Memory's own 1024-byte range, so an uninitialized
-                                * memory is the only way to make the vector read itself fail */
+    am_memory_t memory = {0}; /* deliberately NOT am_memory_init'd - every autovector address
+                                * is well inside chip RAM, and on the historical map no address
+                                * can fail at all (ADR-0016), so an uninitialized memory is the
+                                * only way to make the vector read itself fail */
     int taken = -1;
 
     printf("test_vector_read_failure_propagates_and_leaves_the_mask_un_updated\n");
@@ -376,6 +378,8 @@ static void test_frame_write_failure_propagates_and_leaves_the_mask_un_updated(v
     printf("test_frame_write_failure_propagates_and_leaves_the_mask_un_updated\n");
     setup_cpu_and_vectors(&cpu, &memory, 5u);
     cpu.ssp = 0x00000003u; /* new_ssp = ssp-6 wraps huge; the pc push at new_ssp+2 fails first */
+    memfault_fail_address(0x00FFFFFFu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     cpu_before = cpu;
     memory_before = memory;
 
@@ -387,6 +391,7 @@ static void test_frame_write_failure_propagates_and_leaves_the_mask_un_updated(v
           "- the first frame write failed before anything reached memory");
     CHECK(((cpu.sr & AM_CPU_SR_IPL_MASK) >> AM_CPU_SR_IPL_SHIFT) == 5u,
           "*** the interrupt mask is still the PRIOR 5 - un-updated");
+    memfault_reset();
 }
 
 static void test_sr_write_failure_inherits_the_disclosed_partial_frame_behavior(void)
@@ -403,6 +408,8 @@ static void test_sr_write_failure_inherits_the_disclosed_partial_frame_behavior(
                              * and SUCCEEDS, the sr write at 0xFFFFFFFE itself then fails - the
                              * only way to reach am_cpu_raise_exception's own disclosed
                              * partial-frame-write path */
+    memfault_fail_address(0x00FFFFFEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     cpu_before = cpu;
 
     CHECK(am_cpu_request_autovector_interrupt(&cpu, &memory, 6u, &taken) ==
@@ -414,6 +421,7 @@ static void test_sr_write_failure_inherits_the_disclosed_partial_frame_behavior(
     CHECK(partial_frame_pc == TEST_PC, "*** the pc half of the frame IS already in memory - "
           "am_cpu_raise_exception's own DISCLOSED partial-write non-atomicity, inherited here "
           "unchanged and stated rather than hidden");
+    memfault_reset();
 }
 
 /* ===================== round trip and determinism ===================== */

@@ -32,6 +32,7 @@
  * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -162,8 +163,8 @@ static void test_bcc_word_extension_still_read_when_not_taken(void)
     printf("test_bcc_word_extension_still_read_when_not_taken\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* Opcode at the last two legal bytes of the 1024-byte interim
-     * store; its own extension word would be out of range. The
+    /* Opcode at 0x3FE - the retired interim store's last word; the
+     * extension word's failure is injected below (R0355, ADR-0016). The
      * condition is deliberately set to FALSE here, proving the
      * extension word is still attempted - matching real hardware's
      * own unconditional instruction fetch - not skipped just because
@@ -171,12 +172,15 @@ static void test_bcc_word_extension_still_read_when_not_taken(void)
     am_memory_write16(&memory, 0x000003FEu, bcc_opcode(AM_CPU_OPCODE_BEQ_MATCH, 0x00u));
     cpu.pc = 0x000003FEu;
     cpu.sr = 0u; /* condition fails */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the out-of-range extension word read fails even though the branch would not "
+          "the extension word read fails at the injected fault (R0355) even though the branch would not "
           "have been taken - the read happens unconditionally");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_bcc_word_extension_read_failure_when_taken(void)
@@ -191,11 +195,14 @@ static void test_bcc_word_extension_read_failure_when_taken(void)
     am_memory_write16(&memory, 0x000003FEu, bcc_opcode(AM_CPU_OPCODE_BEQ_MATCH, 0x00u));
     cpu.pc = 0x000003FEu;
     cpu.sr = AM_CPU_SR_Z; /* condition holds - still fails, the read happens first regardless */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the out-of-range extension word read fails the same way when the condition holds");
+          "the extension word read fails at the injected fault (R0355) the same way when the condition holds");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_bcc_does_not_modify_any_data_or_address_register(void)

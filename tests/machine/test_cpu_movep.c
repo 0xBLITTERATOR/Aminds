@@ -13,6 +13,7 @@
  * of a wider partial-width register update.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -126,6 +127,8 @@ static void test_movep_w_er_read_failure_leaves_cpu_and_memory_completely_unchan
     am_memory_write16(&memory, 0x00000042u, 0x0300u); /* displacement pushes ea to 0x400: invalid */
     cpu.pc = 0x00000040u;
     cpu.a[0] = 0x00000100u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -133,6 +136,7 @@ static void test_movep_w_er_read_failure_leaves_cpu_and_memory_completely_unchan
           "the first byte read fails before any state change");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_movep_w_er_never_touches_ccr(void)
@@ -228,6 +232,8 @@ static void test_movep_w_re_write_failure_leaves_cpu_and_memory_completely_uncha
     cpu.pc = 0x00000080u;
     cpu.a[0] = 0x00000100u;
     cpu.d[1] = 0x1234u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -235,6 +241,7 @@ static void test_movep_w_re_write_failure_leaves_cpu_and_memory_completely_uncha
           "the first byte write fails before any state change");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_movep_w_re_mid_transfer_failure_leaves_earlier_byte_committed(void)
@@ -252,11 +259,14 @@ static void test_movep_w_re_mid_transfer_failure_leaves_earlier_byte_committed(v
     cpu.a[0] = 0x000003FEu; /* high byte at 0x3FE (valid), low byte would be at 0x400 (invalid) */
     cpu.d[1] = 0x1234u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
+        CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the second byte write fails (its address is the 0x400 boundary)");
     am_memory_read8(&memory, 0x000003FEu, &b_hi);
     CHECK(b_hi == 0x12u, "*** the FIRST byte (already committed before the failure) remains in memory - the deliberately non-atomic policy, matching MOVEM's own established precedent");
     CHECK(cpu.pc == 0x00000090u, "pc is NOT advanced");
+    memfault_reset();
 }
 
 /* ---------------------------------------------------------------- */

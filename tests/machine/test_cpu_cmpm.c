@@ -16,6 +16,7 @@
  * effect, in one instruction.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -176,12 +177,16 @@ static void test_cmpm_l_source_read_failure_leaves_cpu_completely_unchanged(void
     am_memory_write16(&memory, 0x00000100u, cmpm_l_opcode(0u, 1u));
     cpu.pc = 0x00000100u;
     cpu.a[0] = 0x00000300u;
-    cpu.a[1] = 0x000003FFu; /* Ay: > Memory's own 1024-byte range */
+    cpu.a[1] = 0x000003FEu; /* Ay: the injected fault's target (R0355; EVEN -
+        an odd long EA would raise Address Error first) */
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the source read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_cmpm_l_destination_read_failure_leaves_source_postincrement_standing(void)
@@ -195,16 +200,20 @@ static void test_cmpm_l_destination_read_failure_leaves_source_postincrement_sta
     am_memory_write16(&memory, 0x00000100u, cmpm_l_opcode(0u, 1u));
     am_memory_write32(&memory, 0x00000310u, 0x00000003u); /* Ay's own read succeeds */
     cpu.pc = 0x00000100u;
-    cpu.a[0] = 0x000003FFu; /* Ax: > Memory's own 1024-byte range, fails */
+    cpu.a[0] = 0x000003FEu; /* Ax: the injected fault's target (R0355; EVEN -
+        an odd long EA would raise Address Error first) */
     cpu.a[1] = 0x00000310u;
 
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the source read SUCCEEDS but the subsequent destination read fails");
     CHECK(cpu.a[1] == 0x00000314u, "*** Ay's own postincrement is NOT rolled back - it already "
           "committed as its own independent step before the destination read was ever attempted, "
           "the same real-hardware \"each operand fetch is its own committed bus cycle\" behavior");
-    CHECK(cpu.a[0] == 0x000003FFu, "Ax itself is untouched, since its own read never succeeded");
+    CHECK(cpu.a[0] == 0x000003FEu, "Ax itself is untouched, since its own read never succeeded"); /* R0355: EVEN target */
     CHECK(cpu.pc == 0x00000100u, "pc is NOT advanced");
+    memfault_reset();
 }
 
 static void test_cmpm_l_targets_no_dn_register(void)

@@ -173,25 +173,30 @@ static void test_memory_read_write_roundtrip(void)
     /* Verify big-endian byte layout explicitly, not just round-trip
      * equality: a host that silently used native (little-endian) byte
      * order would still pass the round-trip check above. */
-    CHECK(memory.data[8] == 0x11 && memory.data[9] == 0x22
-              && memory.data[10] == 0x33 && memory.data[11] == 0x44,
+    CHECK(memory.chip[8] == 0x11 && memory.chip[9] == 0x22 /* ADR-0016: chip window */
+              && memory.chip[10] == 0x33 && memory.chip[11] == 0x44,
           "bytes are stored big-endian (most significant byte first)");
 }
 
-static void test_memory_read_rejects_out_of_range_address(void)
+static void test_memory_read_write_accept_every_address_on_the_map(void)
 {
+    /* R0355 (ADR-0016): the interim range check is RETIRED - the
+     * historical map accepts every address. This test used to assert
+     * the rejection at 1021 (INTERIM_SIZE - 3); that span is ordinary
+     * chip RAM now, and the map's conventions have their own suite
+     * (test_memory_map.c). */
     am_memory_t memory = {0};
     uint32_t value = 0;
 
-    printf("test_memory_read_rejects_out_of_range_address\n");
+    printf("test_memory_read_write_accept_every_address_on_the_map\n");
     am_memory_init(&memory);
 
-    CHECK(am_memory_read32(&memory, AM_MEMORY_INTERIM_SIZE - 3, &value)
-              == AM_ERROR_INVALID_ARGUMENT,
-          "read32 rejects an address whose 4-byte span exceeds the backing store");
-    CHECK(am_memory_write32(&memory, AM_MEMORY_INTERIM_SIZE - 3, 0)
-              == AM_ERROR_INVALID_ARGUMENT,
-          "write32 rejects an address whose 4-byte span exceeds the backing store");
+    CHECK(am_memory_write32(&memory, 1021u, 0xCAFEBABEu) == AM_OK,
+          "write32 across the old interim edge (1021) is ordinary chip RAM (ADR-0016)");
+    CHECK(am_memory_read32(&memory, 1021u, &value) == AM_OK && value == 0xCAFEBABEu,
+          "read32 across the old interim edge round-trips");
+    CHECK(am_memory_read32(&memory, 0x00080000u, &value) == AM_OK && value == 0u,
+          "read32 in the unmapped gap follows the convention: $00000000, AM_OK (H-M1)");
 }
 
 static void test_machine_reset_cascades_cpu_reset_correctly(void)
@@ -272,7 +277,7 @@ int main(void)
     test_reset_rejects_uninitialized_cpu();
     test_reset_rejects_uninitialized_memory();
     test_memory_read_write_roundtrip();
-    test_memory_read_rejects_out_of_range_address();
+    test_memory_read_write_accept_every_address_on_the_map();
     test_machine_reset_cascades_cpu_reset_correctly();
     test_reset_is_deterministic_across_instances();
     test_dump_state();

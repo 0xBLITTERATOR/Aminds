@@ -21,6 +21,7 @@
  * Destination/specs/.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -127,13 +128,16 @@ static void test_move_sr_ai_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000100u, move_sr_ai_opcode(0u));
     cpu.pc = 0x00000100u;
-    cpu.a[0] = 0x000003FFu; /* > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.sr = AM_CPU_SR_SUPERVISOR;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_move_sr_ai_does_not_misdecode_ccr_shaped_opcode(void)
@@ -518,13 +522,16 @@ static void test_move_sr_dest_ai_write_failure_leaves_cpu_completely_unchanged(v
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000100u, move_sr_dest_ai_opcode(0u));
     cpu.pc = 0x00000100u;
-    cpu.a[0] = 0x000003FFu; /* > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.sr = AM_CPU_SR_SUPERVISOR;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the write fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_move_sr_dest_ai_does_not_misdecode_clr_shaped_opcode(void)

@@ -6,6 +6,7 @@
  */
 #include "aminds/am_cpu.h"
 #include "aminds/am_memory.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include <string.h>
 #include <stdio.h>
 
@@ -276,30 +277,37 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
           "unchanged - not just pc - after an unimplemented opcode");
 }
 
-static void test_boundary_fetch_at_edge_of_interim_memory(void)
+static void test_boundary_fetch_at_edge_of_chip_memory(void)
 {
+    /* R0355 (ADR-0016): the interim store became the historical map,
+     * so the edge this test rides is chip RAM's real one, and the
+     * rejection half is injected - pc past the edge now points into
+     * the unmapped gap, which READS $0000 rather than failing. */
     am_cpu_t cpu = {0};
     am_cpu_t before;
     am_memory_t memory = {0};
-    uint32_t edge_address = AM_MEMORY_INTERIM_SIZE - 2u;
+    uint32_t edge_address = AM_MEMORY_CHIP_SIZE - 2u;
 
-    printf("test_boundary_fetch_at_edge_of_interim_memory\n");
+    printf("test_boundary_fetch_at_edge_of_chip_memory\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, edge_address, AM_CPU_OPCODE_NOP);
     cpu.pc = edge_address;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
-          "NOP at the last valid word of interim memory succeeds");
-    CHECK(cpu.pc == AM_MEMORY_INTERIM_SIZE,
-          "pc advances to exactly AM_MEMORY_INTERIM_SIZE");
+          "NOP at the last word of chip RAM succeeds");
+    CHECK(cpu.pc == AM_MEMORY_CHIP_SIZE,
+          "pc advances to exactly AM_MEMORY_CHIP_SIZE");
 
+    memfault_fail_address(AM_MEMORY_CHIP_SIZE); /* the retired range check's
+        rejection, re-expressed through the harness (ADR-0016 D8) */
     before = cpu;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "fetching one word further (now out of range) is rejected");
+          "fetching one word further (fault injected) is rejected");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state, including pc, stays exactly at the edge - atomic, "
-          "non-partial rejection at the address space boundary");
+          "non-partial rejection at the fetch boundary");
+    memfault_reset();
 }
 
 static void test_memory_read16_write16_roundtrip(void)
@@ -315,24 +323,29 @@ static void test_memory_read16_write16_roundtrip(void)
     CHECK(am_memory_read16(&memory, 12, &value) == AM_OK,
           "read16 returns AM_OK");
     CHECK(value == 0xABCDu, "read16 returns the written value");
-    CHECK(memory.data[12] == 0xAB && memory.data[13] == 0xCD,
+    CHECK(memory.chip[12] == 0xAB && memory.chip[13] == 0xCD, /* ADR-0016: chip window */
           "bytes are stored big-endian (most significant byte first)");
 }
 
-static void test_memory_read16_rejects_out_of_range_address(void)
+static void test_memory_read16_write16_accept_every_address_on_the_map(void)
 {
+    /* R0355 (ADR-0016): the interim range check is RETIRED - the
+     * historical map accepts every address. This test used to assert
+     * the rejection at 1023 (INTERIM_SIZE - 1); that address is
+     * ordinary chip RAM now, and the map's conventions have their own
+     * suite (test_memory_map.c). */
     am_memory_t memory = {0};
     uint16_t value = 0;
 
-    printf("test_memory_read16_rejects_out_of_range_address\n");
+    printf("test_memory_read16_write16_accept_every_address_on_the_map\n");
     am_memory_init(&memory);
 
-    CHECK(am_memory_read16(&memory, AM_MEMORY_INTERIM_SIZE - 1, &value)
-              == AM_ERROR_INVALID_ARGUMENT,
-          "read16 rejects an address whose 2-byte span exceeds the backing store");
-    CHECK(am_memory_write16(&memory, AM_MEMORY_INTERIM_SIZE - 1, 0)
-              == AM_ERROR_INVALID_ARGUMENT,
-          "write16 rejects an address whose 2-byte span exceeds the backing store");
+    CHECK(am_memory_write16(&memory, 1023u, 0x55AAu) == AM_OK,
+          "write16 at the old interim edge (1023) is ordinary chip RAM (ADR-0016)");
+    CHECK(am_memory_read16(&memory, 1023u, &value) == AM_OK && value == 0x55AAu,
+          "read16 at the old interim edge round-trips");
+    CHECK(am_memory_read16(&memory, 0x00080000u, &value) == AM_OK && value == 0x0000u,
+          "read16 in the unmapped gap follows the convention: $0000, AM_OK (H-M1)");
 }
 
 int main(void)
@@ -349,9 +362,9 @@ int main(void)
     test_rejects_uninitialized_cpu();
     test_rejects_uninitialized_memory();
     test_unimplemented_opcode_is_rejected_atomically();
-    test_boundary_fetch_at_edge_of_interim_memory();
+    test_boundary_fetch_at_edge_of_chip_memory();
     test_memory_read16_write16_roundtrip();
-    test_memory_read16_rejects_out_of_range_address();
+    test_memory_read16_write16_accept_every_address_on_the_map();
 
     printf("\n");
     if (g_failures == 0) {

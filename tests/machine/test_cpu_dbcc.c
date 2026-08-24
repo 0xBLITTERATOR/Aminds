@@ -25,6 +25,7 @@
  * See releases/R0024_CPU_Program_Control_Dbcc/specs/dbcc_semantics.md.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -154,16 +155,19 @@ static void test_dbcc_extension_word_read_failure_when_condition_true(void)
     printf("test_dbcc_extension_word_read_failure_when_condition_true\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* Opcode at the last two legal bytes of the 1024-byte interim
-     * store; its own extension word would be out of range. */
+    /* Opcode at 0x3FE - the retired interim store's last word; the
+     * extension word's failure is injected below (R0355, ADR-0016). */
     am_memory_write16(&memory, 0x000003FEu, dbcc_opcode(AM_CPU_OPCODE_DBEQ_MATCH, 0));
     cpu.pc = 0x000003FEu;
     cpu.sr = AM_CPU_SR_Z; /* condition true - the read still happens first, unconditionally */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the out-of-range extension word read fails even though the condition holds");
+          "the extension word read fails at the injected fault (R0355) even though the condition holds");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_dbcc_extension_word_read_failure_when_condition_false(void)
@@ -178,11 +182,14 @@ static void test_dbcc_extension_word_read_failure_when_condition_false(void)
     am_memory_write16(&memory, 0x000003FEu, dbcc_opcode(AM_CPU_OPCODE_DBEQ_MATCH, 0));
     cpu.pc = 0x000003FEu;
     cpu.sr = 0u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the out-of-range extension word read fails the same way when the condition doesn't hold");
+          "the extension word read fails at the injected fault (R0355) the same way when the condition doesn't hold");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged - D0 was NOT decremented");
+    memfault_reset();
 }
 
 static void test_dbcc_targets_correct_register_only(void)

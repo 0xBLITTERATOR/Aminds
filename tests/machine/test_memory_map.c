@@ -1,0 +1,567 @@
+/*
+ * test_memory_map.c
+ *
+ * Host-Side Automated Validation for R0355 - Memory System: The
+ * Historical Map (ADR-0016, Accepted subject to ratification).
+ * Binding spec: releases/R0355_Memory_System_Historical_Map/specs/
+ * historical_map_semantics.md, Sec 7 - the eight groups below follow
+ * its numbering.
+ *
+ * This suite is a MEMFAULT_SUITES member: it links memfault.c with
+ * -Wl,--wrap on the six timed accessors, both to self-test the harness
+ * (group 6) and to prove the wrappers are transparent when disarmed
+ * (every other group runs through them).
+ *
+ * FRAME BUDGET (spec Sec 7.7): the largest frames here hold one
+ * am_memory_t (~768 KiB) or one am_machine_t (~768 KiB + subsystems),
+ * well under the -Wframe-larger-than=4500000 guard; the host stack
+ * must be >= 8 MiB (the Linux default). On the bare-metal target
+ * (16 KiB stack, link.ld) instances of these types are static/.bss
+ * ONLY - this suite is host-side and keeps them on the stack
+ * deliberately, as every prior suite does.
+ */
+#include "aminds/am_memory.h"
+#include "aminds/am_machine.h"
+#include "aminds/am_bus.h"
+#include "aminds/am_timing.h"
+#include "memfault.h"
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+static int g_failures = 0;
+
+#define CHECK(cond, message) \
+    do { \
+        if (cond) { \
+            printf("  [PASS] %s\n", message); \
+        } else { \
+            printf("  [FAIL] %s\n", message); \
+            g_failures++; \
+        } \
+    } while (0)
+
+/*
+ * A deterministic 256 KiB ROM image, static so no frame carries it.
+ * The pattern is arbitrary but position-dependent, so a word read at
+ * the wrong offset cannot accidentally match.
+ */
+static unsigned char g_rom_image[AM_MEMORY_ROM_SIZE];
+
+static void fill_rom_pattern(void)
+{
+    uint32_t i;
+    for (i = 0u; i < AM_MEMORY_ROM_SIZE; i++) {
+        g_rom_image[i] = (unsigned char)((i * 7u) ^ (i >> 8) ^ 0xA5u);
+    }
+}
+
+static uint16_t rom_word_at(uint32_t offset)
+{
+    return (uint16_t)(((uint16_t)g_rom_image[offset] << 8)
+                    | (uint16_t)g_rom_image[offset + 1u]);
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 1 - window decode: one probe per normative-table row         */
+/* (ADR-0016 Decision 1; AHRM node00D3 via F-M1). DEVICE and UNMAPPED */
+/* behave identically THIS release (the class arrives at R0356, the   */
+/* owners later); each probe cites the row and kind the table assigns.*/
+/* ------------------------------------------------------------------ */
+static void test_window_decode_one_probe_per_normative_row(void)
+{
+    am_memory_t mem;
+    uint16_t w = 0xFFFFu;
+    uint8_t b = 0xFFu;
+
+    printf("test_window_decode_one_probe_per_normative_row\n");
+
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    fill_rom_pattern();
+    CHECK(am_memory_load_rom(&mem, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
+          "full-size ROM image loads");
+
+    /* $000000-$07FFFF CHIP (rows 1-2: 512K chip RAM, reference config) */
+    CHECK(am_memory_storage_write16(&mem, 0x000000u, 0x1234u) == AM_OK,
+          "row $000000 CHIP: storage write at first word");
+    CHECK(am_memory_storage_write16(&mem, 0x07FFFEu, 0x5678u) == AM_OK,
+          "row $000000 CHIP: storage write at last word $07FFFE");
+    CHECK(am_memory_read16(&mem, 0x000000u, &w) == AM_OK && w == 0x1234u,
+          "row $000000 CHIP: timed read returns the stored word");
+    CHECK(am_memory_read16(&mem, 0x07FFFEu, &w) == AM_OK && w == 0x5678u,
+          "row $000000 CHIP: timed read at $07FFFE returns the stored word");
+
+    /* $080000-$1FFFFF UNMAPPED (extended chip absent - D1) */
+    CHECK(am_memory_read16(&mem, 0x080000u, &w) == AM_OK && w == 0x0000u,
+          "row $080000 UNMAPPED: reads $0000 (H-M1)");
+    CHECK(am_memory_read16(&mem, 0x1FFFFEu, &w) == AM_OK && w == 0x0000u,
+          "row $080000 UNMAPPED: last word $1FFFFE reads $0000");
+
+    /* $200000-$9FFFFF DEVICE (primary auto-config space - F-M1) */
+    CHECK(am_memory_read16(&mem, 0x200000u, &w) == AM_OK && w == 0x0000u,
+          "row $200000 DEVICE autoconfig: reads $0000 (H-M3)");
+
+    /* $A00000-$BEFFFF UNMAPPED (reserved - H-M1) */
+    CHECK(am_memory_read16(&mem, 0xA00000u, &w) == AM_OK && w == 0x0000u,
+          "row $A00000 UNMAPPED: reads $0000");
+
+    /* $BF0000-$BFCFFF UNMAPPED - the range node00D3 names in NO row
+     * (ADR-0016 D1 note c): decoded by fall-through, disclosed. */
+    CHECK(am_memory_read16(&mem, 0xBF0000u, &w) == AM_OK && w == 0x0000u,
+          "row $BF0000 UNMAPPED (no source row - D1 note c): reads $0000");
+
+    /* $BFD000-$BFDFFF DEVICE CIA-B (full-page bound is a convention
+     * beyond the printed BFD000-BFDF00 - D1 note b) */
+    CHECK(am_memory_read8(&mem, 0xBFD000u, &b) == AM_OK && b == 0x00u,
+          "row $BFD000 DEVICE CIA-B: reads $00");
+
+    /* $BFE000-$BFEFFF DEVICE CIA-A ($BFE001 is PRA, the OVL bit's own
+     * address - node012E) */
+    CHECK(am_memory_read8(&mem, 0xBFE001u, &b) == AM_OK && b == 0x00u,
+          "row $BFE000 DEVICE CIA-A: PRA $BFE001 reads $00");
+
+    /* $BFF000-$BFFFFF UNMAPPED */
+    CHECK(am_memory_read16(&mem, 0xBFF000u, &w) == AM_OK && w == 0x0000u,
+          "row $BFF000 UNMAPPED: reads $0000");
+
+    /* $C00000-$D7FFFF UNMAPPED (slow RAM absent in the reference
+     * configuration - D1/D7) */
+    CHECK(am_memory_read16(&mem, 0xC00000u, &w) == AM_OK && w == 0x0000u,
+          "row $C00000 UNMAPPED (slow RAM absent): reads $0000");
+
+    /* $D80000-$DBFFFF UNMAPPED */
+    CHECK(am_memory_read16(&mem, 0xD80000u, &w) == AM_OK && w == 0x0000u,
+          "row $D80000 UNMAPPED: reads $0000");
+
+    /* $DC0000-$DCFFFF DEVICE (real time clock, absent) */
+    CHECK(am_memory_read16(&mem, 0xDC0000u, &w) == AM_OK && w == 0x0000u,
+          "row $DC0000 DEVICE RTC: reads $0000");
+
+    /* $DD0000-$DEFFFF and $DF0000-$DFEFFF UNMAPPED */
+    CHECK(am_memory_read16(&mem, 0xDD0000u, &w) == AM_OK && w == 0x0000u,
+          "row $DD0000 UNMAPPED: reads $0000");
+    CHECK(am_memory_read16(&mem, 0xDF0000u, &w) == AM_OK && w == 0x0000u,
+          "row $DF0000 UNMAPPED: reads $0000");
+
+    /* $DFF000-$DFFFFF DEVICE (custom chip registers; the Custom
+     * Chipset milestone claims it - probe DMACONR's own $DFF002) */
+    CHECK(am_memory_read16(&mem, 0xDFF002u, &w) == AM_OK && w == 0x0000u,
+          "row $DFF000 DEVICE custom registers: reads $0000");
+
+    /* $E00000-$E7FFFF UNMAPPED */
+    CHECK(am_memory_read16(&mem, 0xE00000u, &w) == AM_OK && w == 0x0000u,
+          "row $E00000 UNMAPPED: reads $0000");
+
+    /* $E80000-$E8FFFF and $E90000-$EFFFFF DEVICE (auto-config) */
+    CHECK(am_memory_read16(&mem, 0xE80000u, &w) == AM_OK && w == 0x0000u,
+          "row $E80000 DEVICE autoconfig: reads $0000");
+    CHECK(am_memory_read16(&mem, 0xE90000u, &w) == AM_OK && w == 0x0000u,
+          "row $E90000 DEVICE autoconfig: reads $0000");
+
+    /* $F00000-$FBFFFF UNMAPPED */
+    CHECK(am_memory_read16(&mem, 0xF00000u, &w) == AM_OK && w == 0x0000u,
+          "row $F00000 UNMAPPED: reads $0000");
+
+    /* $FC0000-$FFFFFF ROM (256K System ROM - F-M1) */
+    CHECK(am_memory_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == rom_word_at(0u),
+          "row $FC0000 ROM: timed read returns the image's first word");
+    CHECK(am_memory_read16(&mem, 0xFFFFFEu, &w) == AM_OK
+              && w == rom_word_at(AM_MEMORY_ROM_SIZE - 2u),
+          "row $FC0000 ROM: timed read at $FFFFFE returns the image's last word");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == rom_word_at(0u),
+          "row $FC0000 ROM: storage read works (ROM is readable storage)");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 2 - masking and wrap (F-M5, U1): every cycle masks to the    */
+/* physical 24 bits and resolves independently.                       */
+/* ------------------------------------------------------------------ */
+static void test_masking_and_the_24_bit_wrap(void)
+{
+    am_memory_t mem;
+    uint16_t w = 0u;
+    uint32_t l = 0u;
+
+    printf("test_masking_and_the_24_bit_wrap\n");
+
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    fill_rom_pattern();
+    CHECK(am_memory_load_rom(&mem, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
+          "ROM image loads");
+
+    /* Masking: A31-A24 do not exist on the pins (F-M5). */
+    CHECK(am_memory_storage_write16(&mem, 0x000100u, 0xABCDu) == AM_OK,
+          "chip $000100 seeded");
+    CHECK(am_memory_read16(&mem, 0x01000100u, &w) == AM_OK && w == 0xABCDu,
+          "timed read16 at $1000100 equals chip $000100 (spec Sec 7.2)");
+    CHECK(am_memory_write16(&mem, 0xFF000102u, 0x4321u) == AM_OK,
+          "timed write16 at $FF000102 is accepted");
+    CHECK(am_memory_storage_read16(&mem, 0x000102u, &w) == AM_OK && w == 0x4321u,
+          "...and lands at chip $000102");
+
+    /* Wrap: a 32-bit access at $FFFFFE straddles ROM-end and
+     * chip-start - each word cycle resolves its own window (U1). */
+    CHECK(am_memory_storage_write16(&mem, 0x000000u, 0x9ABCu) == AM_OK,
+          "chip $000000 seeded for the wrap probe");
+    CHECK(am_memory_read32(&mem, 0xFFFFFEu, &l) == AM_OK,
+          "timed read32 at $FFFFFE succeeds");
+    CHECK((l >> 16) == (uint32_t)rom_word_at(AM_MEMORY_ROM_SIZE - 2u),
+          "wrap read32: high word is ROM's last word");
+    CHECK((l & 0xFFFFu) == 0x9ABCu,
+          "wrap read32: low word wraps to chip $000000");
+
+    /* The write side of the same straddle: the ROM word cycle is
+     * silently ignored (H-M5) while the chip word cycle STORES -
+     * per-cycle independence, not whole-call behaviour. */
+    CHECK(am_memory_write32(&mem, 0xFFFFFEu, 0xDEADBEEFu) == AM_OK,
+          "timed write32 at $FFFFFE returns AM_OK");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE + AM_MEMORY_ROM_SIZE - 2u,
+                                   &w) == AM_OK
+              && w == rom_word_at(AM_MEMORY_ROM_SIZE - 2u),
+          "wrap write32: the ROM word is untouched (H-M5)");
+    CHECK(am_memory_storage_read16(&mem, 0x000000u, &w) == AM_OK && w == 0xBEEFu,
+          "wrap write32: the chip word took the low word");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 3 - the ROM contract: am_memory_load_rom is the ONLY way in  */
+/* (ADR-0016 C7), the timed path keeps hardware's silence (H-M5), the */
+/* storage path reports (U6).                                         */
+/* ------------------------------------------------------------------ */
+static void test_rom_loading_and_write_posture(void)
+{
+    am_memory_t mem;
+    unsigned char four[4] = { 0x11u, 0x22u, 0x33u, 0x44u };
+    uint16_t w = 0u;
+
+    printf("test_rom_loading_and_write_posture\n");
+
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    fill_rom_pattern();
+
+    /* Contract probes against NULL/uninitialized. */
+    CHECK(am_memory_load_rom(NULL, g_rom_image, 4u) == AM_ERROR_INVALID_ARGUMENT,
+          "load_rom rejects NULL memory");
+    CHECK(am_memory_load_rom(&mem, NULL, 4u) == AM_ERROR_INVALID_ARGUMENT,
+          "load_rom rejects NULL data with size > 0");
+
+    /* Full-size image. */
+    CHECK(am_memory_load_rom(&mem, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
+          "full 256 KiB image loads");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == rom_word_at(0u),
+          "first ROM word matches the image");
+    CHECK(am_memory_storage_read16(&mem, 0xFFFFFEu, &w) == AM_OK
+              && w == rom_word_at(AM_MEMORY_ROM_SIZE - 2u),
+          "last ROM word matches the image");
+
+    /* Oversize: REJECTED, never truncated (C7) - and the previously
+     * loaded image is intact, because rejection precedes mutation. */
+    CHECK(am_memory_load_rom(&mem, g_rom_image, AM_MEMORY_ROM_SIZE + 1u)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "oversize image is rejected, not truncated");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == rom_word_at(0u),
+          "...and the prior image is intact after the rejection");
+
+    /* Short image: copied, remainder zero-filled. */
+    CHECK(am_memory_load_rom(&mem, four, 4u) == AM_OK, "4-byte image loads");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == 0x1122u,
+          "short image: first word copied");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE + 2u, &w) == AM_OK
+              && w == 0x3344u,
+          "short image: second word copied");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE + 4u, &w) == AM_OK
+              && w == 0x0000u,
+          "short image: remainder zero-filled");
+
+    /* Size 0 clears; NULL data is then legal. */
+    CHECK(am_memory_load_rom(&mem, NULL, 0u) == AM_OK, "size 0 with NULL data is legal");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == 0x0000u,
+          "size 0 cleared the window");
+
+    /* Write posture, both paths. */
+    CHECK(am_memory_load_rom(&mem, four, 4u) == AM_OK, "reload the 4-byte image");
+    CHECK(am_memory_write16(&mem, AM_MEMORY_ROM_BASE, 0xFFFFu) == AM_OK,
+          "timed ROM write returns AM_OK (hardware's silence - H-M5)");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == 0x1122u,
+          "...and stored nothing");
+    CHECK(am_memory_storage_write16(&mem, AM_MEMORY_ROM_BASE, 0xFFFFu)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "storage ROM write is REPORTED (U6 - a discarded seed proves nothing)");
+    CHECK(am_memory_storage_read16(&mem, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == 0x1122u,
+          "...and stored nothing either");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 4 - the conventions at representative windows: DEVICE and    */
+/* UNMAPPED read $0000 and swallow writes with AM_OK on the timed     */
+/* path (H-M1/H-M3), and nothing lands in any storage.                */
+/* ------------------------------------------------------------------ */
+static void test_device_and_unmapped_conventions(void)
+{
+    am_memory_t mem;
+    uint16_t w = 0u;
+    uint8_t b = 0u;
+
+    printf("test_device_and_unmapped_conventions\n");
+
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    CHECK(am_memory_storage_write16(&mem, 0x000000u, 0x1111u) == AM_OK,
+          "chip sentinel seeded at $000000");
+
+    CHECK(am_memory_write8(&mem, 0xBFE001u, 0xFFu) == AM_OK,
+          "CIA-A PRA write is AM_OK (H-M3)");
+    CHECK(am_memory_read8(&mem, 0xBFE001u, &b) == AM_OK && b == 0x00u,
+          "CIA-A PRA still reads $00 - nothing stored");
+
+    CHECK(am_memory_write16(&mem, 0xDFF096u, 0x8210u) == AM_OK,
+          "custom-register DMACON write is AM_OK (H-M3; owner arrives later)");
+    CHECK(am_memory_read16(&mem, 0xDFF096u, &w) == AM_OK && w == 0x0000u,
+          "DMACON still reads $0000 - nothing stored");
+
+    CHECK(am_memory_write16(&mem, 0xBF0000u, 0xAAAAu) == AM_OK,
+          "the $BF0000 gap swallows a write with AM_OK (H-M1)");
+    CHECK(am_memory_read16(&mem, 0xBF0000u, &w) == AM_OK && w == 0x0000u,
+          "the $BF0000 gap still reads $0000");
+
+    CHECK(am_memory_write32(&mem, 0xE80000u, 0x12345678u) == AM_OK,
+          "autoconfig write32 is AM_OK");
+    CHECK(am_memory_read16(&mem, 0xE80000u, &w) == AM_OK && w == 0x0000u,
+          "autoconfig still reads $0000");
+
+    CHECK(am_memory_storage_read16(&mem, 0x000000u, &w) == AM_OK && w == 0x1111u,
+          "the chip sentinel is untouched - no convention write leaked anywhere");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 5 - the storage sextet is a host API (U6): non-storage       */
+/* targets are reported, and seeding through it costs zero machine    */
+/* time even with a bus attached (re-assertion of ADR-0015 D3).       */
+/* ------------------------------------------------------------------ */
+static void test_storage_sextet_host_api_and_zero_cost(void)
+{
+    am_machine_t m = {0};
+    uint64_t cck_before;
+    uint32_t words_before;
+    uint16_t w = 0u;
+    uint32_t l = 0u;
+
+    printf("test_storage_sextet_host_api_and_zero_cost\n");
+
+    CHECK(am_machine_init(&m) == AM_OK, "composed machine initializes");
+    fill_rom_pattern();
+    CHECK(am_memory_load_rom(&m.memory, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
+          "ROM image loads into the composed machine");
+
+    cck_before = m.timing.cck;
+    words_before = m.bus.cpu_word_cycles;
+
+    CHECK(am_memory_storage_write16(&m.memory, 0x000200u, 0xC0DEu) == AM_OK,
+          "seeding chip through the sextet succeeds");
+    CHECK(am_memory_storage_read16(&m.memory, 0x000200u, &w) == AM_OK && w == 0xC0DEu,
+          "...and reads back");
+    CHECK(m.timing.cck == cck_before && m.bus.cpu_word_cycles == words_before
+              && m.bus.cycle_cck_debt == 0u,
+          "sextet traffic with a bus attached costs 0 CCK and 0 word cycles");
+
+    CHECK(am_memory_storage_read16(&m.memory, 0xDFF000u, &w)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "sextet read of a DEVICE window is reported (U6)");
+    CHECK(am_memory_storage_write16(&m.memory, 0xBFE000u, 0x0001u)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "sextet write to a DEVICE window is reported");
+    CHECK(am_memory_storage_write16(&m.memory, 0x080000u, 0x0001u)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "sextet write to an UNMAPPED window is reported");
+    CHECK(am_memory_storage_read16(&m.memory, 0xBF0000u, &w)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "sextet read of the $BF0000 gap is reported");
+
+    /* The straddle rules fall out of per-cycle resolution: reading
+     * ROM-end/chip-start is two READABLE windows (legal); writing the
+     * same straddle aims a word at ROM, which the host path rejects
+     * whole-call - nothing stored. */
+    CHECK(am_memory_storage_read32(&m.memory, 0xFFFFFEu, &l) == AM_OK
+              && (l >> 16) == (uint32_t)rom_word_at(AM_MEMORY_ROM_SIZE - 2u),
+          "sextet read32 across the wrap is legal (both windows readable)");
+    CHECK(am_memory_storage_write32(&m.memory, 0xFFFFFEu, 0x55556666u)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "sextet write32 across the wrap is rejected whole-call");
+    CHECK(am_memory_storage_read16(&m.memory, 0x000000u, &w) == AM_OK
+              && w == 0x0000u,
+          "...and chip $000000 stored nothing");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 6 - harness self-test (spec Sec 7.6): the armed address      */
+/* fails exactly the targeted call, whole-call for 32-bit accesses,   */
+/* the real path is untouched before and beside it, and disarming     */
+/* restores everything.                                               */
+/* ------------------------------------------------------------------ */
+static void test_memfault_harness_self_test(void)
+{
+    am_memory_t mem;
+    uint16_t w = 0u;
+    uint32_t l = 0u;
+
+    printf("test_memfault_harness_self_test\n");
+
+    memfault_reset();
+    CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    CHECK(am_memory_storage_write16(&mem, 0x000100u, 0xAAAAu) == AM_OK
+              && am_memory_storage_write16(&mem, 0x000102u, 0xBBBBu) == AM_OK
+              && am_memory_storage_write16(&mem, 0x000200u, 0x1111u) == AM_OK
+              && am_memory_storage_write16(&mem, 0x000202u, 0x2222u) == AM_OK,
+          "probe words seeded through the (unwrapped) sextet");
+
+    /* Address mode: persistent, exact-cycle, masked comparison. */
+    memfault_fail_address(0x000100u);
+    CHECK(am_memory_read16(&mem, 0x000100u, &w) == AM_ERROR_INVALID_ARGUMENT,
+          "armed address fails the targeted timed read");
+    CHECK(am_memory_read16(&mem, 0x000102u, &w) == AM_OK && w == 0xBBBBu,
+          "the neighbouring word is untouched by the armed fault");
+    CHECK(am_memory_read16(&mem, 0x01000100u, &w) == AM_ERROR_INVALID_ARGUMENT,
+          "the comparison is on the MASKED address (F-M5)");
+    CHECK(am_memory_read16(&mem, 0x000100u, &w) == AM_ERROR_INVALID_ARGUMENT,
+          "the address fault is persistent until disarmed (like the range check it replaces)");
+
+    /* Whole-call semantics for 32-bit accesses: the retired range
+     * check failed whole-call, and the migrated atomicity tests
+     * depend on that shape. */
+    w = 0xFFFFu;
+    l = 0xFFFFFFFFu;
+    memfault_fail_address(0x000202u);
+    CHECK(am_memory_read32(&mem, 0x000200u, &l) == AM_ERROR_INVALID_ARGUMENT
+              && l == 0xFFFFFFFFu,
+          "read32 whose SECOND word is armed fails whole-call, out untouched");
+    CHECK(am_memory_write32(&mem, 0x000200u, 0xDEADBEEFu)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "write32 whose SECOND word is armed fails whole-call");
+    CHECK(am_memory_storage_read16(&mem, 0x000200u, &w) == AM_OK && w == 0x1111u,
+          "...and the FIRST word stored nothing (atomicity preserved)");
+
+    /* Disarm restores the real path. */
+    memfault_reset();
+    CHECK(am_memory_read16(&mem, 0x000100u, &w) == AM_OK && w == 0xAAAAu,
+          "disarming restores the real path");
+
+    /* Nth-call mode: 1-based, counted from arming, fires once. */
+    memfault_fail_nth_access(2u);
+    CHECK(am_memory_read16(&mem, 0x000100u, &w) == AM_OK,
+          "nth mode: call 1 passes");
+    CHECK(am_memory_read16(&mem, 0x000100u, &w) == AM_ERROR_INVALID_ARGUMENT,
+          "nth mode: call 2 fails");
+    CHECK(am_memory_read16(&mem, 0x000100u, &w) == AM_OK && w == 0xAAAAu,
+          "nth mode: call 3 passes - the counter fault fires once");
+    memfault_reset();
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 7 - the size note (spec Sec 7.7, ADR-0016 B2/C10).           */
+/* ------------------------------------------------------------------ */
+static void test_am_memory_t_size_is_what_the_docs_claim(void)
+{
+    printf("test_am_memory_t_size_is_what_the_docs_claim\n");
+
+    CHECK(sizeof(((am_memory_t *)0)->chip) == AM_MEMORY_CHIP_SIZE,
+          "chip window is exactly 512 KiB (node00D3 rows 1-2)");
+    CHECK(sizeof(((am_memory_t *)0)->rom) == AM_MEMORY_ROM_SIZE,
+          "ROM window is exactly 256 KiB (node00D3's 256K System ROM)");
+    CHECK(sizeof(am_memory_t) >= AM_MEMORY_CHIP_SIZE + AM_MEMORY_ROM_SIZE,
+          "am_memory_t carries both storage windows");
+    CHECK(sizeof(am_memory_t) <= AM_MEMORY_CHIP_SIZE + AM_MEMORY_ROM_SIZE + 64u,
+          "~768 KiB total: header fields and padding stay under 64 bytes "
+          "(host stacks hold it; the 16 KiB target stack does NOT - "
+          "target instances are static/.bss only, ADR-0016 C10)");
+}
+
+/* ------------------------------------------------------------------ */
+/* Group 8 - the INTERIM timing posture, disclosed (spec Sec 7.8):    */
+/* THIS release every window pays arbitrated chip-bus timing - ROM    */
+/* included. R0356 attaches ADR-0016 Decision 3's access classes,     */
+/* after which a ROM cycle entered at an ODD slot will cost 2 CCK,    */
+/* not 3, and THE TWO parity assertions below are the ones that       */
+/* release will legitimately update - a scheduled expiry, named here  */
+/* the way R0326's quarantines were.                                  */
+/* ------------------------------------------------------------------ */
+static void test_interim_timing_every_window_arbitrated(void)
+{
+    am_machine_t m = {0};
+    uint64_t before;
+    uint16_t w = 0u;
+
+    printf("test_interim_timing_every_window_arbitrated\n");
+
+    CHECK(am_machine_init(&m) == AM_OK, "composed machine initializes");
+    fill_rom_pattern();
+    CHECK(am_memory_load_rom(&m.memory, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
+          "ROM image loads");
+    CHECK(m.timing.hpos % 2u == 0u,
+          "precondition: the machine starts on an even slot");
+
+    /* Chip from an even slot: grant immediately, 2 CCK. */
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK,
+          "chip read16 is granted");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+          "chip word cycle from an even slot costs 2 CCK");
+
+    /* ROM from an even slot: same 2 CCK this release. */
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, AM_MEMORY_ROM_BASE, &w) == AM_OK
+              && w == rom_word_at(0u),
+          "ROM read16 is granted and returns the image");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+          "ROM word cycle from an even slot costs 2 CCK");
+
+    /* Force an ODD slot: an arbitrated cycle must wait one CCK for
+     * the next even slot (H-3), so the access costs 3. */
+    CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
+          "one manual tick lands the beam on an odd slot");
+    before = m.timing.cck;
+    CHECK(am_memory_read16(&m.memory, AM_MEMORY_ROM_BASE, &w) == AM_OK,
+          "ROM read16 from an odd slot is granted");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+          "INTERIM: ROM pays the parity wait this release (3 CCK) - "
+          "R0356's UNCONDITIONED class will make this 2 and update this line");
+
+    CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
+          "back onto an odd slot");
+    before = m.timing.cck;
+    CHECK(am_memory_read8(&m.memory, 0xBFE001u, (uint8_t *)&w) == AM_OK,
+          "CIA-A read8 from an odd slot is granted");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+          "INTERIM: the CIA window pays the parity wait too (3 CCK) - "
+          "R0356's UNCONDITIONED class will make this 2 and update this line");
+}
+
+int main(void)
+{
+    printf("=== Aminds R0355 Memory System - The Historical Map verification ===\n\n");
+
+    memfault_reset();
+
+    test_window_decode_one_probe_per_normative_row();
+    test_masking_and_the_24_bit_wrap();
+    test_rom_loading_and_write_posture();
+    test_device_and_unmapped_conventions();
+    test_storage_sextet_host_api_and_zero_cost();
+    test_memfault_harness_self_test();
+    test_am_memory_t_size_is_what_the_docs_claim();
+    test_interim_timing_every_window_arbitrated();
+
+    printf("\n");
+    if (g_failures == 0) {
+        printf("ALL CHECKS PASSED\n");
+        return 0;
+    }
+    printf("%d CHECK(S) FAILED\n", g_failures);
+    return 1;
+}

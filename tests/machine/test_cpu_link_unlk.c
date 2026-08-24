@@ -16,6 +16,7 @@
  * An's own current value, then pops the saved An value back).
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -94,14 +95,17 @@ static void test_link_displacement_read_failure_leaves_cpu_untouched(void)
     printf("test_link_displacement_read_failure_leaves_cpu_untouched\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FEu, link_opcode(3u)); /* pc+2 = 0x400 > 1024-byte range */
+    am_memory_write16(&memory, 0x000003FEu, link_opcode(3u)); /* displacement word at pc+2 = 0x400 */
     cpu.pc = 0x000003FEu;
     cpu.a[3] = 0x00001000u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the displacement
+        word's own address - the retired range check's rejection, injected */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the displacement-word read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_link_push_failure_leaves_cpu_completely_unchanged(void)
@@ -117,12 +121,15 @@ static void test_link_push_failure_leaves_cpu_completely_unchanged(void)
     am_memory_write16(&memory, 0x00000102u, 0x0000u);
     cpu.pc = 0x00000100u;
     cpu.a[3] = 0x00001000u;
-    cpu.usp = 0x00000002u; /* new_a7 = usp-4 underflows past Memory's own range */
+    cpu.usp = 0x00000002u; /* new_a7 = usp-4 underflows and wraps - the injected fault's target (R0355) */
+    memfault_fail_address(0x00FFFFFEu); /* R0355 (ADR-0016 D8): the push's own
+        first word cycle (masked usp-4) - the retired range check's rejection, injected */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the push fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_link_is_deterministic_across_instances(void)
@@ -210,13 +217,16 @@ static void test_unlk_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000100u, unlk_opcode(3u));
     cpu.pc = 0x00000100u;
-    cpu.a[3] = 0x000003FFu; /* > Memory's own 1024-byte range for a 4-byte read */
+    cpu.a[3] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the pop fails when it runs past Memory's own range - deliberately attempted "
           "before A7 is touched at all");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_unlk_is_deterministic_across_instances(void)

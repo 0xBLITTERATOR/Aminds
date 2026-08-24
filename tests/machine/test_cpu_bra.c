@@ -33,6 +33,7 @@
  * releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -251,8 +252,8 @@ static void test_bra_max_negative_word_displacement(void)
      * real 32-bit modular address arithmetic would - this is correct
      * behavior, not a bug: 0x12 - 0x8000 = -32750, which as a uint32_t
      * is 0x100000000 - 32750 = 0xFFFF8012. A small starting pc close
-     * to the interim memory's own tiny 1024-byte footprint is the only
-     * way to place this opcode at all while also reaching the most
+     * to zero kept this opcode placeable back when the interim 1 KB
+     * store was the whole of memory, while also reaching the most
      * negative legal word displacement, so the wraparound itself is
      * the point of this test, not an artifact to avoid. */
     CHECK(cpu.pc == 0xFFFF8012u,
@@ -269,20 +270,22 @@ static void test_bra_word_extension_read_failure_leaves_cpu_untouched(void)
     printf("test_bra_word_extension_read_failure_leaves_cpu_untouched\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* Opcode word occupies the last two legal bytes of the 1024-byte
-     * interim backing store (address 0x3FE, reading 0x3FE-0x3FF); its
-     * own extension word would need to live at 0x400, one byte past
-     * the end - out of range. This is the FIRST handler in the
+    /* Opcode word at 0x3FE - under the retired interim store its own
+     * extension word (0x400) was out of range; since R0355 that failure
+     * is injected below (ADR-0016). This is the FIRST handler in the
      * project that can itself fail after the opcode fetch already
      * succeeded. */
     am_memory_write16(&memory, 0x000003FEu, bra_opcode(0x00u));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "reading the out-of-range extension word fails with AM_ERROR_INVALID_ARGUMENT");
+          "reading the extension word fails at the injected fault (R0355) with AM_ERROR_INVALID_ARGUMENT");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc was NOT partially updated before the failed read");
+    memfault_reset();
 }
 
 static void test_bra_does_not_modify_any_data_or_address_register(void)

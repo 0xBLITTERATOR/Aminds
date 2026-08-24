@@ -46,6 +46,16 @@ target_include_directories(aminds_machine PUBLIC include)
 # remain `const am_memory_t *` - they genuinely only read Memory. No new
 # ADR. See releases/R0103_CPU_Memory_Const_Correctness/specs/.
 
+# R0355 (spec Sec 9, ADR-0016 B2/C10, condition P1-R4): am_memory_t is now
+# ~768 KiB, and host test suites keep machine instances on the stack, as
+# they always have. The measured worst frame is ~3.0 MiB (composed
+# machines side by side); this guard catches pathological growth well
+# beyond that without breaking the measured legitimate cases. Host
+# stacks must be >= 8 MiB (the Linux default - see the test-running
+# notes). Applies to every target defined below this line - the test
+# tree - not to the machine library above.
+add_compile_options(-Wframe-larger-than=4500000)
+
 add_executable(test_machine_skeleton tests/machine/test_machine_skeleton.c)
 target_link_libraries(test_machine_skeleton PRIVATE aminds_machine)
 
@@ -1252,6 +1262,101 @@ target_link_libraries(test_cpu_timing_movep PRIVATE aminds_machine)
 add_executable(test_cpu_timing_mul_div tests/machine/test_cpu_timing_mul_div.c)
 target_link_libraries(test_cpu_timing_mul_div PRIVATE aminds_machine)
 
+# R0355 (Memory System milestone): the historical address map of the
+# reference A500 (ADR-0016) - window-decode probes for every normative-
+# table row, 24-bit masking and the $FFFFFE wrap, the ROM loading
+# contract, the DEVICE/UNMAPPED conventions, the storage sextet's
+# host-API errors, the memfault harness self-test, and the disclosed
+# interim timing posture. A MEMFAULT_SUITES member - see the list below.
+add_executable(test_memory_map tests/machine/test_memory_map.c)
+target_link_libraries(test_memory_map PRIVATE aminds_machine)
+
+# R0355 (ADR-0016 D8/U3): the test-local fault-injection harness. The
+# historical map retired the range check that tests used to force a CPU
+# memory access to fail; every suite listed here injects those failures
+# through GNU ld -Wl,--wrap interposition on the six timed accessors
+# instead (tests/machine/memfault.h). The harness exists only in these
+# binaries - nothing in src/machine knows it exists (Manifest Sec 15.7).
+# test_cpu_timing_access_count must NEVER join this list: it wraps the
+# same six symbols itself, for counting, and two definitions of __wrap_*
+# cannot share one binary.
+set(MEMFAULT_SUITES
+    test_cpu_abcd_sbcd
+    test_cpu_add
+    test_cpu_addi
+    test_cpu_addq
+    test_cpu_address_error
+    test_cpu_addx_subx
+    test_cpu_and
+    test_cpu_andi
+    test_cpu_asl
+    test_cpu_asr
+    test_cpu_bcc
+    test_cpu_bchg
+    test_cpu_bclr
+    test_cpu_bra
+    test_cpu_bset
+    test_cpu_bsr_rts
+    test_cpu_btst
+    test_cpu_chk
+    test_cpu_clr
+    test_cpu_cmp
+    test_cpu_cmpi
+    test_cpu_cmpm
+    test_cpu_dbcc
+    test_cpu_divu_divs
+    test_cpu_eor
+    test_cpu_eori
+    test_cpu_exception
+    test_cpu_instruction_cycle
+    test_cpu_interrupt
+    test_cpu_jmp_jsr
+    test_cpu_lea
+    test_cpu_link_unlk
+    test_cpu_lsl
+    test_cpu_lsr
+    test_cpu_move
+    test_cpu_move_ccr
+    test_cpu_move_sr
+    test_cpu_movem
+    test_cpu_movem_long
+    test_cpu_movem_write
+    test_cpu_movep
+    test_cpu_mulu_muls
+    test_cpu_nbcd
+    test_cpu_neg
+    test_cpu_negx
+    test_cpu_not
+    test_cpu_or
+    test_cpu_ori
+    test_cpu_pea
+    test_cpu_rol
+    test_cpu_ror
+    test_cpu_roxl
+    test_cpu_roxr
+    test_cpu_rtr
+    test_cpu_sub
+    test_cpu_subi
+    test_cpu_subq
+    test_cpu_tas
+    test_cpu_timing_exposure
+    test_cpu_trap
+    test_cpu_tst
+    test_machine_timed_bus
+    test_memory_map
+)
+foreach(memfault_suite IN LISTS MEMFAULT_SUITES)
+    target_sources(${memfault_suite} PRIVATE tests/machine/memfault.c)
+    target_link_options(${memfault_suite} PRIVATE
+        -Wl,--wrap=am_memory_read8
+        -Wl,--wrap=am_memory_read16
+        -Wl,--wrap=am_memory_read32
+        -Wl,--wrap=am_memory_write8
+        -Wl,--wrap=am_memory_write16
+        -Wl,--wrap=am_memory_write32
+    )
+endforeach()
+
 # --- Verification -----------------------------------------------------------
 enable_testing()
 add_test(NAME machine_skeleton COMMAND test_machine_skeleton)
@@ -1344,6 +1449,7 @@ add_test(NAME cpu_interrupt COMMAND test_cpu_interrupt)
 add_test(NAME timing_master_clock COMMAND test_timing_master_clock)
 add_test(NAME machine_timed_bus COMMAND test_machine_timed_bus)
 add_test(NAME machine_boundary_poll COMMAND test_machine_boundary_poll)
+add_test(NAME memory_map COMMAND test_memory_map)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
 add_test(NAME cpu_timing_access_count COMMAND test_cpu_timing_access_count)
 add_test(NAME cpu_timing_move COMMAND test_cpu_timing_move)
@@ -1609,12 +1715,14 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_machine_timed_bus>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Machine Timing - Boundary Poll, Clause ii, STOP, X-C7 - test suite..."
     COMMAND $<TARGET_FILE:test_machine_boundary_poll>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Memory System - The Historical Map - test suite..."
+    COMMAND $<TARGET_FILE:test_memory_map>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0002-R0227 static architecture check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_no_dynamic_allocation.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0352 bus-path structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_bus_discipline.sh
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0324 + R0325 + R0326 + R0327 + R0328 + R0329 + R0330 + R0331 + R0332 + R0333 + R0334 + R0335 + R0336 + R0337 + R0338 + R0339 + R0340 + R0341 + R0342 + R0343 + R0344 + R0345 + R0346 + R0347 + R0348 + R0349 + R0350 + R0351 + R0352 + R0353 acceptance checks"
+    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0324 + R0325 + R0326 + R0327 + R0328 + R0329 + R0330 + R0331 + R0332 + R0333 + R0334 + R0335 + R0336 + R0337 + R0338 + R0339 + R0340 + R0341 + R0342 + R0343 + R0344 + R0345 + R0346 + R0347 + R0348 + R0349 + R0350 + R0351 + R0352 + R0353 + R0355 acceptance checks"
     DEPENDS test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
@@ -1653,4 +1761,5 @@ add_custom_target(verify
             test_cpu_timing_multiprecision test_cpu_timing_miscellaneous
             test_cpu_timing_movep test_cpu_timing_mul_div
             test_machine_timed_bus test_machine_boundary_poll
+            test_memory_map
 )

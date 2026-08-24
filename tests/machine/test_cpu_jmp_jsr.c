@@ -18,6 +18,7 @@
  * complementing RTS's own already-implemented pop-then-jump.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -146,13 +147,16 @@ static void test_jmp_di_extension_word_read_failure_leaves_cpu_untouched(void)
     printf("test_jmp_di_extension_word_read_failure_leaves_cpu_untouched\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FEu, jmp_di_opcode(0u)); /* pc+2 = 0x400 > 1024-byte range */
+    am_memory_write16(&memory, 0x000003FEu, jmp_di_opcode(0u)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension-word read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_jmp_ix_basic(void)
@@ -321,13 +325,16 @@ static void test_jsr_write_failure_leaves_cpu_completely_unchanged(void)
     am_memory_write16(&memory, 0x00000100u, jsr_ai_opcode(0u));
     cpu.pc = 0x00000100u;
     cpu.a[0] = 0x00000400u;
-    cpu.ssp = 0x00000002u; /* new_a7 = ssp-4 underflows past Memory's own range */
+    cpu.ssp = 0x00000002u; /* new_a7 = ssp-4 underflows and wraps - the injected fault's target (R0355) */
     cpu.sr = AM_CPU_SR_SUPERVISOR;
+    memfault_fail_address(0x00FFFFFEu); /* R0355 (ADR-0016 D8): the push's own
+        first word cycle (masked ssp-4) - the retired range check's rejection, injected */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the push fails when it runs past Memory's own range");
+          "the push fails at the injected fault (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_jsr_ai_does_not_modify_other_registers_or_sr(void)

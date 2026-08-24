@@ -17,6 +17,7 @@
  * not two names for the same thing.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -316,7 +317,9 @@ static void test_divu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000210u, divu_w_ai_opcode(1u, 0u));
     cpu.pc = 0x00000210u;
-    cpu.a[0] = 0x00000400u; /* exactly at Memory's own 1024-byte boundary: invalid */
+    cpu.a[0] = 0x00000400u; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -324,6 +327,7 @@ static void test_divu_ai_read_failure_leaves_cpu_and_memory_completely_unchanged
           "the source read fails before any state change");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_divu_ai_zero_divisor_from_memory_still_traps(void)

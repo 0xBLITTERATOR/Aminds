@@ -49,6 +49,7 @@
  */
 #include "aminds/am_machine.h"
 #include "aminds/am_bus.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -73,8 +74,8 @@ static int g_failures = 0;
 #define RESET_END_HPOS  20u
 
 /* Where this file's seeded programs live, and the initial SSP they are
- * reset with. Both are inside AM_MEMORY_INTERIM_SIZE (1024) with room
- * for the deepest exception frame this file provokes (14 bytes). */
+ * reset with. Both are inside the 512 KiB chip window (ADR-0016) with
+ * room for the deepest exception frame this file provokes (14 bytes). */
 #define PROGRAM_BASE    0x00000100u
 #define INITIAL_SSP     0x00000300u
 
@@ -108,7 +109,12 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->memory.initialized != b->memory.initialized) {
         return 0;
     }
-    if (memcmp(a->memory.data, b->memory.data, sizeof(a->memory.data)) != 0) {
+    /* R0355 (ADR-0016): the interim store became the historical map's
+     * two storage windows - state equality compares both. */
+    if (memcmp(a->memory.chip, b->memory.chip, sizeof(a->memory.chip)) != 0) {
+        return 0;
+    }
+    if (memcmp(a->memory.rom, b->memory.rom, sizeof(a->memory.rom)) != 0) {
         return 0;
     }
     if (memcmp(&a->timing, &b->timing, sizeof(a->timing)) != 0) {
@@ -673,11 +679,15 @@ static void test_bench_memory_without_a_bus_behaves_exactly_as_before(void)
     CHECK(am_memory_write8(&memory, 0x00000030u, 0x7Fu) == AM_OK
           && am_memory_read8(&memory, 0x00000030u, &byte_value) == AM_OK
           && byte_value == 0x7Fu, "read8/write8 round-trip unchanged");
-    CHECK(am_memory_read32(&memory, AM_MEMORY_INTERIM_SIZE - 3u, &long_value)
+    memfault_fail_address(0x00000040u); /* R0355 (ADR-0016 D8): the range
+        check is retired - the rejection this line used to get for free
+        from the interim bounds is injected by the harness instead */
+    CHECK(am_memory_read32(&memory, 0x00000040u, &long_value)
               == AM_ERROR_INVALID_ARGUMENT,
-          "bounds checking is unchanged - and, with a bus attached, a rejected access would "
-          "advance no machine time either: ALL validation completes before the first bus "
+          "a rejected access still fails whole-call - and, with a bus attached, it would "
+          "advance no machine time either: the rejection completes before the first bus "
           "cycle (accessor atomicity, ADR-0015 Decision 2)");
+    memfault_reset();
     CHECK(memory.bus == NULL, "and no accessor invented an attachment");
 }
 
@@ -808,13 +818,16 @@ static void test_new_api_argument_validation(void)
           && am_memory_storage_write32(&uninitialized_memory, 0u, 0u)
               == AM_ERROR_NOT_INITIALIZED,
           "the storage path rejects an uninitialized memory, exactly as the timed path does");
-    CHECK(am_memory_storage_read8(&m.memory, AM_MEMORY_INTERIM_SIZE, &byte_value)
+    CHECK(am_memory_storage_read8(&m.memory, 0x00080000u, &byte_value)
               == AM_ERROR_INVALID_ARGUMENT
-          && am_memory_storage_read16(&m.memory, AM_MEMORY_INTERIM_SIZE - 1u, &word_value)
+          && am_memory_storage_read16(&m.memory, 0x00DFF000u, &word_value)
               == AM_ERROR_INVALID_ARGUMENT
-          && am_memory_storage_read32(&m.memory, AM_MEMORY_INTERIM_SIZE - 3u, &long_value)
+          && am_memory_storage_read32(&m.memory, 0x00BFE000u, &long_value)
               == AM_ERROR_INVALID_ARGUMENT,
-          "the storage path enforces exactly the same bounds as the timed path");
+          "the storage path REPORTS non-storage windows - unmapped, custom-register "
+          "and CIA probes here - because a silently discarded seed proves nothing "
+          "(R0355, ADR-0016 U6: a host API, no longer byte-identical to the timed "
+          "conventions - the Sec 24.2 disclosure lives in am_memory.h)");
     CHECK(byte_value == 0xA5u && word_value == 0xBEEFu && long_value == 0xDEADBEEFu,
           "no rejected storage read wrote through its output pointer");
 

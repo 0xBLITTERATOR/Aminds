@@ -31,8 +31,7 @@
  * separate encoded field from the opcode's own register selectors, so
  * this never collides with register 0's other use as a base register.
  * Base address 0x100 and absolute address 0x200 are both even and well
- * inside the interim 1024-byte store (am_memory.h,
- * AM_MEMORY_INTERIM_SIZE) with room for every access size in either
+ * inside the 512 KiB chip window (ADR-0016) with room for every access size in either
  * direction, including predecrement's An-4 and postincrement's An+4.
  *
  * NULL/uninitialized-argument handling, opcode value correctness (the

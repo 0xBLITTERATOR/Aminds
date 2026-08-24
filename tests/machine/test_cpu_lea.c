@@ -19,6 +19,7 @@
  * duplicated here.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -304,11 +305,14 @@ static void test_lea_di_extension_word_read_failure_leaves_cpu_completely_unchan
     am_memory_write16(&memory, 0x000003FEu, lea_di_opcode(1u, 0u));
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000200u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the displacement extension-word READ fails, out of Memory's own range");
+          "the displacement extension-word READ fails, the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_lea_di_does_not_misdecode_ai_shape(void)
@@ -496,11 +500,14 @@ static void test_lea_al_address_word_read_failure_leaves_cpu_completely_unchange
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FCu, lea_al_opcode(0u));
     cpu.pc = 0x000003FCu; /* only 4 bytes remain (0x3FE-0x401): the 32-bit address read overruns */
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the 32-bit absolute-address read fails, out of Memory's own range");
+          "the 32-bit absolute-address read fails, the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 /* ===================== LEA (d16,PC),An (PC-relative Displacement) ===================== */

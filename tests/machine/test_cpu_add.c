@@ -27,6 +27,7 @@
  * Section 2.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -1133,12 +1134,15 @@ static void test_add_l_ai_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_ai_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* out of Memory's own 1024-byte range for a 4-byte read */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 4-byte read */
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when A0 is out of Memory's own range");
+          "the source read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_ai_does_not_misdecode_dn_dn_shape(void)
@@ -1621,13 +1625,16 @@ static void test_add_l_dn_ai_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_dn_ai_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* out of Memory's own 1024-byte range for a 4-byte access */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 4-byte access */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination READ fails when A0 is out of Memory's own range");
+          "the destination READ fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_dn_ai_write_failure_leaves_cpu_and_memory_completely_unchanged(void)
@@ -2169,13 +2176,16 @@ static void test_add_b_ai_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_ai_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000400u; /* out of Memory's own 1024-byte range */
+    cpu.a[0] = 0x00000400u; /* the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when A0 is out of Memory's own range");
+          "the source read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_ai_dn_does_not_misdecode_l_ai_shape(void)
@@ -2628,13 +2638,16 @@ static void test_add_w_ai_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_ai_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FFu; /* out of Memory's own 1024-byte range for a 2-byte access */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 2-byte access */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when A0 is out of Memory's own range");
+          "the source read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_ai_dn_does_not_misdecode_movea_shaped_opcode(void)
@@ -3107,13 +3120,16 @@ static void test_add_b_dn_ai_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_dn_ai_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000400u; /* out of Memory's own 1024-byte range */
+    cpu.a[0] = 0x00000400u; /* the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination READ fails when A0 is out of Memory's own range");
+          "the destination READ fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_dn_ai_does_not_misdecode_ai_dn_shape(void)
@@ -3592,13 +3608,16 @@ static void test_add_w_dn_ai_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_dn_ai_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FFu; /* out of Memory's own 1024-byte range for a 2-byte access */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 2-byte access */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination READ fails when A0 is out of Memory's own range");
+          "the destination READ fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_dn_ai_does_not_misdecode_ai_dn_shape(void)
@@ -4066,14 +4085,17 @@ static void test_add_l_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_pi_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* out of Memory's own 1024-byte range for a 4-byte read */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 4-byte read */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when A0 is out of Memory's own range");
+          "the source read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_l_pi_dn_does_not_misdecode_ai_dn_shape(void)
@@ -4571,14 +4593,17 @@ static void test_add_l_dn_pi_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_dn_pi_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* out of Memory's own 1024-byte range for a 4-byte access */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 4-byte access */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination READ fails when A0 is out of Memory's own range");
+          "the destination READ fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_l_dn_pi_write_failure_leaves_cpu_completely_unchanged(void)
@@ -5084,14 +5109,17 @@ static void test_add_l_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_pd_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000000u; /* new address after -4 wraps to 0xFFFFFFFC, out of Memory's own range */
+    cpu.a[0] = 0x00000000u; /* new address after -4 wraps to 0xFFFFFFFC, the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00FFFFFCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when the new (decremented) address is out of Memory's own range");
+          "the source read fails when the new (decremented) address is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_l_pd_dn_does_not_misdecode_ai_dn_shape(void)
@@ -5601,14 +5629,17 @@ static void test_add_l_dn_pd_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_dn_pd_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000000u; /* new address after -4 wraps to 0xFFFFFFFC, out of Memory's own range */
+    cpu.a[0] = 0x00000000u; /* new address after -4 wraps to 0xFFFFFFFC, the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00FFFFFCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination READ fails when the new (decremented) address is out of Memory's own range");
+          "the destination READ fails when the new (decremented) address is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_l_dn_pd_write_failure_leaves_cpu_completely_unchanged(void)
@@ -6222,16 +6253,19 @@ static void test_add_l_di_dn_extension_word_read_failure_leaves_cpu_completely_u
     printf("test_add_l_di_dn_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FEu, add_l_di_opcode(1, 0)); /* opcode ends at 0x400: reading pc+2 (0x400) is out of range */
+    am_memory_write16(&memory, 0x000003FEu, add_l_di_opcode(1, 0)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** FIRST FALLIBLE READ: the extension-word read itself (at pc+2) fails when "
-          "pc+2 is out of Memory's own range");
+          "pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - neither D1 nor pc was touched before the "
           "first read even completed");
+    memfault_reset();
 }
 
 static void test_add_l_di_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -6246,7 +6280,9 @@ static void test_add_l_di_dn_effective_address_read_failure_leaves_cpu_completel
     am_memory_write16(&memory, 0x00000010u, add_l_di_opcode(1, 0));
     am_memory_write16(&memory, 0x00000012u, 0x0000u); /* displacement = 0: extension word read SUCCEEDS */
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* effective address = 0x3FE; +4 = 1026 > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -6257,6 +6293,7 @@ static void test_add_l_di_dn_effective_address_read_failure_leaves_cpu_completel
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already successfully read; nothing commits until BOTH reads "
           "succeed");
+    memfault_reset();
 }
 
 static void test_add_l_di_dn_does_not_misdecode_ai_dn_shape(void)
@@ -6850,16 +6887,19 @@ static void test_add_l_dn_di_extension_word_read_failure_leaves_cpu_completely_u
     printf("test_add_l_dn_di_extension_word_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FEu, add_l_dn_di_opcode(1, 0)); /* opcode ends at 0x400: reading pc+2 (0x400) is out of range */
+    am_memory_write16(&memory, 0x000003FEu, add_l_dn_di_opcode(1, 0)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** FIRST FALLIBLE READ: the extension-word read itself (at pc+2) fails when "
-          "pc+2 is out of Memory's own range");
+          "pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - neither Memory nor pc was touched before the "
           "first read even completed");
+    memfault_reset();
 }
 
 static void test_add_l_dn_di_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -6874,8 +6914,10 @@ static void test_add_l_dn_di_destination_read_failure_leaves_cpu_completely_unch
     am_memory_write16(&memory, 0x00000010u, add_l_dn_di_opcode(1, 0));
     am_memory_write16(&memory, 0x00000012u, 0x0000u); /* displacement = 0: extension word read SUCCEEDS */
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* effective address = 0x3FE; +4 = 1026 > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -6886,6 +6928,7 @@ static void test_add_l_dn_di_destination_read_failure_leaves_cpu_completely_unch
           "cpu state is completely unchanged - pc is NOT advanced even though the extension "
           "word was already successfully read; nothing commits until ALL reads/writes "
           "succeed");
+    memfault_reset();
 }
 
 static void test_add_l_dn_di_write_failure_leaves_cpu_completely_unchanged(void)
@@ -7397,11 +7440,14 @@ static void test_add_b_di_dn_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_di_opcode(1, 0));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_di_dn_source_read_failure_leaves_cpu_completely_unchanged(void)
@@ -7416,8 +7462,10 @@ static void test_add_b_di_dn_source_read_failure_leaves_cpu_completely_unchanged
     am_memory_write16(&memory, 0x00000010u, add_b_di_opcode(1, 0));
     am_memory_write16(&memory, 0x00000012u, 0x0000u);
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000400u; /* out of Memory's own range */
+    cpu.a[0] = 0x00000400u; /* the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -7425,6 +7473,7 @@ static void test_add_b_di_dn_source_read_failure_leaves_cpu_completely_unchanged
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already read");
+    memfault_reset();
 }
 
 static void test_add_b_di_dn_does_not_misdecode_l_di_shape(void)
@@ -8318,11 +8367,14 @@ static void test_add_b_dn_di_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_dn_di_opcode(1, 0));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_dn_di_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -8339,6 +8391,8 @@ static void test_add_b_dn_di_destination_read_failure_leaves_cpu_completely_unch
     cpu.pc = 0x00000010u;
     cpu.a[0] = 0x00000400u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -8346,6 +8400,7 @@ static void test_add_b_dn_di_destination_read_failure_leaves_cpu_completely_unch
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already read");
+    memfault_reset();
 }
 
 static void test_add_b_dn_di_does_not_misdecode_di_dn_shape(void)
@@ -8990,11 +9045,14 @@ static void test_add_l_ix_dn_uses_data_register_as_index_long_sized(void)
     cpu.d[1] = 0x0001FFFCu; /* same register value as the W-sized test above */
     cpu.d[2] = 1u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+memfault_fail_address(0x00020100u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
+        CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** L-SIZED INDEX, DIRECT CONTRAST: the SAME D1 (0x0001FFFC), with only the "
           "size bit flipped to L, uses the FULL 32-bit value instead of just the low word - "
-          "the resulting effective address is far out of Memory's own 1024-byte range, so "
+          "the resulting effective address is far the injected fault's target (R0355), so "
           "the read fails - proving the size bit is honored");
+    memfault_reset();
 }
 
 static void test_add_l_ix_dn_uses_address_register_as_index(void)
@@ -9358,11 +9416,14 @@ static void test_add_l_ix_dn_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_l_ix_opcode(1, 0));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_ix_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -9377,9 +9438,11 @@ static void test_add_l_ix_dn_effective_address_read_failure_leaves_cpu_completel
     am_memory_write16(&memory, 0x00000010u, add_l_ix_opcode(1, 0));
     am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0)); /* extension word read SUCCEEDS */
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* effective address = 0x3FE; +4 = 1026 > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.d[0] = 0u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -9387,6 +9450,7 @@ static void test_add_l_ix_dn_effective_address_read_failure_leaves_cpu_completel
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already read");
+    memfault_reset();
 }
 
 static void test_add_l_ix_dn_does_not_misdecode_ai_dn_shape(void)
@@ -9959,11 +10023,14 @@ static void test_add_l_dn_ix_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_l_dn_ix_opcode(1, 0));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_dn_ix_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -9978,9 +10045,11 @@ static void test_add_l_dn_ix_destination_read_failure_leaves_cpu_completely_unch
     am_memory_write16(&memory, 0x00000010u, add_l_dn_ix_opcode(1, 0));
     am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0)); /* extension word read SUCCEEDS */
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FEu; /* effective address = 0x3FE; +4 > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.d[0] = 0u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -9988,6 +10057,7 @@ static void test_add_l_dn_ix_destination_read_failure_leaves_cpu_completely_unch
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already read");
+    memfault_reset();
 }
 
 static void test_add_l_dn_ix_does_not_misdecode_ix_dn_shape(void)
@@ -10397,11 +10467,14 @@ static void test_add_b_ix_dn_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_ix_opcode(1, 0));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_ix_dn_source_read_failure_leaves_cpu_completely_unchanged(void)
@@ -10419,6 +10492,8 @@ static void test_add_b_ix_dn_source_read_failure_leaves_cpu_completely_unchanged
     cpu.a[0] = 0x00000400u;
     cpu.d[0] = 0u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -10426,6 +10501,7 @@ static void test_add_b_ix_dn_source_read_failure_leaves_cpu_completely_unchanged
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already read");
+    memfault_reset();
 }
 
 static void test_add_b_ix_dn_does_not_misdecode_l_ix_shape(void)
@@ -11112,11 +11188,14 @@ static void test_add_b_dn_ix_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_dn_ix_opcode(1, 0));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_dn_ix_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -11134,6 +11213,8 @@ static void test_add_b_dn_ix_destination_read_failure_leaves_cpu_completely_unch
     cpu.a[0] = 0x00000400u;
     cpu.d[0] = 0u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -11141,6 +11222,7 @@ static void test_add_b_dn_ix_destination_read_failure_leaves_cpu_completely_unch
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already read");
+    memfault_reset();
 }
 
 static void test_add_b_dn_ix_does_not_misdecode_ix_dn_shape(void)
@@ -11628,14 +11710,17 @@ static void test_add_l_aw_dn_sign_extends_high_addresses(void)
     am_memory_write16(&memory, 0x00000010u, add_l_aw_opcode(1));
     am_memory_write16(&memory, 0x00000012u, 0x8000u); /* top bit set: -32768 as int16 */
     cpu.pc = 0x00000010u;
+    memfault_fail_address(0x00FF8000u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** SIGN-EXTENSION, THE DEFINING REAL-HARDWARE FACT OF ABSOLUTE SHORT: an "
           "extension word with its own top bit set (0x8000) sign-extends to a HIGH 32-bit "
           "address (0xFFFF8000), not a low one - proven via a directed failure, since "
-          "0xFFFF8000 is far outside this project's own 1024-byte interim Memory");
+          "0xFFFF8000 is proven by the fault injected at the sign-extended, 24-bit-masked address - an address without the sign extension would never trip it (R0355, ADR-0016)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_aw_dn_zero_address(void)
@@ -11821,11 +11906,14 @@ static void test_add_l_aw_dn_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_l_aw_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_aw_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -11838,9 +11926,11 @@ static void test_add_l_aw_dn_effective_address_read_failure_leaves_cpu_completel
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_aw_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x03FEu); /* address 0x3FE; +4 > Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x00000012u, 0x03FEu); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -11848,6 +11938,7 @@ static void test_add_l_aw_dn_effective_address_read_failure_leaves_cpu_completel
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the "
           "extension word was already read");
+    memfault_reset();
 }
 
 static void test_add_l_aw_dn_does_not_misdecode_ai_dn_shape(void)
@@ -12148,13 +12239,16 @@ static void test_add_l_dn_aw_sign_extends_high_addresses(void)
     am_memory_write16(&memory, 0x00000012u, 0x8000u); /* top bit set: -32768 as int16 */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00FF8000u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** SIGN-EXTENSION, reapplying R0075's own read-direction finding to the write "
           "direction: 0x8000 sign-extends to the HIGH address 0xFFFF8000, far outside this "
-          "project's own 1024-byte interim Memory");
+          "test's reach except through the sign-extended masked address, where the failure is injected (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_dn_aw_zero_address(void)
@@ -12350,12 +12444,15 @@ static void test_add_l_dn_aw_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_l_dn_aw_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** FIRST FALLIBLE READ: the extension-word read itself (at pc+2) fails when "
-          "pc+2 is out of Memory's own range");
+          "pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_dn_aw_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -12368,9 +12465,11 @@ static void test_add_l_dn_aw_destination_read_failure_leaves_cpu_completely_unch
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_dn_aw_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x03FEu); /* address 0x3FE; +4 > Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x00000012u, 0x03FEu); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -12379,6 +12478,7 @@ static void test_add_l_dn_aw_destination_read_failure_leaves_cpu_completely_unch
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the extension "
           "word was already successfully read; nothing commits until ALL reads/writes succeed");
+    memfault_reset();
 }
 
 static void test_add_l_dn_aw_does_not_misdecode_aw_dn_shape(void)
@@ -12808,11 +12908,14 @@ static void test_add_b_aw_dn_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_aw_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_aw_dn_source_read_failure_leaves_cpu_completely_unchanged(void)
@@ -12825,13 +12928,16 @@ static void test_add_b_aw_dn_source_read_failure_leaves_cpu_completely_unchanged
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_aw_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x0400u); /* address 0x400 = 1024, out of Memory's own 1024-byte range even for a 1-byte read */
+    am_memory_write16(&memory, 0x00000012u, 0x0400u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_aw_dn_does_not_misdecode_l_aw_dn_shape(void)
@@ -13081,11 +13187,14 @@ static void test_add_w_aw_dn_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_w_aw_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_aw_dn_source_read_failure_leaves_cpu_completely_unchanged(void)
@@ -13098,13 +13207,16 @@ static void test_add_w_aw_dn_source_read_failure_leaves_cpu_completely_unchanged
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_aw_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x03FFu); /* out of Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x00000012u, 0x03FEu); /* the injected fault's target (R0355) */
     cpu.pc = 0x00000010u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_aw_dn_does_not_misdecode_ai_dn_shape(void)
@@ -13319,11 +13431,14 @@ static void test_add_b_dn_aw_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_dn_aw_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_dn_aw_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -13336,14 +13451,17 @@ static void test_add_b_dn_aw_destination_read_failure_leaves_cpu_completely_unch
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_dn_aw_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x0400u); /* address 0x400 = 1024, out of Memory's own 1024-byte range even for a 1-byte read */
+    am_memory_write16(&memory, 0x00000012u, 0x0400u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the destination read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_dn_aw_does_not_misdecode_l_dn_aw_shape(void)
@@ -13584,11 +13702,14 @@ static void test_add_w_dn_aw_extension_word_read_failure_leaves_cpu_completely_u
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_w_dn_aw_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_dn_aw_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -13601,14 +13722,17 @@ static void test_add_w_dn_aw_destination_read_failure_leaves_cpu_completely_unch
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_dn_aw_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x03FFu); /* out of Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x00000012u, 0x03FEu); /* the injected fault's target (R0355) */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the destination read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_dn_aw_does_not_misdecode_dn_ai_shape(void)
@@ -13911,14 +14035,17 @@ static void test_add_l_al_dn_address_word_read_failure_leaves_cpu_completely_unc
     printf("test_add_l_al_dn_address_word_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FCu, add_l_al_opcode(1)); /* opcode ends at 0x3FE; reading 4 bytes at pc+2 runs past Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x000003FCu, add_l_al_opcode(1)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** FIRST FALLIBLE READ: the address-word read itself (at pc+2, 4 bytes) fails "
           "when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_al_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -13931,9 +14058,11 @@ static void test_add_l_al_dn_effective_address_read_failure_leaves_cpu_completel
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_al_opcode(1));
-    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* address 0x400 = 1024, out of Memory's own 1024-byte range */
+    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -13942,6 +14071,7 @@ static void test_add_l_al_dn_effective_address_read_failure_leaves_cpu_completel
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the address "
           "word was already read");
+    memfault_reset();
 }
 
 static void test_add_l_al_dn_does_not_misdecode_aw_dn_shape(void)
@@ -14374,14 +14504,17 @@ static void test_add_l_dn_al_address_word_read_failure_leaves_cpu_completely_unc
     printf("test_add_l_dn_al_address_word_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FCu, add_l_dn_al_opcode(1)); /* opcode ends at 0x3FE; reading 4 bytes at pc+2 runs past Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x000003FCu, add_l_dn_al_opcode(1)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** FIRST FALLIBLE READ: the address-word read itself (at pc+2, 4 bytes) fails "
           "when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_dn_al_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -14394,9 +14527,11 @@ static void test_add_l_dn_al_destination_read_failure_leaves_cpu_completely_unch
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_dn_al_opcode(1));
-    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* address 0x400 = 1024, out of Memory's own 1024-byte range */
+    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -14405,6 +14540,7 @@ static void test_add_l_dn_al_destination_read_failure_leaves_cpu_completely_unch
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the address "
           "word was already successfully read");
+    memfault_reset();
 }
 
 static void test_add_l_dn_al_does_not_misdecode_al_dn_shape(void)
@@ -14758,13 +14894,16 @@ static void test_add_b_al_dn_address_word_read_failure_leaves_cpu_completely_unc
     printf("test_add_b_al_dn_address_word_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FCu, add_b_al_opcode(1)); /* opcode ends at 0x3FE; reading 4 bytes at pc+2 runs past Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x000003FCu, add_b_al_opcode(1)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address-word read itself fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_al_dn_source_read_failure_leaves_cpu_completely_unchanged(void)
@@ -14777,13 +14916,16 @@ static void test_add_b_al_dn_source_read_failure_leaves_cpu_completely_unchanged
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_al_opcode(1));
-    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* address 0x400 = 1024, out of Memory's own 1024-byte range even for a 1-byte read */
+    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_al_dn_does_not_misdecode_l_al_dn_shape(void)
@@ -15054,11 +15196,14 @@ static void test_add_w_al_dn_address_word_read_failure_leaves_cpu_completely_unc
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FCu, add_w_al_opcode(1));
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address-word read itself fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_al_dn_source_read_failure_leaves_cpu_completely_unchanged(void)
@@ -15071,13 +15216,16 @@ static void test_add_w_al_dn_source_read_failure_leaves_cpu_completely_unchanged
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_al_opcode(1));
-    am_memory_write32(&memory, 0x00000012u, 0x000003FFu); /* address 0x3FF; +2 > Memory's own 1024-byte range */
+    am_memory_write32(&memory, 0x00000012u, 0x000003FEu); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_al_dn_does_not_misdecode_ai_dn_shape(void)
@@ -15292,11 +15440,14 @@ static void test_add_b_dn_al_address_word_read_failure_leaves_cpu_completely_unc
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FCu, add_b_dn_al_opcode(1));
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address-word read itself fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_dn_al_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -15309,14 +15460,17 @@ static void test_add_b_dn_al_destination_read_failure_leaves_cpu_completely_unch
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_dn_al_opcode(1));
-    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* address 0x400 = 1024, out of Memory's own 1024-byte range */
+    am_memory_write32(&memory, 0x00000012u, 0x00000400u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address word succeeds but the destination read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_dn_al_does_not_misdecode_l_dn_al_shape(void)
@@ -15557,11 +15711,14 @@ static void test_add_w_dn_al_address_word_read_failure_leaves_cpu_completely_unc
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FCu, add_w_dn_al_opcode(1));
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address-word read itself fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_dn_al_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -15574,14 +15731,17 @@ static void test_add_w_dn_al_destination_read_failure_leaves_cpu_completely_unch
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_dn_al_opcode(1));
-    am_memory_write32(&memory, 0x00000012u, 0x000003FFu); /* address 0x3FF; +2 > Memory's own 1024-byte range */
+    am_memory_write32(&memory, 0x00000012u, 0x000003FEu); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the address word succeeds but the destination read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_dn_al_does_not_misdecode_dn_ai_shape(void)
@@ -15893,11 +16053,14 @@ static void test_add_l_pcdi_dn_extension_word_read_failure_leaves_cpu_completely
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_l_pcdi_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_pcdi_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -15910,9 +16073,11 @@ static void test_add_l_pcdi_dn_effective_address_read_failure_leaves_cpu_complet
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_l_pcdi_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x03F0u); /* (pc+2=0x12) + 0x3F0 = 0x402 > 1024 */
+    am_memory_write16(&memory, 0x00000012u, 0x03F0u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000402u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -15920,6 +16085,7 @@ static void test_add_l_pcdi_dn_effective_address_read_failure_leaves_cpu_complet
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the extension "
           "word was already read");
+    memfault_reset();
 }
 
 static void test_add_l_pcdi_dn_does_not_misdecode_ai_dn_shape(void)
@@ -16254,11 +16420,14 @@ static void test_add_b_pcdi_dn_extension_word_read_failure_leaves_cpu_completely
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_pcdi_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_pcdi_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -16271,13 +16440,16 @@ static void test_add_b_pcdi_dn_effective_address_read_failure_leaves_cpu_complet
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_pcdi_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x03F0u); /* (pc+2=0x12) + 0x3F0 = 0x402 > 1024 */
+    am_memory_write16(&memory, 0x00000012u, 0x03F0u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
+    memfault_fail_address(0x00000402u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_pcdi_dn_does_not_misdecode_l_pcdi_dn_shape(void)
@@ -16527,11 +16699,14 @@ static void test_add_w_pcdi_dn_extension_word_read_failure_leaves_cpu_completely
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_w_pcdi_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_pcdi_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -16544,13 +16719,16 @@ static void test_add_w_pcdi_dn_effective_address_read_failure_leaves_cpu_complet
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_pcdi_opcode(1));
-    am_memory_write16(&memory, 0x00000012u, 0x03F0u); /* (pc+2=0x12) + 0x3F0 = 0x402 > 1024 */
+    am_memory_write16(&memory, 0x00000012u, 0x03F0u); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x00000010u;
+    memfault_fail_address(0x00000402u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_pcdi_dn_does_not_misdecode_ai_dn_shape(void)
@@ -16863,11 +17041,14 @@ static void test_add_l_pcix_dn_extension_word_read_failure_leaves_cpu_completely
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_l_pcix_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_pcix_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -16882,13 +17063,16 @@ static void test_add_l_pcix_dn_effective_address_read_failure_leaves_cpu_complet
     am_memory_write16(&memory, 0x00000010u, add_l_pcix_opcode(1));
     am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
     cpu.pc = 0x00000010u;
-    cpu.d[0] = 0x000003F0u; /* (pc+2=0x12) + 0x3F0 = 0x402 > 1024 */
+    cpu.d[0] = 0x000003F0u; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000402u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_pcix_dn_does_not_misdecode_pcdi_dn_shape(void)
@@ -17213,11 +17397,14 @@ static void test_add_b_pcix_dn_extension_word_read_failure_leaves_cpu_completely
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_b_pcix_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_pcix_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -17232,13 +17419,16 @@ static void test_add_b_pcix_dn_effective_address_read_failure_leaves_cpu_complet
     am_memory_write16(&memory, 0x00000010u, add_b_pcix_opcode(1));
     am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
     cpu.pc = 0x00000010u;
-    cpu.d[0] = 0x000003F0u; /* (pc+2=0x12) + 0x3F0 = 0x402 > 1024 */
+    cpu.d[0] = 0x000003F0u; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000402u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_pcix_dn_does_not_misdecode_l_pcix_dn_shape(void)
@@ -17500,11 +17690,14 @@ static void test_add_w_pcix_dn_extension_word_read_failure_leaves_cpu_completely
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, add_w_pcix_opcode(1));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the extension-word read itself fails when pc+2 is out of Memory's own range");
+          "the extension-word read itself fails when pc+2 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_pcix_dn_effective_address_read_failure_leaves_cpu_completely_unchanged(void)
@@ -17519,13 +17712,16 @@ static void test_add_w_pcix_dn_effective_address_read_failure_leaves_cpu_complet
     am_memory_write16(&memory, 0x00000010u, add_w_pcix_opcode(1));
     am_memory_write16(&memory, 0x00000012u, ix_extension_word(0, 0, 1, 0));
     cpu.pc = 0x00000010u;
-    cpu.d[0] = 0x000003F0u; /* (pc+2=0x12) + 0x3F0 = 0x402 > 1024 */
+    cpu.d[0] = 0x000003F0u; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000402u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the extension word succeeds but the effective-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_pcix_dn_does_not_misdecode_ai_dn_shape(void)
@@ -17779,8 +17975,10 @@ static void test_add_l_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
     printf("test_add_l_imm_dn_immediate_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FCu, add_l_imm_opcode(1)); /* opcode ends at 0x3FE; reading 4 bytes at pc+2 runs past Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x000003FCu, add_l_imm_opcode(1)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -17790,6 +17988,7 @@ static void test_add_l_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
           "mechanism, a genuinely new, smaller test-suite shape than every prior ADD "
           "addressing mode");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_l_imm_dn_does_not_misdecode_pcix_dn_shape(void)
@@ -18224,8 +18423,10 @@ static void test_add_b_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
     printf("test_add_b_imm_dn_immediate_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FEu, add_b_imm_opcode(1)); /* opcode ends at 0x400; reading 2 bytes at pc+2 runs past Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x000003FEu, add_b_imm_opcode(1)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -18233,6 +18434,7 @@ static void test_add_b_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
           "past Memory's own range; there is no separate effective-address-read failure "
           "category for this mechanism");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_b_imm_dn_does_not_misdecode_l_imm_dn_shape(void)
@@ -18482,8 +18684,10 @@ static void test_add_w_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
     printf("test_add_w_imm_dn_immediate_read_failure_leaves_cpu_completely_unchanged\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    am_memory_write16(&memory, 0x000003FEu, add_w_imm_opcode(1)); /* opcode ends at 0x400; reading 2 bytes at pc+2 runs past Memory's own 1024-byte range */
+    am_memory_write16(&memory, 0x000003FEu, add_w_imm_opcode(1)); /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -18491,6 +18695,7 @@ static void test_add_w_imm_dn_immediate_read_failure_leaves_cpu_completely_uncha
           "past Memory's own range; there is no separate effective-address-read failure "
           "category for this mechanism");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_add_w_imm_dn_does_not_misdecode_l_imm_dn_shape(void)
@@ -18954,14 +19159,17 @@ static void test_add_b_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_pd_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000000u; /* new address after -1 wraps to 0xFFFFFFFF, out of Memory's own range */
+    cpu.a[0] = 0x00000000u; /* new address after -1 wraps to 0xFFFFFFFF, the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00FFFFFFu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when the new (decremented) address is out of Memory's own range");
+          "the source read fails when the new (decremented) address is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_b_pd_dn_does_not_misdecode_l_pd_shape(void)
@@ -19467,14 +19675,17 @@ static void test_add_w_pd_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_pd_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000000u; /* new address after -2 wraps to 0xFFFFFFFE, out of Memory's own range */
+    cpu.a[0] = 0x00000000u; /* new address after -2 wraps to 0xFFFFFFFE, the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00FFFFFEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when the new (decremented) address is out of Memory's own range");
+          "the source read fails when the new (decremented) address is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_w_pd_dn_does_not_misdecode_movea_shaped_opcode(void)
@@ -19964,14 +20175,17 @@ static void test_add_b_dn_pd_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_dn_pd_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000000u; /* new address after -1 wraps to 0xFFFFFFFF, out of Memory's own range */
+    cpu.a[0] = 0x00000000u; /* new address after -1 wraps to 0xFFFFFFFF, the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00FFFFFFu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination read fails when the new (decremented) address is out of Memory's own range");
+          "the destination read fails when the new (decremented) address is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_b_dn_pd_does_not_misdecode_pd_dn_shape(void)
@@ -20480,14 +20694,17 @@ static void test_add_w_dn_pd_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_dn_pd_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000000u; /* new address after -2 wraps to 0xFFFFFFFE, out of Memory's own range */
+    cpu.a[0] = 0x00000000u; /* new address after -2 wraps to 0xFFFFFFFE, the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00FFFFFEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination read fails when the new (decremented) address is out of Memory's own range");
+          "the destination read fails when the new (decremented) address is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT decremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_w_dn_pd_does_not_misdecode_pd_dn_shape(void)
@@ -20976,14 +21193,17 @@ static void test_add_b_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_pi_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000400u; /* out of Memory's own 1024-byte range */
+    cpu.a[0] = 0x00000400u; /* the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when A0 is out of Memory's own range");
+          "the source read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_b_pi_dn_does_not_misdecode_l_pi_shape(void)
@@ -21491,14 +21711,17 @@ static void test_add_w_pi_dn_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_pi_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FFu; /* out of Memory's own 1024-byte range for a 2-byte access */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 2-byte access */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the source read fails when A0 is out of Memory's own range");
+          "the source read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_w_pi_dn_does_not_misdecode_movea_shaped_opcode(void)
@@ -21985,14 +22208,17 @@ static void test_add_b_dn_pi_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_b_dn_pi_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x00000400u; /* out of Memory's own 1024-byte range */
+    cpu.a[0] = 0x00000400u; /* the injected fault's target (R0355) */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination read fails when A0 is out of Memory's own range");
+          "the destination read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_b_dn_pi_does_not_misdecode_pi_dn_shape(void)
@@ -22473,14 +22699,17 @@ static void test_add_w_dn_pi_read_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000010u, add_w_dn_pi_opcode(1, 0));
     cpu.pc = 0x00000010u;
-    cpu.a[0] = 0x000003FFu; /* out of Memory's own 1024-byte range for a 2-byte access */
+    cpu.a[0] = 0x000003FEu; /* the injected fault's target (R0355) for a 2-byte access */
     cpu.d[1] = 1u;
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the destination read fails when A0 is out of Memory's own range");
+          "the destination read fails when A0 is the injected fault's target (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - A0 is NOT incremented on a failed read");
+    memfault_reset();
 }
 
 static void test_add_w_dn_pi_does_not_misdecode_pi_dn_shape(void)

@@ -15,6 +15,7 @@
  * program before this test file itself was authored.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -129,6 +130,8 @@ static void test_movem_re_ai_write_failure_leaves_cpu_and_memory_completely_unch
     am_memory_write16(&memory, 0x000003FEu, movem_w_re_ai_opcode(0u)); /* register-list word would be at 0x400: invalid */
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000100u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -136,6 +139,7 @@ static void test_movem_re_ai_write_failure_leaves_cpu_and_memory_completely_unch
           "the register-list word read fails before any state change");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_movem_re_ai_mid_loop_failure_leaves_earlier_writes_committed(void)
@@ -156,12 +160,15 @@ static void test_movem_re_ai_mid_loop_failure_leaves_earlier_writes_committed(vo
     cpu.d[0] = 0x00004444u;
     cpu.d[1] = 0x00005555u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
+        CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the second register's own write fails (its word would sit at the 0x400 boundary)");
     am_memory_read16(&memory, 0x000003FEu, &w0);
     CHECK(w0 == 0x4444u, "*** D0's own write (committed BEFORE the failure) remains in memory - the deliberately non-atomic, historically-accurate policy");
     CHECK(cpu.pc == 0x00000040u, "*** pc is NOT advanced - pc is only ever committed on full success");
     CHECK(cpu.a[0] == 0x000003FEu, "A0 itself is unchanged (AI addressing has no side effect regardless of outcome)");
+    memfault_reset();
 }
 
 static void test_movem_re_di_uses_an_plus_displacement(void)
@@ -364,10 +371,13 @@ static void test_movem_re_pd_mid_loop_failure_leaves_an_completely_uncommitted(v
     cpu.d[0] = 7u;
     cpu.d[1] = 8u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+memfault_fail_address(0x00FFFFFEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
+        CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the first register's own write fails (address underflows out of bounds)");
     CHECK(cpu.a[0] == 0x00000000u, "*** A0 is NOT predecremented at all on failure - the commit happens only after the ENTIRE transfer succeeds");
     CHECK(cpu.pc == 0x000000C0u, "pc is not advanced");
+    memfault_reset();
 }
 
 /* ---------------------------------------------------------------- */

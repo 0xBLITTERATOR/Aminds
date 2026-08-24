@@ -14,6 +14,7 @@
  * before this test file was authored.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -409,12 +410,15 @@ static void test_movem_l_re_pd_write_order_is_low_word_first_high_word_second(vo
     cpu.a[0] = 0x00000402u; /* ea = 0x402-4 = 0x3FE: low word at ea+2 == 0x400 (INVALID), high word at ea == 0x3FE (independently valid) */
     cpu.d[0] = 0x12345678u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
+        CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the low word's own write (at ea+2 == 0x400) fails");
     am_memory_read16(&memory, 0x000003FEu, &high_word_slot);
     CHECK(high_word_slot == 0u,
           "*** the high word's own slot (0x3FE, independently valid) was NEVER written - proving the implementation attempts the LOW word FIRST and fails before ever reaching the high word, matching Musashi's own exact write order");
     CHECK(cpu.a[0] == 0x00000402u, "A0 is NOT predecremented at all - the failure occurred before the loop's own single register fully committed");
+    memfault_reset();
 }
 
 static void test_movem_l_re_pd_reverses_the_register_list_bit_order(void)

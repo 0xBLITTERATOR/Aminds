@@ -18,6 +18,7 @@
  * per-register behavior.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -167,6 +168,8 @@ static void test_movem_ai_register_list_read_failure_leaves_cpu_and_memory_compl
     am_memory_write16(&memory, 0x000003FEu, movem_w_er_ai_opcode(0u)); /* register-list word would be at 0x400: invalid */
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000100u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -174,6 +177,7 @@ static void test_movem_ai_register_list_read_failure_leaves_cpu_and_memory_compl
           "the register-list word read fails before any state change");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_movem_ai_mid_loop_failure_leaves_earlier_registers_transferred(void)
@@ -193,11 +197,14 @@ static void test_movem_ai_mid_loop_failure_leaves_earlier_registers_transferred(
     cpu.pc = 0x00000050u;
     cpu.a[0] = 0x000003FEu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
+        CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the second register's own read fails (its word would sit at the 0x400 boundary)");
     CHECK(cpu.d[0] == 0x00004444u, "*** D0 (transferred BEFORE the failure) remains loaded - the deliberately non-atomic, historically-accurate policy");
     CHECK(cpu.pc == 0x00000050u, "*** pc is NOT advanced - pc is only ever committed on full success, unlike the per-register transfers");
     CHECK(cpu.a[0] == 0x000003FEu, "A0 itself is unchanged (AI addressing has no side effect regardless of outcome)");
+    memfault_reset();
 }
 
 /* ---------------------------------------------------------------- */
@@ -245,10 +252,13 @@ static void test_movem_pi_an_update_committed_only_after_full_success(void)
     cpu.pc = 0x00000070u;
     cpu.a[0] = 0x000003FEu; /* second register's own word lands on the invalid boundary */
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
+memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
+        CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the second register's own read fails");
     CHECK(cpu.d[0] == 0x00005555u, "D0 (transferred before the failure) remains loaded");
     CHECK(cpu.a[0] == 0x000003FEu, "*** A0 is NOT postincremented at all on failure - the postincrement commits only after the ENTIRE transfer succeeds");
+    memfault_reset();
 }
 
 /* ---------------------------------------------------------------- */

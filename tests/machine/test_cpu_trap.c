@@ -11,6 +11,7 @@
  * instruction (pc+2), not TRAP's own address.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -146,6 +147,8 @@ static void test_trap_via_dispatch_leaves_cpu_completely_unchanged_on_failure(vo
      * still succeeds (reads zero) - instead force failure via an ssp too small for the push */
     cpu.pc = 0x00000100u;
     cpu.ssp = 0x00000003u; /* new_ssp underflows; the pc push fails */
+    memfault_fail_address(0x00FFFFFFu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -154,6 +157,7 @@ static void test_trap_via_dispatch_leaves_cpu_completely_unchanged_on_failure(vo
           "*** cpu is completely unchanged, INCLUDING pc - the temporary pc+2 advance "
           "handle_trap applies before calling am_cpu_raise_exception is correctly rolled back "
           "on failure");
+    memfault_reset();
 }
 
 static void test_trap_does_not_misdecode_adjacent_opcodes(void)

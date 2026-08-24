@@ -27,6 +27,7 @@
  * See releases/R0022_CPU_Program_Control_Bsr_Rts/specs/bsr_rts_semantics.md.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -244,14 +245,17 @@ static void test_bsr_write_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000050u, bsr_opcode(0x10u));
     cpu.pc = 0x00000050u;
-    cpu.usp = 0x00000002u; /* too small: usp-4 underflows uint32_t to a huge out-of-range address */
+    cpu.usp = 0x00000002u; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x00FFFFFEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "a push to an out-of-range address (usp underflow) fails");
+          "a push at the injected fault (usp underflow, R0355) fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - usp was NOT decremented and pc was NOT "
           "updated before the failed write");
+    memfault_reset();
 }
 
 static void test_bsr_extension_word_read_failure_leaves_cpu_untouched(void)
@@ -263,16 +267,20 @@ static void test_bsr_extension_word_read_failure_leaves_cpu_untouched(void)
     printf("test_bsr_extension_word_read_failure_leaves_cpu_untouched\n");
     am_cpu_init(&cpu);
     am_memory_init(&memory);
-    /* Opcode at the last two legal bytes of the 1024-byte interim
-     * store, same edge-of-memory setup R0020's own BRA test used. */
+    /* Opcode at 0x3FE - the retired interim store's last word, the same
+     * edge setup R0020's own BRA test used; the extension word's failure
+     * is injected below (R0355, ADR-0016). */
     am_memory_write16(&memory, 0x000003FEu, bsr_opcode(0x00u));
     cpu.pc = 0x000003FEu;
     cpu.usp = 0x00000200u; /* a valid stack address - irrelevant, the read fails first */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the out-of-range extension word read fails");
+          "the extension word read fails at the injected fault (R0355)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_bsr_does_not_modify_data_or_address_registers(void)
@@ -346,7 +354,8 @@ static void test_bsr_is_deterministic_across_instances(void)
     am_cpu_execute_instruction(&cpu_b, &memory_b);
 
     CHECK(memcmp(&cpu_a, &cpu_b, sizeof(cpu_a)) == 0
-              && memcmp(memory_a.data, memory_b.data, sizeof(memory_a.data)) == 0,
+              && memcmp(memory_a.chip, memory_b.chip, sizeof(memory_a.chip)) == 0 /* ADR-0016 */
+              && memcmp(memory_a.rom, memory_b.rom, sizeof(memory_a.rom)) == 0,
           "two independently executed BSR with identical starting state are byte-for-byte "
           "identical, including the pushed stack value");
 }
@@ -404,14 +413,17 @@ static void test_rts_read_failure_leaves_cpu_untouched(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000060u, AM_CPU_OPCODE_RTS_MATCH);
     cpu.pc = 0x00000060u;
-    cpu.usp = 0x00000400u; /* address+4 = 1028 > AM_MEMORY_INTERIM_SIZE (1024): out of range */
+    cpu.usp = 0x00000400u; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "a pop from an out-of-range address fails");
+          "a pop at the injected fault (R0355) fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - usp was NOT incremented and pc was NOT "
           "updated before the failed read");
+    memfault_reset();
 }
 
 static void test_rts_does_not_modify_data_or_address_registers(void)

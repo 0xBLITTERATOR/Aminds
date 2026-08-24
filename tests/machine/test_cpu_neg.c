@@ -17,6 +17,7 @@
  * NEG can ever produce.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -374,7 +375,9 @@ static void test_neg_l_ai_read_failure_leaves_cpu_and_memory_completely_unchange
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000180u, neg_l_ai_opcode(0u));
     cpu.pc = 0x00000180u;
-    cpu.a[0] = 0x000003FEu; /* +4 = 1026 > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -382,6 +385,7 @@ static void test_neg_l_ai_read_failure_leaves_cpu_and_memory_completely_unchange
           "the destination read fails before any write is attempted");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_neg_l_pi_negates_and_postincrements(void)

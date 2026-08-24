@@ -23,6 +23,7 @@
  * duplicated here.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -1234,13 +1235,16 @@ static void test_ror_w_ai_destination_read_failure_leaves_cpu_completely_unchang
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000130u, ror_w_ai_opcode(0u));
     cpu.pc = 0x00000130u;
-    cpu.a[0] = 0x000003FFu; /* destination address; +2 = 1025 > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x000003FEu); /* EVEN: an odd word EA would raise Address Error first (R0355) */ /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced");
+    memfault_reset();
 }
 
 static void test_ror_w_ai_targets_correct_memory_only(void)

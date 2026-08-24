@@ -14,6 +14,7 @@
  * Supervisor/IPL) is left completely untouched.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -133,13 +134,16 @@ static void test_rtr_ccr_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000140u, AM_CPU_OPCODE_RTR_MATCH);
     cpu.pc = 0x00000140u;
-    cpu.usp = 0x00000400u; /* EVEN, exactly Memory's own 1024-byte size - out of range without
-                             * triggering R0323's own alignment check first */
+    cpu.usp = 0x00000400u; /* EVEN, so the injected failure below is what
+                             * fires, not R0323's own alignment check */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the ccr pop fails before any state change");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_rtr_pc_pop_failure_leaves_cpu_completely_unchanged(void)
@@ -155,6 +159,8 @@ static void test_rtr_pc_pop_failure_leaves_cpu_completely_unchanged(void)
     am_memory_write16(&memory, 0x000003FCu, 0x0000u); /* the ccr pop itself succeeds */
     cpu.pc = 0x00000150u;
     cpu.usp = 0x000003FCu; /* +2 = 0x3FE, then the 32-bit pc pop needs 0x3FE..0x401, exceeding range */
+    memfault_fail_address(0x000003FCu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -162,6 +168,7 @@ static void test_rtr_pc_pop_failure_leaves_cpu_completely_unchanged(void)
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "*** cpu state is completely unchanged even though the ccr pop already succeeded - "
           "no partial commit of sr or usp before the pc pop's own possible failure");
+    memfault_reset();
 }
 
 static void test_rtr_is_deterministic_across_instances(void)

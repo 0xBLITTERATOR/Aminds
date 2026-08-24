@@ -21,6 +21,7 @@
  * duplicated here.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -143,11 +144,14 @@ static void test_andi_l_immediate_read_failure_leaves_cpu_completely_unchanged(v
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FCu, andi_l_opcode(1u));
     cpu.pc = 0x000003FCu;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the immediate read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_andi_l_targets_correct_register_only(void)
@@ -403,11 +407,14 @@ static void test_andi_ccr_immediate_read_failure_leaves_cpu_completely_unchanged
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, andi_ccr_opcode());
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the immediate read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_andi_ccr_does_not_misdecode_dn_shape(void)
@@ -551,11 +558,14 @@ static void test_andi_sr_immediate_read_failure_leaves_cpu_completely_unchanged(
     am_memory_write16(&memory, 0x000003FEu, andi_sr_opcode());
     cpu.pc = 0x000003FEu;
     cpu.sr = AM_CPU_SR_SUPERVISOR;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the immediate read fails when it runs past Memory's own range");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_andi_sr_does_not_misdecode_ccr_shaped_opcode(void)
@@ -742,6 +752,8 @@ static void test_andi_l_ai_immediate_read_failure_leaves_cpu_and_memory_complete
     am_memory_write16(&memory, 0x000003FCu, andi_l_ai_opcode(0u)); /* pc+2 = 0x3FE, +4 = 0x402 > range */
     cpu.pc = 0x000003FCu;
     cpu.a[0] = 0x00000300u;
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
     memory_before = memory;
 
@@ -749,6 +761,7 @@ static void test_andi_l_ai_immediate_read_failure_leaves_cpu_and_memory_complete
           "*** the immediate read fails FIRST, before the destination is ever touched");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
     CHECK(memcmp(&memory_before, &memory, sizeof(memory)) == 0, "memory is completely unchanged");
+    memfault_reset();
 }
 
 static void test_andi_l_ai_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -763,7 +776,9 @@ static void test_andi_l_ai_destination_read_failure_leaves_cpu_completely_unchan
     am_memory_write16(&memory, 0x00000130u, andi_l_ai_opcode(0u));
     am_memory_write32(&memory, 0x00000132u, 0xFFFFFFFFu); /* immediate read SUCCEEDS */
     cpu.pc = 0x00000130u;
-    cpu.a[0] = 0x000003FEu; /* destination address; +4 = 1026 > Memory's own 1024-byte range */
+    cpu.a[0] = 0x000003FEu; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x000003FEu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
@@ -771,6 +786,7 @@ static void test_andi_l_ai_destination_read_failure_leaves_cpu_completely_unchan
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
           "cpu state is completely unchanged - pc is NOT advanced even though the immediate was already "
           "successfully read");
+    memfault_reset();
 }
 
 static void test_andi_l_ai_targets_correct_memory_only(void)

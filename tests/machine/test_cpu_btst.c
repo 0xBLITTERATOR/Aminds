@@ -22,6 +22,7 @@
  * duplicated here.
  */
 #include "aminds/am_cpu.h"
+#include "memfault.h" /* R0355 (ADR-0016 D8): injected accessor failures */
 #include "aminds/am_memory.h"
 #include <string.h>
 #include <stdio.h>
@@ -360,12 +361,15 @@ static void test_btst_imm_extension_word_read_failure_leaves_cpu_completely_unch
     am_memory_write16(&memory, 0x000003FEu, btst_imm_opcode(0u));
     cpu.pc = 0x000003FEu;
     cpu.d[0] = 0u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the extension-word READ can fail - a genuinely new failure mode for this family, "
           "R0243's own register form never reads Memory at all");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_targets_correct_registers_only(void)
@@ -554,13 +558,16 @@ static void test_btst_ai_destination_read_failure_leaves_cpu_completely_unchange
     am_memory_write16(&memory, 0x00000170u, btst_ai_opcode(1u, 0u));
     cpu.pc = 0x00000170u;
     cpu.d[1] = 1u;
-    cpu.a[0] = 0x00000400u; /* one byte past AM_MEMORY_INTERIM_SIZE (1024) - out of bounds */
+    cpu.a[0] = 0x00000400u; /* R0355 (ADR-0016): pre-map failing-address arithmetic; the failure is now injected */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the destination BYTE READ can fail - the first fallible operation in BTST's own history "
           "(its Dn form, R0243, never touches Memory at all)");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_ai_targets_correct_registers_only(void)
@@ -713,12 +720,15 @@ static void test_btst_pi_read_failure_does_not_increment_a0(void)
     cpu.pc = 0x000001D0u;
     cpu.d[1] = 1u;
     cpu.a[0] = 0xFFFFFFFFu; /* invalid address */
+    memfault_fail_address(0xFFFFFFFFu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination byte read fails for an invalid address");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "*** cpu state, including A0, is completely unchanged - "
           "A0 is NOT incremented when the read fails");
+    memfault_reset();
 }
 
 static void test_btst_pd_predecrements_and_reads(void)
@@ -755,12 +765,15 @@ static void test_btst_pd_read_failure_does_not_decrement_a0(void)
     cpu.pc = 0x000001F0u;
     cpu.d[1] = 1u;
     cpu.a[0] = 0x00000000u; /* predecrementing by 1 wraps to an invalid address */
+    memfault_fail_address(0x00FFFFFFu); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the destination byte read fails after wraparound");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "*** cpu state, including A0, is completely unchanged - "
           "A0 is NOT decremented when the read fails");
+    memfault_reset();
 }
 
 static void test_btst_di_uses_an_plus_displacement(void)
@@ -797,11 +810,14 @@ static void test_btst_di_extension_word_read_failure_leaves_cpu_completely_uncha
     cpu.pc = 0x000003FEu;
     cpu.d[1] = 1u;
     cpu.a[0] = 0u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the displacement extension-word read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_ix_uses_an_plus_index_plus_disp8(void)
@@ -838,11 +854,14 @@ static void test_btst_ix_extension_word_read_failure_leaves_cpu_completely_uncha
     am_memory_write16(&memory, 0x000003FEu, btst_ix_opcode(0u, 0u));
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the brief extension-word read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_aw_uses_sign_extended_absolute_address(void)
@@ -875,11 +894,14 @@ static void test_btst_aw_extension_word_read_failure_leaves_cpu_completely_uncha
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, btst_aw_opcode(1u));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the absolute-address extension-word read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_al_uses_full_32_bit_absolute_address(void)
@@ -912,11 +934,14 @@ static void test_btst_al_address_word_read_failure_leaves_cpu_completely_unchang
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, btst_al_opcode(0u));
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the 32-bit absolute-address read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 /* ===================== BTST #<data>,(An) (immediate bit-number, Memory AI destination) (R0255) ===================== */
@@ -1023,11 +1048,14 @@ static void test_btst_imm_ai_bit_number_extension_word_read_failure_leaves_cpu_c
     am_memory_write16(&memory, 0x000003FEu, btst_imm_ai_opcode(0u));
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000300u; /* a VALID address - proves the extension-word read is what fails, not the destination */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the bit-number extension-word read fails FIRST, before the destination address is even used");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_ai_destination_read_failure_leaves_cpu_completely_unchanged(void)
@@ -1043,11 +1071,14 @@ static void test_btst_imm_ai_destination_read_failure_leaves_cpu_completely_unch
     am_memory_write16(&memory, 0x00000292u, 0x0003u); /* the extension-word read succeeds */
     cpu.pc = 0x00000290u;
     cpu.a[0] = 0x00000400u; /* invalid address */
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** the destination byte read fails SEPARATELY, after the extension-word read already succeeded");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_ai_targets_correct_registers_only(void)
@@ -1195,11 +1226,14 @@ static void test_btst_imm_pi_bit_number_extension_word_read_failure_leaves_cpu_c
     am_memory_write16(&memory, 0x000003FEu, btst_imm_pi_opcode(0u));
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000010u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before A0 is even used");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_pd_predecrements_and_reads(void)
@@ -1235,11 +1269,14 @@ static void test_btst_imm_pd_bit_number_extension_word_read_failure_leaves_cpu_c
     am_memory_write16(&memory, 0x000003FEu, btst_imm_pd_opcode(0u));
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000011u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before A0 is even used");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_di_uses_an_plus_displacement(void)
@@ -1275,11 +1312,14 @@ static void test_btst_imm_di_bit_number_extension_word_read_failure_leaves_cpu_c
     am_memory_write16(&memory, 0x000003FEu, btst_imm_di_opcode(0u));
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000010u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the displacement word is even read");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_ix_uses_an_plus_index_plus_disp8(void)
@@ -1316,11 +1356,14 @@ static void test_btst_imm_ix_bit_number_extension_word_read_failure_leaves_cpu_c
     am_memory_write16(&memory, 0x000003FEu, btst_imm_ix_opcode(0u));
     cpu.pc = 0x000003FEu;
     cpu.a[0] = 0x00000010u;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the brief word is even read");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_aw_uses_sign_extended_absolute_address(void)
@@ -1353,11 +1396,14 @@ static void test_btst_imm_aw_bit_number_extension_word_read_failure_leaves_cpu_c
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, btst_imm_aw_opcode());
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the absolute-address word is even read");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_al_uses_full_32_bit_absolute_address(void)
@@ -1390,11 +1436,14 @@ static void test_btst_imm_al_bit_number_extension_word_read_failure_leaves_cpu_c
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, btst_imm_al_opcode());
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the 32-bit absolute-address word is even read");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 /* ===================== BTST Dn,(d16,PC) (PC-relative Displacement, register bit-number) (R0257) ===================== */
@@ -1450,11 +1499,14 @@ static void test_btst_pcdi_source_read_failure_leaves_cpu_completely_unchanged(v
     am_memory_write16(&memory, 0x00000152u, 0x7FFEu); /* displacement pushes the address out of bounds */
     cpu.pc = 0x00000150u;
     cpu.d[1] = 2u;
+    memfault_fail_address(0x00008150u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the out-of-bounds destination read fails");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged - pc is NOT advanced");
+    memfault_reset();
 }
 
 static void test_btst_pcdi_does_not_misdecode_al_shape(void)
@@ -1510,12 +1562,15 @@ static void test_btst_pcix_source_read_failure_leaves_cpu_completely_unchanged(v
     am_memory_write16(&memory, 0x00000170u, btst_pcix_opcode(0u));
     am_memory_write16(&memory, 0x00000172u, 0x0000u); /* index = D0, word, disp8 = 0 */
     cpu.pc = 0x00000170u;
-    cpu.d[0] = 0x00007FFEu; /* index value pushes the address out of bounds */
+    cpu.d[0] = 0x00007FFEu; /* index value: ea = 0x172 + 0x7FFE = 0x8170 */
+    memfault_fail_address(0x00008170u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "the out-of-bounds destination read fails");
+          "the injected destination read failure propagates");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged - pc is NOT advanced");
+    memfault_reset();
 }
 
 static void test_btst_pcix_is_deterministic_across_instances(void)
@@ -1582,11 +1637,14 @@ static void test_btst_imm_pcdi_bit_number_extension_word_read_failure_leaves_cpu
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, btst_imm_pcdi_opcode());
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the displacement word is even read");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_pcix_uses_second_extension_word_address_as_base(void)
@@ -1622,11 +1680,14 @@ static void test_btst_imm_pcix_bit_number_extension_word_read_failure_leaves_cpu
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x000003FEu, btst_imm_pcix_opcode());
     cpu.pc = 0x000003FEu;
+    memfault_fail_address(0x00000400u); /* R0355 (ADR-0016 D8): the
+        retired range check's rejection, injected - see memfault.h */
     before = cpu;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the bit-number extension-word read fails first, before the brief word is even read");
     CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    memfault_reset();
 }
 
 static void test_btst_imm_pcdi_does_not_misdecode_register_form_shape(void)
