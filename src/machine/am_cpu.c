@@ -2203,6 +2203,75 @@ static am_status_t data_read16(am_cpu_t *cpu, am_memory_t *memory, uint32_t addr
  * data_read32 / data_write32, whose reported address is the base - which
  * is correct for an ordinary read and for every non-predecrement mode.
  */
+/*
+ * R0384: PC-relative operand fetches assert PROGRAM space.
+ *
+ * The MC68000's function code names the address space of a bus cycle.
+ * Table 3-3 and Table 6-1 give the encoding, identically and twice:
+ * 1 user data, 2 user program, 5 supervisor data, 6 supervisor program.
+ * This model asserted DATA for every operand, including those addressed
+ * relative to the program counter.
+ *
+ * WHAT THE MANUAL DOES AND DOES NOT SAY, because this distinction is the
+ * whole justification. It defines the encoding beyond doubt. It does NOT
+ * state which space a (d16,PC) or (d8,PC,Xn) operand fetch asserts - in
+ * the entire User's Manual only two sentences relate program space to
+ * data space, and both concern exception vectors.
+ *
+ * So this is a DISCLOSED CONVENTION over manual-silent behaviour, in the
+ * shape R0370 established for BCD's undefined domain - not a documented
+ * fact, and explicitly not the R0368 H-1 case where the manual
+ * CONTRADICTED the corpus and the manual won. Here the manual is silent.
+ *
+ * The evidence: R0367's corpus reports program space for exactly 1,022
+ * group-0 frames, and decoding every one of those opcodes gives 522
+ * (d8,PC,Xn) and 500 (d16,PC) and NOTHING ELSE. The R/W and I/N bits
+ * agree throughout; only the function code differed.
+ *
+ * FALSIFYING TRIGGER: a Motorola statement, or a bus-level hardware
+ * trace, showing a PC-relative operand fetch asserting data space. The
+ * convention would then revert and this comment is where to start.
+ *
+ * Consequence for historical software: NONE. The Amiga does not decode
+ * FC2-FC0. This is corrected because the special status word is
+ * architectural state this model claims to produce, not because anything
+ * depends on it.
+ *
+ * The I/N bit is NOT changed: a PC-relative operand is not an
+ * instruction fetch, and the corpus agrees with this model on that bit
+ * in every case.
+ */
+static uint8_t program_access_function_code(const am_cpu_t *cpu)
+{
+    return ((cpu->sr & AM_CPU_SR_SUPERVISOR) != 0u) ? 6u : 2u;
+}
+
+static am_status_t data_read16_program(am_cpu_t *cpu, am_memory_t *memory,
+                                        uint32_t address, uint16_t *out_value,
+                                        int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address,
+                                           program_access_function_code(cpu), 0u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_read16(memory, address, out_value);
+}
+
+static am_status_t data_read32_program(am_cpu_t *cpu, am_memory_t *memory,
+                                        uint32_t address, uint32_t *out_value,
+                                        int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address,
+                                           program_access_function_code(cpu), 0u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_read32(memory, address, out_value);
+}
+
 static am_status_t data_read32_low_word_first(am_cpu_t *cpu, am_memory_t *memory,
                                                uint32_t address, uint32_t *out_value,
                                                int *out_trapped)
@@ -8081,7 +8150,7 @@ static am_status_t handle_mulu_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -8133,7 +8202,7 @@ static am_status_t handle_mulu_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -8412,7 +8481,7 @@ static am_status_t handle_muls_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -8464,7 +8533,7 @@ static am_status_t handle_muls_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -8905,7 +8974,7 @@ static am_status_t handle_divu_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -8957,7 +9026,7 @@ static am_status_t handle_divu_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -9236,7 +9305,7 @@ static am_status_t handle_divs_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -9288,7 +9357,7 @@ static am_status_t handle_divs_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &source_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &source_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -9353,8 +9422,13 @@ static void movem_w_write_register(am_cpu_t *cpu, uint8_t index, uint16_t word_v
     }
 }
 
+/* R0384: `program_space` is set only by the PC-relative forms, whose
+ * operand fetch asserts program space rather than data. MOVEM reads
+ * through this one helper, so the flag lives here rather than in eight
+ * handlers. */
 static am_status_t movem_w_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped)
+                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped,
+                                        int program_space)
 {
     uint8_t i;
     uint16_t word_value;
@@ -9366,7 +9440,9 @@ static am_status_t movem_w_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint1
     address = ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
-            status = data_read16(cpu, memory, address, &word_value, &trapped);
+            status = program_space
+                         ? data_read16_program(cpu, memory, address, &word_value, &trapped)
+                         : data_read16(cpu, memory, address, &word_value, &trapped);
             if (status != AM_OK) {
                 return status; /* registers already transferred before this failure remain
                                  * transferred - see AM_CPU_OPCODE_MOVEM_W_ER_AI_MASK's own doc
@@ -9402,7 +9478,7 @@ static am_status_t handle_movem_w_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -9433,7 +9509,7 @@ static am_status_t handle_movem_w_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -9477,7 +9553,7 @@ static am_status_t handle_movem_w_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -9535,7 +9611,7 @@ static am_status_t handle_movem_w_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -9570,7 +9646,7 @@ static am_status_t handle_movem_w_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
     ea = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -9603,7 +9679,7 @@ static am_status_t handle_movem_w_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
         return status;
     }
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -9644,7 +9720,7 @@ static am_status_t handle_movem_w_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
                            * itself, NOT pc+2 - the register-list word sits at pc+2, ahead of it */
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 1);
     if (status != AM_OK) {
         return status; /* pc is NOT advanced even though both extension words were already read */
     }
@@ -9701,7 +9777,7 @@ static am_status_t handle_movem_w_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     base = cpu->pc + 4u; /* PC-relative base = the address of the brief extension word itself */
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_w_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 1);
     if (status != AM_OK) {
         return status;
     }
@@ -10063,8 +10139,13 @@ static void movem_l_write_register(am_cpu_t *cpu, uint8_t index, uint32_t value)
     }
 }
 
+/* R0384: `program_space` is set only by the PC-relative forms, whose
+ * operand fetch asserts program space rather than data. MOVEM reads
+ * through this one helper, so the flag lives here rather than in eight
+ * handlers. */
 static am_status_t movem_l_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint16_t register_list,
-                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped)
+                                        uint32_t ea, uint32_t *out_final_ea, int *out_trapped,
+                                        int program_space)
 {
     uint8_t i;
     uint32_t value;
@@ -10076,7 +10157,9 @@ static am_status_t movem_l_er_transfer(am_cpu_t *cpu, am_memory_t *memory, uint1
     address = ea;
     for (i = 0u; i < 16u; i++) {
         if ((register_list & (uint16_t)(1u << i)) != 0u) {
-            status = data_read32(cpu, memory, address, &value, &trapped);
+            status = program_space
+                         ? data_read32_program(cpu, memory, address, &value, &trapped)
+                         : data_read32(cpu, memory, address, &value, &trapped);
             if (status != AM_OK) {
                 return status; /* registers already transferred before this failure remain
                                  * transferred - the same disclosed non-atomic policy R0306
@@ -10183,7 +10266,7 @@ static am_status_t handle_movem_l_er_ai(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -10214,7 +10297,7 @@ static am_status_t handle_movem_l_er_pi(am_cpu_t *cpu, am_memory_t *memory, uint
 
     ea = read_address_register(cpu, reg_src);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -10256,7 +10339,7 @@ static am_status_t handle_movem_l_er_di(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -10314,7 +10397,7 @@ static am_status_t handle_movem_l_er_ix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = read_address_register(cpu, reg_src);
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -10349,7 +10432,7 @@ static am_status_t handle_movem_l_er_aw(am_cpu_t *cpu, am_memory_t *memory, uint
     }
     ea = (uint32_t)(int32_t)(int16_t)ext_word;
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -10382,7 +10465,7 @@ static am_status_t handle_movem_l_er_al(am_cpu_t *cpu, am_memory_t *memory, uint
         return status;
     }
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 0);
     if (status != AM_OK) {
         return status;
     }
@@ -10422,7 +10505,7 @@ static am_status_t handle_movem_l_er_pcdi(am_cpu_t *cpu, am_memory_t *memory, ui
     base = cpu->pc + 4u;
     ea = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 1);
     if (status != AM_OK) {
         return status;
     }
@@ -10479,7 +10562,7 @@ static am_status_t handle_movem_l_er_pcix(am_cpu_t *cpu, am_memory_t *memory, ui
     base = cpu->pc + 4u;
     ea = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped);
+    status = movem_l_er_transfer(cpu, memory, register_list, ea, &final_ea, &trapped, 1);
     if (status != AM_OK) {
         return status;
     }
@@ -12044,7 +12127,10 @@ static am_status_t ea_read(am_cpu_t *cpu, am_memory_t *memory,
         }
         *out_value = (uint32_t)byte_value;
     } else if (size == 2u) {
-        status = data_read16(cpu, memory, address, &word_value, &out->trapped);
+        status = (mode == 7u && (reg == 2u || reg == 3u))
+                     ? data_read16_program(cpu, memory, address, &word_value,
+                                           &out->trapped)
+                     : data_read16(cpu, memory, address, &word_value, &out->trapped);
         if (status != AM_OK) {
             return status;
         }
@@ -12053,7 +12139,10 @@ static am_status_t ea_read(am_cpu_t *cpu, am_memory_t *memory,
         }
         *out_value = (uint32_t)word_value;
     } else {
-        status = data_read32(cpu, memory, address, out_value, &out->trapped);
+        status = (mode == 7u && (reg == 2u || reg == 3u))
+                     ? data_read32_program(cpu, memory, address, out_value,
+                                           &out->trapped)
+                     : data_read32(cpu, memory, address, out_value, &out->trapped);
         if (status != AM_OK) {
             return status;
         }
@@ -15194,7 +15283,7 @@ static am_status_t handle_add_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -15313,7 +15402,7 @@ static am_status_t handle_add_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -15396,7 +15485,7 @@ static am_status_t handle_add_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -15549,7 +15638,7 @@ static am_status_t handle_add_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -18358,7 +18447,7 @@ static am_status_t handle_sub_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -18470,7 +18559,7 @@ static am_status_t handle_sub_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -18552,7 +18641,7 @@ static am_status_t handle_sub_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -18698,7 +18787,7 @@ static am_status_t handle_sub_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -20149,7 +20238,7 @@ static am_status_t handle_cmp_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -20251,7 +20340,7 @@ static am_status_t handle_cmp_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u;
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status;
     }
@@ -20321,7 +20410,7 @@ static am_status_t handle_cmp_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -20457,7 +20546,7 @@ static am_status_t handle_cmp_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u;
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status;
     }
@@ -29263,7 +29352,7 @@ static am_status_t handle_and_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -29334,7 +29423,7 @@ static am_status_t handle_and_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -29458,7 +29547,7 @@ static am_status_t handle_and_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -31519,7 +31608,7 @@ static am_status_t handle_or_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -31597,7 +31686,7 @@ static am_status_t handle_or_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -31655,7 +31744,7 @@ static am_status_t handle_or_l_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &b, &trapped);
+    status = data_read32_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -31767,7 +31856,7 @@ static am_status_t handle_or_w_pcix_dn(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &b, &trapped);
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -46156,7 +46245,7 @@ static am_status_t handle_movea_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -46209,7 +46298,7 @@ static am_status_t handle_movea_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -46539,7 +46628,7 @@ static am_status_t handle_movea_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -46592,7 +46681,7 @@ static am_status_t handle_movea_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -46932,7 +47021,7 @@ static am_status_t handle_adda_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -46985,7 +47074,7 @@ static am_status_t handle_adda_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -47315,7 +47404,7 @@ static am_status_t handle_adda_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -47368,7 +47457,7 @@ static am_status_t handle_adda_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -47698,7 +47787,7 @@ static am_status_t handle_suba_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -47751,7 +47840,7 @@ static am_status_t handle_suba_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -48081,7 +48170,7 @@ static am_status_t handle_suba_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -48134,7 +48223,7 @@ static am_status_t handle_suba_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -48642,7 +48731,7 @@ static am_status_t handle_cmpa_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -48713,7 +48802,7 @@ static am_status_t handle_cmpa_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -49241,7 +49330,7 @@ static am_status_t handle_cmpa_l_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -49312,7 +49401,7 @@ static am_status_t handle_cmpa_l_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read32(cpu, memory, address, &value, &trapped);
+    status = data_read32_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -51570,7 +51659,7 @@ static am_status_t handle_chk_w_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint16_
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &bound_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &bound_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -51623,7 +51712,7 @@ static am_status_t handle_chk_w_pcix(am_cpu_t *cpu, am_memory_t *memory, uint16_
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &bound_word, &trapped);
+    status = data_read16_program(cpu, memory, address, &bound_word, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the
                          * extension word was already read */
@@ -52168,7 +52257,7 @@ static am_status_t handle_move_ccr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -52220,7 +52309,7 @@ static am_status_t handle_move_ccr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -52569,7 +52658,7 @@ static am_status_t handle_move_sr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
@@ -52625,7 +52714,7 @@ static am_status_t handle_move_sr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
     base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
-    status = data_read16(cpu, memory, address, &value, &trapped);
+    status = data_read16_program(cpu, memory, address, &value, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
     }
