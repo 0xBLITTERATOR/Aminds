@@ -41,7 +41,7 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0389** — the cycles column became kind-aware.
+**Last frozen release: R0390** — Table 8-5 confirmed; 202 constants re-derived.
 
 **Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
 the manual's maximum already published), and TAS quarantined citing the
@@ -183,12 +183,14 @@ computing at the width the corpus transaction actually used.
   BCHG/BCLR/BSET had **no defect at all** — the instrument was
   reporting disclosed maxima as divergences. ADD.w and AND.l reduce to
   two flagged cells needing a page image (below).
-- **TWO FLAGGED CELLS AWAIT A PAGE IMAGE FRANCESCO CAN OBTAIN.**
-  `ADDQ.W #imm,An` (Table 8-5 reads 4(1/0), corpus says 8, SUBQ's
-  identical shape reads 8) and `ANDI.L #imm,Dn` (reads 14(3/0), corpus
-  says 16, all four sibling immediates read 16). This environment has
-  no PDF rasteriser and the text extraction is damaged in those very
-  tables. **One page image of MC68000UM Table 8-5 settles both.**
+- **Those two flagged cells are CLOSED (R0390).** Francesco supplied
+  Table 8-5 on 2026-08-26; it agrees with the PDF text layer 37/37 and
+  confirms both values this model already published. The asymmetries
+  are real: `ADDQ.W #imm,An` = 4(1/0) against `SUBQ.W #imm,An` = 8(1/0),
+  and `ANDI.L #imm,Dn` = 14(3/0) against its siblings' 16(3/0). **Do
+  not "correct" them toward the corpus** — see R0390 specs/ S-4.
+- **One flagged cell remains:** `MOVE.L (d16,PC),(xxx).L`, the last
+  unattached timing cell in the corpus. It needs Tables 8-2/8-3.
 - **Old §3.1 text, kept for the record:** Its brief figures did not reproduce;
   only `cycles` was a defect, and the other three columns were correct
   where the manual defines them. **Remaining: BCHG/BCLR/BSET
@@ -265,6 +267,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | **R0387** | **Line 1010 / Line 1111 emulator traps; corpus refusals to zero** |
 | R0388 | CHK's trap cost gains Table 8-14's "+"; X-C8 registered |
 | R0389 | cycles column compares by KIND; DIVS overflow publish restored |
+| R0390 | Table 8-5 confirmed 37/37; 202 timing constants re-derived; 2 flagged cells closed |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as
