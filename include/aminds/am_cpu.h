@@ -18457,6 +18457,72 @@
 #define AM_CPU_OPCODE_RTE_MATCH ((uint16_t)0x4E73u)
 
 /*
+ * Line 1010 and Line 1111 Emulator (R0387). The two UNIMPLEMENTED
+ * instruction lines - not "illegal", which is a different thing with
+ * a different vector, and the distinction is the whole point of this
+ * Release.
+ *
+ * Motorola MC68000 User's Manual, Sec 6.3.6 (Illegal and
+ * Unimplemented Instructions), verbatim:
+ *
+ *   "Word patterns with bits 15-12 equaling 1010 or 1111 are
+ *    distinguished as unimplemented instructions, and separate
+ *    exception vectors are assigned to these patterns to permit
+ *    efficient emulation. [...] These separate vectors allow the
+ *    operating system to emulate unimplemented instructions in
+ *    software."
+ *
+ * So this is not a decode gap being papered over: the architecture
+ * SPECIFIES that these 8192 opcodes trap, and specifies where to. A
+ * 68000 with a hole here is not a 68000 that is missing instructions,
+ * it is a 68000 that has broken the contract every emulation library
+ * of the era was written against.
+ *
+ * Vector numbers, Table 6-2 (Exception Vector Assignment), verbatim
+ * rows: "A 10 40 028 S D Line 1010 Emulator" and "B 11 44 02C S D
+ * Line 1111 Emulator". Vector 10 at $028 for line A, vector 11 at
+ * $02C for line F.
+ *
+ * ENTRY COST - a disclosed derivation, not a table lookup. Table 8-14
+ * (Exception Processing Execution Times) has rows for Address Error,
+ * Bus Error, CHK, Divide by Zero, Illegal Instruction, Interrupt,
+ * Privilege Violation, RESET, Trace, TRAP and TRAPV. It has NO row
+ * for either emulator vector. The value published here, 34 (4/3), is
+ * Illegal Instruction's own tabulated cell, adopted because Sec 6.3.6
+ * states the processing is the same shape ("Exception processing for
+ * illegal instructions is similar to that for traps. After the
+ * instruction is fetched and decoding is attempted, the processor
+ * determines that execution of an illegal instruction is being
+ * attempted and starts exception processing"), and because the frame
+ * written is byte-for-byte the group-2 frame. It is corroborated -
+ * NOT established, per R0367 S-6, which forbids an oracle outranking
+ * the manual - by the reference corpus agreeing at 34 clock periods,
+ * 4 reads and 3 writes in 5000 of 5000 cases across both lines.
+ *
+ * PUSHED PC is the FAULTING instruction's own unadvanced address,
+ * exactly as ILLEGAL (R0279) and Privilege Violation (R0281) already
+ * do, and NOT TRAP's advanced address: the instruction never begins
+ * executing its own effect. The handlers therefore call
+ * am_cpu_raise_exception without touching pc first. Corroborated at
+ * 5000/5000 by the corpus.
+ *
+ * MASK 0xF000 is deliberate and total. Every one of the 4096 opcodes
+ * in each line is unimplemented on a 68000 - there is no sub-pattern
+ * to carve out, and carving one out would be the defect. Confirmed by
+ * direct enumeration that the 1512 pre-R0387 rows claim ZERO opcodes
+ * in $A000-$AFFF and ZERO in $F000-$FFFF, so these two rows introduce
+ * no adjacency hazard and their position in the table cannot matter.
+ *
+ * NO NEW ADR: reuses am_cpu_raise_exception (ADR-0009) unchanged and
+ * ADR-0007's dispatch unchanged. See
+ * releases/R0387_CPU_Line_A_And_Line_F_Emulator_Traps/specs/.
+ */
+#define AM_CPU_OPCODE_LINE_A_MASK  ((uint16_t)0xF000u)
+#define AM_CPU_OPCODE_LINE_A_MATCH ((uint16_t)0xA000u)
+#define AM_CPU_OPCODE_LINE_F_MASK  ((uint16_t)0xF000u)
+#define AM_CPU_OPCODE_LINE_F_MATCH ((uint16_t)0xF000u)
+
+/*
  * RESET, STOP #imm (Motorola MC68000 Family Programmer's Reference
  * Manual): R0301, the LAST two members of the `0x4E70`-`0x4E77`
  * reserved single-word-opcode sub-range this codebase's own doc

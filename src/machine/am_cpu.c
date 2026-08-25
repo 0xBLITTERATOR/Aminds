@@ -1741,6 +1741,18 @@ static int timing_exception_entry_cell(uint8_t vector_number, am_cpu_timing_cell
         out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u; /* Privilege Violation */
         return 1;
     }
+    if (vector_number == 10u || vector_number == 11u) {
+        /* R0387 - Line 1010 / Line 1111 Emulator. Table 8-14 has NO row
+         * for either. This cell is Illegal Instruction's own, adopted on
+         * the manual's Sec 6.3.6 statement that the processing is the
+         * same shape, and corroborated (not established - R0367 S-6) by
+         * the reference corpus at 34 periods, 4 reads and 3 writes in
+         * 5000 of 5000 cases. Recorded as a DERIVED convention: if a
+         * primary source is ever found that tabulates these two rows
+         * differently, that source wins and this cell changes. */
+        out_cell->n = 34u; out_cell->r = 4u; out_cell->w = 3u;
+        return 1;
+    }
     return 0; /* no Table 8-14 row this Release may publish for this vector */
 }
 
@@ -51216,6 +51228,32 @@ static am_status_t handle_illegal(am_cpu_t *cpu, am_memory_t *memory, uint16_t o
 }
 
 /*
+ * R0387 - the two UNIMPLEMENTED instruction lines. Distinct from
+ * ILLEGAL above in vector only; identical in every other respect,
+ * which is why they are three lines each rather than a mechanism.
+ *
+ * The opcode is deliberately unused: unlike TRAP, whose vector number
+ * is carried in its own low bits, these two take a fixed vector for
+ * the whole 4096-opcode line (MC68000 User's Manual Table 6-2). pc is
+ * NOT advanced before the call - the pushed PC must be the faulting
+ * instruction's own address, since the instruction never begins
+ * executing its own effect.
+ */
+static am_status_t handle_line_a(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    (void)opcode; /* fixed vector for the whole line; no operand fields are decoded */
+
+    return am_cpu_raise_exception(cpu, memory, 10u); /* vector 10: Line 1010 Emulator */
+}
+
+static am_status_t handle_line_f(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    (void)opcode; /* fixed vector for the whole line; no operand fields are decoded */
+
+    return am_cpu_raise_exception(cpu, memory, 11u); /* vector 11: Line 1111 Emulator */
+}
+
+/*
  * Shared privilege-check helper (R0281): real MC68000 hardware requires
  * every privileged instruction (RTE among them) to raise a Privilege
  * Violation exception (vector 8) when executed outside Supervisor mode,
@@ -55305,6 +55343,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_BSR_MASK,           AM_CPU_OPCODE_BSR_MATCH,           handle_bsr, 1u },
     { AM_CPU_OPCODE_RTS_MASK,           AM_CPU_OPCODE_RTS_MATCH,           handle_rts, 1u },
     { AM_CPU_OPCODE_ILLEGAL_MASK,       AM_CPU_OPCODE_ILLEGAL_MATCH,       handle_illegal, 1u },
+    { AM_CPU_OPCODE_LINE_A_MASK,        AM_CPU_OPCODE_LINE_A_MATCH,        handle_line_a, 1u },
+    { AM_CPU_OPCODE_LINE_F_MASK,        AM_CPU_OPCODE_LINE_F_MATCH,        handle_line_f, 1u },
     { AM_CPU_OPCODE_RTE_MASK,           AM_CPU_OPCODE_RTE_MATCH,           handle_rte, 1u },
     { AM_CPU_OPCODE_RESET_MASK,         AM_CPU_OPCODE_RESET_MATCH,         handle_reset, 1u },
     { AM_CPU_OPCODE_STOP_MASK,          AM_CPU_OPCODE_STOP_MATCH,          handle_stop, 1u },

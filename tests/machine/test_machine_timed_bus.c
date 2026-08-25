@@ -539,6 +539,33 @@ static void test_x_c6_charges_nothing_further_when_granted_time_exceeds_the_cell
 }
 
 /* --- 7. The failure contract (ADR-0015 Decision 6) ----------------------- */
+/*
+ * R0387. The first opcode the dispatcher rejects, found by asking it
+ * rather than by naming a constant that a later release will decode.
+ * Returns 0x0000 - itself decoded, so the caller's own CHECK fails
+ * loudly - if every opcode is decoded, which is the day this test
+ * should be deleted rather than repaired.
+ */
+static uint16_t first_undecoded_opcode(void)
+{
+    uint32_t probe;
+
+    for (probe = 0u; probe <= 0xFFFFu; probe++) {
+        am_cpu_t scratch = {0};
+        am_memory_t scratch_memory = {0};
+
+        am_memory_init(&scratch_memory);
+        am_cpu_init(&scratch);
+        scratch.pc = 0x00000100u;
+        am_memory_write16(&scratch_memory, scratch.pc, (uint16_t)probe);
+        if (am_cpu_execute_instruction(&scratch, &scratch_memory) ==
+            AM_ERROR_OPCODE_NOT_IMPLEMENTED) {
+            return (uint16_t)probe;
+        }
+    }
+    return 0x0000u;
+}
+
 
 static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
 {
@@ -550,9 +577,18 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
 
     printf("test_a_failed_step_keeps_granted_time_and_is_deterministic\n");
     seed_machine(&m);
-    /* 0xA000 is a Line-A opcode: a real MC68000 instruction word this
-     * project has simply not decoded (verified undecoded). */
-    seed_word(&m, PROGRAM_BASE, 0xA000u);
+    /* R0387 CORRECTION. This used to seed 0xA000, described as "a real
+     * MC68000 instruction word this project has simply not decoded".
+     * Both halves of that were wrong. 0xA000 is not an instruction
+     * word at all - the MC68000 User's Manual Sec 6.3.6 makes the
+     * whole A-line an UNIMPLEMENTED pattern that traps through vector
+     * 10 - and from R0387 this model decodes it, so the test failed.
+     *
+     * What this test actually needs is any opcode the dispatcher
+     * rejects, so it derives one instead of naming one; see
+     * test_cpu_timing_exposure.c for the same correction and the
+     * reasoning behind deriving rather than re-choosing. */
+    seed_word(&m, PROGRAM_BASE, first_undecoded_opcode());
     machine_reset_dismissing_overlay(&m);
     after_reset = m.timing.cck;
     memcpy(&cpu_before, &m.cpu, sizeof(cpu_before));

@@ -33,10 +33,22 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define MAX_RAM 64
+/*
+ * R0387. Was 64, which is smaller than the largest case this corpus
+ * actually contains: MOVEM.l reaches 70 initial RAM entries. Those
+ * five cases hit the `ram_n > MAX_RAM` guard below and were skipped -
+ * SILENTLY, which is the real defect. A skipped case leaves the
+ * denominator, so every percentage this runner has ever printed for
+ * MOVEM.l was computed over 2495 cases while claiming the family.
+ * R0378 raised the same constant in the frame instrument
+ * (am68k_frames.c) and did not raise it here; this closes that.
+ * 256 is chosen with the same headroom the frame instrument uses.
+ */
+#define MAX_RAM 256
 
 struct tally {
     long cases;
+    long unparsed; /* R0387 - see MAX_RAM */
     long executed;
     long regs;
     long sr;
@@ -96,27 +108,27 @@ int main(void)
             if (sscanf(p, "%lu%n", &id[i], &consumed) != 1) { break; }
             p += consumed;
         }
-        if (i != 19u) { continue; }
-        if (sscanf(p, "%lu%n", &ram_n, &consumed) != 1 || ram_n > MAX_RAM) { continue; }
+        if (i != 19u) { t.unparsed++; continue; }
+        if (sscanf(p, "%lu%n", &ram_n, &consumed) != 1 || ram_n > MAX_RAM) { t.unparsed++; continue; }
         p += consumed;
         for (i = 0; i < ram_n; i++) {
             if (sscanf(p, "%lu %lu%n", &ram_a[i], &ram_v[i], &consumed) != 2) { break; }
             p += consumed;
         }
-        if (i != ram_n) { continue; }
+        if (i != ram_n) { t.unparsed++; continue; }
         for (i = 0; i < 19u; i++) {
             if (sscanf(p, "%lu%n", &fd[i], &consumed) != 1) { break; }
             p += consumed;
         }
-        if (i != 19u) { continue; }
-        if (sscanf(p, "%lu%n", &fram_n, &consumed) != 1 || fram_n > MAX_RAM) { continue; }
+        if (i != 19u) { t.unparsed++; continue; }
+        if (sscanf(p, "%lu%n", &fram_n, &consumed) != 1 || fram_n > MAX_RAM) { t.unparsed++; continue; }
         p += consumed;
         for (i = 0; i < fram_n; i++) {
             if (sscanf(p, "%lu %lu%n", &fram_a[i], &fram_v[i], &consumed) != 2) { break; }
             p += consumed;
         }
-        if (i != fram_n) { continue; }
-        if (sscanf(p, "%lu", &length) != 1) { continue; }
+        if (i != fram_n) { t.unparsed++; continue; }
+        if (sscanf(p, "%lu", &length) != 1) { t.unparsed++; continue; }
 
         t.cases++;
 
@@ -219,6 +231,10 @@ int main(void)
     }
 
     printf("\n  cases read                   %ld\n", t.cases);
+    /* R0387 - a silently dropped case is a lie in every percentage
+     * below it, so the count is printed unconditionally, including
+     * when it is zero. */
+    printf("  cases UNPARSED (dropped)     %ld\n", t.unparsed);
     printf("  refused (NOT_IMPLEMENTED)    %ld\n", t.not_implemented);
     if (t.executed == 0) {
         printf("  nothing executed\n");

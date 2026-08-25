@@ -616,9 +616,43 @@ static void test_an_undecoded_opcode_leaves_the_cpu_untouched(void)
     seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_NOP);
     am_cpu_execute_instruction(&cpu, &memory);
 
-    /* 0xA000 - an A-line pattern; verified undecoded by this table at
-     * test-authoring time, and re-verified by the check below. */
-    am_memory_write16(&memory, cpu.pc, 0xA000u);
+    /* R0387 CORRECTION. This test used to hard-code 0xA000 as its
+     * "undecoded" sentinel, on the reasoning that the A-line was
+     * empty - true when it was written, and false from R0387, which
+     * decodes all 8192 A-line and F-line opcodes to the Line 1010 and
+     * Line 1111 Emulator vectors. The test failed, correctly.
+     *
+     * The lesson is not "pick a better constant": EVERY fixed
+     * sentinel rots eventually, because every opcode this model does
+     * not decode today is one it is supposed to decode in the end.
+     * So the sentinel is DERIVED - the first opcode the dispatcher
+     * actually rejects - and the test states outright what happens
+     * when there is no longer one to find. */
+    {
+        uint32_t probe;
+        int found = 0;
+
+        for (probe = 0u; probe <= 0xFFFFu; probe++) {
+            am_cpu_t scratch = {0};
+            am_memory_t scratch_memory = {0};
+
+            am_memory_init(&scratch_memory);
+            am_cpu_init(&scratch);
+            scratch.pc = 0x00000100u;
+            am_memory_write16(&scratch_memory, scratch.pc, (uint16_t)probe);
+            if (am_cpu_execute_instruction(&scratch, &scratch_memory) ==
+                AM_ERROR_OPCODE_NOT_IMPLEMENTED) {
+                found = 1;
+                break;
+            }
+        }
+        CHECK(found == 1,
+              "an undecoded opcode still exists to test with - when this check "
+              "one day FAILS because the 68000 model decodes all 65,536 "
+              "opcodes, this test has outlived its subject and should be "
+              "deleted, not repaired");
+        am_memory_write16(&memory, cpu.pc, (uint16_t)probe);
+    }
     before = cpu;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
           "an undecoded opcode is still rejected with AM_ERROR_OPCODE_NOT_IMPLEMENTED");
