@@ -37,7 +37,8 @@ for k in ('cases', 'refused (NOT_IMPLEMENTED)',
           'both fault, frame not fully observable (excluded)',
           'both fault, but the frame lands at a DIFFERENT SSP',
           'both fault, same SSP - frame comparable',
-          'unparsed by the runner'):
+          'unparsed by the runner',
+          '(of the faulting cases, A7 changed meaning: user -> supervisor)'):
     if tally[k]:
         print("    %-58s %8d" % (k, tally[k]))
 c = tally['both fault, same SSP - frame comparable']

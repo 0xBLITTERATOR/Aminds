@@ -50,13 +50,20 @@ def corpus_faulted(case):
     return False
 
 
-def a7_of(state):
-    """A7 names SSP or USP depending on THAT state's own S bit.
+def privilege_switched(case):
+    """Did taking the exception change the S bit?
 
-    R0371's recorded lesson: 26 apparent counterexamples there were an
-    unaccounted A7 delta. Named here, never silently resolved.
+    When it did, **A7 names a different register before and after** - USP
+    before, SSP after - so any comparison phrased in terms of A7 is
+    meaningless for that case. R0371 learned this the hard way: 26
+    apparent counterexamples there were an unaccounted A7 delta.
+
+    This tool therefore compares `cpu.ssp`, the REGISTER, because a
+    group-0 frame always pushes on the supervisor stack whatever mode the
+    fault happened in. The ambiguity is not avoided silently - it is
+    counted and printed, so a reader can see how many cases it covers.
     """
-    return state['ssp'] if (state['sr'] >> 13) & 1 else state['usp']
+    return ((case['initial']['sr'] >> 13) & 1) != ((case['final']['sr'] >> 13) & 1)
 
 
 def corpus_frame(case):
@@ -117,6 +124,9 @@ def main(json_path, ours_path, per_field=False, terse=False):
 
         if kind == KIND_CONVENTION and not we:
             tally['CONVENTION published WITHOUT a frame (STOP/MOVEM/RTR class)'] += 1
+
+        if (theirs or we) and privilege_switched(case):
+            tally['(of the faulting cases, A7 changed meaning: user -> supervisor)'] += 1
 
         if theirs and we:
             tally['both raise an address error'] += 1
@@ -191,7 +201,8 @@ def main(json_path, ours_path, per_field=False, terse=False):
               'both fault, frame not fully observable (excluded)',
               'both fault, but the frame lands at a DIFFERENT SSP',
               'both fault, same SSP - frame comparable',
-              'unparsed by the runner'):
+              'unparsed by the runner',
+              '(of the faulting cases, A7 changed meaning: user -> supervisor)'):
         if tally[k]:
             print("    %-58s %7d" % (k, tally[k]))
 
