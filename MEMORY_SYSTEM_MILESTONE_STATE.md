@@ -1046,6 +1046,92 @@ giudizio registrato apertamente, non una decisione presa in silenzio.**
 
 ---
 
+## CAMPAGNA GROUP-0 FRAME — aperta 2026-08-25, come R0378–R0383
+
+**Conflitto di numerazione risolto per primo.** Il brief numerava
+R0374–R0379, ma quegli identificatori sono già assegnati e congelati
+(R0374 e R0375 validate su hardware, R0376/R0377 ritirate) e §10.1 li
+rende permanenti. La campagna corre come **R0378–R0383**.
+
+## R0378 — FROZEN (2026-08-25): lo strumento, non una correzione
+
+`git diff` su `src/` e `include/` **vuoto**. Nessun comportamento CPU
+cambiato, esattamente come R0371.
+
+**Il §7 è verificato, e più forte di come era formulato.** Il brief
+dichiarava la sua tesi portante *"non ancora verificata"* e diceva: se
+cade, l'intera sezione è nulla. Il manuale non dice "non affidabilmente
+correlato" — dice **unpredictable**:
+
+> *"for bus error and address error, the value stacked for the program
+> counter is **unpredictable** and may be incremented from the address
+> of the instruction that caused the error"* (Sezione 6)
+> *"(two words, which may be up to five words past the instruction being
+> executed)"* (Sezione 5)
+
+Il PC impilato **non è una specifica**. Inseguirlo significherebbe
+riprodurre il microcodice di MAME invece di implementare l'architettura.
+IR, PC e gli 11 bit indefiniti dell'SSW restano fuori scope per tutta la
+campagna, ora su base documentale e non mnemonica.
+
+**Consegnato:** `tests/vectors/am68k_frames.c` (emette il *nostro*
+frame), `tools/vecquery_frame.py` (confronto parola per parola, bit
+definiti e indefiniti dell'SSW **separati**), `tools/frame_sweep.sh`
+(127 famiglie, 317.500 casi, 73 secondi).
+
+**Due difetti dello strumento, trovati dalla sua stessa contabilità.**
+`MAX_RAM` era 64 e `MOVEM.l` a 16 registri ne serve di più: cinque casi
+**scartati in silenzio**, disallineando l'intera famiglia. Scoperto non
+leggendo il codice ma contando: 315.000 spazzati contro 317.500. Ora ogni
+caso non parsabile emette un marcatore `UNPARSED` visibile e contato.
+Uno strumento che accorcia il proprio output in silenzio è peggio di
+nessuno strumento.
+
+**Tabella §3 riprodotta**, con le discrepanze registrate e non
+riconciliate: refused **5.530 esatti**, SSP diversi **135 esatti**, i tre
+campi che divergono al **100% esatti**, e tutte e tre le percentuali dei
+campi definiti identiche al decimale (95,8% / 96,4% / 97,8%). I conteggi
+assoluti differiscono sotto il 2%.
+
+**Confermato:** la decisione di fault concorda su **47.524 casi su
+47.524**. La spiegazione candidata 1 di R0367 — *"i vettori non fanno
+fault dove lo facciamo noi"* — è **refutata**.
+
+### Due correzioni al brief
+
+**Una categoria che l'audit non riportava:** **8.067 casi in cui il
+corpus solleva un address error e noi no**. 8.026 sono otto famiglie di
+trasferimento di controllo con target dispari — BSR 1271, RTS 1237,
+JMP 1228, RTR 1215, JSR 1159, Bcc 670, DBcc 632, RTE 614.
+
+**La premessa del §4.5 è refutata.** Il brief sostiene un'incoerenza
+interna: *"su RTR fa qualcos'altro… la stessa situazione architetturale
+è gestita in due modi diversi dentro questa CPU"*. Misurato: RTR
+contribuisce 1.215 a *"solo il corpus solleva"* — la cifra esatta del
+§4.5 — e **zero** a *"entrambi sollevano"*. Sulla decisione di fault RTR
+si comporta **identicamente** a RTS, JMP, JSR e agli altri.
+
+Ciò che RTR fa di diverso è pubblicare una cella CONVENTION in tutti i
+2.500 casi — ma è una convenzione di **timing**, la X-C5, perché la cella
+stampata `20(2/0)` della Table 8-12 è semanticamente impossibile. È **la
+stessa classe di artefatto che il brief stesso identifica per STOP e
+MOVEM**, solo più grande. Il §3 conclude *"il residuo genuino è RTR"*;
+lo strumento dice che RTR non è affatto un residuo.
+
+Da qui la regola normativa S-6 della release: **pubblicare una cella
+CONVENTION non è prendere un'eccezione.** Un modello ha preso
+un'eccezione group-0 quando ha pubblicato quella cella **e** lo stack
+supervisore si è mosso di esattamente 14 byte.
+
+**Conseguenza: R0383 va ri-scopato.** Non c'è un'incoerenza specifica di
+RTR da chiudere. C'è **una** domanda architetturale uniforme su otto
+famiglie e 8.026 casi: un 68000 rileva un indirizzo di istruzione
+dispari dentro l'istruzione che trasferisce, o al prefetch successivo?
+Il §4.5 stesso anticipa che se serve un modello di prefetch la release
+si ferma e passa la domanda a Francesco.
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
