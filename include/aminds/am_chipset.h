@@ -89,6 +89,22 @@ typedef enum am_slot_class {
 am_status_t am_chipset_slot_class(uint16_t cck, am_slot_class_t *out_class);
 
 /*
+ * THE PARITY RULE, in one place (R0396).
+ *
+ * AHRM Chapter 6 / finding F-6: "The 68000 uses only the even-numbered
+ * memory access cycles." R0395 introduced the accessor below so the bus
+ * and the chipset would share one definition, and the bus kept its own
+ * local copy anyway - so this macro is the definition both now use.
+ *
+ * A macro rather than a function because the bus evaluates it inside
+ * its denial loop, the hottest path in the machine; a cross-module call
+ * per iteration is a real cost on the bare-metal target. The accessor
+ * below remains the interface for callers that want a checked, status
+ * returning form.
+ */
+#define AM_SLOT_CPU_ELIGIBLE(cck) ((((uint16_t)(cck)) & 1u) == 0u)
+
+/*
  * Is this CCK position one the 68000 may be granted?
  *
  * AHRM Chapter 6 (finding F-6): "The 68000 uses only the even-numbered

@@ -91,7 +91,7 @@ am_status_t am_chipset_slot_is_cpu_eligible(uint16_t cck, int *out_eligible)
     }
     /* AHRM Ch. 6 / finding F-6, one definition shared by everyone who
      * needs it, so nobody re-spells the parity test locally. */
-    *out_eligible = ((cck & 1u) == 0u) ? 1 : 0;
+    *out_eligible = AM_SLOT_CPU_ELIGIBLE(cck) ? 1 : 0;
     return AM_OK;
 }
 

@@ -65,7 +65,45 @@ static am_status_t settle_debt(am_bus_t *bus)
  */
 static int cpu_slot_is_eligible(const am_bus_t *bus)
 {
-    return (bus->timing->hpos & 1u) == 0u;
+    /*
+     * R0396: the parity rule has ONE spelling now. R0395 added
+     * am_chipset_slot_is_cpu_eligible so the chipset and the bus would
+     * agree on one definition, and left this local copy behind - which
+     * made that claim false. AM_SLOT_CPU_ELIGIBLE is the shared
+     * definition; it is a macro rather than a cross-module call because
+     * this predicate sits inside the denial loop, the hottest path in
+     * the machine, and a call per iteration is a real cost on the
+     * bare-metal target.
+     */
+    return AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos);
+}
+
+/*
+ * R0396 - the trace hook. Called ONLY behind `bus->trace != NULL`, so
+ * a machine with tracing off never reaches it and never pays for it.
+ */
+static void trace_record(am_bus_t *bus, uint8_t kind, uint32_t address,
+                         uint16_t waits, uint16_t published_n,
+                         uint8_t is_write, uint8_t width, uint8_t cls)
+{
+    am_bus_trace_t *tr = bus->trace;
+    am_bus_trace_record_t *rec;
+
+    if (tr->count >= tr->capacity) {
+        tr->dropped++;   /* counted, never silent - R0387 S-5 */
+        return;
+    }
+    rec = &tr->records[tr->count];
+    rec->cck = bus->timing->cck;
+    rec->address = address;
+    rec->waits = waits;
+    rec->published_n = published_n;
+    rec->kind = kind;
+    rec->is_write = is_write;
+    rec->width = width;
+    rec->cls = cls;
+    rec->reserved = 0u;  /* explicit: two traces are compared byte-wise */
+    tr->count++;
 }
 
 am_status_t am_bus_init(am_bus_t *bus, struct am_timing *timing,
@@ -124,6 +162,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
                              am_bus_access_class_t cls)
 {
     am_status_t status;
+    uint16_t waits = 0u;
 
     if (bus == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -138,14 +177,9 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
         return AM_ERROR_INVALID_ARGUMENT; /* validated as width is - never
                                            * defaulted or clamped (ADR-0016 D3/C7) */
     }
-    /*
-     * Carried, not consulted - see am_bus.h. Marked used explicitly so
-     * that the day a trace hook or a region decode arrives, it attaches
-     * to parameters that are already here rather than to a signature
-     * change rippling through every accessor.
-     */
-    (void)address;
-    (void)is_write;
+    /* R0396: that day arrived. `address` and `is_write` are consulted
+     * by the trace hook below, exactly as this comment anticipated -
+     * and no signature had to change to get them. */
 
     /* ALL validation is complete: from here on machine time may move,
      * and every path below either grants or reports a real failure. */
@@ -177,6 +211,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
             if (status != AM_OK) {
                 return status;
             }
+            waits++;   /* what H-3 is a hypothesis ABOUT */
         }
     }
 
@@ -187,6 +222,16 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
      */
     bus->cpu_word_cycles++;
     bus->cycle_cck_debt = (uint8_t)AM_BUS_CYCLE_CCK;
+    /*
+     * R0396. Recorded AT the grant, before the two CCK become debt, so
+     * `cck` is the machine time the transfer happens at rather than the
+     * time the next observer would see. One predictable branch when
+     * tracing is off.
+     */
+    if (bus->trace != NULL) {
+        trace_record(bus, (uint8_t)AM_BUS_TRACE_CYCLE, address, waits, 0u,
+                     (uint8_t)(is_write ? 1 : 0), (uint8_t)width, (uint8_t)cls);
+    }
     return AM_OK;
 }
 
@@ -218,6 +263,99 @@ am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck)
         if (status != AM_OK) {
             return status;
         }
+    }
+    return AM_OK;
+}
+
+am_status_t am_bus_trace_attach(am_bus_t *bus, am_bus_trace_t *trace,
+                                am_bus_trace_record_t *storage,
+                                uint32_t capacity)
+{
+    if (bus == NULL || trace == NULL || storage == NULL || capacity == 0u) {
+        /* A trace with nowhere to write is refused, not accepted and
+         * then silently dropping everything. */
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    trace->records = storage;
+    trace->capacity = capacity;
+    trace->count = 0u;
+    trace->dropped = 0u;   /* an attach always starts a FRESH trace */
+    bus->trace = trace;
+    return AM_OK;
+}
+
+am_status_t am_bus_trace_detach(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->trace = NULL;   /* the trace keeps whatever it recorded */
+    return AM_OK;
+}
+
+am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
+                                 const am_bus_trace_t *b,
+                                 am_bus_trace_divergence_t *out)
+{
+    uint32_t i;
+    uint32_t shorter;
+
+    if (a == NULL || b == NULL || out == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    out->diverged = 0;
+    out->index = 0u;
+    out->field = NULL;
+
+    /*
+     * A trace that DROPPED records is not compared as if it were
+     * complete. Reporting "identical up to record N" about a trace that
+     * silently stopped recording at N would be the exact failure R0387
+     * found in the vector runner, and it is refused here by design.
+     */
+    if (a->dropped != 0u || b->dropped != 0u) {
+        out->diverged = 1;
+        out->index = (a->dropped != 0u) ? a->count : b->count;
+        out->field = "trace incomplete: records were dropped";
+        return AM_OK;
+    }
+
+    shorter = (a->count < b->count) ? a->count : b->count;
+    for (i = 0u; i < shorter; i++) {
+        const am_bus_trace_record_t *ra = &a->records[i];
+        const am_bus_trace_record_t *rb = &b->records[i];
+        const char *field = NULL;
+
+        /* Named fields, in the order a reader would want them: what
+         * kind of event, then where, then when, then how long it
+         * waited. "Record 4013 differs" is not actionable; this is. */
+        if (ra->kind != rb->kind)                     { field = "kind"; }
+        else if (ra->address != rb->address)          { field = "address"; }
+        else if (ra->is_write != rb->is_write)        { field = "direction"; }
+        else if (ra->width != rb->width)              { field = "width"; }
+        else if (ra->cls != rb->cls)                  { field = "access class"; }
+        else if (ra->cck != rb->cck)                  { field = "cck"; }
+        else if (ra->waits != rb->waits)              { field = "waits"; }
+        else if (ra->published_n != rb->published_n)  { field = "published n"; }
+        else if (ra->reserved != rb->reserved)        { field = "reserved (must be 0)"; }
+
+        if (field != NULL) {
+            out->diverged = 1;
+            out->index = i;
+            out->field = field;
+            return AM_OK;
+        }
+    }
+    if (a->count != b->count) {
+        out->diverged = 1;
+        out->index = shorter;
+        out->field = "length: one trace ran out while the other continued";
     }
     return AM_OK;
 }
@@ -270,6 +408,18 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
      * the invariant 4*(r+w) <= n over every published cell is what
      * makes that the only reachable case.
      */
+
+    /*
+     * R0396 - the boundary marker, recorded AFTER the remainder is
+     * charged so its cck is the instruction's true end. Without these a
+     * divergence report could say "the 4013th cycle differs" but not
+     * which instruction contained it, and locating a divergence is the
+     * entire point of a comparison mode.
+     */
+    if (bus->trace != NULL) {
+        trace_record(bus, (uint8_t)AM_BUS_TRACE_BOUNDARY, 0u, 0u, published_n,
+                     0u, 0u, 0u);
+    }
 
     bus->cpu_word_cycles = 0u;
     return AM_OK;

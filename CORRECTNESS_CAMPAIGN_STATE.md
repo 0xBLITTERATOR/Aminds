@@ -41,7 +41,7 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0395** — fixed DMA slot grid; F-13 closed, H-5 answered.
+**Last frozen release: R0396** — the bus trace instrument (§5 delivered).
 
 **Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
 the manual's maximum already published), and TAS quarantined citing the
@@ -229,8 +229,12 @@ computing at the width the corpus transaction actually used.
   H-3/F-13 slot grid; the H-M4 CIA E clock; machine profiles
   (`AM_MACHINE_VIDEO_STANDARD`). **Debts 2 and 4 are cheap and should
   be settled before the chipset opens.**
-- **§5 — the bus trace instrument**: per-cycle trace plus a divergence
-  comparison mode, off by default, zero cost when off.
+- **§5 — DONE (R0396).** Per-cycle trace with instruction boundaries in
+  the stream, `am_bus_trace_compare` naming the first differing field,
+  off by default, caller-owned storage, drops counted. Measured at
+  19.52 ns/cycle off versus 20.85 on. **No hypothesis is settled by it**
+  — H-2, H-3, H-6, H-7 remain event-accurate; gathering the evidence is
+  separate work and is the natural next use of the instrument.
 - **§6 — chipset opening order**: CIA A, CIA B, Agnus, Paula, Denise.
 
 ### 5.4 Disclosed deviations and hypotheses still standing
@@ -294,6 +298,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0393 | vector 5's Table 8-14 "+" applied; DIVU/DIVS sr investigated, no defect |
 | R0394 | machine profiles; ADR-0020 **awaiting Francesco's ratification** |
 | R0395 | fixed DMA slot grid from AHRM Figure 6-9; F-13 closed, H-5 answered, H-M8 registered |
+| R0396 | bus trace instrument: per-cycle trace + divergence compare, off by default |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

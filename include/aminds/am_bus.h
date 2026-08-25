@@ -121,6 +121,76 @@ typedef enum am_bus_access_class {
     AM_BUS_ACCESS_UNCONDITIONED = 1
 } am_bus_access_class_t;
 
+/*
+ * THE BUS TRACE INSTRUMENT (R0396).
+ *
+ * A per-cycle record of what the bus actually did, so that hypotheses
+ * H-2, H-3, H-6 and H-7 - every one of which reads "event-accurate
+ * until bus-trace evidence exists" - can eventually be settled by
+ * evidence instead of convention, and so that a run can be compared
+ * against a reference trace cycle by cycle.
+ *
+ * THREE PROPERTIES IT MUST HAVE, and each shapes the design:
+ *
+ * 1. OFF BY DEFAULT. am_bus_init leaves the hook NULL. Nothing traces
+ *    unless a caller attaches storage.
+ * 2. ZERO COST WHEN OFF. One NULL test on the grant path, which
+ *    predicts perfectly after the first execution - the same shape
+ *    ADR-0018's index-built check uses, measured there as below this
+ *    host's timer resolution. No trace-specific work is done, and no
+ *    branch is added inside the denial loop.
+ * 3. NO ALLOCATION. Storage is the caller's, passed in at attach time,
+ *    exactly as this project requires everywhere else.
+ *
+ * WHY WAITS ARE RECORDED PER GRANT rather than one record per denied
+ * CCK: the denial count IS what H-3 is a hypothesis about ("how long is
+ * the wait when mis-phased?"). Recording it against the grant that
+ * suffered it answers that question directly and keeps the trace one
+ * record per bus cycle, which is the unit a reference trace speaks in.
+ *
+ * WHY INSTRUCTION BOUNDARIES ARE IN THE STREAM: without them a
+ * divergence report can say "the 400th cycle differs" but not which
+ * instruction contained it, and locating a divergence is the entire
+ * purpose of a comparison mode.
+ */
+typedef enum am_bus_trace_kind {
+    AM_BUS_TRACE_CYCLE = 0,     /* one granted CPU bus cycle */
+    AM_BUS_TRACE_BOUNDARY = 1   /* an instruction boundary settled */
+} am_bus_trace_kind_t;
+
+/*
+ * EXACTLY 24 BYTES, laid out with no implicit padding and an explicit
+ * reserved word that is always zero. Two traces can therefore be
+ * compared byte-for-byte and the result means something - the same
+ * byte-wise determinism ADR-0014 Decision 1 required of the timing
+ * struct. A test asserts both the size and that reserved stays zero.
+ */
+typedef struct am_bus_trace_record {
+    uint64_t cck;          /* machine time AT the event */
+    uint32_t address;      /* CYCLE: the access address. BOUNDARY: 0 */
+    uint16_t waits;        /* CYCLE: CCK spent denied before the grant */
+    uint16_t published_n;  /* BOUNDARY: the instruction's published n */
+    uint8_t  kind;         /* am_bus_trace_kind_t */
+    uint8_t  is_write;     /* CYCLE only */
+    uint8_t  width;        /* CYCLE only: am_bus_width_t */
+    uint8_t  cls;          /* CYCLE only: am_bus_access_class_t */
+    uint32_t reserved;     /* always 0 - see the byte-comparison note above */
+} am_bus_trace_record_t;
+
+typedef struct am_bus_trace {
+    am_bus_trace_record_t *records; /* CALLER-OWNED. Never allocated here. */
+    uint32_t capacity;
+    uint32_t count;
+    /*
+     * Events that did not fit. R0387's rule, applied to a new
+     * instrument on the day it is built rather than years later: an
+     * instrument that drops a record silently makes every count taken
+     * from it wrong, so the drop is counted and every reader of this
+     * struct can see it.
+     */
+    uint32_t dropped;
+} am_bus_trace_t;
+
 typedef struct am_bus {
     int initialized;
 
@@ -188,6 +258,14 @@ typedef struct am_bus {
      * PRESENTED ON THE PINS, never what was acknowledged.
      */
     uint8_t prev_ipl;
+    /*
+     * R0396 - the trace hook. NULL means off, which is the state
+     * am_bus_init leaves it in and the state every existing test
+     * therefore runs in. Identity-like in that reset does not clear it:
+     * a trace attached across a reset is still attached, because a
+     * reset is part of what someone tracing a boot wants to see.
+     */
+    am_bus_trace_t *trace;
 } am_bus_t;
 
 /*
@@ -308,5 +386,47 @@ am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck);
  * accounting was never closed.
  */
 am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n);
+
+/*
+ * R0396. Attaches caller-owned storage and turns tracing on. `trace`
+ * and `storage` must outlive the attachment; nothing is copied and
+ * nothing is allocated.
+ *
+ * Zeroes count and dropped, so an attach always starts a fresh trace -
+ * a half-full buffer from a previous run silently continuing would make
+ * a comparison meaningless.
+ *
+ * Returns AM_ERROR_INVALID_ARGUMENT for a NULL bus, trace or storage,
+ * or a zero capacity. A trace with nowhere to write is refused rather
+ * than accepted and then dropping everything.
+ */
+am_status_t am_bus_trace_attach(am_bus_t *bus, am_bus_trace_t *trace,
+                                am_bus_trace_record_t *storage,
+                                uint32_t capacity);
+
+/* Turns tracing off. The trace struct keeps whatever it recorded. */
+am_status_t am_bus_trace_detach(am_bus_t *bus);
+
+/*
+ * Where two traces first differ - the comparison mode.
+ *
+ * `index` is the first record that differs, and `field` names WHICH
+ * part of it did, because "record 4013 differs" is not a finding a
+ * person can act on. A length mismatch with a common prefix reports
+ * the index at which the shorter ran out.
+ *
+ * `diverged` is 0 when the traces are identical. A trace that DROPPED
+ * records is reported as diverging at its own drop point rather than
+ * being compared as if it were complete.
+ */
+typedef struct am_bus_trace_divergence {
+    int diverged;
+    uint32_t index;
+    const char *field;
+} am_bus_trace_divergence_t;
+
+am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
+                                 const am_bus_trace_t *b,
+                                 am_bus_trace_divergence_t *out);
 
 #endif /* AMINDS_AM_BUS_H */
