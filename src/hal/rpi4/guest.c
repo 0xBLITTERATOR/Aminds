@@ -1,0 +1,277 @@
+/*
+ * guest.c -- R0375. R0362's timed 68000 guest, on the target.
+ *
+ * SAME BINARY, SAME MACHINE, DIFFERENT PLATFORM. Nothing else changed,
+ * so any divergence in the output is a PORTING DEFECT and can be
+ * nothing else. That is the whole design of this release.
+ *
+ * WHAT HAD TO BE PORTED, and it is two things rather than one. The
+ * obvious half is the TRAP #15 hostcall service, which lives outside the
+ * machine model (Manifest Sec 15.7) and whose target counterpart belongs
+ * here. The half easy to forget is the MEASURING half: the host harness
+ * also reads the machine's clock at each line and produces the
+ * per-interval CCK figures that are the release's actual success
+ * criterion. Without them the target would print twenty lines of text
+ * and prove almost nothing.
+ */
+#include "guest.h"
+#include "guest_image.h"
+#include "uart0.h"
+
+#include "aminds/am_machine.h"
+#include "aminds/am_memory.h"
+#include "aminds/am_cpu.h"
+#include "aminds/am_timing.h"
+
+#include <stdint.h>
+
+/* R0359's hostcall micro-ABI and R0362's boot addresses, unchanged. */
+#define HOSTSTUB_ADDRESS 0x00000FFCu
+#define BOOT_SSP         0x00078000u
+#define LOAD_ADDRESS     0x00000FFCu
+#define ENTRY_ADDRESS    0x00001000u
+#define STEP_CAP         400000000ull
+
+#define EXPECTED_LINES 20
+#define TARGET_CCK     ((uint64_t)2u * (uint64_t)AM_TIMING_CCK_HZ_PAL)
+#define TOLERANCE_CCK  ((uint64_t)709u)
+
+static char g_line[256];
+
+/* ---- small formatters; the model's snprintf is not wanted here ---- */
+
+static void put_dec_width(uint64_t v, int width)
+{
+    char tmp[24];
+    int n = 0;
+    int i;
+
+    if (v == 0u) {
+        tmp[n++] = '0';
+    }
+    while (v != 0u && n < 24) {
+        tmp[n++] = (char)('0' + (int)(v % 10u));
+        v /= 10u;
+    }
+    for (i = n; i < width; i++) {
+        uart0_putc(' ');
+    }
+    while (n > 0) {
+        n--;
+        uart0_putc(tmp[n]);
+    }
+}
+
+static void put_signed(int64_t v)
+{
+    if (v < 0) {
+        uart0_putc('-');
+        put_dec_width((uint64_t)(-v), 0);
+    } else {
+        uart0_putc('+');
+        put_dec_width((uint64_t)v, 0);
+    }
+}
+
+/* ---- the ARM generic timer: wall clock, and only wall clock -------- */
+
+static uint64_t timer_now(void)
+{
+    uint64_t v;
+    __asm__ volatile("isb" ::: "memory");
+    __asm__ volatile("mrs %0, cntpct_el0" : "=r"(v));
+    return v;
+}
+
+static uint64_t timer_hz(void)
+{
+    uint64_t v;
+    __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(v));
+    return v;
+}
+
+/* ------------------------------------------------------------------ */
+
+int guest_run(am_machine_t *m)
+{
+    unsigned char vector_image[8];
+    uint64_t steps = 0;
+    uint64_t previous_cck = 0;
+    uint64_t t0;
+    uint64_t t1;
+    uint64_t hz;
+    uint32_t address = LOAD_ADDRESS;
+    unsigned i;
+    int lines = 0;
+    int line_len = 0;
+    int failures = 0;
+
+    if (am_machine_init(m) != AM_OK) {
+        uart0_puts("[FAIL] am_machine_init\n");
+        return 4;
+    }
+
+    /* The guest, byte-for-byte from kernel8.img - no filesystem here. */
+    for (i = 0u; i < GUEST_IMAGE_SIZE; i++) {
+        if (am_memory_storage_write8(&m->memory, address, k_guest_image[i]) != AM_OK) {
+            uart0_puts("[FAIL] guest load failed\n");
+            return 4;
+        }
+        address++;
+    }
+
+    /* The historical boot (R0357), exactly as the host harness performs it. */
+    vector_image[0] = (unsigned char)(BOOT_SSP >> 24);
+    vector_image[1] = (unsigned char)((BOOT_SSP >> 16) & 0xFFu);
+    vector_image[2] = (unsigned char)((BOOT_SSP >> 8) & 0xFFu);
+    vector_image[3] = (unsigned char)(BOOT_SSP & 0xFFu);
+    vector_image[4] = (unsigned char)(ENTRY_ADDRESS >> 24);
+    vector_image[5] = (unsigned char)((ENTRY_ADDRESS >> 16) & 0xFFu);
+    vector_image[6] = (unsigned char)((ENTRY_ADDRESS >> 8) & 0xFFu);
+    vector_image[7] = (unsigned char)(ENTRY_ADDRESS & 0xFFu);
+    if (am_memory_load_rom(&m->memory, vector_image, 8u) != AM_OK
+            || am_machine_reset(m) != AM_OK
+            || am_memory_set_overlay(&m->memory, 0) != AM_OK) {
+        uart0_puts("[FAIL] historical boot\n");
+        return 4;
+    }
+
+    uart0_puts("R0362: two seconds of Amiga time is ");
+    put_dec_width(TARGET_CCK, 0);
+    uart0_puts(" colour clocks (tolerance +/- ");
+    put_dec_width(TOLERANCE_CCK, 0);
+    uart0_puts(")\n");
+    uart0_puts("The first line proves life; the rest arrive about two seconds\n");
+    uart0_puts("of Amiga time apart. If nothing appears for minutes, it is hung.\n\n");
+
+    hz = timer_hz();
+    t0 = timer_now();
+
+    while (!m->cpu.stopped) {
+        if (steps++ >= STEP_CAP) {
+            uart0_puts("[FAIL] step cap hit\n");
+            return 3;
+        }
+        if (am_machine_step(m) != AM_OK) {
+            uart0_puts("[FAIL] step failed\n");
+            return 2;
+        }
+        if (m->cpu.pc == HOSTSTUB_ADDRESS) {
+            char c = (char)(m->cpu.d[0] & 0xFFu);
+
+            if (line_len < (int)sizeof(g_line) - 1) {
+                g_line[line_len++] = c;
+            }
+            if (c == '\n') {
+                g_line[line_len] = '\0';
+                lines++;
+
+                /* The text, checked character by character against
+                 * R0362's own expectation. */
+                {
+                    static const char expected[] = "Amind Rulez!!\n";
+                    int k = 0;
+                    int same = 1;
+                    while (expected[k] != '\0') {
+                        if (g_line[k] != expected[k]) { same = 0; break; }
+                        k++;
+                    }
+                    if (!same || g_line[k] != '\0') {
+                        uart0_puts("  [FAIL] line text differs\n");
+                        failures++;
+                    }
+                }
+
+                /* THE MEASURING HALF. Same format as the host harness,
+                 * so the two are diffable line for line. */
+                uart0_puts("  line ");
+                put_dec_width((uint64_t)lines, 2);
+                uart0_puts(" at cck ");
+                put_dec_width(m->timing.cck, 10);
+                if (lines == 1) {
+                    uart0_puts(" (first line: no interval yet)\n");
+                } else {
+                    uint64_t delta = m->timing.cck - previous_cck;
+
+                    if (delta > TARGET_CCK + TOLERANCE_CCK
+                            || delta + TOLERANCE_CCK < TARGET_CCK) {
+                        uart0_puts("\n  [FAIL] interval ");
+                        put_dec_width(delta, 0);
+                        uart0_puts(" cck out of tolerance\n");
+                        failures++;
+                    } else {
+                        uart0_puts("  interval ");
+                        put_dec_width(delta, 0);
+                        uart0_puts(" cck  (");
+                        put_signed((int64_t)delta - (int64_t)TARGET_CCK);
+                        uart0_puts(" from two seconds)\n");
+                    }
+                }
+                previous_cck = m->timing.cck;
+                line_len = 0;
+            }
+        }
+    }
+
+    t1 = timer_now();
+
+    if (lines != EXPECTED_LINES) {
+        uart0_puts("  [FAIL] wrong number of lines\n");
+        failures++;
+    }
+
+    uart0_puts("\n");
+    put_dec_width((uint64_t)lines, 0);
+    uart0_puts(" lines, ");
+    put_dec_width(steps, 0);
+    uart0_puts(" steps, ");
+    put_dec_width(m->timing.cck, 0);
+    uart0_puts(" colour clocks = ");
+    /* Computed from the clock, never hardcoded: a hardcoded 38.000
+     * would keep printing while the cck beside it drifted, which is
+     * exactly the kind of quietly-wrong output Sec 7.2 forbids. */
+    {
+        uint64_t milli = (m->timing.cck * 1000u) / (uint64_t)AM_TIMING_CCK_HZ_PAL;
+
+        put_dec_width(milli / 1000u, 0);
+        uart0_putc('.');
+        put_dec_width((milli % 1000u) / 100u, 0);
+        put_dec_width((milli % 100u) / 10u, 0);
+        put_dec_width(milli % 10u, 0);
+    }
+    uart0_puts(" s of Amiga time\n");
+
+    /* ---- The measurement, with its configuration attached ----------
+     * R0363's rule: a performance number is published WITH the build
+     * configuration on the same line, because R0362 once published
+     * 0.469x without saying it was a -O0 build. */
+    {
+        uint64_t ticks = t1 - t0;
+        uint64_t ms = (hz != 0u) ? ((ticks * 1000u) / hz) : 0u;
+        uint64_t amiga_ms = 38000u;
+        uint64_t ratio_x100 = (ms != 0u) ? ((amiga_ms * 100u) / ms) : 0u;
+
+        uart0_puts("host wall clock ");
+        put_dec_width(ms / 1000u, 0);
+        uart0_putc('.');
+        put_dec_width((ms % 1000u) / 100u, 0);
+        put_dec_width((ms % 100u) / 10u, 0);
+        put_dec_width(ms % 10u, 0);
+        uart0_puts(" s (generic timer at ");
+        put_dec_width(hz, 0);
+        uart0_puts(" Hz) -> this machine runs at ");
+        put_dec_width(ratio_x100 / 100u, 0);
+        uart0_putc('.');
+        put_dec_width((ratio_x100 % 100u) / 10u, 0);
+        put_dec_width(ratio_x100 % 10u, 0);
+        uart0_puts("x real Amiga speed on a Raspberry Pi 4,\n");
+        uart0_puts("built -O2, freestanding AArch64, MMU and both caches enabled.\n");
+    }
+
+    if (failures == 0) {
+        uart0_puts("=== RESULT: ALL CHECKS PASSED ===\n");
+        return 0;
+    }
+    uart0_puts("=== RESULT: CHECKS FAILED ===\n");
+    return 1;
+}

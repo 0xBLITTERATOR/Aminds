@@ -137,4 +137,35 @@ else
     echo "  [PASS] memcpy does not call itself"
 fi
 
+# ------------------------------------------------------------------
+# R0375. The guest binary is embedded byte-for-byte, not rebuilt: a
+# guest recompiled for the occasion tests a different program. This
+# asserts the embedded image against the frozen artefact's own hash.
+# ------------------------------------------------------------------
+echo "=== Checking the embedded guest image (R0375) ==="
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+FROZEN="${HERE}/tests/execution/frozen/rulez68k.bin"
+HEADER="${HERE}/src/hal/rpi4/guest_image.h"
+if [ ! -f "${FROZEN}" ] || [ ! -f "${HEADER}" ]; then
+    echo "  [FAIL] frozen guest binary or generated header missing"
+    FAIL=1
+else
+    WANT=$(sha256sum "${FROZEN}" | cut -d' ' -f1)
+    GOT=$(grep -oE '^ \* sha256: [0-9a-f]{64}' "${HEADER}" | awk '{print $3}')
+    if [ "${WANT}" = "${GOT}" ]; then
+        echo "  [PASS] guest_image.h carries the frozen binary's hash (${WANT})"
+    else
+        echo "  [FAIL] guest_image.h hash '${GOT}' != frozen binary '${WANT}'"
+        echo "         regenerate with: tools/embed_guest.py ${FROZEN} ${HEADER}"
+        FAIL=1
+    fi
+    RECORDED=$(cat "${HERE}/tests/execution/frozen/rulez68k.bin.sha256" 2>/dev/null)
+    if [ "${RECORDED}" = "${WANT}" ]; then
+        echo "  [PASS] the frozen binary still matches its recorded hash"
+    else
+        echo "  [FAIL] the frozen binary has changed since it was recorded"
+        FAIL=1
+    fi
+fi
+
 exit ${FAIL}

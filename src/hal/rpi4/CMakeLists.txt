@@ -75,6 +75,7 @@ add_executable(aminds_rpi4_boot
     uart0.c
     mmu.c
     freestanding.c
+    guest.c
     main.c
     ${AMINDS_ROOT}/src/machine/am_bus.c
     ${AMINDS_ROOT}/src/machine/am_chipset.c

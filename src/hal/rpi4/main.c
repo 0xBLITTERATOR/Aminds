@@ -15,6 +15,7 @@
  */
 #include "uart0.h"
 #include "mmu.h"
+#include "guest.h"
 
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
@@ -238,6 +239,28 @@ void kernel_main(uint64_t entry_exception_level)
     } else {
         uart0_puts("\n*** R0374 MISMATCH - see the diagnosis table in the\n");
         uart0_puts("    validation report; do not interpret this yourself. ***\n");
+    }
+
+    /* ---------------------------------------------------------------
+     * R0375. Everything above is R0374's environment validation and is
+     * unchanged - its frozen report describes exactly that prefix. What
+     * follows runs R0362's frozen guest binary on this hardware.
+     *
+     * The machine is shut down and handed to guest_run, which
+     * reinitialises it: am_machine_shutdown is symmetric with
+     * am_machine_init, and one 1.31 MB instance reused is better than
+     * two linked side by side.
+     * --------------------------------------------------------------- */
+    (void)am_machine_shutdown(&g_machine);
+
+    uart0_puts("\n=== Aminds R0375 - R0362's timed guest, on this board ===\n");
+    uart0_puts("Same binary, same machine, different platform: any divergence\n");
+    uart0_puts("below is a porting defect, because nothing else changed.\n\n");
+
+    if (guest_run(&g_machine) == 0) {
+        uart0_puts("\n*** R0375 PASS ***\n");
+    } else {
+        uart0_puts("\n*** R0375 FAILED - send the capture, do not interpret it ***\n");
     }
 
     uart0_puts("\n[BOOT] done. Halting.\n");
