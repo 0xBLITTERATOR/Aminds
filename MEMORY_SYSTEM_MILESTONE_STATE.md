@@ -880,6 +880,50 @@ suggerisca.
 
 ---
 
+## R0373 — FROZEN (2026-08-25): i bit riservati dell'SR non sono memoria
+
+Trovato non da MCL68 e non leggendo il codice, ma dalla **ampiezza**
+della sonda: 44 famiglie misurate insieme mettevano `ORItoCCR` a
+324/2500 e `EORItoCCR` a 311/2500 accanto ad `ANDItoCCR` a 2500/2500.
+Tre istruzioni sorelle, una perfetta — e l'asimmetria *è* l'indizio,
+perché AND non può accendere un bit che OR ed EOR accendono.
+
+**Il difetto.** Trattavamo il CCR come largo 8 bit e l'SR come 16. Il
+manuale (Sezione 2, verbatim): *"Bits 5, 6, 7, 11, 12, and 14 are
+undefined and reserved for future expansion"*, e il Reference Manual su
+MOVE from SR: *"Unimplemented bits are read as zeros"*. Trenta punti di
+scrittura interessati: RTE, RTR, STOP, MOVE to SR/CCR, ANDI/ORI/EORI to
+SR/CCR.
+
+**Il risultato.** **Nove famiglie che scrivono l'SR ora concordano col
+corpus su tutti i 2500 casi ciascuna.** RTR 201 → 1615, RTE 1294 → 2025.
+Il residuo di RTR è classificato, non lasciato come percentuale: **ogni
+caso rimanente ha l'indirizzo di ritorno dispari**, cioè la questione di
+confine delle eccezioni che R0371 ha indagato e lasciato aperta.
+
+**Due oracoli in conflitto, risolti dal manuale.** La maschera ha rotto
+MCL68 all'istruzione 2.002 — regressione da 1.611.724 che **il cricchetto
+di R0369 ha intercettato immediatamente**, esattamente come previsto.
+MCL68 fa `move #$275A,SR`, rilegge e pretende `$275A`; il bit 6 di
+`$275A` è riservato e noi restituiamo `$271A`.
+
+**MCL68 ha torto, e lo dice il suo stesso upstream.** L'issue
+MicroCoreLabs/Projects #6, *"M68k - wrong MOVE from SR test"*, aperta da
+Stovent nel 2021 e tuttora aperta, nomina esattamente quel test, dice
+che dovrebbe aspettarsi **`$271A`**, e riporta la conferma su **hardware
+68000 reale** (un Philips CD-i). Otto check messi in quarantena, ognuno
+con la citazione.
+
+È il meccanismo di quarantena che si guadagna il posto: senza, un test
+difettoso noto dentro un binario vendorizzato avrebbe bloccato una
+correzione su cui manuale, hardware e un secondo emulatore concordano.
+
+Una ridefinizione §24.2, nominata: `test_move_ccr_ai_does_not_misdecode_dn_shape`
+asseriva che un CCR scritto a `$FF` si rileggesse `$FF`; ora asserisce
+`$1F`, e il suo scopo originale resta verificato.
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
