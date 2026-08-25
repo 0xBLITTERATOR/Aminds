@@ -43,8 +43,12 @@ format string `am_cpu_dump_state` uses:
   `am_cpu_dump_state`'s own truncation check depends on.
 - An unsupported directive returns **−1** and emits `<?fmt>`.
 
-## V-7 — What this does NOT validate
+## V-7 — What this did NOT validate, and what did
 
-**That it runs on the board.** Nothing here executed a single
-instruction on Raspberry Pi 4 hardware. That step is Francesco's alone
-and has not been attempted or simulated.
+Nothing in this host report executed a single instruction on Raspberry
+Pi 4 hardware. That step was Francesco's alone.
+
+**He performed it on 25/08/2026 and it PASSED** — see
+`../target/validation_report.md`. Every host prediction above was borne
+out on the board, including the firmware entry exception level, which
+this release deliberately reported rather than assumed: it is **EL2**.

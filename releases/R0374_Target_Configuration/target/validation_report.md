@@ -1,6 +1,16 @@
 # Bare-Metal Target Validation Report — R0374
 
+# ✔ PASSED — 25/08/2026
+
 **Performed by Francesco, on physical Raspberry Pi 4 hardware, alone.**
+The capture in §6 is his, recorded at the terminal. Nothing in this
+release simulated, predicted or stood in for it.
+
+**This is the second Bare-Metal Target Validation in the project's
+history.** The first was R0123's UART echo loop on 2026-08-18; the 250
+releases between them all carry `target/NOT_APPLICABLE.md`. It is the
+first time `aminds_machine` has executed on the reference platform at
+all.
 Nothing in this release simulates, predicts or stands in for this step.
 
 Everything below — every command, and every line of expected output —
@@ -196,22 +206,42 @@ saw** and take the first action beside it.
 
 ## 6. Result
 
-- [ ] All fourteen `[PASS]` lines in step 1
-- [ ] Boot trace reached `[BOOT] 8`
-- [ ] `SSP=00071234` and `PC=00FC5678`
-- [ ] `cck=20  hpos=20  vpos=0  frame=0`
-- [ ] `*** R0374 PASS ***` printed
-- [ ] Firmware entry EL recorded as: `EL=____`
-- [ ] Session capture saved as `r0374-session.log`
+- [PASS] All fourteen `[PASS]` lines in step 1
+- [PASS] Boot trace reached `[BOOT] 8`
+- [PASS] `SSP=00071234` and `PC=00FC5678`
+- [PASS] `cck=20  hpos=20  vpos=0  frame=0`
+- [PASS] `*** R0374 PASS ***` printed
+- [PASS] Firmware entry EL recorded as: `EL=2`
+- [PASS] Session capture saved as `r0374-session.log`
 
 **Observed output (paste the capture here):**
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 3 building translation tables, enabling MMU + D-cache + I-cache
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 5 C environment live, machine model linked
+[BOOT] 6 am_machine_init -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
 
-```
-```
+--- CPU state after reset ---
+D0=00000000 D1=00000000 D2=00000000 D3=00000000 D4=00000000 D5=00000000 D6=00000000 D7=00000000
+A0=00000000 A1=00000000 A2=00000000 A3=00000000 A4=00000000 A5=00000000 A6=00000000
+USP=00000000 SSP=00071234 PC=00FC5678 SR=2700
+
+--- Timing after reset ---
+cck=20  hpos=20  vpos=0  frame=0
+
+--- Expected ---
+SSP=00071234  PC=00FC5678  cck=20  hpos=20  vpos=0  frame=0
+
+*** R0374 PASS: the reset ran through the bus, the overlay
+    and the ROM window, on the target, with MMU and caches on.
+
+[BOOT] done. Halting.
 
 **Anything unexpected, however small:**
 
 ```
 ```
 
-**Validated by:** Francesco  **Date:** ____________
+**Validated by:** Francesco  **Date:** 25/08/2026

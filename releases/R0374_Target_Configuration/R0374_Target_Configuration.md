@@ -1,7 +1,6 @@
 # R0374 — The Target Configuration
 
-**Status:** IMPLEMENTED — **awaiting Bare-Metal Target Validation, which
-is Francesco's alone.**
+**Status:** **FROZEN — VALIDATED ON HARDWARE 25/08/2026.**
 **Date:** 2026-08-25 — **New ADR:** none.
 
 ## 1. What this closes
@@ -134,14 +133,44 @@ and the validation report states all of it **before** the run.
 - **`-O2`, not `-O3`.** Raising it further is a separate, later
   decision.
 
-## 9. HANDOFF
+## 9. Bare-Metal Target Validation: **PASSED**
 
-**This release stops here.** Everything that can be validated without
-the board has been. The remaining step — running `kernel8.img` on
-physical Raspberry Pi 4 hardware — **is performed by Francesco alone**,
-per `CLAUDE.md`, and is neither attempted nor simulated.
+Performed by Francesco on physical Raspberry Pi 4 hardware, 25/08/2026.
+The full capture is in `target/validation_report.md` §6. Every checkbox
+carries `[PASS]`, and the "anything unexpected" box is **empty**.
 
-`target/validation_report_template.md` carries the numbered procedure,
-the exact commands, the SD-card steps, the full expected output written
-down in advance, and a diagnosis table with a first action for every
-point at which the output could stop.
+Observed, and matching the expectations this release wrote down *before*
+the run:
+
+```
+[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=2, running at EL1
+[BOOT] 4 MMU and caches ENABLED - this line came through the new mapping
+[BOOT] 6 am_machine_init  -> AM_OK
+[BOOT] 7 am_memory_load_rom -> AM_OK
+[BOOT] 8 am_machine_reset -> AM_OK
+USP=00000000 SSP=00071234 PC=00FC5678 SR=2700
+cck=20  hpos=20  vpos=0  frame=0
+*** R0374 PASS ***
+```
+
+**What each of those lines actually establishes**, since the point of
+the synthetic ROM was to make them mean something:
+
+- **`EL=2`, running at EL1** — the firmware entry level was a fact to
+  establish, not to assume. It is now established and recorded: the Pi 4
+  firmware enters at **EL2**, and `boot.S`'s drop worked.
+- **Marker 4 printed** — the MMU and both caches came on and *output
+  survived the change of translation regime*. The PL011 window at
+  `0xFE000000` is correctly Device-nGnRnE. This was named in advance as
+  the single most likely way for the release to produce silence.
+- **`SSP=00071234`, `PC=00FC5678`** — these values could only arrive in
+  those registers by the CPU performing its two reset vector fetches as
+  real timed bus cycles, through the overlay, through the ROM window, on
+  the target. Without the synthetic ROM every register would have read
+  `00000000` and a machine that did nothing would have looked the same.
+- **`cck=20  hpos=20  vpos=0  frame=0`** — `am_machine_reset`'s
+  documented deterministic end state, reached on hardware exactly as on
+  the host.
+
+**251 releases after the model began, and 250 after the only previous
+target validation, `aminds_machine` has run on the reference platform.**
