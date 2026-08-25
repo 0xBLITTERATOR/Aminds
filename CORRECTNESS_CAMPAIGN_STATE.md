@@ -41,7 +41,14 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0396** — the bus trace instrument (§5 delivered).
+**Last frozen release: R0397** — the post-group-0 brief is CLOSED, §1–§6.
+
+**Next action: Francesco's.** Three things are owed to him and none
+blocks work: ADR-0020's ratification; the independent review pass for
+ADR-0020 that this session could not run; and the prefetch question from
+R0383 that keeps the brief's §2 void. The Custom Chipset milestone is
+**prepared and not opened** — see
+`releases/R0397_Campaign_Closeout_And_Chipset_Preparation/docs/custom_chipset_opening_plan.md`.
 
 **Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
 the manual's maximum already published), and TAS quarantined citing the
@@ -235,7 +242,14 @@ computing at the width the corpus transaction actually used.
   19.52 ns/cycle off versus 20.85 on. **No hypothesis is settled by it**
   — H-2, H-3, H-6, H-7 remain event-accurate; gathering the evidence is
   separate work and is the natural next use of the instrument.
-- **§6 — chipset opening order**: CIA A, CIA B, Agnus, Paula, Denise.
+- **§6 — PREPARED, NOT OPENED (R0397).** Order: CIA A, CIA B, Agnus,
+  Paula, Denise. Opening a milestone is a Roadmap decision and
+  Francesco's. What is already in hand for each of the five is recorded
+  in R0397's `docs/custom_chipset_opening_plan.md`.
+- **§4's debts 1 and 3 remain OPEN, with triggers.** Debt 1, the
+  exception priority arbiter, is CPU work for the release that lets
+  interrupts, trace and address errors coincide. Debt 3, H-M4's CIA E
+  clock, discharges naturally in the CIA release and not before.
 
 ### 5.4 Disclosed deviations and hypotheses still standing
 
@@ -299,6 +313,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0394 | machine profiles; ADR-0020 **awaiting Francesco's ratification** |
 | R0395 | fixed DMA slot grid from AHRM Figure 6-9; F-13 closed, H-5 answered, H-M8 registered |
 | R0396 | bus trace instrument: per-cycle trace + divergence compare, off by default |
+| R0397 | brief closed §1–§6; Custom Chipset prepared, not opened |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as
