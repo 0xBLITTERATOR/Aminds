@@ -51519,6 +51519,41 @@ static am_status_t chk_check_bounds(am_cpu_t *cpu, am_memory_t *memory,
         cpu->sr = original_sr; /* restore: the tentative N update is undone too */
         return status;
     }
+
+    /*
+     * R0388 - the "+" that Table 8-14 marks on CHK's row, and that
+     * this function was not applying.
+     *
+     * ADR-0014 Decision 2 already specifies exactly this split:
+     * am_cpu_raise_exception publishes "6 CHK 40(4/3), base, the
+     * form's own '+' EA time added by its handler". The central
+     * publisher cannot add it - it knows the vector, not the
+     * addressing mode - so the base it just wrote is completed here.
+     * Until this Release nothing completed it, and every CHK trap
+     * published a flat 40 whatever the operand cost.
+     *
+     * The addend is derived from the two rows, not invented. Table
+     * 8-12 gives CHK (No Trap) 10(1/0)+ and Table 8-14 gives CHK
+     * Instruction 40(4/3)+, and BOTH take the same Table 8-1
+     * effective-address addend. Subtracting one row from the other
+     * leaves a constant that is independent of the mode:
+     *
+     *     trap cell  =  no-trap cell  +  (40-10, 4-1, 3-0)
+     *                =  no-trap cell  +  (30, 3, 3)
+     *
+     * So `no_trap_cell` - which already carries 10 + EA for this
+     * form - is the only per-mode data needed, and no second
+     * eleven-row table is transcribed. A second table would be a
+     * second chance to mistranscribe (Sec 7.2).
+     */
+    {
+        am_cpu_timing_cell_t trap_cell;
+
+        trap_cell.n = (uint16_t)(no_trap_cell->n + 30u);
+        trap_cell.r = (uint16_t)(no_trap_cell->r + 3u);
+        trap_cell.w = (uint16_t)(no_trap_cell->w + 3u);
+        timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &trap_cell);
+    }
     return AM_OK;
 }
 

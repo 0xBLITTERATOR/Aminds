@@ -554,6 +554,65 @@ static void test_chk_timing(void)
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_pi executes");
     expect(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 14u, 2u, 0u, "chk_w_pi");
 
+    /*
+     * R0388 - THE TRAPPING PATH, which had no timing coverage at all
+     * until this Release. Everything above is Table 8-12's "CHK (No
+     * Trap) 10(1/0)+" row; a CHK that actually traps is Table 8-14's
+     * "CHK Instruction 40(4/3)+" row, and BOTH carry the "+".
+     *
+     * That absence is why the defect survived: every CHK trap
+     * published a flat 40(4/3) regardless of addressing mode, and no
+     * test looked. Note that a Dn-form test alone would NOT have
+     * caught it either - Dn's EA cost is zero, so 40 + 0 is 40 and
+     * the broken and correct implementations agree. The three forms
+     * below are chosen to span the addend: zero, small, largest.
+     */
+
+    /* chk_w TRAP: 8-14 40(4/3) + 8-1 Dn 0(0/0) = 40(4/3) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_MATCH | 0u);
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000018u, 0x00000400u); /* vector 6 */
+    cpu.d[0] = 0x0000FFFFu;                               /* -1 as a word: Dn < 0, so it traps */
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w traps");
+    CHECK(cpu.pc == 0x00000400u, "chk_w really entered the vector-6 handler");
+    expect(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 40u, 4u, 3u, "chk_w trap");
+
+    /* chk_w_ai TRAP: 40(4/3) + 8-1 (An) 4(1/0) = 44(5/3) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_AI_MATCH | 0u);
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000018u, 0x00000400u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.a[0] = 0x00000200u;
+    cpu.d[0] = 0x0000FFFFu;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_ai traps");
+    expect(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 44u, 5u, 3u, "chk_w_ai trap");
+
+    /* chk_w_al TRAP: 40(4/3) + 8-1 (xxx).L 12(3/0) = 52(7/3) - the
+     * largest addend any CHK form takes, so the widest gap between a
+     * flat 40 and the manual's figure. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_CHK_W_AL_MATCH);
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    am_memory_write32(&memory, 0x00000018u, 0x00000400u);
+    am_memory_write32(&memory, 0x00000200u, 0x00000180u);
+    cpu.d[0] = 0x0000FFFFu;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "chk_w_al traps");
+    expect(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 52u, 7u, 3u, "chk_w_al trap");
 }
 
 static void test_move_ccr_timing(void)
