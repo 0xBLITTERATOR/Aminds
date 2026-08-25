@@ -798,47 +798,59 @@ affermazione: registri 63,80% → 67,32% (ADDX.W), 86,24% → 89,52%
 
 ---
 
-## R0371 — **GATE 2 FAIL** (2026-08-25), non implementata
+## R0371 — FROZEN (2026-08-25) come **release di indagine**;
+## ADR-0019 **RITIRATA**
 
-Seguendo la sonda oltre R0370, i vettori hanno portato a un difetto più
-profondo: il 68000 **committa il predecremento `-(An)` prima
-dell'accesso** e non lo annulla se l'accesso fallisce. Su 817 casi
-`ADDX.W -(Ay),-(Ax)` con indirizzo dispari, 761 lasciano il registro
-decrementato e **zero** lo lasciano intatto. Questo emenda ADR-0017
-Decisione 4 — che nel suo stesso testo aveva registrato la divergenza
-come debito §24.3 "da risolvere contro una fonte primaria".
+Partita per cambiare la CPU, finisce dimostrando che non si deve — non
+ancora. `git diff` su `src/` e `include/` è **vuoto**.
 
-Redatta ADR-0019 e lanciata la revisione indipendente di Gate 2, come
-Francesco richiede per ogni ADR di nuova architettura. **Verdetto: FAIL**,
-nove ritrovamenti bloccanti. Release rimandata a Gate 0 e Gate 1;
-**nulla è stato implementato**. Verdetto archiviato in
-`releases/R0371_.../docs/gate2_review.md`; ADR-0019 riportata a
-**Proposed**.
+**Il percorso.** I vettori mostravano che `ADDX.W/L` e `SUBX.W/L` in
+memoria sbagliano, e la causa sembrava essere se il side effect di
+`-(An)` sopravviva a un Address Error. Redatta ADR-0019 con una regola
+unica ("committa prima dell'accesso"), lanciata la revisione
+indipendente di Gate 2. **FAIL, nove ritrovamenti bloccanti**, fra cui
+F-7: l'evidenza copriva una sola istruzione a una sola taglia mentre il
+cambiamento avrebbe toccato lo strato che serve MOVE, Scc e BTST.
 
-Ho riverificato di persona i tre ritrovamenti decisivi prima di
-accettarli:
+**Raccogliere quell'evidenza ha confutato l'ADR.** Il side effect non
+committa sempre. Committa in alcune combinazioni istruzione/modo/taglia
+e non in altre, in modo **unanime dentro ogni riga**, e lo split è
+**specifico dell'istruzione**, non una proprietà del modo di
+indirizzamento:
 
-1. **"Osservabile solo su fault" è FALSO.** `am_cpu.c` documenta *"cpu
-   completely untouched"* sul percorso `am_status_t != AM_OK` in **1.981
-   punti**, e l'harness memfault di R0355 rende quel percorso
-   osservabile — e non è un fault del 68000. Applicando la regola si
-   rompono 23 CHECK congelati, 21 su quel percorso.
-2. **Esiste un controesempio sul percorso di successo.** `am_cpu.h:1353`
-   documenta che MOVEM, quando il proprio registro indirizzo è nella
-   lista, scrive il valore **originale** — ottenuto proprio differendo
-   il commit alla fine. `MOVEM.W A1-A3,-(A3)` non fallisce da nessuna
-   parte e cambierebbe comportamento.
-3. **Due errori aritmetici nella mia evidenza.** 761 + 0 = 761, non 817:
-   i 56 mancanti (tutti `Ay == A7`) non li avevo dichiarati in quella
-   tabella. E i 269 sono un **sottoinsieme** degli 817, quindi "1.086
-   casi" li contava due volte. Corretti in loco.
+> `MOVE.L -(An),Dn` committa su una lettura long che fallisce (18 casi);
+> `ADDX.L -(Ay),-(Ax)` **non** committa (829 casi). Stesso modo, stessa
+> taglia, stessa direzione, esiti opposti, nessuna delle due rumorosa.
 
-Il revisore ha anche fornito un argomento migliore del mio a favore
-della *direzione* dell'ADR: **un accesso a byte non può mai sollevare un
-Address Error**, ed è esattamente per questo che R0370 misura ADDX.B al
-100% mentre ADDX.W sta al 67,32%. Lo scope va rifatto: i siti che
-computano un indirizzo con side effect e poi vi accedono sono **221**,
-non 10, e MOVEM va **escluso**, non incluso.
+Una regola formulata a livello dello strato EA non può esprimerlo, e
+scegliere fra le due letture disponibili — divergenza reale del
+microcodice, oppure incoerenza di MAME — sarebbe conoscenza fabbricata
+(§6.4). Distinguerle richiede una traccia bus hardware o documentazione
+Motorola sul microcodice: nessuna delle due è disponibile.
+
+**Consegnato:** `tools/vecquery_sideeffect.py` committato, così che le
+cifre siano riproducibili (chiude F-18: prima nemmeno Francesco poteva
+riderivare 817/761/269/213 da qualcosa di committato); la matrice
+misurata per istruzione/modo/taglia; il verdetto di Gate 2 archiviato;
+ADR-0019 marcata **Withdrawn**; il debito §24.3 di ADR-0017
+**ri-registrato molto meglio caratterizzato** — non più "ADDX.W è al
+67%" ma una matrice con righe unanimi e una contraddizione nominata.
+
+**Non consegnato:** ADDX.W/L e SUBX.W/L restano misurabilmente sbagliati.
+È l'esito corretto: l'unico cambiamento che li migliorerebbe è quello che
+questa release ha appena mostrato di non poter giustificare.
+
+**Cinque errori miei, registrati perché è il processo a generalizzare.**
+Due hanno fabbricato falsi controesempi (un filtro sorgente incompleto
+su MOVE che faceva sembrare misto uno split in realtà unanime; 26 casi
+`Ay == A7` che sembravano non spingere il frame perché il delta di SSP
+era 16 e non 14). Tre li ha trovati il Gate 2 nella mia relazione
+(761 + 0 ≠ 817 con i 56 mancanti non dichiarati; i 269 contati come
+campione aggiuntivo quando sono un sottoinsieme; il corpus chiamato
+"hardware-derived" proprio nelle frasi portanti quando è derivato dal
+microcodice di MAME). Lo strumento committato gestisce esplicitamente
+entrambe le complicazioni di A7 e restringe MOVE alle forme a un solo
+accesso, perché nessuna di quelle classi possa ripresentarsi in silenzio.
 
 ## R0372 — FROZEN (2026-08-25): un'asserzione congelata che non
 ## verificava nulla
