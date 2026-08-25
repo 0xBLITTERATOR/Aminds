@@ -45,8 +45,14 @@ hash, and the frozen binary still matches its recorded hash.
 
 25,446 PASS, zero FAIL.
 
-## V-6 — What this does NOT validate
+## V-6 — What this did NOT validate, and what did
 
-**That it runs on the board.** Not one instruction of this release has
-executed on Raspberry Pi 4 hardware. That step is Francesco's alone and
-has not been attempted or simulated.
+Nothing in this host report executed on Raspberry Pi 4 hardware. That
+step was Francesco's alone.
+
+**He performed it on 25/08/2026 and the diff against the golden returned
+`IDENTICAL`** — see `../target/validation_report.md`. Every colour-clock
+figure predicted by V-2 above was reproduced exactly on the board.
+
+Measured there: **5.095 s wall clock, 7.45× real Amiga speed**, generic
+timer 54 MHz.

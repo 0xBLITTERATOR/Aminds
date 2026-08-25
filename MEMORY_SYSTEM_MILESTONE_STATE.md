@@ -968,7 +968,7 @@ nessuno aveva contato.
 Zero-diff §7 **letteralmente vuoto** su `src/machine/` e
 `include/aminds/`.
 
-## R0375 — IMPLEMENTATA (2026-08-25), in attesa di validazione hardware
+## R0375 — FROZEN (2026-08-25): **VALIDATA SU HARDWARE, diff IDENTICAL**
 
 Il guest congelato di R0362 sul Pi 4, con criterio di successo **byte-identico**.
 
@@ -994,6 +994,55 @@ Il confronto è un `diff` committato con il comando esatto, perché venti
 righe più venti intervalli controllati a occhio non sono una validazione.
 
 16 controlli immagine su 16, zero-diff §7 vuoto, floor host 25.446 PASS.
+
+---
+
+### R0375 — l'esito
+
+**Il `diff` contro il golden committato ha restituito `IDENTICAL`.**
+Tutti e venti i valori di `cck` e tutti e venti gli intervalli —
+deviazioni individuali comprese, `-2`, `-1`, `-4`, `-8`, … `+0` alla
+riga 18 — byte-identici fra un Apple M1 Pro e un Raspberry Pi 4.
+
+Il clock del modello è indipendente dalla piattaforma **per
+costruzione**; ora lo è **per misura**, sulla piattaforma di riferimento,
+e l'uguaglianza è esatta, non approssimata.
+
+| | wall clock per 38,000 s di tempo Amiga | rapporto |
+|---|---|---|
+| **Raspberry Pi 4, `-O2`, MMU + cache** | **5,095 s** | **7,45×** |
+| host di sviluppo, M1 Pro, `-O3` | 0,770 s | 49,38× |
+
+Generic timer a 54 MHz. L'host è 6,6× più veloce per core.
+
+**Entrambe le previsioni scritte prima della prova hanno tenuto:** il
+limite dichiarato era 60 s ("deliberatamente generoso") e la corsa è
+durata 5,095 s; la banda prevista era 5–20× più lento dell'host e il
+misurato è 6,6×.
+
+**7,45× sulla piattaforma di riferimento è margine comodo**, non una
+cifra scomoda — e conta, perché la milestone Custom Chipset ne spenderà
+una parte.
+
+## R0376 e R0377 — SODDISFATTE da R0374 e R0375, identificatori ritirati
+
+Il brief §1 le elenca come release separate, ma il brief **stesso** ne
+colloca il contenuto altrove: §4 dice che il boot trace è *"a
+deliverable, not a convenience"* **di R0374**, e §5.3 mette la misura di
+performance **dentro R0375**. §1 e §4/§5.3 assegnano lo stesso lavoro a
+due release diverse; sono state implementate dove il brief lo descrive
+in dettaglio.
+
+Aprire release il cui intero contenuto sono marker già esistenti, già
+funzionanti e già esercitati su hardware sarebbe macchinario senza un
+caso (§7.2) e scope creep del tipo che il §8 del brief stesso vieta.
+Identificatori ritirati e mai riusati (§10.1), disposizione registrata
+in `releases/R0376_*/` e `releases/R0377_*/` con il ragionamento —
+inclusa la misura, resa citabile lì per le release di performance
+future.
+
+**Se Francesco preferisce che siano aperte formalmente, lo dica: è un
+giudizio registrato apertamente, non una decisione presa in silenzio.**
 
 ---
 

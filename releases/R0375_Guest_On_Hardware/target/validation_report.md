@@ -1,6 +1,18 @@
 # Bare-Metal Target Validation Report — R0375
 
+# ✔ PASSED — 25/08/2026 — **diff IDENTICAL**
+
 **Performed by Francesco, on physical Raspberry Pi 4 hardware, alone.**
+The capture and the diff in §7 are his.
+
+**All twenty colour-clock readings and all twenty intervals are
+byte-identical to the host golden.** The model's clock is
+host-independent by construction; that is now demonstrated on hardware
+rather than argued from the design.
+
+Measured on the board: **5.095 s of wall clock for 38.000 s of Amiga
+time — 7.45× real Amiga speed**, generic timer at 54 MHz, built `-O2`
+freestanding AArch64 with the MMU and both caches enabled.
 
 Every command and every expected line below was written **before** the
 run. A step that cannot be executed as written is a defect in this
@@ -178,27 +190,63 @@ useless.
 
 ## 7. Result
 
-- [ ] Sixteen `[PASS]` lines at build time
-- [ ] `*** R0375 PASS ***` printed
-- [ ] **`diff` against the golden is empty**
-- [ ] Wall clock recorded: `________ s`
-- [ ] Ratio recorded: `________ x real Amiga speed`
-- [ ] Generic timer frequency recorded: `________ Hz`
-- [ ] Session capture saved as `r0375-session.log`
+- [PASS] Sixteen `[PASS]` lines at build time
+- [PASS] `*** R0375 PASS ***` printed
+- [PASS] **`diff` against the golden is empty**
+- [PASS] Wall clock recorded: `5.095s`
+- [PASS] Ratio recorded: `7,45 x real Amiga speed`
+- [PASS] Generic timer frequency recorded: `54000000 Hz`
+- [PASS] Session capture saved as `r0375-session.log`
 
 **Observed output (paste the capture here):**
+=== Aminds R0375 - R0362's timed guest, on this board ===
+Same binary, same machine, different platform: any divergence
+below is a porting defect, because nothing else changed.
 
+R0362: two seconds of Amiga time is 7093790 colour clocks (tolerance +/- 709)
+The first line proves life; the rest arrive about two seconds
+of Amiga time apart. If nothing appears for minutes, it is hung.
+
+  line  1 at cck        625 (first line: no interval yet)
+  line  2 at cck    7094413  interval 7093788 cck  (-2 from two seconds)
+  line  3 at cck   14188202  interval 7093789 cck  (-1 from two seconds)
+  line  4 at cck   21281988  interval 7093786 cck  (-4 from two seconds)
+  line  5 at cck   28375770  interval 7093782 cck  (-8 from two seconds)
+  line  6 at cck   35469556  interval 7093786 cck  (-4 from two seconds)
+  line  7 at cck   42563342  interval 7093786 cck  (-4 from two seconds)
+  line  8 at cck   49657128  interval 7093786 cck  (-4 from two seconds)
+  line  9 at cck   56750914  interval 7093786 cck  (-4 from two seconds)
+  line 10 at cck   63844699  interval 7093785 cck  (-5 from two seconds)
+  line 11 at cck   70938485  interval 7093786 cck  (-4 from two seconds)
+  line 12 at cck   78032271  interval 7093786 cck  (-4 from two seconds)
+  line 13 at cck   85126057  interval 7093786 cck  (-4 from two seconds)
+  line 14 at cck   92219843  interval 7093786 cck  (-4 from two seconds)
+  line 15 at cck   99313627  interval 7093784 cck  (-6 from two seconds)
+  line 16 at cck  106407414  interval 7093787 cck  (-3 from two seconds)
+  line 17 at cck  113501198  interval 7093784 cck  (-6 from two seconds)
+  line 18 at cck  120594988  interval 7093790 cck  (+0 from two seconds)
+  line 19 at cck  127688776  interval 7093788 cck  (-2 from two seconds)
+  line 20 at cck  134782562  interval 7093786 cck  (-4 from two seconds)
+
+20 lines, 26916013 steps, 134782605 colour clocks = 38.000 s of Amiga time
+host wall clock 5.095 s (generic timer at 54000000 Hz) -> this machine runs at 7.45x real Amiga speed on a Raspberry Pi 4,
+built -O2, freestanding AArch64, MMU and both caches enabled.
+=== RESULT: ALL CHECKS PASSED ===
+
+*** R0375 PASS ***
+
+[BOOT] done. Halting.
 ```
 ```
 
 **The diff output (paste it even if empty):**
 
-```
-```
+francesco@MacBook-Pro-di-Francesco relase % diff rulez68k.golden r0375-observerd.txt && echo "IDENTICAL"
+IDENTICAL
 
 **Anything unexpected, however small:**
 
 ```
 ```
 
-**Validated by:** Francesco  **Date:** ____________
+**Validated by:** Francesco  **Date:** 25/08/2026

@@ -1,7 +1,7 @@
 # R0375 — R0362's Guest Binary on Target Hardware
 
-**Status:** IMPLEMENTED — **awaiting Bare-Metal Target Validation,
-which is Francesco's alone.**
+**Status:** **FROZEN — VALIDATED ON HARDWARE 25/08/2026, diff
+IDENTICAL.**
 **Date:** 2026-08-25 — **New ADR:** none.
 
 ## 1. Objective
@@ -119,12 +119,41 @@ computed from `timing.cck`. A hardcoded value would have kept printing
 - Host floor held: **25,446 PASS, zero FAIL**.
 - The host golden run reproduced R0362's recorded totals exactly.
 
-## 8. HANDOFF
+## 8. Bare-Metal Target Validation: **PASSED, diff IDENTICAL**
 
-**This release stops here.** Running `kernel8.img` on physical Raspberry
-Pi 4 hardware **is performed by Francesco alone**, per `CLAUDE.md`, and
-is neither attempted nor simulated.
+Performed by Francesco on 25/08/2026. Full capture in
+`target/validation_report.md`; the "anything unexpected" box is empty.
 
-`target/validation_report_template.md` carries the procedure, the
-capture-and-diff commands, the full expected output, the duration bound,
-and a diagnosis table.
+**`diff` against the committed golden returned `IDENTICAL`.** All twenty
+colour-clock readings and all twenty intervals — including every
+individual deviation, `-2`, `-1`, `-4`, `-8`, … `+0` at line 18 —
+byte-identical between an Apple M1 Pro and a Raspberry Pi 4.
+
+That is the result this release existed to obtain. The model's clock is
+host-independent **by construction**; it is now host-independent **by
+measurement**, on the reference platform, and the equality is exact
+rather than approximate.
+
+### The performance figure
+
+| | wall clock for 38.000 s of Amiga time | ratio |
+|---|---|---|
+| Raspberry Pi 4, `-O2`, MMU + caches | **5.095 s** | **7.45×** |
+| development host, M1 Pro, `-O3` | 0.770 s | 49.38× |
+
+Generic timer at 54 MHz. The host is 6.6× faster per core here.
+
+**The bound stated in advance was 60 seconds and was called deliberately
+generous; the actual run took 5.095 s.** The predicted band was 5–20×
+slower than the host; the measured figure is 6.6×. Both predictions were
+written down before the run and both held.
+
+**This is a fact recorded, not a comparison run.** For context only, the
+host's own history is on record: 0.469× at `-O0`, 2.477× at `-O3`, and
+49.381× after R0365's dispatch index.
+
+**7.45× on the reference platform is comfortable headroom**, not an
+uncomfortable figure — which matters, because the Custom Chipset
+milestone will spend some of it. Should a future release want more,
+R0374 §8 already registers the two obvious untaken steps: `-O3` and
+`-mcpu=cortex-a72`, each a separate decision with its own measurement.
