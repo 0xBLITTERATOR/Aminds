@@ -1,9 +1,12 @@
-# config.txt for R0123 - CPU Bare-Metal Bring-Up.
+# config.txt for the Raspberry Pi 4 bare-metal build.
+#
+# Unchanged since R0123: the boot mechanism is the same, and R0374 adds
+# nothing the firmware needs to know about.
 #
 # Copy this file, together with the kernel8.img produced by this
 # directory's own build, onto the FAT32 boot partition of the target
 # SD card - see
-# releases/R0123_CPU_Bare_Metal_Bring_Up/target/validation_report_template.md
+# releases/R0374_Target_Configuration/target/validation_report_template.md
 # for the full hands-on procedure.
 
 # Boot the ARM cores in 64-bit (AArch64) mode and load kernel8.img.

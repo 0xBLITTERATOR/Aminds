@@ -1,0 +1,35 @@
+/*
+ * mmu.h -- R0374. The target execution environment's memory system.
+ *
+ * Confined to src/hal/rpi4/ per ADR-0008; never included from
+ * src/machine/.
+ */
+#ifndef AMINDS_HAL_RPI4_MMU_H
+#define AMINDS_HAL_RPI4_MMU_H
+
+#include <stdint.h>
+
+/*
+ * Builds a flat identity map, then enables the MMU, the data cache and
+ * the instruction cache, in that order.
+ *
+ * WHY THIS IS NOT OPTIONAL, and why there is no cheaper version. Arm,
+ * "Learn the architecture - AArch64 memory attributes and properties"
+ * v2.0, verbatim: "When the MMU is disabled, all memory accesses are
+ * treated as Device-nGnRnE memory type", and "The data cache has no
+ * effect when the MMU is disabled."
+ *
+ * am_machine_t is 1,310,912 bytes. Without translation tables every
+ * load and store across it goes to DRAM unbuffered, un-gathered and in
+ * strict order, whatever SCTLR_EL1.C says. The page tables are not an
+ * optimisation layered on top of enabling the cache - they are the
+ * mechanism by which the cache becomes reachable at all.
+ */
+void mmu_enable(void);
+
+/* The physical address at and above which the BCM2711's peripherals
+ * live in low-peripheral mode, and which therefore must be mapped
+ * Device-nGnRnE. A UART mapped cacheable does not work. */
+#define MMU_DEVICE_BASE 0xFE000000u
+
+#endif

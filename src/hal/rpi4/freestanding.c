@@ -1,0 +1,205 @@
+/*
+ * freestanding.c
+ *
+ * R0374. The three C library functions the machine model needs, in a
+ * -nostdlib AArch64 environment.
+ *
+ * WHY THEY LIVE HERE AND NOT IN src/machine. The campaign's zero-diff
+ * requirement is literal: `git diff` on src/machine/ and
+ * include/aminds/ must be EMPTY. A freestanding environment may
+ * legitimately provide C library functions, and nothing obliges it to
+ * provide only the four the standard names. Supplying snprintf means
+ * am_cpu_dump_state compiles and links UNCHANGED; rewriting its
+ * formatting, or guarding it out of the target build, would both have
+ * modified the machine model for a purely platform-driven reason.
+ *
+ * The set is exactly three, and that is measured rather than assumed:
+ * `nm` over the six cross-compiled src/machine objects reports exactly
+ * memset, memcpy and snprintf as undefined outside the model itself.
+ * See specs/build_chain_reconstruction.md.
+ */
+#include <stddef.h>
+#include <stdint.h>
+#include <stdarg.h>
+
+/*
+ * A compiler at -O2 will happily recognise the loop below AS memset and
+ * replace it with a call to memset - which is this function, and which
+ * would recurse until the 16 KiB stack is gone. -fno-builtin does not
+ * reliably prevent it; the loop-distribution pass is a separate
+ * mechanism. src/hal/rpi4/CMakeLists.txt therefore compiles THIS FILE
+ * with -fno-tree-loop-distribute-patterns, and Gate 4 disassembles the
+ * object to prove neither function calls itself.
+ */
+
+void *memset(void *dest, int c, size_t n);
+void *memcpy(void *dest, const void *src, size_t n);
+int snprintf(char *buffer, size_t size, const char *format, ...);
+
+void *memset(void *dest, int c, size_t n)
+{
+    unsigned char *d = (unsigned char *)dest;
+    unsigned char byte = (unsigned char)c;
+    size_t i = 0u;
+
+    /* Byte head, until 8-byte aligned. */
+    while (i < n && (((uintptr_t)(d + i)) & 7u) != 0u) {
+        d[i] = byte;
+        i++;
+    }
+    /* Eight bytes at a time: am_memory_init clears 1,310,744 bytes in
+     * one call, and byte-at-a-time would be gratuitous. Nothing
+     * cleverer than this is wanted. */
+    if (n - i >= 8u) {
+        uint64_t pattern = (uint64_t)byte;
+        uint64_t *w;
+
+        pattern |= pattern << 8;
+        pattern |= pattern << 16;
+        pattern |= pattern << 32;
+        w = (uint64_t *)(void *)(d + i);
+        while (n - i >= 8u) {
+            *w = pattern;
+            w++;
+            i += 8u;
+        }
+    }
+    while (i < n) {
+        d[i] = byte;
+        i++;
+    }
+    return dest;
+}
+
+void *memcpy(void *dest, const void *src, size_t n)
+{
+    unsigned char *d = (unsigned char *)dest;
+    const unsigned char *s = (const unsigned char *)src;
+    size_t i;
+
+    /* The model's only memcpy is am_memory_load_rom, copying at most
+     * 256 KiB into an aligned array. Plain forward byte copy is correct
+     * for every non-overlapping case, which is all memcpy promises. */
+    for (i = 0u; i < n; i++) {
+        d[i] = s[i];
+    }
+    return dest;
+}
+
+/* ------------------------------------------------------------------ */
+/* snprintf: exactly what the machine model asks for, and nothing else. */
+/* ------------------------------------------------------------------ */
+
+/*
+ * am_cpu_dump_state is the only caller in src/machine. Its format string
+ * uses "%08" PRIX32 and "%04" PRIX32 - and PRIX32 expands to "X" on this
+ * toolchain, verified rather than assumed - plus literal text.
+ *
+ * So: zero-padded, width-specified, uppercase hexadecimal of a 32-bit
+ * unsigned, and literals. Any other conversion FAILS LOUDLY: it writes a
+ * visible marker AND returns a negative value, so am_cpu_dump_state's own
+ * `written < 0` check turns it into AM_ERROR_INVALID_ARGUMENT. It must
+ * never print something plausible instead (Manifest Sec 7.2, No Magic).
+ */
+
+#define SNPRINTF_BAD_DIRECTIVE (-1)
+
+static void emit(char *buffer, size_t size, size_t *count, char c)
+{
+    /* Write only while a NUL will still fit after it; keep counting
+     * regardless, because the return value is the length that WOULD
+     * have been written. */
+    if (size != 0u && (*count + 1u) < size) {
+        buffer[*count] = c;
+    }
+    (*count)++;
+}
+
+static void emit_hex32(char *buffer, size_t size, size_t *count,
+                       uint32_t value, unsigned width)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    char tmp[8];
+    unsigned len = 0u;
+    unsigned i;
+
+    do {
+        tmp[len] = digits[value & 0xFu];
+        len++;
+        value >>= 4;
+    } while (value != 0u && len < 8u);
+
+    for (i = len; i < width; i++) {
+        emit(buffer, size, count, '0');
+    }
+    for (i = len; i > 0u; i--) {
+        emit(buffer, size, count, tmp[i - 1u]);
+    }
+}
+
+int snprintf(char *buffer, size_t size, const char *format, ...)
+{
+    va_list args;
+    size_t count = 0u;
+    const char *p = format;
+    int failed = 0;
+
+    if (format == NULL) {
+        return SNPRINTF_BAD_DIRECTIVE;
+    }
+
+    va_start(args, format);
+    while (*p != '\0') {
+        if (*p != '%') {
+            emit(buffer, size, &count, *p);
+            p++;
+            continue;
+        }
+        p++;
+        if (*p == '%') {
+            emit(buffer, size, &count, '%');
+            p++;
+            continue;
+        }
+        {
+            unsigned width = 0u;
+
+            /* Optional '0' flag, then optional decimal width. Only the
+             * zero-padded form is supported, because it is the only one
+             * asked for. */
+            if (*p == '0') {
+                p++;
+            }
+            while (*p >= '0' && *p <= '9') {
+                width = (width * 10u) + (unsigned)(*p - '0');
+                p++;
+            }
+            if (*p == 'X') {
+                emit_hex32(buffer, size, &count,
+                           (uint32_t)va_arg(args, unsigned int), width);
+                p++;
+            } else {
+                /* LOUD: a marker in the output AND a negative return. */
+                emit(buffer, size, &count, '<');
+                emit(buffer, size, &count, '?');
+                emit(buffer, size, &count, 'f');
+                emit(buffer, size, &count, 'm');
+                emit(buffer, size, &count, 't');
+                emit(buffer, size, &count, '>');
+                failed = 1;
+                if (*p != '\0') {
+                    p++;
+                }
+            }
+        }
+    }
+    va_end(args);
+
+    if (size != 0u) {
+        buffer[(count < size) ? count : (size - 1u)] = '\0';
+    }
+    if (failed != 0) {
+        return SNPRINTF_BAD_DIRECTIVE;
+    }
+    return (int)count;
+}

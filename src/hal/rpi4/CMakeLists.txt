@@ -32,6 +32,20 @@ if(NOT CMAKE_CROSSCOMPILING)
         "this cmake invocation is running on.")
 endif()
 
+# R0374: the C standard, pinned to match the host build.
+#
+# This is not tidiness. The root CMakeLists.txt sets CMAKE_C_STANDARD 17;
+# this build set none, and GCC 15 defaults to C23. src/machine's 55,096
+# lines were validated across 373 Releases as C17, and C23 is not a
+# superset in practice - bool/true/false become keywords, an empty
+# parameter list means (void), K&R declarations are gone. Compiling the
+# model as a different language than the one every prior Release
+# validated would have produced errors whose obvious "fix" was to edit
+# src/machine, violating this campaign's zero-diff requirement for a
+# reason that is not in the code at all.
+set(CMAKE_C_STANDARD 17)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+
 add_compile_options(
     -Wall -Wextra -Werror
     -ffreestanding
@@ -39,11 +53,44 @@ add_compile_options(
     -mgeneral-regs-only
 )
 
+# R0374: optimisation. This build had NO -O flag at all and does not
+# default CMAKE_BUILD_TYPE, so it was -O0 - irrelevant for R0123's UART
+# echo loop, decisive for a 55,096-line interpreter. R0363 measured -O0
+# running the model 5.3x slower than -O3.
+#
+# -O2 and not -O3, because of -Werror: this code had never met
+# aarch64-none-elf-gcc 15.2 at any optimisation level. Raising it
+# further is a separate, later decision with its own measurement.
+add_compile_options(-O2)
+
+# R0374: the machine model, linked into kernel8.img for the first time.
+# src/machine is platform-independent by construction (ADR-0008), so it
+# is compiled here unmodified - this campaign's zero-diff requirement is
+# literal, and `git diff` on src/machine/ and include/aminds/ is empty.
+set(AMINDS_ROOT ${CMAKE_CURRENT_SOURCE_DIR}/../../..)
+include_directories(${AMINDS_ROOT}/include)
+
 add_executable(aminds_rpi4_boot
     boot.S
     uart0.c
+    mmu.c
+    freestanding.c
     main.c
+    ${AMINDS_ROOT}/src/machine/am_bus.c
+    ${AMINDS_ROOT}/src/machine/am_chipset.c
+    ${AMINDS_ROOT}/src/machine/am_cpu.c
+    ${AMINDS_ROOT}/src/machine/am_machine.c
+    ${AMINDS_ROOT}/src/machine/am_memory.c
+    ${AMINDS_ROOT}/src/machine/am_timing.c
 )
+
+# freestanding.c IMPLEMENTS memset and memcpy. At -O2 a compiler will
+# recognise those loops as memset/memcpy and replace them with calls -
+# to themselves - until the 16 KiB stack is gone. -fno-builtin does not
+# reliably prevent it; loop distribution is a separate pass. Gate 4
+# disassembles the object and proves neither function calls itself.
+set_source_files_properties(freestanding.c PROPERTIES
+    COMPILE_OPTIONS "-fno-tree-loop-distribute-patterns")
 set_target_properties(aminds_rpi4_boot PROPERTIES SUFFIX ".elf")
 
 target_link_options(aminds_rpi4_boot PRIVATE
@@ -67,6 +114,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E env
             RPI4_OBJDUMP=${CMAKE_OBJDUMP}
             RPI4_READELF=${RPI4_READELF}
+            RPI4_NM=${RPI4_TOOLCHAIN_BIN}/aarch64-none-elf-nm
             bash ${CMAKE_CURRENT_SOURCE_DIR}/../../../tools/check_rpi4_boot_image.sh
             $<TARGET_FILE:aminds_rpi4_boot>
             ${CMAKE_CURRENT_BINARY_DIR}/kernel8.img

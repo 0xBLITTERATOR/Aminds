@@ -20,6 +20,7 @@ FAIL=0
 ELF="${1:?usage: check_rpi4_boot_image.sh <elf> <kernel8.img>}"
 IMG="${2:?usage: check_rpi4_boot_image.sh <elf> <kernel8.img>}"
 OBJDUMP="${RPI4_OBJDUMP:-aarch64-none-elf-objdump}"
+NM="${RPI4_NM:-${OBJDUMP%objdump}nm}"
 READELF="${RPI4_READELF:-aarch64-none-elf-readelf}"
 
 echo "=== Checking ${ELF} entry point ==="
@@ -47,6 +48,93 @@ if [ "${SIZE}" -gt 0 ] && [ "${SIZE}" -lt 1048576 ]; then
 else
     echo "  [FAIL] kernel8.img is ${SIZE} bytes - either empty or implausibly large (check that .bss is marked NOLOAD in link.ld)"
     FAIL=1
+fi
+
+# ------------------------------------------------------------------
+# R0374 additions. R0123's image was three translation units and an
+# empty .bss; this one links 55,096 lines of machine model and 1.39 MiB
+# of .bss. These three checks exist because nobody had looked.
+# ------------------------------------------------------------------
+
+sym_addr() { "${NM}" "${ELF}" 2>/dev/null | awk -v s="$1" '$3 == s { print $1 }' | head -1; }
+
+echo "=== Checking .bss size (R0374) ==="
+BSS_START=$(sym_addr __bss_start)
+BSS_END=$(sym_addr __bss_end)
+if [ -z "${BSS_START}" ] || [ -z "${BSS_END}" ]; then
+    echo "  [FAIL] __bss_start / __bss_end not found in the ELF"
+    FAIL=1
+else
+    BSS_SIZE=$(( 0x${BSS_END} - 0x${BSS_START} ))
+    echo "  __bss_start=0x${BSS_START}  __bss_end=0x${BSS_END}  size=${BSS_SIZE} bytes"
+    # am_machine_t is 1,310,912 bytes and ADR-0018's dispatch index is a
+    # further 131,072. Anything far outside that is a linking surprise,
+    # which is the whole point of printing it.
+    if [ "${BSS_SIZE}" -ge 1400000 ] && [ "${BSS_SIZE}" -lt 8388608 ]; then
+        echo "  [PASS] .bss is ${BSS_SIZE} bytes - the machine instance and the dispatch index are linked"
+    else
+        echo "  [FAIL] .bss is ${BSS_SIZE} bytes - expected roughly 1.4 MiB; is g_machine actually linked?"
+        FAIL=1
+    fi
+    # boot.S clears .bss eight bytes at a time and stops on x0 >= x1.
+    if [ $(( 0x${BSS_END} % 8 )) -eq 0 ] && [ $(( 0x${BSS_START} % 8 )) -eq 0 ]; then
+        echo "  [PASS] both __bss_start and __bss_end are 8-byte aligned - bss_clear_loop can neither overrun nor under-clear"
+    else
+        echo "  [FAIL] .bss bounds are not 8-byte aligned - bss_clear_loop would overrun or under-clear"
+        FAIL=1
+    fi
+fi
+
+echo "=== Checking _stack_top (R0374) ==="
+STACK_TOP=$(sym_addr _stack_top)
+if [ -z "${STACK_TOP}" ]; then
+    echo "  [FAIL] _stack_top not found in the ELF"
+    FAIL=1
+else
+    echo "  _stack_top=0x${STACK_TOP}"
+    # It must sit above .bss (the stack is placed after it) and well
+    # inside the Pi 4's RAM. The concern is not capacity; it is that
+    # nobody has looked.
+    if [ -n "${BSS_END}" ] && [ $(( 0x${STACK_TOP} )) -gt $(( 0x${BSS_END} )) ] \
+       && [ $(( 0x${STACK_TOP} )) -lt $(( 0x10000000 )) ]; then
+        echo "  [PASS] _stack_top is above __bss_end and inside RAM"
+    else
+        echo "  [FAIL] _stack_top=0x${STACK_TOP} does not sit above __bss_end inside RAM"
+        FAIL=1
+    fi
+fi
+
+echo "=== Checking freestanding libc resolution (R0374) ==="
+UNDEF=$("${NM}" -u "${ELF}" 2>/dev/null | grep -v '^\s*$' | wc -l)
+if [ "${UNDEF}" -eq 0 ]; then
+    echo "  [PASS] the linked image has no undefined symbols at all"
+else
+    echo "  [FAIL] ${UNDEF} undefined symbol(s) remain in the linked image:"
+    "${NM}" -u "${ELF}" 2>/dev/null | sed 's/^/      /'
+    FAIL=1
+fi
+for f in memset memcpy snprintf; do
+    if "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${f}\$"; then
+        echo "  [PASS] ${f} resolves to a local definition in src/hal/rpi4"
+    else
+        echo "  [FAIL] ${f} has no local definition - a -nostdlib link cannot supply it"
+        FAIL=1
+    fi
+done
+# memset and memcpy must not have been compiled into calls to themselves.
+if "${OBJDUMP}" -d "${ELF}" 2>/dev/null \
+   | awk '/^[0-9a-f]+ <memset>:/,/^$/' | grep -qE 'bl[[:space:]]+.*<memset>'; then
+    echo "  [FAIL] memset contains a call to memset - the loop was pattern-matched back into a libc call"
+    FAIL=1
+else
+    echo "  [PASS] memset does not call itself"
+fi
+if "${OBJDUMP}" -d "${ELF}" 2>/dev/null \
+   | awk '/^[0-9a-f]+ <memcpy>:/,/^$/' | grep -qE 'bl[[:space:]]+.*<memcpy>'; then
+    echo "  [FAIL] memcpy contains a call to memcpy - the loop was pattern-matched back into a libc call"
+    FAIL=1
+else
+    echo "  [PASS] memcpy does not call itself"
 fi
 
 exit ${FAIL}

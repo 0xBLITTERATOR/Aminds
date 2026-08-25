@@ -10,7 +10,13 @@
  * correct standalone regardless of what the firmware does before it
  * gets control.
  *
- * See releases/R0123_CPU_Bare_Metal_Bring_Up/specs/boot_sequence.md.
+ * R0374 adds exactly one thing to R0123's version: settling the
+ * exception level. Everything else about the target execution
+ * environment - translation tables, memory attributes, MMU and caches -
+ * is built in C, in mmu.c, because it is far more legible there and
+ * because assembly buys nothing once .bss is clear and a stack exists.
+ *
+ * See releases/R0374_Target_Configuration/specs/execution_environment.md.
  */
 
 .section ".text.boot"
@@ -26,6 +32,50 @@ park_loop:
     b       park_loop
 
 primary_core:
+    /*
+     * The exception level the firmware entered at is a FACT TO
+     * ESTABLISH, not to assume (campaign brief Sec 3.1). Read it,
+     * remember it in a callee-saved register so C can report it, and
+     * settle deliberately at EL1 - which is where SCTLR_EL1, TTBR0_EL1,
+     * MAIR_EL1 and TCR_EL1 all live, and therefore where the machine
+     * runs.
+     */
+    mrs     x19, CurrentEL
+    lsr     x19, x19, #2            /* x19 = entry EL, preserved to C */
+
+    cmp     x19, #2
+    b.ne    at_el1                  /* already EL1: nothing to drop */
+
+    /* --- EL2 -> EL1 --------------------------------------------- */
+
+    /* EL1 executes AArch64. */
+    mrs     x0, hcr_el2
+    orr     x0, x0, #(1 << 31)      /* HCR_EL2.RW */
+    msr     hcr_el2, x0
+
+    /* Let EL1 read the generic timer, and zero the virtual offset, so
+     * R0377's CNTPCT_EL0 measurement is possible at all. Doing it here
+     * is not anticipation: it cannot be done later, because EL2 is
+     * unreachable once we have dropped. */
+    mrs     x0, cnthctl_el2
+    orr     x0, x0, #3              /* EL1PCTEN | EL1PCEN */
+    msr     cnthctl_el2, x0
+    msr     cntvoff_el2, xzr
+
+    /* Enter EL1 with a KNOWN SCTLR_EL1: MMU, caches and alignment
+     * checking all off, RES1 bits set. mmu.c turns them on
+     * deliberately and in order; nothing is inherited from firmware. */
+    ldr     x0, =0x30D00800
+    msr     sctlr_el1, x0
+
+    /* EL1h (SP_EL1), all of DAIF masked. */
+    mov     x0, #0x3C5
+    msr     spsr_el2, x0
+    adr     x0, at_el1
+    msr     elr_el2, x0
+    eret
+
+at_el1:
     ldr     x0, =_stack_top
     mov     sp, x0
 
@@ -33,6 +83,12 @@ primary_core:
      * Zero .bss in assembly, not C: no C static/global variable can be
      * trusted to hold its initialized value until this loop has run,
      * so no C function may run before it.
+     *
+     * R0374 note: link.ld now aligns __bss_end to 8, so this loop can
+     * neither overrun nor under-clear. Before that alignment it could
+     * overrun by up to 7 bytes into the unused deep end of the stack -
+     * harmless, but harmless by accident. At 1.375 MiB of .bss the
+     * distinction stopped being theoretical.
      */
     ldr     x0, =__bss_start
     ldr     x1, =__bss_end
@@ -43,9 +99,11 @@ bss_clear_loop:
     b       bss_clear_loop
 bss_clear_done:
 
+    /* kernel_main(entry_exception_level) */
+    mov     x0, x19
     bl      kernel_main
 
-    /* kernel_main() never returns in this Release; guard anyway. */
+    /* kernel_main() never returns; guard anyway. */
 hang:
     wfe
     b       hang

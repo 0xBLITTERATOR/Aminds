@@ -1,31 +1,245 @@
 /*
  * main.c
  *
- * R0123 bring-up entry point. Proves the board boots to a known state
- * and PL011 UART0 works in both directions: prints a banner, then
- * echoes every character typed back to the terminal. No connection of
- * any kind to aminds_machine / the emulation core - out of scope for
- * this Release, see
- * releases/R0123_CPU_Bare_Metal_Bring_Up/R0123_CPU_Bare_Metal_Bring_Up.md.
+ * R0374 target-configuration entry point. Boots into the final
+ * execution environment, links the Aminds machine model into
+ * kernel8.img, initialises and resets a machine, and prints a result
+ * that DISTINGUISHES SUCCESS FROM SILENCE.
+ *
+ * The boot trace below replaces the staged-release structure Francesco
+ * struck out of the campaign brief. This release changes the execution
+ * environment and links 55,096 new lines at once; if it produced
+ * silence there would be a dozen candidate causes and no way to
+ * separate them. So each stage announces itself, and WHERE THE OUTPUT
+ * STOPS IS THE DIAGNOSIS.
  */
 #include "uart0.h"
+#include "mmu.h"
 
-void kernel_main(void);
+#include "aminds/am_machine.h"
+#include "aminds/am_memory.h"
+#include "aminds/am_cpu.h"
 
-void kernel_main(void)
+#include <stdint.h>
+#include <stddef.h>
+
+void kernel_main(uint64_t entry_exception_level);
+
+/*
+ * ADR-0016 C10: on the target, machine instances live in static storage
+ * or .bss, never on the 16 KiB stack link.ld reserves. am_machine_t is
+ * 1,310,912 bytes. This declaration is where that written rule stops
+ * being written and starts being linked.
+ */
+static am_machine_t g_machine;
+
+/* Room for am_cpu_dump_state's three lines. */
+static char g_dump[512];
+
+/* ------------------------------------------------------------------ */
+
+static void put_hex32(uint32_t v)
 {
-    uart0_init();
+    static const char digits[] = "0123456789ABCDEF";
+    int i;
 
-    uart0_puts("\r\n");
-    uart0_puts("Aminds R0123 - Raspberry Pi 4 Bare-Metal Bring-Up\r\n");
-    uart0_puts("PL011 UART0 (GPIO14/15, 115200 8N1) is alive.\r\n");
-    uart0_puts("Type a character to see it echoed back:\r\n");
-
-    for (;;) {
-        char c = uart0_getc();
-        uart0_putc(c);
-        if (c == '\r') {
-            uart0_putc('\n');
-        }
+    for (i = 7; i >= 0; i--) {
+        uart0_putc(digits[(v >> (i * 4)) & 0xFu]);
     }
+}
+
+static void put_hex64(uint64_t v)
+{
+    put_hex32((uint32_t)(v >> 32));
+    put_hex32((uint32_t)(v & 0xFFFFFFFFu));
+}
+
+static void put_dec(uint64_t v)
+{
+    char tmp[20];
+    int n = 0;
+
+    if (v == 0u) {
+        uart0_putc('0');
+        return;
+    }
+    while (v != 0u && n < 20) {
+        tmp[n] = (char)('0' + (int)(v % 10u));
+        n++;
+        v /= 10u;
+    }
+    while (n > 0) {
+        n--;
+        uart0_putc(tmp[n]);
+    }
+}
+
+/*
+ * The status codes this release can produce, named rather than printed
+ * as bare integers. A number Francesco has to look up is a defect in
+ * the release, not in him.
+ */
+static const char *status_name(am_status_t s)
+{
+    switch (s) {
+    case AM_OK:                           return "AM_OK";
+    case AM_ERROR_INVALID_ARGUMENT:       return "AM_ERROR_INVALID_ARGUMENT";
+    case AM_ERROR_NOT_INITIALIZED:        return "AM_ERROR_NOT_INITIALIZED";
+    case AM_ERROR_ALREADY_INITIALIZED:    return "AM_ERROR_ALREADY_INITIALIZED";
+    case AM_ERROR_OPCODE_NOT_IMPLEMENTED: return "AM_ERROR_OPCODE_NOT_IMPLEMENTED";
+    default:                              return "(unknown status)";
+    }
+}
+
+static void marker(const char *text)
+{
+    uart0_puts("[BOOT] ");
+    uart0_puts(text);
+    uart0_puts("\n");
+}
+
+/* ------------------------------------------------------------------ */
+
+/*
+ * The synthetic reset ROM image (campaign brief Sec 3.4).
+ *
+ * WHY THIS EXISTS. With no ROM loaded, the reset vectors read as zero
+ * through the overlay, so SSP and PC print as 00000000 - and every other
+ * register is zero from am_machine_init anyway. A machine that did
+ * NOTHING AT ALL would print almost the same thing, leaving cck as the
+ * only discriminating field. That is far too thin for a hands-on
+ * validation.
+ *
+ * With these bytes at offsets 0 and 4, the printed SSP and PC are values
+ * that can ONLY have arrived by running the reset through the timed bus,
+ * through the overlay, and through the ROM window.
+ */
+#define SYNTHETIC_SSP 0x00071234u
+#define SYNTHETIC_PC  0x00FC5678u
+
+static const unsigned char k_synthetic_rom[8] = {
+    (unsigned char)(SYNTHETIC_SSP >> 24), (unsigned char)(SYNTHETIC_SSP >> 16),
+    (unsigned char)(SYNTHETIC_SSP >> 8),  (unsigned char)(SYNTHETIC_SSP),
+    (unsigned char)(SYNTHETIC_PC >> 24),  (unsigned char)(SYNTHETIC_PC >> 16),
+    (unsigned char)(SYNTHETIC_PC >> 8),   (unsigned char)(SYNTHETIC_PC)
+};
+
+/* ------------------------------------------------------------------ */
+
+void kernel_main(uint64_t entry_exception_level)
+{
+    am_status_t status_init;
+    am_status_t status_rom;
+    am_status_t status_reset;
+    am_status_t status_dump;
+    uint64_t current_el;
+
+    /* Stage 1-2. boot.S has already settled the exception level and
+     * cleared .bss; C could not have run before either. This is the
+     * first output of the release, and if it does not appear the fault
+     * is firmware, SD card or UART clock - exactly as in R0123. */
+    uart0_init();
+    uart0_puts("\n");
+    uart0_puts("=== Aminds R0374 - Target Configuration ===\n");
+
+    uart0_puts("[BOOT] 1-2 entry reached, .bss cleared; firmware entry EL=");
+    put_dec(entry_exception_level);
+    __asm__ volatile("mrs %0, CurrentEL" : "=r"(current_el));
+    uart0_puts(", running at EL");
+    put_dec((current_el >> 2) & 3u);
+    uart0_puts("\n");
+
+    marker("3 building translation tables, enabling MMU + D-cache + I-cache");
+
+    mmu_enable();
+
+    /*
+     * Stage 4. THE CRITICAL MARKER. This is the first output produced
+     * through the new memory attributes; its appearance proves the
+     * PL011 window is still mapped Device-nGnRnE and that execution
+     * survived the translation regime change. Marker 3 printing and
+     * marker 4 not is a page-table or attribute fault, and nothing else.
+     */
+    marker("4 MMU and caches ENABLED - this line came through the new mapping");
+
+    marker("5 C environment live, machine model linked");
+
+    status_init = am_machine_init(&g_machine);
+    uart0_puts("[BOOT] 6 am_machine_init -> ");
+    uart0_puts(status_name(status_init));
+    uart0_puts("\n");
+    if (status_init != AM_OK) {
+        if (status_init == AM_ERROR_ALREADY_INITIALIZED) {
+            uart0_puts("       *** This status means the .bss clear did not work. ***\n");
+            uart0_puts("       am_machine_init cannot tell 'genuinely already\n");
+            uart0_puts("       initialized' from 'storage never zeroed', so a\n");
+            uart0_puts("       defective bss_clear_loop presents HERE, not as a\n");
+            uart0_puts("       crash and not as garbage. Check __bss_start,\n");
+            uart0_puts("       __bss_end and their alignment in link.ld.\n");
+        }
+        uart0_puts("*** R0374 FAILED at init ***\n");
+        return;
+    }
+
+    status_rom = am_memory_load_rom(&g_machine.memory, k_synthetic_rom,
+                                    (uint32_t)sizeof k_synthetic_rom);
+    uart0_puts("[BOOT] 7 am_memory_load_rom -> ");
+    uart0_puts(status_name(status_rom));
+    uart0_puts("\n");
+    if (status_rom != AM_OK) {
+        uart0_puts("*** R0374 FAILED at ROM load ***\n");
+        return;
+    }
+
+    status_reset = am_machine_reset(&g_machine);
+    uart0_puts("[BOOT] 8 am_machine_reset -> ");
+    uart0_puts(status_name(status_reset));
+    uart0_puts("\n");
+    if (status_reset != AM_OK) {
+        uart0_puts("*** R0374 FAILED at reset ***\n");
+        return;
+    }
+
+    /* ---- The result ---- */
+
+    uart0_puts("\n--- CPU state after reset ---\n");
+    status_dump = am_cpu_dump_state(&g_machine.cpu, g_dump, sizeof g_dump);
+    if (status_dump == AM_OK) {
+        uart0_puts(g_dump);
+    } else {
+        uart0_puts("am_cpu_dump_state -> ");
+        uart0_puts(status_name(status_dump));
+        uart0_puts("\n");
+    }
+
+    uart0_puts("\n--- Timing after reset ---\n");
+    uart0_puts("cck=");
+    put_dec(g_machine.timing.cck);
+    uart0_puts("  hpos=");
+    put_dec((uint64_t)g_machine.timing.hpos);
+    uart0_puts("  vpos=");
+    put_dec((uint64_t)g_machine.timing.vpos);
+    uart0_puts("  frame=");
+    put_dec((uint64_t)g_machine.timing.frame);
+    uart0_puts("\n");
+
+    uart0_puts("\n--- Expected ---\n");
+    uart0_puts("SSP=");
+    put_hex32(SYNTHETIC_SSP);
+    uart0_puts("  PC=");
+    put_hex32(SYNTHETIC_PC);
+    uart0_puts("  cck=20  hpos=20  vpos=0  frame=0\n");
+
+    if (g_machine.cpu.ssp == SYNTHETIC_SSP
+            && g_machine.cpu.pc == SYNTHETIC_PC
+            && g_machine.timing.cck == 20u) {
+        uart0_puts("\n*** R0374 PASS: the reset ran through the bus, the overlay\n");
+        uart0_puts("    and the ROM window, on the target, with MMU and caches on.\n");
+    } else {
+        uart0_puts("\n*** R0374 MISMATCH - see the diagnosis table in the\n");
+        uart0_puts("    validation report; do not interpret this yourself. ***\n");
+    }
+
+    uart0_puts("\n[BOOT] done. Halting.\n");
+    (void)put_hex64;
 }

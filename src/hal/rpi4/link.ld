@@ -24,6 +24,12 @@ SECTIONS
     . = ALIGN(8);
     __bss_start = .;
     .bss (NOLOAD) : { *(.bss) *(.bss.*) *(COMMON) }
+    /* R0374: boot.S's bss_clear_loop stores 8 bytes at a time and stops
+     * on `x0 >= x1`. Without this alignment __bss_end could sit mid-word
+     * and the loop would write up to 7 bytes past it. It landed in the
+     * unused deep end of the stack, so it was harmless - but harmless by
+     * accident, and .bss is now 1.375 MiB rather than nothing. */
+    . = ALIGN(8);
     __bss_end = .;
 
     . = ALIGN(16);
