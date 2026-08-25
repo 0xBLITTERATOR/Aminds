@@ -157,6 +157,13 @@ def main(json_path, ours_path, per_field=False, terse=False):
                 field[name + ' AGREE'] += 1
             else:
                 field[name + ' DIFFER'] += 1
+                if per_field and name == 'status register':
+                    ram0 = dict((x & 0xFFFFFF, v) for x, v in case['initial'].get('ram', []))
+                    ipc = (case['initial']['pc'] - 4) & 0xFFFFFF
+                    hi, lo = ram0.get(ipc), ram0.get((ipc + 1) & 0xFFFFFF)
+                    op = ((hi << 8) | lo) if (hi is not None and lo is not None) else 0
+                    field['SRDIFF op=%04X initial=%04X ours=%04X theirs=%04X'
+                          % (op, case['initial']['sr'], a, b)] += 1
                 if per_field and name.startswith('SSW defined'):
                     field['SSWDIFF ours=%02X theirs=%02X' % (a, b)] += 1
                     ram0 = dict((x & 0xFFFFFF, v) for x, v in case['initial'].get('ram', []))
