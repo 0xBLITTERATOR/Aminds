@@ -527,6 +527,39 @@ static void test_divs_timing(void)
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divs.w dn executes");
     expect_max(&cpu, 158u, 1u, 0u, "divs.w dn");
 
+    /*
+     * R0389 - THE OVERFLOW PATH, which had no timing coverage and was
+     * publishing nothing at all.
+     *
+     * divs_w_finish has three AM_OK exits. Two of them published; this
+     * one did not, and the row's publishes_timing gate is 1, so the
+     * dispatcher deliberately writes nothing behind a handler that
+     * returns AM_OK. The consequence in a running machine is worse
+     * than a wrong number: the field kept the PREVIOUS instruction's
+     * figures, which is the stale-value failure ADR-0014 Decision 3
+     * exists to make structurally impossible.
+     *
+     * The test therefore executes a NOP-like instruction first and
+     * asserts the DIVS overflow did not leave ITS figures standing -
+     * asserting the cell alone would also pass against a handler that
+     * published nothing if the field happened to start empty.
+     */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DIVS_W_MATCH | (1u << 9) | 0u);
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, AM_CPU_OPCODE_NOP);
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "a NOP runs first");
+    CHECK(cpu.last_instruction_timing.n == 4u,
+          "and leaves its own 4(1/0) in the field, which the next check must displace");
+    am_memory_write16(&memory, cpu.pc, opcode);
+    cpu.d[0] = 0x00000001u;      /* divisor 1 */
+    cpu.d[1] = 0x7FFFFFFFu;      /* dividend: quotient 0x7FFFFFFF does not fit a word */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divs.w dn overflow executes");
+    CHECK((cpu.sr & AM_CPU_SR_V) != 0u, "*** it really took the overflow path (V set)");
+    CHECK(cpu.d[1] == 0x7FFFFFFFu, "and left the destination untouched, as overflow must");
+    expect_max(&cpu, 158u, 1u, 0u, "divs.w dn overflow");
+
     /* divs.w ai: STARRED maximum 158 + Table 8-1 EA = 162(2/0), kind MAXIMUM */
     opcode = (uint16_t)(AM_CPU_OPCODE_DIVS_W_AI_MATCH | 0u);
     am_cpu_init(&cpu);

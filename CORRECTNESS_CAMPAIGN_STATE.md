@@ -41,11 +41,12 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0387** — Line 1010 / Line 1111 emulator traps.
+**Last frozen release: R0389** — the cycles column became kind-aware.
 
-**Next action: R0388 — CHK**, the first item of §3.1 of the
-post-group-0 roadmap brief. The brief asks for CHK in a release of its
-own, before the cheaper cycles-only items.
+**Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
+the manual's maximum already published), and TAS quarantined citing the
+corpus README. **Vector 5's unadded Table 8-14 "+" belongs to that
+release** (R0388 specs/ S-1).
 
 ### Headline state of the model
 
@@ -178,9 +179,24 @@ computing at the width the corpus transaction actually used.
 
 ### 5.3 The remaining brief items, in the order the brief sets
 
-- **§3.1 — CHK** (sr 10.9%, memory 23.6%, cycles 19.6%), its own
-  release, **next**. Then BCHG/BCLR/BSET cycles-only, and
-  ADD.w/AND.l/MOVE.l cycles.
+- **§3.1 — DONE (R0388, R0389).** CHK's only real defect was cycles.
+  BCHG/BCLR/BSET had **no defect at all** — the instrument was
+  reporting disclosed maxima as divergences. ADD.w and AND.l reduce to
+  two flagged cells needing a page image (below).
+- **TWO FLAGGED CELLS AWAIT A PAGE IMAGE FRANCESCO CAN OBTAIN.**
+  `ADDQ.W #imm,An` (Table 8-5 reads 4(1/0), corpus says 8, SUBQ's
+  identical shape reads 8) and `ANDI.L #imm,Dn` (reads 14(3/0), corpus
+  says 16, all four sibling immediates read 16). This environment has
+  no PDF rasteriser and the text extraction is damaged in those very
+  tables. **One page image of MC68000UM Table 8-5 settles both.**
+- **Old §3.1 text, kept for the record:** Its brief figures did not reproduce;
+  only `cycles` was a defect, and the other three columns were correct
+  where the manual defines them. **Remaining: BCHG/BCLR/BSET
+  cycles-only, then ADD.w/AND.l/MOVE.l cycles.**
+- **Vector 5 (Zero Divide) carries the same unadded Table 8-14 "+"**
+  that CHK's vector 6 did until R0388 — an identical one-line defect,
+  deliberately left for the DIVU/DIVS release that owns it. Do not
+  miss it (R0388 specs/ S-1).
 - **§3.2 — DIVU/DIVS**: publish the manual's maximum as a recorded
   convention; investigate `sr` separately. **TAS**: quarantine, citing
   the corpus README.
@@ -247,6 +263,8 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0378–R0385 | the group-0 frame campaign — instrument, MOVE-from-SR destination read, PC-relative function code, SR commit ordering, long-access first cycle, odd-target fault boundary, PC-relative program space, A7 disclosure |
 | R0386 | decode gaps — `An` as source, AND's `(d16,PC)` |
 | **R0387** | **Line 1010 / Line 1111 emulator traps; corpus refusals to zero** |
+| R0388 | CHK's trap cost gains Table 8-14's "+"; X-C8 registered |
+| R0389 | cycles column compares by KIND; DIVS overflow publish restored |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

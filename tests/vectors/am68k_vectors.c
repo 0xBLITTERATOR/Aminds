@@ -49,6 +49,16 @@
 struct tally {
     long cases;
     long unparsed; /* R0387 - see MAX_RAM */
+    /* R0389 - the cycles column, told apart by KIND instead of lumped.
+     * A tabulated MAXIMUM is not a prediction of the cycle count, so
+     * comparing it for equality reports a disclosed figure as a
+     * defect; it is checked against its BOUND instead. */
+    long cyc_exact_agree;
+    long cyc_exact_differ;
+    long cyc_max_within;    /* MAXIMUM published, corpus <= it: consistent */
+    long cyc_max_exceeded;  /* MAXIMUM published, corpus ABOVE it: a real defect */
+    long cyc_convention;    /* CONVENTION (entry cost): not comparable */
+    long cyc_unavailable;   /* no timing data attached to this form yet */
     long executed;
     long regs;
     long sr;
@@ -164,9 +174,45 @@ int main(void)
         }
         sr_ok = (g_cpu.sr == (uint16_t)fd[17]);
         pc_ok = (g_cpu.pc == (uint32_t)fd[18] - 4u);
-        cyc_ok = (g_cpu.last_instruction_timing.kind
-                      == (uint16_t)AM_CPU_TIMING_KIND_EXACT
-                  && g_cpu.last_instruction_timing.n == (uint16_t)length);
+        /*
+         * R0389. `cyc_ok` now means "the published figure is not
+         * CONTRADICTED by this case", which is not the same as "equals
+         * it" - and the difference is the whole point.
+         *
+         * ADR-0014 Decision 1 gives a published figure a KIND, and
+         * three of the five kinds cannot be compared for equality at
+         * all. A MAXIMUM (Table 8-8's starred bit-manipulation
+         * register forms, DIVS/DIVU) promises only an upper bound, so
+         * equality is the wrong test and reports every disclosed
+         * maximum as a divergence. A CONVENTION (an exception entry
+         * cost, ADR-0010/H-8) describes the entry, not the aborted
+         * instruction. UNAVAILABLE means no data is attached yet.
+         *
+         * Before this Release all three counted as cycle divergences,
+         * which understated correctness and - worse - hid the one case
+         * that is a genuine defect: a corpus figure ABOVE a published
+         * maximum, which falsifies the maximum itself. That now has
+         * its own counter and is the only maximum-related outcome
+         * treated as a failure.
+         */
+        switch (g_cpu.last_instruction_timing.kind) {
+        case (uint16_t)AM_CPU_TIMING_KIND_EXACT:
+            cyc_ok = (g_cpu.last_instruction_timing.n == (uint16_t)length);
+            if (cyc_ok) { t.cyc_exact_agree++; } else { t.cyc_exact_differ++; }
+            break;
+        case (uint16_t)AM_CPU_TIMING_KIND_MAXIMUM:
+            cyc_ok = ((uint16_t)length <= g_cpu.last_instruction_timing.n);
+            if (cyc_ok) { t.cyc_max_within++; } else { t.cyc_max_exceeded++; }
+            break;
+        case (uint16_t)AM_CPU_TIMING_KIND_CONVENTION:
+            cyc_ok = 1; /* not comparable; counted separately, never as agreement */
+            t.cyc_convention++;
+            break;
+        default:
+            cyc_ok = 0; /* UNAVAILABLE or NONE: no figure to stand behind */
+            t.cyc_unavailable++;
+            break;
+        }
 
         /*
          * Did this case take an exception in our model? The entry
@@ -244,7 +290,14 @@ int main(void)
     report("sr (every flag)", t.sr, t.executed);
     report("pc (with the -4 offset)", t.pc, t.executed);
     report("memory", t.memory, t.executed);
-    report("cycles (published n)", t.cycles, t.executed);
+    report("cycles (not contradicted)", t.cycles, t.executed);
+    printf("      EXACT, equal                 %ld\n", t.cyc_exact_agree);
+    printf("      EXACT, DIFFERS               %ld\n", t.cyc_exact_differ);
+    printf("      MAXIMUM, corpus within it    %ld\n", t.cyc_max_within);
+    printf("      MAXIMUM, corpus ABOVE it     %ld   <-- falsifies the maximum\n",
+           t.cyc_max_exceeded);
+    printf("      CONVENTION (entry cost)      %ld   (not comparable)\n", t.cyc_convention);
+    printf("      UNAVAILABLE (no data yet)    %ld\n", t.cyc_unavailable);
     report("ALL FIVE", t.all, t.executed);
     {
         unsigned long shown;

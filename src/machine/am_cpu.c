@@ -8706,6 +8706,19 @@ static am_status_t divs_w_finish(am_cpu_t *cpu, am_memory_t *memory, uint8_t reg
         cpu->sr = (uint16_t)((cpu->sr | AM_CPU_SR_V) & ~(uint16_t)AM_CPU_SR_C);
         cpu->pc = pc_after_operand; /* overflow: Dx completely unchanged, N/Z left
                                       * untouched - no data value exists to reflect */
+        /* R0389 - this publish was MISSING, and it was the only one of
+         * the three AM_OK exits from this function that lacked it: the
+         * 0x80000000/-1 overflow above publishes, the normal path below
+         * publishes, and DIVU's own corresponding overflow path
+         * publishes. The row's publishes_timing gate is 1, so the
+         * dispatcher deliberately writes nothing behind a handler that
+         * returns AM_OK - which means this path left the PREVIOUS
+         * instruction's figures standing, the exact "stale value
+         * masquerading as fresh data" ADR-0014 Decision 3 exists to
+         * make impossible. Found by the corpus reporting kind NONE on
+         * 1,162 of 2,500 DIVS cases once R0389 taught the instrument to
+         * report kinds separately. */
+        timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_MAXIMUM, maximum_cell); /* B17 */
         return AM_OK;
     }
 
