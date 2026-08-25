@@ -924,6 +924,79 @@ asseriva che un CCR scritto a `$FF` si rileggesse `$FF`; ora asserisce
 
 ---
 
+## R0374 — FROZEN (2026-08-25): **VALIDATA SU HARDWARE**
+
+**`aminds_machine` ha girato sulla piattaforma di riferimento.** Non era
+mai successo: R0123 aveva validato un echo loop UART il 18/08/2026, e le
+**250 release successive** portano tutte `NOT_APPLICABLE` mentre il
+modello cresceva a 55.096 righe con bus temporizzato e mappa storica.
+È la **seconda Bare-Metal Target Validation nella storia del progetto**.
+
+Francesco ha eseguito `kernel8.img` il 25/08/2026: ogni casella `[PASS]`,
+casella "anything unexpected" **vuota**. Tre cose che la cattura
+stabilisce, non solo riporta:
+
+- **Il firmware del Pi 4 entra a EL2** — un fatto che la release
+  riportava invece di assumerlo, ora registrato; il salto a EL1 funziona.
+- **Il marker 4 è stampato**, quindi MMU e cache si sono accese e
+  l'output è sopravvissuto al cambio di regime di traduzione: la
+  finestra PL011 è davvero Device-nGnRnE. Era indicato in anticipo come
+  il modo più probabile di produrre silenzio.
+- **`SSP=00071234 PC=00FC5678` con `cck=20`** potevano arrivare solo
+  eseguendo il reset attraverso il bus temporizzato, l'overlay e la
+  finestra ROM — ed è esattamente perché la release carica una ROM
+  sintetica invece di lasciare che ogni registro legga zero.
+
+**Manifest §4.3.1 emendato** con l'approvazione di Francesco: aggiunti
+l'*Arm ARM (DDI 0487)* e *BCM2711 ARM Peripherals* come ground truth di
+**piattaforma host soltanto**, con confine normativo — nessuna autorità
+su Amiga o 68000, e viceversa. Per 373 release il buco era invisibile
+perché ogni domanda era una domanda Amiga.
+
+**Il cancello §2.2 si è ripagato subito.** Ricostruendo la catena di
+build prima di toccare nulla: la build bare-metal non impostava `-std=`
+e **GCC 15 default a C23**, mentre l'host è C17. 55.096 righe validate
+come C17 sarebbero state compilate come un linguaggio diverso sotto
+`-Werror`, e la "correzione" ovvia sarebbe stata editare `src/machine`.
+
+**Tre previsioni del brief non hanno retto, registrate come tali:**
+nessun warning nuovo a `-O2`; nessuna chiamata `memset` sintetizzata dal
+compilatore (6 e 1, esattamente gli espliciti); e `.bss` a **1,39 MiB**
+non 1,25, perché l'indice di dispatch di ADR-0018 aggiunge 128 KiB che
+nessuno aveva contato.
+
+Zero-diff §7 **letteralmente vuoto** su `src/machine/` e
+`include/aminds/`.
+
+## R0375 — IMPLEMENTATA (2026-08-25), in attesa di validazione hardware
+
+Il guest congelato di R0362 sul Pi 4, con criterio di successo **byte-identico**.
+
+**L'artefatto congelato non esisteva.** Il brief §5.1 lo dava per
+esistente; R0362 aveva committato `rulez.c` e la regola di build, non il
+binario. Sollevato prima di iniziare e risolto: il binario era ancora
+nell'albero di build dal 24 agosto, **ricostruisce byte-identico**
+(`b9137c74…`, 547 byte), ed è ora committato con il suo hash in
+`tests/execution/frozen/`. Due controlli a build-time legano la catena.
+
+**Portate entrambe le metà dell'harness**, non solo quella ovvia: il
+servizio `TRAP #15` *e* la metà che **misura** — legge `timing.cck` a
+ogni riga e produce gli intervalli che sono il vero criterio di successo.
+Senza quella, il target avrebbe stampato venti righe di testo senza
+provare quasi nulla.
+
+**Il golden host riproduce esattamente le cifre di R0362**: tutti e venti
+gli intervalli con le loro deviazioni individuali, 26.916.013 istruzioni,
+134.782.605 colour clock. E la misura odierna sull'host in Release:
+**49,381× la velocità reale dell'Amiga**.
+
+Il confronto è un `diff` committato con il comando esatto, perché venti
+righe più venti intervalli controllati a occhio non sono una validazione.
+
+16 controlli immagine su 16, zero-diff §7 vuoto, floor host 25.446 PASS.
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
