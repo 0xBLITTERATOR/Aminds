@@ -157,8 +157,15 @@ def main(json_path, ours_path, per_field=False, terse=False):
                 field[name + ' AGREE'] += 1
             else:
                 field[name + ' DIFFER'] += 1
-                if per_field and name.startswith('SSW defined') and len(ssw_examples) < 6:
-                    ssw_examples.append((case['name'], a, b))
+                if per_field and name.startswith('SSW defined'):
+                    field['SSWDIFF ours=%02X theirs=%02X' % (a, b)] += 1
+                    ram0 = dict((x & 0xFFFFFF, v) for x, v in case['initial'].get('ram', []))
+                    ipc = (case['initial']['pc'] - 4) & 0xFFFFFF
+                    hi, lo = ram0.get(ipc), ram0.get((ipc + 1) & 0xFFFFFF)
+                    if hi is not None and lo is not None:
+                        field['SSWOPCODE %04X' % ((hi << 8) | lo)] += 1
+                    if len(ssw_examples) < 6:
+                        ssw_examples.append((case['name'], a, b))
 
     if terse:
         for k, v in sorted(tally.items()):
