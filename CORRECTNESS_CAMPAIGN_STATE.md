@@ -41,7 +41,7 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0394** — machine profiles (ADR-0020, pending ratification).
+**Last frozen release: R0395** — fixed DMA slot grid; F-13 closed, H-5 answered.
 
 **Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
 the manual's maximum already published), and TAS quarantined citing the
@@ -293,6 +293,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0392 | oracle quarantine register; TAS to 100%, TRAPV measured and NOT quarantined |
 | R0393 | vector 5's Table 8-14 "+" applied; DIVU/DIVS sr investigated, no defect |
 | R0394 | machine profiles; ADR-0020 **awaiting Francesco's ratification** |
+| R0395 | fixed DMA slot grid from AHRM Figure 6-9; F-13 closed, H-5 answered, H-M8 registered |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

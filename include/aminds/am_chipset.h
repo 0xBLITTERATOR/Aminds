@@ -49,6 +49,55 @@ typedef struct am_chipset {
     uint8_t ipl;
 } am_chipset_t;
 
+/*
+ * THE FIXED DMA SLOT GRID (R0395). AHRM Figure 6-9, "DMA Time Slot
+ * Allocation / Horizontal Line", as transcribed at R0325 from the
+ * decoded figure itself (research finding F-5, source S1-fig) rather
+ * than from recollection.
+ *
+ * This is DATA, not arbitration. It answers "which channel owns this
+ * CCK of a horizontal line, by fixed allocation" and nothing else. Who
+ * actually gets the bus - and what happens when a device does not
+ * request its slot, leaving it open for others - is Agnus's job and
+ * belongs to the Custom Chipset milestone. Encoding the grid first
+ * means that release starts from a table checked against the figure
+ * instead of building one while also building the arbiter.
+ *
+ * BITPLANE DMA IS NOT HERE. Its slots are CONDITIONAL - on the display
+ * window, on DDFSTRT/DDFSTOP, and on resolution (Figure 6-9 gives
+ * lores planes in slot order 4, 6, 2 then 3, 5, 1, and hires every
+ * slot). A conditional claim is not a fixed allocation, so it is
+ * Agnus's, not this table's.
+ */
+typedef enum am_slot_class {
+    AM_SLOT_CLASS_FREE = 0,   /* Figure 6-9's open boxes: "Slots available
+                                 for Blitter, Copper and 68000" */
+    AM_SLOT_CLASS_REFRESH,    /* $00-$07, four slots */
+    AM_SLOT_CLASS_DISK,       /* $08-$0F, three slots */
+    AM_SLOT_CLASS_AUDIO,      /* $10-$17, four slots, channels 0-3 in order */
+    AM_SLOT_CLASS_SPRITE      /* $18-$37, sixteen slots, sprites 0-7, two words each */
+} am_slot_class_t;
+
+/*
+ * The fixed-allocation class of one CCK position within a horizontal
+ * line. Returns AM_ERROR_INVALID_ARGUMENT for a NULL out pointer.
+ *
+ * Positions at or beyond $38 are FREE as far as the FIXED grid is
+ * concerned; that is where conditional bitplane DMA lives, and this
+ * function deliberately does not pretend to know about it.
+ */
+am_status_t am_chipset_slot_class(uint16_t cck, am_slot_class_t *out_class);
+
+/*
+ * Is this CCK position one the 68000 may be granted?
+ *
+ * AHRM Chapter 6 (finding F-6): "The 68000 uses only the even-numbered
+ * memory access cycles." This is the predicate ADR-0013's H-3
+ * convention already assumes; it is exposed here so the chipset and the
+ * bus agree on one definition instead of each spelling `(cck & 1) == 0`.
+ */
+am_status_t am_chipset_slot_is_cpu_eligible(uint16_t cck, int *out_eligible);
+
 am_status_t am_chipset_init(am_chipset_t *chipset);
 am_status_t am_chipset_reset(am_chipset_t *chipset);
 
