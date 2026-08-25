@@ -8016,14 +8016,28 @@ static void test_miscellaneous_prefetch_exception_list(void)
 }
 
 /* ---------------------------------------------------------------- */
-/* R0349: S-4 / X-P14. MOVE from SR to MEMORY documents 8(1/1) - one  */
-/* read and one write, the read-modify-write shape CLR shares. This   */
-/* model's handle_move_sr_dest_* write WITHOUT reading the            */
-/* destination first, while handle_clr_*_* deliberately DO read       */
-/* (with a source comment citing real hardware). That is an           */
-/* inconsistency INSIDE this model, not a prefetch effect, so it gets */
-/* its own helper and its own disclosed simplification rather than    */
-/* being folded into S-1's X-P13 above.                               */
+/* X-P14 / S-4 - REGISTERED BY R0349, CLOSED BY R0379.                */
+/*                                                                    */
+/* R0349 found that MOVE from SR to memory documents 8(1/1) - the     */
+/* read-modify-write shape CLR shares - while handle_move_sr_dest_*   */
+/* wrote WITHOUT reading the destination, unlike handle_clr_* which   */
+/* deliberately did. It registered the inconsistency and did not      */
+/* repair it.                                                         */
+/*                                                                    */
+/* R0379 repairs it. The seven memory forms now perform the           */
+/* destination read, so the model's actual access counts EQUAL its    */
+/* published cells and the deviation is gone.                         */
+/*                                                                    */
+/* Grounds, from the Authorized source and not from a corpus:         */
+/* Table 8-12 gives the memory form 8(1/1)+, and Table 8-1 states an  */
+/* effective address time "includes fetching any extension words,     */
+/* computing the address, and fetching the memory operand" - so the   */
+/* second read in the composed cell IS that fetch. Corroborated at    */
+/* 1118 of 1118 in the R0367 corpus's transaction logs, and by CLR    */
+/* having done it all along.                                          */
+/*                                                                    */
+/* Manifest Sec 24.2 redefinition: the helper below asserted the      */
+/* DEVIATION. It now asserts EQUALITY, in place and positively.       */
 /* ---------------------------------------------------------------- */
 
 static void expect_move_from_sr_missing_read(const char *form, const am_cpu_t *cpu,
@@ -8031,17 +8045,21 @@ static void expect_move_from_sr_missing_read(const char *form, const am_cpu_t *c
 {
     char message[360];
 
+    /* R0379: `expected_reads` is the count R0349 recorded as the DEVIANT
+     * one, so the equality now asserted is against expected_reads + 1 -
+     * the documented count the published cell always claimed. The
+     * parameter is left as R0349 wrote it so the two releases can be read
+     * against each other. */
     snprintf(message, sizeof(message),
-             "%s: actual (%u/%u) is the expected-actual recorded for X-P14 - 1 fewer read than the "
-             "documented (%u/%u). Table 8-12 prints MOVE from SR to memory as a read-modify-write, "
-             "the same shape CLR has; this model writes without reading the destination first (S-4), "
-             "unlike handle_clr_* which deliberately does. Writes identical",
+             "%s: performs (%u/%u), which EQUALS the documented (%u/%u) - X-P14 closed by R0379. "
+             "MOVE from SR to memory reads its destination before writing it, as Table 8-12's "
+             "8(1/1)+ composed with Table 8-1's operand fetch requires, and as CLR always did",
              form, g_reads, g_writes,
              (unsigned)cpu->last_instruction_timing.r,
              (unsigned)cpu->last_instruction_timing.w);
-    CHECK(g_reads == expected_reads
+    CHECK(g_reads == expected_reads + 1u
           && g_writes == expected_writes
-          && (unsigned)cpu->last_instruction_timing.r == g_reads + 1u
+          && (unsigned)cpu->last_instruction_timing.r == g_reads
           && (unsigned)cpu->last_instruction_timing.w == g_writes, message);
 }
 

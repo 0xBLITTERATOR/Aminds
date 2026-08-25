@@ -12027,9 +12027,37 @@ static am_status_t ea_read(am_cpu_t *cpu, am_memory_t *memory,
  * effective_address_layer.md Sec 7), and is recorded here as
  * deliberately unreachable rather than left to look like coverage.
  */
+/*
+ * R0379: `read_destination_first` selects the MC68000's read-modify-write
+ * behaviour for instructions that are semantically write-only but still
+ * read their memory destination before writing it.
+ *
+ * It is a PARAMETER and not the default because the evidence names which
+ * instructions do it and which do not. Measured over the R0367 corpus's
+ * transaction logs, on non-faulting cases with a memory destination:
+ *
+ *   MOVE from SR   1118 / 1118  read before writing   (100%)
+ *   Scc            2096 / 2096  read before writing   (100%)
+ *   CLR            3197 / 3197  read before writing   (100%, already done)
+ *   MOVE           the 2-3% that read are cases whose SOURCE is the same
+ *                  address; MOVE does NOT read its destination
+ *
+ * The architectural basis is the manual's own composition rule, not the
+ * corpus: Table 8-6 and Table 8-12 give these instructions a memory base
+ * of 8(1/1)+, and Table 8-1 states that an effective address time
+ * "includes fetching any extension words, computing the address, and
+ * fetching the memory operand". The second read in the composed cell IS
+ * that fetch.
+ *
+ * The value read is discarded. Only the cycle is real - and on an Amiga a
+ * read of a write-only custom register is a chipset event, which is why
+ * this is worth correcting before the Custom Chipset milestone rather
+ * than after it.
+ */
 static am_status_t ea_write(am_cpu_t *cpu, am_memory_t *memory,
                             uint8_t mode, uint8_t reg, uint8_t size,
                             uint32_t ext_pc, uint32_t value,
+                            int read_destination_first,
                             ea_out_t *out)
 {
     uint32_t address;
@@ -12062,6 +12090,29 @@ static am_status_t ea_write(am_cpu_t *cpu, am_memory_t *memory,
     status = ea_compute_address(cpu, memory, mode, reg, size, ext_pc, &address);
     if (status != AM_OK) {
         return status; /* cpu untouched by THIS operand: no side effect committed */
+    }
+
+    if (read_destination_first) {
+        uint8_t discarded8;
+        uint16_t discarded16;
+        uint32_t discarded32;
+
+        if (size == 1u) {
+            status = am_memory_read8(memory, address, &discarded8);
+            (void)discarded8;
+        } else if (size == 2u) {
+            status = data_read16(cpu, memory, address, &discarded16, &out->trapped);
+            (void)discarded16;
+        } else {
+            status = data_read32(cpu, memory, address, &discarded32, &out->trapped);
+            (void)discarded32;
+        }
+        if (status != AM_OK) {
+            return status; /* cpu untouched: the destination read failed first */
+        }
+        if (out->trapped) {
+            return AM_OK; /* the Address Error trap consumed this instruction */
+        }
     }
 
     if (size == 1u) {
@@ -12210,8 +12261,9 @@ static am_status_t handle_move_generic(am_cpu_t *cpu, am_memory_t *memory, uint1
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
+    /* MOVE does NOT read its destination - measured, R0379. */
     status = ea_write(cpu, memory, dst_mode, dst_reg, size,
-                      cpu->pc + 2u + src_out.ext_bytes, value, &dst_out);
+                      cpu->pc + 2u + src_out.ext_bytes, value, 0, &dst_out);
     if (status != AM_OK) {
         return status; /* the source's own side effect stays committed */
     }
@@ -52573,9 +52625,31 @@ static am_status_t handle_move_sr_dest_ai(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t address;
     am_status_t status;
     int trapped;
+    uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
+
+    /* R0379: the MC68000 READS the destination before writing it, even
+     * though MOVE from SR never uses the value. Table 8-12 gives the
+     * memory form 8(1/1)+, and Table 8-1 states that an effective address
+     * time "includes fetching any extension words, computing the address,
+     * and fetching the memory operand" - so the second read in the
+     * composed cell IS this fetch. Measured 1118 of 1118 in the R0367
+     * corpus's own transaction logs.
+     *
+     * Before this release the published cell claimed two reads and the
+     * handler performed one: a bus cycle declared and not carried out. On
+     * an Amiga a read of a write-only custom register is a chipset event,
+     * which is why this matters before the Custom Chipset milestone. */
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed first */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    (void)discarded;
 
     status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
@@ -52596,9 +52670,31 @@ static am_status_t handle_move_sr_dest_pi(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t address;
     am_status_t status;
     int trapped;
+    uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     address = read_address_register(cpu, reg_an);
+
+    /* R0379: the MC68000 READS the destination before writing it, even
+     * though MOVE from SR never uses the value. Table 8-12 gives the
+     * memory form 8(1/1)+, and Table 8-1 states that an effective address
+     * time "includes fetching any extension words, computing the address,
+     * and fetching the memory operand" - so the second read in the
+     * composed cell IS this fetch. Measured 1118 of 1118 in the R0367
+     * corpus's own transaction logs.
+     *
+     * Before this release the published cell claimed two reads and the
+     * handler performed one: a bus cycle declared and not carried out. On
+     * an Amiga a read of a write-only custom register is a chipset event,
+     * which is why this matters before the Custom Chipset milestone. */
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed first */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    (void)discarded;
 
     status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
@@ -52620,9 +52716,31 @@ static am_status_t handle_move_sr_dest_pd(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t new_address;
     am_status_t status;
     int trapped;
+    uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
     new_address = read_address_register(cpu, reg_an) - 2u;
+
+    /* R0379: the MC68000 READS the destination before writing it, even
+     * though MOVE from SR never uses the value. Table 8-12 gives the
+     * memory form 8(1/1)+, and Table 8-1 states that an effective address
+     * time "includes fetching any extension words, computing the address,
+     * and fetching the memory operand" - so the second read in the
+     * composed cell IS this fetch. Measured 1118 of 1118 in the R0367
+     * corpus's own transaction logs.
+     *
+     * Before this release the published cell claimed two reads and the
+     * handler performed one: a bus cycle declared and not carried out. On
+     * an Amiga a read of a write-only custom register is a chipset event,
+     * which is why this matters before the Custom Chipset milestone. */
+    status = data_read16(cpu, memory, new_address, &discarded, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed first */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    (void)discarded;
 
     status = data_write16(cpu, memory, new_address, cpu->sr, &trapped);
     if (status != AM_OK) {
@@ -52647,6 +52765,7 @@ static am_status_t handle_move_sr_dest_di(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t address;
     am_status_t status;
     int trapped;
+    uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
@@ -52658,6 +52777,27 @@ static am_status_t handle_move_sr_dest_di(am_cpu_t *cpu, am_memory_t *memory, ui
 
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    /* R0379: the MC68000 READS the destination before writing it, even
+     * though MOVE from SR never uses the value. Table 8-12 gives the
+     * memory form 8(1/1)+, and Table 8-1 states that an effective address
+     * time "includes fetching any extension words, computing the address,
+     * and fetching the memory operand" - so the second read in the
+     * composed cell IS this fetch. Measured 1118 of 1118 in the R0367
+     * corpus's own transaction logs.
+     *
+     * Before this release the published cell claimed two reads and the
+     * handler performed one: a bus cycle declared and not carried out. On
+     * an Amiga a read of a write-only custom register is a chipset event,
+     * which is why this matters before the Custom Chipset milestone. */
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed first */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    (void)discarded;
 
     status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
@@ -52685,6 +52825,7 @@ static am_status_t handle_move_sr_dest_ix(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t address;
     am_status_t status;
     int trapped;
+    uint16_t discarded;
 
     reg_an = (uint8_t)(opcode & 0x07u);
 
@@ -52710,6 +52851,27 @@ static am_status_t handle_move_sr_dest_ix(am_cpu_t *cpu, am_memory_t *memory, ui
     base = read_address_register(cpu, reg_an);
     address = (uint32_t)((int64_t)base + (int64_t)index_value + (int64_t)disp8);
 
+    /* R0379: the MC68000 READS the destination before writing it, even
+     * though MOVE from SR never uses the value. Table 8-12 gives the
+     * memory form 8(1/1)+, and Table 8-1 states that an effective address
+     * time "includes fetching any extension words, computing the address,
+     * and fetching the memory operand" - so the second read in the
+     * composed cell IS this fetch. Measured 1118 of 1118 in the R0367
+     * corpus's own transaction logs.
+     *
+     * Before this release the published cell claimed two reads and the
+     * handler performed one: a bus cycle declared and not carried out. On
+     * an Amiga a read of a write-only custom register is a chipset event,
+     * which is why this matters before the Custom Chipset milestone. */
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed first */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    (void)discarded;
+
     status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
@@ -52729,6 +52891,7 @@ static am_status_t handle_move_sr_dest_aw(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t address;
     am_status_t status;
     int trapped;
+    uint16_t discarded;
 
     (void)opcode;
 
@@ -52737,6 +52900,27 @@ static am_status_t handle_move_sr_dest_aw(am_cpu_t *cpu, am_memory_t *memory, ui
         return status; /* cpu completely untouched: the extension-word read failed first */
     }
     address = (uint32_t)(int32_t)(int16_t)ext_word;
+
+    /* R0379: the MC68000 READS the destination before writing it, even
+     * though MOVE from SR never uses the value. Table 8-12 gives the
+     * memory form 8(1/1)+, and Table 8-1 states that an effective address
+     * time "includes fetching any extension words, computing the address,
+     * and fetching the memory operand" - so the second read in the
+     * composed cell IS this fetch. Measured 1118 of 1118 in the R0367
+     * corpus's own transaction logs.
+     *
+     * Before this release the published cell claimed two reads and the
+     * handler performed one: a bus cycle declared and not carried out. On
+     * an Amiga a read of a write-only custom register is a chipset event,
+     * which is why this matters before the Custom Chipset milestone. */
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed first */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    (void)discarded;
 
     status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
@@ -52756,6 +52940,7 @@ static am_status_t handle_move_sr_dest_al(am_cpu_t *cpu, am_memory_t *memory, ui
     uint32_t address;
     am_status_t status;
     int trapped;
+    uint16_t discarded;
 
     (void)opcode;
 
@@ -52763,6 +52948,27 @@ static am_status_t handle_move_sr_dest_al(am_cpu_t *cpu, am_memory_t *memory, ui
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the address-word read failed first */
     }
+
+    /* R0379: the MC68000 READS the destination before writing it, even
+     * though MOVE from SR never uses the value. Table 8-12 gives the
+     * memory form 8(1/1)+, and Table 8-1 states that an effective address
+     * time "includes fetching any extension words, computing the address,
+     * and fetching the memory operand" - so the second read in the
+     * composed cell IS this fetch. Measured 1118 of 1118 in the R0367
+     * corpus's own transaction logs.
+     *
+     * Before this release the published cell claimed two reads and the
+     * handler performed one: a bus cycle declared and not carried out. On
+     * an Amiga a read of a write-only custom register is a chipset event,
+     * which is why this matters before the Custom Chipset milestone. */
+    status = data_read16(cpu, memory, address, &discarded, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the destination read failed first */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+    (void)discarded;
 
     status = data_write16(cpu, memory, address, cpu->sr, &trapped);
     if (status != AM_OK) {
@@ -52832,8 +53038,12 @@ static am_status_t resolve_scc(am_cpu_t *cpu, am_memory_t *memory,
     /* R0368: memory destination, through ADR-0017's generic layer.
      * Mode 001 (An direct) is DBcc's encoding and is covered by no Scc
      * row, so it cannot arrive here (F-5). */
+    /* R0379: Scc reads its destination before writing it - 2096 of 2096
+     * measured, and Table 8-6's 8(1/1)+ composed with Table 8-1's EA time
+     * accounts for exactly that read. R0368 published the two-read cell
+     * and performed one; this is that defect closed. */
     status = ea_write(cpu, memory, mode, reg, 1u, cpu->pc + 2u,
-                      (uint32_t)byte_result, &out);
+                      (uint32_t)byte_result, 1, &out);
     if (status != AM_OK) {
         return status; /* cpu completely untouched */
     }
