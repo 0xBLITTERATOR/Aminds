@@ -8609,6 +8609,55 @@ static am_status_t handle_muls_w_imm(am_cpu_t *cpu, am_memory_t *memory, uint16_
  * these two mnemonics' own R0302->R0303 siblings already set the
  * precedent for.
  */
+/*
+ * R0393 - the "+" that Table 8-14 marks on the Zero Divide row, and
+ * that neither DIVU nor DIVS was applying. The exact twin of the CHK
+ * defect R0388 closed, one vector over, and specified by the same
+ * already-ratified sentence.
+ *
+ * ADR-0014 Decision 2 reads: "5 Zero Divide 38(4/3), base, the form's
+ * own '+' EA time added by its handler; 6 CHK 40(4/3), base, same
+ * rule". am_cpu_raise_exception publishes the base - it knows the
+ * vector, not the addressing mode - and the handler completes it.
+ * R0388 completed vector 6 and named vector 5 in its own specification
+ * as the outstanding twin. This is that.
+ *
+ * The EA addend cannot be derived the way CHK's was. CHK's no-trap
+ * cell is 10 + EA, so subtracting the two Table 8-14/8-12 rows gave a
+ * mode-independent constant. DIV's non-trapping cell is a STARRED
+ * MAXIMUM - Table 8-4 "DIVS 158 (1/0)+*", "DIVU 140 (1/0)+*" - so the
+ * EA is recovered by subtracting that documented basic value instead:
+ *
+ *     EA(n) = maximum_cell->n - basic       (basic = 140 or 158)
+ *     EA(r) = maximum_cell->r - 1           (both rows read "(1/0)")
+ *
+ * and the entry cost is Table 8-14's 38(4/3) plus that. The result is
+ * EXACT, not MAXIMUM: the maximum belongs to the division, and a
+ * division by zero never performs one. Only the entry happens, and the
+ * entry cost is not starred.
+ *
+ * NO ORACLE CAN CHECK THIS. The reference corpus contains no
+ * divide-by-zero case at all in either family - measured, not assumed:
+ * the only vector address any DIVU/DIVS case reads is 12, which is
+ * Address Error. The defect was therefore invisible to every sweep
+ * this campaign has run, and its fix is covered by hand-written tests
+ * alone.
+ */
+#define AM_CPU_TIMING_DIVU_BASIC 140u  /* Table 8-4 DIVU op<ea>,Dn, starred maximum */
+#define AM_CPU_TIMING_DIVS_BASIC 158u  /* Table 8-4 DIVS op<ea>,Dn, starred maximum */
+
+static void div_publish_zero_divide_entry(am_cpu_t *cpu,
+                                          const am_cpu_timing_cell_t *maximum_cell,
+                                          uint16_t basic)
+{
+    am_cpu_timing_cell_t entry;
+
+    entry.n = (uint16_t)(38u + (maximum_cell->n - basic));
+    entry.r = (uint16_t)(4u + (maximum_cell->r - 1u));
+    entry.w = 3u;
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &entry);
+}
+
 static am_status_t divu_w_finish(am_cpu_t *cpu, am_memory_t *memory, uint8_t reg_dst,
                                   uint16_t divisor_word, uint32_t pc_after_operand,
                                   const am_cpu_timing_cell_t *maximum_cell)
@@ -8632,6 +8681,7 @@ static am_status_t divu_w_finish(am_cpu_t *cpu, am_memory_t *memory, uint8_t reg
             cpu->pc = original_pc; /* restore: cpu completely unchanged on failure */
             return status;
         }
+        div_publish_zero_divide_entry(cpu, maximum_cell, AM_CPU_TIMING_DIVU_BASIC); /* R0393 */
         return AM_OK;
     }
 
@@ -8696,6 +8746,7 @@ static am_status_t divs_w_finish(am_cpu_t *cpu, am_memory_t *memory, uint8_t reg
             cpu->pc = original_pc; /* restore: cpu completely unchanged on failure */
             return status;
         }
+        div_publish_zero_divide_entry(cpu, maximum_cell, AM_CPU_TIMING_DIVS_BASIC); /* R0393 */
         return AM_OK;
     }
 

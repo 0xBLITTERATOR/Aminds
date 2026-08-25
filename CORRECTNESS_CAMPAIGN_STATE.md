@@ -41,7 +41,7 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0392** — TAS quarantined on the ORACLE's side.
+**Last frozen release: R0393** — §3.2 closed.
 
 **Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
 the manual's maximum already published), and TAS quarantined citing the
@@ -211,10 +211,18 @@ computing at the width the corpus transaction actually used.
   the corpus README disclaims TAS's read-modify-write timing. TRAPV,
   also disclaimed there, measures 2500/2500 and was deliberately NOT
   quarantined.
-- **§3.2 — DIVU/DIVS: NEXT.** The manual's maximum is already published
-  as `MAXIMUM` and is never exceeded, so that half is done; what remains
-  is the `sr` investigation (DIVU 76.60%, DIVS 65.04%) **and vector 5's
-  unadded Table 8-14 "+"**, the twin of the CHK defect R0388 closed.
+- **§3.2 — DONE (R0392, R0393).** The maximum was already published and
+  is never exceeded. Vector 5's "+" is applied, closing the class — no
+  other Table 8-14 row carries the marker. DIVU/DIVS `sr` was
+  investigated and has **zero divergences on any defined bit**: every
+  one is N and/or Z in an overflow case, where the manual says
+  undefined. **DIVU 76.60% and DIVS 65.04% are not defect measurements
+  and must not be "improved"** (R0393 specs/ S-5).
+- **NEXT: §4's four recorded debts** — the exception priority arbiter,
+  the H-3/F-13 slot grid, the H-M4 CIA E clock, and machine profiles
+  (`AM_MACHINE_VIDEO_STANDARD`). Debts 2 and 4 are cheap and the brief
+  says to settle them before the chipset opens. Then §5's bus trace
+  instrument, then §6's chipset order.
 - **§3.3 — finished, do not reopen.** ABCD/SBCD/NBCD V flag and BTST
   H-1 are closed on documentary grounds.
 - **§4 — four recorded debts**: the exception priority arbiter; the
@@ -283,6 +291,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0390 | Table 8-5 confirmed 37/37; 202 timing constants re-derived; 2 flagged cells closed |
 | R0391 | Tables 8-2/8-3 page-verified 216/216; F-10 closed; corpus UNAVAILABLE to zero |
 | R0392 | oracle quarantine register; TAS to 100%, TRAPV measured and NOT quarantined |
+| R0393 | vector 5's Table 8-14 "+" applied; DIVU/DIVS sr investigated, no defect |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

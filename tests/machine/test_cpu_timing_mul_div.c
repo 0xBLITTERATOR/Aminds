@@ -386,6 +386,55 @@ static void test_divu_timing(void)
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divu.w dn executes");
     expect_max(&cpu, 140u, 1u, 0u, "divu.w dn");
 
+    /*
+     * R0393 - THE DIVIDE-BY-ZERO ENTRY, which had no timing coverage
+     * and was publishing Table 8-14's base without the "+" its row
+     * carries. ADR-0014 Decision 2 specifies the split by name: "5 Zero
+     * Divide 38(4/3), base, the form's own '+' EA time added by its
+     * handler."
+     *
+     * NO ORACLE CHECKS THIS. The reference corpus contains no
+     * divide-by-zero case in either family - measured: the only vector
+     * address any DIVU or DIVS case reads is 12, Address Error. These
+     * hand-written cases are the entire safety net, which is why both
+     * a zero-EA and a non-zero-EA form are covered: a Dn-form test
+     * alone passes against a handler that ignores the addend entirely.
+     *
+     * EXACT, not MAXIMUM: the starred maximum belongs to the division,
+     * and a division by zero never performs one. Only the entry
+     * happens, and Table 8-14's entry row is not starred.
+     */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DIVU_W_MATCH | (1u << 9) | 0u);
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000014u, 0x00000400u); /* vector 5 */
+    cpu.d[0] = 0x00000000u;   /* divisor zero: it traps */
+    cpu.d[1] = 0x00001234u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divu.w dn by zero traps");
+    CHECK(cpu.pc == 0x00000400u, "*** it really entered the vector-5 handler");
+    expect(&cpu, 38u, 4u, 3u,
+           "divu.w dn zero-divide entry");
+
+    /* divu.w ai by zero: 8-14 38(4/3) + 8-1 (An) 4(1/0) = 42(5/3) */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DIVU_W_AI_MATCH | (1u << 9) | 0u);
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000014u, 0x00000400u);
+    am_memory_write16(&memory, 0x00000200u, 0x0000u);   /* divisor zero, in memory */
+    cpu.a[0] = 0x00000200u;
+    cpu.d[1] = 0x00001234u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divu.w ai by zero traps");
+    expect(&cpu, 42u, 5u, 3u,
+           "divu.w ai zero-divide entry");
+
     /* divu.w ai: STARRED maximum 140 + Table 8-1 EA = 144(2/0), kind MAXIMUM */
     opcode = (uint16_t)(AM_CPU_OPCODE_DIVU_W_AI_MATCH | 0u);
     am_cpu_init(&cpu);
@@ -526,6 +575,40 @@ static void test_divs_timing(void)
     cpu.pc = 0x00000100u;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divs.w dn executes");
     expect_max(&cpu, 158u, 1u, 0u, "divs.w dn");
+
+    /* R0393 - DIVS's own divide-by-zero entry. Same rule, same absence
+     * of any oracle; see the DIVU block above for the reasoning. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DIVS_W_MATCH | (1u << 9) | 0u);
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000014u, 0x00000400u);
+    cpu.d[0] = 0x00000000u;
+    cpu.d[1] = 0x00001234u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divs.w dn by zero traps");
+    CHECK(cpu.pc == 0x00000400u, "*** it really entered the vector-5 handler");
+    expect(&cpu, 38u, 4u, 3u,
+           "divs.w dn zero-divide entry");
+
+    /* divs.w al by zero: 8-14 38(4/3) + 8-1 (xxx).L 12(3/0) = 50(7/3),
+     * the largest addend the family takes. */
+    opcode = (uint16_t)(AM_CPU_OPCODE_DIVS_W_AL_MATCH | (1u << 9));
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000100u, opcode);
+    am_memory_write32(&memory, 0x00000102u, 0x00000200u);
+    am_memory_write32(&memory, 0x00000014u, 0x00000400u);
+    am_memory_write16(&memory, 0x00000200u, 0x0000u);
+    cpu.d[1] = 0x00001234u;
+    cpu.ssp = 0x00000300u;
+    cpu.usp = 0x00000300u;
+    cpu.pc = 0x00000100u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divs.w al by zero traps");
+    expect(&cpu, 50u, 7u, 3u,
+           "divs.w al zero-divide entry");
 
     /*
      * R0389 - THE OVERFLOW PATH, which had no timing coverage and was
