@@ -1132,6 +1132,96 @@ si ferma e passa la domanda a Francesco.
 
 ---
 
+## R0379–R0383 — la campagna group-0, completata (2026-08-25)
+
+**R0379 — MOVE from SR esegue la sua lettura di destinazione. FROZEN.**
+Pubblicavamo un ciclo di bus che non eseguivamo: celle `{12,2,1}`, due
+letture, contro una fetch e una scrittura. **Il repository lo sapeva
+già**: R0349 lo aveva trovato il 23/08, registrato come deviazione
+numerata **X-P14/S-4**, e scritto *"registrata, non riparata"*. Base
+documentale: Table 8-12 dà `8(1/1)+` e Table 8-1 dice che il tempo di EA
+*"includes… fetching the memory operand"*. Scope **misurato**: MOVE from
+SR 1118/1118 e Scc 2096/2096 leggono, CLR 3197/3197 lo faceva già, MOVE
+**no**. Scc era un difetto **nostro**, di R0368. **978 divergenze SSW
+chiuse.** Una ridefinizione §24.2 nominata.
+
+**R0380 — codici funzione PC-relative. Registrato, non cambiato.**
+Il manuale definisce la codifica **due volte** (Table 3-3 e 6-1) ma **non
+dice** quale spazio asserisca una lettura PC-relative: in tutto il
+documento solo due frasi legano program e data space, entrambe sui
+vettori. Il §4.2 istruiva che in quel caso la modifica aspetta. Misura
+pulitissima: **1.022 su 1.022**, due soli valori, e decodificando ogni
+opcode **522 `(d8,PC,Xn)` e 500 `(d16,PC)`, nient'altro**. Corretta anche
+la nota di R0379 su un residuo di 36: non c'è residuo — 978 + 1.022
+esauriscono le 2.000 originali. **Il caso per decidere diversamente è
+scritto nella release**: il manuale non dichiara inaffidabile il codice
+funzione, e R0370 è precedente per il comportamento su cui il manuale
+tace. Una parola di Francesco e diventa una riga.
+
+**R0381 — l'ordine di commit dell'SR è la domanda di R0371. FROZEN,
+nessun cambiamento.** Il brief la descriveva **al contrario**: il nostro
+SR impilato è sempre l'iniziale (non aggiorniamo affatto), il corpus
+aggiorna prima del fault. Una regola sembrava pulita — i flag si
+calcolano dopo la lettura sorgente e prima della scrittura — ed è
+unanime sulla metà "fault in lettura" (839/839, 869/869) e perfetta su
+MOVE.w (44 eccezioni apparenti, **tutte coincidenze, zero non
+spiegate**). **MOVE.l la rompe: 111 casi genuini.** Stesso split per
+taglia di R0371. Non sono due debiti: è **un fenomeno** — cosa ha già
+committato il 68000 quando prende un fault group-0 — visto attraverso
+due pezzi di stato.
+
+**R0382 — quale ciclo word riporta un long che fallisce. FROZEN.**
+Un long è **due cicli word** e il frame riporta **il primo tentato**.
+Misurato sull'**ordine** degli accessi nei casi *senza* fault, non
+dedotto da dove cadevano i fault: lettura ordinaria a `-(An)` parte da
+`An−4` (160/160, 234/234), scrittura ordinaria da `An−2` (234/234),
+**ADDX/SUBX da `An−2` per entrambe le letture e la scrittura** (344/344
+ciascuna) perché sono multiprecisione e trasferiscono la parola bassa per
+prima. Quella regola spiega **tutto**, incluso perché CLR/NEG/NOT/NEGX
+concordavano da sempre: la loro lettura viene prima. **1.694 divergenze
+→ zero. 47.389 su 47.389.**
+
+**R0383 — il fault su target dispari è S-1. FROZEN, consegnato a
+Francesco.** Scope corretto da R0378: non l'incoerenza RTR (refutata) ma
+**8.026 casi su otto famiglie**. §6.3.10 verbatim: *"An address error
+exception occurs when the processor attempts to access… an instruction
+at an odd address."* **Noi lo implementiamo già**: traccia diretta di
+`JMP $1001` → il passo successivo solleva l'eccezione con SSW `$001E`,
+indirizzo `$00001001`, vettore 3, frame da 14 byte. **Stessa eccezione,
+stesso status word, stesso indirizzo, stesso vettore — un passo dopo**,
+perché il 68000 fa la prefetch e noi no. Chiuderlo *è* la pipeline.
+Proposta §6.3 aperta, con costi e raccomandazione di **non farlo ora**.
+
+### Stato del frame group-0 a fine campagna
+
+| campo | divergenze |
+|---|---|
+| indirizzo di accesso | **0** (era 1.694) |
+| bit definiti dell'SSW | 1.022 (era 2.000) — tutti PC-relative, R0380 |
+| registro di stato | 1.047 — R0381, non enunciabile |
+| IR, PC, 11 bit indefiniti dell'SSW | 100%, **fuori scope su base documentale** |
+
+`verify` 25.446 PASS zero FAIL, MCL68 ad `ALL_DONE`, cricchetto tenuto in
+ogni release.
+
+## Appendice del brief — registrata, non piegata nella campagna
+
+**5.530 casi `NOT_IMPLEMENTED`**, buchi di decodifica senza rapporto col
+frame group-0, che appartengono a release proprie:
+
+- **`ADD`/`SUB`/`CMP` con `An` diretto come sorgente**, word e long
+  (`D24B` = `ADD.W A3,D1`, `B04D` = `CMP.W A5,D0`, `9848` = `SUB.W A0,D4`).
+  Contati: ADD.w 121, CMP.w 262, SUB.w 93. **Emessi da output di
+  compilatore ordinario.**
+- **`AND` byte e word con displacement PC-relative** (`C03A`, `C07A`).
+  Contati: AND.b 28, AND.w 26.
+- **Trap emulatore Line A e Line F** — `ILLEGAL_LINEA` e `ILLEGAL_LINEF`,
+  **2.500 su 2.500 rifiutati ciascuno**. **Line F è usato da Kickstart.**
+
+Nessuno dei due gruppi può essere portato nella milestone Historical Boot.
+
+---
+
 ## Next Atomic Action
 
 **Nessuna release aperta.** Prossimi passi naturali, in ordine di
