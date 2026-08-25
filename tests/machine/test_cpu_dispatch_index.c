@@ -310,7 +310,26 @@ static void test_identity_over_the_whole_opcode_space(void)
           "(ADR-0018 Decision 1)");
 }
 
-static void test_the_only_publishes_timing_zero_row(void)
+/*
+ * R0391 - this test outlived its subject, and says so rather than
+ * being deleted or quietly weakened.
+ *
+ * It existed because exactly one dispatch row carried
+ * publishes_timing == 0 - MOVE.L (d16,PC),(xxx).L, whose Table 8-3
+ * cell was withheld under ADR-0014 Decision 5 - which gave the
+ * dispatcher's UNAVAILABLE write a test population of exactly one.
+ * R0391 resolved that cell by page image, so NO row is gated off any
+ * more and the population is zero.
+ *
+ * The gate mechanism itself is not gone and is still required by
+ * ADR-0014 Decision 3, so what is asserted now is the honest state:
+ * the count is zero, that opcode dispatches identically under the
+ * index and the linear scan, and it publishes the page-verified cell
+ * instead of an absence. If a future release withholds a cell again,
+ * the count becomes one and the assertion below fails loudly - which
+ * is the right way for this test to come back to life.
+ */
+static void test_no_row_is_gated_off_any_more(void)
 {
     am_cpu_t cpu;
     am_status_t status = AM_OK;
@@ -319,32 +338,31 @@ static void test_the_only_publishes_timing_zero_row(void)
     size_t i;
     int gated_rows = 0;
 
-    printf("test_the_only_publishes_timing_zero_row\n");
+    printf("test_no_row_is_gated_off_any_more\n");
 
     for (i = 0; i < rows; i++) {
         if (k_opcode_table[i].publishes_timing == 0u) {
             gated_rows++;
         }
     }
-    CHECK(gated_rows == 1,
-          "exactly ONE row of the table carries publishes_timing == 0, so the "
-          "UNAVAILABLE write has a test population of one and it is 0x23FA - "
-          "MOVE.L (d16,PC),(xxx).L, ADR-0017's quarantined cell");
+    CHECK(gated_rows == 0,
+          "*** NO row of the table carries publishes_timing == 0 any more: R0391 "
+          "resolved the last withheld cell by page image, so the dispatcher's "
+          "UNAVAILABLE write now has a test population of zero. A future release "
+          "that withholds a cell again makes this fail, which is how this test "
+          "comes back to life rather than rotting");
 
     differ = run_pair(PC_BASE, 0x23FAu, &cpu, &status);
     CHECK(differ == 0,
           "*** opcode 0x23FA: indexed dispatch and the linear scan agree "
-          "byte for byte - the ONLY opcode that exercises the UNAVAILABLE "
-          "write behind status == AM_OK");
-    CHECK(status == AM_OK,
-          "0x23FA executed successfully, so the UNAVAILABLE write was reached "
-          "at all");
-    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE &&
-          cpu.last_instruction_timing.n == 0u &&
-          cpu.last_instruction_timing.r == 0u &&
-          cpu.last_instruction_timing.w == 0u,
-          "and it published a disclosed absence - kind UNAVAILABLE with n/r/w "
-          "all zero, not a stale or invented number (ADR-0014 Decision 3)");
+          "byte for byte - the opcode that used to be the gated one");
+    CHECK(status == AM_OK, "0x23FA still executes successfully");
+    CHECK(cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT &&
+          cpu.last_instruction_timing.n == 32u &&
+          cpu.last_instruction_timing.r == 5u &&
+          cpu.last_instruction_timing.w == 2u,
+          "and it publishes the page-verified EXACT 32(5/2), not a disclosed "
+          "absence - Table 8-3's own printed cell, confirmed 2026-08-26");
 }
 
 static void test_the_odd_pc_address_error_path(void)
@@ -547,7 +565,7 @@ int main(void)
     printf("\n");
     test_identity_over_the_whole_opcode_space();
     printf("\n");
-    test_the_only_publishes_timing_zero_row();
+    test_no_row_is_gated_off_any_more();
     printf("\n");
     test_the_odd_pc_address_error_path();
     printf("\n");

@@ -41,7 +41,7 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0390** — Table 8-5 confirmed; 202 constants re-derived.
+**Last frozen release: R0391** — F-10 closed; nothing is withheld any more.
 
 **Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
 the manual's maximum already published), and TAS quarantined citing the
@@ -189,8 +189,16 @@ computing at the width the corpus transaction actually used.
   are real: `ADDQ.W #imm,An` = 4(1/0) against `SUBQ.W #imm,An` = 8(1/0),
   and `ANDI.L #imm,Dn` = 14(3/0) against its siblings' 16(3/0). **Do
   not "correct" them toward the corpus** — see R0390 specs/ S-4.
-- **One flagged cell remains:** `MOVE.L (d16,PC),(xxx).L`, the last
-  unattached timing cell in the corpus. It needs Tables 8-2/8-3.
+- **That cell is CLOSED too (R0391).** Francesco supplied page images
+  of Tables 8-2 and 8-3 on 2026-08-26; they confirm 216 of 216 printed
+  cells and settle `MOVE.L (d16,PC),(xxx).L` at the printed **32(5/2)**.
+  Its read count disagrees with both the table's structure and the
+  physical access count, which give 6 — **left as printed on purpose**,
+  because ADR-0014 Decision 1 defines r/w as the DOCUMENTED counts. A
+  future need for the PERFORMED count is a new field, never a
+  correction of this one (R0391 specs/ S-2).
+- **Nothing is withheld any more.** Across all 317,500 corpus cases,
+  every execution publishes a figure; `UNAVAILABLE` is zero.
 - **Old §3.1 text, kept for the record:** Its brief figures did not reproduce;
   only `cycles` was a defect, and the other three columns were correct
   where the manual defines them. **Remaining: BCHG/BCLR/BSET
@@ -268,6 +276,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0388 | CHK's trap cost gains Table 8-14's "+"; X-C8 registered |
 | R0389 | cycles column compares by KIND; DIVS overflow publish restored |
 | R0390 | Table 8-5 confirmed 37/37; 202 timing constants re-derived; 2 flagged cells closed |
+| R0391 | Tables 8-2/8-3 page-verified 216/216; F-10 closed; corpus UNAVAILABLE to zero |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

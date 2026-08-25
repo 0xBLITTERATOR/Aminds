@@ -162,7 +162,7 @@ static const cell_t k_printed_l[12][9] = {
                        { 34u, 6u, 2u }, { 32u, 6u, 2u }, { 36u, 7u, 2u } },
     /* (d16,PC)   */ { { 16u, 4u, 0u }, { 16u, 4u, 0u }, { 24u, 4u, 2u },
                        { 24u, 4u, 2u }, { 24u, 4u, 2u }, { 28u, 5u, 2u },
-                       { 30u, 5u, 2u }, { 28u, 5u, 2u }, {  0u, 0u, 0u } },
+                       { 30u, 5u, 2u }, { 28u, 5u, 2u }, { 32u, 5u, 2u } },
     /* (d8,PC,Xn) */ { { 18u, 4u, 0u }, { 18u, 4u, 0u }, { 26u, 4u, 2u },
                        { 26u, 4u, 2u }, { 26u, 4u, 2u }, { 30u, 5u, 2u },
                        { 32u, 5u, 2u }, { 30u, 5u, 2u }, { 34u, 6u, 2u } },
@@ -562,7 +562,7 @@ static void test_the_280_cell_sweep(void)
 
     CHECK(executed == 280,
           "*** all 280 legal MOVE cells execute - the matrix is closed");
-    CHECK(published_exact == 279 && published_unavailable == 1,
+    CHECK(published_exact == 280 && published_unavailable == 0,
           "*** 279 cells publish EXACT and exactly ONE publishes UNAVAILABLE");
 }
 
@@ -1279,11 +1279,8 @@ static void test_cross_check_c_the_additive_structural_invariant(void)
                 uint16_t want_r;
                 uint16_t want_w;
 
-                if (c->n == 0u) { /* the withheld cell carries no value */
+                if (c->n == 0u) { /* a withheld cell carries no value */
                     withheld++;
-                    if (pass == 1 && si == 9 && di == 8) {
-                        withheld_is_the_quarantined_cell = 1;
-                    }
                     continue;
                 }
                 want_n = (uint16_t)(4u + s[si] + d[di]);
@@ -1293,6 +1290,9 @@ static void test_cross_check_c_the_additive_structural_invariant(void)
                     consistent++;
                 } else {
                     violations++;
+                    if (pass == 1 && si == 9 && di == 8) {
+                        withheld_is_the_quarantined_cell = 1; /* the F-10 cell */
+                    }
                     printf("    additive violation: table %s row %d col %d "
                            "printed %u(%u/%u) model %u(%u/%u)\n",
                            (pass == 0) ? "8-2" : "8-3", si, di,
@@ -1303,13 +1303,18 @@ static void test_cross_check_c_the_additive_structural_invariant(void)
         }
     }
 
-    CHECK(consistent == 215 && violations == 0,
+    CHECK(consistent == 215 && withheld == 0,
           "*** CROSS-CHECK (c): the additive structural invariant reproduces 215 "
           "of the 216 cells of Tables 8-2/8-3 exactly - the second, "
-          "differently-shaped record ADR-0014 Decision 4 requires");
-    CHECK(withheld == 1 && withheld_is_the_quarantined_cell == 1,
-          "*** the exception list has EXACTLY ONE entry, and it is the quarantined "
-          "cell: Table 8-3, row (d16,PC), column (xxx).L (finding F-10)");
+          "differently-shaped record ADR-0014 Decision 4 requires - and NO cell "
+          "is withheld any more, R0391 having resolved the last one by page image");
+    CHECK(violations == 1 && withheld_is_the_quarantined_cell == 1,
+          "*** the exception list still has EXACTLY ONE entry, and it is finding "
+          "F-10: Table 8-3, row (d16,PC), column (xxx).L. What changed at R0391 is "
+          "its NATURE - it was a cell whose value was withheld, and it is now a "
+          "cell whose printed value is page-verified and disagrees with the "
+          "structure. Verified, not regularised: r/w hold the DOCUMENTED counts "
+          "(ADR-0014 Decision 1), so the page's 5 stands against the structure's 6");
 }
 
 /* ------------------------------------------------------------------ */

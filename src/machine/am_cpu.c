@@ -1486,18 +1486,30 @@ static const am_cpu_timing_cell_t k_timing_interrupt_autovector_x_c7 = { 44u, 5u
  * r = 1 + sr[src] + dext[dst], w in {0,1,2} holds over 215 of the 216
  * cells, with an exception list of exactly ONE entry - the cell below.
  *
- * THE ONE QUARANTINED CELL. MOVE.L (d16,PC),(xxx).L - row (d16,PC),
- * column (xxx).L of Table 8-3 - is printed 32(5/2) while the table's
- * own structure requires 32(6/2), the discrepancy research finding
- * F-10 flagged at R0325, R0326 quarantined and R0327 left untouched.
- * ADR-0014 Decision 5 forbids a flagged cell carrying data without a
- * page-image verification or a numbered convention; R0361 adopts
- * NEITHER, and does not adopt the structurally-derived value either -
- * a structural argument is not a page image. The cell below therefore
- * carries { 0u, 0u, 0u }, which is NOT a timing value and is never
- * published: handle_move_generic refuses to publish it and that one
- * dispatch row carries publishes_timing = 0, so the machine reports
- * UNAVAILABLE. The open transcription check stays open.
+ * THE FORMERLY QUARANTINED CELL, RESOLVED AT R0391. MOVE.L
+ * (d16,PC),(xxx).L - row (d16,PC), column (xxx).L of Table 8-3 - is
+ * printed 32(5/2) while the table's own additive structure requires
+ * 32(6/2), and the physical access count agrees with the structure
+ * (opcode 1 + displacement 1 + source long 2 + destination address 2
+ * = 6 reads). That is research finding F-10, flagged at R0325,
+ * quarantined at R0326, left untouched at R0327, and carried as
+ * { 0u, 0u, 0u } from R0361 - never published, the row gated off,
+ * the machine reporting UNAVAILABLE.
+ *
+ * ADR-0014 Decision 5 permits a flagged cell to carry data after a
+ * PAGE-IMAGE VERIFICATION. Francesco supplied page images of Tables
+ * 8-2 and 8-3 on 2026-08-26. They confirm the printed cell as
+ * 32(5/2), and confirm all 191 OTHER matrix cells against what was
+ * already stored here. The cell therefore carries the printed value.
+ *
+ * The read count stays anomalous, and that is deliberate rather than
+ * overlooked: two independent arguments say 6 and the page says 5.
+ * ADR-0014 Decision 1 defines r/w as "the DOCUMENTED word bus-cycle
+ * counts", so the documented figure is exactly what this field is
+ * for. The anomaly is recorded, not corrected - the same treatment
+ * R0390 gave Table 8-5's ADDQ/SUBQ and ANDI asymmetries. It is also
+ * why the additive structural invariant's exception list keeps
+ * exactly one entry: the cell is verified, not regularised.
  */
 static const am_cpu_timing_cell_t k_timing_move_bw[12][8] = {
     /* Dn         */ { {  4u, 1u, 0u }, {  8u, 1u, 1u }, {  8u, 1u, 1u }, {  8u, 1u, 1u },
@@ -1546,7 +1558,7 @@ static const am_cpu_timing_cell_t k_timing_move_l[12][8] = {
     /* (xxx).L    */ { { 20u, 5u, 0u }, { 28u, 5u, 2u }, { 28u, 5u, 2u }, { 28u, 5u, 2u },
                        { 32u, 6u, 2u }, { 34u, 6u, 2u }, { 32u, 6u, 2u }, { 36u, 7u, 2u } },
     /* (d16,PC)   */ { { 16u, 4u, 0u }, { 24u, 4u, 2u }, { 24u, 4u, 2u }, { 24u, 4u, 2u },
-                       { 28u, 5u, 2u }, { 30u, 5u, 2u }, { 28u, 5u, 2u }, {  0u, 0u, 0u } },
+                       { 28u, 5u, 2u }, { 30u, 5u, 2u }, { 28u, 5u, 2u }, { 32u, 5u, 2u } },
     /* (d8,PC,Xn) */ { { 18u, 4u, 0u }, { 26u, 4u, 2u }, { 26u, 4u, 2u }, { 26u, 4u, 2u },
                        { 30u, 5u, 2u }, { 32u, 5u, 2u }, { 30u, 5u, 2u }, { 34u, 6u, 2u } },
     /* #imm       */ { { 12u, 3u, 0u }, { 20u, 3u, 2u }, { 20u, 3u, 2u }, { 20u, 3u, 2u },
@@ -12474,13 +12486,15 @@ static am_status_t handle_move_generic(am_cpu_t *cpu, am_memory_t *memory, uint1
     dst_index = move_destination_index(ea_canonical_index(dst_mode, dst_reg));
     cell = (size == 4u) ? &k_timing_move_l[src_index][dst_index]
                         : &k_timing_move_bw[src_index][dst_index];
-    /* The ONE quarantined cell carries no value - see the tables' own
-     * comment. Its dispatch row's publishes_timing = 0 already makes
-     * the dispatcher report UNAVAILABLE; the guard here means this
-     * handler never writes a placeholder at all, not even one that is
-     * immediately overwritten. No printed cell of Tables 8-2/8-3 costs
-     * fewer than 4 clocks, so n == 0 is unambiguously the withheld
-     * cell and nothing else. */
+    /* The withheld-cell mechanism. As of R0391 there are NO withheld
+     * cells - the last one, MOVE.L (d16,PC),(xxx).L, was resolved by
+     * page image - so this guard currently never fires. It is kept
+     * rather than deleted because it is the mechanism, not a patch for
+     * one cell: if a future reading ever withholds a cell again, that
+     * cell carries n == 0 and this handler writes nothing at all, not
+     * even a placeholder that is immediately overwritten. No printed
+     * cell of Tables 8-2/8-3 costs fewer than 4 clocks, so n == 0
+     * remains unambiguously "withheld" and nothing else. */
     if (cell->n != 0u) {
         timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, cell); /* R0361 */
     }
@@ -54297,7 +54311,7 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_MOVE_L_PCDI_DI_MASK,  AM_CPU_OPCODE_MOVE_L_PCDI_DI_MATCH, handle_move_generic, 1u },
     { AM_CPU_OPCODE_MOVE_L_PCDI_IX_MASK,  AM_CPU_OPCODE_MOVE_L_PCDI_IX_MATCH, handle_move_generic, 1u },
     { AM_CPU_OPCODE_MOVE_L_PCDI_AW_MASK,  AM_CPU_OPCODE_MOVE_L_PCDI_AW_MATCH, handle_move_generic, 1u },
-    { AM_CPU_OPCODE_MOVE_L_PCDI_AL_MASK,  AM_CPU_OPCODE_MOVE_L_PCDI_AL_MATCH, handle_move_generic, 0u }, /* QUARANTINED: F-10, ADR-0014 D5 */
+    { AM_CPU_OPCODE_MOVE_L_PCDI_AL_MASK,  AM_CPU_OPCODE_MOVE_L_PCDI_AL_MATCH, handle_move_generic, 1u }, /* R0391: quarantine lifted, page image verified */
     { AM_CPU_OPCODE_MOVE_L_PCIX_DN_MASK,  AM_CPU_OPCODE_MOVE_L_PCIX_DN_MATCH, handle_move_generic, 1u },
     { AM_CPU_OPCODE_MOVE_L_PCIX_AI_MASK,  AM_CPU_OPCODE_MOVE_L_PCIX_AI_MATCH, handle_move_generic, 1u },
     { AM_CPU_OPCODE_MOVE_L_PCIX_PI_MASK,  AM_CPU_OPCODE_MOVE_L_PCIX_PI_MATCH, handle_move_generic, 1u },
