@@ -22319,7 +22319,8 @@ static am_status_t handle_ori_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     }
     imm = (uint8_t)(ext_word & 0x00FFu);
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | ((uint8_t)((cpu->sr & 0x00FFu) | imm)));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u)
+                         | (((cpu->sr & 0x00FFu) | imm) & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_ori_b_ccr); /* B15 */
     return AM_OK;
@@ -22339,7 +22340,8 @@ static am_status_t handle_andi_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
     imm = (uint8_t)(ext_word & 0x00FFu);
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | ((uint8_t)((cpu->sr & 0x00FFu) & imm)));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u)
+                         | (((cpu->sr & 0x00FFu) & imm) & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_andi_b_ccr); /* B15 */
     return AM_OK;
@@ -22359,7 +22361,8 @@ static am_status_t handle_eori_b_ccr(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
     imm = (uint8_t)(ext_word & 0x00FFu);
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | ((uint8_t)((cpu->sr & 0x00FFu) ^ imm)));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u)
+                         | (((cpu->sr & 0x00FFu) ^ imm) & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_eori_b_ccr); /* B15 */
     return AM_OK;
@@ -50884,7 +50887,7 @@ static am_status_t handle_rtr(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (popped_ccr & 0x00FFu)); /* only the low byte (CCR)
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (popped_ccr & AM_CPU_CCR_IMPLEMENTED)); /* only the low byte (CCR)
                                                                           * is restored - the system
                                                                           * byte is left untouched */
     cpu->pc = return_address;
@@ -50974,7 +50977,7 @@ static am_status_t handle_rte(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = new_sr;
+    cpu->sr = (uint16_t)(new_sr & AM_CPU_SR_IMPLEMENTED);
     cpu->pc = new_pc;
     cpu->ssp = old_ssp + 6u;
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_rte); /* B15 */
@@ -51030,7 +51033,7 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
         return status; /* cpu completely untouched: the immediate read failed */
     }
 
-    cpu->sr = new_sr; /* the full sr, including the system byte, exactly as real hardware does */
+    cpu->sr = (uint16_t)(new_sr & AM_CPU_SR_IMPLEMENTED); /* the full sr, including the system byte, exactly as real hardware does */
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word: the CPU halts AT the
                      * next instruction, not before its own */
     /* R0353: the "halt until interrupt" half, real at last. Setting the
@@ -51568,7 +51571,7 @@ static am_status_t handle_ori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t 
         return status; /* cpu completely untouched: the immediate read failed */
     }
 
-    cpu->sr = (uint16_t)(cpu->sr | ext_word); /* the FULL 16-bit sr is the operand, unlike
+    cpu->sr = (uint16_t)((cpu->sr | ext_word) & AM_CPU_SR_IMPLEMENTED); /* the FULL 16-bit sr is the operand, unlike
                                                 * the CCR form's own low-byte-only combine */
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_ori_w_sr); /* B15 */
@@ -51591,7 +51594,7 @@ static am_status_t handle_andi_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status; /* cpu completely untouched: the immediate read failed */
     }
 
-    cpu->sr = (uint16_t)(cpu->sr & ext_word);
+    cpu->sr = (uint16_t)((cpu->sr & ext_word) & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_andi_w_sr); /* B15 */
     return AM_OK;
@@ -51613,7 +51616,7 @@ static am_status_t handle_eori_w_sr(am_cpu_t *cpu, am_memory_t *memory, uint16_t
         return status; /* cpu completely untouched: the immediate read failed */
     }
 
-    cpu->sr = (uint16_t)(cpu->sr ^ ext_word);
+    cpu->sr = (uint16_t)((cpu->sr ^ ext_word) & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_eori_w_sr); /* B15 */
     return AM_OK;
@@ -51783,7 +51786,7 @@ static am_status_t handle_move_ccr_dn(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)(opcode & 0x07u);
     value = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 2u; /* opcode word only; MOVE Dn,CCR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_dn); /* B15 */
     return AM_OK;
@@ -51798,7 +51801,7 @@ static am_status_t handle_move_ccr_an(am_cpu_t *cpu, am_memory_t *memory, uint16
 
     reg_src = (uint8_t)(opcode & 0x07u);
     value = (uint16_t)(read_address_register(cpu, reg_src) & 0x0000FFFFu);
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 2u; /* opcode word only; MOVE An,CCR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_an); /* B15 */
     return AM_OK;
@@ -51823,7 +51826,7 @@ static am_status_t handle_move_ccr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 2u; /* opcode word only; MOVE (An),CCR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_ai); /* B15 */
     return AM_OK;
@@ -51849,7 +51852,7 @@ static am_status_t handle_move_ccr_pi(am_cpu_t *cpu, am_memory_t *memory, uint16
     }
 
     write_address_register(cpu, reg_src_an, address + 2u);
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 2u; /* opcode word only; MOVE (An)+,CCR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_pi); /* B15 */
     return AM_OK;
@@ -51875,7 +51878,7 @@ static am_status_t handle_move_ccr_pd(am_cpu_t *cpu, am_memory_t *memory, uint16
     }
 
     write_address_register(cpu, reg_src_an, new_address);
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 2u; /* opcode word only; MOVE -(An),CCR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_pd); /* B15 */
     return AM_OK;
@@ -51911,7 +51914,7 @@ static am_status_t handle_move_ccr_di(am_cpu_t *cpu, am_memory_t *memory, uint16
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_di); /* B15 */
     return AM_OK;
@@ -51964,7 +51967,7 @@ static am_status_t handle_move_ccr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_ix); /* B15 */
     return AM_OK;
@@ -51994,7 +51997,7 @@ static am_status_t handle_move_ccr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_aw); /* B15 */
     return AM_OK;
@@ -52022,7 +52025,7 @@ static am_status_t handle_move_ccr_al(am_cpu_t *cpu, am_memory_t *memory, uint16
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_al); /* B15 */
     return AM_OK;
@@ -52057,7 +52060,7 @@ static am_status_t handle_move_ccr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_pcdi); /* B15 */
     return AM_OK;
@@ -52109,7 +52112,7 @@ static am_status_t handle_move_ccr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_pcix); /* B15 */
     return AM_OK;
@@ -52127,7 +52130,7 @@ static am_status_t handle_move_ccr_imm(am_cpu_t *cpu, am_memory_t *memory, uint1
         return status; /* cpu completely untouched: the immediate read failed */
     }
 
-    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & 0x00FFu));
+    cpu->sr = (uint16_t)((cpu->sr & 0xFF00u) | (value & AM_CPU_CCR_IMPLEMENTED));
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_ccr_imm); /* B15 */
     return AM_OK;
@@ -52151,7 +52154,7 @@ static am_status_t handle_move_sr_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
 
     reg_src = (uint8_t)(opcode & 0x07u);
-    cpu->sr = (uint16_t)(cpu->d[reg_src] & 0x0000FFFFu);
+    cpu->sr = (uint16_t)(cpu->d[reg_src] & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 2u; /* opcode word only; MOVE Dn,SR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_dn); /* B15 */
     return AM_OK;
@@ -52167,7 +52170,7 @@ static am_status_t handle_move_sr_an(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
 
     reg_src = (uint8_t)(opcode & 0x07u);
-    cpu->sr = (uint16_t)(read_address_register(cpu, reg_src) & 0x0000FFFFu);
+    cpu->sr = (uint16_t)(read_address_register(cpu, reg_src) & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 2u; /* opcode word only; MOVE An,SR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_an); /* B15 */
     return AM_OK;
@@ -52196,7 +52199,7 @@ static am_status_t handle_move_sr_ai(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 2u; /* opcode word only; MOVE (An),SR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_ai); /* B15 */
     return AM_OK;
@@ -52226,7 +52229,7 @@ static am_status_t handle_move_sr_pi(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
 
     write_address_register(cpu, reg_src_an, address + 2u);
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 2u; /* opcode word only; MOVE (An)+,SR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_pi); /* B15 */
     return AM_OK;
@@ -52256,7 +52259,7 @@ static am_status_t handle_move_sr_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_
     }
 
     write_address_register(cpu, reg_src_an, new_address);
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 2u; /* opcode word only; MOVE -(An),SR has no extension words */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_pd); /* B15 */
     return AM_OK;
@@ -52296,7 +52299,7 @@ static am_status_t handle_move_sr_di(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_di); /* B15 */
     return AM_OK;
@@ -52353,7 +52356,7 @@ static am_status_t handle_move_sr_ix(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_ix); /* B15 */
     return AM_OK;
@@ -52387,7 +52390,7 @@ static am_status_t handle_move_sr_aw(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit absolute-address extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_aw); /* B15 */
     return AM_OK;
@@ -52419,7 +52422,7 @@ static am_status_t handle_move_sr_al(am_cpu_t *cpu, am_memory_t *memory, uint16_
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 6u; /* opcode word + four bytes forming the 32-bit absolute address */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_al); /* B15 */
     return AM_OK;
@@ -52458,7 +52461,7 @@ static am_status_t handle_move_sr_pcdi(am_cpu_t *cpu, am_memory_t *memory, uint1
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_pcdi); /* B15 */
     return AM_OK;
@@ -52514,7 +52517,7 @@ static am_status_t handle_move_sr_pcix(am_cpu_t *cpu, am_memory_t *memory, uint1
         return AM_OK; /* the Address Error trap consumed this instruction */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit brief extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_pcix); /* B15 */
     return AM_OK;
@@ -52536,7 +52539,7 @@ static am_status_t handle_move_sr_imm(am_cpu_t *cpu, am_memory_t *memory, uint16
         return status; /* cpu completely untouched: the immediate read failed */
     }
 
-    cpu->sr = value;
+    cpu->sr = (uint16_t)(value & AM_CPU_SR_IMPLEMENTED);
     cpu->pc += 4u; /* opcode word + one 16-bit immediate extension word */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_move_sr_imm); /* B15 */
     return AM_OK;

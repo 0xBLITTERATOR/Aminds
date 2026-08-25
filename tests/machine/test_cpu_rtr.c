@@ -198,10 +198,35 @@ static void test_rtr_is_deterministic_across_instances(void)
     CHECK(memcmp(&cpu1, &cpu2, sizeof(cpu1)) == 0, "two identical instances produce identical results");
 }
 
+
+static void test_rtr_restores_only_the_five_real_ccr_bits(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_rtr_restores_only_the_five_real_ccr_bits\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* R0373: the CCR is five bits wide, not eight. A stacked word of
+     * $00FF restores $1F, and the reserved bits 5-7 stay clear. */
+    am_memory_write16(&memory, 0x00002000u, 0x00FFu);      /* stacked CCR */
+    am_memory_write32(&memory, 0x00002002u, 0x00000400u);  /* stacked pc */
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_RTR_MATCH);
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0x2700u;
+    cpu.ssp = 0x00002000u;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "RTR executes");
+    CHECK((cpu.sr & 0x00FFu) == 0x001Fu,
+          "the stacked $FF restored $1F - bits 5, 6 and 7 of the CCR are not storage");
+    CHECK((cpu.sr & 0xFF00u) == 0x2700u, "the system byte is untouched, as RTR requires");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU RTR verification (R0296) ===\n");
 
+    test_rtr_restores_only_the_five_real_ccr_bits();
     test_rtr_basic();
     test_rtr_leaves_system_byte_completely_untouched();
     test_rtr_reserved_bits_of_popped_ccr_are_masked_in();

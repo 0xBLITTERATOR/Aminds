@@ -49,6 +49,29 @@
 #define AM_CPU_SR_C ((uint16_t)0x0001u)
 
 /*
+ * R0373 - which status-register bits actually exist.
+ *
+ * MC68000 User's Manual, Section 2, on the status register, verbatim:
+ *
+ *     "Bits 5, 6, 7, 11, 12, and 14 are undefined and reserved for
+ *      future expansion"
+ *
+ * leaving T (15), S (13), the interrupt mask I2-I0 (10-8) and the
+ * condition codes X N Z V C (4-0). Those six reserved bits are not
+ * storage: they read back as zero however they are written, which the
+ * R0367 reference corpus confirms without exception across 2,500 RTR
+ * and 2,500 RTE cases.
+ *
+ * Every write of the status register FROM DATA - RTE, RTR, STOP, MOVE
+ * to SR, MOVE to CCR, and the ANDI/ORI/EORI to SR and to CCR forms -
+ * must go through one of these masks. Writes that only set or clear
+ * individual named flags cannot introduce a reserved bit and do not
+ * need them.
+ */
+#define AM_CPU_SR_IMPLEMENTED  ((uint16_t)0xA71Fu)  /* T, S, I2-I0, X N Z V C */
+#define AM_CPU_CCR_IMPLEMENTED ((uint16_t)0x001Fu)  /* X N Z V C - the low byte's real width */
+
+/*
  * Opcode encoding for the No Operation instruction (Motorola MC68000
  * Family Programmer's Reference Manual): 0100 1110 0111 0001. NOP has
  * no operands, no extension words, and affects no register, flag, or

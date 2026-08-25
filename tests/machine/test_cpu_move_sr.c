@@ -733,10 +733,84 @@ static void test_move_sr_dest_al_basic(void)
     CHECK(written == (uint16_t)(AM_CPU_SR_SUPERVISOR | 0x0011u), "the destination holds sr's own value");
 }
 
+
+/* ---------------------------------------------------------------- */
+/* R0373: the status register's reserved bits are not storage.       */
+/*                                                                   */
+/* MC68000 User's Manual, Section 2: "Bits 5, 6, 7, 11, 12, and 14   */
+/* are undefined and reserved for future expansion", and the M68000  */
+/* Reference Manual says of MOVE from SR that "Unimplemented bits    */
+/* are read as zeros".                                               */
+/* ---------------------------------------------------------------- */
+
+static void test_move_to_sr_drops_every_reserved_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_to_sr_drops_every_reserved_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* MOVE D0,SR with every bit set. Only T, S, I2-I0 and X N Z V C
+     * exist, so $FFFF must land as $A71F. */
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_MOVE_SR_DN_MATCH);
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0x2000u;              /* supervisor: MOVE to SR is privileged */
+    cpu.d[0] = 0x0000FFFFu;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE D0,SR executes");
+    CHECK(cpu.sr == 0xA71Fu,
+          "$FFFF landed as $A71F - bits 5, 6, 7, 11, 12 and 14 are not storage");
+}
+
+static void test_move_to_sr_keeps_every_implemented_bit(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_to_sr_keeps_every_implemented_bit\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_MOVE_SR_DN_MATCH);
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0x2000u;
+    cpu.d[0] = 0x0000A71Fu;        /* exactly the implemented bits */
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE D0,SR executes");
+    CHECK(cpu.sr == 0xA71Fu,
+          "the mask removes nothing that exists - T, S, the interrupt mask and all "
+          "five condition codes survive");
+}
+
+static void test_move_to_sr_reproduces_the_upstream_hardware_case(void)
+{
+    am_cpu_t cpu = {0};
+    am_memory_t memory = {0};
+
+    printf("test_move_to_sr_reproduces_the_upstream_hardware_case\n");
+    am_cpu_init(&cpu);
+    am_memory_init(&memory);
+    /* The exact value from MicroCoreLabs/Projects issue #6, which reports
+     * real 68000 hardware (a Philips CD-i) returning $271A where the MCL68
+     * suite expects $275A. Bit 6 of $275A is reserved. */
+    am_memory_write16(&memory, 0x00000010u, AM_CPU_OPCODE_MOVE_SR_DN_MATCH);
+    cpu.pc = 0x00000010u;
+    cpu.sr = 0x2000u;
+    cpu.d[0] = 0x0000275Au;
+
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MOVE D0,SR executes");
+    CHECK(cpu.sr == 0x0000271Au,
+          "$275A reads back as $271A, matching the hardware measurement reported "
+          "upstream - not the $275A the MCL68 suite asks for");
+}
+
 int main(void)
 {
     printf("=== Aminds CPU Move SR verification (R0285: MOVE <ea>,SR) ===\n\n");
 
+    test_move_to_sr_drops_every_reserved_bit();
+    test_move_to_sr_keeps_every_implemented_bit();
+    test_move_to_sr_reproduces_the_upstream_hardware_case();
     test_move_sr_ai_basic();
     test_move_sr_ai_touches_full_sr_not_just_ccr();
     test_move_sr_ai_can_demote_itself_out_of_supervisor_mode();

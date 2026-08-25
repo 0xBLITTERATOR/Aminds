@@ -175,7 +175,14 @@ static void test_move_ccr_ai_does_not_misdecode_dn_shape(void)
     cpu.pc = 0x00000110u;
     cpu.d[3] = 0x000000FFu;
     am_cpu_execute_instruction(&cpu, &memory);
-    CHECK((cpu.sr & 0x00FFu) == 0x00FFu, "the Dn-shaped opcode still decodes to its OWN real "
+    /* R0373 redefinition (Manifest Sec 24.2). This asserted 0x00FF, which
+     * assumed an eight-bit CCR. The MC68000 User's Manual, Section 2:
+     * "Bits 5, 6, 7, 11, 12, and 14 are undefined and reserved for future
+     * expansion" - so a CCR write of $FF lands as $1F. The test's own
+     * purpose is unchanged and is still tested: $1F could only have come
+     * from D3, since the memory this opcode would have read had the AI
+     * row swallowed it holds zero. */
+    CHECK((cpu.sr & 0x00FFu) == 0x001Fu, "the Dn-shaped opcode still decodes to its OWN real "
           "effect (reads D3 directly, not memory), unaffected by this Release's own new AI row");
 }
 

@@ -157,6 +157,38 @@ static const mcl68_quarantine_t k_mcl68_quarantine[] = {
     { 0x002E94uL, "SBCD exhaustive test: cumulative carry count only "
                   "(expects $5C0A; our results match MCL68 exactly, only C differs)" },
     { 0x002F0EuL, "SBCD exhaustive test, X set: cumulative carry count only" },
+
+    /* R0373 - MCL68's eight MOVE-from-SR checks.
+     *
+     * Each writes a status register value carrying RESERVED bits, reads
+     * it back, and requires it to come back unchanged. For example, at
+     * $2394: `move #$275A,SR` then `move SR,d0` then `cmpi.w #$275A,d0`
+     * - and $275A has bit 6 set.
+     *
+     * The MC68000 User's Manual, Section 2: "Bits 5, 6, 7, 11, 12, and
+     * 14 are undefined and reserved for future expansion", and the
+     * M68000 Reference Manual states of MOVE from SR that "Unimplemented
+     * bits are read as zeros". A test that requires them retained is
+     * asserting behaviour the Authorized source declares undefined, and
+     * asserting it the wrong way round.
+     *
+     * This is not our conclusion alone. It is a KNOWN, OPEN defect in
+     * MCL68 itself, reported upstream by Stovent in 2021 as
+     * MicroCoreLabs/Projects issue #6 ("M68k - wrong MOVE from SR
+     * test"), which names this exact test, says it should expect $271A
+     * rather than $275A, and reports confirming it on real 68000
+     * hardware (a Philips CD-i). Our model produces $271A.
+     *
+     * The R0367 corpus agrees, unanimously, across nine SR-writing
+     * families at 2500/2500 each. */
+    { 0x00239EuL, "MOVE from SR to Dn: expects reserved SR bits retained (upstream issue #6)" },
+    { 0x0023B0uL, "MOVE from SR to (An): same" },
+    { 0x0023C8uL, "MOVE from SR to (An)+: same" },
+    { 0x0023E0uL, "MOVE from SR to -(An): same" },
+    { 0x0023F6uL, "MOVE from SR to d(An): same" },
+    { 0x00240EuL, "MOVE from SR to d(An,Xn): same" },
+    { 0x00241EuL, "MOVE from SR to (xxx).W: same" },
+    { 0x002432uL, "MOVE from SR to (xxx).L: same" },
 };
 
 #define MCL68_QUARANTINE_COUNT \
