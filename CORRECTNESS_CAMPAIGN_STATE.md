@@ -1,0 +1,254 @@
+# CORRECTNESS CAMPAIGN — Persistent State
+
+**Read this file first.** It is the resumption point for the work
+currently in progress, the way `CPU_MILESTONE_STATE.md` and
+`MEMORY_SYSTEM_MILESTONE_STATE.md` were for the milestones they
+governed. Both of those are now closed history; this file is live.
+
+Opened 2026-08-25 at Francesco's instruction, retroactively covering
+R0359 onward. Non-normative: where this file and the Manifest, the
+Roadmap, or an ADR disagree, **they win** (§11.1) — fix this file.
+
+---
+
+## 1. What this campaign is
+
+Not a Roadmap milestone. It follows the **work** — making the MC68000
+model correct against independent oracles — rather than a Roadmap
+phase, under the autonomy grant Francesco gave on 2026-08-25:
+
+> *"ok includiamo MCL68 per le verifiche e prosegui ad eseguire la
+> sonda e ad implementare le fix eseguendo tutte le release che
+> serviranno senza chiedere più il mio consenso."*
+
+Explicitly unbounded in release count. Gate 0–5 discipline, ADR
+boundary analysis, ground truth from the Authorized sources, and
+complete release documentation are **not** waived — only the approval
+pause between releases is.
+
+### The one inviolable exception, which has no exceptions of its own
+
+**Bare-Metal Target Validation on physical Raspberry Pi 4 hardware is
+performed by Francesco alone. Never attempt it, never simulate having
+done it, and stop and hand off cleanly when a release reaches that
+step.**
+
+Two releases have reached it: R0374 and R0375. Both were handed off and
+both came back PASSED, with the captures recorded in their own
+`host/validation_report*.md`.
+
+---
+
+## 2. Where the work stands
+
+**Last frozen release: R0387** — Line 1010 / Line 1111 emulator traps.
+
+**Next action: R0388 — CHK**, the first item of §3.1 of the
+post-group-0 roadmap brief. The brief asks for CHK in a release of its
+own, before the cheaper cycles-only items.
+
+### Headline state of the model
+
+| | |
+|---|---|
+| reference corpus | **317,500 cases, 127 families, 0 refused, 0 unparsed** |
+| dispatch table | **1,514 rows**, 54,024 opcodes covered, 11,512 uncovered |
+| host suite | `verify` — **25,447 PASS, zero FAIL** |
+| MCL68 | runs to `ALL_DONE`; 16 quarantined assertions, each justified in place |
+
+Every family in the corpus is now decoded. What remains is **agreement**
+inside decoded families, not coverage.
+
+---
+
+## 3. The instruments, and how to run them
+
+Everything below regenerates a number rather than trusting one written
+in a document (§4.4, §30.11).
+
+### Build and full suite
+
+```
+cmake --build build --target verify
+```
+
+Prefer whatever a recent release used successfully over inventing a new
+invocation. `CMakeLists.txt` at the repo root is authoritative.
+
+### Reference vectors — SingleStepTests/m68000
+
+**Not committed** (~138 MB) and **not an Authorized source**. Decoded
+corpus lives outside the repo; the sweep scripts take its directory as
+an argument. `tools/fetch_vectors.sh` obtains it.
+
+```
+python3 tools/vecflat.py <family>.json > cases.flat
+./build/am68k_vectors < cases.flat
+```
+
+Two properties of this corpus that cost real time to rediscover:
+
+- its `pc` is MAME's `m_au`, which is **our pc + 4** (finding F-V3);
+- transactions `r`/`w` are normal accesses, `re`/`we` are
+  address-error accesses.
+
+### MCL68 opcode suite
+
+MIT-licensed, **vendored** at `tests/mcl68/Test_Suite.bin` (61,480
+bytes). Success is `ALL_DONE` at `$F000`; failure is a branch-to-self.
+Frontier ratchet: **1,611,724** instructions.
+
+### Group-0 frame instrument
+
+```
+tools/frame_sweep.sh <decoded-v1-dir> [build-dir]     # ~73 s, all 127 families
+tools/vecquery_frame.py <family>.json <ours> [--per-field] [--terse]
+```
+
+---
+
+## 4. Standing rules this campaign established
+
+These are conventions later releases must keep, not history.
+
+### S-6 (R0367) — an oracle is a question, not a verdict
+
+A divergence reported by MCL68 or by the reference vectors is a
+**question**. Neither oracle outranks the MC68000 manual. Every fix
+must be justified against the Authorized Technical Ground Truth first,
+and a divergence the manual contradicts is recorded as a **disclosed
+deviation** rather than "fixed" toward the oracle to raise a
+percentage.
+
+### Quarantine (R0370 S-6)
+
+A quarantined assertion needs a written justification, **prints every
+run**, and must be removed if it never fires.
+
+### Derived conventions stay labelled (R0387 S-3)
+
+Where the manual does not tabulate a value, the value published is
+labelled a derived convention **at the point of use in the source**,
+with what would overturn it. It must not quietly harden into a fact.
+Live example: the Line A/F entry cost cell in
+`timing_exception_entry_cell`.
+
+### A test's "undecoded opcode" must be derived (R0387 S-4)
+
+Never a named constant. Every fixed sentinel of that kind rots, because
+every opcode not decoded today is one that should be decoded in the
+end. Two tests broke on this at R0387; both now ask the dispatcher.
+
+### An instrument may not drop a case silently (R0387 S-5)
+
+Any case an instrument cannot parse **must be counted, and the count
+printed unconditionally, including when it is zero**. A dropped case
+leaves the denominator and makes every percentage above it wrong.
+`am68k_vectors.c` hid five MOVEM.l cases for many releases this way.
+
+### Analysis errors are recorded as a pattern (R0381)
+
+Three false counterexamples were produced by analysis bugs, not model
+bugs. Before reporting a divergence as real, check: is the filter
+complete; is A7's frame delta what you assumed; is the width you are
+computing at the width the corpus transaction actually used.
+
+---
+
+## 5. Open items
+
+### 5.1 Handed to Francesco — awaiting his decision
+
+- **The prefetch question (R0383 §6.3).** R0383 concluded that §6.3.10
+  attributes an address-error fault to the *attempted access*, which
+  this model already implements; the residual difference with the
+  corpus is the **prefetch**, which is an architectural question about
+  modelling the instruction pipe. It was handed over, not decided.
+  **Consequence: §2 of the post-group-0 brief is VOID by its own
+  precondition** and must stay void until he rules.
+
+### 5.2 Open Gate 0 items — recorded, deliberately not guessed
+
+- **Does Kickstart 1.3 install handlers for vectors 10 and 11?**
+  (R0387.) Unanswerable from the sources present: no RKM Exec material
+  and no 1.3 ROM here, and static ROM inspection could not settle it
+  anyway because Exec populates the vector table at run time. Closes
+  with the RKM Exec material, or a real 1.3 boot in the Historical Boot
+  milestone. Blocks nothing.
+
+### 5.3 The remaining brief items, in the order the brief sets
+
+- **§3.1 — CHK** (sr 10.9%, memory 23.6%, cycles 19.6%), its own
+  release, **next**. Then BCHG/BCLR/BSET cycles-only, and
+  ADD.w/AND.l/MOVE.l cycles.
+- **§3.2 — DIVU/DIVS**: publish the manual's maximum as a recorded
+  convention; investigate `sr` separately. **TAS**: quarantine, citing
+  the corpus README.
+- **§3.3 — finished, do not reopen.** ABCD/SBCD/NBCD V flag and BTST
+  H-1 are closed on documentary grounds.
+- **§4 — four recorded debts**: the exception priority arbiter; the
+  H-3/F-13 slot grid; the H-M4 CIA E clock; machine profiles
+  (`AM_MACHINE_VIDEO_STANDARD`). **Debts 2 and 4 are cheap and should
+  be settled before the chipset opens.**
+- **§5 — the bus trace instrument**: per-cycle trace plus a divergence
+  comparison mode, off by default, zero cost when off.
+- **§6 — chipset opening order**: CIA A, CIA B, Agnus, Paula, Denise.
+
+### 5.4 Disclosed deviations and hypotheses still standing
+
+Numbered deviations **X-P13, X-P14, X-C5, X-C7** and hypotheses **H-1,
+H-3, H-M4, S-1, S-4** remain live; each is stated in its own release.
+Convention **X-C2** — an execution consumed by an Address Error
+publishes the *entry's* cost, not the instruction's — is why the
+`cycles` column is not comparable for exception cases, and it is the
+reason MOVEM.l's memory and cycles columns sit where they do.
+
+**Status register divergences: 1,047 remain** (R0381). No statable rule
+was found; deliberately left open rather than papered over.
+
+**IR, PC and the undefined SSW bits of the group-0 frame are out of
+scope on documentary grounds** — the manual calls the stacked PC
+*"unpredictable"*. The frame's **defined SSW bits and access address
+are both at 47,389/47,389 = 100%**.
+
+---
+
+## 6. Architectural state
+
+All ADRs are **Accepted and ratified**; **none is pending Francesco's
+ratification**. ADR-0005 is Superseded; **ADR-0019 was WITHDRAWN
+(2026-08-25) after failing Gate 2** — its central claim did not
+survive.
+
+The ratified reference machine: **512 KB chip RAM + 512 KB A501
+trapdoor slow RAM at $C00000–$C7FFFF, no fast RAM, Kickstart 1.3 as the
+Historical Boot target.** The 1 MB Fat Agnus option was **deliberately
+rejected** — part of the 1.3-era library assumes 512 KB of chip RAM.
+Do not propose enlarging chip RAM.
+
+Manifest **§4.3.1 was amended 2026-08-25** to add the Arm ARM (DDI
+0487) and the BCM2711 ARM Peripherals document, **for host-platform
+questions only** — they are not authority on 68000 or Amiga behaviour.
+
+---
+
+## 7. Release ledger, R0359 → R0387
+
+| | |
+|---|---|
+| R0359–R0364 | first 68000 execution host; MOVE matrix; generic `<ea>` layer (ADR-0017); timed guest; measurement honesty; build repair |
+| R0365–R0366 | direct dispatch index (ADR-0018) and its restore hole |
+| R0367 | reference vector track adopted — **S-6** |
+| R0368 | BTST immediate, Scc memory |
+| R0369 | MCL68 adopted as a standing instrument |
+| R0370–R0373 | decimal correction; side-effect investigation; vacuous assertion removed; SR reserved bits |
+| **R0374–R0375** | **Raspberry Pi 4 — first machine-model execution on the reference platform, validated by Francesco. Both PASSED.** |
+| R0376–R0377 | boot trace diagnostics; target performance measurement |
+| R0378–R0385 | the group-0 frame campaign — instrument, MOVE-from-SR destination read, PC-relative function code, SR commit ordering, long-access first cycle, odd-target fault boundary, PC-relative program space, A7 disclosure |
+| R0386 | decode gaps — `An` as source, AND's `(d16,PC)` |
+| **R0387** | **Line 1010 / Line 1111 emulator traps; corpus refusals to zero** |
+
+Identifiers are **sequential and permanent** (§10.1) — never reused,
+even for an abandoned release. Note that the group-0 campaign ran as
+R0378–R0385, not the R0374–R0379 its brief assumed, because those
+identifiers were already spent on the Raspberry Pi 4 work.

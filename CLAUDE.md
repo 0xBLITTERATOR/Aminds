@@ -23,15 +23,16 @@ Roadmap revision opens them.
 
 Before any release work on this repository:
 
-1. Read the active milestone's own persistent state file. **Currently:
-   `MEMORY_SYSTEM_MILESTONE_STATE.md`** (Memory System milestone,
-   Roadmap — opened 2026-08-24 at Francesco's instruction; COMPLETED
-   AND RATIFIED 2026-08-24, R0354–R0358 with the ratified machine
-   configuration — no milestone is open; the next opens per Roadmap
-   §12 on Francesco's confirmation;
-   `MACHINE_TIMING_MILESTONE_STATE.md` and `CPU_MILESTONE_STATE.md` are
-   closed history kept for precedent). *Update this line when the
-   active milestone changes.*
+1. Read the active persistent state file. **Currently:
+   `CORRECTNESS_CAMPAIGN_STATE.md`** — the correctness campaign
+   (R0359 onward), opened as a document 2026-08-25 at Francesco's
+   instruction. It is not a Roadmap milestone: it follows the work of
+   making the MC68000 model correct against independent oracles, under
+   the standing autonomy grant recorded in it, and no Roadmap
+   milestone is open. `MEMORY_SYSTEM_MILESTONE_STATE.md`,
+   `MACHINE_TIMING_MILESTONE_STATE.md` and `CPU_MILESTONE_STATE.md`
+   are closed history kept for precedent. *Update this line when the
+   active state file changes.*
 2. That file's own opening section names everything else to read
    (Manifest, Roadmap, ADRs, `CONCURRENT_RELEASE_PROTOCOL.md`) and how
    to resume. Follow it.
