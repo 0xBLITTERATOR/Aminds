@@ -1551,6 +1551,30 @@ else()
         "not defined (set M68K_TOOLCHAIN_ROOT to enable it).")
 endif()
 
+# --- R0378: the group-0 frame instrument ------------------------------------
+#
+# Emits THIS CPU's own Address Error frame, case by case, for
+# tools/vecquery_frame.py to compare word by word against the corpus.
+# It reports and does not judge: every classification is made in the
+# Python tool, where it can be read and argued with.
+#
+# Outside `verify` for the same permanent reason as am68k_vectors: the
+# corpus is ~138 MB of third-party data that is deliberately not
+# committed.
+add_executable(am68k_frames
+    tests/vectors/am68k_frames.c
+    tests/vectors/vecmem.c)
+target_include_directories(am68k_frames PRIVATE tests/vectors)
+target_link_libraries(am68k_frames PRIVATE aminds_machine)
+target_link_options(am68k_frames PRIVATE
+    -Wl,--wrap=am_memory_read8
+    -Wl,--wrap=am_memory_read16
+    -Wl,--wrap=am_memory_read32
+    -Wl,--wrap=am_memory_write8
+    -Wl,--wrap=am_memory_write16
+    -Wl,--wrap=am_memory_write32
+)
+
 # --- R0369: MCL68, the integration instrument -------------------------------
 #
 # MicroCoreLabs' MCL68 opcode suite (Ted Fried, MIT) run as a real 68000
