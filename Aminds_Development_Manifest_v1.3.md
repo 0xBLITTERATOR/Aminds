@@ -680,11 +680,20 @@ The correct question is:
 
 Specifications and hardware behavior definitions must derive from authoritative historical sources and validated observations.
 
-The primary technical references are:
+The primary technical references for the RECONSTRUCTED MACHINE are:
 
 - Commodore Amiga Hardware Reference Manual;
 - Commodore Amiga ROM Kernel Reference Manuals;
 - Motorola MC68000 Family Programmer's Reference Manual.
+
+The primary technical references for the HOST PLATFORM on which it is reconstructed are:
+
+- Arm Architecture Reference Manual for A-profile architecture (ARM DDI 0487);
+- BCM2711 ARM Peripherals (Raspberry Pi 4 reference platform datasheet).
+
+These two groups are not interchangeable, and the boundary is normative. An Arm or Broadcom source is authoritative for host-platform questions only - exception levels, translation tables, memory attributes, caches, the generic timer, peripheral register behavior. It carries NO authority over Amiga or MC68000 behavior, where the three sources above remain sole authority. An Amiga or Motorola source likewise settles nothing about AArch64.
+
+The host-platform group was added on 2026-08-25, on Francesco's approval, when R0374 became the first Release whose correctness depended on a statement about AArch64 rather than about the Amiga. For 373 Releases the gap was invisible because src/machine is platform-independent by construction and every question was an Amiga question.
 
 Additional information sources may be considered only when their reliability is evaluated.
 
