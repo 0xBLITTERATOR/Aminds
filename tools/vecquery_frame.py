@@ -157,6 +157,8 @@ def main(json_path, ours_path, per_field=False, terse=False):
                 field[name + ' AGREE'] += 1
             else:
                 field[name + ' DIFFER'] += 1
+                if per_field and name == 'access address':
+                    field['ADDRDELTA %+d' % (b - a)] += 1
                 if per_field and name == 'status register':
                     ram0 = dict((x & 0xFFFFFF, v) for x, v in case['initial'].get('ram', []))
                     ipc = (case['initial']['pc'] - 4) & 0xFFFFFF

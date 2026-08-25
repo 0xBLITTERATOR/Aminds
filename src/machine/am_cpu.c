@@ -2173,6 +2173,62 @@ static am_status_t data_read16(am_cpu_t *cpu, am_memory_t *memory, uint32_t addr
     return am_memory_read16(memory, address, out_value);
 }
 
+/*
+ * R0382: which of a long access's TWO word cycles is reported when it
+ * faults.
+ *
+ * A 68000 has no 32-bit bus. A long access is two word cycles, and a
+ * group-0 frame reports the address of the FIRST ONE ATTEMPTED. For a
+ * predecrement operand at An-4 those two cycles are at An-4 and An-2,
+ * and which comes first is not uniform - it was measured, per class,
+ * over the R0367 corpus's own transaction logs on NON-faulting cases:
+ *
+ *   ordinary long READ  at -(An)   first cycle at An-4   (MOVEA.l 160/160,
+ *                                                         CLR.l's read half 234/234)
+ *   ordinary long WRITE at -(An)   first cycle at An-2   (CLR.l's write half 234/234)
+ *   ADDX/SUBX long, BOTH reads
+ *     and the write                first cycle at An-2   (344/344 each)
+ *
+ * ADDX and SUBX are multiprecision instructions and transfer the low
+ * word first, which is why even their reads start at An-2 where an
+ * ordinary read starts at An-4.
+ *
+ * That single rule explains every observation. CLR/NEG/NOT/NEGX read
+ * before writing, so their read faults at An-4 and this model already
+ * agreed. MOVE.l to -(An) writes without reading, so its first cycle is
+ * at An-2 and this model reported An-4. ADDX.l and SUBX.l report An-2
+ * throughout.
+ *
+ * These wrappers exist for exactly those cases. Everything else keeps
+ * data_read32 / data_write32, whose reported address is the base - which
+ * is correct for an ordinary read and for every non-predecrement mode.
+ */
+static am_status_t data_read32_low_word_first(am_cpu_t *cpu, am_memory_t *memory,
+                                               uint32_t address, uint32_t *out_value,
+                                               int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address + 2u,
+                                           data_access_function_code(cpu), 0u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_read32(memory, address, out_value);
+}
+
+static am_status_t data_write32_low_word_first(am_cpu_t *cpu, am_memory_t *memory,
+                                                uint32_t address, uint32_t value,
+                                                int *out_trapped)
+{
+    if ((address & 1u) != 0u) {
+        *out_trapped = 1;
+        return am_cpu_raise_address_error(cpu, memory, address + 2u,
+                                           data_access_function_code(cpu), 1u, 0u);
+    }
+    *out_trapped = 0;
+    return am_memory_write32(memory, address, value);
+}
+
 static am_status_t data_read32(am_cpu_t *cpu, am_memory_t *memory, uint32_t address,
                                 uint32_t *out_value, int *out_trapped)
 {
@@ -6957,7 +7013,7 @@ static am_status_t handle_addx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
     new_src_address = read_address_register(cpu, reg_src_an) - 4u;
-    status = data_read32(cpu, memory, new_src_address, &b, &trapped);
+    status = data_read32_low_word_first(cpu, memory, new_src_address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed first */
     }
@@ -6975,7 +7031,7 @@ static am_status_t handle_addx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     new_dst_address = ((reg_dst_an == reg_src_an)
                        ? new_src_address
                        : read_address_register(cpu, reg_dst_an)) - 4u;
-    status = data_read32(cpu, memory, new_dst_address, &a, &trapped);
+    status = data_read32_low_word_first(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
     }
@@ -6986,7 +7042,7 @@ static am_status_t handle_addx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = a + b + (uint32_t)x_in;
 
-    status = data_write32(cpu, memory, new_dst_address, result, &trapped);
+    status = data_write32_low_word_first(cpu, memory, new_dst_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
     }
@@ -7287,7 +7343,7 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     reg_src_an = (uint8_t)(opcode & 0x07u);
 
     new_src_address = read_address_register(cpu, reg_src_an) - 4u;
-    status = data_read32(cpu, memory, new_src_address, &b, &trapped);
+    status = data_read32_low_word_first(cpu, memory, new_src_address, &b, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the source read failed first */
     }
@@ -7305,7 +7361,7 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     new_dst_address = ((reg_dst_an == reg_src_an)
                        ? new_src_address
                        : read_address_register(cpu, reg_dst_an)) - 4u;
-    status = data_read32(cpu, memory, new_dst_address, &a, &trapped);
+    status = data_read32_low_word_first(cpu, memory, new_dst_address, &a, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination read failed */
     }
@@ -7316,7 +7372,7 @@ static am_status_t handle_subx_l_pd(am_cpu_t *cpu, am_memory_t *memory, uint16_t
     x_in = (uint8_t)((cpu->sr & AM_CPU_SR_X) != 0u ? 1u : 0u);
     result = (a - b) - (uint32_t)x_in;
 
-    status = data_write32(cpu, memory, new_dst_address, result, &trapped);
+    status = data_write32_low_word_first(cpu, memory, new_dst_address, result, &trapped);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the destination write failed */
     }
@@ -12130,7 +12186,15 @@ static am_status_t ea_write(am_cpu_t *cpu, am_memory_t *memory,
             return AM_OK; /* the Address Error trap consumed this instruction */
         }
     } else {
-        status = data_write32(cpu, memory, address, value, &out->trapped);
+        /* R0382: a long WRITE transfers the low word first, so at a
+         * predecrement operand the first cycle attempted is at An-2 and
+         * that is the address a group-0 frame reports. An ordinary long
+         * READ starts at An-4, and every non-predecrement mode's first
+         * cycle is the base, so only this one case differs. */
+        status = (mode == 4u)
+                     ? data_write32_low_word_first(cpu, memory, address, value,
+                                                   &out->trapped)
+                     : data_write32(cpu, memory, address, value, &out->trapped);
         if (status != AM_OK) {
             return status;
         }
