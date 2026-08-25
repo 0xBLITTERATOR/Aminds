@@ -41,7 +41,7 @@ both came back PASSED, with the captures recorded in their own
 
 ## 2. Where the work stands
 
-**Last frozen release: R0391** — F-10 closed; nothing is withheld any more.
+**Last frozen release: R0392** — TAS quarantined on the ORACLE's side.
 
 **Next action: R0390 — §3.2**: DIVU/DIVS (`sr` investigated separately;
 the manual's maximum already published), and TAS quarantined citing the
@@ -207,9 +207,14 @@ computing at the width the corpus transaction actually used.
   that CHK's vector 6 did until R0388 — an identical one-line defect,
   deliberately left for the DIVU/DIVS release that owns it. Do not
   miss it (R0388 specs/ S-1).
-- **§3.2 — DIVU/DIVS**: publish the manual's maximum as a recorded
-  convention; investigate `sr` separately. **TAS**: quarantine, citing
-  the corpus README.
+- **§3.2 — TAS: DONE (R0392).** Its cycles were never a model defect;
+  the corpus README disclaims TAS's read-modify-write timing. TRAPV,
+  also disclaimed there, measures 2500/2500 and was deliberately NOT
+  quarantined.
+- **§3.2 — DIVU/DIVS: NEXT.** The manual's maximum is already published
+  as `MAXIMUM` and is never exceeded, so that half is done; what remains
+  is the `sr` investigation (DIVU 76.60%, DIVS 65.04%) **and vector 5's
+  unadded Table 8-14 "+"**, the twin of the CHK defect R0388 closed.
 - **§3.3 — finished, do not reopen.** ABCD/SBCD/NBCD V flag and BTST
   H-1 are closed on documentary grounds.
 - **§4 — four recorded debts**: the exception priority arbiter; the
@@ -277,6 +282,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0389 | cycles column compares by KIND; DIVS overflow publish restored |
 | R0390 | Table 8-5 confirmed 37/37; 202 timing constants re-derived; 2 flagged cells closed |
 | R0391 | Tables 8-2/8-3 page-verified 216/216; F-10 closed; corpus UNAVAILABLE to zero |
+| R0392 | oracle quarantine register; TAS to 100%, TRAPV measured and NOT quarantined |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

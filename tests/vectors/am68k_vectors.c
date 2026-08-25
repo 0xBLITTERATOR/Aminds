@@ -59,6 +59,7 @@ struct tally {
     long cyc_max_exceeded;  /* MAXIMUM published, corpus ABOVE it: a real defect */
     long cyc_convention;    /* CONVENTION (entry cost): not comparable */
     long cyc_unavailable;   /* no timing data attached to this form yet */
+    long cyc_quarantined;   /* R0392 - the ORACLE is disclosed-wrong here */
     long executed;
     long regs;
     long sr;
@@ -73,6 +74,70 @@ struct tally {
 
 static am_cpu_t g_cpu;
 static am_memory_t g_memory;   /* never actually consulted: every access is wrapped */
+
+/*
+ * R0392 - THE ORACLE QUARANTINE REGISTER.
+ *
+ * Every entry here says: "this corpus's own authors state their figure
+ * is wrong for this form, so comparing against it measures their bug,
+ * not ours." It is the mirror image of this project's own quarantines,
+ * which disclose OUR gaps.
+ *
+ * The discipline is R0370's, unchanged and deliberately strict: an
+ * entry carries a written justification, the register PRINTS EVERY RUN
+ * including hit counts, and an entry that never fires must be removed
+ * rather than left standing as decoration.
+ *
+ * Applied here, that rule also decided what NOT to add. The corpus
+ * README disclaims two mnemonics - "all of the tests except TAS and
+ * TRAPV are verified as good" - but TRAPV measures 2500/2500 on all
+ * five dimensions, so an entry for it would never fire and is not
+ * written.
+ *
+ * Only TAS's MEMORY forms are listed. TAS Dn agrees 392/392, and the
+ * README's disclaimer is specifically about read-modify-write timing,
+ * which a register destination does not perform. Quarantining the Dn
+ * form would hide a real agreement.
+ *
+ * The encodings are the model's own AM_CPU_OPCODE_TAS_* rows, one per
+ * form, so a reader can check the register against the dispatch table
+ * line by line instead of decoding a clever mask.
+ */
+static const char *const k_tas_reason =
+    "the corpus's own README: TAS \"does not model the 5-cycle "
+    "read-modify-write timing\", and TAS is one of only two mnemonics "
+    "its STATUS line does not verify as good. Table 8-6 gives TAS Byte "
+    "Memory as 14(2/1)+, which this model publishes; the divergence is "
+    "a uniform +4 in every memory mode and nowhere else";
+
+static struct {
+    unsigned mask;
+    unsigned match;
+    const char *form;
+    long hits;
+} g_cycle_quarantine[] = {
+    { 0xFFF8u, 0x4AD0u, "TAS (An)",       0 },
+    { 0xFFF8u, 0x4AD8u, "TAS (An)+",      0 },
+    { 0xFFF8u, 0x4AE0u, "TAS -(An)",      0 },
+    { 0xFFF8u, 0x4AE8u, "TAS (d16,An)",   0 },
+    { 0xFFF8u, 0x4AF0u, "TAS (d8,An,Xn)", 0 },
+    { 0xFFFFu, 0x4AF8u, "TAS (xxx).W",    0 },
+    { 0xFFFFu, 0x4AF9u, "TAS (xxx).L",    0 }
+};
+
+static int cycle_is_quarantined(unsigned opcode)
+{
+    size_t i;
+    size_t n = sizeof(g_cycle_quarantine) / sizeof(g_cycle_quarantine[0]);
+
+    for (i = 0; i < n; i++) {
+        if ((opcode & g_cycle_quarantine[i].mask) == g_cycle_quarantine[i].match) {
+            g_cycle_quarantine[i].hits++;
+            return 1;
+        }
+    }
+    return 0;
+}
 
 static void report(const char *what, long ok, long total)
 {
@@ -197,6 +262,11 @@ int main(void)
          */
         switch (g_cpu.last_instruction_timing.kind) {
         case (uint16_t)AM_CPU_TIMING_KIND_EXACT:
+            if (cycle_is_quarantined(opcode_word & 0xFFFFu)) {
+                cyc_ok = 1; /* not compared at all - see the register below */
+                t.cyc_quarantined++;
+                break;
+            }
             cyc_ok = (g_cpu.last_instruction_timing.n == (uint16_t)length);
             if (cyc_ok) { t.cyc_exact_agree++; } else { t.cyc_exact_differ++; }
             break;
@@ -298,6 +368,31 @@ int main(void)
            t.cyc_max_exceeded);
     printf("      CONVENTION (entry cost)      %ld   (not comparable)\n", t.cyc_convention);
     printf("      UNAVAILABLE (no data yet)    %ld\n", t.cyc_unavailable);
+    printf("      QUARANTINED (oracle wrong)   %ld\n", t.cyc_quarantined);
+    {
+        size_t qi;
+        size_t qn = sizeof(g_cycle_quarantine) / sizeof(g_cycle_quarantine[0]);
+        long fired = 0;
+
+        /* R0370's rule: the register prints EVERY run, hits and all, so
+         * an entry that stopped firing is visible rather than dormant. */
+        printf("\n  oracle quarantine register (%lu entr%s):\n",
+               (unsigned long)qn, (qn == 1u) ? "y" : "ies");
+        for (qi = 0; qi < qn; qi++) {
+            printf("      %-16s %04X/%04X  %6ld hit(s)%s\n",
+                   g_cycle_quarantine[qi].form,
+                   g_cycle_quarantine[qi].match, g_cycle_quarantine[qi].mask,
+                   g_cycle_quarantine[qi].hits,
+                   (g_cycle_quarantine[qi].hits == 0) ? "   <-- NEVER FIRED: remove it" : "");
+            fired += g_cycle_quarantine[qi].hits;
+        }
+        if (fired == 0) {
+            printf("      (no entry fired in this run - expected when the family\n"
+                   "       under test is not the quarantined one)\n");
+        } else {
+            printf("      reason: %s\n", k_tas_reason);
+        }
+    }
     report("ALL FIVE", t.all, t.executed);
     {
         unsigned long shown;
