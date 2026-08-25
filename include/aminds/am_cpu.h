@@ -4227,6 +4227,34 @@
 #define AM_CPU_OPCODE_SUB_L_AN_DN_MATCH   ((uint16_t)0x9088u)
 #define AM_CPU_OPCODE_CMP_L_AN_DN_MASK    ((uint16_t)0xF1F8u)
 #define AM_CPU_OPCODE_CMP_L_AN_DN_MATCH   ((uint16_t)0xB088u)
+
+/*
+ * R0386 - ADD.W / SUB.W / CMP.W with an ADDRESS REGISTER as source.
+ *
+ * The long forms were added at R0360; the word forms were never reached,
+ * and the R0367 corpus refuses exactly 121 ADD.w, 93 SUB.w and 262 CMP.w
+ * cases because of it. Ordinary compiler output emits them.
+ *
+ * Opmode 001 selects word with a Dn destination, so these sit beside the
+ * existing Dn,Dn rows (0xD040 / 0x9040 / 0xB040) with the source mode
+ * field changed from 000 (Dn) to 001 (An).
+ *
+ * BYTE IS EXCLUDED, and that is architectural rather than inferred from
+ * the corpus having no byte cases. MC68000 User's Manual, verbatim:
+ * "Address registers do not support byte-sized operands", and "the
+ * address registers can be used for word and long-word operations."
+ *
+ * NOT to be confused with ADDA/SUBA/CMPA, which are a different opcode
+ * family at opmodes 011 and 111, write an address register, and - for
+ * CMPA - set flags on a sign-extended full 32-bit comparison. These
+ * three write a DATA register and set flags at word width.
+ */
+#define AM_CPU_OPCODE_ADD_W_AN_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_ADD_W_AN_DN_MATCH   ((uint16_t)0xD048u)
+#define AM_CPU_OPCODE_SUB_W_AN_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_SUB_W_AN_DN_MATCH   ((uint16_t)0x9048u)
+#define AM_CPU_OPCODE_CMP_W_AN_DN_MASK    ((uint16_t)0xF1F8u)
+#define AM_CPU_OPCODE_CMP_W_AN_DN_MATCH   ((uint16_t)0xB048u)
 #define AM_CPU_OPCODE_MOVE_L_IMM_PD_MASK  ((uint16_t)0xF1FFu)
 #define AM_CPU_OPCODE_MOVE_L_IMM_PD_MATCH ((uint16_t)0x213Cu)
 #define AM_CPU_OPCODE_MOVE_L_AN_PD_MASK   ((uint16_t)0xF1F8u)
@@ -10985,6 +11013,29 @@
  */
 #define AM_CPU_OPCODE_AND_L_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
 #define AM_CPU_OPCODE_AND_L_PCDI_DN_MATCH ((uint16_t)0xC0BAu)
+
+/*
+ * R0386 - AND.B and AND.W with (d16,PC) as source.
+ *
+ * A precise gap: both sizes already had (d8,PC,Xn) and AND.L already had
+ * both PC-relative forms. Only these two rows were missing, and the
+ * R0367 corpus refuses exactly 28 AND.b and 26 AND.w cases - every one
+ * of them an `xx3A` or `xx7A` encoding, which is (d16,PC) and nothing
+ * else.
+ *
+ * Opmode 000 selects byte and 001 word with a Dn destination, so these
+ * sit beside AND.L's 0xC0BA with only the opmode field changed.
+ *
+ * These rows carry R0384's behaviour from birth: a PC-relative operand
+ * fetch asserts PROGRAM space, so the word form reads through
+ * data_read16_program. The byte form uses am_memory_read8, which cannot
+ * raise an Address Error at all - a byte access has no alignment to
+ * violate - so no function code is ever presented for it.
+ */
+#define AM_CPU_OPCODE_AND_B_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_B_PCDI_DN_MATCH ((uint16_t)0xC03Au)
+#define AM_CPU_OPCODE_AND_W_PCDI_DN_MASK  ((uint16_t)0xF1FFu)
+#define AM_CPU_OPCODE_AND_W_PCDI_DN_MATCH ((uint16_t)0xC07Au)
 
 /*
  * AND.L (d8,PC,Xn),Dn (Motorola MC68000 Family Programmer's Reference

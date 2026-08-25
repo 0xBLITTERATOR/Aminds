@@ -99,7 +99,7 @@ def main(json_path, ours_path, per_field=False, terse=False):
 
     for case, line in zip(cases, ours):
         tally['cases'] += 1
-        if line == 'REFUSED':
+        if line.startswith('REFUSED'):
             tally['refused (NOT_IMPLEMENTED)'] += 1
             continue
         if line == 'UNPARSED':

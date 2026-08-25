@@ -6,8 +6,8 @@
  * test file in this project.
  *
  * WHY THIS FILE EXISTS, in one number: R0365 replaces a linear scan of
- * 1,507 dispatch rows with a 65,536-entry index built at run time by
- * enumerating each row's covered opcodes. The index holds 45,624
+ * 1,512 dispatch rows with a 65,536-entry index built at run time by
+ * enumerating each row's covered opcodes. The index holds 45,832
  * written entries, and A SINGLE WRONG ENTRY WOULD BE INVISIBLE TO
  * EVERY OTHER TEST IN THIS REPOSITORY - the suites exercise a few
  * thousand carefully chosen opcodes, not the space. Both Gate 2
@@ -71,8 +71,8 @@
  * over the whole input space. It reads k_opcode_table and NOTHING
  * else, so it cannot inherit a defect from the index.
  *
- * THE THREE NUMBERS BELOW MOVE TOGETHER. 1,507 rows, 45,624 covered
- * opcodes, 19,912 uncovered. They are asserted exactly, not loosely,
+ * THE THREE NUMBERS BELOW MOVE TOGETHER. 1,512 rows, 45,832 covered
+ * opcodes, 19,704 uncovered. They are asserted exactly, not loosely,
  * because ADR-0018's own arithmetic (44,944 = sum over rows of
  * 2^popcount(~mask), and 44,944 index writes) is what makes the change
  * checkable at all. A future release that adds a dispatch row updates
@@ -302,11 +302,11 @@ static void test_identity_over_the_whole_opcode_space(void)
           "first-match linear scan of k_opcode_table agree in the returned "
           "am_status_t, in every byte of am_cpu_t, and in every byte of chip, "
           "ROM and slow storage");
-    CHECK(implemented == 45624,
-          "the dispatcher implements exactly 45,624 opcodes - the same 45,624 "
+    CHECK(implemented == 45832,
+          "the dispatcher implements exactly 45,832 opcodes - the same 45,832 "
           "ADR-0018 Decision 4 computes as the index's total write count");
-    CHECK(65536 - implemented == 19912,
-          "and exactly 19,912 opcodes have no row and reach NOT_IMPLEMENTED "
+    CHECK(65536 - implemented == 19704,
+          "and exactly 19,704 opcodes have no row and reach NOT_IMPLEMENTED "
           "(ADR-0018 Decision 1)");
 }
 
@@ -435,8 +435,8 @@ static void test_the_table_is_well_formed_and_disjoint(void)
     printf("test_the_table_is_well_formed_and_disjoint\n");
 
     printf("    the table holds %zu rows\n", rows);
-    CHECK(rows == 1507u,
-          "k_opcode_table holds 1,507 rows - the count ADR-0018's arithmetic "
+    CHECK(rows == 1512u,
+          "k_opcode_table holds 1,512 rows - the count ADR-0018's arithmetic "
           "is computed over");
     CHECK(rows <= 65535u,
           "and it stays within the row+1 sentinel's own bound: 65,535 rows is "
@@ -468,7 +468,7 @@ static void test_the_table_is_well_formed_and_disjoint(void)
           "fact rather than a coincidence");
 
     /* (b) Disjointness, by the mask/match PREDICATE - the naive
-     * 1,507 x 65,536 double loop, deliberately NOT the subset idiom
+     * 1,512 x 65,536 double loop, deliberately NOT the subset idiom
      * the builder uses, so that (c) below compares two genuinely
      * different methods. */
     memset(g_cover_predicate, 0, sizeof(g_cover_predicate));
@@ -530,11 +530,11 @@ static void test_the_table_is_well_formed_and_disjoint(void)
           "the (op & mask) == match predicate covers - the equivalence the "
           "whole change rests on, checked over all 65,536 opcodes rather than "
           "argued");
-    CHECK(subset_writes == 45624 && covered_subset == 45624 &&
-          covered_predicate == 45624,
-          "and the enumeration costs 45,624 writes for 45,624 covered opcodes: "
+    CHECK(subset_writes == 45832 && covered_subset == 45832 &&
+          covered_predicate == 45832,
+          "and the enumeration costs 45,832 writes for 45,832 covered opcodes: "
           "sum over rows of 2^popcount(~mask), with no write wasted - not the "
-          "98,762,752 operations the naive double loop above just performed");
+          "99,090,432 operations the naive double loop above just performed");
 }
 
 /* ------------------------------------------------------------------ */

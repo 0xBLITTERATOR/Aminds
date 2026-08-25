@@ -166,6 +166,12 @@ static const am_cpu_timing_cell_t k_timing_movea_w_pi = { 8u, 2u, 0u }; /* Table
 static const am_cpu_timing_cell_t k_timing_add_l_an_dn = { 8u, 1u, 0u };    /* Table 8-4 op <ea>,Dn long [bumped] + Table 8-1 An = 0(0/0) */
 static const am_cpu_timing_cell_t k_timing_sub_l_an_dn = { 8u, 1u, 0u };    /* Table 8-4 SUB, same shape */
 static const am_cpu_timing_cell_t k_timing_cmp_l_an_dn = { 6u, 1u, 0u };    /* Table 8-4 CMP long (no bump) + An = 0(0/0) */
+/* R0386: the word forms. Table 8-4's op <ea>,Dn word base is 4(1/0) and
+ * Table 8-1 gives An direct 0(0/0), so the cell is the same 4(1/0) the
+ * existing Dn,Dn word forms carry. */
+static const am_cpu_timing_cell_t k_timing_add_w_an_dn = { 4u, 1u, 0u };
+static const am_cpu_timing_cell_t k_timing_sub_w_an_dn = { 4u, 1u, 0u };
+static const am_cpu_timing_cell_t k_timing_cmp_w_an_dn = { 4u, 1u, 0u };
 
 
 /* --- B2 data: Table 8-4's ADD/ADDA row, composed with Table 8-1's
@@ -385,6 +391,11 @@ static const am_cpu_timing_cell_t k_timing_and_l_dn_pi = { 20u, 3u, 2u }; /* Tab
 static const am_cpu_timing_cell_t k_timing_and_l_imm_dn = { 16u, 3u, 0u }; /* Table 8-4 AND op <ea>,Dn base (8, 1, 0) [bumped] + Table 8-1 EA */
 static const am_cpu_timing_cell_t k_timing_and_l_ix_dn = { 20u, 4u, 0u }; /* Table 8-4 AND op <ea>,Dn base (6, 1, 0) + Table 8-1 EA */
 static const am_cpu_timing_cell_t k_timing_and_l_pcdi_dn = { 18u, 4u, 0u }; /* Table 8-4 AND op <ea>,Dn base (6, 1, 0) + Table 8-1 EA */
+/* R0386: Table 8-4 AND op <ea>,Dn byte/word base (4, 1, 0) + Table 8-1
+ * EA(d16,PC) 8(2/0) = 12(3/0) - the same cell OR's own (d16,PC) forms
+ * carry, which is the cross-check that this composition is right. */
+static const am_cpu_timing_cell_t k_timing_and_b_pcdi_dn = { 12u, 3u, 0u };
+static const am_cpu_timing_cell_t k_timing_and_w_pcdi_dn = { 12u, 3u, 0u };
 static const am_cpu_timing_cell_t k_timing_and_l_pcix_dn = { 20u, 4u, 0u }; /* Table 8-4 AND op <ea>,Dn base (6, 1, 0) + Table 8-1 EA */
 static const am_cpu_timing_cell_t k_timing_and_l_pd_dn = { 16u, 3u, 0u }; /* Table 8-4 AND op <ea>,Dn base (6, 1, 0) + Table 8-1 EA */
 static const am_cpu_timing_cell_t k_timing_and_l_pi_dn = { 14u, 3u, 0u }; /* Table 8-4 AND op <ea>,Dn base (6, 1, 0) + Table 8-1 EA */
@@ -29328,6 +29339,93 @@ static am_status_t handle_and_w_dn_al(am_cpu_t *cpu, am_memory_t *memory, uint16
     return AM_OK;
 }
 
+/*
+ * AND.B (d16,PC),Dn (MC68000 User's Manual): handle_and_l_pcdi_dn's
+ * shape at byte width. AND clears V and C and leaves X alone.
+ */
+static am_status_t handle_and_b_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint8_t b;
+    uint8_t byte_result;
+    am_status_t status;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    /* A byte access has no alignment to violate, so no Address Error and
+     * no function code is ever presented - see R0384. */
+    status = am_memory_read8(memory, address, &b);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+
+    byte_result = (uint8_t)((cpu->d[reg_dst] & 0x000000FFu) & b);
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFFFF00u) | byte_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int8_t)byte_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_and_b_pcdi_dn); /* R0386 */
+    return AM_OK;
+}
+
+/*
+ * AND.W (d16,PC),Dn: the same at word width, and the operand read goes
+ * through data_read16_program because a PC-relative fetch asserts
+ * PROGRAM space (R0384). These rows carry that from birth.
+ */
+static am_status_t handle_and_w_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint16_t ext_word;
+    int32_t displacement;
+    uint32_t base;
+    uint32_t address;
+    uint16_t b;
+    uint16_t word_result;
+    am_status_t status;
+    int trapped;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+
+    status = am_memory_read16(memory, cpu->pc + 2u, &ext_word);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: the extension-word read failed first */
+    }
+    displacement = (int32_t)(int16_t)ext_word;
+
+    base = cpu->pc + 2u; /* PC-relative base = the address of the extension word itself */
+    address = (uint32_t)((int64_t)base + (int64_t)displacement);
+
+    status = data_read16_program(cpu, memory, address, &b, &trapped);
+    if (status != AM_OK) {
+        return status; /* cpu completely untouched: pc is NOT advanced even though the extension word was already read */
+    }
+    if (trapped) {
+        return AM_OK; /* the Address Error trap consumed this instruction */
+    }
+
+    word_result = (uint16_t)((cpu->d[reg_dst] & 0x0000FFFFu) & b);
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    cpu->pc += 4u; /* opcode word + one 16-bit displacement extension word */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_and_w_pcdi_dn); /* R0386 */
+    return AM_OK;
+}
+
 static am_status_t handle_and_l_pcdi_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
@@ -53596,6 +53694,123 @@ typedef struct am_cpu_opcode_entry {
  * <ea> source for ADD at word/long; this slice implements the long
  * form real code used). Full X/N/Z/V/C addition flags.
  */
+/*
+ * ADD.W An,Dn (MC68000 User's Manual): handle_add_w_dn_dn with an
+ * ADDRESS REGISTER source, read at word width. Byte is architecturally
+ * excluded - "Address registers do not support byte-sized operands".
+ */
+static am_status_t handle_add_w_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    uint32_t sum;
+    int is_carry;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(read_address_register(cpu, reg_src_an) & 0x0000FFFFu);
+    sum = (uint32_t)a + (uint32_t)b;
+    word_result = (uint16_t)sum;
+
+    is_carry = sum > 0xFFFFu;
+    is_overflow = ((~(a ^ b) & (a ^ word_result)) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_carry) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_add_w_an_dn); /* R0386 */
+    return AM_OK;
+}
+
+/* SUB.W An,Dn: the same shape, destination minus source. */
+static am_status_t handle_sub_w_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(read_address_register(cpu, reg_src_an) & 0x0000FFFFu);
+    word_result = (uint16_t)(a - b);
+
+    is_borrow = b > a;
+    is_overflow = (((a ^ b) & (a ^ word_result)) & 0x8000u) != 0u;
+
+    cpu->d[reg_dst] = (cpu->d[reg_dst] & 0xFFFF0000u) | word_result;
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C | AM_CPU_SR_X));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= (uint16_t)(AM_CPU_SR_C | AM_CPU_SR_X);
+    }
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_sub_w_an_dn); /* R0386 */
+    return AM_OK;
+}
+
+/* CMP.W An,Dn: SUB.W's arithmetic, no destination write, and X untouched. */
+static am_status_t handle_cmp_w_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
+{
+    uint8_t reg_dst;
+    uint8_t reg_src_an;
+    uint16_t a;
+    uint16_t b;
+    uint16_t word_result;
+    int is_borrow;
+    int is_overflow;
+
+    (void)memory;
+
+    reg_dst = (uint8_t)((opcode >> 9) & 0x07u);
+    reg_src_an = (uint8_t)(opcode & 0x07u);
+
+    a = (uint16_t)(cpu->d[reg_dst] & 0x0000FFFFu);
+    b = (uint16_t)(read_address_register(cpu, reg_src_an) & 0x0000FFFFu);
+    word_result = (uint16_t)(a - b);
+
+    is_borrow = b > a;
+    is_overflow = (((a ^ b) & (a ^ word_result)) & 0x8000u) != 0u;
+
+    set_nz_flags(cpu, (uint32_t)(int32_t)(int16_t)word_result);
+    /* CMP leaves X alone - the one difference from SUB. */
+    cpu->sr = (uint16_t)(cpu->sr & ~(uint16_t)(AM_CPU_SR_V | AM_CPU_SR_C));
+    if (is_overflow) {
+        cpu->sr |= AM_CPU_SR_V;
+    }
+    if (is_borrow) {
+        cpu->sr |= AM_CPU_SR_C;
+    }
+    cpu->pc += 2u; /* opcode word only */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_cmp_w_an_dn); /* R0386 */
+    return AM_OK;
+}
+
 static am_status_t handle_add_l_an_dn(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode)
 {
     uint8_t reg_dst;
@@ -54415,6 +54630,8 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_AND_W_AL_DN_MASK,   AM_CPU_OPCODE_AND_W_AL_DN_MATCH,   handle_and_w_al_dn, 1u },
     { AM_CPU_OPCODE_AND_B_DN_AL_MASK,   AM_CPU_OPCODE_AND_B_DN_AL_MATCH,   handle_and_b_dn_al, 1u },
     { AM_CPU_OPCODE_AND_W_DN_AL_MASK,   AM_CPU_OPCODE_AND_W_DN_AL_MATCH,   handle_and_w_dn_al, 1u },
+    { AM_CPU_OPCODE_AND_B_PCDI_DN_MASK, AM_CPU_OPCODE_AND_B_PCDI_DN_MATCH, handle_and_b_pcdi_dn, 1u }, /* R0386 */
+    { AM_CPU_OPCODE_AND_W_PCDI_DN_MASK, AM_CPU_OPCODE_AND_W_PCDI_DN_MATCH, handle_and_w_pcdi_dn, 1u }, /* R0386 */
     { AM_CPU_OPCODE_AND_L_PCDI_DN_MASK, AM_CPU_OPCODE_AND_L_PCDI_DN_MATCH, handle_and_l_pcdi_dn, 1u },
     { AM_CPU_OPCODE_AND_L_PCIX_DN_MASK, AM_CPU_OPCODE_AND_L_PCIX_DN_MATCH, handle_and_l_pcix_dn, 1u },
     { AM_CPU_OPCODE_AND_B_PCIX_DN_MASK, AM_CPU_OPCODE_AND_B_PCIX_DN_MATCH, handle_and_b_pcix_dn, 1u },
@@ -55246,6 +55463,9 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
     { AM_CPU_OPCODE_DBGT_MASK,          AM_CPU_OPCODE_DBGT_MATCH,          handle_dbgt, 1u },
     { AM_CPU_OPCODE_DBLE_MASK,          AM_CPU_OPCODE_DBLE_MATCH,          handle_dble, 1u },
     /* R0360 - the MOVE-matrix real-code slice (11 rows, all EXACT). */
+    { AM_CPU_OPCODE_ADD_W_AN_DN_MASK,   AM_CPU_OPCODE_ADD_W_AN_DN_MATCH,   handle_add_w_an_dn, 1u }, /* R0386 */
+    { AM_CPU_OPCODE_SUB_W_AN_DN_MASK,   AM_CPU_OPCODE_SUB_W_AN_DN_MATCH,   handle_sub_w_an_dn, 1u }, /* R0386 */
+    { AM_CPU_OPCODE_CMP_W_AN_DN_MASK,   AM_CPU_OPCODE_CMP_W_AN_DN_MATCH,   handle_cmp_w_an_dn, 1u }, /* R0386 */
     { AM_CPU_OPCODE_ADD_L_AN_DN_MASK,   AM_CPU_OPCODE_ADD_L_AN_DN_MATCH,   handle_add_l_an_dn, 1u },
     { AM_CPU_OPCODE_SUB_L_AN_DN_MASK,   AM_CPU_OPCODE_SUB_L_AN_DN_MATCH,   handle_sub_l_an_dn, 1u },
     { AM_CPU_OPCODE_CMP_L_AN_DN_MASK,   AM_CPU_OPCODE_CMP_L_AN_DN_MATCH,   handle_cmp_l_an_dn, 1u },

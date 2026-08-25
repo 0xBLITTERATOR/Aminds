@@ -117,7 +117,10 @@ int main(void)
         ssp_before = (uint32_t)id[16];
 
         if (am_cpu_execute_instruction(&g_cpu, &g_memory) != AM_OK) {
-            printf("REFUSED\n");
+            /* R0386: name the opcode, so a decode gap can be closed by
+             * what it actually contains rather than by a family count. */
+            printf("REFUSED %04X\n",
+                   (unsigned)((vecmem_read8(g_cpu.pc) << 8) | vecmem_read8(g_cpu.pc + 1u)));
             cases++;
             continue;
         }
