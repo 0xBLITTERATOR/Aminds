@@ -616,15 +616,79 @@ static void test_documentation_constants(void)
           "AM_TIMING_CCK_PER_FRAME_PAL is exactly 312 x 227");
     CHECK(AM_TIMING_CCK_PER_FRAME_NTSC == 131u * 227u + 131u * 228u,
           "AM_TIMING_CCK_PER_FRAME_NTSC is exactly 131 x 227 + 131 x 228");
-    CHECK(AM_MACHINE_VIDEO_STANDARD == AM_TIMING_STANDARD_PAL,
-          "AM_MACHINE_VIDEO_STANDARD is PAL - the provisional reference configuration "
-          "(ADR-0013 Decision 4)");
+    /* R0394: the compile-time macro is gone, absorbed by the profile
+     * mechanism (ADR-0020). The reference configuration is now a named
+     * profile, and this asserts the same fact about it. */
+    CHECK(am_machine_profile_a500_pal.video_standard == AM_TIMING_STANDARD_PAL,
+          "the reference profile is PAL - Francesco's confirmed A500 baseline "
+          "(ADR-0013 Decision 4, ADR-0020 Decision 4)");
+    CHECK(am_machine_profile_a500_ntsc.video_standard == AM_TIMING_STANDARD_NTSC,
+          "and an NTSC profile ships too, because the clock implements both and a "
+          "mechanism with one profile proves nothing (ADR-0020 Decision 3)");
 }
 
 /* --- Machine integration ------------------------------------------------- */
 /* DECLARED FRAGILITY (C7): see this file's header - the exact-CCK-per-step
  * assertions below encode ADR-0013 Decision 2 clause (i) and are expected to
  * be revised by R0327. */
+
+/*
+ * R0394 / ADR-0020 - THE CAPABILITY THE PROFILE MECHANISM ADDS.
+ *
+ * am_timing_t has implemented and tested BOTH standards since R0325,
+ * but no COMPOSED machine could be NTSC: am_machine_init hard-coded
+ * PAL. So the NTSC path was exercised only at the clock's own unit
+ * boundary, never through the parts that consume it. Agnus will
+ * consume it.
+ *
+ * This is the test that could not be written before.
+ */
+static void test_an_ntsc_machine_composes_end_to_end(void)
+{
+    am_machine_t pal = {0};
+    am_machine_t ntsc = {0};
+
+    printf("test_an_ntsc_machine_composes_end_to_end\n");
+    CHECK(am_machine_init_with_profile(&ntsc, &am_machine_profile_a500_ntsc) == AM_OK,
+          "an NTSC machine composes");
+    CHECK(ntsc.timing.standard == AM_TIMING_STANDARD_NTSC,
+          "*** and its clock really is NTSC - the first time a whole machine has been");
+    CHECK(ntsc.profile == &am_machine_profile_a500_ntsc,
+          "and it knows which profile built it");
+
+    CHECK(am_machine_init(&pal) == AM_OK, "a reference machine composes alongside it");
+    CHECK(pal.timing.standard == AM_TIMING_STANDARD_PAL
+          && ntsc.timing.standard == AM_TIMING_STANDARD_NTSC,
+          "*** the two disagree about the video standard, which is the whole point: "
+          "the choice is no longer compile-time");
+    {
+        uint16_t pal_lines = 0u;
+        uint16_t ntsc_lines = 0u;
+
+        CHECK(am_timing_lines_per_frame(&pal.timing, &pal_lines) == AM_OK
+              && am_timing_lines_per_frame(&ntsc.timing, &ntsc_lines) == AM_OK,
+              "both machines answer for their own frame geometry");
+        CHECK(pal_lines != ntsc_lines,
+              "*** and the difference reaches something observable through the "
+              "COMPOSED machine - the two frame geometries differ, which is exactly "
+              "what no test could reach before R0394");
+    }
+}
+
+/*
+ * R0394 - a machine composed from no profile is REFUSED, not defaulted.
+ * It would have no answer to give when the chipset asks what it is.
+ */
+static void test_a_null_profile_is_refused(void)
+{
+    am_machine_t m = {0};
+
+    printf("test_a_null_profile_is_refused\n");
+    CHECK(am_machine_init_with_profile(&m, NULL) == AM_ERROR_INVALID_ARGUMENT,
+          "*** a NULL profile is an invalid argument, never a silent default to PAL");
+    CHECK(m.initialized == 0 && m.profile == NULL,
+          "and the machine is left untouched by the refusal");
+}
 
 static void test_machine_init_selects_the_video_standard(void)
 {
@@ -633,8 +697,11 @@ static void test_machine_init_selects_the_video_standard(void)
     printf("test_machine_init_selects_the_video_standard\n");
     CHECK(am_machine_init(&m) == AM_OK, "am_machine_init returns AM_OK");
     CHECK(m.timing.initialized == 1, "the machine's timing subsystem is initialized");
-    CHECK(m.timing.standard == AM_MACHINE_VIDEO_STANDARD,
-          "am_machine_init passes AM_MACHINE_VIDEO_STANDARD to the clock");
+    CHECK(m.timing.standard == am_machine_profile_a500_pal.video_standard,
+          "am_machine_init passes the reference profile's standard to the clock");
+    CHECK(m.profile == &am_machine_profile_a500_pal,
+          "*** and the composed machine records WHICH profile built it, by pointer "
+          "- so the chipset can ask instead of reaching for a macro");
     CHECK(m.timing.cck == 0u && m.timing.hpos == 0u && m.timing.vpos == 0u
           && m.timing.frame == 0u,
           "a freshly initialized machine sits at the origin of machine time");
@@ -739,7 +806,7 @@ static void test_machine_reset_ends_at_the_documented_reset_cost(void)
           "(ADR-0015 Decision 9)");
     CHECK(m.timing.hpos == R0352_RESET_CCK && m.timing.vpos == 0u && m.timing.frame == 0u,
           "and leaves the beam on slot 20 of line 0 of frame 0 - an even, CPU-eligible slot");
-    CHECK(m.timing.standard == AM_MACHINE_VIDEO_STANDARD,
+    CHECK(m.timing.standard == am_machine_profile_a500_pal.video_standard,
           "am_machine_reset preserves the video standard");
     CHECK(m.cpu.pc == R0352_PROGRAM_BASE,
           "the reset really re-read its vectors through the timed path");
@@ -883,6 +950,8 @@ int main(void)
     test_documentation_constants();
 
     test_machine_init_selects_the_video_standard();
+    test_an_ntsc_machine_composes_end_to_end();
+    test_a_null_profile_is_refused();
     test_machine_step_is_one_instruction();
     test_machine_reset_ends_at_the_documented_reset_cost();
     test_machine_runs_one_pal_frame();

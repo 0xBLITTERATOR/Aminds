@@ -26,17 +26,54 @@
 #include "aminds/am_bus.h"
 
 /*
- * The video standard this machine runs at. A provisional machine-profile
- * choice (Manifest Sec 15.2): "timing characteristics" belong to a
- * machine profile, and the profile mechanism does not exist yet, so the
- * choice lives here as one named constant instead of being hidden inside
- * the clock (ADR-0013, Decision 4 and alternative D2 - am_timing_t
- * implements and tests BOTH standards; only this line picks one).
- * PAL confirmed by Francesco on 2026-08-22 as the reference
- * configuration for the Amiga 500 baseline; to be absorbed by machine
- * profiles when they arrive.
+ * MACHINE PROFILES (R0394 / ADR-0020). Manifest Sec 15.2 assigns
+ * "timing characteristics" to a machine profile; this is that
+ * mechanism, and it discharges the debt R0325 recorded when it put the
+ * video standard in a compile-time macro instead.
+ *
+ * A profile is a READ-ONLY DESCRIPTOR of a machine that existed, not a
+ * settings object. It is const, has no setters, and is never copied
+ * into am_machine_t - the machine holds a pointer to it, so a caller
+ * cannot change a machine's idea of what it is after init.
+ *
+ * WHAT IS DELIBERATELY NOT HERE (ADR-0020 Decision 2): Chip and Slow
+ * RAM geometry. This project forbids dynamic allocation, memory
+ * storage is statically sized, and am_memory_init takes no
+ * configuration - so naming those sizes here would create a second
+ * source of truth that could disagree with the array that actually
+ * exists. They join a profile in the release that gives the memory
+ * system a runtime geometry interface, and not before. The mechanism
+ * carries exactly what it controls.
  */
-#define AM_MACHINE_VIDEO_STANDARD AM_TIMING_STANDARD_PAL
+typedef struct am_machine_profile {
+    /*
+     * A FIXED ARRAY, NOT A POINTER, and the reason is placement rather
+     * than style. A `const char *` member carries a relocation, which
+     * puts the whole "const" object in writable .data - measured: that
+     * is exactly why k_opcode_table shows as `d` while the pure-integer
+     * timing cells show as `r`. On a bare-metal target that spends RAM
+     * on something that is conceptually ROM. An in-struct array has no
+     * relocation, so a profile lands in .rodata.
+     *
+     * For diagnostics only; never parsed, never compared.
+     */
+    char name[24];
+    am_timing_standard_t video_standard; /* consumed by am_timing_init */
+} am_machine_profile_t;
+
+/*
+ * THE REFERENCE MACHINE. PAL, confirmed by Francesco on 2026-08-22 as
+ * the Amiga 500 baseline. am_machine_init uses this one.
+ */
+extern const am_machine_profile_t am_machine_profile_a500_pal;
+
+/*
+ * The NTSC counterpart. It ships because am_timing_t already
+ * implements and tests both standards (ADR-0013 Decision 4,
+ * alternative D2) while no COMPOSED machine could be NTSC until now -
+ * and a profile mechanism with a single profile proves nothing.
+ */
+extern const am_machine_profile_t am_machine_profile_a500_ntsc;
 
 typedef struct am_machine {
     am_cpu_t cpu;
@@ -50,6 +87,15 @@ typedef struct am_machine {
      * am_machine_init below.
      */
     am_bus_t bus;
+    /*
+     * R0394 - which profile composed this machine. A pointer, not a
+     * copy (ADR-0020 Decision 5): a component that needs to know
+     * whether it is PAL or NTSC asks the machine, instead of reaching
+     * for a macro and spreading the choice across its consumers - the
+     * shape Manifest Sec 15.2 exists to prevent. Agnus will be the
+     * first such component.
+     */
+    const am_machine_profile_t *profile;
     int initialized;
 } am_machine_t;
 
@@ -72,6 +118,22 @@ typedef struct am_machine {
  * intervening reset.
  */
 am_status_t am_machine_init(am_machine_t *machine);
+
+/*
+ * R0394 / ADR-0020 Decision 4. Composes a machine from an explicit
+ * profile. am_machine_init is exactly this call with
+ * &am_machine_profile_a500_pal, and keeps its own signature and
+ * meaning - "the reference machine" - so every existing caller and
+ * test is unaffected and the reference configuration stays one named
+ * decision.
+ *
+ * Same zero-filled precondition as am_machine_init. Returns
+ * AM_ERROR_INVALID_ARGUMENT for a NULL machine OR a NULL profile: a
+ * machine composed from no profile would have no answer to give when
+ * the chipset asks what it is, so it is refused rather than defaulted.
+ */
+am_status_t am_machine_init_with_profile(am_machine_t *machine,
+                                         const am_machine_profile_t *profile);
 
 /*
  * Resets machine and cascades reset to every subsystem. Idempotent:

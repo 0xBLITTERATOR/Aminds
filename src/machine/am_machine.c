@@ -15,11 +15,29 @@
  */
 #define AM_MACHINE_RESET_SEQUENCE_CLOCKS 40u
 
+/*
+ * R0394 / ADR-0020. The two profiles that ship. Both describe machines
+ * that existed; neither is a settings object a caller assembles.
+ */
+const am_machine_profile_t am_machine_profile_a500_pal = {
+    "Amiga 500 (PAL)", AM_TIMING_STANDARD_PAL
+};
+const am_machine_profile_t am_machine_profile_a500_ntsc = {
+    "Amiga 500 (NTSC)", AM_TIMING_STANDARD_NTSC
+};
+
 am_status_t am_machine_init(am_machine_t *machine)
+{
+    /* THE reference machine, and the only place that names it. */
+    return am_machine_init_with_profile(machine, &am_machine_profile_a500_pal);
+}
+
+am_status_t am_machine_init_with_profile(am_machine_t *machine,
+                                         const am_machine_profile_t *profile)
 {
     am_status_t status;
 
-    if (machine == NULL) {
+    if (machine == NULL || profile == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     if (machine->initialized) {
@@ -34,7 +52,7 @@ am_status_t am_machine_init(am_machine_t *machine)
     if (status != AM_OK) {
         return status;
     }
-    status = am_timing_init(&machine->timing, AM_MACHINE_VIDEO_STANDARD);
+    status = am_timing_init(&machine->timing, profile->video_standard);
     if (status != AM_OK) {
         return status;
     }
@@ -64,6 +82,9 @@ am_status_t am_machine_init(am_machine_t *machine)
         return status;
     }
 
+    /* Recorded LAST, alongside `initialized`: a machine that failed to
+     * compose must not look like one that knows what it is. */
+    machine->profile = profile;
     machine->initialized = 1;
     return AM_OK;
 }
