@@ -1,9 +1,17 @@
 # R0371 — Gate 0 Research: when an addressing-mode side effect commits
 
-> **STATUS: this release FAILED Gate 2 and is back at Gate 0.** See
-> `gate2_review.md`. The findings below stand as corrected; the scope
-> statement in F-5 does not, and is the main thing this release must
-> redo. Nothing here has been implemented.
+> **STATUS: superseded by the release document.** This is the ORIGINAL
+> Gate 0 record, kept as written (with its arithmetic corrected in
+> place) so the reasoning that led to a wrong conclusion stays visible.
+>
+> Its conclusion — F-2, that the side effect always commits — is
+> **refuted**. Broadening the evidence as Gate 2 demanded showed the
+> behaviour is instruction-specific: `MOVE.L -(An),Dn` commits on a
+> faulting long read and `ADDX.L -(Ay),-(Ax)` does not. See
+> `../R0371_Side_Effect_Commit_Investigation.md` §2 and §3 for the full
+> matrix, and `gate2_review.md` for the verdict that forced it.
+>
+> Nothing here was ever implemented.
 
 **Model / effort:** Fable, effort Max (read from the settings in force).
 

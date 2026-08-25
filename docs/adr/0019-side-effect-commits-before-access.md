@@ -1,11 +1,35 @@
 # ADR-0019 — An addressing mode's side effect commits before its access
 
-- **Status:** **Proposed** — FAILED Gate 2 on 2026-08-25; see
-  `releases/R0371_.../docs/gate2_review.md`. NOT implemented.
+- **Status:** **WITHDRAWN** (2026-08-25). Failed Gate 2, and its central
+  decision was then **refuted by this project's own broadened
+  evidence**. Never implemented; no code was ever written against it.
+  Retained as a record of a decision correctly not taken.
 - **Date:** 2026-08-25
 - **Amends:** ADR-0017 Decision 4 (ratified 2026-08-24)
 - **Release:** R0371
 - **Supersedes:** nothing
+
+## Why this ADR was withdrawn
+
+Gate 2 returned FAIL with nine blocking findings, one of which (F-7) was
+that the evidence covered a single instruction at a single size while
+the change would alter the layer serving MOVE, Scc and BTST.
+
+Gathering that broader evidence **refuted Decision 1.** The side effect
+does not always commit. It commits in some instruction/mode/size
+combinations and not others, unanimously within each, and the split is
+**instruction-specific rather than a property of the addressing mode**:
+`MOVE.L -(An),Dn` commits on a faulting long read, while
+`ADDX.L -(Ay),-(Ax)` does not — same mode, same size, same direction.
+
+A rule stated at the effective-address layer, which is what Decision 1
+proposed, cannot express that. Adopting either reading of why the two
+differ — real microcode divergence, or a MAME inconsistency — would be
+fabricated knowledge (§6.4).
+
+The measured matrix is in
+`releases/R0371_Side_Effect_Commit_Investigation/`, and the query that
+produces it is committed at `tools/vecquery_sideeffect.py`.
 
 ## Gate 2 outcome
 
