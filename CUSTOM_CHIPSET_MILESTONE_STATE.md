@@ -26,13 +26,61 @@ cleanly when a release reaches that step.**
 which also resolved the campaign's deferred P1-f by absorbing its
 questions.
 
-**Next action: the CIA architecture design** — the architecture
-document and its ADR (Proposed) for the 8520 pair, built on R0404's
-findings F-CC7…F-CC12, then Gate 2 with the independent review
-**before freeze** (the R0398 rule, in
-`docs/guides/CONCURRENT_RELEASE_PROTOCOL.md`). This is genuinely new
-architecture — Gate 2 escalation per the Gate Model Policy is
-indicated, via the `gate-architecture-review` subagent.
+**R0405 (CIA architecture) is OPEN at Gate 2 re-attempt.** History,
+compressed: ADR-0022 revision 1 was ratified by Francesco in writing
+2026-08-26 with the Gate 2 review in flight; the review returned
+**FAIL** (3 blocking findings, 11 conditions). The decisive finding:
+revision 1's reset convention CC-4 contradicted AHRM node0153 — one of
+**five Appendix F leaves R0404 never fetched** — which documents the
+8520 reset state (timer latches reset to **$FFFF**, not zero). All
+fourteen conditions are applied as **ADR-0022 revision 2** + design
+revision 2 (OVL/RESET re-routed through the CIAs discharging ADR-0016
+D5, explicit `am_memory_attach_chipset` routing, complete semantics,
+CC-5 partiality rule, §17.6 classifications, successor scope re-cut
+into two single-source releases). **Revision 2 needs Francesco's
+re-ratification** — revision 1's ratification is recorded, not carried
+over. The chip-core draft (`am_cia.h/.c` + `test_cia_core.c`,
+untracked) is being updated to revision 2's semantics.
+
+**ERRATUM against R0404 (recorded 2026-08-26, §30.9):** its record's
+claim "Appendix F fetched complete this session" was **false** — nodes
+014F/0150/0151/0152/0153 were unfetched (all five on-point; node0153
+contradicted CC-4). Now fetched, verified, and the link graph swept to
+its leaves (node02E1 example listing also cached). Transcription
+accuracy separately spot-checked verbatim at six points: the defect
+was completeness, not accuracy. Full text: R0405's release document
+§3. The frozen R0404 folder itself is untouched (§11.2).
+
+**Gate 2 re-attempt (2026-08-26): PASS WITH CONDITIONS** — all three
+blockers verified discharged; 10 further conditions, none moving the
+seven decisions, applied the same day (the largest: `reset_line`
+writer discipline — two writers inside the CPU module, machine
+read-only, `stopped`'s invariant kept; CRB INMODE=11 fires as mode 10
+on the idle-high CNT level gate; counter reset = interpretation I-2;
+CC-5 restricted to genuine silences + a §24.3 deferral list; casualty
+list corrected to `test_memory_map.c:715`; implementing releases'
+Gate 3 on Opus per rule 13, Gate 2 inheritance recorded as a rule-10
+extension). Both review reports archived in R0405's `docs/`. Draft
+core 89/89 PASS standalone. **R0405 frozen with ADR-0022 "Accepted
+subject to re-ratification"** (ADR-0021 precedent).
+
+**Owed to Francesco: the ADR-0022 rev 2 re-ratification** — his rev 1
+ratification predates the FAIL verdict; decisions 3/5/6/7 changed
+substantively (reset from node0153 with latches $FFFF, RESET re-route
+discharging ADR-0016 D5 via new CPU state `reset_line`, explicit
+`am_memory_attach_chipset` routing, successor split in two releases)
+plus the rule-10 Gate 2 inheritance extension. Explanation carried in
+the session report of 2026-08-26.
+
+**Next action: R0406 — the implementing release** (singleton;
+inherits R0405's Gate 2; its Gate 3 runs on Opus via
+`gate-new-mechanism-implementation` per rule 13): promote the draft
+core into the build, implement the wiring (attach, decode, OVL
+effects, `reset_line` consumption in `am_machine_step` clause (iii),
+`check_bus_discipline.sh` extension, `machine_wiring_is_sound` in
+four test files, attached-machine map probes), `verify` green
+throughout. Proceeds under "Accepted subject to ratification"
+(Manifest §6.3) while the re-ratification is pending.
 
 ### Component order (Roadmap v1.4, unchanged)
 
@@ -74,8 +122,8 @@ range is not an enumeration** — every live item is listed.
 | **H-8** (pre-fault clocks) | open | bus-trace evidence |
 | **H-9** (CIA TOD wiring) | **limb 1 VERIFIED, limb 2 corrected at R0404** | residual: TICK's physical origin — A500 schematics |
 | **H-M1/M3** (unmapped/device conventions) | open | windows claimed as components arrive |
-| **H-M2** (no mirrors) | open; **CIA don't-care decode is the first documented partial decode (F-CC7)** | the CIA release decides whether to model the documented mirror |
-| **H-M4** (CIA pages UNCONDITIONED) | **ground truth established at R0404** (E = 5 CCK) | the CIA release implements E-synchronized access and discharges it |
+| **H-M2** (no mirrors) | open; **disposition recorded in ADR-0022 Consequences**: don't-cares INSIDE the windows modelled, mirrors across the wider space not — a stated choice (window bounds belong to the map ADR), not an evidence difference | any widening belongs to a map ADR |
+| **H-M4** (CIA pages UNCONDITIONED) | **ground truth established at R0404** (E = 5 CCK) | ADR-0022 D7 defers E-synchronized access to its own release (after interrupt integration); until then the pages stay UNCONDITIONED as a **live, classified fidelity debt** (design doc §8) |
 | **H-M5/M6** (ROM write / overlay width) | open | Historical Boot |
 | **H-M7** (custom-reg ARBITRATED, has a failing observable) | open — **watch it**: Agnus work exercises the 3-CCK pin | Agnus |
 | **H-M8** (disk slots, three lowest odd) | open convention | Paula disk work |
@@ -112,3 +160,4 @@ two corpus properties worth not rediscovering.
 | release | content |
 |---|---|
 | **R0404** | Gate 0 research: H-M4 ground truth, H-6 3/4, H-9 1/2, Q1/Q2 as silences, the CIA dowry, P1-f resolved |
+| **R0405** | CIA architecture: ADR-0022 rev 2 — Gate 2 FAIL then PASS WITH CONDITIONS (both applied); R0404 erratum; ADR Accepted subject to re-ratification |
