@@ -1,0 +1,148 @@
+# Prompt Campaign Ledger — post-R0399
+
+**Purpose.** One place where the whole post-R0399 prompt campaign can
+be read. Each of the six prompts appends exactly one block here when
+it finishes, whether it finished by completing everything or not.
+
+**Rule, inherited from R0387 S-5.** Every item a prompt enumerated must
+appear in that prompt's block. A prompt that enumerated 6 items and
+lists 5 has dropped one, and every count above it is wrong. If an item
+turned out to be a non-issue, it is still listed — as REJECTED, with
+the reason.
+
+**Status vocabulary.** DONE · PARTIAL · DEFERRED · REJECTED ·
+SUPERSEDED. Anything not DONE carries a reason; DEFERRED additionally
+carries a reopening trigger and an owner.
+
+**This file is append-only.** A later prompt never edits an earlier
+prompt's block. If a later prompt closes something an earlier one
+deferred, it says so in its own block and adds a line to the
+Cross-References section at the bottom.
+
+---
+
+## Campaign scope, fixed at open
+
+| Prompt | Produces | Ledger rows |
+|---|---|---|
+| 01 | R0400 Documentary Consistency | D1 D2 D3 D4 D5 D6 (6) |
+| 02 | R0401 Constants That Cannot Go Stale | C1 C2 C3 C4 C5 (5) |
+| 03 | R0402 Illegal Instruction Fallback | B1, B1-a … B1-f (7) |
+| 04 | Roadmap v1.4 | P1-a … P1-f, A3 (7) |
+| 05 | Pending Decisions | A2, A2-d, L1, L1-d, L2, L2-d (6) |
+| 06 | R0403 Blind Review, Multi-Core Architecture | R1 … R6 (6) |
+
+**Campaign total: 37 ledger rows across 6 prompts.**
+
+## Identifier shift, recorded — 2026-08-26
+
+The campaign was drafted against R0398 as the last frozen release and
+assigned R0399–R0402. **R0399 was consumed the same day** (profile
+`name` removed, ADR-0020 ratified), so every identifier moves up one on
+Francesco's instruction:
+
+| prompt | drafted as | **assigned** |
+|---|---|---|
+| 01 Documentary Consistency | R0399 | **R0400** |
+| 02 Constants That Cannot Go Stale | R0400 | **R0401** |
+| 03 Illegal Instruction Fallback | R0401 | **R0402** |
+| 06 Blind Review, Multi-Core | R0402 | **R0403** |
+
+Manifest §10.1: identifiers are sequential and permanent, never reused.
+R0399 is spent; this is a substitution recorded, not a renumbering of
+anything already frozen.
+
+**A prompt file that still names its drafted identifier is stale on
+that point only.** The assignment above is authoritative, and each
+prompt's own instruction to "take the next free identifier and record
+the substitution" is what this table does once for all four.
+
+*(Prompt 06 added 2026-08-26, after the campaign's original five: a
+blind independent review of `Aminds_Bare-Metal_Multi-Core_Exec_v1.3.md`
+under the R0398 rule that new-architecture review precedes freeze. It
+is independent of the other five and requires the reviewed artifact to
+be committed first.)*
+
+**Note on an earlier draft.** A sixth prompt — a Gate 0 investigation
+into whether to model the MC68000 prefetch, with a bus-access
+measurement — was dissolved before execution. Francesco's position is
+that prefetch **will** be implemented and the question is already
+extensively documented, so a Gate 0 whose purpose is deciding whether
+to proceed had nothing to decide. Its items were redistributed: the two
+source questions became item **P1-f** of prompt 04, the design question
+went to the implementing release's Gate 2, and the measurement was
+dropped. **The prefetch reopening trigger is placed before the Blitter
+release**; prompt 04 records that placement.
+
+---
+
+## Prompt 01 — R0400 Documentary Consistency
+
+*(not yet executed)*
+
+<!--
+Append when finished, in this shape:
+
+**Executed:** YYYY-MM-DD · **Release:** R0400 (or substituted identifier)
+**Outcome:** N DONE, N PARTIAL, N DEFERRED, N REJECTED, N SUPERSEDED — total must be 6
+
+| Item | Status | Evidence / Reason | Trigger + owner (if not DONE) |
+|---|---|---|---|
+| D1 | | | |
+| D2 | | | |
+| D3 | | | |
+| D4 | | | |
+| D5 | | | |
+| D6 | | | |
+
+**Found while working, not in scope:** (list, or "none")
+**verify at freeze:** N PASS, N FAIL
+-->
+
+---
+
+## Prompt 02 — R0401 Constants That Cannot Go Stale
+
+*(not yet executed)*
+
+---
+
+## Prompt 03 — R0402 Illegal Instruction Fallback
+
+*(not yet executed)*
+
+---
+
+## Prompt 04 — Roadmap v1.4
+
+*(not yet executed)*
+
+---
+
+## Prompt 05 — Pending Decisions
+
+*(not yet executed)*
+
+---
+
+## Prompt 06 — R0403 Blind Review, Multi-Core Architecture
+
+*(not yet executed — requires Aminds_Bare-Metal_Multi-Core_Exec_v1.3.md
+committed to the repository first; artifact SHA-256 recorded by the
+reviewer)*
+
+---
+
+## Cross-references
+
+*Lines added when a later prompt closes, changes or contradicts an
+earlier prompt's item. Empty until that happens.*
+
+---
+
+## Campaign close-out
+
+*Written only after all six blocks exist. Must state: total ledger
+rows enumerated (37), total DONE, and the full list of everything not
+DONE with its trigger — so that the list can be carried into whatever state file
+is active at that point (Custom Chipset milestone state, most likely).*
