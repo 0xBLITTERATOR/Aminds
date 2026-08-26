@@ -43,10 +43,14 @@ both came back PASSED, with the captures recorded in their own
 
 **Last frozen release: R0397** — the post-group-0 brief is CLOSED, §1–§6.
 
-**Next action: Francesco's.** Three things are owed to him and none
-blocks work: ADR-0020's ratification; the independent review pass for
-ADR-0020 that this session could not run; and the prefetch question from
-R0383 that keeps the brief's §2 void. The Custom Chipset milestone is
+**Nothing is owed to Francesco.** All three items are closed:
+ADR-0020 is **ratified** (2026-08-26, after the independent pass and its
+nine conditions); the independent review pass **was run** (R0398, blind,
+PASS WITH CONDITIONS); and the prefetch question is **deferred** by his
+decision, with a reopening trigger recorded.
+
+**Next action: Francesco's, and it is one question** — whether to open
+the Custom Chipset milestone. The Custom Chipset milestone is
 **prepared and not opened** — see
 `releases/R0397_Campaign_Closeout_And_Chipset_Preparation/docs/custom_chipset_opening_plan.md`.
 
@@ -340,11 +344,12 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0391 | Tables 8-2/8-3 page-verified 216/216; F-10 closed; corpus UNAVAILABLE to zero |
 | R0392 | oracle quarantine register; TAS to 100%, TRAPV measured and NOT quarantined |
 | R0393 | vector 5's Table 8-14 "+" applied; DIVU/DIVS sr investigated, no defect |
-| R0394 | machine profiles; ADR-0020 **awaiting Francesco's ratification** |
+| R0394 | machine profiles; ADR-0020 (ratified at R0399) |
 | R0395 | fixed DMA slot grid from AHRM Figure 6-9; F-13 closed, H-5 answered, H-M8 registered |
 | R0396 | bus trace instrument: per-cycle trace + divergence compare, off by default |
 | R0397 | brief closed §1–§6; Custom Chipset prepared, not opened |
 | R0398 | ADR-0020's independent Gate 2 pass run blind: PASS WITH CONDITIONS, all nine applied |
+| R0399 | profile `name` removed (the stricter repair); **ADR-0020 RATIFIED 2026-08-26** |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

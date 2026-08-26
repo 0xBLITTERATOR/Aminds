@@ -1,9 +1,11 @@
 # ADR-0020 — Machine profiles
 
-- **Status:** **Accepted subject to Francesco's ratification**
-  (2026-08-26). Implemented at R0394 under the campaign's standing
-  autonomy grant; the architectural decision remains formally his
-  (Manifest §6.3).
+- **Status:** **Accepted — RATIFIED by Francesco in writing,
+  2026-08-26.** Ratified after the independent Gate 2 pass returned
+  PASS WITH CONDITIONS, after all nine conditions were applied (R0398),
+  and after he chose the stricter of the two available repairs for
+  condition 1 — *"togli name e ratifica"* — which removed the exception
+  rather than documenting it (R0399).
 - **Date:** 2026-08-26
 - **Release:** R0394
 - **Amends:** **ADR-0013 Decision 4** — corrected at R0398, review
@@ -53,37 +55,27 @@ it — the shape §15.2 exists to prevent.
    setters, and is never copied into the machine — the machine holds a
    pointer to it.
 
-2. **The profile carries exactly what it controls — plus exactly one
-   field, `name`, which answers Manifest §15.3's identity question and
-   nothing else.**
+2. **The profile carries exactly what it controls. No exception.**
 
-   *Amended at R0398, condition 1, and the amendment is a sharpening
-   rather than a widening.* As first written this decision read "exactly
-   what it controls", and the profile shipped with a `name` field that
-   controls nothing and is read by nothing — the rule broken by the
-   struct that states it, on day one, which under §11.1 put the code out
-   of conformance with its own approved specification.
+   *Final form, R0399.* As R0394 wrote it this rule read "exactly what
+   it controls", and the profile shipped with a `name` field that
+   controlled nothing and was read by nothing — the rule broken by the
+   struct that states it, which under §11.1 put the code out of
+   conformance with its own approved specification (independent review,
+   finding F-1).
 
-   The carve-out is **closed at one field by construction**: §15.3
-   requires a profile to answer *"What real computer configuration did
-   this represent?"*, that question has exactly one answer, and `name`
-   is it. Any second non-controlling field has no such warrant.
+   R0398 repaired it by carving out one field for §15.3's identity
+   question. **Francesco chose the cleaner repair and removed `name`
+   instead**, so the rule now stands with no carve-out at all — nothing
+   for a later field to point at as precedent, which was the whole
+   danger the review named.
 
-   The repair deliberately rejected: softening the rule to "what it
-   controls **or usefully describes**". That would have ratified the
-   drift instead of stopping it, and the rule is the only thing standing
-   between this mechanism and the "arbitrary collection of independent
-   features" §15.2 forbids.
+   §15.3's *"What real computer configuration did this represent?"* is
+   answered by the profile **object**, not by a string inside it: there
+   are exactly two, each named for the machine it describes, and a
+   machine points at one of them.
 
-   Today the controlled set is the video standard alone. Chip and Slow RAM geometry
-   (`AM_MEMORY_CHIP_SIZE`, `AM_MEMORY_SLOW_SIZE`, `AM_MEMORY_SLOW_BASE`)
-   is deliberately **not** in the profile: this project forbids dynamic
-   allocation (`check_no_dynamic_allocation.sh`), memory storage is
-   statically sized, and `am_memory_init` takes no configuration. Naming
-   those sizes in the profile would create a second source of truth that
-   could disagree with the array that actually exists. They join the
-   profile in the release that gives the memory system a runtime
-   geometry interface, not before.
+   Today the controlled set is the video standard alone.
 
 3. **Two profiles ship**, `am_machine_profile_a500_pal` and
    `am_machine_profile_a500_ntsc`, because the clock already implements
@@ -144,10 +136,19 @@ the mechanism; it carries one of one.
 **§15.3** requires that a profile *"describe a complete and internally
 consistent machine"* and answer *"What real computer configuration did
 this represent?"* — while forbidding the "enable every feature, maximum
-compatibility" approach. `name` is what answers that question, which is
-why Decision 2's carve-out is closed at exactly that field, and Decision
-1's "descriptor, not settings object" is what refuses the prohibited
-approach: there is no API for assembling a machine that never shipped.
+compatibility" approach.
+
+That question is answered by **which profile object a machine points
+at**, not by data inside it. `am_machine_profile_a500_pal` and
+`am_machine_profile_a500_ntsc` are each named for the machine they
+describe; a component asks which profile, not what a string says. This
+is why R0399 could remove the `name` field without leaving §15.3
+unanswered — and why removing it was the better repair than carving out
+an exception for it (Decision 2).
+
+Decision 1's "descriptor, not settings object" is what refuses the
+prohibited approach: there is no API for assembling a machine that never
+shipped.
 
 ## Alternatives considered
 

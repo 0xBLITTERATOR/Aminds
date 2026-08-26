@@ -47,40 +47,25 @@
  */
 typedef struct am_machine_profile {
     /*
-     * A FIXED ARRAY, NOT A POINTER, and the reason is placement rather
-     * than style. A `const char *` member carries a relocation, which
-     * puts the whole "const" object in writable .data - measured: that
-     * is exactly why k_opcode_table shows as `d` while the pure-integer
-     * timing cells show as `r`. An in-struct array has no relocation,
-     * so a profile lands in .rodata on both the host and the target's
-     * own cross toolchain.
+     * ONE MEMBER, AND THAT IS THE WHOLE RULE (ADR-0020 Decision 2,
+     * final form): a profile carries exactly what it controls, with no
+     * exception at all.
      *
-     * R0398 CORRECTS THE REASON THIS COMMENT USED TO GIVE. It said the
-     * change saved RAM "on a bare-metal target that spends RAM on
-     * something that is conceptually ROM", and that is NOT true of this
-     * project's reference target: link.ld loads .rodata and .data into
-     * the same image - only .bss is NOLOAD - and mmu.c maps all normal
-     * memory DESC_AP_RW_EL1, with no read-only region anywhere. So on
-     * the RPi4 today the change saves no RAM and protects no page. The
-     * benefits that ARE real: genuine write protection wherever the
-     * host suite runs, the absence of a relocation, and automatic
-     * benefit if the RPi4 MMU is ever hardened. Raised by ADR-0020's
-     * independent Gate 2 review, finding F-6.
+     * R0399 REMOVED a `char name[24]` diagnostic field that R0394 had
+     * shipped. It controlled nothing and was read by nothing, which put
+     * the struct in breach of its own specification (Manifest §11.1) -
+     * found by ADR-0020's independent Gate 2 review, finding F-1.
+     * R0398 repaired it by carving out a one-field exception for
+     * Manifest §15.3's identity question; Francesco chose the cleaner
+     * repair, and the rule now stands with no carve-out to erode.
      *
-     * WHY 24. The longest name the Roadmap Sec 12 scope can produce is
-     * "Amiga 500 (PAL, KS 1.3)" - 23 characters plus its NUL - once the
-     * Historical Boot milestone puts a Kickstart version in the name,
-     * which ADR-0020's Future Implications already anticipate. 24 is
-     * that bound and not a round number. One edge, disclosed rather
-     * than left to be found: a name of exactly 24 characters compiles
-     * clean on the host and is NOT NUL-terminated; the bare-metal cross
-     * compiler catches it (-Wunterminated-string-initialization) and
-     * the host one does not.
-     *
-     * For diagnostics and for Manifest Sec 15.3's identity question;
-     * never parsed, never compared, never branched on.
+     * WHAT ANSWERS §15.3's "What real computer configuration did this
+     * represent?" is the profile OBJECT, not a string inside it. There
+     * are exactly two, `am_machine_profile_a500_pal` and
+     * `am_machine_profile_a500_ntsc`, each named for the machine it
+     * describes, and `am_machine_t::profile` points at one of them. A
+     * component asks which profile, not what its name says.
      */
-    char name[24];
     am_timing_standard_t video_standard; /* consumed by am_timing_init */
 } am_machine_profile_t;
 

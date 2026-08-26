@@ -714,9 +714,7 @@ static void test_a_null_profile_is_refused(void)
 static void test_a_bad_profile_leaves_no_machine_that_knows_what_it_is(void)
 {
     am_machine_t m = {0};
-    static const am_machine_profile_t nonsense = {
-        "Not a real machine", (am_timing_standard_t)42
-    };
+    static const am_machine_profile_t nonsense = { (am_timing_standard_t)42 };
 
     printf("test_a_bad_profile_leaves_no_machine_that_knows_what_it_is\n");
     CHECK(am_machine_init_with_profile(&m, &nonsense) == AM_ERROR_INVALID_ARGUMENT,

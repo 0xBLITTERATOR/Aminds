@@ -20,10 +20,10 @@
  * that existed; neither is a settings object a caller assembles.
  */
 const am_machine_profile_t am_machine_profile_a500_pal = {
-    "Amiga 500 (PAL)", AM_TIMING_STANDARD_PAL
+    AM_TIMING_STANDARD_PAL
 };
 const am_machine_profile_t am_machine_profile_a500_ntsc = {
-    "Amiga 500 (NTSC)", AM_TIMING_STANDARD_NTSC
+    AM_TIMING_STANDARD_NTSC
 };
 
 am_status_t am_machine_init(am_machine_t *machine)
