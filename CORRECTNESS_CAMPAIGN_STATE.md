@@ -165,15 +165,45 @@ computing at the width the corpus transaction actually used.
 
 ## 5. Open items
 
-### 5.1 Handed to Francesco — awaiting his decision
+### 5.1 Decided by Francesco
 
-- **The prefetch question (R0383 §6.3).** R0383 concluded that §6.3.10
-  attributes an address-error fault to the *attempted access*, which
-  this model already implements; the residual difference with the
-  corpus is the **prefetch**, which is an architectural question about
-  modelling the instruction pipe. It was handed over, not decided.
-  **Consequence: §2 of the post-group-0 brief is VOID by its own
-  precondition** and must stay void until he rules.
+- **The prefetch question (R0383 §6.3) — DEFERRED, 2026-08-26.**
+  Francesco ruled *"non ora"*. This is a **deferral with a reopening
+  trigger, not a rejection**, and the distinction matters: the question
+  is architecturally live, it is simply not this project's next work.
+
+  *What was decided.* Aminds does **not** model the MC68000's prefetch
+  pipeline for now, and keeps disclosed simplification **S-1**.
+
+  *What that costs, so nobody re-derives it.* 8,026 corpus cases across
+  eight families (BSR, RTS, JMP, RTR, JSR, Bcc, DBcc, RTE) continue to
+  place an odd-target address error one `am_machine_step` later than
+  the corpus does, and the instruction-register word of every group-0
+  frame continues to diverge. **Nothing about the exception itself
+  differs** — same vector, same fault address, same status word, same
+  fourteen stacked bytes, verified by direct execution at R0383. Only
+  which step boundary contains it.
+
+  *Why the cost is acceptable.* No historical Amiga software depends on
+  which step boundary contains an address error. This is fidelity of
+  attribution, not of behaviour.
+
+  *What would reopen it.* Any of: the Visual68000-derived cycle-exact
+  validation track, which compares per-cycle traces and would see the
+  boundary; a chipset or DMA question that turns out to depend on
+  instruction-fetch overlap; or Francesco simply changing his mind.
+  Reopening means its own ADR, its own Gate 2, and very likely its own
+  milestone — a pipeline is CPU state every instruction touches.
+
+  *One thing a pipeline would still NOT fix.* The stacked **program
+  counter** would keep diverging: the manual calls it *"unpredictable"*
+  (R0378 Gate 0). A pipeline closes the IR word, not the PC words.
+
+- **Consequence: §2 of the post-group-0 brief stays VOID permanently**,
+  not pending. Its precondition was that R0379's Gate 0 had concluded a
+  68000 detects an odd instruction address within the transferring
+  instruction; R0383 concluded the opposite, and the residual question
+  is now deferred rather than open.
 
 ### 5.2 Open Gate 0 items — recorded, deliberately not guessed
 
