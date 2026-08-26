@@ -281,9 +281,41 @@ instead — the branch and jump family, each verified.
 
 ## Prompt 06 — R0403 Blind Review, Multi-Core Architecture
 
-*(not yet executed — requires Aminds_Bare-Metal_Multi-Core_Exec_v1.3.md
-committed to the repository first; artifact SHA-256 recorded by the
-reviewer)*
+**Executed:** 2026-08-26 · **Release:** R0403 *(substituted: R0402 was
+consumed by prompt 03)*
+**Verdict: PASS WITH CONDITIONS** — 40 findings (0 BLOCKING, 20
+CONDITION, 20 NOTE), 22 enumerated conditions.
+**Outcome:** 6 DONE, 0 PARTIAL, 0 DEFERRED, 0 REJECTED, 0 SUPERSEDED — total 6
+
+| Item | Status | Evidence / Reason | Trigger + owner (if not DONE) |
+|---|---|---|---|
+| R1 | DONE | D1: 6 findings — §13.5 never cited, §17.6 unapplied, the governor's layer unassigned | — |
+| R2 | DONE | D2: 10 findings — four contradictions, three between v1.2/v1.3 additions (the pattern the mandate predicted) | — |
+| R3 | DONE | D3: 7 findings — SMP substrate absent and unowned, verified against `boot.S`/`link.ld`/`config.txt` as they exist | — |
+| R4 | DONE | D4: 13 findings — `verify` 25,522/0/124 exit 0; 18/18 citations resolve; 6/6 figures dated; one 1,540 MiB measurement | — |
+| R5 | DONE | D5: 4 findings — seven would-be ADR commitments assessed one by one | — |
+| R6 | DONE | **PASS WITH CONDITIONS**, 22 actionable conditions; closing question answered (F24 the likely trouble) | — |
+
+**Independence:** run in a fresh-context reviewer with no access to the
+drafting conversation or the withheld defect list; contamination
+declared **none**; the same-model-family limit declared in the
+preamble. Artifact hashed `94331719…` against the stated original
+`fb727c7d…` — the difference disclosed in commit `c38380b` (diagram
+characters corrupted in transmission, re-rendered as ASCII).
+
+**Found while working, not in scope:**
+1. The commissioning prompt cites `R0396_Bus_Trace_Hook`; the directory
+   is `R0396_Bus_Trace_Instrument`.
+2. `Aminds_Strategic_Roadmap_v1.4.md`'s metadata block still reads
+   "Document Version: 1.3" under a v1.4 title. *Owner: whoever lands
+   v1.4 on Francesco's approval.*
+
+**The finding the verdict turned on (F24):** the artifact's central
+recommendation rests on the claim that Roadmap v1.4 "places Platform
+Output before Denise". v1.4 places it **after Custom Chipset** and
+records the before-Denise alternative as *Francesco's call, not
+chosen*. Ratified into an ADR, a scheduling decision he explicitly
+reserved would be made for him by a chain of citations.
 
 ---
 
@@ -298,10 +330,9 @@ earlier prompt's item. Empty until that happens.*
 
 ### The five, 2026-08-26
 
-**Prompts 01–05 are complete. Prompt 06 has not run and cannot yet**:
-it requires `Aminds_Bare-Metal_Multi-Core_Exec_v1.3.md` committed to the
-repository first, and that artifact does not exist here. Its six rows
-(R1…R6) stay open, so the campaign total of 37 is not yet reached.
+**Prompts 01–05 complete; prompt 06 completed later the same day**,
+once Francesco supplied the artifact (committed at `c38380b`) —
+see its own block above and the final tally below.
 
 **31 ledger rows enumerated across prompts 01–05. 27 DONE, 1
 SUPERSEDED, 3 DEFERRED, 0 PARTIAL, 0 REJECTED.**
@@ -330,6 +361,17 @@ Chipset milestone opens.
 2026-08-26.)*
 
 **Three genuinely open items, all Francesco's, none blocking work.**
+
+### The campaign complete — final tally, 2026-08-26
+
+**All six prompts executed. 37 ledger rows: 33 DONE, 1 SUPERSEDED, 3
+DEFERRED, 0 PARTIAL, 0 REJECTED.** The three DEFERRED are Francesco's —
+P1-f, L1-d, L2-d — and none blocks work.
+
+Prompt 06's product is itself a set of open items of a different kind:
+**22 conditions on `Aminds_Bare-Metal_Multi-Core_Exec_v1.3.md`** before
+an ADR is authored from it. They belong to the document's next
+revision, whose custodianship is condition 21's own subject.
 
 ### What the campaign found that its own prompts did not predict
 
