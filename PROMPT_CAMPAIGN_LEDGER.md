@@ -336,6 +336,14 @@ earlier prompt's item.*
 - **2026-08-26 — the reviewer's incidental finding on Roadmap v1.4's
   metadata** ("Document Version: 1.3" under a v1.4 title) is fixed in
   the proposal document.
+- **2026-08-26 — P1-f is RESOLVED.** Its trigger ("before the Custom
+  Chipset milestone opens") fired when Francesco opened the milestone;
+  the milestone's own Gate 0 research (**R0404**) absorbed its three
+  questions, per the R0325/R0354 milestone-opening precedent. H-6 is
+  three-quarters discharged from UM §3.7/§5; **Q1 and Q2 are answered
+  as documented silences** — the UM's prefetch text is all MC68010,
+  and the AHRM's slot material treats CPU accesses generically — so
+  H-2 and DS-1 do not close together from these sources.
 
 ---
 

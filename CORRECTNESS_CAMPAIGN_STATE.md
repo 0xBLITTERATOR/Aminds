@@ -1,5 +1,15 @@
 # CORRECTNESS CAMPAIGN — Persistent State
 
+> **CLOSED AS THE ACTIVE STATE FILE, 2026-08-26.** Francesco opened
+> the **Custom Chipset milestone**; the active state file is now
+> `CUSTOM_CHIPSET_MILESTONE_STATE.md`, whose §2 indexes this file's
+> §5.4 register with the R0404 deltas (H-M4 ground truth established,
+> H-6 three-quarters discharged, H-9 limb 1 verified and limb 2
+> corrected, Q1/Q2 answered as documented silences, P1-f resolved).
+> This file stays as the register's full text and the campaign's
+> history. The campaign's two open debts (the exception priority
+> arbiter; H-M4's implementation half) carry forward there.
+
 **Read this file first.** It is the resumption point for the work
 currently in progress, the way `CPU_MILESTONE_STATE.md` and
 `MEMORY_SYSTEM_MILESTONE_STATE.md` were for the milestones they
