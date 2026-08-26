@@ -252,7 +252,30 @@ instead — the branch and jump family, each verified.
 
 ## Prompt 05 — Pending Decisions
 
-*(not yet executed)*
+**Executed:** 2026-08-26 · **Produces:** `docs/decisions/pending_decisions_2026-08-26.md`
+**Outcome:** 3 DONE, 0 PARTIAL, 2 DEFERRED, 0 REJECTED, 1 SUPERSEDED — total 6
+
+| Item | Status | Evidence / Reason | Trigger + owner (if not DONE) |
+|---|---|---|---|
+| A2 | **SUPERSEDED** | overtaken before this prompt ran — the blind review was executed at R0398 and all nine conditions applied | — |
+| A2-d | **DONE** | **ADR-0020 ratified in writing 2026-08-26**, recorded in its Status field and in the R0399 ledger row. Francesco chose the stricter repair for condition 1 | — |
+| L1 | DONE | decision doc §L1 — five families framed by their effect on §36.9 and Roadmap §12, four one-sentence questions, the Amiga IP boundary separated explicitly | — |
+| L1-d | **DEFERRED** | not decided in session, and not this session's to decide (§6.3, §1.9.1) | **Francesco**; a date or event he names |
+| L2 | DONE | decision doc §L2 — both routes with cited sources, the Italian-jurisdiction gap reported as a gap, provenance specified against `tests/mcl68/PROVENANCE.md`, gating specified against R0401's oracle disclosure | — |
+| L2-d | **DEFERRED** | not decided in session | **Francesco**; before Historical Boot opens |
+
+**Found while working, not in scope:**
+1. **A2 was already closed** before this prompt ran; its state
+   description and its question about a missing second review are both
+   overtaken.
+2. **The prompt's "compile-time rather than runtime" framing of
+   ADR-0020 is inaccurate** — profile *selection* is at run time.
+3. **Historical Boot needs less of the real ROM than assumed.** Reset
+   vector fetch, overlay behaviour and the first bus cycles are already
+   validated with a synthetic image; only Kickstart's own *code*
+   requires the real one. *Owner: Historical Boot's Gate 0.*
+
+`git diff` on `src/`, `include/`, `tests/`: **empty**.
 
 ---
 
@@ -273,7 +296,64 @@ earlier prompt's item. Empty until that happens.*
 
 ## Campaign close-out
 
-*Written only after all six blocks exist. Must state: total ledger
-rows enumerated (37), total DONE, and the full list of everything not
-DONE with its trigger — so that the list can be carried into whatever state file
-is active at that point (Custom Chipset milestone state, most likely).*
+### The five, 2026-08-26
+
+**Prompts 01–05 are complete. Prompt 06 has not run and cannot yet**:
+it requires `Aminds_Bare-Metal_Multi-Core_Exec_v1.3.md` committed to the
+repository first, and that artifact does not exist here. Its six rows
+(R1…R6) stay open, so the campaign total of 37 is not yet reached.
+
+**31 ledger rows enumerated across prompts 01–05. 27 DONE, 1
+SUPERSEDED, 3 DEFERRED, 0 PARTIAL, 0 REJECTED.**
+
+| prompt | produced | rows | outcome |
+|---|---|---|---|
+| 01 | **R0400** Documentary Consistency | 6 | 6 DONE |
+| 02 | **R0401** Constants That Cannot Go Stale | 5 | 5 DONE |
+| 03 | **R0402** Illegal Instruction Fallback | 7 | 7 DONE |
+| 04 | Roadmap **v1.4** (proposal) | 7 | 6 DONE, 1 DEFERRED |
+| 05 | Pending decisions record | 6 | 3 DONE, 1 SUPERSEDED, 2 DEFERRED |
+
+### Everything not DONE, with its trigger
+
+To be carried into whichever state file is active when the Custom
+Chipset milestone opens.
+
+| item | what | owner | trigger |
+|---|---|---|---|
+| **P1-f** | the source-consultation release (H-6, Q1, Q2), presented with both arrangements and the do-nothing alternative | **Francesco** | before the Custom Chipset milestone opens |
+| **L1-d** | the license decision | **Francesco** | a date or event he names |
+| **L2-d** | the Kickstart 1.3 acquisition path | **Francesco** | before Historical Boot opens |
+| **prompt 06** | blind review of the multi-core execution architecture, R1…R6 | — | the reviewed artifact committed to the repository |
+
+*(A2 reads SUPERSEDED rather than owed: ADR-0020 was ratified
+2026-08-26.)*
+
+**Three genuinely open items, all Francesco's, none blocking work.**
+
+### What the campaign found that its own prompts did not predict
+
+Recorded because it is the pattern, not the exceptions — and because
+every prompt asked to be checked rather than believed.
+
+- **Four prompt citations failed verification**, and each failure was
+  material rather than cosmetic:
+  - prompt 02 said `1,394` had three sites; it has **four** — and
+    **one of the three it named is a historical citation that must NOT
+    be updated**;
+  - prompt 02 missed **`20,592`** entirely: a derived figure, stale
+    because the figure it derived from was;
+  - prompt 03's `74` assertion sites were **75**;
+  - prompt 04 claimed **X-P13 covers RTS/RTE/RTR**. It covers
+    `ANDI/EORI/ORI to CCR/SR`, and **no class-P entry names RTS, RTE or
+    RTR at all.** A Roadmap carrying that sentence would have made a
+    false claim about the model's fidelity in the document people plan
+    from.
+- **Two prompts described a state that had already moved**: prompt 05's
+  A2 was closed before it ran, and prompt 01's D5 asserted a coverage
+  fact that four executed opcodes refuted.
+- **R0402's Gate 2 ran before the freeze** — R0398's corrective rule,
+  applied for the first time — and caught a **blocking error of fact in
+  an ADR written one day after the release that should have prevented
+  it**. That is the clearest argument the campaign produced for the rule
+  it had just finished writing down.
