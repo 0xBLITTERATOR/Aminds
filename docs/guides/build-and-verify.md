@@ -36,17 +36,34 @@ The first command prepares the build. The second one actually compiles
 the code. If both finish without printing anything containing the word
 "error," the build succeeded.
 
-## Running the placeholder program
+## Running the build check
 
     ./build/amcheck
 
-You should see:
+You should see something of this shape — **the numbers are computed, so
+they will differ from the ones printed here as the model grows**:
 
     Aminds - Virtual Amiga Platform
-    Build check OK - Release: R0001_Project_Foundation
+    Build check OK
+      a machine composes            : yes
+      opcodes the CPU decodes       : 54024 of 65536
+      opcodes not decoded           : 11512
 
-This program doesn't do anything else yet — proving it runs is the
-entire point of R0001.
+    This program deliberately does not name a release: it reports
+    what it measured, not what it was told. For where the project
+    stands, read CORRECTNESS_CAMPAIGN_STATE.md.
+
+Proving it runs at all was the entire point of R0001, and still is.
+**R0401 changed what it prints:** it used to end
+`Release: R0001_Project_Foundation`, and printed that for four hundred
+releases. A program that names a release has to be edited every
+release, so it is wrong nearly always — and this was the first thing a
+newcomer saw. It now reports what it can attest and computes every
+figure, so there is nothing left in it to go stale.
+
+If the opcode counts here differ from what you see, this guide is the
+stale one, not your build. The figures asserted exactly live in
+`tests/machine/test_cpu_dispatch_index.c`.
 
 ## Running the full verification
 

@@ -211,7 +211,10 @@ struct point {
 };
 
 /* The 23 points. Chosen to span the table's whole depth - the shallowest
- * hot row to a full 1,394-row walk - not to flatter any conclusion. */
+ * hot row to a walk of the whole table - not to flatter any conclusion.
+ * (R0401: this said "a full 1,394-row walk". The table held 1,394 rows
+ * at R0365 and holds more now; the point was always "the deepest walk
+ * there is", which does not need a number to say.) */
 static const struct point k_points[23] = {
     { "MOVE.L D0,D0",   0x2000u },
     { "MOVE.B D0,D0",   0x1000u },
@@ -401,7 +404,33 @@ int main(void)
     t1 = now_seconds();
     printf("   guarded re-entry                               : %7.3f ns/call\n",
            (t1 - t0) / (double)ITERATIONS_REENTRY * 1e9);
-    printf("   %zu rows, 44,944 covered opcodes, one write each.\n", rows);
+    /*
+     * R0401 - BOTH FIGURES COMPUTED. This line used to print `rows`
+     * from sizeof() beside a LITERAL "44,944 covered opcodes": one true
+     * number and one false number in the same sentence, which is worse
+     * than printing neither, because the true one lends the false one
+     * its credibility. 44,944 was correct at R0365 and wrong from
+     * R0387, when the Line A and Line F rows landed.
+     *
+     * The index has just been built, so counting its non-zero entries
+     * is the covered count by definition - no second traversal of the
+     * table, and no way for it to disagree with what the dispatcher
+     * actually does.
+     */
+    {
+        unsigned long covered = 0ul;
+        unsigned long op;
+
+        for (op = 0ul; op < 65536ul; op++) {
+            if (g_dispatch_index[op] != 0u) {
+                covered++;
+            }
+        }
+        printf("   %zu rows, %lu covered opcodes, one write each; "
+               "%lu uncovered.\n", rows, covered, 65536ul - covered);
+        printf("   the naive double loop would cost %lu tests for the same "
+               "result.\n", (unsigned long)rows * 65536ul);
+    }
 
     return 0;
 }

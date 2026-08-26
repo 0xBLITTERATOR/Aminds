@@ -73,8 +73,8 @@
  *
  * THE THREE NUMBERS BELOW MOVE TOGETHER. 1,514 rows, 54,024 covered
  * opcodes, 11,512 uncovered. They are asserted exactly, not loosely,
- * because ADR-0018's own arithmetic (44,944 = sum over rows of
- * 2^popcount(~mask), and 44,944 index writes) is what makes the change
+ * because ADR-0018's own arithmetic (covered = sum over rows of
+ * 2^popcount(~mask), and exactly that many index writes) is what makes the change
  * checkable at all. A future release that adds a dispatch row updates
  * all three here, deliberately and in one place.
  */

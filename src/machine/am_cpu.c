@@ -53750,8 +53750,8 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
  * NO LONGER LINEARLY SCANNED (R0365, ADR-0018). The table is still the
  * single source of truth and is unchanged in every byte, but the
  * dispatcher no longer walks it: g_dispatch_index, built once from
- * these rows and defined immediately after them, maps each of the
- * 44,944 covered opcodes straight to its row. Row POSITION therefore
+ * these rows and defined immediately after them, maps each covered
+ * opcode straight to its row. Row POSITION therefore
  * no longer carries any cost, which retires the bargain the next
  * paragraph records.
  *
@@ -53763,7 +53763,10 @@ static am_status_t handle_dble(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
  * decode-dimension count (e.g. a matched top-level opcode needing its
  * own addressing-mode sub-decode) makes linear scan or a flat table a
  * genuine constraint" - R0361 engaged BOTH limbs at once (1,176 ->
- * 1,394 rows, and handle_move_generic's own addressing-mode
+ * 1,394 rows AT THAT RELEASE - a historical citation, deliberately not
+ * updated; the table is larger now, and saying so here would make this
+ * sentence claim something R0361 did not do (R0401), and
+ * handle_move_generic's own addressing-mode
  * sub-decode), and the answer recorded by ADR-0017 Decision 6 was:
  * KEEP the flat, linearly-scanned table, on a scan-DEPTH measurement.
  * ADR-0018 SUPERSEDES that answer on a TIME measurement - 95-98% of
@@ -55630,9 +55633,17 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
  *
  * Instruction decode stops being a search and becomes an address
  * computation. g_dispatch_index[opcode] holds ROW NUMBER + 1 for every
- * opcode some row of k_opcode_table matches, and 0 for the 20,592 that
- * no row matches - the same disclosed absence the linear scan produced
- * by falling off the end. 44,944 of the 65,536 entries are written.
+ * opcode some row of k_opcode_table matches, and 0 for those no row
+ * matches - the same disclosed absence the linear scan produced by
+ * falling off the end.
+ *
+ * THE EXACT COUNTS ARE NOT WRITTEN HERE, deliberately (R0401). They
+ * move whenever a dispatch row is added, and a figure transcribed into
+ * prose goes stale silently - these two said 44,944 covered and 20,592
+ * uncovered, correct at R0365 and wrong from R0387. The counts live in
+ * exactly one place, `tests/machine/test_cpu_dispatch_index.c`, which
+ * asserts them exactly so that adding a row FAILS the build until the
+ * arithmetic is redone. Read them there.
  *
  * WHY, in one number: the model was spending 95-98% of its execution
  * time deciding which function to call. Measured, fitted at R^2 ~ 0.998
@@ -55654,8 +55665,11 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
  * table would need a SECOND parallel structure to carry the gate -
  * exactly the positional-alignment fragility ADR-0014 Alternative B
  * rejected. The 131,072-byte footprint (against 576-786 KB for the
- * pointer variants) is a secondary benefit. The row+1 encoding caps the
- * table at 65,535 rows; it holds 1,394.
+ * pointer variants) is a secondary benefit. The row+1 encoding caps
+ * the table at 65,535 rows - and R0401 replaced the transcribed row
+ * count that used to sit here with the static assertion below, because
+ * the CAP is the invariant this paragraph is actually about, while the
+ * current count is data the dispatch-index test already asserts.
  *
  * NOT MACHINE STATE, and Manifest Sec 16.3 engaged head-on
  * (ADR-0018 Decision 8). This is the machine model's FIRST file-scope
@@ -55682,6 +55696,23 @@ static const am_cpu_opcode_entry_t k_opcode_table[] = {
  * nothing here to memset.
  * ==========================================================================
  */
+/*
+ * R0401 - THE ROW-COUNT CAP, ASSERTED RATHER THAN TRANSCRIBED.
+ *
+ * g_dispatch_index stores ROW NUMBER + 1 in a uint16_t, so 0 can mean
+ * "no row". That encoding caps the table at 65,535 rows, and the
+ * paragraph above used to state the current count beside the cap - a
+ * figure that went stale the moment a release added a row, and did.
+ *
+ * The cap is the invariant. It is now checked by the compiler, which
+ * is the only way a number in a comment stays true (R0398 established
+ * the pattern for sizeof(am_machine_t); this is the same move).
+ */
+_Static_assert(sizeof(k_opcode_table) / sizeof(k_opcode_table[0]) <= 65535u,
+               "the dispatch table has outgrown the row+1 encoding: "
+               "g_dispatch_index stores row+1 in a uint16_t, so row 65535 "
+               "would encode as 0 and read as 'no row' (ADR-0018, R0401)");
+
 static uint16_t g_dispatch_index[65536];
 static int g_dispatch_index_built;
 
@@ -55691,8 +55722,12 @@ static int g_dispatch_index_built;
  * For a row, the opcodes it matches are exactly `match` with every
  * subset of its free bits (the bits its mask does not constrain) set.
  * `sub = (sub - free) & free` walks those subsets in a do/while, so
- * the cost is the number of opcodes actually covered - 44,944 writes,
- * measured at 28.7 us - and not 1,394 x 65,536 = 91,356,224 tests.
+ * the cost is the number of opcodes actually covered - one write each,
+ * measured at 28.7 us when the table held 1,394 rows (R0365) - and not
+ * rows x 65,536 tests, which is what the naive double loop costs. The
+ * ratio is the point; the two operands are data that moves, so R0401
+ * stopped transcribing them here. `bench_dispatch_cost` computes both
+ * against the table as it stands.
  * ADR-0018 Decision 4 names the idiom explicitly because the naive
  * double loop is what in-repo precedent would otherwise suggest.
  *

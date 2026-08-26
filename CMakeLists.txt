@@ -18,6 +18,10 @@ add_compile_options(-Wall -Wextra -Werror)
 # --- R0001 placeholder target ----------------------------------------------
 # Proves the toolchain and build system work end-to-end.
 add_executable(amcheck src/bootstrap/amcheck.c)
+# R0401: amcheck now reports figures it computes from the machine model
+# rather than a release string that had been stale for 400 releases, so
+# it links the model. The link line sits below, after aminds_machine is
+# defined.
 
 # --- R0002 Machine Skeleton --------------------------------------------------
 # Architectural placeholder subsystems (CPU, Memory, Timing, Chipset) plus
@@ -32,6 +36,8 @@ add_library(aminds_machine STATIC
     src/machine/am_machine.c
 )
 target_include_directories(aminds_machine PUBLIC include)
+# R0401 - see the note at add_executable(amcheck) above.
+target_link_libraries(amcheck PRIVATE aminds_machine)
 
 # --- R0103 CPU Memory API const Correctness -----------------------------
 # am_cpu_execute_instruction and every opcode handler's own `memory`
@@ -2033,8 +2039,33 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."
     COMMAND ${CMAKE_COMMAND} -E env python3 ${CMAKE_SOURCE_DIR}/tests/check_move_matrix_derivation.py
+    # R0401 / C4 - WHICH ORACLES THIS RUN DID AND DID NOT EXERCISE.
+    #
+    # R0387's specification S-5 in one sentence: an absence that is not
+    # counted is invisible. That rule was written about corpus cases an
+    # instrument could not parse; it applies to `verify` itself just as
+    # exactly. A clean checkout runs this target, sees a large green
+    # PASS count, and has no way to learn it exercised two oracles out
+    # of three - and that the missing one is the one that found the
+    # real defects across R0367-R0393.
+    #
+    # Printed UNCONDITIONALLY and last. It does not fail, does not warn
+    # alarmingly, and does not go looking for the corpus: its location
+    # is supplied by whoever runs the sweep, so "not found here" would
+    # be a statement about this machine rather than about the project.
+    # The standing fact is what is stated.
+    COMMAND ${CMAKE_COMMAND} -E echo ""
+    COMMAND ${CMAKE_COMMAND} -E echo "=== Oracles exercised by this run ==="
+    COMMAND ${CMAKE_COMMAND} -E echo "  [x] the in-house acceptance suites"
+    COMMAND ${CMAKE_COMMAND} -E echo "  [x] MCL68 - the MicroCoreLabs opcode suite, run as a real 68000 program"
+    COMMAND ${CMAKE_COMMAND} -E echo "  [ ] SingleStepTests/m68000 - NOT RUN BY THIS TARGET"
+    COMMAND ${CMAKE_COMMAND} -E echo "      ~138 MB of third-party data, deliberately not committed."
+    COMMAND ${CMAKE_COMMAND} -E echo "      It is the oracle that found most of the real defects in"
+    COMMAND ${CMAKE_COMMAND} -E echo "      R0367-R0393, so a green run here is NOT the whole story."
+    COMMAND ${CMAKE_COMMAND} -E echo "      Fetch it with tools/fetch_vectors.sh, then sweep it with"
+    COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    COMMENT "R0001 + R0002 + R0003 + R0004 + R0005 + R0006 + R0007 + R0008 + R0009 + R0010 + R0011 + R0012 + R0013 + R0014 + R0015 + R0016 + R0017 + R0018 + R0019 + R0020 + R0021 + R0022 + R0023 + R0024 + R0025 + R0026 + R0027 + R0028 + R0029 + R0030 + R0031 + R0032 + R0033 + R0034 + R0035 + R0036 + R0037 + R0038 + R0039 + R0040 + R0041 + R0042 + R0043 + R0044 + R0045 + R0046 + R0047 + R0048 + R0049 + R0050 + R0051 + R0052 + R0053 + R0054 + R0055 + R0056 + R0057 + R0058 + R0059 + R0060 + R0061 + R0062 + R0063 + R0064 + R0065 + R0066 + R0067 + R0068 + R0069 + R0070 + R0071 + R0072 + R0073 + R0074 + R0075 + R0076 + R0077 + R0078 + R0079 + R0080 + R0081 + R0082 + R0083 + R0084 + R0085 + R0086 + R0087 + R0088 + R0089 + R0090 + R0091 + R0092 + R0093 + R0094 + R0095 + R0096 + R0097 + R0098 + R0099 + R0100 + R0101 + R0102 + R0103 + R0104 + R0105 + ... + R0324 + R0325 + R0326 + R0327 + R0328 + R0329 + R0330 + R0331 + R0332 + R0333 + R0334 + R0335 + R0336 + R0337 + R0338 + R0339 + R0340 + R0341 + R0342 + R0343 + R0344 + R0345 + R0346 + R0347 + R0348 + R0349 + R0350 + R0351 + R0352 + R0353 + R0355 acceptance checks"
+    COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
     DEPENDS test_bus_trace test_chipset_slot_grid test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and

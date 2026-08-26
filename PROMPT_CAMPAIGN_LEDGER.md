@@ -133,7 +133,41 @@ Append when finished, in this shape:
 
 ## Prompt 02 — R0401 Constants That Cannot Go Stale
 
-*(not yet executed)*
+**Executed:** 2026-08-26 · **Release:** R0401 *(substituted: R0400 was
+consumed the same day by prompt 01)*
+**Outcome:** 5 DONE, 0 PARTIAL, 0 DEFERRED, 0 REJECTED, 0 SUPERSEDED — total 5
+
+| Item | Status | Evidence / Reason | Trigger + owner (if not DONE) |
+|---|---|---|---|
+| C1 | DONE | 6 sites (matches prompt): benchmark → computed, 3 in `am_cpu.c` → reference, 2 test comments → the formula | — |
+| C2 | DONE | **4 sites, not 3**; 1 preserved as a historical citation (R0361's own transition) and marked | — |
+| C3 | DONE | option (b): `amcheck` reports computed figures, names no release; guide matches verbatim (`diff` clean) | — |
+| C4 | DONE | unconditional oracle block, printed last; no pipeline restructuring needed | — |
+| C5 | DONE | 1,119-char enumeration → range + authority | — |
+
+**Transcribed → computed or asserted: 6** (5 computed at run time, 1
+compile-time assertion). A further **3** figures were deleted rather
+than converted — total transcribed figures eliminated: **9**.
+
+**Found while working, not in scope:**
+1. **`20,592` is a third stale figure the prompt does not list** — the
+   derived uncovered count, now 11,512. Fixed, because it sat inside
+   the same sentence as a C1 site. *A derived figure goes stale with
+   the figure it derives from, silently.*
+2. `am_cpu.c` keeps "28.7 us" — a measurement from R0365 whose
+   conditions are now named in place. A measurement with its conditions
+   stated is a historical fact, not a stale figure.
+3. The ROOT CMake project cannot cross-compile (`amcheck` needs libc).
+   Pre-existing, by ADR-0008's design. Noted because this release
+   touched `amcheck`; verified it did not cause it.
+
+**Disagreements with the prompt, all three recorded:** C2 has four sites
+not three; one of those is historical and must NOT be updated (the
+prompt flagged a different passage and missed this one); and `20,592` is
+stale and absent from the prompt entirely.
+
+**verify at freeze:** 25,524 PASS across 124 suites, 0 FAIL. MCL68
+`ALL_DONE`, 16 quarantined.
 
 ---
 
