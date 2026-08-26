@@ -1,0 +1,188 @@
+/*
+ * am_cia.h - the 8520 Complex Interface Adapter model (ADR-0022, R0406).
+ *
+ * ONE chip model, TWO instances (chipset-owned): the A500 carries two
+ * identical 8520 parts whose differences are board wiring, so the
+ * wiring is per-instance data, never per-instance code (ADR-0022 D1).
+ *
+ * Ground truth: R0404's research record (F-CC7..F-CC11) PLUS the five
+ * Appendix F leaves fetched at R0405's Gate 2 - nodes 014F/0150/0151/
+ * 0152/0153 (R0404's "fetched complete" claim was false; erratum in
+ * R0405's release document). Nothing in this module is recalled
+ * knowledge; where the sources are silent the behaviour falls under
+ * the stated partiality rule CC-5 (ADR-0022 rev 2 D5: Appendix F is a
+ * partial description; unstated behaviour is modelled as ABSENT) or a
+ * numbered convention (CC-1..CC-3) named at its point of use.
+ *
+ * WHAT THIS MODULE DOES NOT KNOW (ADR-0022 D7): interrupts beyond its
+ * own /IRQ line level (INTENA/INTREQ are the interrupt-integration
+ * release's), the memory map (routing is the caller's), the overlay
+ * (the machine wires am_cia_port_a_pin(cia_a, 0) to it), and every
+ * external pin driver (keyboard, disk, CNT, FLAG - absent this
+ * milestone; inputs read their idle levels).
+ */
+#ifndef AMINDS_AM_CIA_H
+#define AMINDS_AM_CIA_H
+
+#include <stdint.h>
+#include "aminds/am_status.h"
+
+/*
+ * Register select = address bits A11-A8 (F-CC7: "Address bits A11,
+ * A10, A9, and A8 are used to specify which of the 16 internal
+ * registers you want to access"). Names per the node012E maps.
+ */
+enum {
+    AM_CIA_REG_PRA    = 0x0,
+    AM_CIA_REG_PRB    = 0x1,
+    AM_CIA_REG_DDRA   = 0x2,
+    AM_CIA_REG_DDRB   = 0x3,
+    AM_CIA_REG_TALO   = 0x4,
+    AM_CIA_REG_TAHI   = 0x5,
+    AM_CIA_REG_TBLO   = 0x6,
+    AM_CIA_REG_TBHI   = 0x7,
+    AM_CIA_REG_TODLO  = 0x8,
+    AM_CIA_REG_TODMID = 0x9,
+    AM_CIA_REG_TODHI  = 0xA,
+    AM_CIA_REG_UNUSED = 0xB,   /* "not used" in both maps - reads 0, write ignored */
+    AM_CIA_REG_SDR    = 0xC,
+    AM_CIA_REG_ICR    = 0xD,
+    AM_CIA_REG_CRA    = 0xE,
+    AM_CIA_REG_CRB    = 0xF
+};
+
+/*
+ * ICR source bits (node0142: "There are five sources of interrupts on
+ * the 8520"), plus IR/SETCLR at bit 7. Bits 5-6 exist in neither the
+ * source list nor the register description: write-ignored, read-zero
+ * (nodes 0147/0149's unused-bits rule, applied to the same silicon).
+ */
+#define AM_CIA_ICR_TA     0x01u
+#define AM_CIA_ICR_TB     0x02u
+#define AM_CIA_ICR_ALARM  0x04u
+#define AM_CIA_ICR_SP     0x08u
+#define AM_CIA_ICR_FLAG   0x10u
+#define AM_CIA_ICR_IR     0x80u
+#define AM_CIA_ICR_SOURCE_MASK 0x1Fu
+
+/*
+ * CRA layout (node0147, verbatim table): bit7 unused, bit6 SPMODE,
+ * bit5 INMODE (0=E, 1=CNT), bit4 LOAD (a STROBE - forces
+ * counter:=latch, never stored), bit3 RUNMODE (0=continuous,
+ * 1=one-shot), bit2 OUTMODE (0=pulse, 1=toggle), bit1 PBON, bit0 START.
+ * CRB (node0149): bit7 ALARM (0=TOD writes set time, 1=set alarm),
+ * bits6-5 INMODE (00=E, 01=CNT, 10=Timer A underflow, 11=CNT+Timer A),
+ * bits4-0 as CRA.
+ */
+#define AM_CIA_CR_START   0x01u
+#define AM_CIA_CR_PBON    0x02u
+#define AM_CIA_CR_OUTMODE 0x04u
+#define AM_CIA_CR_RUNMODE 0x08u
+#define AM_CIA_CR_LOAD    0x10u
+#define AM_CIA_CRA_INMODE 0x20u
+#define AM_CIA_CRA_SPMODE 0x40u
+#define AM_CIA_CRB_INMODE_MASK 0x60u
+#define AM_CIA_CRB_INMODE_E    0x00u
+#define AM_CIA_CRB_INMODE_CNT  0x20u
+#define AM_CIA_CRB_INMODE_TA   0x40u
+#define AM_CIA_CRB_INMODE_CNT_TA 0x60u
+#define AM_CIA_CRB_ALARM  0x80u
+
+typedef struct am_cia_timer {
+    uint16_t counter;      /* 16-bit READ-ONLY down counter (node0133) */
+    uint16_t latch;        /* 16-bit WRITE-ONLY reload latch; resets to
+                            * ALL ONES (node0153). The counter resets to
+                            * ZERO (interpretation I-2, ADR-0022 D5) -
+                            * observable: a timer started without a
+                            * period write underflows on its FIRST E
+                            * step (ICR TA at once), THEN runs 65536-E
+                            * periods from this latch                  */
+    uint8_t pb_toggle;     /* toggle flip-flop for OUTMODE=toggle      */
+    uint8_t pb_pulse;      /* 1 for the E period after an underflow    */
+} am_cia_timer_t;
+
+typedef struct am_cia {
+    int initialized;
+
+    /* Ports: output latches + direction. A read mixes latch and input
+     * idle per DDR - see am_cia_read. */
+    uint8_t pra, prb, ddra, ddrb;
+
+    am_cia_timer_t ta, tb;
+    uint8_t cra, crb;      /* LOAD strobe (bit 4) never stored */
+
+    /*
+     * TOD (node013C): 24-bit counter, positive-edge increments.
+     * tod_running: cleared by any TIME write, set again by the TODLO
+     * (LSB) write - "This assures that TOD will always start at the
+     * desired time." tod_latched: set by a TODHI (MSB) read, cleared
+     * by a TODLO (LSB) read; reads are served from tod_latch while
+     * set, and "The TOD clock continues to count when the output
+     * registers are latched."
+     */
+    uint32_t tod;
+    uint32_t tod_latch;
+    uint32_t alarm;        /* write-only via CRB7; "any read of a TOD
+                            * address will read time" */
+    uint8_t tod_running;
+    uint8_t tod_latched;
+
+    uint8_t sdr;
+
+    /* ICR (node0142): write-only MASK, read-only DATA, IR = any
+     * enabled source, /IRQ asserted while IR. DATA cleared by the
+     * read; /IRQ released by it. */
+    uint8_t icr_data;
+    uint8_t icr_mask;
+    uint8_t irq_line;      /* 1 = /IRQ asserted. OBSERVABLE, and consumed
+                            * by nothing until the interrupt-integration
+                            * release (ADR-0022 D7). */
+
+    /*
+     * Wiring data (ADR-0022 D1): the idle level an INPUT-direction
+     * port bit reads. SOURCED: "Ports A and B have passive pull-up
+     * devices" (node0131); "a read of the ports will return all highs
+     * because of passive pull-ups" (node0153). Both default to 0xFF at
+     * reset; a future driver (keyboard, disk) lowers bits by wiring,
+     * not by patching the chip.
+     */
+    uint8_t port_a_input;
+    uint8_t port_b_input;
+} am_cia_t;
+
+am_status_t am_cia_init(am_cia_t *cia);
+am_status_t am_cia_reset(am_cia_t *cia);
+
+/*
+ * Register access. reg is the A11-A8 select (0..15); a value above 15
+ * is the CALLER's routing defect and is rejected, never masked.
+ * Byte-wide by construction - the 8520 has no wider port (F-CC7:
+ * "Software must use byte accesses to these address, and no other";
+ * what a word access does to the WINDOW is the router's convention
+ * CC-1, not this module's business).
+ */
+am_status_t am_cia_read(am_cia_t *cia, uint8_t reg, uint8_t *out_value);
+am_status_t am_cia_write(am_cia_t *cia, uint8_t reg, uint8_t value);
+
+/*
+ * Clock feeds, derived from Master Machine Time by the chipset
+ * (ADR-0022 D4). am_cia_e_tick is one E period = 5 CCK (F-CC1, exact;
+ * phase per convention CC-3). am_cia_tod_tick is the instance's TOD
+ * source event: line wrap for CIA-B (F-CC3, verified), frame wrap for
+ * CIA-A (convention CC-2 under H-9 limb 2).
+ */
+am_status_t am_cia_e_tick(am_cia_t *cia);
+am_status_t am_cia_tod_tick(am_cia_t *cia);
+
+/*
+ * The DDR-gated effective level of port A bit `bit`: the latch where
+ * the bit is an output, the pulled-up input level where it is not.
+ * This is the OVL wire's read point (ADR-0022 D6): at reset DDRA=0,
+ * so bit 0 reads 1 - the overlay asserted - which is ADR-0016 D4's
+ * behaviour derived from the chip. Returns 0 or 1; a bit above 7 or a
+ * NULL/uninitialized cia returns 1 (the pulled-up level - a defensive
+ * read of a floating line, never a crash path).
+ */
+int am_cia_port_a_pin(const am_cia_t *cia, uint8_t bit);
+
+#endif /* AMINDS_AM_CIA_H */
