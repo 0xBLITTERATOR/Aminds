@@ -1830,6 +1830,11 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory)
      * line: its memset already zeroes the flag along with everything
      * else. */
     cpu->stopped = 0;
+    /* R0406 (ADR-0022 D6): and no RESET pulse is outstanding after a
+     * reset. In the commit block for exactly the reason `stopped` is,
+     * and zeroed here for exactly the same reason am_cpu_init needs no
+     * such line - its memset already covers it. */
+    cpu->reset_line = 0;
     /* R0326: the field belongs to the commit block, so the failure
      * paths above still leave cpu completely untouched. Cleared, not
      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
@@ -51420,18 +51425,30 @@ static am_status_t handle_reset(am_cpu_t *cpu, am_memory_t *memory, uint16_t opc
         return status;
     }
 
-    /* R0357 (ADR-0016 Decision 5, F-M2): RESET re-asserts the ROM
-     * overlay - the half of the instruction's effect this model now
-     * carries. Before pc advances, so a failure leaves the cpu
-     * byte-for-byte untouched (U9). */
-    status = am_memory_set_overlay(memory, 1);
-    if (status != AM_OK) {
-        return status;
-    }
+    /*
+     * R0406 (ADR-0022 Decision 6) - THE RE-ROUTE, and what it replaced.
+     *
+     * R0357 put `am_memory_set_overlay(memory, 1)` right here, and
+     * ADR-0016 Decision 5 disclosed it as a shortcut across a component
+     * that did not exist yet, obligating the CIA milestone to re-route
+     * it through CIA-A "and must not assume this code already does".
+     * ADR-0022 Decision 6 performs the re-route and DISCHARGES that
+     * decision: the call is gone, and this handler latches a pulse the
+     * machine consumes instead - resetting both 8520s (node0171: the
+     * RESET instruction "works much like external reset or power on")
+     * and re-deriving the overlay from CIA-A's own port A bit 0, so the
+     * two authorities agree afterwards instead of merely coinciding.
+     *
+     * Set AFTER the privilege check, so a Privilege Violation leaves
+     * the cpu byte-for-byte untouched (U9) - the same ordering the
+     * removed overlay call had, for the same reason. `memory` is
+     * untouched by this handler now; it remains a parameter because the
+     * privilege check needs it to raise its exception.
+     */
+    cpu->reset_line = 1;
 
-    cpu->pc += 2u; /* RESET's OTHER real effect (pulsing the external RESET line and
-                     * with it the peripherals) remains outside this codebase's own
-                     * current scope - see the header doc comment */
+    cpu->pc += 2u; /* RESET does not touch the processor's own registers - the
+                     * peripheral half is the machine's, through the pulse above */
     timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, &k_timing_reset); /* B15 */
     return AM_OK;
 }
@@ -55802,6 +55819,24 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
     if (!cpu->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+
+    /*
+     * R0406 (ADR-0022 Decision 6) - the RESET pulse is cleared at the
+     * TOP of every execution, before dispatch. That single line is what
+     * makes `reset_line` a PULSE rather than a level: it means "the
+     * instruction just executed pulsed the RESET line", and it survives
+     * exactly until the next instruction begins.
+     *
+     * This is the ONE place in this function that writes cpu state
+     * ahead of the dispatch, and the deviation from the
+     * untouched-on-failure convention is deliberate and stated: the
+     * convention protects the ARCHITECTURAL registers a failed
+     * instruction must not have moved, while this flag is a transient
+     * report about the PREVIOUS instruction whose whole meaning is that
+     * it does not outlive the start of the next one. Leaving it set
+     * across a failed execution would let one RESET be consumed twice.
+     */
+    cpu->reset_line = 0;
 
     if ((cpu->pc & 1u) != 0u) {
         /* R0310/ADR-0010: instruction-fetch Address Error - checked BEFORE the opcode

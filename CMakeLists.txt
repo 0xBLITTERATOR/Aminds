@@ -32,6 +32,11 @@ add_library(aminds_machine STATIC
     src/machine/am_memory.c
     src/machine/am_timing.c
     src/machine/am_chipset.c
+    # R0406 (ADR-0022): the 8520 CIA chip core - one model, two
+    # chipset-owned instances. A participant translation unit, and
+    # therefore covered by tests/check_bus_discipline.sh's own extended
+    # per-participant grep.
+    src/machine/am_cia.c
     src/machine/am_bus.c
     src/machine/am_machine.c
 )
@@ -1307,6 +1312,26 @@ target_link_libraries(test_cpu_timing_mul_div PRIVATE aminds_machine)
 add_executable(test_memory_map tests/machine/test_memory_map.c)
 target_link_libraries(test_memory_map PRIVATE aminds_machine)
 
+# R0406 (ADR-0022, Custom Chipset milestone): the 8520 CIA pair. TWO
+# suites, on the split the design document draws - the chip as a pure
+# component, and the chip wired into the machine.
+#
+# test_cia_core covers the register file, timers, TOD, ICR, ports and
+# the node0153 reset state against Appendix F's own quoted rules; it
+# joins the build unchanged from the standalone verification R0405
+# performed outside CMake.
+#
+# test_machine_cia covers everything the chip core deliberately does not
+# know: the window decode and its don't-cares, convention CC-1's lane
+# composition, the OVL derivation, the RESET re-route, the three tick
+# derivations, determinism across two machines, and BOTH halves of the
+# two-behaviour coverage obligation (attached vs bench).
+add_executable(test_cia_core tests/machine/test_cia_core.c)
+target_link_libraries(test_cia_core PRIVATE aminds_machine)
+
+add_executable(test_machine_cia tests/machine/test_machine_cia.c)
+target_link_libraries(test_machine_cia PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1750,6 +1775,8 @@ add_test(NAME timing_master_clock COMMAND test_timing_master_clock)
 add_test(NAME machine_timed_bus COMMAND test_machine_timed_bus)
 add_test(NAME machine_boundary_poll COMMAND test_machine_boundary_poll)
 add_test(NAME memory_map COMMAND test_memory_map)
+add_test(NAME cia_core COMMAND test_cia_core)
+add_test(NAME machine_cia COMMAND test_machine_cia)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2021,6 +2048,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_machine_boundary_poll>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Memory System - The Historical Map - test suite..."
     COMMAND $<TARGET_FILE:test_memory_map>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the 8520 CIA chip core - test suite..."
+    COMMAND $<TARGET_FILE:test_cia_core>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the 8520 pair wired into the machine - test suite..."
+    COMMAND $<TARGET_FILE:test_machine_cia>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2105,4 +2136,5 @@ add_custom_target(verify
             test_cpu_timing_movep test_cpu_timing_mul_div
             test_machine_timed_bus test_machine_boundary_poll
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
+            test_cia_core test_machine_cia
 )

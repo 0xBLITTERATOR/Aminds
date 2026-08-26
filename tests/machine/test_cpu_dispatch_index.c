@@ -198,11 +198,14 @@ static void fixture_reset_cpu(am_cpu_t *cpu, uint32_t pc)
 
 static void fixture_seed_memory(am_memory_t *memory, uint32_t at, uint16_t opcode)
 {
-    /* The reset ROM overlay is cleared explicitly on every iteration:
-     * opcode $4E70 is RESET, which re-asserts it (R0357/ADR-0016 D4),
-     * and an overlay left standing would make every LATER opcode in
-     * the sweep fetch from the empty ROM image instead of from the
-     * word this fixture just wrote. */
+    /* The reset ROM overlay is cleared explicitly on every iteration.
+     * Historically this guarded against $4E70 (RESET) re-asserting it
+     * mid-sweep (R0357); since R0406 (ADR-0022 D6) RESET no longer
+     * touches a bench memory's overlay - the re-route runs at machine
+     * level - so the clear now guards only the INITIAL asserted state
+     * (ADR-0016 D4), cheaply and unconditionally. An overlay left
+     * standing would make every later opcode fetch from the empty ROM
+     * image instead of from the word this fixture just wrote. */
     am_memory_set_overlay(memory, 0);
     memset(memory->chip, 0, FIXTURE_WINDOW);
     am_memory_storage_write16(memory, at, opcode);

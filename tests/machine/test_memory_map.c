@@ -698,41 +698,75 @@ static void test_reset_overlay_decode_and_scope(void)
           "reset still preserves the chip contents underneath");
 }
 
-static void test_reset_instruction_reasserts_the_overlay(void)
+/*
+ * R0406 REWORKED THIS TEST, and the rework is the ONE existing-test
+ * casualty ADR-0022 named in advance (its Consequences; spec S-5).
+ *
+ * R0357 asserted here that the RESET instruction re-asserts the ROM
+ * overlay, because ADR-0016 Decision 5 had `handle_reset` call
+ * am_memory_set_overlay directly - disclosed at the time as a shortcut
+ * across a component that did not exist yet. ADR-0022 Decision 6
+ * DISCHARGES that decision: the direct call is gone, RESET latches
+ * `am_cpu_t::reset_line`, and the MACHINE consumes the pulse by
+ * resetting both CIAs and re-deriving the overlay from CIA-A.
+ *
+ * So the machine-level behaviour moves to test_machine_cia.c, and what
+ * remains true HERE is the disclosed BENCH DIVERGENCE: on a bench
+ * memory - no machine, no chipset, no peripherals - RESET's peripheral
+ * half simply does not exist, and the overlay is untouched. That is the
+ * same disclosed-bypass note that already covers the harnesses' direct
+ * am_memory_set_overlay calls, asserted rather than assumed.
+ *
+ * The four placeholder assertions elsewhere in this file (the CIA rows
+ * at lines ~116 and ~121, the device-convention probes, and the
+ * composed-machine CIA timing probe) are NOT affected and do not
+ * change: three run on bench memories where ADR-0022 D3's stated
+ * posture keeps the DEVICE placeholder, and the fourth asserts a
+ * timing class this Release deliberately leaves alone.
+ */
+static void test_reset_instruction_no_longer_touches_a_bench_overlay(void)
 {
     am_cpu_t cpu = {0};
     am_memory_t mem;
     uint16_t w = 0u;
 
-    printf("test_reset_instruction_reasserts_the_overlay\n");
+    printf("test_reset_instruction_no_longer_touches_a_bench_overlay\n");
 
-    /* 5. The C9 bench exemption, asserted as the new visible truth. */
     CHECK(am_memory_init(&mem) == AM_OK, "bench memory initializes");
+    CHECK(mem.chipset == NULL,
+          "...with no chipset attached - the bench posture (ADR-0022 D3)");
     fill_rom_pattern();
     CHECK(am_memory_load_rom(&mem, g_rom_image, AM_MEMORY_ROM_SIZE) == AM_OK,
           "ROM image loads");
     am_cpu_init(&cpu);
     CHECK(am_memory_storage_write16(&mem, 0x000100u, 0x4E70u) == AM_OK,
           "RESET opcode seeded at $000100");
+    CHECK(am_memory_storage_write16(&mem, 0x000102u, 0x4E71u) == AM_OK,
+          "and a NOP after it");
     cpu.pc = 0x000100u;
     cpu.sr = 0x2000u; /* supervisor - RESET is privileged */
     CHECK(am_cpu_execute_instruction(&cpu, &mem) == AM_OK,
           "RESET executes in supervisor mode");
-    CHECK(mem.overlay == 1,
-          "*** the RESET instruction re-asserted the overlay (F-M2's third quote; "
-          "ADR-0016 D5) - the C9 bench exemption made test-visible");
-    CHECK(am_memory_read16(&mem, 0x000000u, &w) == AM_OK && w == rom_word_at(0u),
-          "...so a bench read at $0 now returns ROM for the remaining life of this memory");
+    CHECK(mem.overlay == 0,
+          "*** the RESET instruction NO LONGER touches the overlay (ADR-0022 D6 "
+          "re-routes it through CIA-A; ADR-0016 D5 discharged) - and on a bench "
+          "memory there is no chipset to re-derive it from, the disclosed divergence");
+    CHECK(cpu.reset_line == 1,
+          "*** what it latches instead is the CPU-visible RESET pulse, which a "
+          "composed machine consumes and a bench memory has nothing to consume with");
+    CHECK(am_memory_read16(&mem, 0x000000u, &w) == AM_OK && w == 0x0000u,
+          "...so a bench read at $0 still sees the chip RAM underneath, not ROM");
     CHECK(cpu.pc == 0x000102u, "pc advanced past the RESET opcode");
 
-    /* U9's ordering, probed from the reachable side: on an
-     * initialized memory set_overlay cannot fail, so the overlay
-     * call's only observable ordering partner is the privilege check
-     * that PRECEDES it - a user-mode RESET raises Privilege Violation
-     * and must NOT touch the overlay. (The uninitialized-memory
-     * failure path is unreachable through execute: the opcode fetch
-     * fails first; validated directly on set_overlay above.) */
-    CHECK(am_memory_set_overlay(&mem, 0) == AM_OK, "overlay cleared for the user-mode probe");
+    CHECK(am_cpu_execute_instruction(&cpu, &mem) == AM_OK, "the NOP executes");
+    CHECK(cpu.reset_line == 0,
+          "and the pulse was cleared at the top of that execution - a pulse, not a "
+          "level (ADR-0022 D6's writer discipline)");
+
+    /* U9's ordering, unchanged in shape and re-aimed at the flag the
+     * overlay call was replaced by: a user-mode RESET raises Privilege
+     * Violation, and the pulse is latched AFTER that check, so a
+     * privilege failure leaves the cpu untouched. */
     CHECK(am_memory_storage_write32(&mem, 32u, 0x00000200u) == AM_OK,
           "vector 8 (Privilege Violation) seeded");
     CHECK(am_memory_storage_write32(&mem, 0u, 0x00000400u) == AM_OK,
@@ -743,9 +777,10 @@ static void test_reset_instruction_reasserts_the_overlay(void)
     cpu.ssp = 0x00000380u;
     CHECK(am_cpu_execute_instruction(&cpu, &mem) == AM_OK,
           "a user-mode RESET raises Privilege Violation (the exception entry succeeds)");
-    CHECK(mem.overlay == 0,
-          "...and the overlay is NOT asserted - the privilege check precedes the "
-          "overlay call (U9's ordering, from the other side)");
+    CHECK(cpu.reset_line == 0,
+          "...and the pulse is NOT latched - the privilege check precedes it (U9's "
+          "ordering, from the other side)");
+    CHECK(mem.overlay == 0, "the overlay is untouched either way");
 }
 
 static void test_machine_reset_performs_the_historical_sequence(void)
@@ -905,7 +940,7 @@ int main(void)
     test_interim_timing_every_window_arbitrated();
     test_a_nop_step_fetched_from_rom_costs_two_cck();
     test_reset_overlay_decode_and_scope();
-    test_reset_instruction_reasserts_the_overlay();
+    test_reset_instruction_no_longer_touches_a_bench_overlay();
     test_machine_reset_performs_the_historical_sequence();
     test_slow_ram_window_and_conventions();
     test_slow_ram_is_arbitrated_and_seeding_is_free();

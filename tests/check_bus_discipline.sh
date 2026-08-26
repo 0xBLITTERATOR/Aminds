@@ -42,13 +42,21 @@ fi
 # the atomic-handler execution model no participant can observe the CPU
 # between two accesses of the same instruction, and this check is why
 # that stays true as participants become real.
-if grep -n 'am_cpu' src/machine/am_chipset.c; then
-    echo "  [FAIL] am_chipset.c references the CPU (see matches above) - a clocked"
-    echo "         participant must have no path to am_cpu_t (ADR-0013 Decision 5)"
-    FAIL=1
-else
-    echo "  [PASS] am_chipset.c contains zero references to am_cpu - the catch-up loop's"
-    echo "         participants cannot reach CPU state"
-fi
+# R0406 extends this to EVERY participant translation unit. Until now the
+# chipset was one file, so one grep covered it; ADR-0022 gives the chipset
+# real device state in a second TU (am_cia.c), which the file-scoped grep
+# would have let escape silently. The list is explicit rather than a
+# wildcard: a new participant file must be ADDED here deliberately, which
+# is the moment to think about whether it may reach the CPU.
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c; do
+    if grep -n 'am_cpu' "$participant_tu"; then
+        echo "  [FAIL] $participant_tu references the CPU (see matches above) - a clocked"
+        echo "         participant must have no path to am_cpu_t (ADR-0013 Decision 5)"
+        FAIL=1
+    else
+        echo "  [PASS] $participant_tu contains zero references to am_cpu - the catch-up"
+        echo "         loop's participants cannot reach CPU state"
+    fi
+done
 
 exit $FAIL

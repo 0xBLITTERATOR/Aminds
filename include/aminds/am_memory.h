@@ -59,16 +59,26 @@
  * an immediate 2-CCK grant that still counts in cpu_word_cycles (U5).
  *
  * THE CONST CONTRACT, stated rather than left as an idiom (ADR-0015
- * Decision 2, obligation (b)):
+ * Decision 2, obligation (b)), and RESTATED at R0406 (ADR-0022's own
+ * Consequences; design Sec 9) now that the CIA windows are live:
  *
  *   `const am_memory_t *` promises THE STORAGE IS NOT MODIFIED. It has
- *   never promised that MACHINE TIME STANDS STILL.
+ *   never promised that MACHINE TIME STANDS STILL, and it does not
+ *   promise that a DEVICE WINDOW IS UNCHANGED BY A READ.
  *
  * A CPU read is a machine event: it occupies a bus slot and costs
  * colour clocks whether or not it changes a byte. C's const-qualification
  * of a pointer MEMBER protects the pointer, not the pointee, so the bus
  * reachable through a `const am_memory_t *` is fully usable while the
- * storage arrays remain fully protected.
+ * storage arrays remain fully protected - and the chipset reached
+ * through the same idiom is too.
+ *
+ * DEVICE WINDOWS MAY CARRY DOCUMENTED READ SIDE EFFECTS, and two of
+ * them are live from this Release: reading a CIA's ICR clears its DATA
+ * register and releases /IRQ, and reading TOD's MSB latches all three
+ * TOD bytes (node0142, node013C). Those are the hardware's own
+ * semantics, not a leak in this contract: the STORAGE promise - chip,
+ * ROM and slow - stands exactly as it always did.
  */
 #ifndef AMINDS_AM_MEMORY_H
 #define AMINDS_AM_MEMORY_H
@@ -110,8 +120,15 @@
  * not include am_bus.h, and am_bus.h does not include am_memory.h, so
  * there is no cycle at type level. Only am_memory.c, which must call
  * the bus, includes the bus header.
+ *
+ * R0406 adds the chipset on exactly the same terms (ADR-0022 D3): a
+ * forward declaration here, the header included only by am_memory.c,
+ * and a ONE-WAY arrow - memory calls into the CIA, the CIA never calls
+ * anything. That is what keeps Memory -> Chipset -> Memory impossible
+ * at type level as well as at call level.
  */
 struct am_bus;
+struct am_chipset;
 
 typedef struct am_memory {
     int initialized;
@@ -130,6 +147,22 @@ typedef struct am_memory {
      */
     struct am_bus *bus;
     /*
+     * The custom chipset this memory routes its two CIA windows to, or
+     * NULL (R0406, ADR-0022 Decision 3).
+     *
+     * NULL - the zero-init value - IS the bench posture, stated rather
+     * than defaulted: with no chipset attached, $BFD000-$BFDFFF and
+     * $BFE000-$BFEFFF fall back to the DEVICE placeholder exactly as
+     * they did before this Release (reads $00, writes ignored). A
+     * composed machine has this set from am_machine_init onward and
+     * never unset, exactly like `bus`.
+     *
+     * Wiring, not state (ADR-0015 Decision 8): set once, survives
+     * am_memory_reset, and excluded from cross-instance state
+     * comparisons whose helpers assert its topology instead.
+     */
+    struct am_chipset *chipset;
+    /*
      * The reset ROM overlay (R0357, ADR-0016 Decisions 4/5; AHRM
      * node0171 via F-M2): while non-zero, the six TIMED accessors -
      * with or without a bus attached - decode $000000-$03FFFF to the
@@ -137,13 +170,23 @@ typedef struct am_memory {
      * there; the STORAGE SEXTET IGNORES IT ALWAYS (U10), so seeding
      * and observation keep talking to the chip RAM underneath.
      *
-     * Asserted by am_memory_reset (power-on IS a reset) and by the
-     * RESET instruction (F-M2); dismissed by software via
-     * am_memory_set_overlay(mem, 0). On real hardware the dismissal
-     * is a CIAA PRA write (OVL, bit 0, $BFE001 - node012E); that path
-     * belongs to the CIA milestone, and until it exists callers
-     * perform the dismissal directly - a DISCLOSED bypass, not a
-     * hidden one.
+     * Asserted by am_memory_reset (power-on IS a reset). R0406 changes
+     * WHO ELSE writes it (ADR-0022 Decision 6, discharging ADR-0016
+     * Decision 5's obligation): the effective OVL level is now DERIVED
+     * from CIA-A port A bit 0's pin, and memory - the owner of this
+     * field per ADR-0016 D4 - re-derives it after any CIA-A PRA/DDRA
+     * write that comes through its own byte path and applies it to
+     * ITSELF. The CIA never calls memory. The RESET instruction no
+     * longer touches this field either: it latches a CPU-visible pulse
+     * that the machine consumes by resetting both CIAs and re-applying
+     * the derived level.
+     *
+     * am_memory_set_overlay remains public and callers may still use it
+     * directly - the harnesses' `am_memory_set_overlay(mem, 0)` on a
+     * chipset-less bench memory is the same DISCLOSED bypass it always
+     * was, and the CPU-only bench posture (no machine, no chipset, so
+     * RESET's peripheral half simply does not exist) is covered by the
+     * same note.
      */
     int overlay;
     unsigned char chip[AM_MEMORY_CHIP_SIZE]; /* $000000-$07FFFF */
@@ -196,6 +239,37 @@ am_status_t am_memory_reset(am_memory_t *memory);
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
 am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
+
+/*
+ * Attaches the custom chipset, turning the two CIA windows from DEVICE
+ * placeholders into the real 8520 register files (R0406, ADR-0022
+ * Decision 3). The decode this creates:
+ *
+ *   - $BFE000-$BFEFFF, ODD byte  -> CIA-A, register = A11-A8
+ *   - $BFD000-$BFDFFF, EVEN byte -> CIA-B, register = A11-A8
+ *   - a byte at the WRONG parity for its window selects no chip and
+ *     resolves to the placeholder $00 - the same convention CC-1 gives
+ *     the undriven lane of a word access, stated rather than invented
+ *   - every other address bit inside a window is a documented
+ *     don't-care (F-CC7 / node014B's partial decode)
+ *
+ * The window bounds, their DEVICE class and their UNCONDITIONED timing
+ * are untouched: E-synchronized access timing is deliberately NOT
+ * modelled yet (ADR-0022 D7), which is a live, disclosed fidelity debt
+ * from this Release forward - CIA-polling code runs measurably fast in
+ * machine time until the E-sync release repays it (Sec 24.3).
+ *
+ * ALL WIRING IS PERFORMED BY am_machine_init, AND BY NOTHING ELSE
+ * (ADR-0015 Decision 1), which is also what guarantees the attached
+ * chipset is already initialized: it is initialized on the line above
+ * its attachment.
+ *
+ * Params: memory - must be initialized. chipset - must be non-NULL;
+ *         detaching is not an operation this model has.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_memory_attach_chipset(am_memory_t *memory,
+                                     struct am_chipset *chipset);
 
 /*
  * Loads a System ROM image. Host-level and untimed: this models

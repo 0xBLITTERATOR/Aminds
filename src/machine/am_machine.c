@@ -81,6 +81,18 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     if (status != AM_OK) {
         return status;
     }
+    /*
+     * R0406 (ADR-0022 Decision 3): and the chipset, so memory can route
+     * its two CIA windows. AFTER the bus attachment, and after
+     * am_chipset_init above - which is what makes "an attached chipset
+     * is an initialized chipset" a fact of this one wiring site rather
+     * than a check repeated on every access. The arrow is one-way:
+     * memory calls into the CIA, the CIA never calls memory.
+     */
+    status = am_memory_attach_chipset(&machine->memory, &machine->chipset);
+    if (status != AM_OK) {
+        return status;
+    }
 
     /* Recorded LAST, alongside `initialized`: a machine that failed to
      * compose must not look like one that knows what it is. */
@@ -274,7 +286,9 @@ am_status_t am_machine_step(am_machine_t *machine)
         return am_bus_elapse(&machine->bus, 1u);
     }
 
-    /* (5) CLAUSE (iii), exactly as R0352 built it. */
+    /* (5) CLAUSE (iii), exactly as R0352 built it, with R0406's
+     *     read-only consumption of the RESET pulse appended to its
+     *     success path. */
     status = am_cpu_execute_instruction(&machine->cpu, &machine->memory);
     if (status != AM_OK) {
         /*
@@ -296,6 +310,62 @@ am_status_t am_machine_step(am_machine_t *machine)
             return settle_status;
         }
         return status;
+    }
+
+    /*
+     * (5b) THE RESET RE-ROUTE (R0406, ADR-0022 Decision 6, discharging
+     *      ADR-0016 Decision 5). The instruction just executed may have
+     *      pulsed the external RESET line; if it did, the peripherals
+     *      it pulses are reset HERE, by the machine, because the
+     *      machine is the component that has them.
+     *
+     *      node0171: "The 68000 RESET instruction works much like
+     *      external reset or power on"; node0153 for what a RES pulse
+     *      does to an 8520. The overlay is then RE-APPLIED FROM THE
+     *      CHIP - am_cia_port_a_pin reads 1 because a reset CIA has
+     *      DDRA = 0 and port A bit 0 sits on its passive pull-up - so
+     *      after RESET the overlay is asserted AND CIA-A agrees that it
+     *      is. Revision 1's divergent state, where the overlay was on
+     *      while CIA-A said off and the next PRA write would silently
+     *      drop the ROM mid-boot, is unreachable by construction.
+     *
+     *      `reset_line` is READ here and written nowhere in this file,
+     *      exactly like `stopped`: its two writers are handle_reset and
+     *      am_cpu_execute_instruction, both inside the CPU module
+     *      (Manifest Sec 15.6). It is a PULSE, not a level - it means
+     *      "the instruction just executed pulsed RESET" and the CPU
+     *      clears it when the next execution begins - so this clause
+     *      consumes it by acting on it, never by clearing it.
+     *
+     *      Placed immediately after a successful execution and before
+     *      the defensive contract below: the peripheral half of RESET
+     *      is a real effect of an instruction that really ran, and must
+     *      not be made conditional on the timing publication that
+     *      follows.
+     *
+     *      The two failure exits are structurally unreachable on a
+     *      composed machine (an initialized machine has an initialized
+     *      chipset, hence two initialized CIAs, and an initialized
+     *      memory), and are wired to ADR-0015 Decision 6's contract
+     *      rather than discarded: settle what was granted, charge no
+     *      remainder, report the status.
+     */
+    if (machine->cpu.reset_line) {
+        status = am_cia_reset(&machine->chipset.cia_a);
+        if (status == AM_OK) {
+            status = am_cia_reset(&machine->chipset.cia_b);
+        }
+        if (status == AM_OK) {
+            status = am_memory_set_overlay(&machine->memory,
+                                           am_cia_port_a_pin(&machine->chipset.cia_a, 0u));
+        }
+        if (status != AM_OK) {
+            settle_status = am_bus_settle(&machine->bus);
+            if (settle_status != AM_OK) {
+                return settle_status;
+            }
+            return status;
+        }
     }
 
     /*

@@ -1,4 +1,9 @@
 #include "aminds/am_chipset.h"
+/* R0406: the tick now READS the clock, so this TU needs the type the
+ * header only forward-declares. The HEADER still does not include
+ * am_timing.h - ADR-0015 Alternative E3's structural discipline is
+ * about the header's dependency edge, not this one. */
+#include "aminds/am_timing.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -97,16 +102,35 @@ am_status_t am_chipset_slot_is_cpu_eligible(uint16_t cck, int *out_eligible)
 
 am_status_t am_chipset_init(am_chipset_t *chipset)
 {
+    am_status_t status;
+
     if (chipset == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     memset(chipset, 0, sizeof(*chipset));
+    /*
+     * R0406 (ADR-0022 D2): the chipset owns the two 8520 instances, so
+     * it constructs them. The whole-struct memset above is what keeps
+     * am_chipset_t's own PADDING zero, which is what makes the four
+     * test files' cross-instance memcmp a legitimate determinism check;
+     * am_cia_init memsets each instance for the same reason.
+     */
+    status = am_cia_init(&chipset->cia_a);
+    if (status != AM_OK) {
+        return status;
+    }
+    status = am_cia_init(&chipset->cia_b);
+    if (status != AM_OK) {
+        return status;
+    }
     chipset->initialized = 1;
     return AM_OK;
 }
 
 am_status_t am_chipset_reset(am_chipset_t *chipset)
 {
+    am_status_t status;
+
     if (chipset == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
@@ -120,7 +144,23 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      * bookkeeping.
      */
     chipset->ipl = 0u;
-    return AM_OK;
+    /*
+     * R0406: and both CIAs go to node0153's documented RES state -
+     * "the port pins are set as inputs and port registers to zero ...
+     * the timer control registers are set to zero and the timer latches
+     * to all ones". ORDERING, written down because it was an
+     * undocumented dependency (ADR-0022 D6): am_machine_reset resets the
+     * chipset BEFORE memory, and am_memory_reset asserts the overlay on
+     * its own authority (ADR-0016 D4) - so the two agree at reset by
+     * SOURCED construction (DDRA=0 makes port A bit 0 read its pull-up,
+     * which IS overlay asserted), and every subsequent change flows one
+     * way, CIA write -> derived level -> memory.
+     */
+    status = am_cia_reset(&chipset->cia_a);
+    if (status != AM_OK) {
+        return status;
+    }
+    return am_cia_reset(&chipset->cia_b);
 }
 
 am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
@@ -137,20 +177,45 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
 
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing)
 {
-    if (chipset == NULL) {
+    if (chipset == NULL || timing == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
     /*
-     * R0352: a no-op participant hook. The parameter is the contract's
-     * shape - every clocked participant is told which colour clock it
-     * has arrived at - and is deliberately unconsulted until the Custom
-     * Chipset milestone gives this function something to do. Marked
-     * used explicitly rather than omitted from the signature, so that
-     * filling it in later changes no call site (ADR-0015 Decision 4).
+     * R0406 (ADR-0022 D4) - the parameter R0352 parked, consumed. Every
+     * CIA clock derives from Master Machine Time; no new clock exists
+     * (ADR-0013's authority). See am_chipset.h for the three streams and
+     * their sources; what follows is the arithmetic and nothing else.
+     *
+     * THE STATUS OF EVERY CALL BELOW IS DISCARDED DELIBERATELY, and the
+     * reason is structural rather than convenient (design Sec 3's
+     * infallibility rule): am_cia_e_tick and am_cia_tod_tick fail only
+     * on a NULL or uninitialized instance, and both instances are
+     * members of a chipset this function has already established is
+     * initialized - am_chipset_init constructs them and am_cia_reset
+     * re-initializes them, so no reachable path leaves one
+     * uninitialized. There is nowhere for a failure to go: enter_one_cck
+     * has already advanced the clock, so a refusal here would lose that
+     * colour clock irrecoverably rather than report anything.
      */
-    (void)timing;
+    if (timing->cck % 5u == 0u) {
+        /* E = CCK/5, exact (F-CC1); phase 0 at reset (CC-3). The first
+         * CCK a chipset ever sees is 1 - enter_one_cck ticks the clock
+         * first - so cck 0 is never observed and the first E is at 5. */
+        (void)am_cia_e_tick(&chipset->cia_a);
+        (void)am_cia_e_tick(&chipset->cia_b);
+    }
+    if (timing->hpos == 0u) {
+        /* Post-tick hpos 0 IS the line wrap, and is true exactly once
+         * per line. CIA-B's TOD is the HSYNC-derived one (F-CC3). */
+        (void)am_cia_tod_tick(&chipset->cia_b);
+        if (timing->vpos == 0u) {
+            /* ...and hpos 0 on line 0 is the frame wrap: CIA-A's TOD is
+             * VSync-derived (convention CC-2). */
+            (void)am_cia_tod_tick(&chipset->cia_a);
+        }
+    }
     return AM_OK;
 }

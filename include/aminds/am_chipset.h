@@ -2,16 +2,19 @@
  * am_chipset.h
  *
  * Custom chipset subsystem boundary. R0002 - Machine Skeleton
- * establishes this as an architectural placeholder ONLY: it owns no
- * Agnus/Denise/Paula state and defines no OCS behavior. Real chipset
- * behavior is introduced by the Custom Chipset milestone (Roadmap
- * Sec 8), in a future Release.
+ * established this as an architectural placeholder ONLY: it owned no
+ * Agnus/Denise/Paula state and defined no OCS behavior.
+ *
+ * R0406 - CIA Implementation is the first Release of the Custom Chipset
+ * milestone to put real device state behind that boundary: the two 8520
+ * CIAs (ADR-0022). Agnus, Denise and Paula are still absent.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
 
 #include <stdint.h>
 #include "aminds/am_status.h"
+#include "aminds/am_cia.h"
 
 /*
  * Forward declaration ONLY, for am_chipset_tick's parameter below. The
@@ -47,6 +50,28 @@ typedef struct am_chipset {
      * a peripheral (Manifest Sec 6.4).
      */
     uint8_t ipl;
+
+    /*
+     * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
+     * instantiated twice - the A500 carries two identical parts and
+     * every difference between them is board wiring, so the wiring is
+     * per-instance DATA and never per-instance code (Decision 1).
+     *
+     * Sec 15.6 classes the CIAs as DEVICE state, so the placement here
+     * is a choice and is argued rather than cited: the chipset already
+     * receives the per-CCK tick the CIAs need (ADR-0015 D4), it owns
+     * the interrupt backbone they feed next release, and four test
+     * files already memcmp am_chipset_t, so determinism verification is
+     * inherited for free.
+     *
+     * THAT LAST REASON IS ALSO A STANDING CONSTRAINT: no pointer may
+     * ever enter am_chipset_t. A pointer would make two identical
+     * machines compare unequal by address, and the free determinism
+     * would silently become a false negative. am_cia_t is all scalars,
+     * which is what keeps this true.
+     */
+    am_cia_t cia_a;
+    am_cia_t cia_b;
 } am_chipset_t;
 
 /*
@@ -141,11 +166,39 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
 
 /*
  * One colour clock of chipset participation - step (2) of the machine's
- * per-CCK order (ADR-0015 Decision 4). R0352 introduces it as a
- * deliberate NO-OP: it owns no Agnus/Denise/Paula state and does
- * nothing at all.
+ * per-CCK order (ADR-0015 Decision 4). R0352 introduced it as a
+ * deliberate NO-OP; R0406 gives it its first real work and consumes the
+ * parameter R0352 parked (ADR-0022 Decision 4). The R0352 statement is
+ * kept beneath its update rather than deleted, the way R0326's
+ * quarantine trail is kept:
  *
- * It exists NOW, empty, for one reason: the per-CCK order - Timing,
+ *   THE THREE DERIVED EVENT STREAMS (ADR-0022 D4). No new clock exists
+ *   (ADR-0013's authority); all three are computed from the post-tick
+ *   Master Machine Time this function is handed:
+ *     - E period: one am_cia_e_tick on BOTH instances every 5 CCK,
+ *       because E = CPU clock/10 = 2*CCK/10 = CCK/5 (node014D; F-CC1 is
+ *       exact - 3,546,895*2/10 = 709,379 Hz, the AHRM's own PAL figure
+ *       to the digit). The phase is fixed at cck % 5 == 0, derived
+ *       STATELESSLY from the master clock - convention CC-3, licensed
+ *       by the M68000 UM's own "impossible to guarantee phase
+ *       relationship of E to CLK", and PERMANENT: no discharge trigger
+ *       exists or is expected.
+ *     - CIA-B TOD: one am_cia_tod_tick per horizontal line wrap
+ *       (F-CC3 limb 1, verified).
+ *     - CIA-A TOD: one am_cia_tod_tick per frame wrap - convention
+ *       CC-2 under H-9 limb 2, whose OBSERVABLE consequence is stated
+ *       because it is a modelling choice and not merely a phase:
+ *       CIA-A TOD is beam-locked at 50.08 Hz PAL, where a
+ *       mains-derived tick would be 50.00 Hz and independent of video.
+ *
+ *   TICK-PATH INFALLIBILITY, a stated rule (design Sec 3): enter_one_cck
+ *   advances the clock BEFORE the chipset sees the CCK, so a chipset
+ *   failure would lose that colour clock irrecoverably. NO NEW FAILURE
+ *   MODE may be added to this function's real-work path. The two
+ *   argument rejections below are host-API misuse, not runtime
+ *   failures: with a live chipset and a live clock this returns AM_OK.
+ *
+ * It existed FIRST, empty, for one reason: the per-CCK order - Timing,
  * then every clocked participant in the AHRM's historical priority
  * order (F-6: fixed DMA channels, Copper, blitter), then the 68000 -
  * has to be STRUCTURAL CODE rather than a comment describing what a
@@ -155,10 +208,12 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
  *
  * `timing` is the clock the machine has just arrived at, const because
  * a participant reads machine time and never advances it (ADR-0013
- * Decision 3(d): initiation is not ownership). It is not consulted
- * today - there is nothing yet to consult it for.
+ * Decision 3(d): initiation is not ownership). R0406 reads it; it must
+ * therefore be non-NULL, where R0352 accepted anything and looked at
+ * nothing.
  *
- * Params: chipset - must be initialized. timing - the machine's clock.
+ * Params: chipset - must be initialized. timing - the machine's clock,
+ *         non-NULL, already advanced to the CCK being announced.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing);

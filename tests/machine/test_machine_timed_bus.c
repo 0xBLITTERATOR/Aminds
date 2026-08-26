@@ -151,6 +151,12 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 static int machine_wiring_is_sound(const am_machine_t *m)
 {
     return m->memory.bus == &m->bus
+        /* R0406 (ADR-0022 D3): memory's second wiring pointer, named in
+         * the ADR's Consequences so all four helpers learn it together.
+         * Wiring, not state - the equality helper above still excludes
+         * memory's pointers and this is the checked fact that licenses
+         * the exclusion. */
+        && m->memory.chipset == &m->chipset
         && m->bus.timing == &m->timing
         && m->bus.chipset == &m->chipset
         && m->bus.initialized == 1;
@@ -924,9 +930,9 @@ static void test_new_api_argument_validation(void)
     CHECK(am_chipset_tick(&uninitialized_chipset, &m.timing) == AM_ERROR_NOT_INITIALIZED,
           "am_chipset_tick before init is rejected");
     CHECK(am_chipset_tick(&m.chipset, &m.timing) == AM_OK,
-          "am_chipset_tick on a live chipset returns AM_OK - a no-op participant hook, "
-          "introduced now so the per-CCK order is structural code rather than a comment "
-          "(ADR-0015 Decision 4)");
+          "am_chipset_tick on a live chipset returns AM_OK - the participant hook "
+          "ADR-0015 Decision 4 introduced as a no-op, doing real CIA work since R0406 "
+          "and still infallible on a live chipset (design Sec 3's stated rule)");
     CHECK(m.timing.cck == RESET_END_CCK,
           "and the participant hook advances no time of its own: only am_timing_tick does");
 }

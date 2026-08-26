@@ -208,6 +208,12 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 static int machine_wiring_is_sound(const am_machine_t *m)
 {
     return m->memory.bus == &m->bus
+        /* R0406 (ADR-0022 D3): memory's second wiring pointer, named in
+         * the ADR's Consequences so all four helpers learn it together.
+         * Wiring, not state - the equality helper above still excludes
+         * memory's pointers and this is the checked fact that licenses
+         * the exclusion. */
+        && m->memory.chipset == &m->chipset
         && m->bus.timing == &m->timing
         && m->bus.chipset == &m->chipset
         && m->bus.initialized == 1;

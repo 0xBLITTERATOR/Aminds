@@ -18,9 +18,25 @@
  * custom-register window ARBITRATED; ROM, CIA, placeholder devices
  * and unmapped space UNCONDITIONED), closing R0355's disclosed
  * ARBITRATED-everywhere interim.
+ *
+ * R0406 (ADR-0022) claims the first two of those placeholders: with a
+ * chipset attached, $BFE000-$BFEFFF and $BFD000-$BFDFFF decode to the
+ * two 8520 register files, and a CIA-A PRA/DDRA write re-derives this
+ * memory's own ROM overlay from the chip's port A bit 0 - discharging
+ * ADR-0016 Decision 5's obligation. The window bounds and their
+ * UNCONDITIONED class are UNCHANGED: E-synchronized access timing is
+ * ADR-0022 D7's next release, and until then the CIA pages cost 2 CCK
+ * where the hardware would cost up to an E period more - a live,
+ * disclosed fidelity debt (Sec 24.3), no longer free now that the
+ * registers respond.
  */
 #include "aminds/am_memory.h"
 #include "aminds/am_bus.h"
+/* R0406 (ADR-0022 D3): the chipset header is included HERE and nowhere
+ * near am_memory.h - the same Alternative E3 discipline the bus header
+ * already follows. am_chipset.h brings am_cia.h with it, which is the
+ * whole reason this TU can reach a register file at all. */
+#include "aminds/am_chipset.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -130,6 +146,67 @@ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t addres
     return resolve_cycle(address);
 }
 
+/*
+ * THE CIA DECODE (R0406, ADR-0022 Decision 3) - which 8520, if any, a
+ * single byte cycle selects, and which of its sixteen registers.
+ *
+ * Register select is A11-A8: "Address bits A11, A10, A9, and A8 are
+ * used to specify which of the 16 internal registers you want to
+ * access" (F-CC7; node0150 delegates the chip's RS3-RS0 pins to the
+ * register map). Chip select is the byte LANE: CIA-A's DB7-DB0 are
+ * wired to the 68000's D7-0 and answer at ODD addresses ("CIA-A
+ * Address BFEr01 data bits 7-0", node014A), CIA-B's to D15-8 at EVEN
+ * ones ("CIA-B Address BFDr00 data bits 15-8"). Every remaining address
+ * bit inside a window is a documented DON'T-CARE - the partial decode,
+ * modelled as documented.
+ *
+ * A byte at the WRONG parity for its window selects no chip at all and
+ * falls back to the window's placeholder $00. That is ADR-0022 D3's
+ * stated convention, identical to what CC-1 gives the undriven lane of
+ * a word access - and it is the reason a word access needs no
+ * word-level routing of its own: each of its two bytes resolves here
+ * independently, so exactly one lane finds a chip.
+ *
+ * A0's participation in the chip select rests on node014B's two printed
+ * binary strings, read as a PAIRED LABEL TRANSPOSITION (ADR-0022 D3):
+ * CIA-A's printed string encodes CIA-B's documented characteristics and
+ * vice versa, and swapping the labels back makes every statement in the
+ * node internally consistent. No other node mentions A0; node014A and
+ * node012E corroborate the swapped reading, and the 68000 byte-lane
+ * argument stands on its own (odd byte = /LDS = D7-0).
+ *
+ * Returns NULL when this cycle selects no CIA - including the BENCH
+ * POSTURE, where no chipset is attached at all and the two windows keep
+ * the DEVICE placeholder they have had since R0355.
+ *
+ * `memory` is const because reaching a device through a stored pointer
+ * is not a modification of the storage - the same idiom bus_cycle
+ * already uses for `memory->bus`, and the const contract restated in
+ * am_memory.h covers it explicitly.
+ */
+static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
+                               uint8_t *out_reg)
+{
+    if (memory->chipset == NULL) {
+        return NULL;
+    }
+    if (masked >= 0x00BFE000u && masked <= 0x00BFEFFFu) {
+        if ((masked & 1u) == 0u) {
+            return NULL; /* even byte in CIA-A's window: no chip is selected */
+        }
+        *out_reg = (uint8_t)((masked >> 8) & 0x0Fu);
+        return &memory->chipset->cia_a;
+    }
+    if (masked >= 0x00BFD000u && masked <= 0x00BFDFFFu) {
+        if ((masked & 1u) != 0u) {
+            return NULL; /* odd byte in CIA-B's window: no chip is selected */
+        }
+        *out_reg = (uint8_t)((masked >> 8) & 0x0Fu);
+        return &memory->chipset->cia_b;
+    }
+    return NULL;
+}
+
 static uint8_t storage_byte_read(const am_memory_t *memory, resolved_t r)
 {
     if (r.kind == AM_MEMORY_REGION_CHIP) {
@@ -154,6 +231,83 @@ static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
 }
 
 /*
+ * One byte of a TIMED cycle, after its grant: a CIA register when this
+ * address selects one, the resolved window's storage otherwise. Both
+ * am_memory_read8 and path_word_read compose from this, which is what
+ * makes convention CC-1 fall out of the existing per-byte resolution
+ * instead of needing word-level routing (ADR-0022 D3).
+ *
+ * WHY THE STATUS IS DISCARDED, stated rather than left to the reader:
+ * am_cia_read rejects only a NULL/uninitialized instance or a register
+ * select above 15, and neither is reachable from here - `reg` is masked
+ * to four bits by cia_for_cycle, and an attached chipset's two
+ * instances are always initialized (am_machine_init is the only wiring
+ * site and initializes the chipset first; am_cia_reset re-initializes
+ * rather than clearing). Were it ever to fail, `value` stays $00 - the
+ * window's own placeholder and the same byte an unselected lane
+ * returns - so no invented datum can reach the program.
+ */
+static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
+{
+    uint8_t reg = 0u;
+    am_cia_t *cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
+    uint8_t value = 0x00u;
+
+    if (cia != NULL) {
+        (void)am_cia_read(cia, reg, &value);
+        return value;
+    }
+    return storage_byte_read(memory, resolve_timed_cycle(memory, address));
+}
+
+/*
+ * The write half, and the OVL wire's one and only application point
+ * (R0406, ADR-0022 Decision 6; ADR-0016 Decision 5 discharged).
+ *
+ * THE ARROW IS ONE-WAY: the CIA never calls memory. am_cia_write leaves
+ * its observable side effects in the chip, and memory - the caller, and
+ * the owner of `overlay` per ADR-0016 D4 - re-derives the effective OVL
+ * level from CIA-A port A bit 0 after any PRA or DDRA write and applies
+ * it to ITSELF. No Memory -> Chipset -> Memory cycle, no back-pointer
+ * inside am_chipset_t, no memcmp breakage.
+ *
+ * "Effective OVL" is the PIN, not the latch: node0131's "when you READ
+ * a PR register, you read the actual current state of the I/O pins ...
+ * regardless of whether you have set them to be inputs or outputs",
+ * which at reset (DDRA = 0) is the passive pull-up - overlay asserted,
+ * by sourced construction (node0153) rather than by convention.
+ * Kickstart's DDRA := $03 / PRA bit 0 := 0 is the historically faithful
+ * unmapping mechanism, and it works here for the hardware's own reason.
+ *
+ * The two statuses below carry the same structural argument as
+ * timed_byte_read's, and are treated differently only because their
+ * consequences differ. am_cia_write cannot fail for a masked register
+ * on an attached chipset's instance; if it somehow did, no write
+ * happened, so re-deriving OVL from an unchanged chip would be
+ * meaningless and the early return declines to do it.
+ * am_memory_set_overlay cannot fail on a memory the public accessor has
+ * already validated as initialized - it has no other failure mode.
+ */
+static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t value)
+{
+    uint8_t reg = 0u;
+    am_cia_t *cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
+
+    if (cia != NULL) {
+        if (am_cia_write(cia, reg, value) != AM_OK) {
+            return; /* no write happened: nothing to re-derive */
+        }
+        if (cia == &memory->chipset->cia_a
+                && (reg == AM_CIA_REG_PRA || reg == AM_CIA_REG_DDRA)) {
+            (void)am_memory_set_overlay(memory,
+                                        am_cia_port_a_pin(&memory->chipset->cia_a, 0u));
+        }
+        return;
+    }
+    storage_byte_write(memory, resolve_timed_cycle(memory, address), value);
+}
+
+/*
  * 16-bit big-endian storage transfers. EACH BYTE resolves its own
  * masked address: a word access never indexes past its window's array,
  * because the second byte is not "offset + 1" - it is its own address,
@@ -168,25 +322,47 @@ static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
  */
 /* `timed` selects the resolver: the timed path honours the overlay,
  * the storage path never does (R0357, U10). */
+/*
+ * R0406: the TIMED branch composes from timed_byte_read/write, so a word
+ * access in a CIA window resolves each of its two bytes independently
+ * and gets convention CC-1 by composition - the selected chip's lane
+ * carries the register, the undriven lane reads the window's
+ * placeholder $00 (ADR-0022 D3). A 32-bit access is two such word
+ * cycles touching the register twice, which is what the hardware does
+ * and is faithful rather than conventional.
+ *
+ * The two bytes are sequenced through named locals rather than composed
+ * in one expression: a CIA read can carry a documented side effect (ICR
+ * clear, TOD latch - node0142/013C), and C leaves the evaluation order
+ * of two calls in one expression unspecified. The UNTIMED branch keeps
+ * its original shape, and reaches no device: the storage sextet refuses
+ * device windows before it ever calls here (ADR-0016 U6).
+ */
 static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int timed)
 {
-    resolved_t hi = timed ? resolve_timed_cycle(memory, address)
-                          : resolve_cycle(address);
-    resolved_t lo = timed ? resolve_timed_cycle(memory, address + 1u)
-                          : resolve_cycle(address + 1u);
-    return (uint16_t)(((uint16_t)storage_byte_read(memory, hi) << 8)
-                    | (uint16_t)storage_byte_read(memory, lo));
+    uint8_t high_byte;
+    uint8_t low_byte;
+
+    if (timed) {
+        high_byte = timed_byte_read(memory, address);
+        low_byte = timed_byte_read(memory, address + 1u);
+    } else {
+        high_byte = storage_byte_read(memory, resolve_cycle(address));
+        low_byte = storage_byte_read(memory, resolve_cycle(address + 1u));
+    }
+    return (uint16_t)(((uint16_t)high_byte << 8) | (uint16_t)low_byte);
 }
 
 static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t value,
                             int timed)
 {
-    resolved_t hi = timed ? resolve_timed_cycle(memory, address)
-                          : resolve_cycle(address);
-    resolved_t lo = timed ? resolve_timed_cycle(memory, address + 1u)
-                          : resolve_cycle(address + 1u);
-    storage_byte_write(memory, hi, (uint8_t)(value >> 8));
-    storage_byte_write(memory, lo, (uint8_t)(value & 0xFFu));
+    if (timed) {
+        timed_byte_write(memory, address, (uint8_t)(value >> 8));
+        timed_byte_write(memory, address + 1u, (uint8_t)(value & 0xFFu));
+        return;
+    }
+    storage_byte_write(memory, resolve_cycle(address), (uint8_t)(value >> 8));
+    storage_byte_write(memory, resolve_cycle(address + 1u), (uint8_t)(value & 0xFFu));
 }
 
 /*
@@ -256,6 +432,18 @@ am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus)
         return AM_ERROR_NOT_INITIALIZED;
     }
     memory->bus = bus;
+    return AM_OK;
+}
+
+am_status_t am_memory_attach_chipset(am_memory_t *memory, struct am_chipset *chipset)
+{
+    if (memory == NULL || chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    memory->chipset = chipset;
     return AM_OK;
 }
 
@@ -417,7 +605,10 @@ am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
     if (status != AM_OK) {
         return status;
     }
-    *out_value = storage_byte_read(memory, resolve_timed_cycle(memory, address));
+    /* R0406: a CIA register when this address selects one, storage
+     * otherwise - the ONE byte-level resolution the whole timed path
+     * shares (ADR-0022 D3). */
+    *out_value = timed_byte_read(memory, address);
     return AM_OK;
 }
 
@@ -438,7 +629,9 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
     if (status != AM_OK) {
         return status;
     }
-    storage_byte_write(memory, resolve_timed_cycle(memory, address), value);
+    /* R0406: and the write half, which is also where the OVL wire is
+     * re-derived after a CIA-A PRA/DDRA write (ADR-0022 D6). */
+    timed_byte_write(memory, address, value);
     return AM_OK;
 }
 

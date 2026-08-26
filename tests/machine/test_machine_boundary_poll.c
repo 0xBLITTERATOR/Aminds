@@ -174,6 +174,12 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 static int machine_wiring_is_sound(const am_machine_t *m)
 {
     return m->memory.bus == &m->bus
+        /* R0406 (ADR-0022 D3): memory's second wiring pointer, named in
+         * the ADR's Consequences so all four helpers learn it together.
+         * Wiring, not state - the equality helper above still excludes
+         * memory's pointers and this is the checked fact that licenses
+         * the exclusion. */
+        && m->memory.chipset == &m->chipset
         && m->bus.timing == &m->timing
         && m->bus.chipset == &m->chipset
         && m->bus.initialized == 1;
@@ -982,8 +988,9 @@ static void test_new_api_argument_validation(void)
           "the boundary CCK it happens at is the one the step begins on (H-7's convention)");
 
     CHECK(am_chipset_tick(&m.chipset, &m.timing) == AM_OK,
-          "am_chipset_tick is still the same no-op participant hook - R0353 gives the chipset "
-          "state, not behaviour: no source drives ipl until Paula (Custom Chipset)");
+          "am_chipset_tick returns AM_OK (real CIA work since R0406, still infallible) - "
+          "and R0353's point stands: no source drives ipl until the interrupt-integration "
+          "release wires INTENA/INTREQ");
     CHECK(m.chipset.ipl == 0u, "and the tick did not invent a level of its own");
 }
 

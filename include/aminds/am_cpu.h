@@ -18564,6 +18564,22 @@
  * is the FULL correct behavior for the portion of RESET's own effect
  * that lies within this codebase's own current scope.
  *
+ * **R0406 CLOSES THAT HALF TOO, and the paragraph above is kept
+ * beneath its update rather than deleted.** The peripheral half is no
+ * longer out of scope: the first peripherals exist (the two 8520 CIAs,
+ * ADR-0022). R0357 had already made a first move - `handle_reset`
+ * reached directly into memory's ROM overlay, a shortcut ADR-0016
+ * Decision 5 disclosed at the time and obligated the CIA milestone to
+ * re-route - and R0406 discharges exactly that obligation. The direct
+ * `am_memory_set_overlay` call is REMOVED; `handle_reset` now latches
+ * `am_cpu_t::reset_line` (see its own field comment for the writer
+ * discipline), and `am_machine_step` reads the pulse, resets both CIAs
+ * and re-derives the overlay from CIA-A's port A bit 0. Still not
+ * modelled, disclosed: the pulse's DURATION - real hardware holds RESET
+ * low for approximately 124 clock periods, and this model treats it as
+ * instantaneous within the instruction's published cost, which is
+ * unobservable while nothing measures the line's width.
+ *
  * **STOP's own real effect is PARTIALLY out of scope, and this
  * Release implements exactly the portion that IS in scope**: STOP
  * loads a new full 16-bit `sr` from its own immediate operand (this
@@ -19310,6 +19326,41 @@ typedef struct am_cpu {
      * external RESET/HALT lines.
      */
     int stopped;
+
+    /*
+     * THE RESET PULSE (R0406, ADR-0022 Decision 6): non-zero when the
+     * instruction JUST EXECUTED was RESET - the 68000 pulsing its
+     * external RESET line, which on an A500 reaches the peripherals and
+     * nothing else (node0171: "The 68000 RESET instruction works much
+     * like external reset or power on", and it does not affect the
+     * processor's own registers).
+     *
+     * A PULSE, NOT A LEVEL. It means "the RESET line was pulsed by the
+     * instruction just executed" and it survives exactly until the next
+     * instruction begins. R0357 modelled RESET's peripheral half by
+     * reaching straight into memory's ROM overlay - a shortcut ADR-0016
+     * Decision 5 disclosed at the time, because the component that
+     * actually owns OVL (CIA-A) did not exist yet. It does now, so the
+     * shortcut is gone: the CPU latches this flag, and the machine
+     * resets both CIAs and re-derives the overlay from CIA-A's own pin.
+     *
+     * CPU-OWNED EXECUTION STATE (Manifest Sec 15.6), with exactly two
+     * writers, both inside the CPU module - the same discipline
+     * `stopped` above documents, for the same invariant:
+     *   - `handle_reset` SETS it, after the privilege check, so a
+     *     Privilege Violation leaves the cpu untouched (U9);
+     *   - `am_cpu_execute_instruction` CLEARS it at the TOP of every
+     *     execution, before dispatch, which is what makes it a pulse.
+     * am_cpu_init and am_cpu_reset zero it, exactly as they zero
+     * `stopped`. THE MACHINE LOOP NEVER WRITES IT: am_machine_step
+     * READS it on clause (iii)'s success path and writes nothing.
+     *
+     * CPU-ONLY POSTURE, disclosed: with no machine loop there are no
+     * peripherals to reset, so the pulse is simply set and cleared by
+     * the next execution - the same disclosed bench divergence that
+     * covers the harnesses' direct am_memory_set_overlay calls.
+     */
+    int reset_line;
 } am_cpu_t;
 
 /*
