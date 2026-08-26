@@ -6,7 +6,12 @@
   (Manifest §6.3).
 - **Date:** 2026-08-26
 - **Release:** R0394
-- **Amends:** nothing. **Supersedes:** nothing.
+- **Amends:** **ADR-0013 Decision 4** — corrected at R0398, review
+  condition 5. ADR-0013 said the machine selects PAL "through
+  `AM_MACHINE_VIDEO_STANDARD` … until machine profiles absorb it"; this
+  ADR deletes that symbol, so the discharge is recorded in ADR-0013
+  itself, per this project's convention that an amendment is written in
+  the amended document. **Supersedes:** nothing.
 - **Discharges:** the machine-profile debt recorded in
   `MACHINE_TIMING_MILESTONE_STATE.md` — *"`AM_MACHINE_VIDEO_STANDARD =
   PAL` … still to be absorbed by the machine-profile mechanism."*
@@ -48,8 +53,29 @@ it — the shape §15.2 exists to prevent.
    setters, and is never copied into the machine — the machine holds a
    pointer to it.
 
-2. **The profile carries exactly what it controls, and today that is
-   the video standard alone.** Chip and Slow RAM geometry
+2. **The profile carries exactly what it controls — plus exactly one
+   field, `name`, which answers Manifest §15.3's identity question and
+   nothing else.**
+
+   *Amended at R0398, condition 1, and the amendment is a sharpening
+   rather than a widening.* As first written this decision read "exactly
+   what it controls", and the profile shipped with a `name` field that
+   controls nothing and is read by nothing — the rule broken by the
+   struct that states it, on day one, which under §11.1 put the code out
+   of conformance with its own approved specification.
+
+   The carve-out is **closed at one field by construction**: §15.3
+   requires a profile to answer *"What real computer configuration did
+   this represent?"*, that question has exactly one answer, and `name`
+   is it. Any second non-controlling field has no such warrant.
+
+   The repair deliberately rejected: softening the rule to "what it
+   controls **or usefully describes**". That would have ratified the
+   drift instead of stopping it, and the rule is the only thing standing
+   between this mechanism and the "arbitrary collection of independent
+   features" §15.2 forbids.
+
+   Today the controlled set is the video standard alone. Chip and Slow RAM geometry
    (`AM_MEMORY_CHIP_SIZE`, `AM_MEMORY_SLOW_SIZE`, `AM_MEMORY_SLOW_BASE`)
    is deliberately **not** in the profile: this project forbids dynamic
    allocation (`check_no_dynamic_allocation.sh`), memory storage is
@@ -73,10 +99,55 @@ it — the shape §15.2 exists to prevent.
    `const am_machine_profile_t *profile`. A component that needs the
    answer asks the machine instead of reaching for a macro.
 
+   **The profile must outlive the machine.** Nothing is copied and
+   nothing is allocated. *Added at R0398, condition 2:* the independent
+   review demonstrated rather than speculated — a machine composed from
+   an automatic-storage profile and outliving it produces a
+   stack-use-after-scope under ASan. This is `am_machine_t`'s first
+   pointer to an object outside its own storage (`bus.timing`,
+   `bus.chipset` and `memory.bus` all point *inside* the machine, so
+   their lifetimes are coextensive by construction), which is why it is
+   the first that needs the sentence `am_bus_trace_attach` already
+   writes for its own caller-owned storage.
+
 6. **`AM_MACHINE_VIDEO_STANDARD` is removed, not aliased.** The debt
    says *absorbed*; a macro left behind as a compatibility shim would
    leave two ways to spell the same choice. Its three test sites are
    rewritten to assert the profile.
+
+## Manifest §15.2's seven elements, and §15.3 — added at R0398, condition 8
+
+The original text quoted the phrase *"timing characteristics"* and
+concluded "this is that mechanism." That understated the claim by
+leaving §15.2's enumeration and §15.3 unaddressed. The stronger claim is
+also the true one:
+
+§15.2 lists **CPU model, chipset generation, memory configuration, ROM
+configuration, storage devices, peripheral configuration, timing
+characteristics.** Of the seven:
+
+| element | status in this profile |
+|---|---|
+| timing characteristics | **carried** — it is the one that varies, and it controls `am_timing_init` |
+| memory configuration | **deferred**, Decision 2, on a stated trigger |
+| CPU model | invariant by construction — Roadmap §12 scopes this project to the MC68000 |
+| chipset generation | invariant — OCS only; ECS is explicitly out of scope until a Roadmap revision |
+| ROM configuration | invariant — Kickstart 1.3 is the ratified Historical Boot target, and no ROM mechanism exists yet |
+| storage devices | none modelled yet |
+| peripheral configuration | none modelled yet |
+
+So the profile carries the only element that can vary today, defers one
+with a trigger, and is silent on five that are invariant inside the
+Roadmap's current scope. It does not carry one of seven and call that
+the mechanism; it carries one of one.
+
+**§15.3** requires that a profile *"describe a complete and internally
+consistent machine"* and answer *"What real computer configuration did
+this represent?"* — while forbidding the "enable every feature, maximum
+compatibility" approach. `name` is what answers that question, which is
+why Decision 2's carve-out is closed at exactly that field, and Decision
+1's "descriptor, not settings object" is what refuses the prohibited
+approach: there is no API for assembling a machine that never shipped.
 
 ## Alternatives considered
 
@@ -91,7 +162,23 @@ it — the shape §15.2 exists to prevent.
   constant.
 - **(D) Copy the profile into `am_machine_t` by value.** Rejected: it
   would let a caller mutate a machine's own idea of what it is after
-  init, and it enlarges a struct that tests compare.
+  init. *R0398 corrects this entry's second reason:* the original text
+  also said "it enlarges a struct that tests compare", and the review
+  verified that no test compares a whole `am_machine_t` — all four
+  `machine_state_equal` helpers are field-by-field. The mutation
+  objection stands on its own; the size objection did not and is
+  withdrawn.
+- **(E) An opaque profile type**, declared in the header and defined
+  only in `am_machine.c`, with an accessor for the standard. *Added at
+  R0398* — the review observed that Decision 1's "not a settings
+  object" is currently a convention rather than a constraint, since the
+  public complete type lets a caller hand-assemble a nonsense profile
+  that the API only rejects at its own gate. An opaque type would
+  enforce Decision 1 structurally. Not adopted: it would cost the tests
+  their direct field reads, and the gate rejection plus Decision 2's
+  sharpened rule are judged sufficient for a two-field struct. Recorded
+  so that a future release wanting a third field has the enforcement
+  option already argued.
 
 ## Consequences
 
@@ -113,17 +200,37 @@ it — the shape §15.2 exists to prevent.
 - A profile is the natural home for anything §15.2 calls a machine
   characteristic. It is **not** a home for debug or host options.
 
-## Review status — a disclosed deviation
+## Review status
 
-Francesco requires an **independent** second review pass for every ADR
-that introduces genuinely new architecture, run blind to the first and
-saved in the release's `docs/`.
+**The independent pass has now been run — R0398.** Francesco requested
+it explicitly after R0394 froze, which lifted the constraint that had
+prevented it. It was run blind (the reviewer opened the self-review only
+after freezing its own verdict and findings) and is saved verbatim at
+`releases/R0398_ADR0020_Review_Conditions/docs/adr0020_independent_review.md`.
 
-**That pass was not run for this ADR.** The session that authored it is
-barred from spawning review subagents, so an independent reviewer could
-not be obtained. A structured self-review against the code and the
-Manifest is saved in `docs/` instead, and is labelled for what it is —
-**not** the independent pass. This ADR should not be read as having met
-the two-pass standard.
+**Verdict: PASS WITH CONDITIONS**, nine conditions. All nine are applied
+at R0398. None required an API, struct or behaviour change; the
+substantive ones are Decision 2's sharpening (condition 1), Decision 5's
+lifetime clause (condition 2), and one test that killed a mutant which
+had survived the whole suite (condition 7).
 
-Recorded here rather than worked around, per rule 14 and §7.2.
+### Two rule-14 deviations, recorded rather than worked around
+
+**(a) The pass was originally not run at all.** R0394 froze with only a
+self-review, because the session that authored the ADR was barred from
+spawning review subagents. That was disclosed in the ADR at the time
+rather than glossed.
+
+**(b) Gate 2 ran after Gate 5, with a dependent already shipped.**
+Raised by the review itself (finding F-12) and recorded here because it
+is the sharper of the two. R0394 was frozen (`e148bef`) and R0395
+(`c29928e`) already called the new entry point before any independent
+architecture review existed. ADR-0015, 0016, 0017 and 0018 each had two
+independent passes *before* ratification; this one had none until after
+freeze. The consequence is real: freezing ahead of the pass narrows what
+the pass can recommend, and it meant the release's one design-changing
+finding was raised and resolved by the same session that proposed the
+design.
+
+**For future new-architecture ADRs the independent pass precedes the
+freeze**, which is the whole point of Gate 2 preceding Gate 5.

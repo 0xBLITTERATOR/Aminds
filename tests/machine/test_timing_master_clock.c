@@ -690,6 +690,61 @@ static void test_a_null_profile_is_refused(void)
           "and the machine is left untouched by the refusal");
 }
 
+/*
+ * R0398 - THE MUTANT THAT SURVIVED.
+ *
+ * ADR-0020's independent Gate 2 review mutation-tested the release and
+ * found four wrong implementations killed and one alive: moving
+ * `machine->profile = profile` from AFTER the last fallible step to
+ * immediately after the `initialized` guard passed every machine test
+ * in the suite. The source comment asserts "a machine that failed to
+ * compose must not look like one that knows what it is"; nothing
+ * checked it (finding F-7).
+ *
+ * Nothing checked it because until R0394 there was nothing to check:
+ * every subsystem init inside am_machine_init could fail only on NULL
+ * (impossible - every argument is &machine->x) or on a precondition the
+ * sequence guarantees. A caller-supplied profile reaches
+ * am_timing_init's range check, which makes partial composition
+ * reachable for the first time (finding F-8).
+ *
+ * So this one test closes both: it exercises the new failure surface
+ * and asserts the ordering invariant that surface makes observable.
+ */
+static void test_a_bad_profile_leaves_no_machine_that_knows_what_it_is(void)
+{
+    am_machine_t m = {0};
+    static const am_machine_profile_t nonsense = {
+        "Not a real machine", (am_timing_standard_t)42
+    };
+
+    printf("test_a_bad_profile_leaves_no_machine_that_knows_what_it_is\n");
+    CHECK(am_machine_init_with_profile(&m, &nonsense) == AM_ERROR_INVALID_ARGUMENT,
+          "a profile carrying an out-of-range video standard is refused - the "
+          "clock's own range check, reached for the first time by R0394");
+    CHECK(m.initialized == 0,
+          "the machine is not initialized");
+    CHECK(m.profile == NULL,
+          "*** and it does NOT record the profile that failed it. This is the "
+          "assertion the surviving mutant M4 would break: recording the profile "
+          "before the last fallible step leaves a half-composed machine claiming "
+          "to know what it is");
+    CHECK(am_machine_step(&m) == AM_ERROR_NOT_INITIALIZED
+          && am_machine_reset(&m) == AM_ERROR_NOT_INITIALIZED,
+          "the half-composed machine is inert - step and reset both refuse it");
+    CHECK(am_machine_init(&m) == AM_OK && m.profile == &am_machine_profile_a500_pal,
+          "*** and it is RECOVERABLE: a retry with a valid profile composes "
+          "normally, so a rejected profile poisons nothing");
+}
+
+static void test_a_null_machine_is_refused(void)
+{
+    printf("test_a_null_machine_is_refused\n");
+    CHECK(am_machine_init_with_profile(NULL, &am_machine_profile_a500_pal)
+              == AM_ERROR_INVALID_ARGUMENT,
+          "a NULL machine is an invalid argument on the profile entry point too");
+}
+
 static void test_machine_init_selects_the_video_standard(void)
 {
     am_machine_t m = {0};
@@ -952,6 +1007,8 @@ int main(void)
     test_machine_init_selects_the_video_standard();
     test_an_ntsc_machine_composes_end_to_end();
     test_a_null_profile_is_refused();
+    test_a_bad_profile_leaves_no_machine_that_knows_what_it_is();
+    test_a_null_machine_is_refused();
     test_machine_step_is_one_instruction();
     test_machine_reset_ends_at_the_documented_reset_cost();
     test_machine_runs_one_pal_frame();

@@ -51,11 +51,34 @@ typedef struct am_machine_profile {
      * than style. A `const char *` member carries a relocation, which
      * puts the whole "const" object in writable .data - measured: that
      * is exactly why k_opcode_table shows as `d` while the pure-integer
-     * timing cells show as `r`. On a bare-metal target that spends RAM
-     * on something that is conceptually ROM. An in-struct array has no
-     * relocation, so a profile lands in .rodata.
+     * timing cells show as `r`. An in-struct array has no relocation,
+     * so a profile lands in .rodata on both the host and the target's
+     * own cross toolchain.
      *
-     * For diagnostics only; never parsed, never compared.
+     * R0398 CORRECTS THE REASON THIS COMMENT USED TO GIVE. It said the
+     * change saved RAM "on a bare-metal target that spends RAM on
+     * something that is conceptually ROM", and that is NOT true of this
+     * project's reference target: link.ld loads .rodata and .data into
+     * the same image - only .bss is NOLOAD - and mmu.c maps all normal
+     * memory DESC_AP_RW_EL1, with no read-only region anywhere. So on
+     * the RPi4 today the change saves no RAM and protects no page. The
+     * benefits that ARE real: genuine write protection wherever the
+     * host suite runs, the absence of a relocation, and automatic
+     * benefit if the RPi4 MMU is ever hardened. Raised by ADR-0020's
+     * independent Gate 2 review, finding F-6.
+     *
+     * WHY 24. The longest name the Roadmap Sec 12 scope can produce is
+     * "Amiga 500 (PAL, KS 1.3)" - 23 characters plus its NUL - once the
+     * Historical Boot milestone puts a Kickstart version in the name,
+     * which ADR-0020's Future Implications already anticipate. 24 is
+     * that bound and not a round number. One edge, disclosed rather
+     * than left to be found: a name of exactly 24 characters compiles
+     * clean on the host and is NOT NUL-terminated; the bare-metal cross
+     * compiler catches it (-Wunterminated-string-initialization) and
+     * the host one does not.
+     *
+     * For diagnostics and for Manifest Sec 15.3's identity question;
+     * never parsed, never compared, never branched on.
      */
     char name[24];
     am_timing_standard_t video_standard; /* consumed by am_timing_init */
@@ -131,6 +154,26 @@ am_status_t am_machine_init(am_machine_t *machine);
  * AM_ERROR_INVALID_ARGUMENT for a NULL machine OR a NULL profile: a
  * machine composed from no profile would have no answer to give when
  * the chipset asks what it is, so it is refused rather than defaulted.
+ *
+ * LIFETIME (R0398). `profile` must outlive the machine; nothing is
+ * copied and nothing is allocated. The machine stores the pointer and
+ * dereferences it whenever a component asks what machine this is.
+ *
+ * This is the same contract am_bus_trace_attach states for its own
+ * caller-owned storage, and it is stated here for the same reason:
+ * ADR-0020's independent Gate 2 review (finding F-2) demonstrated the
+ * hazard rather than speculating about it - a machine composed from an
+ * automatic-storage profile and outliving it produces a
+ * stack-use-after-scope, reproduced under ASan. Both shipped profiles
+ * have static storage duration, so no current caller can reach it; the
+ * hazard grows when Agnus begins dereferencing machine->profile.
+ *
+ * Returns AM_ERROR_INVALID_ARGUMENT for a profile whose
+ * video_standard is out of range - the first genuinely reachable
+ * partial-composition failure in am_machine_init's history (review
+ * finding F-8). The machine is left inert and recoverable: not
+ * initialized, profile NULL, step and reset both refusing, and a
+ * retry with a valid profile composing normally.
  */
 am_status_t am_machine_init_with_profile(am_machine_t *machine,
                                          const am_machine_profile_t *profile);

@@ -39,8 +39,9 @@
  * The two video standards the Amiga 500 shipped in. Which one a machine
  * uses is a machine-profile property (Manifest Sec 15.2), not a
  * compile-time property of the clock: both constant sets are
- * implemented and both are tested. See AM_MACHINE_VIDEO_STANDARD in
- * am_machine.h for the machine's own provisional choice.
+ * implemented and both are tested. See am_machine_profile_t in
+ * am_machine.h, which carries the choice - R0394/ADR-0020 absorbed the
+ * provisional AM_MACHINE_VIDEO_STANDARD macro this line used to name.
  */
 typedef enum am_timing_standard {
     AM_TIMING_STANDARD_PAL  = 0,

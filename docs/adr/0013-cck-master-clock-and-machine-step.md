@@ -250,6 +250,16 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    machine selects **PAL** through `AM_MACHINE_VIDEO_STANDARD` — confirmed
    by Francesco on 2026-08-22 as the provisional reference configuration
    — until machine profiles (Sec 15.2) absorb it.
+
+   > **DISCHARGED by ADR-0020 (R0394); note added R0398.** Machine
+   > profiles arrived and absorbed it: `AM_MACHINE_VIDEO_STANDARD` no
+   > longer exists, and the machine selects PAL through
+   > `am_machine_profile_a500_pal`. PAL as the reference configuration
+   > is unchanged — only the mechanism named here is. This is recorded
+   > in ADR-0013 rather than only in ADR-0020 because this project's
+   > convention is that an amendment is written in the amended
+   > document, and because a ratified decision naming a deleted symbol
+   > would otherwise read as false.
 5. **The transient-PC registry item is closed at design level, without
    new CPU state; structural confirmation is owed at R0327.** Under A3 no
    participant can observe the CPU between two accesses of the same
@@ -350,7 +360,8 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
   Agnus/beam-counter work, through an explicit line-count interface on
   `am_timing_t`, never a hidden flag.
 - **Machine profiles (Sec 15.2)** absorb `AM_MACHINE_VIDEO_STANDARD` when
-  they arrive; the standard then becomes profile data.
+  they arrive; the standard then becomes profile data. — **This happened
+  at R0394/ADR-0020.** The standard is profile data; the macro is gone.
 - **Real-time pacing** against a HAL hardware tick (Sec 14.4, 17.7) is a
   platform-layer Release (first Target-Side-applicable Release since
   R0123); it must consume `timing` and the Hz constants, and must never

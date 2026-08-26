@@ -344,6 +344,7 @@ questions only** — they are not authority on 68000 or Amiga behaviour.
 | R0395 | fixed DMA slot grid from AHRM Figure 6-9; F-13 closed, H-5 answered, H-M8 registered |
 | R0396 | bus trace instrument: per-cycle trace + divergence compare, off by default |
 | R0397 | brief closed §1–§6; Custom Chipset prepared, not opened |
+| R0398 | ADR-0020's independent Gate 2 pass run blind: PASS WITH CONDITIONS, all nine applied |
 
 Identifiers are **sequential and permanent** (§10.1) — never reused,
 even for an abandoned release. Note that the group-0 campaign ran as

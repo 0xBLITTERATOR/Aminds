@@ -29,9 +29,28 @@ void kernel_main(uint64_t entry_exception_level);
 /*
  * ADR-0016 C10: on the target, machine instances live in static storage
  * or .bss, never on the 16 KiB stack link.ld reserves. am_machine_t is
- * 1,310,912 bytes. This declaration is where that written rule stops
+ * 1,310,928 bytes. This declaration is where that written rule stops
  * being written and starts being linked.
+ *
+ * R0398 - THE FIGURE IS NOW ASSERTED, NOT WRITTEN DOWN. It was
+ * 1,310,912 until R0394 added one pointer, and both this comment and
+ * mmu.h's went on stating the old number: a safety-relevant figure
+ * that nothing checked. The assertion below fails the build the next
+ * time am_machine_t changes, which is the only way a number in a
+ * comment stays true. Raised by ADR-0020's independent Gate 2 review,
+ * finding F-3.
+ *
+ * The bound that actually matters is the second one: whatever the
+ * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
+ * rule would be advice rather than arithmetic.
  */
+_Static_assert(sizeof(am_machine_t) == 1310928u,
+               "am_machine_t changed size: update the figure in this comment "
+               "and in mmu.h, both of which state it (R0398/F-3)");
+_Static_assert(sizeof(am_machine_t) > 16u * 1024u,
+               "am_machine_t must not fit link.ld's 16 KiB stack - ADR-0016 C10 "
+               "is arithmetic, not advice");
+
 static am_machine_t g_machine;
 
 /* Room for am_cpu_dump_state's three lines. */

@@ -19,7 +19,9 @@
  * treated as Device-nGnRnE memory type", and "The data cache has no
  * effect when the MMU is disabled."
  *
- * am_machine_t is 1,310,912 bytes. Without translation tables every
+ * am_machine_t is 1,310,928 bytes (R0398: was 1,310,912 before
+ * R0394 added the profile pointer - the figure is asserted in
+ * main.c now rather than trusted here). Without translation tables every
  * load and store across it goes to DRAM unbuffered, un-gathered and in
  * strict order, whatever SCTLR_EL1.C says. The page tables are not an
  * optimisation layered on top of enabling the cache - they are the
