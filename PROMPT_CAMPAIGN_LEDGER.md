@@ -78,7 +78,37 @@ release**; prompt 04 records that placement.
 
 ## Prompt 01 — R0400 Documentary Consistency
 
-*(not yet executed)*
+**Executed:** 2026-08-26 · **Release:** R0400 *(substituted: R0399 was
+consumed the same day — profile `name` removed, ADR-0020 ratified)*
+**Outcome:** 6 DONE, 0 PARTIAL, 0 DEFERRED, 0 REJECTED, 0 SUPERSEDED — total 6
+
+| Item | Status | Evidence / Reason | Trigger + owner (if not DONE) |
+|---|---|---|---|
+| D1 | DONE | `README.md` now points at the active state file, not a release number | — |
+| D2 | DONE | five corrections in `CLAUDE.md`; four now say "the active state file named in item 1" | — |
+| D3 | DONE | `§5.4` reconstituted: 6 H-, 8 H-M-, 4 DS-, 3 exception classes, each with a trigger | — |
+| D4 | DONE | `DS-1…DS-4` global, `Rxxxx-Sn` release-local; recorded in `§5.4` | — |
+| D5 | DONE | claim refuted by executing 4 opcodes — all decode; entry corrected | — |
+| D6 | DONE | rule carried into `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` | — |
+
+**Found while working, not in scope:**
+1. `CLAUDE.md`'s pinned-memory block names the Memory System milestone
+   as the last ratified configuration — accurate but oddly placed above
+   a bootstrap that now points elsewhere. *Owner: whichever release
+   opens the Custom Chipset milestone.*
+2. Confirmation for prompt 02: stale figures in source comments are
+   real — R0398 found two in `src/hal/rpi4/` and static-asserted them.
+   That assertion is the pattern that works.
+3. `H-M2` is absent from the Memory System state file's own enumeration
+   of open hypotheses, though covered by its "H-M1…H-M7" range. **A
+   range is not an enumeration** — the same failure D3 exists to fix,
+   one file over. *Owner: prompt 04 or the Chipset milestone's Gate 0.*
+
+**Notable disagreement with the prompt:** its D3 table omitted six live
+Memory System hypotheses and did not record H-4 and H-5 as discharged.
+Per the prompt's own instruction the derivation wins.
+
+**verify at freeze:** 25,524 PASS across 124 suites, 0 FAIL.
 
 <!--
 Append when finished, in this shape:

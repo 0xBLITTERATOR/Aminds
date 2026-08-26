@@ -285,14 +285,124 @@ computing at the width the corpus transaction actually used.
   interrupts, trace and address errors coincide. Debt 3, H-M4's CIA E
   clock, discharges naturally in the CIA release and not before.
 
-### 5.4 Disclosed deviations and hypotheses still standing
+### 5.4 The live register — hypotheses, disclosed simplifications, exceptions
 
-Numbered deviations **X-P13, X-P14, X-C5, X-C7** and hypotheses **H-1,
-H-3, H-M4, S-1, S-4** remain live; each is stated in its own release.
-Convention **X-C2** — an execution consumed by an Address Error
-publishes the *entry's* cost, not the instruction's — is why the
-`cycles` column is not comparable for exception cases, and it is the
-reason MOVEM.l's memory and cycles columns sit where they do.
+**Reconstituted at R0400.** This section previously named nine items in
+one sentence. It is the register the project's own §5.3 refers to when
+it says *"H-2, H-3, H-6, H-7 remain event-accurate"* — items it named
+in prose while omitting them from the enumeration meant to carry them.
+
+**Derived from `MACHINE_TIMING_MILESTONE_STATE.md` and
+`MEMORY_SYSTEM_MILESTONE_STATE.md` directly**, not copied from any
+summary. Where a closed state file and this register disagree, **this
+one is live and that one is history.**
+
+#### Naming convention (R0400) — `DS-n` for simplifications, `Rxxxx-Sn` for spec items
+
+`S-n` meant two unrelated things and collided inside this very file:
+§5.4 wrote **S-4** for the MOVE-from-SR simplification while §5.3, a
+few paragraphs above, wrote **"R0390 specs/ S-4"** for two confirmed
+asymmetries in Table 8-5.
+
+**From R0400: the four global disclosed simplifications are `DS-1` …
+`DS-4`.** A release-local specification item is always cited with its
+release — `R0390-S4`, never bare `S-4`.
+
+Renaming four globals costs less than prefixing the dozens of
+release-local items that already exist, and `DS` says what they are.
+**Frozen release documents are not rewritten** (§36.2); the
+disambiguation happens at the point of citation, which is what this
+convention governs.
+
+#### A. Machine Timing hypotheses
+
+| ID | What it asserts (the convention in force) | Why a convention, not a reading | Discharge trigger |
+|---|---|---|---|
+| **H-1** | NTSC long lines are those with odd `vpos`; line 0 is short | the AHRM says "every other line" and never states the phase | Custom Chipset beam-counter work, or any primary-source statement |
+| **H-2** | Bus cycles fall in the handler's own access order, each at the earliest grant; the remainder of the documented `n` is charged at instruction end | Section 8 tabulates **totals only** — placement appears nowhere | bus-trace evidence. **The instrument now exists (R0396)**; this is gatherable work, not a blocked one |
+| **H-3** | A CPU access is granted at the first CPU-eligible (even) free slot at or after its start CCK; a mis-phased access waits exactly one CCK | the AHRM says only that the CPU "must wait until its next available memory slot" | same as H-2. **R0396 records the wait count per grant**, which is exactly this quantity |
+| **H-6** | *(no convention adopted yet)* Autovector IACK duration and E-clock phase | Table 8-14's 44(5/3) assumes a 4-clock IACK; the Amiga's is VPA/E-synchronised and the E phase is undefined at power-on | **the CIA release** — it is that release's own subject. Consult User's Manual §3.7, §5, Appendix B |
+| **H-7** | IPL is sampled at the start of the step, the same CCK as the previous boundary | Figure 5-11 does not fix the point relative to the instruction's last bus cycle | bus-trace evidence; Figure 5-11 re-read at the CIA/interrupt work |
+| **H-8** | The published cost of an Address-Error-consumed execution is **the entry cost alone** (convention X-C2) | Table 8-14 documents the entry; Section 8 documents totals for *completed* instructions; the pre-fault time appears nowhere | bus-trace evidence would show the aborted instruction's pre-fault cycles directly |
+
+**H-8's illustration, corrected at R0400 (item D5).** The register
+entry carried, from a R0352 Gate 3 correction: *"the originally-cited
+`MOVE.L (xxx).L,(xxx).L` has no dispatch row in this codebase — no
+memory-to-memory MOVE is decoded."* **That was true at R0352 and is
+false now.** Verified by direct execution: `0x23F9`, `0x2090`, `0x22D8`
+and `0x2119` all decode — R0361's generic `<ea>` layer closed the full
+280-cell MOVE matrix, memory-to-memory included.
+
+Either illustration now works. The tested instance stays
+`ADDI.L #imm,(xxx).L` trapped on its destination read (14 word cycles =
+28 CCK against a published 25), because it is the one an acceptance
+test actually exercises.
+
+*Why it went stale is worth more than the correction:* a **coverage**
+fact was embedded inside a **timing** hypothesis, so a release that
+changed coverage invalidated a sentence in a register nobody was
+re-reading. **Rule (R0400): a hypothesis entry states its own subject
+and cites coverage facts by reference, never by embedding them.**
+
+**Discharged, recorded so they are not re-opened by mistake:**
+
+- **H-4** (are ROM/fast accesses phase-aligned or unconditioned) —
+  discharged at **R0356**, which adopted the UNCONDITIONED access class
+  as its convention.
+- **H-5** (exact refresh slot indices in `$00–$07`) — **answered at
+  R0395**, by arithmetic rather than a re-reading: four slots, four odd
+  positions, no freedom left.
+
+#### B. Memory System hypotheses
+
+All open, each with its trigger.
+
+| ID | Convention in force | Discharge trigger |
+|---|---|---|
+| **H-M1** | unmapped space behaves as the documented `UNMAPPED` class | an owner claims that window |
+| **H-M2** | **no mirrors are modelled** — documented windows respond, everything else follows H-M1 | schematics admitted as a source by Francesco, hardware probing on the target, or Historical Validation |
+| **H-M3** | the `DEVICE` placeholder convention | an owner claims that window |
+| **H-M4** | the CIA pages are `UNCONDITIONED` | **the E clock — the CIA release** |
+| **H-M5** | a write to ROM is silently ignored | a primary source showing otherwise |
+| **H-M6** | the overlay maps the 256 KB ROM image at `$000000–$03FFFF` **once**, no repetition | evidence of mirroring |
+| **H-M7** | the custom-register window is `ARBITRATED`, by inference | **has a failing observable**: R0356's 3-CCK pin (C8) |
+| **H-M8** | disk takes the **three lowest** odd slots in `$08–$0F`, leaving `$0F` free | a legible reading of Figure 6-9 at that region, or the Paula disk release |
+
+**H-M7 is the one to watch.** It is the only hypothesis here with an
+observable that can actively fail rather than merely stay unconfirmed.
+
+#### C. Disclosed simplifications (global)
+
+| ID | Was | What is not modelled | Trigger |
+|---|---|---|---|
+| **DS-1** | S-1 | the 68000's fetch-ahead. Documented to exist (Section 8, Tables 8-9, 8-14) | **DECIDED 2026-08-26: it will be implemented.** Francesco ruled "non ora" on doing it now, and the reopening trigger is placed **before the Blitter release** — the Blitter is the first real competitor with the CPU for arbitrated slots, past which the known read deficit would start affecting contention results |
+| **DS-2** | S-2 | TAS's indivisible (locked) read-modify-write bus cycle. All seven memory forms do a plain read then a plain write | the Custom Chipset **arbiter** — trigger transferred by ADR-0015 Decision 12, because with no DMA participant a lock is unobservable |
+| **DS-3** | S-3 | MOVEM memory-to-register's extra word | prefetch class; discharges with DS-1 |
+| **DS-4** | S-4 | MOVE from SR's documented access shape (exception entry X-P14) | prefetch class; discharges with DS-1 |
+
+#### D. The per-form exception list
+
+Three classes, defined in R0326's `specs/instruction_timing_semantics.md` §8.
+
+- **Class C — numbered conventions** (`kind = CONVENTION`):
+  **X-C1** (STOP), **X-C2** (executions consumed by an Address Error —
+  hypothesis H-8, and the reason the `cycles` column is not comparable
+  for exception cases), **X-C3**/**X-C4** (MOVEM's two, R0347),
+  **X-C5** (RTR, R0353), **X-C6** (the odd-`n` refusal invariant),
+  **X-C7** (autovector entry cost, R0353), **X-C8** (**registered
+  R0388** — Line 1010/1111 emulator entry cost, 34(4/3), derived
+  because Table 8-14 has no row for either vector).
+- **Class M — tabulated maxima** (`kind = MAXIMUM`): DIVS/DIVU, the
+  starred Table 8-8 bit-manipulation register forms, MULS/MULU.
+  **Corpus-wide, no published maximum is ever exceeded** — 0 in
+  317,500 cases, visible only since R0389 taught the instrument to
+  check the bound instead of equality.
+- **Class P — documented counts this model does not reproduce**
+  (`kind` stays EXACT): **X-P1 … X-P16**. Every entry is a consequence
+  of **DS-1**: the documented `n` is published and charged exactly, and
+  only the *actual* access stream differs, by the fetch-ahead the model
+  omits. **The whole class discharges when DS-1 is implemented** —
+  which is why it is one debt, not sixteen.
 
 **Status register divergences: 1,047 remain** (R0381). No statable rule
 was found; deliberately left open rather than papered over.

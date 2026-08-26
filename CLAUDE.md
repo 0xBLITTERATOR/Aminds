@@ -46,7 +46,9 @@ performed by Francesco alone. Never attempt it, never simulate having
 done it, and stop and hand off cleanly when a release reaches that
 step.**
 
-This bootstrap covers CPU Architecture milestone release work. A
+This bootstrap covers release work in general, whatever the active
+state file names. *(R0400: it used to say "CPU Architecture milestone
+release work"; that milestone closed at R0324.)* A
 one-off question, exploratory Research (Roadmap §6 — no Gates, no
 Freeze, may be discarded), or anything clearly outside the release flow
 can be answered directly, without invoking the full chain above.
@@ -85,9 +87,16 @@ backstop for when the full Manifest isn't in front of you mid-session.
 - `Aminds_Development_Manifest_v1.3.md` — normative. The constitution.
 - `Aminds_Strategic_Roadmap_v1.3.md` — non-normative. Milestone order
   and current scope.
-- `CPU_MILESTONE_STATE.md` — resumption point for the active milestone.
-  Large; read it, don't skim it.
-- `CONCURRENT_RELEASE_PROTOCOL.md` — concurrent release batching
+- **The active state file named in item 1 above** — the resumption
+  point. *Named there and nowhere else, deliberately (R0400): this
+  bullet used to name `CPU_MILESTONE_STATE.md` as "the active
+  milestone", which item 1 had already declared closed history. A
+  document that names the active state file in two places will
+  eventually disagree with itself, and this one did.*
+- `CPU_MILESTONE_STATE.md`, `MACHINE_TIMING_MILESTONE_STATE.md`,
+  `MEMORY_SYSTEM_MILESTONE_STATE.md` — closed history, kept for
+  precedent. Not resumption points.
+- `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` — concurrent release batching
   (dependency gating, serialized integration, rollback) and the Gate
   Model Policy (which model runs which Gate — see below).
 - `ADR-*` — architectural decision records, one per significant
@@ -96,10 +105,14 @@ backstop for when the full Manifest isn't in front of you mid-session.
   `specs/`, `tests/` (`host/`, `target/`), `docs/` (validation evidence
   summaries). Release identifiers are sequential and permanent
   (§10.1) — never reused, even for an abandoned release.
-- `.claude/settings.json` — project-scope model configuration,
-  versioned. While the Machine Timing design phase is open it carries
-  that phase's model pin (see the override section below); expect it
-  to change by commit at phase boundaries, never mid-session.
+- `.claude/settings.json` — project-scope configuration, versioned.
+  **It carries no model pin.** *(R0400: this bullet described the
+  Machine Timing design-phase pin as current. That phase closed
+  2026-08-24 — this file's own override section says so — and the pin
+  was never actually committed; it lived on disk only. Verified: the
+  file contains a `permissions` block and nothing else.)* If a future
+  phase pins a model, it changes by commit at a phase boundary, never
+  mid-session.
 - `.claude/agents/` — three subagents for Gate *escalation only*, never
   for the common case:
   - `gate-architecture-review` (Opus) — Gate 2, when Gate 0 already
@@ -248,6 +261,7 @@ everything up to and including Gate 2's Architecture Review verdict):
 Do not assume a build/test invocation. CMake is in use
 (`CMakeLists.txt` at the repo root), and exact targets/commands have
 evolved across releases. Check `CMakeLists.txt` and the most recent
-frozen release's own test-running notes in `CPU_MILESTONE_STATE.md`
-before running anything — prefer whatever a recent release already
+frozen release's own test-running notes **in the active state file
+named in item 1** before running anything *(R0400: this said
+`CPU_MILESTONE_STATE.md`, which is closed history)* — prefer whatever a recent release already
 used successfully over guessing a new invocation.

@@ -7,10 +7,17 @@ project's guiding principles and the
 [Strategic Roadmap](./Aminds_Strategic_Roadmap_v1.3.md) for where the
 project is going.
 
-**Current Release:** [R0002 — Machine Skeleton](./releases/R0002_Machine_Skeleton/R0002_Machine_Skeleton.md)
-(Status: PLANNED — see that document for Gate tracking)
+**Where the project actually is:**
+[CORRECTNESS_CAMPAIGN_STATE.md](./CORRECTNESS_CAMPAIGN_STATE.md) — the
+active state file. It names the last frozen release, what is open, and
+the exact next action.
 
-**Previous Release:** [R0001 — Project Foundation](./releases/R0001_Project_Foundation/R0001_Project_Foundation.md) (FROZEN)
+*This line replaced a hand-maintained "Current Release" pointer that had
+been stale by 396 releases (R0400). A pointer that must be edited every
+release will be wrong most of the time; a pointer to the file that is
+updated at every freeze anyway cannot go stale. `CLAUDE.md`'s
+"Start here, every session" item 1 names the same file, so a reader
+arriving from either document lands in one place.*
 
 ## Quick start
 

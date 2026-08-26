@@ -193,3 +193,38 @@ requires (Manifest Part V); it only decides which model executes it.
 
 Begin now: derive the next batch from the repository state, record the
 dependency analysis and the Gate Model Policy decision, and proceed.
+
+---
+
+## Gate ordering for new-architecture ADRs
+
+**Rule (origin: R0398, carried here at R0400).** For a release whose
+ADR introduces genuinely new architecture, **the independent Gate 2
+review pass precedes the freeze.** Not "before ratification" — before
+Gate 5.
+
+**Why this needed stating.** R0394 froze with only a self-review, and
+R0395 built on it, before any independent architecture review existed.
+ADR-0015, 0016, 0017 and 0018 each had two independent passes *before*
+ratification; ADR-0020 had none until after freeze. The review that
+eventually ran said so itself and made it a finding.
+
+The cost is not hypothetical. Freezing ahead of the pass **narrows what
+the pass can recommend** — a reviewer looking at frozen code with a
+dependent already shipped is choosing among repairs, not among designs.
+It also meant that release's one design-changing finding was raised and
+resolved by the same session that had proposed the design, which is the
+single thing a second pass exists to prevent.
+
+**What this does not change.** Gate 2 escalation criteria are unchanged
+(see the Gate Model Policy above): a proven-pattern release still needs
+no independent pass at all. This rule governs only releases that Gate 0
+has flagged as introducing new architecture or new CPU state — the same
+trigger that already decides model escalation.
+
+**If the pass cannot be obtained** — no reviewer available, or the
+session cannot arrange one — the release does not silently proceed to
+freeze. It either waits, or freezes with the gap recorded as a rule-14
+deviation **in the ADR itself**, naming what was not done. R0394 did
+record its missing pass; what it did not record was that freezing ahead
+of the pass was itself the deviation. Both go in.
