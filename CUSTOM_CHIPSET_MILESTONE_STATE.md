@@ -72,15 +72,23 @@ discharging ADR-0016 D5 via new CPU state `reset_line`, explicit
 plus the rule-10 Gate 2 inheritance extension. Explanation carried in
 the session report of 2026-08-26.
 
-**Next action: R0406 — the implementing release** (singleton;
-inherits R0405's Gate 2; its Gate 3 runs on Opus via
-`gate-new-mechanism-implementation` per rule 13): promote the draft
-core into the build, implement the wiring (attach, decode, OVL
-effects, `reset_line` consumption in `am_machine_step` clause (iii),
-`check_bus_discipline.sh` extension, `machine_wiring_is_sound` in
-four test files, attached-machine map probes), `verify` green
-throughout. Proceeds under "Accepted subject to ratification"
-(Manifest §6.3) while the re-ratification is pending.
+**R0406 FROZEN 2026-08-26** — the 8520 pair is live in the machine.
+Gate 3 on Opus (rule 13) + Gate 4 independent confirmation: `verify`
+**25,728 PASS / 0 FAIL** (+206 over R0405's measured 25,522), six
+rule-14 disclosures in the release's validation report (largest: the
+ADR's "zero new code for word access" prediction needed one shared
+byte-level resolution), one named casualty reworked, structural guard
+now covers every participant TU. The overlay's two authorities agree
+after RESET by construction — attempt 1's failure scenario is
+unreachable and a test asserts it.
+
+**Next action: R0407 — interrupt integration** (per ADR-0022 D7's
+re-cut successor scope, first of two): INTREQ/INTENA (F-CC12's table,
+nodes 0164/0036), PORTS/EXTER wiring of the two /IRQ lines, IPL
+derivation replacing R0353's test-driven interface state. New
+architecture (the interrupt backbone) — own ADR, Gate 2 independent
+review BEFORE freeze (R0398 rule). The E-synchronized access release
+(H-M4 + H-6 residual, Figure 10-6) follows it.
 
 ### Component order (Roadmap v1.4, unchanged)
 
@@ -149,7 +157,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(25,522 PASS / 124 suites at opening); the corpus sweep via
+(25,728 PASS / 126 suites since R0406); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -161,3 +169,4 @@ two corpus properties worth not rediscovering.
 |---|---|
 | **R0404** | Gate 0 research: H-M4 ground truth, H-6 3/4, H-9 1/2, Q1/Q2 as silences, the CIA dowry, P1-f resolved |
 | **R0405** | CIA architecture: ADR-0022 rev 2 — Gate 2 FAIL then PASS WITH CONDITIONS (both applied); R0404 erratum; ADR Accepted subject to re-ratification |
+| **R0406** | CIA implementation: 8520 pair wired (chipset tick, memory attach+decode, OVL derivation, RESET re-route); verify 25,728/0; ADR-0016 D5 discharged |
