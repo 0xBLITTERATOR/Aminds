@@ -304,11 +304,18 @@ static void test_bit8_set_is_not_misdecoded_as_moveq(void)
     cpu.pc = 0x000000D0u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an opcode in the 0111 nibble with bit 8 set (0x7105) is rejected, "
-          "not silently decoded as MOVEQ");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
-          "cpu state is completely unchanged by the rejected opcode");
+    /* R0402 / ADR-0021: "rejected" became "raises Illegal Instruction".
+     * The property under test is unchanged and is now asserted more
+     * sharply - MOVEQ requires bit 8 clear, so 0x7105 is one of the
+     * 1,952 line-7 encodings no MC68000 decodes, and what matters is
+     * that it does not silently become MOVEQ #5,D0. */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
+          "an opcode in the 0111 nibble with bit 8 set (0x7105) raises Illegal "
+          "Instruction, not silently decoded as MOVEQ");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0,
+          "*** and D0 is untouched - a misdecode as MOVEQ #5,D0 would have "
+          "written 5 there, which is exactly what this test exists to catch");
 }
 
 int main(void)

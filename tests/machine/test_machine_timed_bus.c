@@ -540,33 +540,31 @@ static void test_x_c6_charges_nothing_further_when_granted_time_exceeds_the_cell
 
 /* --- 7. The failure contract (ADR-0015 Decision 6) ----------------------- */
 /*
- * R0387. The first opcode the dispatcher rejects, found by asking it
- * rather than by naming a constant that a later release will decode.
- * Returns 0x0000 - itself decoded, so the caller's own CHECK fails
- * loudly - if every opcode is decoded, which is the day this test
- * should be deleted rather than repaired.
+ * R0402 - THIS TEST IS RESTRUCTURED, NOT DELETED, and the distinction
+ * is the finding Gate 2 contributed.
+ *
+ * It used to reach a failing step through an opcode the dispatcher
+ * rejected, derived rather than named (R0387). ADR-0021 makes
+ * am_cpu_execute_instruction total over the opcode space, so no such
+ * opcode exists and the derivation is gone - the same day
+ * test_cpu_timing_exposure.c's undecoded-opcode test was deleted for.
+ *
+ * BUT THIS TEST IS NOT THAT TEST. Its subject is not an undecoded
+ * opcode; it is ADR-0015 Decision 6, which does not expire. It asserts
+ * two properties nothing else in this tree asserts: that a grant which
+ * HAPPENED cannot be uncharged, and that failure is deterministic on
+ * retry. The undecoded opcode was merely the cheapest way to reach a
+ * failing execution with a grant already charged. Deleting it would
+ * have deleted Decision 6's only coverage, which the first draft of
+ * ADR-0021 proposed to do.
+ *
+ * The replacement failure path is an INJECTED ACCESSOR FAILURE
+ * (R0355 / ADR-0016 D8) - the memfault harness this file already
+ * includes. It is the one remaining path that fails AFTER a bus cycle
+ * has been granted: a NULL or uninitialised machine fails before any
+ * cycle, charging 0 CCK, and so cannot reproduce "a grant that
+ * happened cannot be uncharged" at all.
  */
-static uint16_t first_undecoded_opcode(void)
-{
-    uint32_t probe;
-
-    for (probe = 0u; probe <= 0xFFFFu; probe++) {
-        am_cpu_t scratch = {0};
-        am_memory_t scratch_memory = {0};
-
-        am_memory_init(&scratch_memory);
-        am_cpu_init(&scratch);
-        scratch.pc = 0x00000100u;
-        am_memory_write16(&scratch_memory, scratch.pc, (uint16_t)probe);
-        if (am_cpu_execute_instruction(&scratch, &scratch_memory) ==
-            AM_ERROR_OPCODE_NOT_IMPLEMENTED) {
-            return (uint16_t)probe;
-        }
-    }
-    return 0x0000u;
-}
-
-
 static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
 {
     am_machine_t m = {0};
@@ -577,6 +575,10 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
 
     printf("test_a_failed_step_keeps_granted_time_and_is_deterministic\n");
     seed_machine(&m);
+    /* MOVE.W (A0),D1 with its operand read injected to fail: the opcode
+     * fetch is granted and charged, and the instruction then fails. */
+    seed_word(&m, PROGRAM_BASE,
+              (uint16_t)(AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH | (1u << 9) | 0u));
     /* R0387 CORRECTION. This used to seed 0xA000, described as "a real
      * MC68000 instruction word this project has simply not decoded".
      * Both halves of that were wrong. 0xA000 is not an instruction
@@ -588,12 +590,13 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
      * rejects, so it derives one instead of naming one; see
      * test_cpu_timing_exposure.c for the same correction and the
      * reasoning behind deriving rather than re-choosing. */
-    seed_word(&m, PROGRAM_BASE, first_undecoded_opcode());
     machine_reset_dismissing_overlay(&m);
+    m.cpu.a[0] = 0x00000040u;
+    memfault_fail_address(0x00000040u);
     after_reset = m.timing.cck;
     memcpy(&cpu_before, &m.cpu, sizeof(cpu_before));
 
-    CHECK(am_machine_step(&m) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_machine_step(&m) != AM_OK,
           "a step whose instruction fails returns THAT status, unchanged (Decision 6)");
     after_first = m.timing.cck;
     CHECK(after_first == after_reset + 2u,
@@ -605,7 +608,7 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
     CHECK(m.bus.cycle_cck_debt == 0u,
           "the failed step still settled the granted cycle's own debt before returning");
 
-    CHECK(am_machine_step(&m) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_machine_step(&m) != AM_OK,
           "a repeated step retries the same instruction and fails identically");
     after_second = m.timing.cck;
     CHECK(after_second - after_first == 2u,
@@ -619,6 +622,7 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
      * because real MC68000 hardware has no such failure. That is a
      * statement about the model's meaning, not about its state.
      */
+    memfault_reset();
 }
 
 /* --- 8. The odd-n branch (ADR-0015 Decision 5(ii)) ----------------------- */

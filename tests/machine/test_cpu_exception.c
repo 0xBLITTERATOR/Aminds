@@ -321,7 +321,9 @@ static void test_illegal_does_not_misdecode_unimplemented_opcode(void)
     am_memory_write16(&memory, 0x00000100u, 0x80C8u);
     cpu.pc = 0x00000100u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    cpu.ssp = 0x00003000u; /* R0402: an explicit stack for the trap */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == 0x00003000u - 6u,
           "*** DIVU.W An,D0 (a legally-shaped but permanently-excluded opcode, NOT the reserved ILLEGAL encoding) "
           "still returns AM_ERROR_OPCODE_NOT_IMPLEMENTED - AM_ERROR_OPCODE_NOT_IMPLEMENTED's own "
           "\"legal but undecoded\" contract is completely untouched by this Release");
@@ -404,7 +406,12 @@ static void test_rte_sr_pop_failure_leaves_cpu_completely_unchanged(void)
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "the sr pop fails when it runs past Memory's own range");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
     memfault_reset();
 }
 

@@ -55846,7 +55846,44 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
      * the end of the table, reported the same way. */
     row = g_dispatch_index[opcode];
     if (row == 0u) {
-        return AM_ERROR_OPCODE_NOT_IMPLEMENTED; /* cpu untouched, pc not advanced */
+        /*
+         * R0402 / ADR-0021 - THE ILLEGAL INSTRUCTION FALLBACK.
+         *
+         * An opcode no row matches raises Illegal Instruction, vector
+         * 4, exactly as an MC68000 does. It used to return
+         * AM_ERROR_OPCODE_NOT_IMPLEMENTED and refuse to advance, which
+         * R0279 chose deliberately and correctly: at R0279 the model
+         * decoded a few hundred opcodes, so "undecoded" overwhelmingly
+         * meant "not built yet", and trapping would have hidden real
+         * absence behind a plausible exception.
+         *
+         * R0387 closed the last family gap - all 127 corpus families
+         * decode, zero refusals - and stated the opposite position as
+         * normative in its own S-4: "every opcode this model does not
+         * decode today is one it is supposed to decode in the end."
+         *
+         * The 11,512 opcodes that reach here were classified
+         * exhaustively at Gate 2: every one carries a named structural
+         * rule and NONE is a legal MC68000 encoding. See the release's
+         * specs/ for the classification and its per-rule citations.
+         *
+         * The frame is ILLEGAL's own group-2 shape - handle_illegal
+         * calls this same primitive with the same vector, and the two
+         * paths are byte-for-byte indistinguishable in their effect on
+         * am_cpu_t (measured at Gate 2). 0x4AFC keeps its explicit row
+         * as documentation of an ISA-reserved encoding, and because
+         * "the finite set of opcodes owning a vector-4 row" is what
+         * lets an instrument tell a row-less opcode from a decoded one.
+         * A change to one path must be made to the other.
+         *
+         * WHAT THIS COSTS, stated because it is the finding Gate 2
+         * turned on: the distinction between "this opcode is not
+         * implemented in Aminds" and "this opcode is illegal on a
+         * 68000" is LOST at this call site. It does not vanish - it
+         * moves to the instruments, which is why R0402 repairs all four
+         * of them rather than deferring them.
+         */
+        return am_cpu_raise_exception(cpu, memory, 4u);
     }
 
     entry = &k_opcode_table[row - 1u];

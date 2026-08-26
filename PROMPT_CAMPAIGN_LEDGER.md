@@ -173,7 +173,44 @@ stale and absent from the prompt entirely.
 
 ## Prompt 03 — R0402 Illegal Instruction Fallback
 
-*(not yet executed)*
+**Executed:** 2026-08-26 · **Release:** R0402 *(substituted: R0401 was
+consumed the same day by prompt 02)*
+**Outcome:** 7 DONE, 0 PARTIAL, 0 DEFERRED, 0 REJECTED, 0 SUPERSEDED — total 7
+**Gate 2 verdict:** PASS WITH CONDITIONS (13 conditions, 1 BLOCKING, all applied)
+
+| Item | Status | Evidence / Reason | Trigger + owner (if not DONE) |
+|---|---|---|---|
+| B1 | DONE | dispatcher and reference scan both raise vector 4; `am_cpu_execute_instruction` now total, 0/65,536 non-`AM_OK` | — |
+| B1-a | DONE | enum kept as a public contract, no longer produced; the distinction **relocates to four instruments**. The draft's counter was rejected by Gate 2 (collides with ADR-0018 D8/D10, duplicates an R0365 assertion) | — |
+| B1-b | DONE | coverage counted from `k_opcode_table`'s masks; **S-4 amended** — the rule does not expire, its source changes | — |
+| B1-c | DONE | EXACT 34(4/3); 17 CCK/step vs 2; X-C6 unreachable here, measured at Gate 2 | — |
+| B1-d | DONE | spec S-6: **no independent oracle corroborates it.** Corpus gives a regression guarantee only | — |
+| B1-e | DONE | **75 occurrences in 18 files, not 74** — a finding. 36 live assertions migrated | — |
+| B1-f | DONE | ADR-0021 + Gate 2 review before freeze | **ratification: Francesco** |
+
+**Found while working, not in scope:**
+1. **75 assertion sites, not 74.**
+2. The migration made several tests **sharper**: "it returns an error"
+   was negative; "it took vector 4 and no register moved" is positive,
+   and is what those tests were always for.
+3. **G-1…G-4 registered** in the live register. **G-1 is the notable
+   one and runs the OPPOSITE way from this release**: 16 opcodes are
+   *over*-decoded — `MOVE An,CCR` and `MOVE An,SR` at `44C8`–`44CF` and
+   `46C8`–`46CF` — because each handler was copy-adapted from its
+   `MOVEA.W` counterpart, which legitimately takes `An`. Confirmed
+   independently by the corpus families skipping exactly those blocks.
+
+**The blocking finding, recorded because it was mine and one day old:**
+ADR-0021's draft claimed `amcheck` reads the dispatch index. It does
+not — R0401 had written it to ask the *dispatcher* — so it would have
+printed `65536 of 65536 decoded, 0 not decoded`: a computed, silently
+wrong number in the release right after the one about numbers that go
+silently stale.
+
+**verify at freeze:** 25,522 PASS across 124 suites, 0 FAIL (delta −2
+from 25,524, accounted for). MCL68 `ALL_DONE`, 1,611,724 instructions,
+16 quarantined — identical. Corpus: 317,500 cases, **0 decode gaps, 0
+new divergences**.
 
 ---
 

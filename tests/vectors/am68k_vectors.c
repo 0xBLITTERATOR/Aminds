@@ -44,11 +44,20 @@
  * (am68k_frames.c) and did not raise it here; this closes that.
  * 256 is chosen with the same headroom the frame instrument uses.
  */
+/*
+ * R0402. An address no MC68000 handler can legitimately occupy - it is
+ * odd, so entering it would itself raise an Address Error - used purely
+ * as a marker that vector 4 was taken. Seeded AFTER the case's own RAM,
+ * so a case that happens to define vector 4 does not mask the check.
+ */
+#define VECFOUR_SENTINEL 0x00BADD01u
+
 #define MAX_RAM 256
 
 struct tally {
     long cases;
     long unparsed; /* R0387 - see MAX_RAM */
+    long decode_gap; /* R0402 - an Illegal Instruction entry on a legal encoding */
     /* R0389 - the cycles column, told apart by KIND instead of lumped.
      * A tabulated MAXIMUM is not a prediction of the cycle count, so
      * comparing it for equality reports a disclosed figure as a
@@ -220,6 +229,11 @@ int main(void)
         for (i = 0; i < ram_n; i++) {
             vecmem_write8((uint32_t)ram_a[i], (uint8_t)ram_v[i]);
         }
+        /* R0402: vector 4's slot, written last so the case cannot mask it. */
+        vecmem_write8(0x10u, (uint8_t)(VECFOUR_SENTINEL >> 24));
+        vecmem_write8(0x11u, (uint8_t)(VECFOUR_SENTINEL >> 16));
+        vecmem_write8(0x12u, (uint8_t)(VECFOUR_SENTINEL >> 8));
+        vecmem_write8(0x13u, (uint8_t)VECFOUR_SENTINEL);
         /* AFTER seeding, and before executing: the instruction word the
          * case actually runs. */
         opcode_word = (unsigned)((vecmem_read8(g_cpu.pc) << 8)
@@ -227,6 +241,41 @@ int main(void)
 
         if (am_cpu_execute_instruction(&g_cpu, &g_memory) != AM_OK) {
             t.not_implemented++;
+            continue;
+        }
+        /*
+         * R0402 - THE DECODE-GAP DETECTOR, rebuilt.
+         *
+         * It used to be the branch above: an undecoded opcode returned
+         * AM_ERROR_OPCODE_NOT_IMPLEMENTED and was counted. ADR-0021
+         * makes every opcode execute, so that branch can no longer fire
+         * and the counter above went permanently zero - a term that had
+         * become a tautology inside the exit gate.
+         *
+         * Losing it would have been worse than losing a count. A decode
+         * gap would have presented as a scattering of register and sr
+         * divergences INSIDE a family, and a reader would look for an
+         * arithmetic bug in ADD.w because nothing said the opcode was
+         * never decoded. That is exactly the machine-fault /
+         * model-defect conflation ADR-0021 must not create, occurring
+         * in this project's primary oracle.
+         *
+         * The replacement is decisive by construction: THIS CORPUS
+         * CONTAINS ONLY LEGAL ENCODINGS, so any Illegal Instruction
+         * entry is a decode gap, full stop. Vector 4 is seeded with a
+         * sentinel the case's own RAM cannot collide with (odd
+         * addresses are impossible handler targets, and the seed is
+         * written after the case's RAM), and the test is where the PC
+         * landed.
+         */
+        if (g_cpu.pc == VECFOUR_SENTINEL) {
+            t.decode_gap++;
+            if (t.decode_gap <= 5) {
+                printf("  *** DECODE GAP: opcode %04X took Illegal Instruction.\n"
+                       "      This corpus contains only legal encodings, so this\n"
+                       "      opcode has no dispatch row and should have one.\n",
+                       opcode_word);
+            }
             continue;
         }
         t.executed++;
@@ -352,6 +401,7 @@ int main(void)
      * when it is zero. */
     printf("  cases UNPARSED (dropped)     %ld\n", t.unparsed);
     printf("  refused (NOT_IMPLEMENTED)    %ld\n", t.not_implemented);
+    printf("  DECODE GAPS (took vector 4)  %ld   <-- must be zero\n", t.decode_gap);
     if (t.executed == 0) {
         printf("  nothing executed\n");
         return 1;
@@ -419,5 +469,9 @@ int main(void)
     printf("  NOTE: an exception case publishes its entry CONVENTION cell,\n"
            "        not the faulting instruction's cycle count, so `cycles`\n"
            "        is not comparable for those - see the Gate 0 record.\n");
-    return (t.all == t.executed && t.not_implemented == 0) ? 0 : 1;
+    /* R0402: `not_implemented` can no longer fire, so it is kept only
+     * as a tripwire against a future status regression; `decode_gap` is
+     * the live term. */
+    return (t.all == t.executed && t.not_implemented == 0
+            && t.decode_gap == 0) ? 0 : 1;
 }

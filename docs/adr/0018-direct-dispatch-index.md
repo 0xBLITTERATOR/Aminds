@@ -123,6 +123,20 @@ moment the scan is gone (see Consequences).
   derived-at-runtime index cannot drift from its source by construction,
   which is the stronger property for a structure this size.
 
+
+> **AMENDED by ADR-0021 (R0402), 2026-08-26.** Decision 1 says
+> uncovered opcodes "reach `AM_ERROR_OPCODE_NOT_IMPLEMENTED`"; they
+> now raise Illegal Instruction, vector 4. Decision 5's registered
+> §24.3 item describes the savestate restore-hole's failure shape as
+> "every opcode would report `NOT_IMPLEMENTED`" — **it is now worse**:
+> every opcode would raise vector 4, which is a machine that appears
+> to run while trapping forever. Still unreachable (the guard stands),
+> but the shape is no longer loud.
+>
+> Decisions 8 and 10 were *load-bearing in the other direction*:
+> ADR-0021's first draft proposed a builder-side counter and both
+> forbade it. See ADR-0021 Decision 5.
+
 ## Decision
 
 1. **A direct index from opcode to dispatch row.**

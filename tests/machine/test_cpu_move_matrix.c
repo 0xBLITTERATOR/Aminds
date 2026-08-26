@@ -318,6 +318,10 @@ static uint32_t ext_bytes_of(const ea_spec_t *ea, uint8_t size)
 /* 1. The 280-cell sweep                                               */
 /* ------------------------------------------------------------------ */
 
+/* R0402 - an odd address, so no handler can occupy it; purely a marker
+ * that vector 4 was taken. See the parse-faithfulness loop below. */
+#define MATRIX_VECFOUR_SENTINEL 0x00BADD01u
+
 #define PC_BASE   0x00001000u
 #define SRC_ADDR  0x00002000u
 #define DST_ADDR  0x00003000u
@@ -584,15 +588,26 @@ static void test_the_eight_illegal_byte_an_source_cells_stay_rejected(void)
 
         am_cpu_init(&cpu);
         am_memory_write16(&memory, PC_BASE, opcode);
+        am_memory_write32(&memory, 0x00000010u, MATRIX_VECFOUR_SENTINEL);
         cpu.pc = PC_BASE;
+        cpu.ssp = 0x00003000u;
+        cpu.sr = AM_CPU_SR_SUPERVISOR;
         before = cpu;
 
+        /* R0402 / ADR-0021: "still NOT_IMPLEMENTED" became "raises
+         * Illegal Instruction". The property is unchanged and sharper:
+         * MOVE.B with an An SOURCE is illegal because address registers
+         * do not support byte-sized operands, and what matters is that
+         * it does not execute as something else. */
         snprintf(message, sizeof(message),
-                 "MOVE.B An,%s (0x%04X) is still NOT_IMPLEMENTED - An cannot hold "
+                 "MOVE.B An,%s (0x%04X) raises Illegal Instruction - An cannot hold "
                  "a byte, so this encoding is genuinely illegal",
                  k_destinations[di].name, (unsigned)opcode);
-        if (am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED
-            && memcmp(&before, &cpu, sizeof(cpu)) == 0) {
+        if (am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+            && cpu.pc == MATRIX_VECFOUR_SENTINEL
+            && cpu.ssp == before.ssp - 6u
+            && memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+            && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0) {
             rejected++;
             CHECK(1, message);
         } else {
@@ -1516,20 +1531,49 @@ static void test_the_dispatch_table_is_disjoint(void)
           "R0361 moves 280 rows to the FRONT of the table - which is a no-op for "
           "every dispatch decision precisely because this holds");
 
-    /* Prove the parse faithful: the set of opcodes the parsed rows cover
-     * must be exactly the set the real dispatcher implements. */
+    /*
+     * Prove the parse faithful: the set of opcodes the parsed rows
+     * cover must be exactly the set the real dispatcher implements.
+     *
+     * R0402 - HOW "THE DISPATCHER IMPLEMENTS IT" IS NOW OBSERVED.
+     *
+     * This loop used to read `status == AM_ERROR_OPCODE_NOT_IMPLEMENTED`.
+     * ADR-0021 makes every opcode execute, so that observable is gone,
+     * and Gate 2 identified this check as the one thing the change made
+     * genuinely INEXPRESSIBLE rather than merely broken - the double
+     * entry between a source-text parse and the running dispatcher,
+     * which am_cpu.c names as deliberate.
+     *
+     * It is recovered by seeding vector 4 with a sentinel and testing
+     * where the PC landed. That says "no row" exactly, LESS the finite
+     * set of opcodes that legitimately own a vector-4 row - which is
+     * exactly {0x4AFC}, ISA-reserved, so it is a constant that cannot
+     * rot. Nothing else in the table dispatches to vector 4: Line A and
+     * Line F take vectors 10 and 11.
+     *
+     * This is what makes ADR-0021 Decision 4's retained 0x4AFC row
+     * load-bearing rather than merely documentary.
+     */
     am_memory_init(&memory);
     for (opcode = 0; opcode < 65536; opcode++) {
         am_cpu_t cpu = {0};
         am_status_t status;
+        int took_vector_four;
         am_cpu_init(&cpu);
         am_memory_set_overlay(&memory, 0);
         am_memory_write16(&memory, PC_BASE, (uint16_t)opcode);
+        am_memory_write32(&memory, 0x00000010u, MATRIX_VECFOUR_SENTINEL);
         cpu.pc = PC_BASE;
+        cpu.ssp = 0x00003000u;
+        cpu.usp = 0x00003000u;
+        cpu.sr = AM_CPU_SR_SUPERVISOR;
         cpu.a[0] = 0x00002000u;
         cpu.a[1] = 0x00002000u;
         status = am_cpu_execute_instruction(&cpu, &memory);
-        g_implemented[opcode] = (status == AM_ERROR_OPCODE_NOT_IMPLEMENTED) ? 0u : 1u;
+        (void)status;
+        took_vector_four = (cpu.pc == MATRIX_VECFOUR_SENTINEL);
+        g_implemented[opcode] =
+            (took_vector_four && opcode != AM_CPU_OPCODE_ILLEGAL_MATCH) ? 0u : 1u;
         if (g_implemented[opcode] != 0u) {
             dispatcher_covered++;
         }
@@ -1616,7 +1660,9 @@ static void test_the_move_rows_do_not_shadow_movea(void)
     am_cpu_init(&cpu);
     am_memory_write16(&memory, PC_BASE, 0x1240u);
     cpu.pc = PC_BASE;
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    cpu.ssp = 0x00003000u;
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == 0x00003000u - 6u,
           "and MOVEA.B does not exist: destination mode 001 at byte size is still "
           "rejected");
 }

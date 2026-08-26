@@ -604,66 +604,24 @@ static void test_a_trapped_form_publishes_the_entry_it_reaches(void)
 
 /* ---------------------------------------------------------------- */
 /* Failure paths: the field is bit-for-bit untouched                 */
-/* ---------------------------------------------------------------- */
-
-static void test_an_undecoded_opcode_leaves_the_cpu_untouched(void)
-{
-    am_cpu_t cpu = {0};
-    am_cpu_t before;
-    am_memory_t memory = {0};
-
-    printf("test_an_undecoded_opcode_leaves_the_cpu_untouched\n");
-    seed_instruction(&cpu, &memory, 0x00000100u, AM_CPU_OPCODE_NOP);
-    am_cpu_execute_instruction(&cpu, &memory);
-
-    /* R0387 CORRECTION. This test used to hard-code 0xA000 as its
-     * "undecoded" sentinel, on the reasoning that the A-line was
-     * empty - true when it was written, and false from R0387, which
-     * decodes all 8192 A-line and F-line opcodes to the Line 1010 and
-     * Line 1111 Emulator vectors. The test failed, correctly.
-     *
-     * The lesson is not "pick a better constant": EVERY fixed
-     * sentinel rots eventually, because every opcode this model does
-     * not decode today is one it is supposed to decode in the end.
-     * So the sentinel is DERIVED - the first opcode the dispatcher
-     * actually rejects - and the test states outright what happens
-     * when there is no longer one to find. */
-    {
-        uint32_t probe;
-        int found = 0;
-
-        for (probe = 0u; probe <= 0xFFFFu; probe++) {
-            am_cpu_t scratch = {0};
-            am_memory_t scratch_memory = {0};
-
-            am_memory_init(&scratch_memory);
-            am_cpu_init(&scratch);
-            scratch.pc = 0x00000100u;
-            am_memory_write16(&scratch_memory, scratch.pc, (uint16_t)probe);
-            if (am_cpu_execute_instruction(&scratch, &scratch_memory) ==
-                AM_ERROR_OPCODE_NOT_IMPLEMENTED) {
-                found = 1;
-                break;
-            }
-        }
-        CHECK(found == 1,
-              "an undecoded opcode still exists to test with - when this check "
-              "one day FAILS because the 68000 model decodes all 65,536 "
-              "opcodes, this test has outlived its subject and should be "
-              "deleted, not repaired");
-        am_memory_write16(&memory, cpu.pc, (uint16_t)probe);
-    }
-    before = cpu;
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "an undecoded opcode is still rejected with AM_ERROR_OPCODE_NOT_IMPLEMENTED");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
-          "*** the whole am_cpu_t is byte-for-byte unchanged after the rejection - the new field "
-          "included: the dispatcher's backstop sits BEHIND status == AM_OK, so no failure path "
-          "writes it");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
-          "the field still describes the last SUCCESSFUL execution, the NOP's own 4(1/0)");
-}
-
+/*
+ * R0402 - test_an_undecoded_opcode_leaves_the_cpu_untouched IS DELETED,
+ * not repaired, and R0387 wrote the instruction to delete it.
+ *
+ * It derived its sentinel by asking the dispatcher for a rejection, and
+ * carried this assertion for the day none existed: "when this check one
+ * day FAILS because the 68000 model decodes all 65,536 opcodes, this
+ * test has outlived its subject and should be deleted, not repaired."
+ * ADR-0021 is that day - am_cpu_execute_instruction is now total over
+ * the opcode space, so the derivation finds nothing.
+ *
+ * Nothing is lost, and Gate 2 verified that rather than taking it on
+ * trust. Two of its four assertions WERE the premise. The other two
+ * asserted ADR-0014 Decision 3's invariant - the CPU untouched on a
+ * failure path, and the timing field still describing the last success
+ * - and the test immediately below asserts exactly that invariant
+ * through an injected memory failure, a failure path that survives.
+ */
 static void test_a_failing_memory_access_leaves_the_cpu_untouched(void)
 {
     am_cpu_t cpu = {0};
@@ -861,7 +819,6 @@ int main(void)
     test_the_rollout_posture_has_ended();
     test_a_trapped_form_publishes_the_entry_it_reaches();
 
-    test_an_undecoded_opcode_leaves_the_cpu_untouched();
     test_a_failing_memory_access_leaves_the_cpu_untouched();
     test_an_uninitialized_cpu_leaves_the_field_untouched();
 

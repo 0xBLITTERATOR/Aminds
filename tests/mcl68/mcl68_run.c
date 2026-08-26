@@ -95,6 +95,13 @@ typedef struct {
     const char *reason;
 } mcl68_quarantine_t;
 
+/*
+ * R0402. An odd address, so no handler can legitimately occupy it -
+ * purely a marker that vector 4 was taken. See the decode-gap check in
+ * the step loop.
+ */
+#define MCL68_VECFOUR_SENTINEL 0x00BADD01u
+
 static const mcl68_quarantine_t k_mcl68_quarantine[] = {
     /* The three cumulative accumulators of MCL68's exhaustive ABCD test
      * (23,716 iterations over operands $00..$99 counted in HEX, so the
@@ -255,6 +262,12 @@ int main(int argc, char **argv)
 
     m->cpu.ssp = MCL68_SSP;
     m->cpu.pc = MCL68_ENTRY;
+    /* R0402: vector 4's slot, so a decode gap lands somewhere this
+     * runner recognises instead of wandering into the image. */
+    vecmem_write8(0x10u, (uint8_t)(MCL68_VECFOUR_SENTINEL >> 24));
+    vecmem_write8(0x11u, (uint8_t)(MCL68_VECFOUR_SENTINEL >> 16));
+    vecmem_write8(0x12u, (uint8_t)(MCL68_VECFOUR_SENTINEL >> 8));
+    vecmem_write8(0x13u, (uint8_t)MCL68_VECFOUR_SENTINEL);
     m->cpu.sr = 0x2700u; /* supervisor, interrupts masked - the suite's own reset state */
     printf("  booted at pc=0x%06lX ssp=0x%06lX\n\n",
            (unsigned long)m->cpu.pc, (unsigned long)m->cpu.ssp);
@@ -280,6 +293,31 @@ int main(int argc, char **argv)
         if (status != AM_OK) {
             printf("  step error: status=%d at pc=0x%06lX opcode=0x%04X\n",
                    (int)status, (unsigned long)prev_pc, (unsigned)opcode);
+            failed = 1;
+            break;
+        }
+        /*
+         * R0402 - THE DECODE-GAP DIAGNOSTIC, rebuilt.
+         *
+         * It used to be the branch above: an undecoded opcode returned
+         * a non-AM_OK status and this loop stopped with the opcode and
+         * its address in one line. ADR-0021 makes every opcode execute,
+         * so that branch can no longer fire for a decode gap - and
+         * without a replacement, a gap would have sent the machine into
+         * whatever this image holds at vector 4 and left the two-billion
+         * step cap as the only backstop. A one-line located diagnostic
+         * would have become a very long wander.
+         *
+         * MCL68 is a real 68000 program and executes only legal
+         * encodings, so ANY Illegal Instruction entry is a decode gap.
+         * Vector 4 is seeded with a sentinel before the run; landing on
+         * it is the test.
+         */
+        if (m->cpu.pc == MCL68_VECFOUR_SENTINEL) {
+            printf("  *** DECODE GAP: opcode 0x%04X at pc=0x%06lX took Illegal\n"
+                   "      Instruction. MCL68 executes only legal encodings, so\n"
+                   "      this opcode has no dispatch row and should have one.\n",
+                   (unsigned)opcode, (unsigned long)prev_pc);
             failed = 1;
             break;
         }

@@ -87,6 +87,14 @@ not by hoping no test happened to notice.
   with its own matching pop mechanism in the same Release rather than
   leaving a "how do you ever get back" gap.** Chosen.
 
+
+> **AMENDED by ADR-0021 (R0402), 2026-08-26.** This ADR states that
+> the Illegal Instruction row is reachable "not via the fallback path
+> at all", and that the legal-but-undecoded contract is "completely
+> unchanged". Both are now false: an opcode with no dispatch row
+> raises vector 4 through this same primitive. `0x4AFC` keeps its own
+> row, so what this ADR says about *that* encoding still holds.
+
 ## Decision
 
 R0279 introduces `am_cpu_raise_exception(am_cpu_t*, am_memory_t*,

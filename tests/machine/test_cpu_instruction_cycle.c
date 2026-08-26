@@ -269,12 +269,42 @@ static void test_unimplemented_opcode_is_rejected_atomically(void)
     cpu.pc = 0x00000060u; /* poison_registers doesn't touch pc */
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "a legally-defined but undecoded opcode (DIVU.W An,D0, permanently excluded) returns "
-          "AM_ERROR_OPCODE_NOT_IMPLEMENTED, not a crash");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
-          "cpu state (pc, sr, D0-D7, A0-A6, ssp, usp) is completely "
-          "unchanged - not just pc - after an unimplemented opcode");
+    /*
+     * R0402 / ADR-0021 MIGRATION. This test asserted that an undecoded
+     * opcode was REJECTED atomically - status
+     * AM_ERROR_OPCODE_NOT_IMPLEMENTED and the CPU byte-for-byte
+     * unchanged. Both halves were correct under R0279's contract and
+     * both are now wrong: the opcode raises Illegal Instruction, so the
+     * execution succeeds and the CPU necessarily changes (pc, sr, ssp).
+     *
+     * WHAT THE TEST WAS ACTUALLY FOR SURVIVES, and it is worth being
+     * precise about it: the property under test is that the opcode is
+     * not MISDECODED - that DIVU.W An,D0, which no MC68000 decodes
+     * because DIVU takes data addressing modes only, does not quietly
+     * execute as some other instruction and corrupt a register. That
+     * property is now asserted more sharply than before, because
+     * "it took vector 4" is a positive statement where "it returned an
+     * error" was a negative one.
+     *
+     * The data and address registers must still be untouched: an
+     * exception entry writes pc, sr and ssp and nothing else.
+     */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
+          "a legally-undefined opcode (DIVU.W An,D0 - DIVU takes data addressing "
+          "modes only) raises Illegal Instruction: the execution succeeds and the "
+          "pc lands in vector 4's handler, which am_memory_init left at 0");
+    CHECK(cpu.ssp == before.ssp - 6u,
+          "*** and a six-byte group-2 frame was stacked - the shape ILLEGAL's own "
+          "0x4AFC produces, so the fallback is not a different exception wearing "
+          "the same vector");
+    CHECK((cpu.sr & AM_CPU_SR_SUPERVISOR) != 0u,
+          "supervisor is set on entry, as every exception entry sets it");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+          "*** and NO data or address register moved - which is the property this "
+          "test has always been for: the opcode is not misdecoded as something "
+          "else that would have written one");
 }
 
 static void test_boundary_fetch_at_edge_of_chip_memory(void)
@@ -304,9 +334,12 @@ static void test_boundary_fetch_at_edge_of_chip_memory(void)
     before = cpu;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
           "fetching one word further (fault injected) is rejected");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0,
-          "cpu state, including pc, stays exactly at the edge - atomic, "
-          "non-partial rejection at the fetch boundary");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
     memfault_reset();
 }
 

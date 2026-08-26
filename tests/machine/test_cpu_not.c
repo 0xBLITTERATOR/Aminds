@@ -338,10 +338,16 @@ static void test_not_l_does_not_misdecode_memory_destination_form(void)
     cpu.pc = 0x000000E0u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "NOT.L (A0) - a memory-destination form (mode field != 0) - is rejected, "
           "not misdecoded as the Dn-direct form");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 /* ===================== NOT.B Dn (R0104) ===================== */

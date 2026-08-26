@@ -166,7 +166,10 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
         }
     }
 
-    return AM_ERROR_OPCODE_NOT_IMPLEMENTED; /* cpu untouched, pc not advanced */
+    /* R0402 / ADR-0021 Decision 7: the reference engine takes the same
+     * fallback, so full-opcode-space identity between the two engines
+     * is preserved rather than quietly redefined. */
+    return am_cpu_raise_exception(cpu, memory, 4u);
 }
 
 /* ------------------------------------------------------------------ */
@@ -286,16 +289,29 @@ static void test_identity_over_the_whole_opcode_space(void)
             }
             mismatches++;
         }
-        if (status != AM_ERROR_OPCODE_NOT_IMPLEMENTED) {
-            implemented++;
+        /* R0402 / ADR-0021: the dispatcher no longer reports coverage
+         * through its status - every opcode executes. Coverage is
+         * counted from k_opcode_table's own masks instead, which is
+         * where it was always defined; the identity check above is what
+         * still ties the two engines together. */
+        (void)status;
+        {
+            size_t r;
+            for (r = 0; r < sizeof(k_opcode_table) / sizeof(k_opcode_table[0]); r++) {
+                if ((uint16_t)((uint16_t)opcode & k_opcode_table[r].mask)
+                        == k_opcode_table[r].match) {
+                    implemented++;
+                    break;
+                }
+            }
         }
     }
 
     if (mismatches != 0) {
         printf("    first divergence at opcode 0x%04lX\n", first_mismatch);
     }
-    printf("    %ld of 65,536 opcodes dispatch to a row; %ld report "
-           "NOT_IMPLEMENTED\n", implemented, 65536 - implemented);
+    printf("    %ld of 65,536 opcodes dispatch to a row; %ld have no row and "
+           "raise Illegal Instruction\n", implemented, 65536 - implemented);
 
     CHECK(mismatches == 0,
           "*** IDENTITY: over all 65,536 opcodes the indexed dispatcher and a "
@@ -306,7 +322,7 @@ static void test_identity_over_the_whole_opcode_space(void)
           "the dispatcher implements exactly 54,024 opcodes - the same 54,024 "
           "ADR-0018 Decision 4 computes as the index's total write count");
     CHECK(65536 - implemented == 11512,
-          "and exactly 11,512 opcodes have no row and reach NOT_IMPLEMENTED "
+          "and exactly 11,512 opcodes have no row and raise Illegal Instruction "
           "(ADR-0018 Decision 1)");
 }
 
@@ -423,13 +439,31 @@ static void test_an_uncovered_opcode(void)
           "*** an uncovered opcode behaves identically under both dispatchers - "
           "the index's 0 entry is the same disclosed absence the scan produced "
           "by falling off the end of the table");
-    CHECK(status == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
-          "and it is reported as NOT_IMPLEMENTED");
+    /* R0402 / ADR-0021: an uncovered opcode raises Illegal Instruction
+     * through both engines. The identity check above is the one that
+     * matters - it proves the fallback is in BOTH, not just the index. */
+    CHECK(status == AM_OK,
+          "*** and it EXECUTES - ADR-0021 makes an opcode with no row raise "
+          "Illegal Instruction rather than refusing to advance, and it does so "
+          "identically under the index and under the linear scan");
 
+    /*
+     * R0402 / ADR-0021. This asserted the CPU was BIT-FOR-BIT untouched
+     * with pc not advanced - the untouched-on-failure contract. That
+     * contract has not gone away, but this is no longer a failure path:
+     * the opcode now raises Illegal Instruction, so pc, sr and ssp must
+     * change. What survives, and is what this assertion was really
+     * protecting, is that no DATA or ADDRESS register moved - the
+     * opcode was not misdecoded into something that would have written
+     * one. The untouched-on-failure contract itself is asserted on a
+     * path that still fails, in test_cpu_timing_exposure.c's injected
+     * memory failure.
+     */
     fixture_reset_cpu(&pristine, PC_BASE);
-    CHECK(memcmp(&cpu, &pristine, sizeof(cpu)) == 0,
-          "with the CPU BIT-FOR-BIT untouched and pc not advanced - the "
-          "untouched-on-failure contract, unchanged by R0365");
+    CHECK(memcmp(cpu.d, pristine.d, sizeof(cpu.d)) == 0
+              && memcmp(cpu.a, pristine.a, sizeof(cpu.a)) == 0,
+          "*** with no data or address register touched - an uncovered opcode is "
+          "not misdecoded into something that writes one");
 }
 
 /* ------------------------------------------------------------------ */

@@ -4673,7 +4673,9 @@ static void test_subq_does_not_misdecode_subq_to_an_byte_reserved_shape(void)
     am_memory_write16(&memory, 0x00000340u, (uint16_t)0x5308u);
     cpu.pc = 0x00000340u;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    cpu.ssp = 0x00003000u; /* R0402: an explicit stack for the trap */
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == 0x00003000u - 6u,
           "a SUBQ-to-An-shaped byte opcode (mode 001, size 100 - reserved/illegal on real "
           "hardware) is rejected, not misdecoded as SUBQ.B #<data>,Dn");
 }

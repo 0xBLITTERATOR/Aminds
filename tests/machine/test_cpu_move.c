@@ -1070,10 +1070,16 @@ static void test_move_b_does_not_misdecode_reserved_destination_mode(void)
     cpu.pc = 0x00000210u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a reserved/illegal opcode pattern (byte size, destination mode 001 - no MOVEA.B exists) "
           "is rejected, not misdecoded as MOVE.B Dn,Dn");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_is_deterministic_across_instances(void)
@@ -2644,10 +2650,16 @@ static void test_move_b_ai_dn_does_not_misdecode_an_direct_source_shape(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a source-mode-001 (An direct) opcode is rejected, not misdecoded as (An),Dn's own "
           "mode-010 indirect fetch - MOVE.B An,Dn is a distinct, not-yet-implemented addressing mode");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_ai_dn_is_deterministic_across_instances(void)
@@ -3404,10 +3416,16 @@ static void test_move_b_dn_ai_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a destination-mode-001 opcode is rejected, not misdecoded as Dn,(An)'s own "
           "destination-mode-010 store - reusing R0009's own reserved-shape regression constant");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_dn_ai_does_not_misdecode_memory_to_memory_shaped_opcode(void)
@@ -5001,10 +5019,16 @@ static void test_move_b_pi_dn_does_not_misdecode_an_direct_source_shape(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a source-mode-001 (An direct) opcode is rejected, not misdecoded as postincrement's "
           "own mode-011 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_pi_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -5767,10 +5791,16 @@ static void test_move_b_dn_pi_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a destination-mode-001 opcode is rejected, not misdecoded as postincrement's own "
           "destination-mode-011 store - reusing R0009's own reserved-shape regression constant");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_dn_pi_does_not_misdecode_plain_indirect_shape(void)
@@ -7379,10 +7409,16 @@ static void test_move_b_pd_dn_does_not_misdecode_an_direct_source_shape(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a source-mode-001 (An direct) opcode is rejected, not misdecoded as predecrement's "
           "own mode-100 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_pd_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -8196,10 +8232,16 @@ static void test_move_b_dn_pd_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a destination-mode-001 opcode is rejected, not misdecoded as predecrement's own "
           "destination-mode-100 store - reusing R0009's own reserved-shape regression constant");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_dn_pd_does_not_misdecode_plain_indirect_shape(void)
@@ -10299,10 +10341,16 @@ static void test_move_b_di_dn_does_not_misdecode_an_direct_source_shape(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a still-reserved shape is rejected, not misdecoded as this Release's own "
           "source-mode-101 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_di_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -11399,10 +11447,16 @@ static void test_move_b_dn_di_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a still-reserved shape is rejected, not misdecoded as this Release's own "
           "destination-mode-101 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_dn_di_does_not_misdecode_plain_indirect_shape(void)
@@ -14218,10 +14272,16 @@ static void test_move_b_ix_dn_does_not_misdecode_an_direct_source_shape(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a still-reserved shape is rejected, not misdecoded as this Release's own "
           "source-mode-110 fetch");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_ix_dn_does_not_misdecode_plain_indirect_shape(void)
@@ -15711,10 +15771,16 @@ static void test_move_b_dn_ix_does_not_misdecode_movea_shaped_opcode(void)
     cpu.pc = 0x00000010u;
     before = cpu;
 
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_OPCODE_NOT_IMPLEMENTED,
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK
+              && cpu.ssp == before.ssp - 6u,
           "a still-reserved shape is rejected, not misdecoded as this Release's own "
           "destination-mode-110 store");
-    CHECK(memcmp(&before, &cpu, sizeof(cpu)) == 0, "cpu state is completely unchanged");
+    CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
+              && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
+              "*** R0402: no data or address register moved. The whole-CPU comparison this "
+          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
+          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
+          "encoding is not misdecoded as something that would have written a register");
 }
 
 static void test_move_b_dn_ix_does_not_misdecode_plain_indirect_shape(void)

@@ -145,11 +145,26 @@ with what would overturn it. It must not quietly harden into a fact.
 Live example: the Line A/F entry cost cell in
 `timing_exception_entry_cell`.
 
-### A test's "undecoded opcode" must be derived (R0387 S-4)
+### A test's "undecoded opcode" must be derived (R0387 S-4, amended R0402)
 
 Never a named constant. Every fixed sentinel of that kind rots, because
-every opcode not decoded today is one that should be decoded in the
-end. Two tests broke on this at R0387; both now ask the dispatcher.
+every opcode not decoded today is one that should be decoded in the end.
+
+**Amended at R0402.** The rule does not expire — its **source** changes.
+ADR-0021 makes `am_cpu_execute_instruction` total over the opcode space,
+so "ask the dispatcher for a rejection" finds nothing. The derivation is
+now **"ask `k_opcode_table` for an opcode no row matches"**, which is
+where coverage was always defined and which
+`test_cpu_dispatch_index.c` already does.
+
+R0387 wrote the instruction for this day into the tests themselves:
+*"when this check one day FAILS because the 68000 model decodes all
+65,536 opcodes, this test has outlived its subject and should be
+deleted, not repaired."* One of the two was deleted on that instruction.
+**The other was not, and the difference matters**: its subject was never
+an undecoded opcode but ADR-0015 Decision 6, which does not expire, so
+it was restructured onto an injected accessor failure. *Read what a test
+is FOR before applying an instruction it carries.*
 
 ### An instrument may not drop a case silently (R0387 S-5)
 
@@ -379,6 +394,18 @@ observable that can actively fail rather than merely stay unconfirmed.
 | **DS-2** | S-2 | TAS's indivisible (locked) read-modify-write bus cycle. All seven memory forms do a plain read then a plain write | the Custom Chipset **arbiter** — trigger transferred by ADR-0015 Decision 12, because with no DMA participant a lock is unobservable |
 | **DS-3** | S-3 | MOVEM memory-to-register's extra word | prefetch class; discharges with DS-1 |
 | **DS-4** | S-4 | MOVE from SR's documented access shape (exception entry X-P14) | prefetch class; discharges with DS-1 |
+
+#### C-bis. Registered at R0402 by ADR-0021's Gate 2 review
+
+Four items the review surfaced that R0402 deliberately did **not** fix,
+each with explanation, impact and path (§24.3).
+
+| ID | What | Impact | Path |
+|---|---|---|---|
+| **G-1** | **16 opcodes are OVER-decoded**: `44C8`–`44CF` (`MOVE An,CCR`) and `46C8`–`46CF` (`MOVE An,SR`). Both are illegal — those instructions take **data** addressing modes, which exclude `An`. Cause is in the header: each `MOVE to CCR` handler is a copy-adaptation of its `handle_movea_w_*` counterpart, and `MOVEA.W` legitimately takes `An`, so the restriction was never applied. Confirmed independently: the corpus's `MOVEtoCCR`/`MOVEtoSR` families skip exactly those blocks | 16 encodings execute where hardware traps — **the opposite direction from ADR-0021**, which is why that release does not touch them | its own release; §6.5 keeps it out of R0402. **The covered/uncovered boundary does not track the ISA exactly, and no document may imply it does** |
+| **G-2** | **X-C8 is labelled `CONVENTION` here and published `EXACT` in code.** Vector 4's cell is genuinely tabulated so ADR-0021 Decision 3 is unaffected; vectors 10/11's is the derived one | a derived convention reads as a fact in one of its two homes | the register's own correction |
+| **G-3** | **The R0366 restore-hole's failure shape got worse at R0402.** Was "every opcode reports `NOT_IMPLEMENTED`" — loud. Now "every opcode raises vector 4" — a machine that appears to run while trapping forever | none today: the guard stands and the hole is unreachable | annotated in ADR-0018; revisit if the guard is ever touched |
+| **G-4** | **The odd-SSP double fault.** `am_cpu_raise_exception` pushes to an odd SSP and completes; there is no double-bus-fault/halt | pre-existing and unchanged, but R0402 routes 11,512 more encodings into that path | the exception priority arbiter (Debt 1), which is where halt semantics belong |
 
 #### D. The per-form exception list
 
