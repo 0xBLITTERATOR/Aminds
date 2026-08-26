@@ -216,7 +216,37 @@ new divergences**.
 
 ## Prompt 04 — Roadmap v1.4
 
-*(not yet executed)*
+**Executed:** 2026-08-26 · **Produces:** `Aminds_Strategic_Roadmap_v1.4.md`
+(a proposal; v1.3 stays in force until Francesco approves)
+**Outcome:** 6 DONE, 0 PARTIAL, 1 DEFERRED, 0 REJECTED, 0 SUPERSEDED — total 7
+
+| Item | Status | Evidence / Reason | Trigger + owner (if not DONE) |
+|---|---|---|---|
+| P1-a | DONE | v1.4 §8 + §9 *Platform Output*, placed as a milestone between Custom Chipset and Historical Boot; the in-milestone alternative recorded but not chosen | — |
+| P1-b | DONE | v1.4 §9 *Component order*: CIA A, CIA B, Agnus, **Copper**, Paula, **Blitter**, Denise | — |
+| P1-c | DONE | v1.4 §9 *The prefetch trigger*. **14 citations checked, 1 failed** — the failure is excluded from the Roadmap. Design question left to the implementing release's Gate 2 | — |
+| P1-d | DONE | v1.4 §9 *Performance measurement cadence* — after each component, R0375's frozen method, execution Francesco's alone | — |
+| P1-e | DONE | v1.4 §9 *The performance reserve, held and unspent* | — |
+| P1-f | **DEFERRED** | both arrangements presented plus the do-nothing alternative; a recommendation given, the decision not taken (§33.3) | **Francesco**; before the Custom Chipset milestone opens |
+| A3 | DONE | v1.4 §9 *The HAL interface obligation, at Paula*, quoting ADR-0008's trigger whole | — |
+
+**The citation that failed, because it matters beyond bookkeeping:**
+the prompt states that **X-P13 covers RTS/RTE/RTR at −1 read**. X-P13
+is `ANDI/EORI/ORI to CCR/SR` (Table 8-12, 20(3/0)), and **no class-P
+entry names RTS, RTE or RTR at all**. A Roadmap carrying that sentence
+would have made a false claim about the model's fidelity in the
+document people plan from. v1.4 cites X-P1/X-P8/X-P9/X-P10/X-P11
+instead — the branch and jump family, each verified.
+
+**Found while working, not in scope:**
+1. The prompt's ADR-0008 quotation is truncated (omits *"or a hardware
+   tick source in the Machine Timing milestone"*). v1.4 quotes it whole.
+2. **MOVEM has a class-P entry (X-P12)** that DS-3 describes and the
+   prompt's list omits. It discharges with DS-1 like the rest.
+   *Owner: the prefetch implementation release.*
+
+**No Gates** — the Roadmap is non-normative and this is not a release.
+`git diff` on `src/`, `include/`, `tests/`: **empty**.
 
 ---
 
