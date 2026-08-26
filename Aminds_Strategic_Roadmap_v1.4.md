@@ -9,7 +9,7 @@
 > What changed against v1.3, and why, is in
 > `docs/roadmap_v1_4_covering_note.md`.
 
-**Document Version:** 1.3
+**Document Version:** 1.4 (proposal)
 **Status:** Living Document (non-normative)
 **Companion To:** Aminds Development Manifest v1.3 (Living Document)
 

@@ -368,6 +368,12 @@ and cites coverage facts by reference, never by embedding them.**
   R0395**, by arithmetic rather than a re-reading: four slots, four odd
   positions, no freedom left.
 
+#### A-bis. Registered at the v1.4 consolidation of the multi-core architecture
+
+| ID | What it asserts (the convention in force) | Why a convention, not a reading | Discharge trigger |
+|---|---|---|---|
+| **H-9** | CIA TOD wiring: **CIA-B TOD counts horizontal sync** (machine-internal, derivable from Master Machine Time, never via the HAL); **CIA-A TOD counts the mains-derived power-supply tick** (historically external and asynchronous), modelled as a machine-time-derived fixed-period source with a stated phase convention | recalled knowledge — stated in `Aminds_Bare-Metal_Multi-Core_Exec` §16 and never verified against a primary source. Registered here on the R0403 review's condition 22, so nothing builds on it before discharge: **the §16 external-reference HAL path is conditional on this hypothesis** and is removed if CIA-A's source proves machine-internal | **the CIA release**, against the AHRM and the A500 schematics (§6.4). Same trigger family as H-M4 |
+
 #### B. Memory System hypotheses
 
 All open, each with its trigger.

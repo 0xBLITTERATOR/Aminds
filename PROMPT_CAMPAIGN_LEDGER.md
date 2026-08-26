@@ -322,7 +322,20 @@ reserved would be made for him by a chain of citations.
 ## Cross-references
 
 *Lines added when a later prompt closes, changes or contradicts an
-earlier prompt's item. Empty until that happens.*
+earlier prompt's item.*
+
+- **2026-08-26 — the 22 conditions of prompt 06's review are APPLIED**:
+  `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` consolidates all 22 on
+  Francesco's instruction, with v1.3 kept immutable as the reviewed
+  artifact. Condition 22's register entry is hypothesis **H-9** in
+  `CORRECTNESS_CAMPAIGN_STATE.md` §5.4. The two Platform Output
+  annexes, quarantined until the review executed, are committed and
+  cited from v1.4 where they answer conditions (F20's latency budget;
+  the §18.3 publication-boundary input; the §23 interference-workload
+  question).
+- **2026-08-26 — the reviewer's incidental finding on Roadmap v1.4's
+  metadata** ("Document Version: 1.3" under a v1.4 title) is fixed in
+  the proposal document.
 
 ---
 
