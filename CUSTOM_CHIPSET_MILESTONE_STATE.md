@@ -103,15 +103,20 @@ not what its text layer happens to surrender** (the TOC listed
 Appendix B, the text ended at Appendix A — that mismatch was the
 tell).
 
-**Next action: AGNUS** — the beam (hpos/vpos are already the master
-clock's), VERTB's wiring into the R0407 backbone, the DMA slot-grid
-arbiter on R0395's fixed grid, chip-RAM contention (H-2/H-3's first
-real stress). New architecture: own ADR, Gate 2 independent review
-before freeze (R0398), Gate 3 on Opus. Open with the milestone-
-opening research pattern: fetch the AHRM's Agnus/DMA/beam chapters
-to their leaves FIRST (three errata stand as the reason), then
-design. Owed to Francesco meanwhile: ADR-0024 ratification
-(presented 2026-08-27).
+**Next action: AGNUS — Gate 0 research record.** The source problem
+is SOLVED in advance: on 2026-08-27 the session fetched **the
+complete AHRM guide — all 745 nodes, closure verified by extraction
+and diff (zero unresolved references)** — to the scratchpad
+(`ahrm_full/`); the three completeness errata can no longer recur
+against this source. What remains for Gate 0: read the Agnus-scope
+chapters (ch. 1 clocks/beam/DMA basics, ch. 2 Copper for later, ch.
+7's DMA control, Appendix A/B register summaries) and write the
+verbatim research record; then ADR + design; Gate 2 independent
+review before freeze (R0398); Gate 3 on Opus. Scope: the beam
+(hpos/vpos are already the master clock's), VERTB's wiring into the
+R0407 backbone, the DMA slot-grid arbiter on R0395's fixed grid,
+chip-RAM contention (H-2/H-3's first real stress). Owed to Francesco
+meanwhile: **ADR-0024 ratification** (presented 2026-08-27).
 
 ### Component order (Roadmap v1.4, unchanged)
 
