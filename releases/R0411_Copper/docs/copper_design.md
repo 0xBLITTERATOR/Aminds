@@ -121,7 +121,12 @@ New `tests/machine/test_copper.c`, nine groups:
    satisfies at **line 150** and at no earlier line; node004D's
    WAIT (0,255) at **line 255**; **node005B's two-loop program end
    to end** (the $0F wait held false until the VB across lines
-   128-255 — "the minimum value in the comparison will be $80");
+   128-255 — "the minimum value in the comparison will be $80" —
+   with the second loop's skip vector written FROM THE ENCODING,
+   not the comment: `$FF01,$FE01` has VE0=0, so it fires from
+   **VP ≥ 254**, not the comment's 255; the manual's comment
+   recorded as loose, the model not bent to it — the re-attempt's
+   NF-8);
    the V8 blind spot (a WAIT for VP<256 satisfied at vpos ≥ 256 via
    the 8-bit wrap — sourced); H0 never compared; off-the-bus while
    waiting (slot occupancy asserted); the 6-CCK figure asserted
