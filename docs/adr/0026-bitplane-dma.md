@@ -1,16 +1,32 @@
 # ADR-0026 — Bitplane DMA: the fetch engine and the threaded storage path
 
-- **Status:** **Proposed** (2026-08-28). Gate 2 independent review
-  before freeze (R0398); the meta-corrective governs (sweeps
-  executed and shown — the record's first line). Ratification
+- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+  FAILED its Gate 2 — six blockers, the sharpest being the SIXTH
+  completeness erratum (the sweep's counts were published and its
+  nodes unread: node0092's hardware mask, node0085's hardware clamp
+  — the latter also bounding a denial loop rev 1 left unbounded),
+  the DDF rule failing its own hires anchor (39≠40), two unthreaded
+  public bus entry points, the unmasked 18-bit pointer, and the
+  unlabelled phase anchor whose one cross-check failed by one sprite.
+  All fifteen conditions applied; the cross-check is RUN and
+  recorded as DS-5. Gate 2 re-attempt before freeze. Ratification
   Francesco's.
 - **Date:** 2026-08-28
 - **Release:** R0410 (single release; Gate 3 on Opus per rule 13 —
   the bus API changes shape and the hottest loop gains real work).
-- **Amends:** **ADR-0015 Decision 4 — extended** (§24.2 controlled
-  redefinition): `am_chipset_tick`'s contract grows a storage view,
-  threaded as a CALL ARGUMENT through `enter_one_cck` — the tick
-  stops being storage-blind because bitplane DMA IS storage traffic.
+- **Amends (§24.2 controlled redefinitions, all declared):**
+  **ADR-0015 Decision 4** — `am_chipset_tick`'s contract grows a
+  storage view, threaded as a CALL ARGUMENT (discharging **ADR-0015
+  Alternative E3's own adopted provision**: "chipset participants…
+  receive storage access by parameter and use the storage sextet",
+  and D5(iii)'s "idle CCKs tick Timing and participants").
+  **ADR-0015 D1/D3's structural-rule prose** — the two headers'
+  "makes the Memory→Bus→Chipset→Memory cycle impossible" sentences
+  become "makes it TERMINATE": the chain now forms on every fetch
+  and is safe because the sextet cannot re-enter the bus.
+  **ADR-0023 D2's `am_chipset_custom_write` contract** — the
+  function gains a plain-write register class beside SET/CLR (the
+  25-select routing, WEIGHED in Alternatives (F)).
   **ADR-0016 D1**: the $DFF000 window's claimed set grows by the
   F-BP1 fetch registers. **CC-13's trigger FIRES** (the enables
   become load-bearing — the register row said this release).
@@ -58,9 +74,18 @@ BPLxDAT latches as inspectable state.
    the vertical window is active (VSTART ≤ vpos < VSTOP) and
    `DMAEN && BPLEN` hold, the engine claims fetch slots inside the
    DDF window and, at each claimed slot, reads one word of chip
-   storage at the plane's pointer (post-incrementing by 2), writing
-   it into that plane's BPLxDAT latch; at the line's fetch end it
-   adds the plane's modulo. **Enable semantics are per-slot** (the
+   storage at the plane's pointer (post-incrementing by 2, **and
+   masking to bits 18:1 after EVERY update** — increment and modulo
+   add alike: the 18-bit counter of node0024, and the precondition
+   of the infallibility Consequence, since an unmasked pointer walks
+   into UNMAPPED at $80000 or, under a negative modulo's uint32
+   underflow, silently fetches ROM), writing it into that plane's
+   BPLxDAT latch; at **the DDFSTOP-defined fetch end — NOT the line
+   wrap** (F-BP11: "the end-of-line condition … defined by the
+   data-fetch register, DDFSTOP") it adds the plane's modulo
+   (F-BP10's definition), leaving the DDFSTOP-to-wrap span as the
+   hardware's own pointer-reload window (the Copper consequence,
+   stated). **Enable semantics are per-slot** (the
    CC-13 question, decided): `DMAEN && BPLEN` are evaluated at each
    slot — a mid-line disable stops the NEXT fetch, takes back
    nothing, and leaves pointers where they stand. Deterministic,
@@ -74,14 +99,32 @@ BPLxDAT latches as inspectable state.
    planes 4,2,3,1 (the ≤4-plane case rides slots the CPU never had,
    F-AG3), even cells 2 and 6 carry planes 6 and 5 (**the theft**:
    >4 lores planes steal exactly these); hires `[4,2,3,1]` repeating
-   over ALL cells (4 hires planes lock out the CPU during the
-   window — F-AG2's own sentence). A plane whose number exceeds BPU
-   simply never claims its cell. **The arbiter change:** the bus's
+   over ALL cells (**the lockout claim holds at BPU=4** — with one
+   or two hires planes the claimed cells are odd and steal nothing;
+   review condition 9). A plane whose number exceeds BPU never
+   claims its cell, **and BPU=111 claims nothing at all — CC-14's
+   explicit gate, ahead of the `plane <= BPU` test** (clamp-to-6
+   weighed and rejected: it invents a seventh-plane rule the
+   sources refuse). **The 8-CCK block anchor is a labelled
+   INFERENCE** (review condition 6): derived from F-BP2's
+   word-count relations, corroborated by Figure 6-11's `+`/`*`
+   marks sitting exactly on the even cells (F-BP12); its one
+   available cross-check (F-BP6, DDFSTRT $30) is RUN and recorded
+   as **DS-5** — the figures+grid yield sprites 6 AND 7 where
+   node0089 says 7; the model follows the figures (2-to-1, the
+   R0395 F-13 shape). **The arbiter change:** the bus's
    denial loop, today parity-only, additionally consults a chipset
    predicate for even slots inside an active fetch window
-   (`am_chipset_slot_claimed(chipset, timing)` — computed, stateless,
-   gated behind one `dmacon` mask test so the idle machine pays one
-   AND per CCK). H-2/H-3 acquire their first real competitor;
+   (`am_chipset_bitplane_claims(...)` — a **static-inline in the
+   header**, matching AM_SLOT_CPU_ELIGIBLE's own stated hot-path
+   reasoning: no cross-TU call in the denial loop; review condition
+   12). **Cost, scoped honestly:** the dmacon mask test is paid per
+   denial-loop iteration and per ARBITRATED cycle, not merely per
+   tick — measured at Gate 4 as the per-CCK delta. **The trace
+   discriminates** (review condition 13): theft denials land in a
+   new `uint16_t steal_wait` from the record's remaining reserved
+   half (24 bytes kept); `waits` keeps meaning mis-phase — H-3's
+   observable preserved, the R0408 e_wait precedent followed. H-2/H-3 acquire their first real competitor;
    their rows update.
 
 4. **The threaded storage path — this release's A5.** The fetch
@@ -91,15 +134,27 @@ BPLxDAT latches as inspectable state.
    while ADR-0015's structural rules forbid `Memory → Bus → Chipset
    → Memory` cycles through stored wiring. **Decision: the storage
    view is threaded as a CALL ARGUMENT, never stored** — the
-   beam-read pattern, applied downward: `am_bus_cpu_cycle` and
-   `am_bus_elapse` gain a `struct am_memory *storage` parameter
-   (their callers all have it: memory passes itself; the machine
-   passes its own), `enter_one_cck` passes it to `am_chipset_tick`,
+   beam-read pattern, applied downward: **all FOUR public bus entry points** gain a `struct am_memory
+   *storage` parameter — `am_bus_cpu_cycle`, `am_bus_elapse`,
+   `am_bus_settle`, `am_bus_instruction_boundary` (rev 1 missed the
+   last two; unthreaded they would leave the fetch dark through
+   every boundary remainder and end-of-instruction settle — a
+   program-content-correlated fidelity hole, and a contradiction of
+   ADR-0015 D5(iii)). Callers: memory's accessors pass themselves;
+   `am_machine.c`'s seven sites (settle ×4, boundary ×3) pass their
+   own memory; `enter_one_cck` passes it to `am_chipset_tick`,
    and the tick's fetch uses the UNTIMED storage sextet
-   (`am_memory_storage_read16`) — which is exactly what ADR-0015
-   D13 built it for: "DMA participants" consuming no bus slot and
-   no machine time of their own (the slot IS the time; the grid
-   already charges it). `check_bus_discipline.sh`'s am_cpu-side
+   (`am_memory_storage_read16`) — which is exactly what **ADR-0015
+   Decision 3 / Alternative A3** built it for (rev 1 mis-attributed
+   this to D13, which is the bus-discipline Gate obligation): "DMA
+   participants" consuming no bus slot and no machine time of their
+   own (the slot IS the time; the grid already charges it). Two
+   facts the design writes down in the R0406 structural style:
+   **the fetch is overlay-blind** (the sextet never consults OVL —
+   correct for a DMA participant: the overlay is a
+   processor-address-space decode property) and **re-entrancy is
+   safe by argument** (const accessor, chip[] only, ADR-0015 D2's
+   ordering). `check_bus_discipline.sh`'s am_cpu-side
    guard is unaffected (the CPU still never touches storage
    accessors); a NULL storage view (bench chipset alone) fetches
    nothing — the bench posture, stated.
@@ -107,12 +162,16 @@ BPLxDAT latches as inspectable state.
 5. **Silences and conventions, numbered:** **CC-14** — BPU=111
    ("Value not used", F-BP4: what hardware does is unstated) fetches
    nothing, like BPU=000; discharge: hardware evidence; owner: the
-   milestone release flow; register row added. **CC-15** — a DDF
-   window whose mapped range exits the line or inverts
-   (STOP < START) claims exactly the slots its arithmetic names
-   within the line and nothing more (no clamping heroics, no wrap);
-   the real hardware's behaviour is unstated and known-pathological;
-   discharge: hardware evidence; owner: ditto; row added. The
+   milestone release flow; register row added. **The hardware clamp is SOURCED, and modelled** (F-BP9 — rev 1's
+   CC-15 declared a silence the sources do not have): DDFSTRT
+   clamps to ≥ $18, DDFSTOP to ≤ $D8, the $D8 hires block fetches
+   one word (all three node0085's own sentences). The clamp is also
+   what BOUNDS the bus's denial loop: a clamped window always
+   leaves hpos 0..$17's even slots CPU-eligible — no register write
+   can starve the CPU for a whole line (an acceptance test asserts
+   it). **CC-15, re-scoped** to the genuine residue: a window
+   INVERTED after clamping (stop < start) claims nothing; discharge:
+   hardware evidence; owner: the milestone release flow; row added. The
    scroll/sprite-7 collision (F-BP6) is BANKED for the sprite
    release, not modelled (no sprites exist).
 
@@ -154,6 +213,13 @@ BPLxDAT latches as inspectable state.
   the unit-pattern formula.** Rejected: the pattern IS the source's
   own presentation (the figures' cells); a 227-entry table would be
   derived from the formula anyway and hides the phase anchor.
+- **(F) A separate `am_chipset_agnus_write` entry point for the 25
+  new selects.** Rejected (review condition 10): two write entry
+  points for one window force the router to know chip internals —
+  the §14.2 leak the CIA shape avoided. Chosen: the shared switch
+  gains a plain-write class band; the SET/CLR protocol and its
+  derive-at-tail remain the three interrupt-family registers' own
+  (plain-write cases return before the tail; stated in the switch).
 
 ## Consequences
 
@@ -174,10 +240,35 @@ BPLxDAT latches as inspectable state.
   rows update (first real competitor exists); I-6's row re-anchors
   (D6); CC-14/CC-15 rows are added at ratification, per the
   standing residual-registration rule.
-- The five/seven equality-and-wiring helper files: memcmp covers
-  the new chipset scalars free; no new pointers, no wiring change
-  beyond the threaded arguments (which are not stored and need no
-  predicate).
+- **EIGHT** files define `machine_state_equal` (the count
+  `am_chipset.c:192` already carries with its drift history —
+  review condition 7): memcmp covers the new chipset scalars free;
+  no new pointers, no wiring change beyond the threaded arguments
+  (not stored, no predicate needed). **`am_chipset_reset` gains an
+  explicit zeroing line for EVERY new scalar** (it cannot memset —
+  `initialized` survives; one omission is a non-deterministic
+  machine after a RESET instruction; review condition 14).
+- **State-file rows, verbatim at ratification** (review condition
+  11): an **I-6 row addition** (not a re-anchor — no row exists):
+  "I-6 (LOF=0) | open; carrier BPLCON0 arrived at R0410, LACE
+  stored-not-consumed | trigger: the interlace-timing release
+  (impact until then: interlaced software sees a permanently-short
+  frame and no LOF toggle); owner: the milestone release flow"; an
+  **I-7 disposition row**: "I-7 (BBUSY/BZERO=0) | sourced at R0409
+  | trigger: the blitter release re-derives; owner: ditto";
+  **CC-14**: "BPU=111 fetches nothing (clamp-to-6 weighed and
+  rejected: inventing a seventh-plane rule the sources refuse) |
+  trigger: hardware evidence; owner: ditto"; **CC-15 (re-scoped)**:
+  "windows inverted AFTER the hardware clamp claim nothing |
+  trigger: hardware evidence; owner: ditto"; **DS-5**: "the
+  DDFSTRT-$30 sprite collision: figures+grid say sprites 6 AND 7,
+  node0089 says 7 — model follows the figures (2-to-1) | trigger:
+  the sprite release's own slot placement, or hardware evidence;
+  owner: ditto"; **H-2/H-3 rows** append: "first real competitor
+  exists since R0410 (bitplane theft); the trace discriminates
+  steal_wait from waits". The fetch-vs-fixed-grid overlap
+  ("bitplane DMA takes precedence over sprite DMA", F-BP12) gets
+  its own row, not prose banking.
 - No oracle covers bitplane DMA; purpose-built tests assert the
   slot map (both resolutions, both parities, the >4-plane theft),
   pointer/modulo arithmetic, per-slot enable semantics, the

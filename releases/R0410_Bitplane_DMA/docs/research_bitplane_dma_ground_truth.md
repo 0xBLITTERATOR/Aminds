@@ -91,6 +91,77 @@ dual-playfield rendering and priority (0078-007D, BPLCON2's content),
 resolution's pixel meaning (0069), display enabling (0076). All
 cached; Denise's own Gate 0 quotes them.
 
+## F-BP8…F-BP13 — the sweep EXECUTED (the sixth completeness erratum's repair)
+
+**Sixth erratum, on this record's own head:** revision 1 published
+the sweep's COUNTS and did not read the nodes they pointed at — the
+second time the corrective's form was delivered without its
+substance. The unread-and-now-read:
+
+- **F-BP8 (node0092, in EIGHT of the twelve hit lists), verbatim:**
+  "DDFSTRT … Bits 15-8 - not used; **Bits 7-2 - pixel position H8-H3
+  (bit H3 only respected in Hires Mode.)**; Bits 1-0 - not used" —
+  identical for DDFSTOP. **The masking rule is HARDWARE, not
+  recommendation**: lores mask $F8, hires $FC, and the register value
+  read as an 8-bit number IS the CCK index (corroborated by
+  node002C's standard-value table: $28/$30/$38/$40 and $C8/$D0/$D8).
+  Also: "(Warning: Bits in this register cannot be independently
+  set.)" [BPLCON0].
+- **F-BP9 (node0085), verbatim:** "Strictly speaking, the hardware
+  sets a rightmost limit to DDFSTOP of ($D8) and a leftmost limit to
+  DDFSTRT of ($18). This gives a maximum of 25 words fetched in low
+  resolution mode. In high resolution mode the maximum here is 49
+  words, because the rightmost limit remains ($D8) and **only one
+  word is fetched at this limit**. … using a data-fetch start earlier
+  than ($38) will disable some sprites." — the hardware CLAMP rev 1's
+  CC-15 declared unstated, plus the $D8 one-word exception, plus the
+  generalized sprite statement.
+- **F-BP10 (node008A), verbatim:** "As always, **the modulo is two
+  counts less than the difference between the address of the next
+  word you want to fetch and the address of the last word that was
+  fetched**" — the modulo's definition.
+- **F-BP11 (node0072, re-mined):** "**When the end-of-line condition
+  is reached (defined by the data-fetch register, DDFSTOP) the modulo
+  is added to the bitplane pointers**"; "once the data fetch begins,
+  the pointers are continuously incremented … (data is fetched two
+  bytes at a time)"; "the pointers always contain an even number."
+- **F-BP12 (node012B, re-mined):** "80 cycles for bitplane DMA
+  (**even- or odd-numbered slots according to the display size
+  used**)" — the parity model in the source's own words; "**bitplane
+  DMA takes precedence over sprite DMA**" — the collision's
+  resolution; and Figure 6-11's **`+`/`*` axis marks sit exactly on
+  the even cells 0/2/4/6** — `+` on the two free cells, `*` on the
+  two carrying planes 6/5: the source's own visual statement of the
+  parity reading.
+- **F-BP13 (node008C):** the scroll summary (one extra word, 16
+  pixels earlier, modulo two less, BPLCON1 delay bits) — banked for
+  Denise/scroll scope.
+
+**Recorded source inconsistency (the F-13 discipline):** node012B
+says a six-plane lores display takes "160 time slots" per line while
+its own allocation list says 80 and Figure 6-11's arithmetic gives
+6×20 = **120**. The model is forced to 120 (the figure's own cells ×
+the word count its equations give); the "160" is recorded as the
+outlier. Erratum correction to F-BP5: interlace does not "double the
+modulo" — node0074/0077's example goes 0 → 40: interlace ADDS ONE
+LINE'S BYTE COUNT.
+
+## The F-BP6 cross-check, RUN (the review's condition 6)
+
+DDFSTRT $30, lores, BPU=4, under the figures' cells and R0395's grid
+(sprites ascending, two slots each: sprite 6 = $31/$33, sprite 7 =
+$35/$37): the extra unit claims odd cells $31(pl 4), $33(pl 2),
+$35(pl 3), $37(pl 1) → **sprites 6 AND 7**, where node0089's
+specific sentence says "sprite 7" alone. The fuller statements —
+node012B's "one or more of the highest-numbered sprites" and F-BP9's
+"some sprites" — are compatible with two. **Resolution (2-to-1
+shape, R0395's F-13 precedent): the model follows the figures' cells
+and the grid; node0089's single-sprite sentence is recorded as the
+outlier.** Numbered residual **DS-5**: owner the milestone release
+flow; trigger hardware evidence or the sprite release's own
+implementation (which must place the per-sprite slots and will meet
+this head-on).
+
 ## The questions this hands to Gate 1
 
 1. What "fetch" means with no Denise: pointers advance, modulos add,
