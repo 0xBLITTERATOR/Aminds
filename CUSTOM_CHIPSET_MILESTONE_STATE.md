@@ -64,13 +64,12 @@ extension). Both review reports archived in R0405's `docs/`. Draft
 core 89/89 PASS standalone. **R0405 frozen with ADR-0022 "Accepted
 subject to re-ratification"** (ADR-0021 precedent).
 
-**Owed to Francesco: the ADR-0022 rev 2 re-ratification** — his rev 1
-ratification predates the FAIL verdict; decisions 3/5/6/7 changed
-substantively (reset from node0153 with latches $FFFF, RESET re-route
-discharging ADR-0016 D5 via new CPU state `reset_line`, explicit
-`am_memory_attach_chipset` routing, successor split in two releases)
-plus the rule-10 Gate 2 inheritance extension. Explanation carried in
-the session report of 2026-08-26.
+**ADR-0022 rev 2: RE-RATIFIED by Francesco in writing, 2026-08-27**
+("OK ratifico ADR-0022 rev 2 e ADR-0023") — including the rule-10
+Gate 2 inheritance extension. **ADR-0023: RATIFIED in the same
+message**, with I-4 (edge) and CC-9 (OR composition) adopted as
+numbered interpretations/conventions, their discharge triggers
+standing. No ADR ratification is currently owed.
 
 **R0406 FROZEN 2026-08-26** — the 8520 pair is live in the machine.
 Gate 3 on Opus (rule 13) + Gate 4 independent confirmation: `verify`
@@ -82,13 +81,21 @@ now covers every participant TU. The overlay's two authorities agree
 after RESET by construction — attempt 1's failure scenario is
 unreachable and a test asserts it.
 
-**Next action: R0407 — interrupt integration** (per ADR-0022 D7's
-re-cut successor scope, first of two): INTREQ/INTENA (F-CC12's table,
-nodes 0164/0036), PORTS/EXTER wiring of the two /IRQ lines, IPL
-derivation replacing R0353's test-driven interface state. New
-architecture (the interrupt backbone) — own ADR, Gate 2 independent
-review BEFORE freeze (R0398 rule). The E-synchronized access release
-(H-M4 + H-6 residual, Figure 10-6) follows it.
+**R0407 (interrupt integration) is OPEN at Gate 2 re-attempt.**
+ADR-0023 rev 1 FAILED its Gate 2 (2026-08-27): the reviewer executed
+the proposed `external_ipl` migration and measured 31 broken checks
+(composition now at the poll's read point, on `am_bus_t`, measured at
+1); RKM node030C — in a subtree the research record falsely called
+complete — disproved CC-6's silence premise (re-decided: EDGE,
+interpretation I-4); the RESET instruction's effect on INTENA/INTREQ
+was undecided (now ADR-0023 D6, node0171); `max` composition
+unnumbered (now CC-9, bitwise OR, held-7 consequence disclosed). All
+15 conditions applied as revision 2. **ERRATUM (second occurrence of
+the completeness failure mode, after R0404's):** the sweep must
+extract and diff the link graph, not trust the fetcher's impression —
+recorded in R0407's release document §Erratum. Next: re-attempt
+verdict → conditions → Gate 3 on Opus → freeze. The E-sync release
+(H-M4 + H-6 residual, Figure 10-6) follows.
 
 ### Component order (Roadmap v1.4, unchanged)
 
@@ -125,15 +132,15 @@ range is not an enumeration** — every live item is listed.
 | **H-1** (NTSC long-line phase) | open | Agnus beam counter work |
 | **H-2** (intra-instruction bus placement) | open | bus-trace evidence; R0404 F-CC5 confirms no source shortcut exists |
 | **H-3** (CPU slot phase / mis-phase wait) | open | first real DMA competitor (Blitter) stresses it |
-| **H-6** (IACK duration + E phase) | **3/4 discharged at R0404** | residual: per-phase VPA duration table — interrupt-integration release |
-| **H-7** (IPL sample point) | open | CIA/interrupt work re-reads Figure 5-11 |
+| **H-6** (IACK duration + E phase) | **3/4 discharged at R0404** | residual: per-phase VPA duration table — the **E-sync release** (ADR-0022 D7 / ADR-0023 D7; this row previously said interrupt-integration, corrected per §11.1 at R0407's Gate 2) |
+| **H-7** (IPL sample point) | open; **became consequential at R0407** (Paula now drives the level); the boundary-poll convention stands | Figure 5-11 re-read deferred to the E-sync/bus-timing release (ADR-0023 D7: no intra-instruction sampling granularity exists yet to distinguish readings) |
 | **H-8** (pre-fault clocks) | open | bus-trace evidence |
 | **H-9** (CIA TOD wiring) | **limb 1 VERIFIED, limb 2 corrected at R0404** | residual: TICK's physical origin — A500 schematics |
 | **H-M1/M3** (unmapped/device conventions) | open | windows claimed as components arrive |
 | **H-M2** (no mirrors) | open; **disposition recorded in ADR-0022 Consequences**: don't-cares INSIDE the windows modelled, mirrors across the wider space not — a stated choice (window bounds belong to the map ADR), not an evidence difference | any widening belongs to a map ADR |
 | **H-M4** (CIA pages UNCONDITIONED) | **ground truth established at R0404** (E = 5 CCK) | ADR-0022 D7 defers E-synchronized access to its own release (after interrupt integration); until then the pages stay UNCONDITIONED as a **live, classified fidelity debt** (design doc §8) |
 | **H-M5/M6** (ROM write / overlay width) | open | Historical Boot |
-| **H-M7** (custom-reg ARBITRATED, has a failing observable) | open — **watch it**: Agnus work exercises the 3-CCK pin | Agnus |
+| **H-M7** (custom-reg ARBITRATED, has a failing observable) | open — **promoted at R0407** from unobservable inference to the live timing class of four registers (ADR-0023 D7's rider: interrupt suites assert ordering, never CCK totals resting on it) | Agnus work exercises the 3-CCK pin |
 | **H-M8** (disk slots, three lowest odd) | open convention | Paula disk work |
 | **DS-1** (prefetch) | decided: implement **before the Blitter** | its own release + ADR + Gate 2 |
 | **DS-2** (TAS lock) | open, **strengthened at R0404** (AHRM disowns TAS on Amiga) | the chipset arbiter quotes F-CC4 |
