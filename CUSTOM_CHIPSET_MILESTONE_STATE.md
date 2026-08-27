@@ -104,7 +104,20 @@ not what its text layer happens to surrender** (the TOC listed
 Appendix B, the text ended at Appendix A — that mismatch was the
 tell).
 
-**Next action: AGNUS — Gate 0 research record.** The source problem
+**AGNUS Gate 0 research record: WRITTEN (2026-08-28)** —
+`releases/R0409_Agnus_Beam_And_Arbiter/docs/research_agnus_ground_truth.md`,
+F-AG1…F-AG9 verbatim from the complete cache (priority order, the
+226-slot budget, even-cycle 68000, blitter-nasty, DMACON $096/$002,
+TAS third confirmation, VPOSR/VHPOSR bit layouts, VERTB at line 0,
+the refresh slots' strobes incl. the 227/228 long-line
+identification). Five open questions handed to Gate 1, listed in the
+record.
+
+**Next action: R0409 Gate 1 — ADR-0025 + design** (scope decision
+from the record's five questions), then Gate 2 independent review
+BEFORE freeze (R0398), Gate 3 on Opus.
+
+*(Superseded original next-action text follows for context:)* The source problem
 is SOLVED in advance: on 2026-08-27 the session fetched **the
 complete AHRM guide — all 745 nodes, closure verified by extraction
 and diff (zero unresolved references)** — to the scratchpad
