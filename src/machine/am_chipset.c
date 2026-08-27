@@ -384,10 +384,17 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * has already advanced the clock, so a refusal here would lose that
      * colour clock irrecoverably rather than report anything.
      */
-    if (timing->cck % 5u == 0u) {
+    if (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) {
         /* E = CCK/5, exact (F-CC1); phase 0 at reset (CC-3). The first
          * CCK a chipset ever sees is 1 - enter_one_cck ticks the clock
-         * first - so cck 0 is never observed and the first E is at 5. */
+         * first - so cck 0 is never observed and the first E is at 5.
+         *
+         * R0408 (ADR-0024 Decision 6): the literal 5 this line carried
+         * is now AM_TIMING_E_PERIOD_CCK, the clock owner's own spelling
+         * of its own ratio. NO BEHAVIOUR CHANGES - the constant IS 5 -
+         * but the bus's ESYNC cost now derives from the same name, and
+         * two spellings of one number is how the two would eventually
+         * have disagreed. */
         (void)am_cia_e_tick(&chipset->cia_a);
         (void)am_cia_e_tick(&chipset->cia_b);
     }

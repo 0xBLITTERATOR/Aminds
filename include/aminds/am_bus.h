@@ -13,7 +13,7 @@
  *      enters each colour clock;
  *   3. the CPU's TIME-DEBT BOOKKEEPING - how many word bus cycles have
  *      been granted since the last instruction boundary, and whether
- *      the most recent grant's own two colour clocks have been paid.
+ *      the most recent grant's own colour clocks have been paid.
  *
  * It owns no memory, no CPU state and no chipset state (Manifest
  * Sec 15.6, one owner per state element).
@@ -21,7 +21,11 @@
  * WHAT A GRANT COSTS. The 68000 clock is exactly 2 x CCK (ADR-0013
  * Decision 1), and one 16-bit bus cycle is four 68000 clock periods
  * (research finding F-9) - so one granted word bus cycle is exactly
- * 2 CCK. A denial costs exactly one CCK.
+ * 2 CCK. A denial costs exactly one CCK. R0408 (ADR-0024) adds the one
+ * exception, and it is a class rather than a special case: an ESYNC
+ * cycle - a CIA-window access - costs 5..9 CCK by the E phase it starts
+ * at, because the peripheral cycle it models ends where E does. See
+ * am_bus_access_class_t below for the whole of it.
  *
  * WHEN A GRANT IS POSSIBLE. A slot is CPU-eligible if and only if
  * `hpos` is EVEN. That parity is read from the STRUCTURE of the Amiga
@@ -95,30 +99,76 @@ typedef enum am_bus_width {
 } am_bus_width_t;
 
 /*
- * The access class of one bus cycle (R0356, ADR-0016 Decision 3) - the
- * region model F-8 promised, delivered as exactly one bit of decode:
+ * The access class of one bus cycle (R0356, ADR-0016 Decision 3; the
+ * third class is R0408, ADR-0024 Decision 1) - the region model F-8
+ * promised:
  *
  *   - ARBITRATED: the cycle contends for the CPU's even slot (H-3)
- *     exactly as R0352 built it. Chip RAM, and the custom-register
- *     window by inference H-M7.
+ *     exactly as R0352 built it, and costs its two CCK once granted.
+ *     Chip RAM, slow RAM, and the custom-register window by inference
+ *     H-M7.
  *   - UNCONDITIONED: no slot-eligibility test - the grant is
  *     immediate, and the cycle still costs its two CCK. ROM (H-4's
- *     convention), the CIA pages (H-M4, until the E clock exists),
- *     every placeholder device, and unmapped space.
+ *     convention), every placeholder device, and unmapped space.
+ *   - ESYNC: the cycle synchronizes to the 68000's E clock, and its
+ *     DURATION is therefore a function of the E phase it starts at,
+ *     not a constant. The two CIA windows, and today nothing else.
+ *
+ * WHAT ESYNC IS (ADR-0024 Decisions 1, 2 and 4). A CIA-window access is
+ * a VPA peripheral cycle: the processor asserts VPA, waits for the E
+ * clock, and "the cycle length is entirely dependent on the
+ * relationship of the assertion of VPA to the E clock" (M68000 User's
+ * Manual Appendix B, finding F-ES3). The cycle completes at the next
+ * E-period ANCHOR, so its duration in CCK is
+ *
+ *     AM_TIMING_E_PERIOD_CCK
+ *       + ((AM_TIMING_E_PERIOD_CCK - (cck % AM_TIMING_E_PERIOD_CCK))
+ *          % AM_TIMING_E_PERIOD_CCK)
+ *
+ * = 5, 9, 8, 7 or 6 CCK by start phase = 10, 18, 16, 14 or 12 68000
+ * clocks. The best case, 10 clocks, is printed twice (Figure 10-6's 20
+ * half-states, F-ES1; Figure B-4's axis, F-ES4). Hardware's worst case
+ * is 19 clocks, printed in Figure B-5 (F-ES5); the model's reachable
+ * worst is 18, and the missing clock is convention CC-11 - machine time
+ * is quantised to CCK = 2 clocks by ADR-0013 Decision 1, so every bus
+ * cycle starts on the even clock grid and only 5 of E's 10 clock phases
+ * exist. CC-11 fixes E's edges on that grid, which makes those five
+ * durations EXACT realizations of one physical alignment rather than
+ * approximations of both. It is permanent, and that is its strength:
+ * Sec 3.7's ring counter "may come up in any state" at every power-on,
+ * so no historical software can depend on any particular phase.
+ *
+ * AND WHERE ITS TRANSFER HAPPENS: at the anchor, i.e. at the END of the
+ * cycle. An ESYNC cycle elapses its WHOLE duration before
+ * am_bus_cpu_cycle returns, leaving cycle_cck_debt at 0, so the
+ * caller's transfer lands where the hardware's does - "the data is
+ * latched as E goes low internally" (F-ES2). A CIA read therefore
+ * returns the value as of the cycle's end, and a write takes effect
+ * there.
  *
  * WHAT THE CLASS DOES NOT CHANGE (U5/C4): the grant's accounting.
- * UNCONDITIONED increments cpu_word_cycles exactly as ARBITRATED does,
- * because the instruction boundary's remainder charge is
- * published_n/2 - 2*cpu_word_cycles over GRANTED word cycles, not
- * arbitrated ones - a class that did not count would charge its own
- * two CCK and then the full remainder again, doubling the cost of
- * every ROM-resident instruction. Only the eligibility loop is
- * class-conditional; the debt, the transfer point and the accounting
- * are one engine.
+ * Every class increments cpu_word_cycles, because the instruction
+ * boundary's remainder charge is published_n/2 - 2*cpu_word_cycles over
+ * GRANTED word cycles, not arbitrated ones - a class that did not count
+ * would charge its own CCK and then the full remainder again, doubling
+ * the cost of every ROM-resident instruction. That is also what keeps
+ * an ESYNC cycle's extra time composing ON TOP of a documented total
+ * and never inside it: `granted_cck` at the boundary stays the NOMINAL
+ * 2 CCK per granted cycle, so an instruction costs its documented n
+ * plus (duration - 2) of E wait.
+ *
+ * ADR-0016 Decision 3's original invariant - "what the class changes is
+ * only whether the eligibility loop runs; the debt, the transfer and
+ * the accounting are identical" - is REDEFINED here under Manifest
+ * Sec 24.2, in the controlled shape ADR-0016 Decision 2 itself used: it
+ * holds for THE TWO ORIGINAL CLASSES, and ESYNC derives its debt from
+ * the master clock's E phase and settles it before the transfer. The
+ * accounting clause survives for all three.
  */
 typedef enum am_bus_access_class {
     AM_BUS_ACCESS_ARBITRATED = 0,
-    AM_BUS_ACCESS_UNCONDITIONED = 1
+    AM_BUS_ACCESS_UNCONDITIONED = 1,
+    AM_BUS_ACCESS_ESYNC = 2
 } am_bus_access_class_t;
 
 /*
@@ -160,13 +210,35 @@ typedef enum am_bus_trace_kind {
 
 /*
  * EXACTLY 24 BYTES, laid out with no implicit padding and an explicit
- * reserved word that is always zero. Two traces can therefore be
+ * reserved half-word that is always zero. Two traces can therefore be
  * compared byte-for-byte and the result means something - the same
  * byte-wise determinism ADR-0014 Decision 1 required of the timing
- * struct. A test asserts both the size and that reserved stays zero.
+ * struct. A test asserts the size, that reserved stays zero, and that
+ * the comparison can see every field the record carries.
+ *
+ * R0408 (ADR-0024, re-attempt condition 4) SPLIT the old 32-bit
+ * reserved word into `e_wait` and a 16-bit reserved half, and the three
+ * contracts that shaped it are architectural, not incidental:
+ *
+ *   (i)  `waits` is NOT overloaded. It is hypothesis H-3's observable -
+ *        "how long is the wait when mis-phased?" - and the instrument
+ *        R0396 built to settle H-3 would have been destroyed by making
+ *        it mean two different waits at once. E time gets a SIBLING
+ *        field.
+ *   (ii) The record stays exactly 24 bytes. The sibling comes OUT of
+ *        the reserved word rather than growing the struct, so the
+ *        byte-comparison determinism contract is untouched.
+ *   (iii)`cck` keeps its documented meaning - machine time AT THE
+ *        TRANSFER. Under ADR-0024 Decision 4 an ESYNC cycle transfers
+ *        at its anchor, so am_bus.c writes the record AFTER the wait.
+ *        That is also why e_wait carries the FULL duration rather than
+ *        the excess over a nominal cycle: `cck - e_wait` recovers the
+ *        instant the cycle STARTED, which is otherwise unrecoverable,
+ *        and the excess that composes on top of a documented total is
+ *        the derived quantity (e_wait - 2), not the primitive one.
  */
 typedef struct am_bus_trace_record {
-    uint64_t cck;          /* machine time AT the event */
+    uint64_t cck;          /* machine time AT the transfer */
     uint32_t address;      /* CYCLE: the access address. BOUNDARY: 0 */
     uint16_t waits;        /* CYCLE: CCK spent denied before the grant */
     uint16_t published_n;  /* BOUNDARY: the instruction's published n */
@@ -174,7 +246,10 @@ typedef struct am_bus_trace_record {
     uint8_t  is_write;     /* CYCLE only */
     uint8_t  width;        /* CYCLE only: am_bus_width_t */
     uint8_t  cls;          /* CYCLE only: am_bus_access_class_t */
-    uint32_t reserved;     /* always 0 - see the byte-comparison note above */
+    uint16_t e_wait;       /* CYCLE: an ESYNC cycle's FULL duration in CCK
+                            * (5..9); 0 for every other class and for
+                            * boundary records (R0408) */
+    uint16_t reserved;     /* always 0 - see the byte-comparison note above */
 } am_bus_trace_record_t;
 
 typedef struct am_bus_trace {
@@ -217,19 +292,36 @@ typedef struct am_bus {
     uint16_t cpu_word_cycles;
 
     /*
-     * 0 or 2: the colour clocks the most recent grant still owes.
+     * The colour clocks the most recent grant still owes. 0 or 2 for an
+     * ARBITRATED or UNCONDITIONED cycle; ALWAYS 0 once an ESYNC cycle
+     * has returned, and transiently 5..9 while one is being paid.
      *
      * ADR-0015 Decision 4 says a granted word cycle "performs its
-     * transfer at the grant CCK and then elapses two CCK". This field
-     * is the DEFERRED-ELAPSE form of exactly that: the transfer happens
-     * at the grant, and the two CCK are consumed the moment before
-     * anything could observe the machine again - the next eligibility
-     * test, an idle elapse, or the instruction boundary. Paying them
-     * lazily rather than eagerly is what leaves the machine sitting ON
-     * the grant slot while its own transfer is performed by the caller,
-     * which is what "at the grant CCK" means. The observable trace is
+     * transfer at the grant CCK and then elapses two CCK". For the two
+     * original classes this field is the DEFERRED-ELAPSE form of
+     * exactly that: the transfer happens at the grant, and the two CCK
+     * are consumed the moment before anything could observe the machine
+     * again - the next eligibility test, an idle elapse, or the
+     * instruction boundary. Paying them lazily rather than eagerly is
+     * what leaves the machine sitting ON the grant slot while its own
+     * transfer is performed by the caller, which is what "at the grant
+     * CCK" means. For those two classes the observable trace is
      * identical either way, and Decision 4's worked reset example is
-     * the binding check on that claim.
+     * the binding check on that claim - a check ADR-0024 does not
+     * disturb, because reset fetches ROM and ROM is UNCONDITIONED.
+     *
+     * R0408 REDEFINES BOTH OF THOSE CLAUSES FOR ESYNC CYCLES, under
+     * Manifest Sec 24.2 and named in ADR-0024's Amends record as a
+     * controlled redefinition of ADR-0015 Decision 4. An ESYNC cycle
+     * sets its whole duration as debt and settles it INSIDE
+     * am_bus_cpu_cycle, before returning - so the caller's transfer
+     * lands at the anchor, and no residue is left for a later settle to
+     * pay. And the observable trace is NOT identical either way there:
+     * moving the elapse from after the transfer to before it is
+     * precisely what makes a CIA read return the post-tick value
+     * (ADR-0024 Decision 4; the acceptance suite asserts the
+     * difference). This is an obligation revision 2 CREATED with its
+     * own fidelity fix, not one it inherited.
      */
     uint8_t cycle_cck_debt;
 
@@ -343,18 +435,27 @@ am_status_t am_bus_reset(am_bus_t *bus);
  * immediately after this returns AM_OK - the transfer belongs to the
  * grant CCK, before any other participant's next slot.
  *
- * Machine time advances inside this call: one CCK per denial while the
- * slot is not CPU-eligible, plus the previous grant's outstanding two
- * CCK, all of it through the per-CCK order documented at the top of
- * this file. All argument validation completes BEFORE any CCK is
- * consumed, so a rejected request advances no machine time.
+ * Machine time advances inside this call: the previous grant's
+ * outstanding CCK, one CCK per denial while the slot is not
+ * CPU-eligible, and - for an ESYNC cycle only - its own WHOLE duration,
+ * all of it through the per-CCK order documented at the top of this
+ * file. All argument validation completes BEFORE any CCK is consumed,
+ * so a rejected request advances no machine time.
+ *
+ * FOR AN ESYNC CYCLE THE CONTRACT ABOVE IS SHARPER, and the caller does
+ * not have to know it to be correct - only to understand what it
+ * measured: the cycle's whole duration is already elapsed when this
+ * returns, cycle_cck_debt is 0, and the machine sits ON the E anchor
+ * where the transfer belongs (ADR-0024 Decision 4).
  *
  * `address`, `is_write` and `width` are carried, not consulted: they
  * are ADR-0013 Decision 6's bus-cycle vocabulary, the attachment point
  * Manifest Sec 23.2's future trace hook was promised. `cls` (R0356) is
  * the first of them to be CONSULTED - the promised region decode,
- * arrived as ADR-0016 Decision 3's access class: it selects whether
- * the slot-eligibility loop runs, and nothing else (see
+ * arrived as ADR-0016 Decision 3's access class. R0356 could say it
+ * selected "whether the slot-eligibility loop runs, and nothing else";
+ * R0408 makes that two things - whether the eligibility loop runs, and
+ * how long the granted cycle lasts - and no more than two (see
  * am_bus_access_class_t above for what deliberately does not change).
  *
  * Params: bus - must be initialized.
@@ -362,8 +463,10 @@ am_status_t am_bus_reset(am_bus_t *bus);
  *         is_write - 0 for a read cycle, non-zero for a write cycle.
  *         width - AM_BUS_WIDTH_BYTE or AM_BUS_WIDTH_WORD; any other
  *                 value is rejected, never defaulted or clamped.
- *         cls - AM_BUS_ACCESS_ARBITRATED or AM_BUS_ACCESS_UNCONDITIONED;
- *               validated exactly as width is (ADR-0016 D3/C7).
+ *         cls - AM_BUS_ACCESS_ARBITRATED, AM_BUS_ACCESS_UNCONDITIONED
+ *               or AM_BUS_ACCESS_ESYNC; validated exactly as width is,
+ *               and a value outside the enumeration is rejected, never
+ *               defaulted or clamped (ADR-0016 D3/C7).
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED,
  *          or whatever status a participant's own tick reported.
  */

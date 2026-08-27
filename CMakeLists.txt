@@ -1348,6 +1348,22 @@ target_link_libraries(test_machine_cia PRIVATE aminds_machine)
 add_executable(test_machine_interrupts tests/machine/test_machine_interrupts.c)
 target_link_libraries(test_machine_interrupts PRIVATE aminds_machine)
 
+# R0408 (ADR-0024, Custom Chipset milestone): E-synchronized access -
+# the third bus access class. ONE suite, and its eight groups are the
+# eight the design document names: the per-phase cost table over all
+# five reachable E phases, the two extremes, the transfer-at-the-anchor
+# observable that separates ADR-0024 revision 2 from revision 1, the
+# word and long-access invariants, the E wait composing ON TOP of a
+# documented total, the other two classes' costs unchanged, determinism,
+# and the trace record's new sibling field.
+#
+# No oracle covers any of it: SingleStepTests and MCL68 are CPU-only and
+# never touch the CIA windows, so the evidence here is purpose-built
+# assertions against the M68000 User's Manual's Appendix B and Sec 4.1.1
+# / 10.11 / 3.7.
+add_executable(test_esync_access tests/machine/test_esync_access.c)
+target_link_libraries(test_esync_access PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1794,6 +1810,7 @@ add_test(NAME memory_map COMMAND test_memory_map)
 add_test(NAME cia_core COMMAND test_cia_core)
 add_test(NAME machine_cia COMMAND test_machine_cia)
 add_test(NAME machine_interrupts COMMAND test_machine_interrupts)
+add_test(NAME esync_access COMMAND test_esync_access)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2071,6 +2088,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_machine_cia>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the interrupt backbone, INTENA/INTREQ and the derived IPL - test suite..."
     COMMAND $<TARGET_FILE:test_machine_interrupts>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - E-synchronized CIA access, the third bus access class - test suite..."
+    COMMAND $<TARGET_FILE:test_esync_access>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2156,4 +2175,5 @@ add_custom_target(verify
             test_machine_timed_bus test_machine_boundary_poll
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
+            test_esync_access
 )

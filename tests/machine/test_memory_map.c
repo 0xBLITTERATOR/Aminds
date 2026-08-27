@@ -494,15 +494,20 @@ static void test_am_memory_t_size_is_what_the_docs_claim(void)
 }
 
 /* ------------------------------------------------------------------ */
-/* Group 8 - the per-window timing class (ADR-0016 Decision 3).       */
+/* Group 8 - the per-window timing class (ADR-0016 Decision 3, and    */
+/* ADR-0024 Decision 1 for the third class).                          */
 /* R0355 shipped this group as the disclosed ARBITRATED-everywhere    */
 /* interim, naming its two odd-slot parity assertions as scheduled    */
 /* expiries for R0356 - which arrived and updated them: ROM and CIA   */
-/* cycles are UNCONDITIONED (no slot-eligibility wait, 2 CCK from any */
-/* slot, still counted in cpu_word_cycles per U5), while chip and the */
-/* custom-register window (inference H-M7) still pay the H-3 parity   */
-/* wait. The R0355 comments are kept beneath their updates, the way   */
-/* R0326's quarantine trail is kept.                                  */
+/* cycles became UNCONDITIONED (no slot-eligibility wait, 2 CCK from  */
+/* any slot, still counted in cpu_word_cycles per U5), while chip and */
+/* the custom-register window (inference H-M7) still pay the H-3      */
+/* parity wait. R0408 is the CIA half's OWN scheduled expiry, and it  */
+/* arrived: the two CIA windows are ESYNC, costing 5..9 CCK by the E  */
+/* phase they start at, so this group's CIA probe now states its      */
+/* phase instead of only its slot parity. ROM stays UNCONDITIONED and */
+/* chip stays ARBITRATED, both unchanged. The R0355 comments are kept */
+/* beneath their updates, the way R0326's quarantine trail is kept.   */
 /* ------------------------------------------------------------------ */
 static void test_interim_timing_every_window_arbitrated(void)
 {
@@ -557,23 +562,66 @@ static void test_interim_timing_every_window_arbitrated(void)
     /* The beam is now back on an odd slot (2 CCK from odd lands odd). */
     CHECK(m.timing.hpos % 2u == 1u,
           "an UNCONDITIONED cycle can END on an odd slot - nothing re-phases it");
+
+    /*
+     * R0408 (ADR-0024): the CIA windows are ESYNC now, so this probe's
+     * cost is a function of the E PHASE it starts at, not a constant -
+     * 5, 9, 8, 7 or 6 CCK from phases 0, 1, 2, 3, 4. A probe whose
+     * phase is INHERITED from whatever the lines above happened to
+     * cost is a figure that would change for reasons its own assertion
+     * does not name, so the phase is DRIVEN here and stated: this
+     * suite arrives at phase 2, and phase 2 costs 8.
+     *
+     * The drive is written as arithmetic rather than a bare assertion
+     * because it must hold TWO invariants at once, and the second is
+     * what the two neighbours below rest on: the target E phase, and
+     * the ODD hpos they assert. Advancing by 5 would preserve the phase
+     * but flip slot parity, so an odd correction takes one more whole E
+     * period. Today `drive` computes to zero - the lines above land on
+     * phase 2 by construction - and that is the point: it makes the 8
+     * below a consequence of a stated phase rather than an accident of
+     * arithmetic performed elsewhere in the function.
+     */
+    {
+        uint32_t phase = (uint32_t)(m.timing.cck % AM_TIMING_E_PERIOD_CCK);
+        uint32_t drive = (2u + AM_TIMING_E_PERIOD_CCK - phase)
+                         % AM_TIMING_E_PERIOD_CCK;
+
+        if ((drive & 1u) != 0u) {
+            drive += AM_TIMING_E_PERIOD_CCK;
+        }
+        CHECK(am_bus_elapse(&m.bus, drive) == AM_OK,
+              "the machine is driven to E phase 2 deliberately, preserving the odd "
+              "slot the two probes after this one depend on");
+    }
+    CHECK(m.timing.cck % AM_TIMING_E_PERIOD_CCK == 2u && m.timing.hpos % 2u == 1u,
+          "precondition, STATED: E phase 2, odd slot");
+
     before = m.timing.cck;
     CHECK(am_memory_read8(&m.memory, 0xBFE001u, (uint8_t *)&w) == AM_OK,
           "CIA-A read8 from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
-          "the CIA window from an odd slot costs 2 CCK - UNCONDITIONED per "
-          "H-M4 until the E clock exists (R0356, ADR-0016 D3; was 3 under "
-          "R0355's disclosed interim)");
+    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 8u,
+          "*** the CIA window from E PHASE 2 costs 8 CCK - ESYNC, the cycle "
+          "completing at the next E anchor (R0408, ADR-0024 D1/D2). H-M4 is "
+          "DISCHARGED: this row read 2 under R0356's UNCONDITIONED interim and 3 "
+          "under R0355's, and both were the disclosed fidelity debt this figure "
+          "repays");
 
     /* ARBITRATED still waits - pinned beside the class that does not.
-     * Chip from this odd slot: 1 CCK eligibility wait + 2 CCK cycle. */
+     * Chip from this odd slot: 1 CCK eligibility wait + 2 CCK cycle.
+     * R0408: the ESYNC probe above ended on an E anchor, and 8 is even,
+     * so the slot parity this probe needs survived it - PINNED rather
+     * than assumed, because it is exactly the kind of order dependency
+     * a class change breaks silently. */
     CHECK(m.timing.hpos % 2u == 1u, "still on an odd slot for the chip probe");
+    CHECK(m.timing.cck % AM_TIMING_E_PERIOD_CCK == 0u,
+          "and on an E anchor, because the ESYNC cycle before it ended on one");
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK,
           "chip read16 from an odd slot is granted");
     CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
           "chip from an odd slot still costs 3 CCK - ARBITRATED waits for "
-          "the even slot (H-3), unchanged by R0356");
+          "the even slot (H-3), unchanged by R0356 and by R0408");
 
     /* The custom-register window is ARBITRATED by inference H-M7 (not
      * by F-M4 - ADR-0016 C8): pinned test-visibly so the inference has

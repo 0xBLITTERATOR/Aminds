@@ -21,13 +21,12 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0404** — the milestone's own Gate 0 research
-(`releases/R0404_Custom_Chipset_Ground_Truth/docs/research_custom_chipset_ground_truth.md`),
-which also resolved the campaign's deferred P1-f by absorbing its
-questions.
+**Last frozen release: R0407** (interrupt backbone; before it R0406
+CIA implementation, R0405 CIA architecture, R0404 the milestone's
+Gate 0 research that also resolved P1-f). **R0408 (E-synchronized
+access) is OPEN at Gate 2 re-attempt.**
 
-**R0405 (CIA architecture) is OPEN at Gate 2 re-attempt.** History,
-compressed: ADR-0022 revision 1 was ratified by Francesco in writing
+**R0405 gate history (now frozen; kept compressed for the record):** ADR-0022 revision 1 was ratified by Francesco in writing
 2026-08-26 with the Gate 2 review in flight; the review returned
 **FAIL** (3 blocking findings, 11 conditions). The decisive finding:
 revision 1's reset convention CC-4 contradicted AHRM node0153 — one of
@@ -90,12 +89,16 @@ PASS / 0 FAIL** (+131). Gate history: ADR-0023 rev 1 FAILED Gate 2
 falsely-"complete" subtree disproved CC-6's silence premise →
 re-decided EDGE as I-4; RESET-vs-Paula undecided → D6; `max`
 unnumbered → CC-9 OR); rev 2 PASSED WITH CONDITIONS (10, applied);
-Gate 3 on Opus (rule 13); ADR-0023 RATIFIED before freeze. **Two
+Gate 3 on Opus (rule 13); ADR-0023 RATIFIED before freeze. **Three
 errata now recorded on the completeness failure mode** (R0404
-Appendix F; R0407 RKM ch. 26) — standing correctives: extract and
-diff the link graph, and never write "the sources do not state X"
-without checking what they state adjacent to X (the re-attempt
-reviewer's addendum, adopted).
+Appendix F; R0407 RKM ch. 26; R0408 the UM's scanned Appendix B,
+invisible to the text layer) — standing correctives: extract and
+diff the link graph; never write "the sources do not state X"
+without checking what they state adjacent to X; and **a source
+survey states what the PDF's page count says the document contains,
+not what its text layer happens to surrender** (the TOC listed
+Appendix B, the text ended at Appendix A — that mismatch was the
+tell).
 
 **Next action: the E-synchronized access release** — H-M4's
 implementation (CIA pages leave UNCONDITIONED; the E-clock VPA cycle
@@ -140,8 +143,8 @@ range is not an enumeration** — every live item is listed.
 | **H-1** (NTSC long-line phase) | open | Agnus beam counter work |
 | **H-2** (intra-instruction bus placement) | open | bus-trace evidence; R0404 F-CC5 confirms no source shortcut exists |
 | **H-3** (CPU slot phase / mis-phase wait) | open | first real DMA competitor (Blitter) stresses it |
-| **H-6** (IACK duration + E phase) | **3/4 discharged at R0404** | residual: per-phase VPA duration table — the **E-sync release** (ADR-0022 D7 / ADR-0023 D7; this row previously said interrupt-integration, corrected per §11.1 at R0407's Gate 2) |
-| **H-7** (IPL sample point) | open; **became consequential at R0407** (Paula now drives the level); the boundary-poll convention stands | Figure 5-11 re-read deferred to the E-sync/bus-timing release (ADR-0023 D7: no intra-instruction sampling granularity exists yet to distinguish readings) |
+| **H-6** (IACK duration + E phase) | **data-access half discharged at R0408** (per-phase table sourced: best 10 / worst 19 clocks, Appendix B read); **IACK half source-answered** (F-ES6: the vector fetch IS an E-synchronized cycle) with the model keeping X-C7's printed 44(5/3) as a **disclosed §24.3 deviation** (ADR-0024 D5) | resolution: a dedicated entry-timing release reusing the ESYNC mechanism |
+| **H-7** (IPL sample point) | open; consequential since R0407; the boundary-poll convention stands; **R0408 disposed of it explicitly** (ADR-0024 D7): the ESYNC change alters cycle durations, not sampling granularity | Figure 5-11 re-read moves to the bus-trace/Visual68000 track, where intra-instruction evidence first exists |
 | **H-8** (pre-fault clocks) | open | bus-trace evidence |
 | **H-9** (CIA TOD wiring) | **limb 1 VERIFIED, limb 2 corrected at R0404** | residual: TICK's physical origin — A500 schematics |
 | **H-M1/M3** (unmapped/device conventions) | open | windows claimed as components arrive |

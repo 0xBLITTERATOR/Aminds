@@ -42,8 +42,22 @@ static void test_the_record_is_byte_comparable(void)
           "a record is exactly 24 bytes - laid out with no implicit padding, so "
           "two traces compared byte-for-byte give a meaningful answer");
     memset(&r, 0xFF, sizeof(r));
+    r.e_wait = 0u;
     r.reserved = 0u;
-    CHECK(r.reserved == 0u, "the reserved word exists and is settable to zero");
+    CHECK(r.reserved == 0u, "the reserved half-word exists and is settable to zero");
+    /*
+     * R0408 (ADR-0024, re-attempt condition 4(ii)): the E wait came OUT
+     * of this record's old 32-bit reserved word - a sibling uint16_t
+     * beside a uint16_t reserved half - rather than being added to the
+     * end of the struct. The size assertion above is what makes that a
+     * contract instead of an intention: growing the record would have
+     * changed the byte-comparison determinism contract every trace
+     * comparison in this file rests on.
+     */
+    CHECK(r.e_wait == 0u,
+          "*** and the E wait sits BESIDE it in the same 32 bits the reserved word "
+          "used to occupy - the record did not grow, so two traces are still "
+          "comparable byte-for-byte");
 }
 
 static void test_tracing_is_off_by_default(void)

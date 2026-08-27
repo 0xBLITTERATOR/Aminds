@@ -84,7 +84,8 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
  */
 static void trace_record(am_bus_t *bus, uint8_t kind, uint32_t address,
                          uint16_t waits, uint16_t published_n,
-                         uint8_t is_write, uint8_t width, uint8_t cls)
+                         uint8_t is_write, uint8_t width, uint8_t cls,
+                         uint16_t e_wait)
 {
     am_bus_trace_t *tr = bus->trace;
     am_bus_trace_record_t *rec;
@@ -102,6 +103,7 @@ static void trace_record(am_bus_t *bus, uint8_t kind, uint32_t address,
     rec->is_write = is_write;
     rec->width = width;
     rec->cls = cls;
+    rec->e_wait = e_wait; /* R0408: an ESYNC cycle's full duration; 0 otherwise */
     rec->reserved = 0u;  /* explicit: two traces are compared byte-wise */
     tr->count++;
 }
@@ -178,6 +180,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
 {
     am_status_t status;
     uint16_t waits = 0u;
+    uint16_t e_wait = 0u;
 
     if (bus == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -188,9 +191,13 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
     if (width != AM_BUS_WIDTH_BYTE && width != AM_BUS_WIDTH_WORD) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
-    if (cls != AM_BUS_ACCESS_ARBITRATED && cls != AM_BUS_ACCESS_UNCONDITIONED) {
+    if (cls != AM_BUS_ACCESS_ARBITRATED && cls != AM_BUS_ACCESS_UNCONDITIONED
+            && cls != AM_BUS_ACCESS_ESYNC) {
         return AM_ERROR_INVALID_ARGUMENT; /* validated as width is - never
-                                           * defaulted or clamped (ADR-0016 D3/C7) */
+                                           * defaulted or clamped (ADR-0016 D3/C7).
+                                           * R0408 taught it a THIRD value, not a
+                                           * fall-through: the guard still rejects
+                                           * everything outside the enumeration. */
     }
     /* R0396: that day arrived. `address` and `is_write` are consulted
      * by the trace hook below, exactly as this comment anticipated -
@@ -214,11 +221,14 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
      *
      * R0356 (ADR-0016 Decision 3): the eligibility test is what the
      * access class selects, and it is ALL it selects. An UNCONDITIONED
-     * cycle - ROM, CIA, placeholder devices, unmapped space - never
+     * cycle - ROM, placeholder devices, unmapped space - never
      * contended for the chip bus on real hardware, so it proceeds
      * straight to its grant; the grant itself (the debt, the transfer
-     * point, the cpu_word_cycles accounting) is identical for both
-     * classes, per U5's double-charge argument in am_bus.h.
+     * point, the cpu_word_cycles accounting) is identical for the two
+     * ORIGINAL classes, per U5's double-charge argument in am_bus.h.
+     * R0408 (ADR-0024, Sec 24.2 redefinition): ESYNC also skips the
+     * eligibility loop but derives its own duration and settles it in
+     * full before the transfer - the branch below.
      */
     if (cls == AM_BUS_ACCESS_ARBITRATED) {
         while (!cpu_slot_is_eligible(bus)) {
@@ -231,21 +241,85 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
     }
 
     /*
-     * Granted. The caller performs its own transfer immediately, at
-     * this CCK; the cycle's two colour clocks become debt, paid before
-     * anything can observe the machine again.
+     * Granted - and the count happens HERE, before any wait, for every
+     * class. ADR-0015 Decision 6's posture is that a grant that
+     * happened cannot be uncharged, so if a participant fails while the
+     * E wait below is being paid, the cycle still counts against the
+     * instruction's boundary charge. It is the only order that leaves
+     * the failure path defined rather than accidental.
      */
     bus->cpu_word_cycles++;
-    bus->cycle_cck_debt = (uint8_t)AM_BUS_CYCLE_CCK;
+
+    if (cls == AM_BUS_ACCESS_ESYNC) {
+        /*
+         * R0408 (ADR-0024 Decisions 2 and 4) - THE E-SYNCHRONIZED
+         * CYCLE. The peripheral cycle completes at the next E-period
+         * anchor, so its duration is one whole period plus whatever is
+         * left of the period this cycle started inside.
+         *
+         * THE SPELLING IS LOAD-BEARING and is the ADR's own (Decision
+         * 2 carries it exclusively). The apparently equivalent modular
+         * form `(0 - phase) % 5` is WRONG under C's unsigned semantics
+         * at FOUR of the five phases, and at any width this code could
+         * use: 2^32 and 2^64 are both congruent to 1 (mod 5), so the
+         * wrapped subtraction computes `(1 - phase) mod 5` - an
+         * off-by-one in PHASE rather than one bad value at the extreme.
+         * Written as below, the subtraction's operands are 5 and 0..4
+         * so it never wraps at all: the inner result is 1..5, the outer
+         * remainder 0..4, and the duration 5..9. `bus->timing->cck`
+         * here is the CYCLE'S START CCK - the previous grant's debt is
+         * already settled above, and an ESYNC cycle runs no eligibility
+         * loop.
+         */
+        uint64_t duration = (uint64_t)AM_TIMING_E_PERIOD_CCK
+            + ((AM_TIMING_E_PERIOD_CCK
+                - (bus->timing->cck % AM_TIMING_E_PERIOD_CCK))
+               % AM_TIMING_E_PERIOD_CCK);
+
+        e_wait = (uint16_t)duration;
+        /*
+         * THE WHOLE DURATION IS ELAPSED BEFORE THIS RETURNS - not the
+         * duration less a nominal cycle, and no 2-CCK residue is left
+         * as debt. That is what puts the caller's transfer AT THE
+         * ANCHOR, which is where the hardware's is: "the data is
+         * latched as E goes low internally" (F-ES2), and Sec 10.11's
+         * Note 2 puts E's fall on the same S6 edge Sec 4.1.1 puts the
+         * latch on. It is the one thing revision 1 of ADR-0024 got
+         * wrong, and the reason revision 1 failed its Gate.
+         *
+         * Reusing cycle_cck_debt + settle_debt rather than a private
+         * loop is deliberate: a participant that fails mid-wait then
+         * leaves the REMAINING wait outstanding instead of silently
+         * forgiving it, exactly as it does for a nominal cycle's two
+         * CCK. uint8_t is wide enough - the duration is 5..9.
+         */
+        bus->cycle_cck_debt = (uint8_t)duration;
+        status = settle_debt(bus);
+        if (status != AM_OK) {
+            return status;
+        }
+    } else {
+        /*
+         * The two original classes, unchanged: the caller performs its
+         * own transfer immediately, at this CCK, and the cycle's two
+         * colour clocks become debt, paid before anything can observe
+         * the machine again.
+         */
+        bus->cycle_cck_debt = (uint8_t)AM_BUS_CYCLE_CCK;
+    }
     /*
-     * R0396. Recorded AT the grant, before the two CCK become debt, so
-     * `cck` is the machine time the transfer happens at rather than the
-     * time the next observer would see. One predictable branch when
-     * tracing is off.
+     * R0396, as R0408 leaves it: recorded at the instant the CALLER'S
+     * TRANSFER HAPPENS, so `cck` keeps its documented meaning for all
+     * three classes. For a nominal cycle that is the grant, before the
+     * two CCK become debt; for an ESYNC cycle it is the anchor, after
+     * the whole wait - which is why this sits below the branch rather
+     * than above it. `cck - e_wait` recovers the cycle's start. One
+     * predictable branch when tracing is off.
      */
     if (bus->trace != NULL) {
         trace_record(bus, (uint8_t)AM_BUS_TRACE_CYCLE, address, waits, 0u,
-                     (uint8_t)(is_write ? 1 : 0), (uint8_t)width, (uint8_t)cls);
+                     (uint8_t)(is_write ? 1 : 0), (uint8_t)width, (uint8_t)cls,
+                     e_wait);
     }
     return AM_OK;
 }
@@ -357,6 +431,7 @@ am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
         else if (ra->cls != rb->cls)                  { field = "access class"; }
         else if (ra->cck != rb->cck)                  { field = "cck"; }
         else if (ra->waits != rb->waits)              { field = "waits"; }
+        else if (ra->e_wait != rb->e_wait)            { field = "E wait"; }
         else if (ra->published_n != rb->published_n)  { field = "published n"; }
         else if (ra->reserved != rb->reserved)        { field = "reserved (must be 0)"; }
 
@@ -406,6 +481,17 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
     }
 
     documented_cck = (uint32_t)published_n / 2u;
+    /*
+     * THE NOMINAL GRANTED TIME - two CCK per granted word cycle - and
+     * NOT the machine time those cycles actually consumed. Under R0356
+     * the two coincided, so the distinction did not have to be drawn;
+     * R0408 (ADR-0024 D4) makes an ESYNC cycle cost 5..9 CCK while this
+     * quantity still counts it as 2, and that is deliberate rather than
+     * an oversight. It is what keeps an instruction's DOCUMENTED total
+     * charged in full with the E wait composing ON TOP of it, never
+     * inside it - the same rule R0353's suites already assert for
+     * arbitration denials, which this line has never counted either.
+     */
     granted_cck = (uint32_t)bus->cpu_word_cycles * AM_BUS_CYCLE_CCK;
 
     if (documented_cck > granted_cck) {
@@ -415,13 +501,21 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
         }
     }
     /*
-     * else: convention X-C6. The granted bus time already meets or
+     * else: convention X-C6. The NOMINAL granted time already meets or
      * exceeds the published cost, so nothing further is charged and the
      * total stands at the time actually granted. Reachable only for a
      * Group-0-consumed execution with a deep effective address, whose
      * pre-fault cycles the sources do not document (hypothesis H-8);
      * the invariant 4*(r+w) <= n over every published cell is what
      * makes that the only reachable case.
+     *
+     * R0408 does NOT widen this branch, and the reason is the same
+     * distinction the comment above draws: X-C6 tests the nominal
+     * quantity, so an ESYNC cycle's extra 3..7 CCK cannot push an
+     * instruction into it. Real time exceeding the documented total is
+     * the ordinary case for a CIA access, not the X-C6 case - the wait
+     * composes on top and the remainder is computed as if it had not
+     * happened.
      */
 
     /*
@@ -433,7 +527,7 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
      */
     if (bus->trace != NULL) {
         trace_record(bus, (uint8_t)AM_BUS_TRACE_BOUNDARY, 0u, 0u, published_n,
-                     0u, 0u, 0u);
+                     0u, 0u, 0u, 0u);
     }
 
     bus->cpu_word_cycles = 0u;

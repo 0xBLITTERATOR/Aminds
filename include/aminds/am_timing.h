@@ -60,6 +60,30 @@ typedef enum am_timing_standard {
 #define AM_TIMING_CPU_CLOCKS_PER_CCK     2u
 
 /*
+ * THE E CLOCK'S PERIOD, IN COLOUR CLOCKS - and unlike the three
+ * constants above this one IS used in machine arithmetic, which is why
+ * it sits in its own block rather than under their "never used" note
+ * (R0408, ADR-0024 Decision 6).
+ *
+ * E is the 6800-family peripheral clock the MC68000 generates for itself
+ * and the A500 wires to both 8520s: "the E signal ... is one-tenth of
+ * the clock frequency" (M68000 User's Manual Sec 3.7), and the 8520's
+ * Phi-2 input IS that E (node014D). The 68000 clock is exactly 2 x CCK
+ * (ADR-0013 Decision 1), so E = CPU/10 = CCK/5, an exact integer ratio
+ * with no residue - finding F-CC1, which reproduces the AHRM's own
+ * 709,379 Hz PAL figure exactly.
+ *
+ * ONE SPELLING, TWO CONSUMERS, and that is the whole point of naming it
+ * here: am_chipset.c's tick derives the CIAs' E pulses from it, and
+ * am_bus.c derives an ESYNC cycle's duration from it. The bus does not
+ * learn the chipset's rule and the chipset does not learn the bus's;
+ * both learn the CLOCK's, from its owner (Manifest Sec 15.6). A second
+ * spelling of this number is precisely the defect am_bus.c's own
+ * AM_BUS_CYCLE_CCK comment records having been bitten by once.
+ */
+#define AM_TIMING_E_PERIOD_CCK           5u
+
+/*
  * Historical line/frame structure, non-interlaced. Interlaced long
  * fields (313 / 263 lines, the Agnus LOF bit) are chipset state and are
  * out of scope until the Custom Chipset milestone.

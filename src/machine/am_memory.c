@@ -23,12 +23,18 @@
  * chipset attached, $BFE000-$BFEFFF and $BFD000-$BFDFFF decode to the
  * two 8520 register files, and a CIA-A PRA/DDRA write re-derives this
  * memory's own ROM overlay from the chip's port A bit 0 - discharging
- * ADR-0016 Decision 5's obligation. The window bounds and their
- * UNCONDITIONED class are UNCHANGED: E-synchronized access timing is
- * ADR-0022 D7's next release, and until then the CIA pages cost 2 CCK
- * where the hardware would cost up to an E period more - a live,
- * disclosed fidelity debt (Sec 24.3), no longer free now that the
- * registers respond.
+ * ADR-0016 Decision 5's obligation. R0406 left those two rows
+ * UNCONDITIONED at 2 CCK per access "where the hardware would cost up
+ * to an E period more", and recorded the gap as a live Sec 24.3
+ * fidelity debt.
+ *
+ * R0408 (ADR-0024) REPAYS THAT DEBT. Both CIA rows carry the third
+ * access class, AM_BUS_ACCESS_ESYNC: a CIA-window cycle is a VPA
+ * peripheral cycle that synchronizes to the 68000's E clock, so it
+ * costs 5..9 CCK by the E phase it starts at and performs its transfer
+ * at the E anchor rather than at the grant. Hypothesis H-M4 is
+ * DISCHARGED. The window bounds and the DEVICE region kind are
+ * unchanged; only the timing column moved.
  *
  * R0407 (ADR-0023) claims FOUR ADDRESSES of the $DFF000 placeholder -
  * Paula's INTENA/INTENAR/INTREQ/INTREQR - and with them adds a SECOND
@@ -83,8 +89,8 @@ static const region_row_t k_window_table[] = {
     /* $080000-$0FFFFF Extended chip: deliberately undecoded on the A500
      * reference configuration (ADR-0016 D1) -> UNMAPPED fall-through. */
     { 0x200000u, 0x9FFFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: primary auto-config space (unclaimed placeholder) */
-    { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b); class H-M4 until the E clock exists */
-    { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_UNCONDITIONED },  /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01); class H-M4 */
+    { 0xBFD000u, 0xBFDFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ESYNC },         /* F-M1: 8520-B; full-page bound is a CONVENTION beyond the printed BFD000-BFDF00 (D1 note b); class ESYNC - H-M4 DISCHARGED, the E clock exists (R0408, ADR-0024 D1) */
+    { 0xBFE000u, 0xBFEFFFu, AM_MEMORY_REGION_DEVICE, AM_BUS_ACCESS_ESYNC },         /* F-M1: 8520-A; same bound convention (printed BFE001-BFEF01); class ESYNC, same discharge */
     { 0xC00000u, 0xC7FFFFu, AM_MEMORY_REGION_SLOW, AM_BUS_ACCESS_ARBITRATED },      /* F-M1: "Internal expansion (slow) memory (on some systems)" - CONFIGURED, per Francesco's written ratification of 2026-08-24, through ADR-0016 D1/D7's own "when configured" provision. ARBITRATED: behind Agnus even though the custom chips cannot use it. */
     /* $C80000-$D7FFFF: the rest of the slow window is NOT populated in
      * the ratified configuration -> UNMAPPED fall-through (R0358). */
