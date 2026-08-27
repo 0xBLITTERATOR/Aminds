@@ -21,10 +21,13 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0408** (E-synchronized access — H-M4
-discharged, the access-timing debt repaid; before it R0407 interrupt
-backbone, R0406 CIA implementation, R0405 CIA architecture, R0404
-the milestone's Gate 0 research that also resolved P1-f). **The CIA
+**Last frozen release: R0410** (bitplane DMA — the fetch engine,
+the theft, the threaded storage path; verify **26,299/0**; four
+Gate 2 attempts, all archived — the physics closed at the third;
+**ADR-0026 awaits Francesco's ratification**). Before it: R0409
+Agnus skeleton, R0408 E-synchronized access (H-M4 discharged),
+R0407 interrupt backbone, R0406 CIA implementation, R0405 CIA
+architecture, R0404 the milestone's Gate 0 research. **The CIA
 phase of the milestone is COMPLETE** except deferred items on their
 named lists (SDR shifting, SP/FLAG, CNT drivers, the entry-timing
 deviation).
@@ -139,12 +142,13 @@ PASS WITH CONDITIONS, diff-verified); Gate 3 on Opus with the
 casualty sweep attributed and five mutation checks; Gate 4 confirmed
 independently. **ADR-0025 awaits Francesco's ratification.**
 
-**Next action: the bitplane-DMA release** (Agnus's own successor,
-per the component-order settlement in ADR-0025): DDFSTRT/DDFSTOP,
-BPLCON0 (discharging I-6, LPEN, LACE's carrier), BPLEN's even-slot
-stealing — the first real arbiter change, H-2/H-3's first stress.
-Own ADR, Gate 2 before freeze, the register sweep executed and
-shown (the meta-corrective governs).
+**Next action: the COPPER** (component order position 3): the
+MOVE/WAIT/SKIP instruction set (ch. 2, fully cached), its odd-cycle
+bus requests (node0048 — R0395's F-13 outlier, whose dissent the
+Copper release directly inherits), COPEN becoming load-bearing, WAIT
+consuming R0409's beam counters. Own ADR, Gate 2 before freeze, the
+sweep executed AND SHOWN. Owed to Francesco: **ADR-0026
+ratification** (presented 2026-08-29, four-attempt delta).
 
 *(Superseded original next-action text follows for context:)* The source problem
 is SOLVED in advance: on 2026-08-27 the session fetched **the
@@ -194,8 +198,8 @@ range is not an enumeration** — every live item is listed.
 | item | state | this milestone's involvement |
 |---|---|---|
 | **H-1** (NTSC long-line phase) | open; the LENGTHS were sourced at R0325 (`am_timing.c` quotes node004C verbatim) and **re-confirmed by R0409's record (F-AG11)**; the PHASE remains conventional, and the beam suite derives expectations from `am_timing_line_length()`, never asserting the phase as fact | phase: primary-source statement or hardware evidence |
-| **H-2** (intra-instruction bus placement) | open | bus-trace evidence; R0404 F-CC5 confirms no source shortcut exists |
-| **H-3** (CPU slot phase / mis-phase wait) | open | first real DMA competitor (Blitter) stresses it |
+| **H-2** (intra-instruction bus placement) | open; **first real competitor exists since R0410** (bitplane theft) | bus-trace evidence; the trace discriminates steal_wait from waits |
+| **H-3** (CPU slot phase / mis-phase wait) | open; **stressed since R0410** — the fetch engine denies real slots; `waits` keeps meaning mis-phase alone (steal_wait is the sibling) | bus-trace evidence on the two discriminated counters |
 | **H-6** (IACK duration + E phase) | **data-access half discharged at R0408** (per-phase table sourced: best 10 / worst 19 clocks, Appendix B read); **IACK half source-answered** (F-ES6: the vector fetch IS an E-synchronized cycle) with the model keeping X-C7's printed 44(5/3) as a **disclosed §24.3 deviation** (ADR-0024 D5) | resolution: a dedicated entry-timing release reusing the ESYNC mechanism — **the model runs SHORT by 6..15 clocks (3..7.5 CCK) per autovectored entry, one-sided, accumulating** (ADR-0024 D5); trigger: **no later than the Historical Boot milestone opens** (interrupt-heavy Kickstart code is where the bias accumulates); owner: the milestone release flow |
 | **H-7** (IPL sample point) | open; consequential since R0407; the boundary-poll convention stands; **R0408 disposed of it explicitly** (ADR-0024 D7): the ESYNC change alters cycle durations, not sampling granularity | Figure 5-11 re-read moves to the bus-trace/Visual68000 track, where intra-instruction evidence first exists |
 | **H-8** (pre-fault clocks) | open | bus-trace evidence |
@@ -207,10 +211,18 @@ range is not an enumeration** — every live item is listed.
 | **H-M7** (custom-reg ARBITRATED, has a failing observable) | open — **promoted at R0407** from unobservable inference to the live timing class of four registers (ADR-0023 D7's rider: interrupt suites assert ordering, never CCK totals resting on it) | Agnus work exercises the 3-CCK pin |
 | **H-M8** (disk slots, three lowest odd) | open convention | Paula disk work |
 | **DS-1** (prefetch) | decided: implement **before the Blitter** | its own release + ADR + Gate 2 |
-| **DS-2** (TAS lock) | open, **strengthened at R0404** (AHRM disowns TAS on Amiga) | the chipset arbiter quotes F-CC4 |
+| **DS-2** (TAS lock) | **disposed at R0410**: the first DMA participant exists, the ADR-0015 D12 trigger fired; resolved as no-lock-by-platform-doctrine (third independent TAS source — node012B: the indivisible RMW "will not fit into a DMA memory access slot") | residue: TAS's RMW timing against slot theft — the bus-trace/blitter evidence track |
 | **DS-3/DS-4** | prefetch class | discharge with DS-1 |
 | **I-8 residui** (hex reading of node00A2's chip-ID values; bits 7-1 rendered 0 against the bus-residue node00A2 itself documents) | open, LOW consequence: the PAL reference machine reads $00 under any reading — only the NTSC constant and unobserved bits are touched | trigger: **any release that reopens VPOSR** (bitplane-DMA touches BPLCON0, not VPOSR — realistically the ECS scope opening, today outside Roadmap §12, or hardware evidence if ever admitted); owner: the milestone release flow |
-| **CC-13** (DMACON reset = 0, genuine silence verified twice) | open | trigger: **the bitplane-DMA release** — the first where the enables become load-bearing and a wrong reset value has an observable; owner: the milestone release flow |
+| **CC-13** (DMACON reset = 0, genuine silence verified twice) | open, **trigger FIRED at R0410**: the enables gate a real engine and reset-0 has its observable (no fetch until enabled — in suite) | further discharge: hardware evidence only |
+| **I-6** (LOF=0) | open; carrier BPLCON0 arrived at R0410, LACE stored-not-consumed | trigger: the interlace-timing release (impact until then: interlaced software sees a permanently-short frame and no LOF toggle); owner: the milestone release flow |
+| **I-7** (BBUSY/BZERO=0) | sourced at R0409 (node0123/0126) | trigger: the blitter release re-derives; owner: the milestone release flow |
+| **CC-14** (BPU=111 fetches nothing; clamp-to-6 weighed and rejected) | open | trigger: hardware evidence; owner: the milestone release flow; the mid-line-BPU=7 edge pinned by test, one-line clarification due at ADR-0026 ratification |
+| **CC-15** (DDF windows inverted AFTER the hardware clamp claim nothing) | open | trigger: hardware evidence; owner: the milestone release flow |
+| **CC-16** (HIRES with BPU=5/6 — unsourced) | planes 1-4 only (the hires pattern's own cells) | trigger: hardware evidence; owner: the milestone release flow |
+| **SRC-1** (SouRce Conflict, coined at R0410: the DDFSTRT-$30 fetch/sprite discrepancy — figures+grid silence TWO sprites, node0089 says sprite 7 alone) | node0089 CONSTRAINS the sprite release's region derivation | trigger: that derivation, or hardware evidence; owner: the milestone release flow |
+| **Fetch-vs-fixed-grid overlap** | bitplane DMA takes precedence over sprite DMA (F-BP12, sourced); modelled when both requesters exist | trigger: the sprite release; owner: the milestone release flow |
+| **Light-pen latch** (VPOSR freeze under BPLCON0 LPEN, F-AG10/15) | deferred — no pen device in the reference configuration; LPEN stored, reset-0 sourced | trigger: a light-pen device entering Roadmap scope; owner: **Francesco** |
 | **Debt 1** (exception priority arbiter) | open | the release where interrupts, trace and errors first coincide |
 | **G-1…G-4** (R0402's register) | open | G-1 (16 over-decoded MOVE-to-CCR/SR opcodes) deserves an early slot |
 
@@ -230,7 +242,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(26,151 PASS / 129 suites since R0409); the corpus sweep via
+(26,299 PASS / 130 suites since R0410); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -246,3 +258,4 @@ two corpus properties worth not rediscovering.
 | **R0407** | Interrupt backbone: INTENA/INTREQ, I-4 edge latch, derived IPL, CC-9 composition, RESET clears Paula regs; verify 25,859/0; ADR-0023 ratified |
 | **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 RATIFIED 2026-08-28 |
 | **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
+| **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 awaiting ratification |
