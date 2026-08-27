@@ -148,7 +148,7 @@ outlier. Erratum correction to F-BP5: interlace does not "double the
 modulo" — node0074/0077's example goes 0 → 40: interlace ADDS ONE
 LINE'S BYTE COUNT.
 
-## The F-BP6 cross-check, RUN (the review's condition 6)
+## The F-BP6 cross-check, RUN (the FIRST attempt's condition 6; inverted at the THIRD attempt's condition 1)
 
 DDFSTRT $30, lores, BPU=4, under the figures' cells and R0395's
 grid: the extra unit claims odd cells $31(pl 4), $33(pl 2),
@@ -166,9 +166,10 @@ REGION'S BOUNDARY (or, ruled out by the lead-asymmetry derivation,
 the fetch phase), not the assignment. **Resolution: node0089
 CONSTRAINS the sprite release** — its own region derivation must
 satisfy "DDFSTRT $30 disables sprite 7 [alone]" or record the
-discrepancy against hardware evidence. Numbered residual **SRC-1**
-(renumbered out of the DS-n namespace R0400 registered for global
-disclosed simplifications): owner the milestone release flow;
+discrepancy against hardware evidence. Numbered residual **SRC-1** —
+**SRC-n = SouRce Conflict, coined here**: a recorded discrepancy
+BETWEEN primary statements (distinct from DS-n, R0400's registered
+namespace for global disclosed simplifications): owner the milestone release flow;
 trigger the sprite release's region derivation, or hardware
 evidence — a trigger that can actually fire.
 

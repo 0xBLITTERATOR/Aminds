@@ -1,6 +1,9 @@
 # ADR-0026 — Bitplane DMA: the fetch engine and the threaded storage path
 
-- **Status:** **Proposed, revision 3** (2026-08-28/29). Revision 1
+- **Status:** **Accepted subject to ratification** (2026-08-29,
+  revision 4 — the fourth Gate 2 attempt returned PASS WITH
+  CONDITIONS, ten conditions applied and verified in this revision).
+  History: revision 1
   FAILED its Gate 2 — six blockers, the sharpest being the SIXTH
   completeness erratum (the sweep's counts were published and its
   nodes unread: node0092's hardware mask, node0085's hardware clamp
@@ -14,10 +17,16 @@
   (including the AHRM's own hires-scroll case); the caller
   enumeration missed the stopped-CPU `am_bus_elapse` site; and the
   cross-check residual's "2-to-1" was a false majority over a
-  structural constraint. This is revision 3: the 4-CCK hires unit
-  (the seven-case table shown), EIGHT machine call sites, and the
-  discrepancy INVERTED into constraint SRC-1. Third attempt before
-  freeze. Ratification Francesco's.
+  structural constraint. Revision 3 carried the 4-CCK hires unit
+  (the seven-case table), EIGHT machine call sites, and the
+  discrepancy inverted into SRC-1 — and its **third attempt ALSO
+  FAILED** on three artifact-consistency blockers (the record
+  un-revised; the single-spelling repair absent from this ADR; the
+  hires modulo-gate hole), repaired at their sources in the rev-3
+  condition pass. The **fourth attempt returned PASS WITH
+  CONDITIONS** (ten — registration/coverage/wording; its own words:
+  "the physics did not move, the architecture did not move"),
+  applied as this revision 4. Ratification Francesco's.
 - **Date:** 2026-08-28
 - **Release:** R0410 (single release; Gate 3 on Opus per rule 13 —
   the bus API changes shape and the hottest loop gains real work).
@@ -49,10 +58,15 @@
   `am_memory.h` — the ADR-0015 E3 property, stated); only the
   call-level halves become "makes it TERMINATE". **And the
   termination gains its guard** (condition 5):
-  `check_bus_discipline.sh` gains a third check — `am_chipset.c`
-  calls only `am_memory_storage_*`, never a timed accessor, never
-  `am_bus_*` — because a fact that becomes breakable for the first
-  time deserves the guard the script's own header argues for.
+  `check_bus_discipline.sh` gains a third check, **worded
+  implementably** (the fourth attempt: comment prose already names
+  `am_bus_reset` four times in `am_chipset.c`): the participant TUs
+  — **`am_chipset.c` AND `am_cia.c`, the script's own explicit-list
+  discipline** — contain no CODE call (comment text excluded, e.g.
+  by stripping comments before the grep) to any timed memory
+  accessor or any `am_bus_*` function; only `am_memory_storage_*`
+  may appear. The guard exists because the "terminates" property
+  becomes breakable for the first time in this release.
   **ADR-0016 D1**: the $DFF000 window's claimed set grows by the
   F-BP1 fetch registers. **CC-13's trigger FIRES** (the enables
   become load-bearing — the register row said this release).
@@ -126,8 +140,10 @@ BPLxDAT latches as inspectable state.
    MAY fire more than once per line — deterministic, per-CCK honest,
    and BPLxPT reflects every add (stated as the observable it is).
    The line-wrap backstop is DEFENSIVE AND UNREACHABLE — the $D8
-   clamp ends every window by $DB — kept as defence, named as
-   unreachable (§7.2). **Enable semantics are per-slot** (the
+   clamp ends every window by **$DB in hires (4-CCK unit) and $DF in
+   lores (8-CCK unit), both short of the 227/228-CCK line** (the
+   fourth attempt corrected rev 3's hires-only bound) — kept as
+   defence, named as unreachable (§7.2). **Enable semantics are per-slot** (the
    CC-13 question, decided): `DMAEN && BPLEN` are evaluated at each
    slot — a mid-line disable stops the NEXT fetch, takes back
    nothing, and leaves pointers where they stand. Deterministic,
@@ -141,9 +157,11 @@ BPLxDAT latches as inspectable state.
    planes 4,2,3,1 (the ≤4-plane case rides slots the CPU never had,
    F-AG3), even cells 2 and 6 carry planes 6 and 5 (**the theft**:
    >4 lores planes steal exactly these); hires `[4,2,3,1]` repeating
-   over ALL cells (**the lockout claim holds at BPU=4** — with one
-   or two hires planes the claimed cells are odd and steal nothing;
-   review condition 9). A plane whose number exceeds BPU never
+   over ALL cells (**the lockout claim holds at BPU=4**; with one or
+   two hires planes the claimed cells are odd and steal nothing;
+   **BPU=3 steals HALF the even cells** — cell 2 carries plane 3;
+   the second attempt's condition 9, completed by the fourth's
+   NF-14). A plane whose number exceeds BPU never
    claims its cell, **and BPU=111 claims nothing at all — CC-14's
    explicit gate, ahead of the `plane <= BPU` test** (clamp-to-6
    weighed and rejected: it invents a seventh-plane rule the
@@ -252,8 +270,21 @@ BPLxDAT latches as inspectable state.
    therefore stands; **an I-6 register row is ADDED** (none exists —
    rev 2's "re-anchors" was in error) pointing at the
    interlace-timing release, with this release recorded as the
-   carrier's arrival — the verbatim row text is in Consequences. LPEN likewise stored;
-   the light-pen latch stays deferred (no pen).
+   carrier's arrival — the verbatim row text is in Consequences. LPEN likewise stored. **The light-pen latch, disposed the way I-6
+   is** (the fourth attempt's NF-7 — ADR-0025 anchored its
+   discharge here and a parenthesis is not a disposition): the
+   latch's trigger device does not exist in the reference
+   configuration and NO release in the current Roadmap scope brings
+   one — deferral with a named trigger that is a SCOPE EVENT, not a
+   release: "a light-pen input device entering scope (a Roadmap
+   revision)"; owner: Francesco (scope is his); **verbatim row**:
+   "Light-pen latch (VPOSR freeze under BPLCON0 LPEN, F-AG10/15) |
+   deferred — no pen device exists in the reference configuration;
+   LPEN stored, reset-0 sourced | trigger: a light-pen device
+   entering Roadmap scope; owner: Francesco |". ADR-0025's
+   "fires at the bitplane-DMA release" anchor is hereby amended for
+   this one trigger (§24.2-style, declared): the CARRIER fired
+   here; the latch awaits its device.
 
 7. **Scope boundary:** no Denise (no pixels, no BPLCON1/2, no
    colors); no sprites (their windows, their slots, the F-BP6
@@ -310,8 +341,13 @@ BPLxDAT latches as inspectable state.
 - CC-13's row DISCHARGES its trigger clause (the enables now gate a
   real engine; the reset-0 value now has its observable); H-2/H-3
   rows update (first real competitor exists); the I-6 row is ADDED
-  (D6); CC-14/CC-15/SRC-1 and the overlap row are added at
-  ratification, per the standing residual-registration rule.
+  (D6); CC-14/CC-15/**CC-16**/SRC-1 and the overlap row are added
+  at ratification, per the standing residual-registration rule.
+  **CC-16's verbatim row**: "CC-16 (HIRES with BPU=5/6 — unsourced
+  hardware territory) | the model fetches and advances planes 1-4
+  only (the hires pattern's own cells; a bare plane≤BPU would drift
+  planes 5-6's pointers without one fetch) | trigger: hardware
+  evidence; owner: the milestone release flow".
 - **EIGHT** files define `machine_state_equal` (the count
   `am_chipset.c:192` already carries with its drift history —
   review condition 7): memcmp covers the new chipset scalars free;
@@ -344,7 +380,7 @@ BPLxDAT latches as inspectable state.
   verbatim**: "Fetch-vs-fixed-grid overlap | bitplane DMA takes
   precedence over sprite DMA (F-BP12, sourced); modelled the moment
   both requesters exist | trigger: the sprite release; owner:
-  ditto". **Scheduled correction** (review condition 8): the I-6
+  ditto". **Scheduled correction** (the SECOND attempt's condition 8): the I-6
   discharge sentence inside `src/machine/am_chipset.c` ("at the
   bitplane-DMA release") goes stale the moment R0410 lands — Gate 3
   rewords it to the interlace-timing release, named here so the
@@ -357,10 +393,16 @@ BPLxDAT latches as inspectable state.
   own quoted source is the very sentence (node012B: the indivisible
   RMW cycle "will not fit into a DMA memory access slot"), the third
   independent statement after F-CC4 and F-AG6 that the Amiga
-  architecture disowns TAS. DS-2's row updates: fired at R0410,
-  resolved as no-lock-by-platform-doctrine; residue (the timing of
-  TAS's RMW against slot theft) stays on the bus-trace/blitter
-  evidence track.
+  architecture disowns TAS. **DS-2's row text, verbatim** (the fourth attempt — the two files'
+  rows differ in shape): in `CUSTOM_CHIPSET_MILESTONE_STATE.md`:
+  "| **DS-2** (TAS lock) | **disposed at R0410**: the first DMA
+  participant exists, the ADR-0015 D12 trigger fired; resolved as
+  no-lock-by-platform-doctrine (third independent TAS source —
+  node012B: the indivisible RMW 'will not fit into a DMA memory
+  access slot') | residue: TAS's RMW timing against slot theft —
+  the bus-trace/blitter evidence track |".
+  `CORRECTNESS_CAMPAIGN_STATE.md` is CLOSED HISTORY and gets NO
+  edit — stated so nobody 'helpfully' edits it.
 - No oracle covers bitplane DMA; purpose-built tests assert the
   slot map (both resolutions, both parities, the >4-plane theft),
   pointer/modulo arithmetic, per-slot enable semantics, the

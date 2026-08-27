@@ -1,7 +1,8 @@
 # Bitplane DMA — Design Document (R0410, Gate 1, revision 3)
 
-**Status:** design for ADR-0026 revision 3 (two Gate 2 FAILs; all
-conditions applied, execution shown). Ground truth: F-BP1…F-BP13 +
+**Status:** design for ADR-0026 revision 4 (THREE Gate 2 FAILs,
+then PASS WITH CONDITIONS at the fourth attempt; all conditions
+applied, execution shown). Ground truth: F-BP1…F-BP13 +
 SRC-1 (the inverted fetch/sprite discrepancy).
 
 ## 1. State (all scalars, chipset-owned, memcmp-safe)
@@ -58,9 +59,11 @@ INDEPENDENTLY of the enable gate** (enables gate fetching; the
 boundary is window geometry — a mid-line disable does not suppress a
 pending add), and under mid-line rewrites it **may fire more than
 once per line** — deterministic, and BPLxPT reflects every add.
-**Backstop:** the line-wrap add is DEFENSIVE AND UNREACHABLE (the
-$D8 clamp ends every window by $DB — its proof), kept as defence,
-named as such.
+**Backstop:** the line-wrap add is DEFENSIVE AND UNREACHABLE —
+the $D8 clamp ends every window by $DB (hires, 4-CCK unit) or $DF
+(lores, 8-CCK unit), both short of the 227/228-CCK line (the proof,
+both modes — the fourth attempt corrected the hires-only bound) —
+kept as defence, named as such.
 NULL storage: no fetch (bench posture). **Overlay-blindness, in
 full (attempt-3 condition 10 — no deferral to an overwritten
 revision):** the storage sextet never consults the ROM overlay
@@ -146,7 +149,11 @@ All four public entry points gain `struct am_memory *storage`:
 `am_bus_elapse(bus, cck, storage)`, `am_bus_settle(bus, storage)`,
 `am_bus_instruction_boundary(bus, published_n, storage)`;
 `enter_one_cck(bus, storage)` → `am_chipset_tick(chipset, timing,
-storage)`. **Naming note (attempt-3 condition 11):** `am_bus.h`
+storage)`. **The forward-declaration property (fourth attempt,
+condition 4):** `am_chipset.h` gains `struct am_memory;` as a
+forward declaration and NEVER includes `am_memory.h` — the ADR-0015
+E3 shape that keeps the type-level acyclicity true. **Naming note
+(attempt-3 condition 11):** `am_bus.h`
 already uses a function-scoped parameter named `storage` in
 `am_bus_trace_attach` (the trace record array) — a homonym, not a
 collision (parameter names are function-scoped); noted so Gate 3
@@ -156,8 +163,15 @@ does not "fix" it into inconsistency. **`am_machine.c` has EIGHT call sites** (r
 clause**: left NULL, bitplane DMA would go dark for the whole of
 every STOP, a guest-code-correlated hole; it passes
 `&machine->memory` like the rest. Memory's accessors pass
-themselves; tests pass their memory or NULL. ADR-0015 D5(iii) and
-Alternative E3 discharged as rev 2 stated.
+themselves; tests pass their memory or NULL. **ADR-0015 D5(iii)
+discharged in place** (fourth attempt, condition 8 — no deferral to
+an overwritten revision): "charge the boundary remainder … through
+the same catch-up loop (idle CCKs tick Timing and participants; no
+arbiter test)" — the threading makes every boundary remainder tick
+the fetch engine, the clause's own demand. **Alternative E3's
+adopted provision consumed**: "chipset participants … receive
+storage access by parameter and use the storage sextet, which cannot
+re-enter the bus" — this release is that provision's first consumer.
 
 ## 7. Acceptance suites (Gate 3 shape — IN FULL, review condition 9)
 
@@ -173,8 +187,10 @@ New `tests/machine/test_bitplane_dma.c`, ten groups:
    HALF the even slots** (cell 2 carries plane 3 — attempt-3
    condition 13, the case between the two extremes).
 4. Pointer/modulo arithmetic across lines: odd/even mods
-   separately, negative modulo with the 18-bit wrap, planes > bpu
-   NOT advanced (the condition-4 gate).
+   separately, negative modulo with the 18-bit wrap, **the
+   mode-aware gate both ways: planes > bpu not advanced, AND hires
+   BPU=5/6 advances NO plane-5/6 pointer (CC-16's coverage — the
+   fourth attempt's condition 5)**.
 5. The seven-case arithmetic table of §4, reproduced by test —
    including hires $3C/$D0 = 39 and the hires scroll $38/$D4 = 41.
 6. Per-slot enables: BPLEN/DMAEN cleared mid-line stop the next
@@ -182,15 +198,21 @@ New `tests/machine/test_bitplane_dma.c`, ten groups:
 7. Vertical gate boundaries exact (complement rule); mid-line
    DDFSTOP-behind-hpos write fires the modulo at the next CCK; the
    line-wrap backstop.
-8. CC-14 (BPU=111 fetches nothing), the clamp cases (a pathological
-   DDF write cannot deny the CPU a whole line — the bounded-loop
-   test), the $D8 hires suppression.
+8. CC-14 (BPU=111 fetches nothing), CC-16 (hires BPU=5/6:
+   planes 1-4 fetch, planes 5-6 pointers UNTOUCHED across a full
+   line), the clamp cases (a pathological DDF write cannot deny the
+   CPU a whole line — the bounded-loop test), the $D8 hires
+   suppression.
 9. BPLxDAT: fetch lands words; CPU write path; the long-word
    pointer idiom through the two-word path.
 10. Determinism: two machines, one fetch-active frame,
     byte-identical. Plus `verify` green everywhere; prior suites
     byte-unchanged except signature threading and the named
-    `test_bus_trace.c` reserved-assertion change.
+    `test_bus_trace.c` reserved-assertion change; **and
+    `check_bus_discipline.sh`'s THIRD CHECK** (fourth attempt,
+    condition 4): the participant TUs (`am_chipset.c`, `am_cia.c`)
+    contain no code call to timed accessors or `am_bus_*` —
+    comment text excluded — only `am_memory_storage_*`.
 
 ## 8. Accuracy classification (§17.6)
 
@@ -200,4 +222,4 @@ New `tests/machine/test_bitplane_dma.c`, ten groups:
 | DDF mapping | cycle-accurate | hardware mask + clamp; the seven-case table by test |
 | Pointer/modulo/latches | cycle-accurate | masked 18-bit counter; modulo per-CCK boundary with wrap backstop |
 | Denise-side (offset, horizontal DIW, pixels, scroll delay) | not this release | stored where sourced |
-| CC-14, CC-15 (inverted-after-clamp), SRC-1 | conventions/residuals | rows at ratification |
+| CC-14, CC-15 (inverted-after-clamp), **CC-16** (hires BPU=5/6), SRC-1, and the SECOND recorded source conflict (node012B's "160" vs 80/120 — the model at 120) | conventions/residuals | rows at ratification; **SRC-n = SouRce Conflict, coined at R0410** — a recorded discrepancy BETWEEN primary statements, distinct from DS-n simplifications |

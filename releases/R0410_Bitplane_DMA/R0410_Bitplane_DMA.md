@@ -77,4 +77,21 @@ latches, not pixels. Single release; Gate 3 on Opus per rule 13.
   rewrites; the backstop named defensive-and-unreachable with the
   clamp as proof); BPU=3's half-theft in the suite; the homonym
   noted. All three reports archived.
-- **Gate 2, fourth attempt:** in progress.
+- **Gate 2, fourth attempt (2026-08-29): PASS WITH CONDITIONS.**
+  All three blocker repairs verified at their sources ("the physics
+  did not move, the architecture did not move… I found nothing
+  wrong with D1-D7"). Ten conditions — registration, coverage,
+  wording — applied as revision 4: CC-16 registered with verbatim
+  row; the backstop's proof corrected to both modes ($DB hires /
+  $DF lores, both short of the line); the third check re-worded
+  implementable (participant TUs, comment text excluded); the check
+  and the forward-declaration property carried into the design;
+  CC-16's suite coverage (group 4 both ways, group 8); DS-2's row
+  text verbatim with the closed-history file protected; the
+  light-pen latch disposed like I-6 (scope-event trigger, owner
+  Francesco, verbatim row); design §6's D5(iii)/E3 discharge
+  reproduced in place; attempt names disambiguated everywhere;
+  the ADR bumped to revision 4 with the third FAIL recorded;
+  SRC-n defined at its coinage. All four reports archived.
+  ADR-0026: **Accepted subject to ratification**.
+- **Gate 3 (Opus, rule 13):** next.
