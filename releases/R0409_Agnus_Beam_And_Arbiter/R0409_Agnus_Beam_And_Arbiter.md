@@ -31,8 +31,10 @@ grid stays checked data until its requesters arrive.
 - **Gate 2, first attempt (2026-08-28): FAIL.** "The decisions are
   right and the reasons are invented" — the reviewer's own summary,
   earned: six on-topic cached nodes unread (F-AG10…F-AG15 now in the
-  record — **the completeness family's THIRD occurrence, the first
-  by reading selection**: node018A's beam bit table lives in ch. 8
+  record — **the completeness family's FOURTH occurrence — R0404 Appendix F,
+  R0407 RKM ch. 26, R0408 the scanned Appendix B, now R0409 — and
+  the first by reading selection** (the attempt-1 reviewer's own
+  count said third, skipping R0408; corrected here): node018A's beam bit table lives in ch. 8
   because of the light pen, and a chapter-level exclusion swallowed
   a register-level source); I-6's LOF justification was an invention
   and its value REVERSED (LOF = 0: "0=short frame" + the 312-line

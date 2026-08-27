@@ -1,8 +1,9 @@
 # R0409 — Gate 0 research record: Agnus — the beam, DMACON, and the arbiter's ground truth
 
 **Source posture, corrected at Gate 2 (the record's own erratum —
-the THIRD occurrence of the completeness failure family, and the
-first caused by READING SELECTION rather than fetching):** the
+the FOURTH occurrence of the completeness failure family — after
+R0404, R0407 and R0408 — and the first caused by READING SELECTION
+rather than fetching):** the
 COMPLETE AHRM guide is cached (745 nodes, closure verified), which
 closes the *fetch* failure modes only. Revision 1 of this record
 claimed that closure as if it covered reading, and six on-topic
