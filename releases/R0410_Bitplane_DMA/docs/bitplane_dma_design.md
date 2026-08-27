@@ -44,19 +44,33 @@ Per CCK, cheapest first:
    iff `plane != 0 && plane <= bpu`.
 On fetch: storage read at `bpl_pt[p-1]` → `bpl_dat[p-1]`; pointer
 `+2` then masked to bits 18:1; set `bpl_fetched`; set `bpl_claimed`.
-**The modulo boundary, defined per-CCK (review condition 4):** at
-each CCK where `bpl_fetched` is set AND the window is NOT active at
-this hpos under the CURRENT register values (normal case: the first
-CCK past the last unit — F-BP11's DDFSTOP-defined end; a mid-line
-DDFSTOP/HIRES/DDFSTRT write that moves the edge behind hpos fires it
-at the very next CCK — deterministic, the per-CCK honest reading D2
-already gave the enables), add the modulo **to planes 1..bpu only**
-(review condition 4's gate: planes that fetch, advance), each add
-re-masked, clear `bpl_fetched`. **Backstop:** at the line wrap with
-`bpl_fetched` still set (a window that never ended), the same add
-fires there — no line can leak its modulo into the next.
-NULL storage: no fetch (bench posture). Overlay-blindness and the
-re-entrancy argument as rev 2 (R0406 style, unchanged).
+**The modulo boundary, defined per-CCK (attempt-2 condition 4,
+edges settled at attempt 3):** at each CCK where `bpl_fetched` is
+set AND the window is NOT active at this hpos under the CURRENT
+register values (normal case: the first CCK past the last unit —
+F-BP11's DDFSTOP-defined end; a mid-line DDF/HIRES write that moves
+the edge behind hpos fires it at the very next CCK), add the modulo
+to **the planes the ACTIVE PATTERN gives a cell AND number ≤ BPU**
+(mode-aware — attempt-3 condition 3: hires has no cell for planes
+5-6; **CC-16** covers hires BPU=5/6 as planes-1-4-only), each add
+re-masked, clear `bpl_fetched`. **The boundary is evaluated
+INDEPENDENTLY of the enable gate** (enables gate fetching; the
+boundary is window geometry — a mid-line disable does not suppress a
+pending add), and under mid-line rewrites it **may fire more than
+once per line** — deterministic, and BPLxPT reflects every add.
+**Backstop:** the line-wrap add is DEFENSIVE AND UNREACHABLE (the
+$D8 clamp ends every window by $DB — its proof), kept as defence,
+named as such.
+NULL storage: no fetch (bench posture). **Overlay-blindness, in
+full (attempt-3 condition 10 — no deferral to an overwritten
+revision):** the storage sextet never consults the ROM overlay
+(U10) — correct BY DESIGN for a DMA participant: OVL is a
+processor-address-space decode property; Agnus fetches physical chip
+RAM. **Re-entrancy, in full:** `am_memory_storage_read16` is const
+on `am_memory_t`, touches `initialized` and `chip[]` only, and
+ADR-0015 D2's ordering (validation before the first bus cycle; grant
+before transfer) means a nested fetch can never observe a partial
+accessor — structural, not convenient (the R0406 style).
 
 ## 4. The DDF→CCK mapping (re-derived; review condition 1)
 
@@ -77,10 +91,17 @@ re-entrancy argument as rev 2 (R0406 style, unchanged).
   evidence for the 4-CCK hires unit AND for the anchor (any other
   phase breaks the relation; the strongest corroboration, stronger
   than the `+`/`*` marks, which corroborate parity).
-- **The even-anchor property, stated (review condition 13):** mask
-  and clamp both produce EVEN values, so cell parity == hpos parity
-  — the entire theft model rests on this, by construction rather
-  than coincidence.
+- **The even-anchor property, stated (attempt-2 condition 13):**
+  mask and clamp both produce EVEN values, so cell parity == hpos
+  parity — the entire theft model rests on this, by construction.
+  **And the no-truncation property (attempt-3's NF-16):** $F8/$FC
+  make start and stop unit-multiples and both clamp bounds are
+  multiples of 8, so (stop − start) is ALWAYS an exact multiple of
+  the unit — "the last unit is the one starting at stop" never has
+  a truncation case. F-BP2's own "programming resolution of 16
+  pixels (8 clocks in low resolution mode, 4 clocks in high
+  resolution mode)" is the direct statement of the unit lengths,
+  cited beside the lead-asymmetry derivation.
 - **The arithmetic, shown against SEVEN cases:**
 
 | case | source figure | rule gives |
@@ -125,7 +146,11 @@ All four public entry points gain `struct am_memory *storage`:
 `am_bus_elapse(bus, cck, storage)`, `am_bus_settle(bus, storage)`,
 `am_bus_instruction_boundary(bus, published_n, storage)`;
 `enter_one_cck(bus, storage)` → `am_chipset_tick(chipset, timing,
-storage)`. **`am_machine.c` has EIGHT call sites** (review condition
+storage)`. **Naming note (attempt-3 condition 11):** `am_bus.h`
+already uses a function-scoped parameter named `storage` in
+`am_bus_trace_attach` (the trace record array) — a homonym, not a
+collision (parameter names are function-scoped); noted so Gate 3
+does not "fix" it into inconsistency. **`am_machine.c` has EIGHT call sites** (review condition
 2): settle ×4 (303/362/442/464), boundary ×3 (168/322/477), **and
 `am_bus_elapse(&machine->bus, 1u)` at line 340 — the STOPPED-CPU
 clause**: left NULL, bitplane DMA would go dark for the whole of
@@ -144,7 +169,9 @@ New `tests/machine/test_bitplane_dma.c`, ten groups:
    at a stolen slot waits; `steal_wait` records it, `waits` stays
    mis-phase-only (the discrimination asserted).
 3. Hires lockout at BPU=4: every cell claimed for the window's
-   span; BPU=1..2 steal NOTHING (odd cells only).
+   span; BPU=1..2 steal NOTHING (odd cells only); **BPU=3 steals
+   HALF the even slots** (cell 2 carries plane 3 — attempt-3
+   condition 13, the case between the two extremes).
 4. Pointer/modulo arithmetic across lines: odd/even mods
    separately, negative modulo with the 18-bit wrap, planes > bpu
    NOT advanced (the condition-4 gate).

@@ -150,19 +150,27 @@ LINE'S BYTE COUNT.
 
 ## The F-BP6 cross-check, RUN (the review's condition 6)
 
-DDFSTRT $30, lores, BPU=4, under the figures' cells and R0395's grid
-(sprites ascending, two slots each: sprite 6 = $31/$33, sprite 7 =
-$35/$37): the extra unit claims odd cells $31(pl 4), $33(pl 2),
-$35(pl 3), $37(pl 1) → **sprites 6 AND 7**, where node0089's
-specific sentence says "sprite 7" alone. The fuller statements —
-node012B's "one or more of the highest-numbered sprites" and F-BP9's
-"some sprites" — are compatible with two. **Resolution (2-to-1
-shape, R0395's F-13 precedent): the model follows the figures' cells
-and the grid; node0089's single-sprite sentence is recorded as the
-outlier.** Numbered residual **DS-5**: owner the milestone release
-flow; trigger hardware evidence or the sprite release's own
-implementation (which must place the per-sprite slots and will meet
-this head-on).
+DDFSTRT $30, lores, BPU=4, under the figures' cells and R0395's
+grid: the extra unit claims odd cells $31(pl 4), $33(pl 2),
+$35(pl 3), $37(pl 1) — FOUR odd slots. **The structural fact (the
+third-attempt inversion — this section's first version resolved the
+opposite way and is retracted):** sprites hold two slots each, so
+four claimed slots silence AT LEAST TWO sprites under EVERY possible
+per-sprite assignment — "sprite 7 alone" (node0089) is unreachable
+within R0395's sixteen-slot region as frozen. And **no majority
+exists**: node012B's "one or more of the highest-numbered sprites"
+and F-BP9's "some sprites" discriminate NOTHING (each is compatible
+with one and with two) — the earlier "2-to-1" counted abstentions as
+votes and is retracted. The conflict is therefore the sprite
+REGION'S BOUNDARY (or, ruled out by the lead-asymmetry derivation,
+the fetch phase), not the assignment. **Resolution: node0089
+CONSTRAINS the sprite release** — its own region derivation must
+satisfy "DDFSTRT $30 disables sprite 7 [alone]" or record the
+discrepancy against hardware evidence. Numbered residual **SRC-1**
+(renumbered out of the DS-n namespace R0400 registered for global
+disclosed simplifications): owner the milestone release flow;
+trigger the sprite release's region derivation, or hardware
+evidence — a trigger that can actually fire.
 
 ## The questions this hands to Gate 1
 

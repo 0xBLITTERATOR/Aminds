@@ -19,7 +19,7 @@ latches, not pixels. Single release; Gate 3 on Opus per rule 13.
 - **Gate 1 (2026-08-28):** ADR-0026 + design. The architectural
   centre: the **threaded storage path** — the per-CCK fetch reads
   chip storage through a call-argument view (no stored pointers, no
-  cycles; ADR-0015 D13's DMA sextet finally consumed by a real DMA
+  cycles; ADR-0015 Decision 3 / Alternative A3's DMA sextet finally consumed by a real DMA
   participant), and the bus API grows the argument in one pass.
 - **Gate 2, first attempt (2026-08-28): FAIL.** Six blockers: the
   SIXTH completeness erratum (sweep counts published, nodes unread —
@@ -54,4 +54,27 @@ latches, not pixels. Single release; Gate 3 on Opus per rule 13.
   full, the eight-helper count fixed everywhere, the third header
   sentence and the I-6 code-comment correction scheduled. Both
   reports archived.
-- **Gate 2, third attempt:** in progress.
+- **Gate 2, third attempt (2026-08-29): FAIL — but the physics is
+  CLOSED.** The reviewer's own words: the DDF rule "is now correct…
+  algebraically identical to F-BP2's own printed relations" (it
+  re-derived all seven cases and two slot-count cross-checks); "the
+  architecture (D1-D7) has not moved across three attempts and I
+  found nothing wrong with it. A fourth attempt should be short."
+  The three blockers were ARTIFACT CONSISTENCY: the research record
+  un-revised (still carrying the retracted "2-to-1"/DS-5 — now
+  inverted in place, SRC-1); the single-spelling repair absent from
+  the ADR (now carried into D3 with the recompute-cost sentence
+  deleted); the modulo gate's `plane <= bpu` wrong for hires (now
+  mode-aware, with **CC-16** covering hires BPU=5/6). Ten further
+  conditions applied, the weightiest: **DS-2's transferred trigger
+  disposed** (fired at R0410 — the first DMA participant exists;
+  resolved as no-lock-by-platform-doctrine on the triple TAS
+  source); the `check_bus_discipline.sh` **third check** guarding
+  the "terminates" downgrade; the `am_memory.h:127` amendment
+  narrowed (its type-level half stays true; `am_chipset.h` forward-
+  declares and never includes); the boundary's two edges settled
+  (enable-independent; may fire twice per line under mid-line
+  rewrites; the backstop named defensive-and-unreachable with the
+  clamp as proof); BPU=3's half-theft in the suite; the homonym
+  noted. All three reports archived.
+- **Gate 2, fourth attempt:** in progress.

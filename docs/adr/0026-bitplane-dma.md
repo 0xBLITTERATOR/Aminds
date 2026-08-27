@@ -42,9 +42,17 @@
   threading itself moves signatures only). **THREE header
   sentences** are amended, quoted against their real wording:
   `am_bus.h`'s "they are what BREAKS the Memory → Bus → Chipset →
-  Memory call cycle" and `am_memory.h`'s two ("…impossible" at the
-  contract block; "impossible at type level as well as at call
-  level" at line 127) — all become "makes it TERMINATE".
+  Memory call cycle" and `am_memory.h`'s two — with the line-127 amendment NARROWED (third
+  attempt's condition 6): its **type-level half stays TRUE** (no
+  header includes the other; `am_chipset.h` gains `struct
+  am_memory;` as a forward declaration and NEVER includes
+  `am_memory.h` — the ADR-0015 E3 property, stated); only the
+  call-level halves become "makes it TERMINATE". **And the
+  termination gains its guard** (condition 5):
+  `check_bus_discipline.sh` gains a third check — `am_chipset.c`
+  calls only `am_memory_storage_*`, never a timed accessor, never
+  `am_bus_*` — because a fact that becomes breakable for the first
+  time deserves the guard the script's own header argues for.
   **ADR-0016 D1**: the $DFF000 window's claimed set grows by the
   F-BP1 fetch registers. **CC-13's trigger FIRES** (the enables
   become load-bearing — the register row said this release).
@@ -102,10 +110,24 @@ BPLxDAT latches as inspectable state.
    underflow, silently fetches ROM), writing it into that plane's
    BPLxDAT latch; at **the DDFSTOP-defined fetch end — NOT the line
    wrap** (F-BP11: "the end-of-line condition … defined by the
-   data-fetch register, DDFSTOP") it adds the plane's modulo
-   (F-BP10's definition), leaving the DDFSTOP-to-wrap span as the
-   hardware's own pointer-reload window (the Copper consequence,
-   stated). **Enable semantics are per-slot** (the
+   data-fetch register, DDFSTOP") it adds the modulo **to the
+   planes the ACTIVE PATTERN gives a cell AND whose number ≤ BPU**
+   (the mode-aware gate — third attempt's condition 3: in hires the
+   pattern has no cell for planes 5-6, so a bare `plane <= bpu`
+   would drift their pointers modulo-per-line without one fetch;
+   **CC-16** covers HIRES BPU=5/6 — unsourced territory — as
+   planes-1-4-only, row at ratification), leaving the
+   DDFSTOP-to-wrap span as the hardware's own pointer-reload window
+   (the Copper consequence, stated). **The boundary's two edges,
+   settled (third attempt's condition 4):** it is evaluated per CCK
+   INDEPENDENTLY of the enable gate (a mid-line disable does not
+   suppress a pending add — the enables gate FETCHING, the boundary
+   is the window's own geometry), and under mid-line DDF rewrites it
+   MAY fire more than once per line — deterministic, per-CCK honest,
+   and BPLxPT reflects every add (stated as the observable it is).
+   The line-wrap backstop is DEFENSIVE AND UNREACHABLE — the $D8
+   clamp ends every window by $DB — kept as defence, named as
+   unreachable (§7.2). **Enable semantics are per-slot** (the
    CC-13 question, decided): `DMAEN && BPLEN` are evaluated at each
    slot — a mid-line disable stops the NEXT fetch, takes back
    nothing, and leaves pointers where they stand. Deterministic,
@@ -151,12 +173,19 @@ BPLxDAT latches as inspectable state.
    fire. **The arbiter change:** the bus's
    denial loop, today parity-only, additionally consults a chipset
    predicate for even slots inside an active fetch window
-   (`am_chipset_bitplane_claims(...)` — a **static-inline in the
-   header**, matching AM_SLOT_CPU_ELIGIBLE's own stated hot-path
-   reasoning: no cross-TU call in the denial loop; review condition
-   12). **Cost, scoped honestly:** the dmacon mask test is paid per
-   denial-loop iteration and per ARBITRATED cycle, not merely per
-   tick — measured at Gate 4 as the per-CCK delta. **The trace
+   (**single-spelled, the third attempt's condition 2**: the TICK,
+   having decided this CCK, records its decision in the chipset
+   scalar `bpl_claimed`; the header static-inline
+   `am_chipset_bitplane_claims(chipset)` READS that fact and
+   recomputes nothing — the R0396 one-spelling lesson applied in
+   advance, and the ordering is already contracted by `am_bus.h`'s
+   own "tested FIRST against the CCK the machine is already at …
+   established … by the tick that arrived there": the tick for CCK N
+   runs when N is entered, before any eligibility test at N, so the
+   arbiter consults a recorded fact, never a prediction). **Cost:**
+   one scalar read in the denial loop; the mask test lives in the
+   tick where it always was — measured at Gate 4 as the per-CCK
+   delta. **The trace
    discriminates** (review condition 13): theft denials land in a
    new `uint16_t steal_wait` from the record's remaining reserved
    half (24 bytes kept); `waits` keeps meaning mis-phase — H-3's
@@ -258,9 +287,9 @@ BPLxDAT latches as inspectable state.
   new selects.** Rejected (review condition 10): two write entry
   points for one window force the router to know chip internals —
   the §14.2 leak the CIA shape avoided. Chosen: the shared switch
-  gains a plain-write class band; the SET/CLR protocol and its
+  gains a DIRECT-REGISTER class band; the SET/CLR protocol and its
   derive-at-tail remain the three interrupt-family registers' own
-  (plain-write cases return before the tail; stated in the switch).
+  (direct-register cases return before the tail; stated in the switch).
 
 ## Consequences
 
@@ -268,7 +297,9 @@ BPLxDAT latches as inspectable state.
   gain the storage argument): every caller updates in one pass —
   memory's accessors, the machine, and every test that drives the
   bus directly (the sweep enumerates them at Gate 3; the argument
-  is threaded, so no test's SEMANTICS move, only signatures).
+  is threaded, so no test's semantics move EXCEPT the one Amends
+  names — `test_bus_trace.c`'s `reserved` assertion — only
+  signatures).
 - The per-CCK tick gains the fetch engine behind the one-AND gate;
   the idle cost is measured at Gate 4 as a per-CCK delta (the
   R0408 shape); the infallibility rule holds (storage reads on a
@@ -318,6 +349,18 @@ BPLxDAT latches as inspectable state.
   bitplane-DMA release") goes stale the moment R0410 lands — Gate 3
   rewords it to the interlace-timing release, named here so the
   edit is contracted, not incidental.
+- **DS-2's transferred trigger FIRES here, and is disposed** (the
+  third attempt's condition 7): ADR-0015 D12 deferred the TAS
+  locked-bus-cycle question "until a DMA participant exists" — R0410
+  creates the first one. Disposition: **no lock is modelled, as a
+  documented platform property rather than a gap** — this release's
+  own quoted source is the very sentence (node012B: the indivisible
+  RMW cycle "will not fit into a DMA memory access slot"), the third
+  independent statement after F-CC4 and F-AG6 that the Amiga
+  architecture disowns TAS. DS-2's row updates: fired at R0410,
+  resolved as no-lock-by-platform-doctrine; residue (the timing of
+  TAS's RMW against slot theft) stays on the bus-trace/blitter
+  evidence track.
 - No oracle covers bitplane DMA; purpose-built tests assert the
   slot map (both resolutions, both parities, the >4-plane theft),
   pointer/modulo arithmetic, per-slot enable semantics, the
