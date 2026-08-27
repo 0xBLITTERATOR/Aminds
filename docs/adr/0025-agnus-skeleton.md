@@ -1,14 +1,16 @@
 # ADR-0025 — The Agnus skeleton: beam registers, DMACON, VERTB
 
 - **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
-  FAILED its Gate 2: the decisions survived but two stated reasons
-  were inventions — I-6's "steady state is the long frame" (the
-  cache's only polarity statement, node018A's "0=short frame", plus
-  node004D's field order indicate the OPPOSITE value), and six
-  on-topic cached nodes were unread (the completeness family's third
-  occurrence, first by reading selection). All ten conditions
-  applied; Gate 2 re-attempt before freeze. Ratification
-  Francesco's.
+  FAILED its Gate 2 (invented reasons; six unread nodes; LOF
+  reversed to 0 on the sources — the completeness family's FOURTH
+  occurrence, first by reading selection). The **re-attempt ALSO
+  FAILED**, with the sharpest finding of the milestone: the sweep
+  corrective revision 2 itself authored was written and not
+  executed, and running it (F-AG16…F-AG20) resolved I-8 outright —
+  node00A2 documents VPOSR's chip-ID field per profile. This is
+  revision 3: all twelve re-attempt conditions applied, the sweep
+  EXECUTED and recorded as a second Gate 0 erratum. Third Gate 2
+  attempt before freeze. Ratification Francesco's.
 - **Date:** 2026-08-28
 - **Release:** R0409 (single release; Gate 3 on Opus per rule 13 —
   new chipset state and a new memory attach).
@@ -19,10 +21,11 @@
   the master clock's counters; nothing writes them — Decision 4);
   R0395's slot grid and R0356's parity eligibility are confirmed,
   not modified (Decision 6).
-- **Ground truth:** R0409's research record F-AG1…F-AG9, quoted
-  verbatim from the COMPLETE AHRM cache (745 nodes, closure verified
-  — the three standing correctives structurally satisfied for this
-  source).
+- **Ground truth:** R0409's research record **F-AG1…F-AG20**, quoted
+  verbatim from the complete AHRM cache. The cache's completeness
+  closes fetch failure modes ONLY; coverage is the register sweep's
+  job, executed and recorded per the fourth standing corrective (the
+  record's own two errata document the road here).
 
 ## Context
 
@@ -71,14 +74,20 @@ hardware-driven interrupt source beyond the CIAs.
      line lengths.
    - `VPOSR = LOF<<15 | (vpos >> 8 & 1)` — bit 0 is V8 ("Allows PAL
      line counts (313)"; the literal 313 is unreachable in a
-     312-line model — one line, stated). **Bits 14-1 read 0 —
-     interpretation I-8 over a SOURCE CONFLICT, not a silence**:
-     node015F says "Unused", node018A says "Chip ID code. Do not
-     depend on value!" (F-AG10). Observable: a guest reading $DFF004
-     sees $0000/$8000-pattern bits where an ECS Agnus would show an
-     ID; node018A itself forbids depending on the value, which is
-     what makes 0 compatibility-safe. Discharge: ECS/Agnus-ID
-     documentation or hardware evidence (an ECS milestone concern).
+     312-line model — one line, stated). **Bits 14-8 are the Agnus chip-ID field, SOURCED PER PROFILE —
+     I-8 re-derived on node00A2 (F-AG16), found by the EXECUTED
+     register sweep** (the re-attempt's blocker: rev 2's "awaits ECS
+     documentation" pointed at evidence already in the cache): **PAL
+     Agnus (8367/8371) = $00 — the reference machine's documented
+     value; NTSC Agnus (8361/8370) = $10** — modelled per profile
+     (Historical Fidelity first; one constant per profile; the hex
+     reading of node00A2's {00,10,20,30} value set is stated in
+     F-AG16 as a reading). Bits 7-1 read 0: LOL and v10/v9 are
+     ECS-only fields absent from an OCS Agnus, the rest unassigned —
+     node018A's "bits 14-1" was the imprecise extent, node015F's
+     "Unused" describes the OCS PAL rendering. Residual: the hex
+     reading; discharge: hardware evidence or further documentation
+     — the OCS values themselves are NO LONGER deferred.
    - **Interpretation I-6, re-derived at Gate 2: LOF reads constant
      0.** Constancy is SOURCED: LACE is "reset on power up" (F-AG13)
      and its carrier BPLCON0 does not exist in the model, and LOF is
@@ -88,10 +97,20 @@ hardware-driven interrupt source beyond the CIAs.
      and the 312-line PAL frame is the SHORT field ("in PAL, 312,
      then 313 lines" — F-AG12; 262 likewise for NTSC). Revision 1's
      LOF=1 rested on an invented "steady state is the long frame"
-     and is reversed. Reversible again when the playfield releases
-     bring BPLCON0/LACE (the named discharge); if OS-era evidence
-     ever shows non-interlaced hardware holding LOF=1, that is
-     hardware evidence against this interpretation and it flips in
+     and is reversed. **The interpretive step, named (re-attempt
+     condition 5):** node004D scopes long/short FIELDS to
+     "(interlace only)"; mapping a non-interlaced fixed frame onto
+     the short-field polarity is itself the interpretation. Two
+     strengtheners shrink the residual to nearly nothing: (a) the
+     residual-free argument — LOF's own name is "long frame", one
+     extra line, and a 312-line machine reading LOF=1 would assert
+     a 313th line it does not have; (b) the repository's own prior
+     record — `am_timing.h` has classified 313/263 as the LONG
+     fields since R0325, so revision 1 contradicted the project's
+     own header and this revision agrees with it. Second
+     corroboration: Commodore's own example code, "If LOF = 0, this
+     is a short frame" (node02CD/F-AG19). Discharge: BPLCON0/LACE
+     at the bitplane-DMA release; contrary hardware evidence flips
      one literal.
 
 3. **DMACON/DMACONR — register semantics through the R0407
@@ -101,10 +120,13 @@ hardware-driven interrupt source beyond the CIAs.
    INTENA/INTREQ already implement — node0166 itself covers "the DMA
    control register"); bits 12-11 unassigned: write-ignored,
    read-zero. `DMACONR` returns the stored bits with **BBUSY (14)
-   and BZERO (13) both reading 0 — numbered choice I-7**: BBUSY=0 is
-   honest (no blitter exists to be busy); BZERO before any blit is
-   genuinely unstated (its definition begins "during a blitter
-   operation") — deterministic 0, re-derived by the blitter release.
+   and BZERO (13) both reading 0 — I-7, now SOURCED (re-attempt
+   condition 3)**: BBUSY "is set when a blit is in progress"
+   (node0123/F-AG17 — no blit can be); BZERO "is only valid after
+   the blitter has completed its operation" (node0126/F-AG18 —
+   pre-blit invalidity is the register's own definition; 0 is the
+   deterministic rendering of an invalid read). The blitter release
+   re-derives both.
    **No enable bit gates anything this release** — verified: no
    production path consults any DMA enable; the bits are stored,
    readable, and become load-bearing as each channel arrives
@@ -170,16 +192,17 @@ hardware-driven interrupt source beyond the CIAs.
 
 7. **Open-hypothesis dispositions this release owes (Gate 2's F-3
    and F-6):**
-   - **H-1 (NTSC long-line phase) — narrowed, still open.** F-AG11
-     sources the LENGTHS ("every other line is a long line (228)…
-     In PAL, they are all 227 long" — the model's
-     `current_line_length` confirmed) but not the PHASE (which vpos
-     parity is long). The model's odd-vpos convention stands as
-     convention; `am_timing.c`'s verification trigger is updated to
-     record "lengths sourced at R0409 (F-AG11); phase still
-     conventional". **The acceptance suite must not assert the
-     phase as fact**: any long-line test derives its expectation
-     from `current_line_length()` and says so.
+   - **H-1 (NTSC long-line phase) — RE-CONFIRMED, still open on
+     the phase.** Provenance stated honestly (re-attempt condition
+     9): `am_timing.c` has quoted node004C's lengths verbatim SINCE
+     R0325 and already scoped H-1 to the phase — R0409
+     **re-confirms** the lengths from the cache (F-AG11), it does
+     not source them anew, and no production comment changes. The
+     PHASE (which vpos parity is long) remains conventional. **The
+     acceptance suite must not assert the phase as fact**: any
+     long-line test derives its expectation from the public
+     `am_timing_line_length()` (the static `current_line_length` is
+     unreachable from a test TU) and says so.
    - **H-M7 (custom-reg ARBITRATED, by inference) — becomes the
      substrate of every beam value.** VHPOSR is the first register
      whose VALUE is a function of when the cycle is granted; every
@@ -255,15 +278,37 @@ hardware-driven interrupt source beyond the CIAs.
 - `test_machine_interrupts`' ordering suites must pass unchanged;
   VERTB's own chain test (frame wrap → INTREQ 5 → INTEN+VERTB → a
   level-3 entry at $06C) joins the acceptance suite.
+- **Two inherited couplings, said out loud (re-attempt condition
+  11):** adding DMACON to `am_chipset_custom_write` means a
+  DMA-register write runs the interrupt-level derivation at the
+  switch's tail — idempotent, harmless, a new CALLER of ADR-0023
+  D3's second derivation point, not a new point; and the SET/CLR
+  constant is the interrupt-named `AM_CHIPSET_INT_SETCLR`, shared
+  deliberately (node0166 defines one protocol for both register
+  families). The wiring predicate asserts **pointer IDENTITY**
+  (`m->memory.timing == &m->timing`), not mere non-NULL — the real
+  hazard is divergence between `memory->timing` and
+  `memory->bus->timing`; the existing helpers' identity pattern is
+  adopted, not inherited by accident.
 - No oracle covers any of this; purpose-built tests per the design.
 
 ## Future implications
 
 - The Copper release consumes the beam through its WAIT comparisons
   (ch.2, cached) and the COPEN enable becomes load-bearing.
-- The playfield releases bring BPLCON0, discharge I-6 (LOF), and
-  make BPLEN steal even slots per F-AG2 — the first real arbiter
-  change, against this ADR's Decision 6 record.
+- **Component-order settlement (re-attempt condition 10):** bitplane
+  FETCH — DDFSTRT/DDFSTOP, the slot stealing — is **Agnus's own
+  successor work** (the Roadmap v1.4 proposal's assignment:
+  "Agnus's first real piece of work"), not Denise's; Denise later
+  consumes BPLCON0's display bits. The three discharge triggers
+  anchored here — I-6 (LOF), the light-pen latch, BPLCON0 generally
+  — fire at **the bitplane-DMA release, in the Agnus phase**. BPLEN's
+  even-slot stealing (F-AG2) is that release's arbiter change,
+  against this ADR's Decision 6 record; the Blitter remains "the
+  first real competitor" in the Roadmap's sense — the first
+  DISCRETIONARY competitor (bitplane stealing is unconditional
+  within its windows). No R0409 promise changes: an anchoring
+  clarification, not a scope move.
 - The blitter release re-derives I-7 (BBUSY/BZERO) and implements
   BLTPRI's partial-priority rule (deliberately not quoted here —
   F-AG4's scope note).

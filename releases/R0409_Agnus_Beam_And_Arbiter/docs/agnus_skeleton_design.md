@@ -1,8 +1,9 @@
 # Agnus Skeleton — Design Document (R0409, Gate 1)
 
-**Status:** design for ADR-0025 (Proposed). Gate 2 before freeze
-(R0398). Ground truth: the research record F-AG1…F-AG9 (complete-
-cache posture).
+**Status:** design for ADR-0025 revision 3 (two Gate 2 FAILs, all
+conditions applied; third attempt before freeze). Ground truth: the
+research record **F-AG1…F-AG20** — the register sweep executed, two
+Gate 0 errata on the record.
 
 ## 1. Shape
 
@@ -18,9 +19,9 @@ CPU's, and no other requester exists yet.
 |---|---|---|
 | `uint16_t dmacon` | chipset | stored mask $07FF; scalar, memcmp-safe |
 | `am_chipset_custom_read/write` | existing | gains regs: DMACONR $002 R / DMACON $096 W (SET/CLR shared transcription, node0166); read composes BBUSY=0, BZERO=0 (I-7), bits 12-11 zero |
-| `am_chipset_beam_read(const chipset, const timing, reg, *out)` | new | VPOSR $004 / VHPOSR $006 per ADR-0025 D2's exact compositions; LOF=**0** (I-6 re-derived: "0=short frame" F-AG10, the 312-line frame is the short field F-AG12); bits 14-1 = 0 (I-8, source conflict recorded) |
+| `am_chipset_beam_read(const chipset, const timing, reg, *out)` | new | VPOSR $004 / VHPOSR $006 per ADR-0025 D2; LOF=**0** (I-6: F-AG10/F-AG12/F-AG19); **chip-ID bits 14-8 per profile — PAL $00, NTSC $10 (I-8 on F-AG16)**; bits 7-1 = 0 (ECS-only fields absent) |
 | `am_memory_attach_timing(memory, timing)` | new | E3 attach, wired only in `am_machine_init`; NULL → placeholder (bench posture) |
-| VERTB | chipset tick | at the existing `hpos==0 && vpos==0` observation: `intreq |= BIT5`, then derive |
+| VERTB | chipset tick | at the existing `hpos==0 && vpos==0` observation: the set **folds into the tick's `changed` flag** (one derivation per CCK — ADR D5; note `changed` is currently scoped below the frame-wrap block, so the fold is a small real restructuring) |
 
 Reset: `dmacon = 0` — **convention CC-13** over a genuine silence
 (node0171 sources the reset's existence, nothing sources the value;
@@ -54,12 +55,18 @@ no atomicity is invented.
 
 New `tests/machine/test_agnus_skeleton.c`:
 1. Beam: VHPOSR tracks `(vpos<<8)|hpos` at driven positions; V8 via
-   VPOSR bit 0 at `vpos >= 256`; LOF reads 0 (I-6); bits 14-1 read 0
-   (I-8). **The `hpos = 227` case (Gate 2 condition 5): NTSC profile
+   VPOSR bit 0 at `vpos >= 256`; LOF reads 0 (I-6); **chip ID per
+   profile: PAL VPOSR = $0000 at vpos<256, NTSC VPOSR = $1000
+   (I-8)**. **Liveness must be assertable (the placeholder
+   collision, NF-4): on PAL, VPOSR = $0000 for all vpos < 256 —
+   byte-identical to the old placeholder — so liveness is proven
+   through VHPOSR (which moves) and through a driven vpos >= 256;
+   the bench-posture check asserts a CONTRAST that can fail (bench
+   VHPOSR stays $0000 while the composed machine's moves).** **The `hpos = 227` case (Gate 2 condition 5): NTSC profile
    (`am_machine_init_with_profile`), read through
    `am_chipset_beam_read` directly** — through the bus it is
    unreachable, because ARBITRATED grants land only on even hpos —
-   **and the expectation derives from `current_line_length()`, never
+   **and the expectation derives from the public `am_timing_line_length()`, never
    from a hardcoded vpos parity (H-1's phase stays conventional)**.
    Plus the emergent observable the parity rule creates: **every
    CPU-visible VHPOSR read lands on an even hpos** — asserted as

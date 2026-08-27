@@ -177,6 +177,42 @@ occupants, and the long-line identification (227/228) is theirs.
   available to the 68000" — a FOURTH statement of the parity rule,
   inside a node rev 1 quoted twice without banking it.
 
+## F-AG16…F-AG20 — the register sweep, EXECUTED (the re-attempt's blocker discharged)
+
+The re-attempt review found that the corrective above was written and
+not run. **Second erratum against this release's own Gate 0.** The
+sweep, executed this session: `grep -l VPOSR` → 12 nodes, `grep -l
+DMACON` → 25; every hit triaged; the on-point additions:
+
+- **F-AG16 (node00A2, ECS appendix — the THIRD bit-level VPOSR
+  documentation, and the one that resolves I-8), verbatim:**
+  "VPOSR … Bit 15 14 13 12 11 10 09 08 07 06 05 04 03 02 01 00 /
+  Use LOF I6 I5 I4 I3 I2 I1 I0 LOL -- -- -- -- v10 v9 V8. I0-I6
+  (bits 8-14) provide the chip identification. … **8361 (regular
+  NTSC) or 8370 (fat NTSC) = 10 for NTSC Agnus; 8367 (regular PAL)
+  or 8371 (fat PAL) = 00 for PAL Agnus**; 8368 (hr) or 8372 (fat-hr)
+  = 20 for PAL, 30 for NTSC." Reading, stated: the value set
+  {00, 10, 20, 30} over a 7-bit field reads as **hexadecimal** (the
+  IDs are the I5:I4 bit pair; GFXF_HR_AGNUS derives from exactly
+  "20 or 30"), disclosed as a reading, not bare transcription. The
+  ID field is bits 14-8 (node018A's "14-1" was the imprecise
+  extent); LOL (bit 7) and v10/v9 (bits 2-1) are ECS-only fields.
+- **F-AG17 (node0123), verbatim:** "A blitter done flag, also called
+  the blitter busy flag, is provided as DMAF_BLTDONE (bit 14) in
+  DMACONR. This flag is set when a blit is in progress." — sources
+  I-7's BBUSY half.
+- **F-AG18 (node0126), verbatim:** "The Zero flag is only valid
+  after the blitter has completed its operation and can be read from
+  bit (13) DMAF_BLTNZERO of the DMACONR register." — sources I-7's
+  BZERO half (pre-blit invalidity is the register's own definition).
+- **F-AG19 (node02CD, Commodore's own example code), verbatim:**
+  "you check the LOF (long frame) bit in VPOSR. **If LOF = 0, this
+  is a short frame** … If LOF = 1, then this is a long frame" — the
+  second independent polarity corroboration for I-6.
+- **F-AG20 (node00A7):** BEAMCON0 bit 11 "LOLDIS — Disable long
+  line/short line toggle" — the ECS half of the long-line story;
+  banked for the ECS boundary, out of OCS scope.
+
 ## What this record deliberately does NOT cover
 
 Bitplane fetch rules and display windows (ch.3 — Denise/playfield
