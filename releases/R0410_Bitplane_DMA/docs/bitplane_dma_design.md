@@ -1,157 +1,176 @@
-# Bitplane DMA — Design Document (R0410, Gate 1, revision 2)
+# Bitplane DMA — Design Document (R0410, Gate 1, revision 3)
 
-**Status:** design for ADR-0026 revision 2 (rev 1 FAILED Gate 2; all
-fifteen conditions applied — the sixth completeness erratum is on the
-record's own head). Ground truth: F-BP1…F-BP13 + the run F-BP6
-cross-check (DS-5).
+**Status:** design for ADR-0026 revision 3 (two Gate 2 FAILs; all
+conditions applied, execution shown). Ground truth: F-BP1…F-BP13 +
+SRC-1 (the inverted fetch/sprite discrepancy).
 
 ## 1. State (all scalars, chipset-owned, memcmp-safe)
 
-| field | type | reset (explicit in `am_chipset_reset` — every line, named) | note |
+| field | type | reset (explicit line in `am_chipset_reset`, every field) | note |
 |---|---|---|---|
-| `bplcon0` | uint16 | 0 — LPEN/LACE/ERSY zero is **sourced** ("reset on power up", node0022); the remaining bits' zero is convention (CC-13's regime) | engine consumes HIRES(15), BPU(14-12) |
-| `bpl_pt[6]` | uint32 | 0 | 18-bit WORD pointer as byte address: bits 18:1 live, bit 0 forced 0, **masked to bits 18:1 after EVERY update** (increment and modulo add alike — the infallibility precondition) |
-| `bpl1mod`, `bpl2mod` | int16 | 0 | signed; per F-BP10's definition |
-| `ddfstrt`, `ddfstop` | uint16 | 0 | stored as written; consumed through the mask AND the clamp (§4) |
-| `diwstrt`, `diwstop` | uint16 | 0 | vertical halves consumed (VSTOP complement rule); horizontal stored for Denise |
+| `bplcon0` | uint16 | 0 — LPEN/LACE/ERSY zero SOURCED ("reset on power up", node0022); rest convention | engine consumes HIRES(15), BPU(14-12) |
+| `bpl_pt[6]` | uint32 | 0 | bits 18:1 live, bit 0 forced 0, **masked after EVERY update** |
+| `bpl1mod`, `bpl2mod` | int16 | 0 | per F-BP10 |
+| `ddfstrt`, `ddfstop` | uint16 | 0 | consumed through mask AND clamp (§4) |
+| `diwstrt`, `diwstop` | uint16 | 0 | vertical halves consumed; horizontal stored for Denise |
 | `bpl_dat[6]` | uint16 | 0 | landing latches; CPU-writable (sourced) |
-| `bpl_fetched` | uint8 | 0 | this line's fetch ran (for the modulo add at the DDFSTOP boundary) |
+| `bpl_fetched` | uint8 | 0 | fetch ran since the last modulo add |
+| `bpl_claimed` | uint8 | 0 | THIS CCK's claim — the single spelling (§5) |
 
 ## 2. Register decode delta ($DFF000 word clause)
 
-As ADR-0026 D1 — with the routing WEIGHED (review condition 10): the
-25 new selects go through the existing `am_chipset_custom_write`
-switch as a **plain-write class** (a `reg >= AM_CHIPSET_CUSTOM_PLAIN`
-band whose cases store without the SET/CLR protocol; the function's
-header contract is rewritten to name both classes). The rejected
-alternative — a separate `am_chipset_agnus_write` entry point — was
-weighed and declined: two write entry points for one window would
-force the router to know chip internals (the exact §14.2 leak the
-CIA-era shape avoided). The derive-at-tail call remains
-INTENA/INTREQ/DMACON's own; plain-write cases return before it
-(stated in the switch).
+The 25 new selects join `am_chipset_custom_write` as the
+**direct-register class** (review condition 12 — "plain-write"
+under-described it: BPLCON0/DDF/DIW/DAT/mods store or sign-load;
+**the twelve pointer halves COMPOSE**: PTH → bits 18:16, PTL → bits
+15:1, bit 0 forced). The SET/CLR protocol and its derive-at-tail
+remain the three interrupt-family registers' own; direct-register
+cases return before the tail. The AHRM's own long-word pointer idiom
+(node0077: the pointer "written as a long word") decomposes into
+PTH-then-PTL through the EXISTING two-word path (`am_memory.c`'s
+R0407 note) — stated, no new mechanism.
 
 ## 3. The fetch engine (inside `am_chipset_tick`, storage threaded)
 
-Gate, per CCK, cheapest first:
-1. `(dmacon & (DMAEN|BPLEN)) == (DMAEN|BPLEN)` — the idle machine's
-   whole cost at the tick. (The denial-loop cost is §5's own item.)
-2. **BPU gate: `bpu = (bplcon0 >> 12) & 7; if (bpu == 0 || bpu == 7)
-   no fetch`** — BPU=111 is CC-14's explicit clause (review condition
-   9), with the clamp-to-6 alternative recorded and rejected in the
-   ADR.
-3. Vertical window: `VSTART <= vpos < VSTOP` (complement rule).
-4. Horizontal: hpos inside the **clamped, masked** window (§4).
-5. Cell: `cell = (hpos - ddf_start_cck) % 8`; plane = lores
-   `[-,4,6,2,-,3,5,1][cell]` / hires `[4,2,3,1,4,2,3,1][cell]`;
-   fetch iff `plane != 0 && plane <= bpu`.
-On fetch: `am_memory_storage_read16(storage, bpl_pt[p-1], &word)`;
-`bpl_dat[p-1] = word`; `bpl_pt[p-1] = (bpl_pt[p-1] + 2) &
-AM_CHIPSET_BPLPT_MASK` (bits 18:1); set `bpl_fetched`.
-**At the window's END boundary (the first CCK past the last block —
-DDFSTOP-defined, F-BP11's "end-of-line condition … defined by the
-data-fetch register, DDFSTOP" — NOT the hpos wrap):** if
-`bpl_fetched`, add `bpl1mod` to odd planes' pointers and `bpl2mod`
-to even planes' (each add re-masked), clear `bpl_fetched`.
-Consequence for the Copper, stated: a MOVE to BPLxPT landing between
-DDFSTOP and the line wrap lands AFTER the modulo — the hardware's
-own window for pointer reloads.
-NULL storage view: no fetch (bench posture). **Overlay-blindness,
-stated (review condition 14):** the storage sextet never consults the
-ROM overlay (U10) — correct BY DESIGN for a DMA participant: OVL is a
-processor-address-space decode property; Agnus fetches physical chip
-RAM. **Re-entrancy, argued:** `am_memory_storage_read16` is const on
-`am_memory_t`, touches `initialized` and `chip[]` only, and ADR-0015
-D2's ordering (validation before the first bus cycle; grant before
-transfer) means a nested fetch can never observe a partial accessor —
-structural, not convenient.
+Per CCK, cheapest first:
+1. `(dmacon & (DMAEN|BPLEN)) == (DMAEN|BPLEN)`.
+2. `bpu = (bplcon0 >> 12) & 7; if (bpu == 0 || bpu == 7) no fetch`
+   (CC-14's explicit gate).
+3. Vertical: `VSTART <= vpos < VSTOP` (complement rule).
+4. Horizontal: hpos inside the clamped-masked window per §4's unit
+   rule (computed from the registers AS THEY ARE THIS CCK).
+5. Cell: `cell = (hpos - start) % unit`; plane = lores
+   `[-,4,6,2,-,3,5,1][cell&7]` / hires `[4,2,3,1][cell&3]`; fetch
+   iff `plane != 0 && plane <= bpu`.
+On fetch: storage read at `bpl_pt[p-1]` → `bpl_dat[p-1]`; pointer
+`+2` then masked to bits 18:1; set `bpl_fetched`; set `bpl_claimed`.
+**The modulo boundary, defined per-CCK (review condition 4):** at
+each CCK where `bpl_fetched` is set AND the window is NOT active at
+this hpos under the CURRENT register values (normal case: the first
+CCK past the last unit — F-BP11's DDFSTOP-defined end; a mid-line
+DDFSTOP/HIRES/DDFSTRT write that moves the edge behind hpos fires it
+at the very next CCK — deterministic, the per-CCK honest reading D2
+already gave the enables), add the modulo **to planes 1..bpu only**
+(review condition 4's gate: planes that fetch, advance), each add
+re-masked, clear `bpl_fetched`. **Backstop:** at the line wrap with
+`bpl_fetched` still set (a window that never ended), the same add
+fires there — no line can leak its modulo into the next.
+NULL storage: no fetch (bench posture). Overlay-blindness and the
+re-entrancy argument as rev 2 (R0406 style, unchanged).
 
 ## 4. The DDF→CCK mapping (re-derived; review condition 1)
 
-- **Masking is hardware** (F-BP8): `start = ddfstrt & 0xF8` (lores) /
-  `& 0xFC` (hires); same for stop. The value IS the CCK index
-  (F-BP8 + node002C's standard table).
-- **Clamp is hardware** (F-BP9): `start = max(start, $18)`,
-  `stop = min(stop, $D8)`. The clamp is also what BOUNDS the bus's
-  denial loop: a clamped window always leaves hpos 0..$17's twelve
-  even slots CPU-eligible every line — no register write can starve
-  the CPU for a full line (review condition 3's acceptance test).
-- **The window is 8-CCK BLOCKS in BOTH resolutions** (both figures'
-  own "timing cycle T…T+7"): blocks at `start, start+8, …`, the LAST
-  block being the one whose start ≤ `stop`. Per block: lores fetches
-  one word per active plane (odd cells 1/3/5/7 = planes 4/2/3/1;
-  even cells 2/6 = planes 6/5 — the theft); hires fetches TWO words
-  per plane (`[4,2,3,1]` twice). **Exception, sourced:** a block
-  starting AT the $D8 clamp fetches ONE hires word, not two (F-BP9's
-  "only one word is fetched at this limit").
-- **The anchor is an INFERENCE, labelled** (review condition 6):
-  blocks are phase-anchored at the masked-and-clamped start; derived
-  from F-BP2's word-count relations (which hold only under this
-  spacing), corroborated by the `+`/`*` marks sitting exactly on the
-  even cells (F-BP12). Its one cross-check (F-BP6) is RUN and
-  recorded as DS-5 (the model follows the figures; node0089's
-  single-sprite sentence is the outlier, 2-to-1).
-- **The arithmetic, shown against every anchor:**
+- **Mask is hardware** (F-BP8): lores `& 0xF8`, hires `& 0xFC`.
+- **Clamp is hardware** (F-BP9): `start = max(start,$18)`,
+  `stop = min(stop,$D8)` — and the clamp is what bounds the bus's
+  denial loop (hpos 0..$17's twelve even slots are always free).
+- **Units are 8 CCK lores / 4 CCK hires** — the rule that survives
+  every case (rev 2's 8-CCK-blocks-in-both failed spans ≡ 4 mod 8):
+  units anchored at the masked-and-clamped start; **the last unit is
+  the one starting at `stop`, PLUS — in hires only — one further
+  unit, suppressed when it would start past the $D8 clamp.** This
+  explains F-BP9's "only one word is fetched at this limit"
+  MECHANICALLY (the pair's second unit would start at $DC) instead
+  of as a named exception, and it is derived from F-BP2's own lead
+  asymmetry: display start minus DDFSTRT = **8.5 clocks lores / 4.5
+  hires = one unit plus half a clock in each mode** — direct
+  evidence for the 4-CCK hires unit AND for the anchor (any other
+  phase breaks the relation; the strongest corroboration, stronger
+  than the `+`/`*` marks, which corroborate parity).
+- **The even-anchor property, stated (review condition 13):** mask
+  and clamp both produce EVEN values, so cell parity == hpos parity
+  — the entire theft model rests on this, by construction rather
+  than coincidence.
+- **The arithmetic, shown against SEVEN cases:**
 
-| case | AHRM | rule gives |
+| case | source figure | rule gives |
 |---|---|---|
-| lores $38/$D0 | 20 | blocks $38..$D0 = 20 × 1 = **20** ✓ |
-| hires $3C/$D4 | 40 | masked $3C/$D4→$D4&$FC=$D4; blocks $3C..$D4 = 20 × 2 = **40** ✓ |
-| lores $18/$D8 | 25 | blocks $18..$D8 = 25 × 1 = **25** ✓ |
-| hires $18/$D8 | 49 | 24 blocks × 2 + the $D8 block × 1 = **49** ✓ (the sourced exception) |
-| lores $30/$D0 | 21 | blocks $30..$D0 = 21 ✓ |
+| lores $38/$D0 | 20 | units $38..$D0 = 20 ✓ |
+| hires $3C/$D4 | 40 | 4-CCK units $3C..$D4 = 39, +1 further unit at $D8 (≤ clamp) = **40** ✓ |
+| lores $18/$D8 | 25 | 25 ✓ |
+| hires $18/$D8 | 49 | units $18..$D8 = 49, the +1 unit at $DC SUPPRESSED (past clamp) = **49** ✓ — F-BP9's "one word at this limit", mechanical |
+| lores $30/$D0 | 21 | 21 ✓ |
+| hires $3C/$D0 | 39 (F-BP2's relation) | units $3C..$D0 = 38, +1 at $D4 = **39** ✓ |
+| hires scroll $38/$D4 | 41 (F-BP2 + F-BP13) | units $38..$D4 = 40, +1 at $D8 = **41** ✓ |
 
-## 5. The arbiter consultation (bus side; review condition 12)
+  (Lores words per line = unit count; hires words per plane per line
+  = unit count, one word per 4-CCK unit.)
 
-The predicate is a **static-inline in `am_chipset.h`**
-(`am_chipset_bitplane_claims(chipset, hpos, vpos)`), matching
-`AM_SLOT_CPU_ELIGIBLE`'s own stated hot-path reasoning — no cross-TU
-call in the denial loop. `cpu_slot_is_eligible` consults it for even
-slots only (odd claims cannot change a CPU outcome — the parity rule
-already denies them). **Cost, scoped honestly:** the idle machine
-pays the dmacon mask test per denial-loop iteration and per
-ARBITRATED cycle, not merely per tick; measured at Gate 4 as the
-per-CCK delta.
-**Trace (review condition 13): the sibling treatment** — theft
-denials land in a new `uint16_t steal_wait` taken from the record's
-remaining reserved half (24 bytes kept; the reserved remainder
-asserted zero); `waits` keeps meaning mis-phase denials — H-3's
-discrimination preserved, R0408's e_wait precedent followed.
+## 5. The arbiter consultation — SINGLE-SPELLED (review condition 5)
 
-## 6. The threaded storage path (review condition 4)
+The tick, having decided this CCK (§3), records the decision in
+`bpl_claimed` (a chipset scalar, set/cleared every CCK). The header
+inline `am_chipset_bitplane_claims(chipset)` **reads the fact** —
+it recomputes nothing (the R0396 one-spelling lesson,
+`am_chipset.h:317-329`, applied in advance). Ordering verified: the
+tick for CCK N runs when N is entered (`enter_one_cck`), before any
+eligibility test AT N — the arbiter consults a recorded fact, never
+a prediction, and a same-CCK register write cannot desynchronize
+them. `cpu_slot_is_eligible` consults it for even slots only. Cost:
+one scalar read in the denial loop; the mask test lives in the tick
+where it always was.
+**Trace:** theft denials land in `uint16_t steal_wait`, which
+**consumes the record's entire remaining reserved half** (review
+condition 6 — rev 2's "remainder asserted zero" was false: R0408
+left exactly one uint16). 24 bytes hold (8+4+2+2+1+1+1+1+2+2);
+`test_bus_trace.c:46`'s `r.reserved` assertion CHANGES (named — the
+ADR's no-test-semantics-move claim is scoped to the threading only);
+the record-contract change is declared in the Amends block.
 
-Signatures — **all four public entry points**: `am_bus_cpu_cycle(bus,
-cls, address, is_write, storage)`, `am_bus_elapse(bus, cck,
-storage)`, `am_bus_settle(bus, storage)`,
-`am_bus_instruction_boundary(bus, published_n, storage)`; internally
+## 6. The threaded storage path
+
+All four public entry points gain `struct am_memory *storage`:
+`am_bus_cpu_cycle(bus, address, is_write, width, cls, storage)` —
+**the real signature order** (review condition 11) —
+`am_bus_elapse(bus, cck, storage)`, `am_bus_settle(bus, storage)`,
+`am_bus_instruction_boundary(bus, published_n, storage)`;
 `enter_one_cck(bus, storage)` → `am_chipset_tick(chipset, timing,
-storage)`. This discharges ADR-0015 D5(iii) verbatim ("idle CCKs tick
-Timing and participants") AND consumes ADR-0015 Alternative E3's own
-adopted provision ("chipset participants … receive storage access by
-parameter and use the storage sextet"). Callers enumerated: memory's
-accessors (pass themselves); `am_machine.c`'s seven sites (settle ×4,
-boundary ×3) pass `&machine->memory`; tests driving the bus pass
-their memory or NULL. The two headers' "makes the cycle impossible"
-sentences are amended to "makes it terminate" (§24.2, declared in the
-ADR's Amends).
+storage)`. **`am_machine.c` has EIGHT call sites** (review condition
+2): settle ×4 (303/362/442/464), boundary ×3 (168/322/477), **and
+`am_bus_elapse(&machine->bus, 1u)` at line 340 — the STOPPED-CPU
+clause**: left NULL, bitplane DMA would go dark for the whole of
+every STOP, a guest-code-correlated hole; it passes
+`&machine->memory` like the rest. Memory's accessors pass
+themselves; tests pass their memory or NULL. ADR-0015 D5(iii) and
+Alternative E3 discharged as rev 2 stated.
 
-## 7. Acceptance suites (Gate 3 shape)
+## 7. Acceptance suites (Gate 3 shape — IN FULL, review condition 9)
 
-As rev 1's eight groups, amended: group 3's hires lockout asserts at
-**BPU=4** (BPU=1..2 steal nothing — the cells are odd); group 7 adds
-the CC-14 explicit-gate case, the CLAMP cases (a pathological DDF
-write cannot deny the CPU for a whole line — the bounded-loop test),
-the negative-modulo 18-bit wrap, and the $D8 one-word hires
-exception; a new group 9 asserts `steal_wait` vs `waits`
-discrimination through the trace; group 4 reproduces ALL FIVE
-arithmetic anchors of §4's table.
+New `tests/machine/test_bitplane_dma.c`, ten groups:
+1. Slot map lores, BPU=1..4: only odd cells fetch (plane order
+   4,2,3,1 proven via distinct data); CPU even-slot accesses inside
+   the window UNDELAYED.
+2. The theft, BPU=5,6: even cells 2/6 claim; a CPU chip-RAM access
+   at a stolen slot waits; `steal_wait` records it, `waits` stays
+   mis-phase-only (the discrimination asserted).
+3. Hires lockout at BPU=4: every cell claimed for the window's
+   span; BPU=1..2 steal NOTHING (odd cells only).
+4. Pointer/modulo arithmetic across lines: odd/even mods
+   separately, negative modulo with the 18-bit wrap, planes > bpu
+   NOT advanced (the condition-4 gate).
+5. The seven-case arithmetic table of §4, reproduced by test —
+   including hires $3C/$D0 = 39 and the hires scroll $38/$D4 = 41.
+6. Per-slot enables: BPLEN/DMAEN cleared mid-line stop the next
+   fetch; pointers hold.
+7. Vertical gate boundaries exact (complement rule); mid-line
+   DDFSTOP-behind-hpos write fires the modulo at the next CCK; the
+   line-wrap backstop.
+8. CC-14 (BPU=111 fetches nothing), the clamp cases (a pathological
+   DDF write cannot deny the CPU a whole line — the bounded-loop
+   test), the $D8 hires suppression.
+9. BPLxDAT: fetch lands words; CPU write path; the long-word
+   pointer idiom through the two-word path.
+10. Determinism: two machines, one fetch-active frame,
+    byte-identical. Plus `verify` green everywhere; prior suites
+    byte-unchanged except signature threading and the named
+    `test_bus_trace.c` reserved-assertion change.
 
 ## 8. Accuracy classification (§17.6)
 
 | mechanism | class | note |
 |---|---|---|
-| Slot map & theft | cycle-accurate in machine time; **the block anchor is a labelled INFERENCE** (F-BP2's relations + the `+`/`*` marks; DS-5 records its run cross-check) | the figures' own cells on R0395's grid |
-| DDF mapping | cycle-accurate | hardware mask (F-BP8) + hardware clamp (F-BP9) + the five-anchor table reproduced by test |
-| Pointer/modulo/latches | cycle-accurate | storage sextet at the claimed slot; 18-bit mask after every update; modulo at the DDFSTOP boundary (F-BP11) |
-| Display offset, horizontal DIW, pixels, scroll delay | not this release | Denise's; stored where sourced |
-| CC-14 (BPU=111 no-fetch; clamp-to-6 rejected), CC-15 re-scoped (inverted-after-clamp windows claim nothing), DS-5 | conventions/residuals | rows at ratification, owner + trigger |
+| Slot map & theft | cycle-accurate in machine time; the unit anchor is a labelled INFERENCE (F-BP2's 8.5/4.5 lead asymmetry — the derivation; `+`/`*` marks — the parity corroboration; SRC-1 records the one discrepancy) | figures' cells on R0395's grid; even-anchor property stated |
+| DDF mapping | cycle-accurate | hardware mask + clamp; the seven-case table by test |
+| Pointer/modulo/latches | cycle-accurate | masked 18-bit counter; modulo per-CCK boundary with wrap backstop |
+| Denise-side (offset, horizontal DIW, pixels, scroll delay) | not this release | stored where sourced |
+| CC-14, CC-15 (inverted-after-clamp), SRC-1 | conventions/residuals | rows at ratification |

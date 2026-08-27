@@ -12,9 +12,10 @@ latches, not pixels. Single release; Gate 3 on Opus per rule 13.
 
 ## Gate history
 
-- **Gate 0 (2026-08-28):** research record F-BP1…F-BP7, sweep
-  executed and shown first (the meta-corrective's first governed
-  release).
+- **Gate 0 (2026-08-28):** research record F-BP1…F-BP7 — whose
+  "sweep executed and shown" claim was FALSE (counts published,
+  nodes unread): the sixth completeness erratum, repaired at the
+  rev-2 condition pass (F-BP8…F-BP13, the sweep genuinely run).
 - **Gate 1 (2026-08-28):** ADR-0026 + design. The architectural
   centre: the **threaded storage path** — the per-CCK fetch reads
   chip storage through a call-argument view (no stored pointers, no
@@ -34,4 +35,23 @@ latches, not pixels. Single release; Gate 3 on Opus per rule 13.
   fails by one sprite — now RUN and recorded as **DS-5** (the model
   follows the figures+grid, 2-to-1). Nine further conditions. All
   fifteen applied as revision 2; report archived.
-- **Gate 2, re-attempt:** in progress.
+- **Gate 2, re-attempt (2026-08-28): FAIL.** Three blockers, each
+  inside a rev-2 repair: the 8-CCK block rule (adopted from attempt
+  1's own recommendation) under-fetches every hires span ≡ 4 mod 8
+  — replaced by the 4-CCK hires unit with the seven-case table
+  (including the AHRM's hires scroll = 41) and the $D8 suppression
+  now MECHANICAL; the caller enumeration missed the stopped-CPU
+  `am_bus_elapse` site (eight, not seven); DS-5's "2-to-1" was a
+  false majority over a structural constraint — inverted into
+  **SRC-1** (node0089 CONSTRAINS the sprite release's region
+  derivation; renumbered out of the DS-n namespace). Ten further
+  conditions applied: the single-spelled claim scalar
+  (`bpl_claimed` — the arbiter consults a recorded fact, never a
+  prediction), the per-CCK modulo boundary with wrap backstop and
+  the planes≤BPU gate, `steal_wait` consuming the whole reserved
+  half (declared in Amends), the direct-register class named
+  accurately, the even-anchor property stated, §7's ten groups in
+  full, the eight-helper count fixed everywhere, the third header
+  sentence and the I-6 code-comment correction scheduled. Both
+  reports archived.
+- **Gate 2, third attempt:** in progress.
