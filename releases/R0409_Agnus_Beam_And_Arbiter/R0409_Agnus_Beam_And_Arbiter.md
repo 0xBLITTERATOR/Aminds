@@ -45,7 +45,22 @@ grid stays checked data until its requesters arrive.
   reset; three false Consequences corrected (four enumerated
   casualty sites; the wiring obligation stated by predicate — seven
   helper files, not five). All ten conditions applied as revision 2.
-- **Gate 2, re-attempt:** in progress.
+- **Gate 2, re-attempt (2026-08-28): FAIL.** One blocker, the
+  sharpest of the milestone: **the register-sweep corrective rev 2
+  itself authored was written and not executed** — running it found
+  node00A2 (VPOSR's chip-ID field documented per profile: PAL $00,
+  NTSC $10), node0123/0126 (sourcing I-7), node02CD (second LOF
+  polarity corroboration). **Second erratum against this release's
+  own Gate 0**: the fourth corrective's first application was
+  ceremonial; F-AG16…F-AG20 record the executed sweep. Eleven
+  further conditions (all documentary), applied as revision 3: I-8
+  re-derived per profile with the deferral retired; I-6's
+  interpretive step named with strengtheners; H-1 provenance
+  corrected (re-confirms, not sources); component-order settled
+  (bitplane DMA = Agnus's successor); couplings and
+  pointer-identity assertions stated. Both reports archived in
+  `docs/`.
+- **Gate 2, third attempt:** in progress.
 
 ## 3. Deliverables
 

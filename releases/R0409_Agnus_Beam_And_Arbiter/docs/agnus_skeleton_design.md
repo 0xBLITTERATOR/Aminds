@@ -38,9 +38,10 @@ the "safe posture" phrasing is retired — ADR-0025 D3).
 | $096 | DMACON | W | chipset SET/CLR |
 | $01C/$01E/$09A/$09C | (R0407's four) | | unchanged |
 
-Byte reads: the ADR-0024 lane rule applies to the new claimed
-registers exactly as to R0407's (even byte = high, odd = low); byte
-writes ignored (CC-7). All other addresses/directions: placeholder.
+Byte reads: the **ADR-0023 D2** lane rule (the code's own citation in
+`timed_byte_read`; rev 2 mis-cited ADR-0024) applies to the new
+claimed registers exactly as to R0407's (even byte = high, odd =
+low); byte writes ignored (CC-7). All other addresses/directions: placeholder.
 
 ## 4. The long-word beam read
 
