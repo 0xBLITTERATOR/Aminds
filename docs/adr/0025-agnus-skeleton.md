@@ -1,9 +1,13 @@
 # ADR-0025 — The Agnus skeleton: beam registers, DMACON, VERTB
 
-- **Status:** **Accepted subject to ratification** (2026-08-28,
-  revision 3 + condition pass; the third Gate 2 attempt returned
-  PASS WITH CONDITIONS — ten documentary conditions, applied and
-  verified BY DIFF per the review's own condition 10). Revision 1
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 ("ok
+  committa, ratifico ADR0025"), with the residual-registration rows
+  (I-8's two residuals, CC-13) added to the live register in the
+  same act. History: revision 3 + condition pass; the third Gate 2
+  attempt returned PASS WITH CONDITIONS — ten documentary
+  conditions, applied and verified BY DIFF per the review's own
+  condition 10 — after two FAILs whose reports are archived in the
+  release's docs/. Revision 1
   FAILED its Gate 2 (invented reasons; six unread nodes; LOF
   reversed to 0 on the sources — the completeness family's FOURTH
   occurrence, first by reading selection). The **re-attempt ALSO

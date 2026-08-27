@@ -72,7 +72,9 @@ in writing, 2026-08-28** ("ok ratifica"), after his three-check
 pre-ratification verification (per-phase test executed on all five
 phases; sweep confirmed against the transfer-at-anchor shape twice;
 the entry-bias magnitude/trigger/owner added to the H-6 row in the
-same act). **No ADR ratification is currently owed.**
+same act). **ADR-0025: RATIFIED by Francesco in writing, 2026-08-28** ("ok
+committa, ratifico ADR0025"), with the I-8/CC-13 register rows added
+in the same act. **No ADR ratification is currently owed.**
 
 **R0406 FROZEN 2026-08-26** — the 8520 pair is live in the machine.
 Gate 3 on Opus (rule 13) + Gate 4 independent confirmation: `verify`
@@ -207,6 +209,8 @@ range is not an enumeration** — every live item is listed.
 | **DS-1** (prefetch) | decided: implement **before the Blitter** | its own release + ADR + Gate 2 |
 | **DS-2** (TAS lock) | open, **strengthened at R0404** (AHRM disowns TAS on Amiga) | the chipset arbiter quotes F-CC4 |
 | **DS-3/DS-4** | prefetch class | discharge with DS-1 |
+| **I-8 residui** (hex reading of node00A2's chip-ID values; bits 7-1 rendered 0 against the bus-residue node00A2 itself documents) | open, LOW consequence: the PAL reference machine reads $00 under any reading — only the NTSC constant and unobserved bits are touched | trigger: **any release that reopens VPOSR** (bitplane-DMA touches BPLCON0, not VPOSR — realistically the ECS scope opening, today outside Roadmap §12, or hardware evidence if ever admitted); owner: the milestone release flow |
+| **CC-13** (DMACON reset = 0, genuine silence verified twice) | open | trigger: **the bitplane-DMA release** — the first where the enables become load-bearing and a wrong reset value has an observable; owner: the milestone release flow |
 | **Debt 1** (exception priority arbiter) | open | the release where interrupts, trace and errors first coincide |
 | **G-1…G-4** (R0402's register) | open | G-1 (16 over-decoded MOVE-to-CCR/SR opcodes) deserves an early slot |
 
@@ -241,4 +245,4 @@ two corpus properties worth not rediscovering.
 | **R0406** | CIA implementation: 8520 pair wired (chipset tick, memory attach+decode, OVL derivation, RESET re-route); verify 25,728/0; ADR-0016 D5 discharged |
 | **R0407** | Interrupt backbone: INTENA/INTREQ, I-4 edge latch, derived IPL, CC-9 composition, RESET clears Paula regs; verify 25,859/0; ADR-0023 ratified |
 | **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 RATIFIED 2026-08-28 |
-| **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 awaiting ratification |
+| **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
