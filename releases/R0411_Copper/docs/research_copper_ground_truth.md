@@ -114,6 +114,61 @@ node0036's register summary (COPEN is DMACON bit 7's name). The
 summary wins; node005E's label is recorded as a misprint (noted, not
 numbered — the referent is unambiguous).
 
+## F-CP10…F-CP13 — added at the Gate 2 condition pass (the first attempt's findings, read and verified)
+
+- **F-CP10 — VP7 CANNOT BE MASKED (the mask blocker's sources,
+  verbatim):** node002A: "Note that the V7 comparison cannot be
+  masked." node005A (the paragraph after the one rev 1 quoted):
+  "Not all of the bits in the beam counter may be masked. … **you
+  can not mask the most significant bit in WAIT or SKIP
+  instructions.**" node004E: "Bits 14-1 are normally set to all
+  1s" — the enable field is 14 bits. node005F's table (the
+  authoritative encoding, unquoted by rev 1): IR1 bit 15 = VP7, IR2
+  bit 15 = BFD — there IS no VE7. And node005B's two-loop program
+  is the NUMERIC case: "When the Copper is waiting for $0F and the
+  vertical position is past 128 … the minimum value in the
+  comparison will be $80, which is always greater than $0F." The
+  corrected mask: `$8000 | (IR2 & $7F00) | (IR2 & $FE)`.
+- **F-CP11 — the Copper's parity is EVEN (the F-13 resolution
+  applied whole):** node012B (ch. 6, the chapter F-13 ruled FOR):
+  "This effectively locks out **the 68000 (as well as the blitter
+  or Copper)** from any memory access during the display" — the
+  three share one class, and the 68000's is even. Figure 6-9's own
+  open-box label, already transcribed in `am_chipset.h`: "Slots
+  available for Blitter, Copper and 68000". node002A: the Copper
+  "needs (and has) priority over only the blitter and
+  microprocessor" — a relation that is VACUOUS under odd. Rev 1
+  kept half of node0048's sentence and discarded the half that
+  justifies it; the halves stand or fall together, and F-13 already
+  ruled the sentence the outlier. Executed consequence of the odd
+  reading: a 4-plane lores display locks the Copper out of the
+  entire DDF window — the inverse of node012B and of node0048's own
+  purpose clause.
+- **F-CP12 — the strobe fires on READS (the manual's own startup
+  code):** node0056, verbatim: `MOVE.W COPJMP1(a1),d0 ; Causes
+  copper to load PC from COP1LC` — a READ of $DFF088; the same
+  idiom in node02CC and node02D1 (only node02D2 writes). node002B's
+  "When written to" is the recorded outlier, resolved on the
+  manual's own executable code: ANY access strobes.
+- **F-CP13 — SRC-2 completions:** node0029: COPCON "is a 1-bit
+  register" and "This bit is cleared by power-on reset" — the
+  copcon reset-0 is SOURCED. node0052's own "$80 through $FF"
+  ceiling is contradicted by node0054's MOVEs to BPLCON0 $100 and
+  COLOR00 $180 — "$80+" is the working reading, recorded. node00AC
+  (ECS appendix): "In the standard chip set, if this is set, the
+  Copper can access the address range from **$DFF03E** through
+  $DFF07E" — a THIRD range statement ($03E not $040), and the ECS
+  subtext sourced (ECS's CDANG opens everything). node0050's "end
+  of vertical blanking" sentence: the recorded outlier against its
+  own "at the start" one sentence earlier — reconciled by node005B
+  (the end-of-VB restart is a SOFTWARE act by the graphics
+  interrupt handler). node0169 sources the reload instant: line 0 =
+  start of vertical blank = the frame wrap. node002A's SKIP
+  parenthetical ("unless beam position has been reached") inverts
+  its own headline — misprint recorded beside COPEN/COPER; and
+  node002A also confirms the wake-up is a REAL bus cycle and that
+  MOVE's write lands at IR2 time.
+
 ## Banked for later releases
 
 node005C (Copper in interlace — the interlace-timing release);
