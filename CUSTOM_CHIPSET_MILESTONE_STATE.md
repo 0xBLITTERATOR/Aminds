@@ -127,12 +127,22 @@ the refresh slots' strobes incl. the 227/228 long-line
 identification). Five open questions handed to Gate 1, listed in the
 record.
 
-**R0409 gate history:** Gate 1 done; Gate 2 FAILED twice (rev 2:
-LOF reversed on the sources, six unread nodes; rev 3's re-attempt:
-the sweep corrective authored-not-executed — node00A2 then resolved
-I-8 per profile) and **PASSED WITH CONDITIONS at the third attempt**
-(ten documentary conditions, applied and verified by diff). **Next
-action: R0409 Gate 3 on Opus** per the binding spec.
+**R0409 FROZEN 2026-08-28** — the beam is readable (VPOSR/VHPOSR
+from the master clock, chip ID per profile: PAL $00 / NTSC $10),
+DMACON exists (gating nothing, saying so), VERTB is the first
+custom-chip hardware interrupt source. `verify` **26,151 PASS / 0
+FAIL** (+111). Gate 2 took THREE attempts (two FAILs — LOF reversed
+on the sources; the sweep corrective authored-not-executed — then
+PASS WITH CONDITIONS, diff-verified); Gate 3 on Opus with the
+casualty sweep attributed and five mutation checks; Gate 4 confirmed
+independently. **ADR-0025 awaits Francesco's ratification.**
+
+**Next action: the bitplane-DMA release** (Agnus's own successor,
+per the component-order settlement in ADR-0025): DDFSTRT/DDFSTOP,
+BPLCON0 (discharging I-6, LPEN, LACE's carrier), BPLEN's even-slot
+stealing — the first real arbiter change, H-2/H-3's first stress.
+Own ADR, Gate 2 before freeze, the register sweep executed and
+shown (the meta-corrective governs).
 
 *(Superseded original next-action text follows for context:)* The source problem
 is SOLVED in advance: on 2026-08-27 the session fetched **the
@@ -216,7 +226,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(26,040 PASS / 128 suites since R0408); the corpus sweep via
+(26,151 PASS / 129 suites since R0409); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -230,4 +240,5 @@ two corpus properties worth not rediscovering.
 | **R0405** | CIA architecture: ADR-0022 rev 2 — Gate 2 FAIL then PASS WITH CONDITIONS (both applied); R0404 erratum; ADR Accepted subject to re-ratification |
 | **R0406** | CIA implementation: 8520 pair wired (chipset tick, memory attach+decode, OVL derivation, RESET re-route); verify 25,728/0; ADR-0016 D5 discharged |
 | **R0407** | Interrupt backbone: INTENA/INTREQ, I-4 edge latch, derived IPL, CC-9 composition, RESET clears Paula regs; verify 25,859/0; ADR-0023 ratified |
-| **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 awaiting ratification |
+| **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 RATIFIED 2026-08-28 |
+| **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 awaiting ratification |
