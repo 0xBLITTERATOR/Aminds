@@ -1397,9 +1397,10 @@ target_link_libraries(test_agnus_skeleton PRIVATE aminds_machine)
 # arithmetic including the 18-bit wrap and the mode-aware gate BOTH
 # ways, the seven-case DDF arithmetic table, per-slot enable semantics,
 # the vertical gate and the modulo boundary's two settled edges, the
-# CC-14/CC-15/CC-16 conventions with the clamp and the bounded denial
-# loop, BPLxDAT and the long-word pointer idiom, and determinism over a
-# whole fetch-active frame.
+# CC-14/CC-15/CC-16 conventions with the clamp and the fetch engine's
+# own denial bound (R0411 retired the machine-wide one: a Copper MOVE
+# run claims every even slot), BPLxDAT and the long-word pointer idiom,
+# and determinism over a whole fetch-active frame.
 #
 # The DDF rule has its own transcription INSIDE the suite - F-BP8's
 # hardware mask, F-BP9's hardware clamp, F-BP2's 8-CCK lores / 4-CCK
@@ -1417,6 +1418,38 @@ target_link_libraries(test_agnus_skeleton PRIVATE aminds_machine)
 # never touch $DFF000 or Agnus.
 add_executable(test_bitplane_dma tests/machine/test_bitplane_dma.c)
 target_link_libraries(test_bitplane_dma PRIVATE aminds_machine)
+
+# R0411 (ADR-0027, Custom Chipset milestone): THE COPPER - the first
+# guest-programmable agent, and the arbiter's second real competitor.
+# ONE suite, and its nine groups are the nine the design document's
+# Sec 6 names: the registers (the composing location pairs, COPCON's one
+# sourced bit, and the STROBE class firing on reads as well as writes),
+# MOVE end to end with F-CP1's four colour clocks, the CDANG gate's
+# suppress-and-continue, the WAIT vectors, SKIP in both directions, the
+# programmed jump, the stop idiom against node004B's $FFE2 ceiling, the
+# full COPER chain from a list in chip RAM to the level-3 autovector at
+# $06C, and priority plus determinism.
+#
+# GROUP 4 IS BUILT FROM THE MANUAL'S OWN LISTINGS, and that is the
+# release's central lesson rather than a stylistic choice. ADR-0027
+# revision 1 shipped a comparison mask that zeroed VP7, and the group 4
+# its design proposed could not detect the error - every assertion in it
+# passed under the broken formula. The vectors here are printed
+# listings with printed results (node0054's $9601,$FF00 waiting for LINE
+# 150; node004D's WAIT (0,255) at LINE 255; node005B's two loops and its
+# own numeric sentence about waiting for $0F above line 128), and each
+# assertion names what the withdrawn formula produced instead.
+#
+# One vector deliberately contradicts the manual's own comment:
+# node005B's `DC.W $FF01,$FE01 ; Skip if VP>=255` has VE0 = 0 in the
+# encoding, so it fires from VP >= 254. The vector is written from the
+# encoding and the comment recorded as loose - the model is not bent to
+# a comment.
+#
+# No oracle covers any of it: SingleStepTests and MCL68 are CPU-only and
+# never touch $DFF000 or Agnus.
+add_executable(test_copper tests/machine/test_copper.c)
+target_link_libraries(test_copper PRIVATE aminds_machine)
 
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
@@ -1867,6 +1900,7 @@ add_test(NAME machine_interrupts COMMAND test_machine_interrupts)
 add_test(NAME esync_access COMMAND test_esync_access)
 add_test(NAME agnus_skeleton COMMAND test_agnus_skeleton)
 add_test(NAME bitplane_dma COMMAND test_bitplane_dma)
+add_test(NAME copper COMMAND test_copper)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2150,6 +2184,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_agnus_skeleton>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - bitplane DMA, the fetch engine, the slot theft and the threaded storage path - test suite..."
     COMMAND $<TARGET_FILE:test_bitplane_dma>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Copper, the first guest-programmable agent and the second DMA competitor in the denial loop - test suite..."
+    COMMAND $<TARGET_FILE:test_copper>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2236,4 +2272,5 @@ add_custom_target(verify
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
+            test_copper
 )

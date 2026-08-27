@@ -303,8 +303,19 @@ typedef struct am_bus_trace_record {
      *
      * H-2 and H-3 acquire their first real competitor with this field:
      * before R0410 nothing but phase could ever deny the 68000 a slot.
+     *
+     * R0411 (ADR-0027's Amends record) WIDENS THIS FIELD'S DEFINITION
+     * and changes nothing else: it now counts a CPU-eligible slot taken
+     * by ANY Agnus DMA claimant - a bitplane cell, or the Copper, which
+     * shares the same even class and outranks the 68000 in it (F-CP8).
+     * The discrimination the field exists for is untouched, because it
+     * was never bitplane-versus-something: it is THEFT versus MIS-PHASE,
+     * and both claimants are theft. PER-THIEF ATTRIBUTION IS DEFERRED,
+     * named here rather than left as an omission: the record is exactly
+     * 24 bytes with no reserve left, so a second counter is a decision
+     * about the record's size, to be taken when evidence needs it.
      */
-    uint16_t steal_wait;   /* CYCLE: CCK spent denied by bitplane theft */
+    uint16_t steal_wait;   /* CYCLE: CCK spent denied by an Agnus DMA claimant */
 } am_bus_trace_record_t;
 
 typedef struct am_bus_trace {

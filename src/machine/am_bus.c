@@ -22,7 +22,9 @@
  * the Custom Chipset milestone fills a slot that already exists rather
  * than inventing one (Manifest Sec 7.2 - the order is not a comment).
  * That slot now holds the two 8520s, Paula's interrupt backbone, the
- * beam's VERTB latch and - since R0410 - Agnus's bitplane fetch engine.
+ * beam's VERTB latch, Agnus's bitplane fetch engine and - since R0411 -
+ * the Copper, which is the first participant in it that runs a guest's
+ * own program.
  *
  * `storage` is CARRIED THROUGH and consulted by nothing here (ADR-0026
  * Decision 4): the bus owns no memory, so it hands the view to the
@@ -101,7 +103,23 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
      * always was. The ODD-slot case never reaches here, deliberately -
      * an odd slot was not the CPU's to lose.
      */
-    return !am_chipset_bitplane_claims(bus->chipset);
+    if (am_chipset_bitplane_claims(bus->chipset)) {
+        return 0;
+    }
+    /*
+     * R0411 (ADR-0027 Decision 3) - THE ARBITER'S SECOND REAL
+     * COMPETITOR, and it amends R0356's eligibility clause exactly as
+     * R0410 amended it: one more recorded fact, read and not recomputed.
+     *
+     * The Copper shares the 68000's own even slot class - Figure 6-9's
+     * open boxes are labelled "Slots available for Blitter, Copper and
+     * 68000" (am_chipset.h transcribes it) - and it OUTRANKS the 68000
+     * there: "the Copper steals memory cycles from either the blitter
+     * or the 680x0" (F-CP8). Priority order is therefore expressed by
+     * the order of these two tests plus the tick's own: display DMA,
+     * then the Copper, then the 68000.
+     */
+    return !am_chipset_copper_claims(bus->chipset);
 }
 
 /*
@@ -277,16 +295,45 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
              * settle H-3, which is the same argument R0408 made when it
              * gave the E wait a sibling field rather than an overload.
              *
-             * THE LOOP IS BOUNDED, and by hardware rather than by a
-             * guard: F-BP9's clamp puts the fetch window's end at $DF
-             * (lores) or $DB (hires) at the latest, so hpos $00-$17's
-             * twelve even slots are CPU-eligible on every line whatever
-             * a program writes into DDFSTRT/DDFSTOP. No register value
-             * can starve the 68000 for a whole line, and the acceptance
-             * suite asserts exactly that.
+             * R0411 (ADR-0027 Consequences) WIDENS `steal_wait` BY
+             * DEFINITION, not by format: it counts a CPU-eligible slot
+             * taken by ANY Agnus DMA claimant - a bitplane cell or the
+             * Copper. H-3's load-bearing discrimination survives whole
+             * (theft versus mis-phase); per-thief attribution is
+             * deferred and named in the ADR, and the record stays 24
+             * bytes.
+             *
+             * R0410'S BOUNDED-DENIAL GUARANTEE IS RETIRED HERE, and the
+             * comment that claimed it is replaced rather than kept
+             * beside its correction, because AS A STATEMENT ABOUT THIS
+             * LOOP it is simply false now. It read: the clamp puts the
+             * fetch window's end at $DF (lores) or $DB (hires) at the
+             * latest, so hpos
+             * $00-$17's twelve even slots are CPU-eligible on every
+             * line whatever a program writes into DDFSTRT/DDFSTOP -
+             * therefore no register value can starve the 68000 for a
+             * whole line. That is STILL TRUE OF THE BITPLANE ENGINE and
+             * FALSE OF THE MACHINE: a back-to-back Copper MOVE run
+             * claims every even slot with no gap at all (H, H+2, the
+             * next FETCH1 at H+4), so no register value bounds this
+             * loop any more.
+             *
+             * IT IS HISTORICALLY FAITHFUL, which is why it is adopted
+             * rather than guarded against: F-CP8's "steals memory
+             * cycles from ... the 680x0" is exactly this, and the
+             * hardware hangs the same way. The Copper releases the bus
+             * at a WAIT (F-CP3), which is what real lists do and what
+             * test_copper.c's group 9 asserts as an exact count - total
+             * starvation for a MOVE run's duration, progress the moment
+             * the list waits.
+             * The Sec 24.3 row records the residual and names a
+             * diagnostic step budget as the option if debugging ever
+             * needs one; a step budget would be a debug aid, never
+             * semantics.
              */
             if (AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)) {
-                steal_wait++;   /* the slot was the CPU's; Agnus took it */
+                steal_wait++;   /* the slot was the CPU's; Agnus took it -
+                                 * a bitplane cell or the Copper (R0411) */
             } else {
                 waits++;        /* what H-3 is a hypothesis ABOUT */
             }

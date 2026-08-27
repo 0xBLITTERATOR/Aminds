@@ -57,6 +57,17 @@
  * ARBITRATED by inference H-M7 - which this Release promotes from an
  * unobservable inference to the live timing class of four responding
  * registers, the correctness campaign's "one to watch".
+ *
+ * R0411 (ADR-0027 Decision 4a) MOVES THE REGISTER MAP OUT OF THIS FILE,
+ * and it is a DECLARED refactor rather than incidental plumbing: the
+ * Copper addresses its MOVE destinations by register OFFSET, so the
+ * same map had to be reachable that way, and one map in two spellings
+ * is the defect R0396 found in the parity rule. The map now lives
+ * behind am_chipset_custom_decode; this file keeps the window, the
+ * direction resolution, the byte lanes and the beam's clock
+ * precondition, and delegates the rest. Seven more addresses respond
+ * through it, two of them in a THIRD direction category - the STROBE
+ * class, which answers reads as well as writes (F-CP12).
  */
 #include "aminds/am_memory.h"
 #include "aminds/am_bus.h"
@@ -263,31 +274,48 @@ static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
  * their order between themselves is documentation rather than
  * behaviour; clause (1) genuinely precedes both.
  *
- * THE CLAIMED ADDRESSES, and their DIRECTION. R0407's four: $DFF01C
- * INTENAR and $DFF01E INTREQR read-only, $DFF09A INTENA and $DFF09C
- * INTREQ write-only. R0409's four (ADR-0025 D1): $DFF002 DMACONR,
- * $DFF004 VPOSR and $DFF006 VHPOSR read-only, $DFF096 DMACON write-only.
- * R0410's TWENTY-FIVE (ADR-0026 D1), all write-only - the fetch
- * machinery, enumerated in the switch below with the two Denise
- * registers that sit among them and are deliberately not claimed.
- * Thirty-three in all.
- * A read of a write-only address, or a write to a read-only one, is NOT
- * a register access at all: it falls through to the window's own
- * placeholder ($0000 read, write ignored). That is H-M2's placeholder
- * stance applied to direction exactly as it already applies to address,
- * and it is why this helper takes `is_write`.
+ * THE CLAIMED ADDRESSES ARE NO LONGER ENUMERATED HERE - R0411
+ * (ADR-0027 Decision 4a), the release's one DECLARED refactor. Until
+ * then this function carried the register map itself, a switch on forty
+ * 24-bit addresses. The Copper's MOVE needs the SAME map keyed by
+ * REGISTER OFFSET (IR1's DA8-1 field), and a second copy of it would be
+ * the two-spelling defect R0396 found in the parity rule - so the map
+ * moved behind the chipset boundary, where Manifest Sec 14.2 says the
+ * chips' own knowledge belongs, and this function DELEGATES to
+ * am_chipset_custom_decode. The edge runs ONE WAY, memory to chipset,
+ * exactly as R0406 established for the CIAs.
  *
- * $DFF02A VPOSW and $DFF02C VHPOSW are NOT in the switch, deliberately
- * and not by omission (ADR-0025 D4): writing the beam counters would let
- * a memory access move Master Machine Time backwards. They keep the
- * placeholder in both directions.
+ * WHAT STAYED, because each piece of it is genuinely memory's:
  *
- * THE BEAM PAIR NEEDS TWO ATTACHMENTS, not one. VPOSR and VHPOSR are
- * composed from the clock, so a memory with a chipset but no clock must
- * resolve them to the placeholder - the extra guard below, which is the
- * decode's whole share of ADR-0025 D2. The resulting mixed wiring state
- * has no hardware analogue and is what the suites'
- * machine_wiring_is_sound predicate exists to exclude.
+ *   THE WINDOW. $DFF000-$DFF1FF and no other address reaches the map -
+ *   the same set the forty explicit cases matched, since every offset
+ *   outside them decodes to CLASS_NONE. H-M2's no-mirrors stance is
+ *   untouched: $DFF200 and above are not this window's offsets and are
+ *   not asked about.
+ *
+ *   THE DIRECTION. A read of a write-only address, or a write to a
+ *   read-only one, is NOT a register access at all: it falls through to
+ *   the window's own placeholder ($0000 read, write ignored). That is
+ *   H-M2's placeholder stance applied to direction exactly as it
+ *   already applies to address, and it is why this helper takes
+ *   `is_write`. R0411 adds the one exception the sources put there: the
+ *   STROBE class answers BOTH directions (F-CP12 - the manual's own
+ *   startup code strobes COPJMP1 with a READ).
+ *
+ *   THE CLOCK PRECONDITION. VPOSR and VHPOSR are composed from the
+ *   clock, so a memory with a chipset but no clock must resolve them to
+ *   the placeholder - the decode's whole share of ADR-0025 D2. That
+ *   guard cannot move to the chipset without the chipset storing a
+ *   clock pointer, which ADR-0025 Alternative B forbids. The resulting
+ *   mixed wiring state has no hardware analogue and is what the suites'
+ *   machine_wiring_is_sound predicate exists to exclude.
+ *
+ * $DFF02A VPOSW and $DFF02C VHPOSW are unclaimed deliberately and not
+ * by omission (ADR-0025 D4): writing the beam counters would let a
+ * memory access move Master Machine Time backwards. $DFF08C COPINS is
+ * unclaimed on the same terms (ADR-0027 D1) - node002A calls it a dummy
+ * address the Copper GENERATES. All three keep the placeholder in both
+ * directions, and the table that says so is one file away.
  *
  * `masked` is taken to the WORD CONTAINING it, so an odd byte address
  * resolves to its register's low lane. The word accessors additionally
@@ -297,86 +325,51 @@ static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
  * was never asked (Manifest Sec 7.2).
  *
  * SEMANTICS LIVE IN THE CHIPSET (Sec 14.2): this function decodes and
- * nothing else. The SET/CLR protocol, the stored widths and the level
- * derivation are Paula's, behind am_chipset_custom_read/write - R0406's
- * decode-here/behave-there precedent, applied unchanged.
+ * nothing else. The SET/CLR protocol, the stored widths, the level
+ * derivation and now the strobe's own effect are the chips' own -
+ * R0406's decode-here/behave-there precedent, applied unchanged.
  *
  * Returns 0 for the BENCH POSTURE too, where no chipset is attached and
  * the whole window keeps the DEVICE placeholder it has had since R0355.
  */
-/* R0409: the two selects am_chipset_beam_read owns, in one place, so
- * the decode and the dispatch below cannot drift apart. */
-static int custom_reg_is_beam(uint8_t reg)
-{
-    return reg == (uint8_t)AM_CHIPSET_CUSTOM_VPOSR
-        || reg == (uint8_t)AM_CHIPSET_CUSTOM_VHPOSR;
-}
-
 static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
-                                int is_write, uint8_t *out_reg)
+                                int is_write, uint8_t *out_reg, uint8_t *out_class)
 {
-    uint8_t reg;
-    int writable;
+    uint8_t reg = 0u;
+    uint8_t cls = (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE;
 
     if (memory->chipset == NULL) {
         return 0;
     }
-    switch (masked & 0x00FFFFFEu) {
-    case 0x00DFF01Cu: reg = AM_CHIPSET_CUSTOM_INTENAR; writable = 0; break;
-    case 0x00DFF01Eu: reg = AM_CHIPSET_CUSTOM_INTREQR; writable = 0; break;
-    case 0x00DFF09Au: reg = AM_CHIPSET_CUSTOM_INTENA;  writable = 1; break;
-    case 0x00DFF09Cu: reg = AM_CHIPSET_CUSTOM_INTREQ;  writable = 1; break;
-    case 0x00DFF002u: reg = AM_CHIPSET_CUSTOM_DMACONR; writable = 0; break;
-    case 0x00DFF096u: reg = AM_CHIPSET_CUSTOM_DMACON;  writable = 1; break;
-    case 0x00DFF004u: reg = AM_CHIPSET_CUSTOM_VPOSR;   writable = 0; break;
-    case 0x00DFF006u: reg = AM_CHIPSET_CUSTOM_VHPOSR;  writable = 0; break;
-    /*
-     * R0410 (ADR-0026 Decision 1) - Agnus's fetch machinery, TWENTY-FIVE
-     * addresses, every one of them WRITE-ONLY in F-BP1's own direction
-     * column. A read of any of them is a direction mismatch and falls to
-     * the window's placeholder through the `is_write != writable` guard
-     * below, exactly as R0407's write-only four already do.
-     *
-     * $DFF102 BPLCON1 and $DFF104 BPLCON2 are ABSENT ON PURPOSE (D1):
-     * F-BP1 marks them chip column D - Denise's - and claiming them
-     * store-only would be a register that looks like machinery and is
-     * not (Alternative D, rejected). They keep the placeholder.
-     */
-    case 0x00DFF08Eu: reg = AM_CHIPSET_CUSTOM_DIWSTRT; writable = 1; break;
-    case 0x00DFF090u: reg = AM_CHIPSET_CUSTOM_DIWSTOP; writable = 1; break;
-    case 0x00DFF092u: reg = AM_CHIPSET_CUSTOM_DDFSTRT; writable = 1; break;
-    case 0x00DFF094u: reg = AM_CHIPSET_CUSTOM_DDFSTOP; writable = 1; break;
-    case 0x00DFF100u: reg = AM_CHIPSET_CUSTOM_BPLCON0; writable = 1; break;
-    case 0x00DFF108u: reg = AM_CHIPSET_CUSTOM_BPL1MOD; writable = 1; break;
-    case 0x00DFF10Au: reg = AM_CHIPSET_CUSTOM_BPL2MOD; writable = 1; break;
-    case 0x00DFF0E0u: reg = AM_CHIPSET_CUSTOM_BPL1PTH; writable = 1; break;
-    case 0x00DFF0E2u: reg = AM_CHIPSET_CUSTOM_BPL1PTL; writable = 1; break;
-    case 0x00DFF0E4u: reg = AM_CHIPSET_CUSTOM_BPL2PTH; writable = 1; break;
-    case 0x00DFF0E6u: reg = AM_CHIPSET_CUSTOM_BPL2PTL; writable = 1; break;
-    case 0x00DFF0E8u: reg = AM_CHIPSET_CUSTOM_BPL3PTH; writable = 1; break;
-    case 0x00DFF0EAu: reg = AM_CHIPSET_CUSTOM_BPL3PTL; writable = 1; break;
-    case 0x00DFF0ECu: reg = AM_CHIPSET_CUSTOM_BPL4PTH; writable = 1; break;
-    case 0x00DFF0EEu: reg = AM_CHIPSET_CUSTOM_BPL4PTL; writable = 1; break;
-    case 0x00DFF0F0u: reg = AM_CHIPSET_CUSTOM_BPL5PTH; writable = 1; break;
-    case 0x00DFF0F2u: reg = AM_CHIPSET_CUSTOM_BPL5PTL; writable = 1; break;
-    case 0x00DFF0F4u: reg = AM_CHIPSET_CUSTOM_BPL6PTH; writable = 1; break;
-    case 0x00DFF0F6u: reg = AM_CHIPSET_CUSTOM_BPL6PTL; writable = 1; break;
-    case 0x00DFF110u: reg = AM_CHIPSET_CUSTOM_BPL1DAT; writable = 1; break;
-    case 0x00DFF112u: reg = AM_CHIPSET_CUSTOM_BPL2DAT; writable = 1; break;
-    case 0x00DFF114u: reg = AM_CHIPSET_CUSTOM_BPL3DAT; writable = 1; break;
-    case 0x00DFF116u: reg = AM_CHIPSET_CUSTOM_BPL4DAT; writable = 1; break;
-    case 0x00DFF118u: reg = AM_CHIPSET_CUSTOM_BPL5DAT; writable = 1; break;
-    case 0x00DFF11Au: reg = AM_CHIPSET_CUSTOM_BPL6DAT; writable = 1; break;
-    default:
-        return 0; /* every other window address stays placeholder (H-M2) */
-    }
-    if (is_write != writable) {
+    if ((masked & 0x00FFFE00u) != 0x00DFF000u) {
         return 0;
     }
-    if (custom_reg_is_beam(reg) && memory->timing == NULL) {
-        return 0; /* ADR-0025 D2: the beam needs the clock as well */
+    /* The lookup's only failure mode is a NULL out pointer, and both
+     * are locals here - so the class it writes is the whole answer. */
+    (void)am_chipset_custom_decode((uint16_t)(masked & 0x000001FEu), &reg, &cls);
+    switch (cls) {
+    case AM_CHIPSET_CUSTOM_CLASS_READ:
+        if (is_write) {
+            return 0;
+        }
+        break;
+    case AM_CHIPSET_CUSTOM_CLASS_WRITE:
+        if (!is_write) {
+            return 0;
+        }
+        break;
+    case AM_CHIPSET_CUSTOM_CLASS_BEAM:
+        if (is_write || memory->timing == NULL) {
+            return 0;   /* ADR-0025 D2: the beam needs the clock as well */
+        }
+        break;
+    case AM_CHIPSET_CUSTOM_CLASS_STROBE:
+        break;          /* ANY access - ADR-0027 D1, F-CP12 */
+    default:
+        return 0;       /* every unclaimed offset stays placeholder (H-M2) */
     }
     *out_reg = reg;
+    *out_class = cls;
     return 1;
 }
 
@@ -398,12 +391,29 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
  * Were it ever to fail, `word` stays $0000 - the window's own
  * placeholder - so no invented datum can reach the program.
  */
-static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg)
+static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg, uint8_t cls)
 {
     uint16_t word = 0x0000u;
 
-    if (custom_reg_is_beam(reg)) {
+    if (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_BEAM) {
         (void)am_chipset_beam_read(memory->chipset, memory->timing, reg, &word);
+    } else if (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_STROBE) {
+        /*
+         * R0411 (ADR-0027 Decision 1) - A DECLARED SIDE EFFECT ON THE
+         * CONST READ PATH, on the precedent this file already documents
+         * two functions below: a CIA read clears ICR or latches TOD
+         * through the same `const am_memory_t *`. The strobe has its
+         * own non-const entry point precisely so that
+         * am_chipset_custom_read's const contract stays intact, and
+         * `memory->chipset` is a non-const pointer, so nothing is
+         * laundered here.
+         *
+         * The read itself returns the window's placeholder $0000 -
+         * COPJMP has no readable value - and `word` already holds it.
+         * The manual's own startup code is this exact access:
+         * `MOVE.W COPJMP1(a1),d0` (node0056, F-CP12).
+         */
+        (void)am_chipset_custom_strobe(memory->chipset, reg);
     } else {
         (void)am_chipset_custom_read(memory->chipset, reg, &word);
     }
@@ -453,6 +463,7 @@ static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
 static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
 {
     uint8_t reg = 0u;
+    uint8_t cls = 0u;
     am_cia_t *cia;
     uint8_t value = 0x00u;
     uint16_t word = 0x0000u;
@@ -480,8 +491,11 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
      * returned is the window's own placeholder - no invented datum can
      * reach the program.
      */
-    if (custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg)) {
-        word = custom_read_word(memory, reg);
+    if (custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg, &cls)) {
+        /* R0411: a BYTE read of $088 or $089 strobes ONCE - the same
+         * select through the word mask above, and one call to reach
+         * it (ADR-0027 D1's determinate counts). */
+        word = custom_read_word(memory, reg, cls);
         return ((address & 1u) == 0u) ? (uint8_t)(word >> 8)
                                       : (uint8_t)(word & 0x00FFu);
     }
@@ -525,6 +539,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
 static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t value)
 {
     uint8_t reg = 0u;
+    uint8_t cls = 0u;
     am_cia_t *cia;
 
     /*
@@ -544,7 +559,21 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
      * reader can find, not an accident of what happens to be
      * downstream (Manifest Sec 7.2).
      */
-    if (custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg)) {
+    if (custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg, &cls)) {
+        if (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_STROBE) {
+            /*
+             * R0411 (ADR-0027 Decision 1): CC-7 DOES NOT REACH THE
+             * STROBE CLASS, and the reason is the convention's own.
+             * CC-7 exists because nothing states what HALF a 16-bit
+             * register's written word means, so the deterministic
+             * answer is to do nothing. A strobe holds no value: there
+             * is no half of one to write, and the sources say the
+             * address responds to ANY access (F-CP12). So a byte write
+             * to $088 or $089 strobes once, and every register that
+             * DOES hold a value keeps CC-7 unchanged.
+             */
+            (void)am_chipset_custom_strobe(memory->chipset, reg);
+        }
         return;
     }
     /* R0406, clause (3). */
@@ -604,6 +633,7 @@ static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int 
     uint8_t high_byte;
     uint8_t low_byte;
     uint8_t reg = 0u;
+    uint8_t cls = 0u;
 
     /*
      * R0407, CLAUSE (1) - the word-level resolution, first (ADR-0023
@@ -613,8 +643,8 @@ static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int 
      * than silently answered as if A0 had not been asked about.
      */
     if (timed && (address & 1u) == 0u
-            && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg)) {
-        return custom_read_word(memory, reg);
+            && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg, &cls)) {
+        return custom_read_word(memory, reg, cls);
     }
 
     if (timed) {
@@ -631,6 +661,7 @@ static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t valu
                             int timed)
 {
     uint8_t reg = 0u;
+    uint8_t cls = 0u;
 
     /*
      * R0407, CLAUSE (1)'s write half - THE REASON THE CLAUSE EXISTS AT
@@ -650,8 +681,22 @@ static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t valu
      * custom_reg_for_cycle, and an attached chipset is initialized.
      */
     if (timed && (address & 1u) == 0u
-            && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg)) {
-        (void)am_chipset_custom_write(memory->chipset, reg, value);
+            && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg, &cls)) {
+        /*
+         * R0411 (ADR-0027 Decision 4a): the dispatch goes through the
+         * OFFSET entry point, which is the same one the Copper's MOVE
+         * uses - one write path for both writers, so a strobe address
+         * behaves identically whichever of them addressed it. The
+         * direction has already been resolved above; `cls` is consulted
+         * by nothing here, because the dispatch reads the same table.
+         *
+         * A 32-bit write at $DFF088 is two of these cycles - COPJMP1
+         * then COPJMP2, two strobes - exactly as one at $DFF09A is
+         * INTENA then INTREQ. The hardware's own shape, not a
+         * convention.
+         */
+        (void)am_chipset_custom_write_offset(memory->chipset,
+                                             (uint16_t)(address & 0x000001FEu), value);
         return;
     }
 

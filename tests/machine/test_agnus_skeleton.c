@@ -187,6 +187,46 @@ static uint16_t expected_vposr(am_timing_standard_t standard, uint16_t vpos)
                       | ((vpos >> 8) & 0x0001u));    /* V8 */
 }
 
+/*
+ * PARK THE COPPER (added by R0411, ADR-0027, and the reason is worth
+ * the paragraph because it is the release's own disclosed hazard
+ * arriving in this suite's lap).
+ *
+ * Two assertions below turn on EVERY DMACON bit - once to prove the
+ * register's stored width is exactly $07FF, once to prove the frame
+ * wrap latches VERTB whatever DMACON holds. Neither is about DMA
+ * behaviour, and when they were written (R0409) no enable bit gated
+ * anything at all. Since R0411, bit 7 is COPEN: setting it together
+ * with DMAEN on a freshly reset machine starts the Copper at PC 0 in
+ * ZEROED chip RAM, where every instruction decodes as MOVE to offset
+ * $000 - a destination the CDANG gate blocks, so the write is
+ * suppressed and the Copper CONTINUES (convention CC-18), claiming
+ * EVERY even colour clock for ever and re-armed each frame by the
+ * vertical-blank reload, since COP1LC is zero too. That is ADR-0027's
+ * own Sec 24.3 row, and it is faithful: F-CP8's "steals memory cycles
+ * from ... the 680x0". It also means the next ARBITRATED CPU access
+ * never returns.
+ *
+ * So this suite gives the Copper the manual's own documented stop
+ * idiom before it enables anything - `WAIT $FFFF,$FFFE`, which is never
+ * satisfied because the largest beam composite that can ever appear is
+ * $FFE2 (node004B). The Copper fetches it, parks off the bus after two
+ * slots, and every number in this file is untouched. NOTHING about the
+ * assertions changed; what changed is that turning on a DMA channel now
+ * means something, which is exactly what the milestone is for.
+ */
+#define COPPER_PARK_LIST 0x00001800u
+
+static void park_the_copper(am_machine_t *m)
+{
+    (void)am_memory_storage_write16(&m->memory, COPPER_PARK_LIST, 0xFFFFu);
+    (void)am_memory_storage_write16(&m->memory, COPPER_PARK_LIST + 2u, 0xFFFEu);
+    (void)am_chipset_custom_write(&m->chipset, AM_CHIPSET_CUSTOM_COP1LCH, 0x0000u);
+    (void)am_chipset_custom_write(&m->chipset, AM_CHIPSET_CUSTOM_COP1LCL,
+                                  (uint16_t)(COPPER_PARK_LIST & 0xFFFEu));
+    (void)am_chipset_custom_strobe(&m->chipset, AM_CHIPSET_CUSTOM_COPJMP1);
+}
+
 /* --- Clock-driving helpers ---------------------------------------------- *
  *
  * Machine time is advanced ONLY through the bus (ADR-0013 Decision 1 /
@@ -615,6 +655,13 @@ static void test_dmacon_protocol(void)
     memset(&m, 0, sizeof(m));
     memset(&bench, 0, sizeof(bench));
     compose_profile(&m, &am_machine_profile_a500_pal);
+    /*
+     * R0411: parked BEFORE the first DMACON write, not before the
+     * widest one, because the hazard is CUMULATIVE - this function sets
+     * DMAEN with $8210 and adds COPEN with $8080 two assertions later,
+     * and it is the PAIR that starts a runaway. See park_the_copper.
+     */
+    park_the_copper(&m);
 
     CHECK(bus_read16(&m, REG_DMACONR) == 0x0000u && m.chipset.dmacon == 0x0000u,
           "a reset machine's DMACONR reads $0000 - convention CC-13 over a genuine "
@@ -783,7 +830,9 @@ static void test_vertb_chain(void)
           "invisible to the CPU");
 
     /* The same latch, with every DMA channel enabled: the derivation
-     * above, checked in the other direction. */
+     * above, checked in the other direction. R0411: the Copper is
+     * parked first - see park_the_copper. */
+    park_the_copper(&m);
     CHECK(bus_write16(&m, REG_INTREQ, VERTB_BIT) == AM_OK
               && bus_write16(&m, REG_DMACON, (uint16_t)(0x8000u | 0x07FFu)) == AM_OK
               && (m.chipset.intreq & VERTB_BIT) == 0u,

@@ -1244,7 +1244,8 @@ static void test_group7_vertical_and_boundary(void)
 }
 
 /* ================================================================== *
- * GROUP 8 - CC-14, CC-16 over a whole line, the clamp, the bounded loop
+ * GROUP 8 - CC-14, CC-16 over a whole line, the clamp, and the DDF
+ *           window's own denial bound
  * ================================================================== */
 static void test_group8_conventions_and_bounds(void)
 {
@@ -1368,10 +1369,25 @@ static void test_group8_conventions_and_bounds(void)
     }
 
     /*
-     * THE BOUNDED DENIAL LOOP - the property the clamp is what makes
-     * true, and the reason the arbiter's new consultation cannot hang.
-     * Even under the worst window a program can write, twelve even
-     * slots at the head of every line are CPU-eligible.
+     * THE FETCH ENGINE'S OWN DENIAL BOUND - the property the clamp
+     * makes true. Even under the worst window a program can write,
+     * twelve even slots at the head of every line are free of BITPLANE
+     * claims.
+     *
+     * AMENDED BY R0411 (ADR-0027's Consequences), which is why this
+     * block no longer says "the bounded denial loop". What is asserted
+     * below is exactly what these two assertions ever tested - a
+     * machine whose only DMA claimant is the fetch engine, since this
+     * suite's configure() writes DMAEN|BPLEN and never COPEN - and it
+     * is still true. What is NO LONGER TRUE, and used to be claimed
+     * here and in am_bus.c, is the generalization: the Copper claims
+     * every even slot of a back-to-back MOVE run with no gap at all, so
+     * no register value bounds the bus's denial loop any more. That is
+     * historically faithful (F-CP8's "steals memory cycles from ... the
+     * 680x0") and test_copper.c's group 9 asserts the truth of it -
+     * total starvation for the run's duration, progress at the WAIT.
+     * The numbers below are untouched; only the claim they are
+     * described as supporting is.
      */
     CHECK(compose(&m) == AM_OK, "a machine composes");
     default_setup(&s);
@@ -1390,9 +1406,10 @@ static void test_group8_conventions_and_bounds(void)
             }
         }
         CHECK(free_even == 12u,
-              "*** twelve even slots per line ($00-$16) are ALWAYS CPU-eligible, "
-              "whatever DDFSTRT/DDFSTOP say - the clamp is what bounds the bus's "
-              "denial loop, so no register write can starve the 68000 for a whole line");
+              "*** twelve even slots per line ($00-$16) are ALWAYS free of BITPLANE "
+              "claims, whatever DDFSTRT/DDFSTOP say - F-BP9's clamp, so no DDF value "
+              "can let the fetch engine hold the 68000 off for a whole line (R0411 "
+              "retired the wider claim: a Copper MOVE run takes every even slot)");
     }
     /* ...and the loop actually terminates, from the worst starting point. */
     if (drive_to_hpos(&m, 0x0018u)) {
@@ -1403,8 +1420,9 @@ static void test_group8_conventions_and_bounds(void)
 
         CHECK(st == AM_OK && spent > 0u && spent < 227u,
               "*** a CPU access issued at the first colour clock of a full hires "
-              "lockout IS granted, inside the same line - bounded, not merely "
-              "'usually short'");
+              "lockout IS granted, inside the same line - the fetch engine's denial is "
+              "bounded by the clamp, not merely 'usually short' (a statement about "
+              "THIS claimant; the machine's own bound is retired at R0411)");
     } else {
         CHECK(0, "the machine reached $18 under the lockout window");
     }

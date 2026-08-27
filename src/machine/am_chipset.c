@@ -207,7 +207,9 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
      * A count in a comment goes stale every time a suite is added - it
      * is corrected here rather than left wrong, which is the
      * R0406/R0407/R0409 precedent for exactly this line, now on its
-     * fourth correction.)
+     * fourth correction. R0411's test_copper.c is the TENTH, and it
+     * needs the same memcmp to cover the Copper's EIGHT new fields -
+     * the fifth correction, on the same terms.)
      *
      * R0407's four new fields - intena, intreq, irq_prev_a, irq_prev_b -
      * take their initial zero from that same memset and need no line of
@@ -316,6 +318,40 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->bpl_dat[5] = 0u;
     chipset->bpl_fetched = 0u;
     chipset->bpl_claimed = 0u;
+    /*
+     * R0411 (ADR-0027 Decision 2), under the SAME node0171 sentence
+     * again: the Copper resets with the rest of the chipset, and every
+     * one of its eight fields has its own line here for the reason the
+     * block above gives - a field left out keeps its pre-reset value,
+     * and one omission is a non-deterministic machine.
+     *
+     * THE VALUES ARE CONVENTION CC-17 EXCEPT ONE, and the distinction
+     * is worth keeping. The hardware's own startup is UNDETERMINED BY
+     * THE SOURCE'S OWN ADMISSION - node002A says a jump register
+     * "initialized and its jump strobe address hit after power-up ...
+     * insures a determined startup address and state", which is a
+     * statement that without software's act NO state is guaranteed. The
+     * model fixes all zeros with cop_state = FETCH1 at PC 0, and the
+     * choice costs nothing observable: nothing runs until DMAEN and
+     * COPEN are both set, and the first frame wrap reloads the PC from
+     * COP1LC regardless.
+     *
+     * THE ONE EXCEPTION IS copcon, WHICH IS SOURCED: "This bit is
+     * cleared by power-on reset" (node0029, F-CP13). Labelled here
+     * rather than swept into CC-17, because a sourced zero and a
+     * conventional zero discharge differently.
+     *
+     * FETCH1 IS PINNED AT 0 (am_chipset.h's enum says so), which is what
+     * makes this block and am_chipset_init's memset agree.
+     */
+    chipset->cop_pc = 0u;
+    chipset->cop1lc = 0u;
+    chipset->cop2lc = 0u;
+    chipset->copcon = 0u;
+    chipset->cop_ir1 = 0u;
+    chipset->cop_ir2 = 0u;
+    chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+    chipset->cop_claimed = 0u;
     /*
      * R0406: and both CIAs go to node0153's documented RES state -
      * "the port pins are set as inputs and port registers to zero ...
@@ -548,6 +584,52 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         chipset->bpl_dat[(unsigned)reg - (unsigned)AM_CHIPSET_CUSTOM_BPL1DAT] = value;
         return AM_OK;
 
+    /*
+     * R0411 (ADR-0027 Decision 1) - THE COPPER'S FIVE WRITABLE
+     * REGISTERS, all of them in the direct-register class the block
+     * above defines, all of them returning before the SET/CLR tail.
+     *
+     * COPJMP1 and COPJMP2 are DELIBERATELY NOT HERE. They are the
+     * STROBE class, they respond to reads as well as writes (F-CP12),
+     * and they have their own entry point - am_chipset_custom_strobe.
+     * Handing one of them to this function is a caller routing defect
+     * and reaches the default below, exactly as handing it a beam
+     * select does.
+     */
+    case AM_CHIPSET_CUSTOM_COPCON:
+        /* node0029: COPCON "is a 1-bit register" - bit 1, CDANG. Every
+         * other bit is unassigned and write-ignored, which the mask
+         * says once rather than a comment saying it twice. */
+        chipset->copcon = (uint16_t)(value & AM_CHIPSET_COPCON_CDANG);
+        return AM_OK;
+
+    /*
+     * THE TWO LOCATION-REGISTER PAIRS - BPLxPT's composing case again,
+     * and reused rather than re-derived: F-CP6 gives the Copper's
+     * pointers the same shape ("high 3 bits / low 15 bits"), so H
+     * contributes bits 18:16, L bits 15:1, bit 0 is forced 0, and
+     * neither half disturbs the other's bits. That is what lets the
+     * AHRM's own long-word idiom (F-CP6: written "as one long word" to
+     * the H register) work through the existing two-word path with no
+     * new mechanism.
+     *
+     * The register and the half come from the select's own position,
+     * which is why am_chipset.h declares the four contiguous and paired.
+     */
+    case AM_CHIPSET_CUSTOM_COP1LCH: case AM_CHIPSET_CUSTOM_COP1LCL:
+    case AM_CHIPSET_CUSTOM_COP2LCH: case AM_CHIPSET_CUSTOM_COP2LCL: {
+        unsigned index = (unsigned)reg - (unsigned)AM_CHIPSET_CUSTOM_COP1LCH;
+        uint32_t *lc = ((index >> 1) == 0u) ? &chipset->cop1lc : &chipset->cop2lc;
+
+        if ((index & 1u) == 0u) {
+            *lc = (*lc & 0x0000FFFEu)
+                | (((uint32_t)value << 16) & 0x00070000u);
+        } else {
+            *lc = (*lc & 0x00070000u) | ((uint32_t)value & 0x0000FFFEu);
+        }
+        return AM_OK;
+    }
+
     default:
         return AM_ERROR_INVALID_ARGUMENT;
     }
@@ -578,6 +660,196 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
      * reading the code.
      */
     derive_ipl(chipset);
+    return AM_OK;
+}
+
+/*
+ * ====================================================================
+ * R0411 - THE ONE DECODE TABLE (ADR-0027 Decision 4a).
+ *
+ * The register map, in ONE place, on the chipset's own side of the
+ * boundary. Until this release it lived in am_memory.c as a switch on
+ * 24-bit addresses; the Copper's MOVE needs the same map keyed by
+ * REGISTER OFFSET, and a second copy of it is the two-spelling defect
+ * R0396 found in the parity rule. So the table moved here and memory's
+ * window router delegates to it (Manifest Sec 14.2: the map is the
+ * chips', the window and the byte lanes are memory's).
+ *
+ * PURE: no chipset argument, no state, no failure mode but a NULL out
+ * pointer. Both directions consult it, which is what makes it one
+ * spelling rather than two that agree today.
+ *
+ * An offset that is odd, above $1FE, or simply unclaimed decodes to
+ * CLASS_NONE - never masked into the nearest offset that exists. The
+ * select reported with CLASS_NONE carries no meaning and callers must
+ * test the class first.
+ * ====================================================================
+ */
+am_status_t am_chipset_custom_decode(uint16_t offset, uint8_t *out_select,
+                                     uint8_t *out_class)
+{
+    uint8_t select;
+    uint8_t cls;
+
+    if (out_select == NULL || out_class == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    switch (offset) {
+    /* R0407 (ADR-0023 D2) - Paula's interrupt pair, both directions. */
+    case 0x001Cu: select = AM_CHIPSET_CUSTOM_INTENAR; cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x001Eu: select = AM_CHIPSET_CUSTOM_INTREQR; cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x009Au: select = AM_CHIPSET_CUSTOM_INTENA;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x009Cu: select = AM_CHIPSET_CUSTOM_INTREQ;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    /* R0409 (ADR-0025 D2/D3) - DMACON and the beam pair. The beam's own
+     * class exists because its entry point needs the CLOCK as well, and
+     * the clock is memory's to supply. */
+    case 0x0002u: select = AM_CHIPSET_CUSTOM_DMACONR; cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x0096u: select = AM_CHIPSET_CUSTOM_DMACON;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0004u: select = AM_CHIPSET_CUSTOM_VPOSR;   cls = AM_CHIPSET_CUSTOM_CLASS_BEAM;  break;
+    case 0x0006u: select = AM_CHIPSET_CUSTOM_VHPOSR;  cls = AM_CHIPSET_CUSTOM_CLASS_BEAM;  break;
+    /*
+     * R0410 (ADR-0026 D1) - Agnus's fetch machinery, twenty-five
+     * addresses, every one of them WRITE-ONLY in F-BP1's own direction
+     * column. $DFF102 BPLCON1 and $DFF104 BPLCON2 are ABSENT ON PURPOSE
+     * (D1): F-BP1 marks them chip column D - Denise's.
+     */
+    case 0x008Eu: select = AM_CHIPSET_CUSTOM_DIWSTRT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0090u: select = AM_CHIPSET_CUSTOM_DIWSTOP; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0092u: select = AM_CHIPSET_CUSTOM_DDFSTRT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0094u: select = AM_CHIPSET_CUSTOM_DDFSTOP; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0100u: select = AM_CHIPSET_CUSTOM_BPLCON0; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0108u: select = AM_CHIPSET_CUSTOM_BPL1MOD; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x010Au: select = AM_CHIPSET_CUSTOM_BPL2MOD; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00E0u: select = AM_CHIPSET_CUSTOM_BPL1PTH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00E2u: select = AM_CHIPSET_CUSTOM_BPL1PTL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00E4u: select = AM_CHIPSET_CUSTOM_BPL2PTH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00E6u: select = AM_CHIPSET_CUSTOM_BPL2PTL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00E8u: select = AM_CHIPSET_CUSTOM_BPL3PTH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00EAu: select = AM_CHIPSET_CUSTOM_BPL3PTL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00ECu: select = AM_CHIPSET_CUSTOM_BPL4PTH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00EEu: select = AM_CHIPSET_CUSTOM_BPL4PTL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00F0u: select = AM_CHIPSET_CUSTOM_BPL5PTH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00F2u: select = AM_CHIPSET_CUSTOM_BPL5PTL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00F4u: select = AM_CHIPSET_CUSTOM_BPL6PTH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x00F6u: select = AM_CHIPSET_CUSTOM_BPL6PTL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0110u: select = AM_CHIPSET_CUSTOM_BPL1DAT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0112u: select = AM_CHIPSET_CUSTOM_BPL2DAT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0114u: select = AM_CHIPSET_CUSTOM_BPL3DAT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0116u: select = AM_CHIPSET_CUSTOM_BPL4DAT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0118u: select = AM_CHIPSET_CUSTOM_BPL5DAT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x011Au: select = AM_CHIPSET_CUSTOM_BPL6DAT; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    /*
+     * R0411 (ADR-0027 D1) - the Copper's seven. COPINS $08C is NOT
+     * among them, and that is the sourced refusal node002A licenses: it
+     * is "a dummy address that is generated by the Copper", bus traffic
+     * rather than a register, so it decodes to CLASS_NONE like any
+     * other unclaimed offset and keeps the window's placeholder in both
+     * directions.
+     */
+    case 0x002Eu: select = AM_CHIPSET_CUSTOM_COPCON;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0080u: select = AM_CHIPSET_CUSTOM_COP1LCH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0082u: select = AM_CHIPSET_CUSTOM_COP1LCL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0084u: select = AM_CHIPSET_CUSTOM_COP2LCH; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0086u: select = AM_CHIPSET_CUSTOM_COP2LCL; cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0088u: select = AM_CHIPSET_CUSTOM_COPJMP1; cls = AM_CHIPSET_CUSTOM_CLASS_STROBE; break;
+    case 0x008Au: select = AM_CHIPSET_CUSTOM_COPJMP2; cls = AM_CHIPSET_CUSTOM_CLASS_STROBE; break;
+    default:
+        /* Every other offset in the window is unclaimed - H-M2's
+         * no-mirrors stance, expressed once. */
+        select = 0u;
+        cls = AM_CHIPSET_CUSTOM_CLASS_NONE;
+        break;
+    }
+    *out_select = select;
+    *out_class = cls;
+    return AM_OK;
+}
+
+/*
+ * THE WRITE DISPATCH BY OFFSET (ADR-0027 D4a), and BOTH writers use it:
+ * the Copper's MOVE, whose destination IS an offset (IR1 bits 8-1), and
+ * memory's own word-write path, which has an address and takes the
+ * window offset out of it.
+ *
+ * WHAT VANISHES HERE, and it is the same answer for both callers: a
+ * write aimed at a read-only select, at a beam select, or at an offset
+ * the map does not claim does NOTHING. For the CPU that is the window's
+ * placeholder, which is what it always was; for the Copper it is
+ * node0052's "the rest of the registers" - and the whole $40-$7E CDANG
+ * range currently lands here, because those are the blitter's and the
+ * blitter does not exist yet (ADR-0027 Decision 7, stated).
+ *
+ * THE CDANG GATE IS NOT HERE. It is the Copper caller's, because the
+ * CPU's path to a custom register was never CDANG-gated (ADR-0027 D4).
+ */
+am_status_t am_chipset_custom_write_offset(am_chipset_t *chipset, uint16_t offset,
+                                           uint16_t value)
+{
+    uint8_t select = 0u;
+    uint8_t cls = (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE;
+
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    /* The lookup's only failure mode is a NULL out pointer, and both
+     * are locals here - so the status carries no information and the
+     * class it wrote is the whole answer. */
+    (void)am_chipset_custom_decode(offset, &select, &cls);
+    switch (cls) {
+    case AM_CHIPSET_CUSTOM_CLASS_WRITE:
+        return am_chipset_custom_write(chipset, select, value);
+    case AM_CHIPSET_CUSTOM_CLASS_STROBE:
+        /* F-CP6's programmed jump, when the Copper is the writer: "The
+         * Copper can write its own location registers and strobe
+         * addresses to perform programmed jumps." The written VALUE is
+         * immaterial to a strobe and is not passed on. */
+        return am_chipset_custom_strobe(chipset, select);
+    default:
+        return AM_OK;
+    }
+}
+
+/*
+ * THE STROBE (ADR-0027 Decision 1). F-CP6: "When you write to a Copper
+ * strobe address, the Copper reloads its program counter from the
+ * corresponding location register."
+ *
+ * The PC is masked on the way in for the reason every other pointer in
+ * this file is masked after every update: an unmasked pointer walks out
+ * of the 512 KB chip window, and the tick's infallibility rule depends
+ * on it staying inside (am_chipset.h, AM_CHIPSET_BPL_PT_MASK - the
+ * chip space's own field, reused rather than re-spelled under a second
+ * name, since two spellings of one number is how the two would
+ * eventually disagree).
+ *
+ * A strobe leaves cop_ir1/cop_ir2 alone: they are the instruction
+ * register's contents, and the next FETCH1 overwrites IR1 anyway.
+ */
+am_status_t am_chipset_custom_strobe(am_chipset_t *chipset, uint8_t reg)
+{
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    switch (reg) {
+    case AM_CHIPSET_CUSTOM_COPJMP1:
+        chipset->cop_pc = chipset->cop1lc & AM_CHIPSET_BPL_PT_MASK;
+        break;
+    case AM_CHIPSET_CUSTOM_COPJMP2:
+        chipset->cop_pc = chipset->cop2lc & AM_CHIPSET_BPL_PT_MASK;
+        break;
+    default:
+        /* A select this entry point does not own is a caller routing
+         * defect, rejected exactly as am_chipset_custom_read rejects a
+         * beam select. */
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
     return AM_OK;
 }
 
@@ -1053,6 +1325,298 @@ static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
     }
 }
 
+/*
+ * ====================================================================
+ * R0411 - THE COPPER (ADR-0027 Decisions 3, 4 and 5).
+ *
+ * The machine's first GUEST-PROGRAMMABLE agent: three instructions, two
+ * words each, fetched from chip RAM through the same threaded view the
+ * bitplane engine reads (R0410's argument, consumed unchanged). It runs
+ * AFTER bpl_tick in the tick, and that ordering is a CONTRACT rather
+ * than an accident - see cop_tick's own note.
+ * ====================================================================
+ */
+
+/*
+ * THE COMPARISON, AND ITS MASK - the release's single most contested
+ * line, and revision 1 got it wrong (Gate 2's first grave blocker).
+ *
+ *   mask   = $8000 | (IR2 & $7F00) | (IR2 & $FE)
+ *   beam   = ((vpos & $FF) << 8) | (hpos & $FE)
+ *   target = (IR1 & $FF00) | (IR1 & $FE)
+ *   satisfied  iff  (beam & mask) >= (target & mask)
+ *
+ * BIT 15 OF THE MASK IS FORCED, and four primary passages make it
+ * unmaskable rather than one: node002A, "Note that the V7 comparison
+ * cannot be masked"; node005A, "you can not mask the most significant
+ * bit in WAIT or SKIP instructions"; node004E, "Bits 14-1 are normally
+ * set to all 1s" - a FOURTEEN-bit enable field; and node005F's own
+ * encoding table, where IR1 bit 15 is VP7 and IR2 bit 15 is BFD, so no
+ * VE7 exists to clear. The manual's own listings are the arithmetic
+ * check: with bit 15 forced, `DC.W $9601,$FF00` waits for line 150 as
+ * node0054 says; without it, for line 22 (F-CP10).
+ *
+ * BIT 0 IS NEVER COMPARED ON EITHER SIDE, and that is structural, not
+ * masked: IR1 bit 0 is the WAIT/SKIP flag, IR2 bit 0 the SKIP flag, and
+ * the beam has no H0 to offer - "the least significant bit is not used
+ * in the comparison" (node004C), the register's own resolution being
+ * one colour clock.
+ *
+ * V8 IS NOT COMPARABLE, and it is SOURCED rather than a limitation of
+ * this model: "line 256 will appear as a zero in the comparison"
+ * (node004B), the vertical counter offering "only eight bits of
+ * resolution" (node004D). A WAIT for line 44 is therefore satisfied at
+ * line 300 as well, on the 8-bit wrap.
+ *
+ * The comparison is ONE unsigned >= over a 16-bit composite -
+ * node005A's if-and-only-if rule on the maskable bits, plus node004B's
+ * "equal to (or greater than)".
+ */
+static int cop_condition_met(const am_chipset_t *chipset,
+                             const struct am_timing *timing)
+{
+    uint16_t mask = (uint16_t)(0x8000u
+                               | (uint16_t)(chipset->cop_ir2 & 0x7F00u)
+                               | (uint16_t)(chipset->cop_ir2 & 0x00FEu));
+    uint16_t beam = (uint16_t)(((uint16_t)(timing->vpos & 0x00FFu) << 8)
+                               | (uint16_t)(timing->hpos & 0x00FEu));
+    uint16_t target = (uint16_t)((uint16_t)(chipset->cop_ir1 & 0xFF00u)
+                                 | (uint16_t)(chipset->cop_ir1 & 0x00FEu));
+
+    return (uint16_t)(beam & mask) >= (uint16_t)(target & mask);
+}
+
+/*
+ * THE CDANG GATE - convention SRC-2, resolved on node0052's ranges:
+ * "The registers that the Copper can always affect are numbered $80
+ * through $FF inclusive. Those it cannot affect at all are numbered $00
+ * to $3E inclusive. ... The rest of the registers, from $40 to $7E, are
+ * protected by ... CDANG."
+ *
+ * TWO THINGS ARE RECORDED RATHER THAN SILENTLY SMOOTHED. First, the
+ * printed CEILING "$FF" is contradicted by the manual's own sample list
+ * (node0054 MOVEs to BPLCON0 $100 and COLOR00 $180 with CDANG never
+ * set), so the working reading is "$80 and above" - stated, because
+ * reading a source against itself is exactly what Sec 7.2 asks to be
+ * visible. Second, node004A prints a different set of ranges entirely
+ * ($10/$20); it is the recorded dissent, thinner and at odds with
+ * Appendix B's layout, and node00AC prints a third ($03E-$07E) whose
+ * subtext is ECS. Discharge: hardware evidence.
+ *
+ * COPCON'S OWN ADDRESS $02E IS INSIDE THE NEVER RANGE - the source's
+ * own irony, and an observable: a Copper list cannot grant itself
+ * CDANG.
+ */
+static int cop_move_allowed(const am_chipset_t *chipset, uint16_t offset)
+{
+    if (offset >= 0x0080u) {
+        return 1;
+    }
+    if (offset >= 0x0040u) {
+        return (chipset->copcon & AM_CHIPSET_COPCON_CDANG) != 0u;
+    }
+    return 0;
+}
+
+/*
+ * DECODE AND EXECUTE, at IR2 time - the only place the three
+ * instructions differ.
+ *
+ * F-CP2/F-CP4: IR1 bit 0 = 0 is MOVE; with it set, IR2 bit 0 chooses
+ * WAIT (0) or SKIP (1).
+ *
+ * A BLOCKED MOVE IS SUPPRESSED AND THE COPPER CONTINUES - convention
+ * CC-18, and it is the second thing revision 1 got wrong. The sources
+ * gate the WRITE, not the machine: node0052's full sentence is
+ * "Preventing the Copper from accessing the blitter control registers
+ * prevents a runaway Copper ... from accidentally affecting system
+ * memory" - the runaway RUNS, harmlessly - and node0057 states outright
+ * that "No stop instruction is provided for the Copper", enumerating
+ * the only two mechanisms there are. Revision 1's halt-until-reload is
+ * the recorded rival; discharge: hardware evidence.
+ *
+ * AND IT STILL COSTS ITS TWO SLOTS, which is not an implementation
+ * convenience: node002A's own cycle note - "RD = RAM data moved by MOVE
+ * instruction at IR2 time directly from RAM to the address given by the
+ * DA field" - makes the fetch and the write ONE cycle, so the gate can
+ * block the destination and never the cycle. Both slots are claimed by
+ * the fetches above before this function is reached.
+ *
+ * ADVANCE-THEN-COMMIT, stated because a self-strobe depends on it: the
+ * PC has already advanced past both words and the state is settled to
+ * FETCH1 BEFORE the write is dispatched, so a MOVE to COPJMP1/2 - the
+ * documented programmed-jump idiom (F-CP6) - leaves the reloaded PC
+ * standing and the next fetch comes from the NEW list.
+ */
+static void cop_execute(am_chipset_t *chipset, const struct am_timing *timing)
+{
+    if ((chipset->cop_ir1 & 0x0001u) == 0u) {
+        /* MOVE: the destination is IR1's DA8-1 field, a register offset
+         * in the $000-$1FE window (F-CP2). */
+        uint16_t offset = (uint16_t)(chipset->cop_ir1 & 0x01FEu);
+
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+        if (cop_move_allowed(chipset, offset)) {
+            (void)am_chipset_custom_write_offset(chipset, offset, chipset->cop_ir2);
+        }
+        return;
+    }
+    if ((chipset->cop_ir2 & 0x0001u) == 0u) {
+        /* WAIT: off the bus from here until the comparison is satisfied
+         * (F-CP3, "While waiting, the Copper is off the bus and not
+         * using memory cycles"). */
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_WAITING;
+        return;
+    }
+    /*
+     * SKIP: the same comparison, evaluated ONCE, now (F-CP4). The skip
+     * distance is exactly one instruction - four bytes - because every
+     * Copper instruction is two words (F-CP1).
+     *
+     * BFD (IR2 bit 15) has no effect this release and the absence is a
+     * decision: with no blitter, blitter-finished is vacuously true
+     * (interpretation I-7's own BBUSY = 0), so the bit changes nothing
+     * it could change. The blitter release owns its real semantics.
+     */
+    if (cop_condition_met(chipset, timing)) {
+        chipset->cop_pc = (uint32_t)(chipset->cop_pc + 4u) & AM_CHIPSET_BPL_PT_MASK;
+    }
+    chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+}
+
+/*
+ * ONE COLOUR CLOCK OF COPPER.
+ *
+ * THE ORDER INSIDE, and every step of it is a decision:
+ *
+ *  1. `cop_claimed` is cleared at the head, so the arbiter's predicate
+ *     always describes THIS colour clock - bpl_claimed's own pattern.
+ *
+ *  2. THE VERTICAL-BLANK RELOAD, UNCONDITIONAL and ahead of the enable
+ *     gate. "COP1LC is automatically used at the beginning of each
+ *     vertical blank time" (node002A), and the INSTANT is sourced:
+ *     node0169 puts line 0 at the start of vertical blank, which is the
+ *     frame wrap this tick already observes for VERTB. It re-arms a
+ *     WAITING Copper, which is the stop idiom's own release mechanism
+ *     (F-CP7), and it runs whatever DMACON holds because the beam
+ *     counter is not one of the channels DMAEN enables. node0050's
+ *     "end of vertical blanking" sentence is the recorded outlier,
+ *     reconciled by node005B: that restart is a SOFTWARE act by the
+ *     graphics interrupt handler.
+ *
+ *     THE RELOAD IS NOT A BUS CYCLE - it is an internal transfer - so
+ *     the same colour clock's slot is still the Copper's to fetch from,
+ *     and the frame's first FETCH1 lands at hpos 0 when nothing else
+ *     claims it. Stated rather than left to be inferred.
+ *
+ *  3. The enable gate, one mask test: DMAEN and COPEN both set (F-AG5's
+ *     Table 7-6; node0057 names COPEN as one of only two ways to stop a
+ *     Copper). Evaluated AT EACH SLOT, exactly as the fetch engine's
+ *     is - a mid-line disable stops the next cycle and takes nothing
+ *     back.
+ *
+ *  4. WAITING IS OFF THE BUS (F-CP3): its comparison runs every colour
+ *     clock, free, claiming nothing. On satisfaction the state becomes
+ *     WAKEUP and execution FALLS THROUGH to the slot test below, which
+ *     is ADR-0027 D4's "the wake-up claims the first eligible slot AT
+ *     OR AFTER satisfaction" - and at-or-after is usually AT, because
+ *     the composite can only change at an even hpos (it is built from
+ *     `hpos & $FE`, and vpos changes at hpos 0), so the satisfying edge
+ *     always lands on a slot of the Copper's own class.
+ *
+ *  5. THE SLOT RULE (ADR-0027 D3, the F-13 resolution applied whole):
+ *     an EVEN hpos not already claimed by a bitplane cell. Even,
+ *     because Figure 6-9's open boxes are labelled "Slots available for
+ *     Blitter, Copper and 68000" and the 68000's class is the even one
+ *     (F-6); because node012B locks "the 68000 (as well as the blitter
+ *     or Copper)" out together under a hires display; and because
+ *     node002A's "needs (and has) priority over only the blitter and
+ *     microprocessor" is vacuous unless they compete for the same
+ *     slots. node0048's "odd memory cycles" sentence - printed twice,
+ *     near-verbatim in node002A - is F-13's recorded outlier, ruled
+ *     against whole. Bitplane-first, because display DMA outranks the
+ *     Copper (F-AG1) and bpl_tick has already recorded its claim for
+ *     this colour clock.
+ *
+ *  6. THE WAKE-UP CYCLE: one claimed slot, no storage access - F-CP1's
+ *     "it takes one extra memory cycle to wake up", confirmed a real
+ *     bus cycle by node002A's statement that the Copper puts COPINS on
+ *     the address bus every cycle it has.
+ *
+ *  7. THE FETCHES: one word per claimed slot, PC advanced and masked
+ *     after each. A NULL storage view fetches NOTHING AND CLAIMS
+ *     NOTHING - bpl_tick's own bench posture, and the answer is
+ *     CPU-timing-visible, so it is stated rather than left to a crash.
+ *
+ * THE PLACEMENT AFTER bpl_tick IS A CONTRACT: a Copper MOVE to a fetch
+ * register at colour clock N is first seen by the fetch engine at N+1.
+ * That is deterministic and it is where the hardware's own write lands
+ * (node002A: the MOVE's data reaches its destination at IR2 time). The
+ * INTREQ MOVE needs no such note: it reuses am_chipset_custom_write's
+ * existing derive_ipl tail, so ADR-0023 Decision 3's "exactly two
+ * derivation points" survives this release untouched - a new caller,
+ * not a new point.
+ *
+ * INFALLIBLE, like everything else on this path: the only call that can
+ * fail is am_memory_storage_read16, and the pointer handed to it is
+ * masked to AM_CHIPSET_BPL_PT_MASK - inside the 512 KB chip window by
+ * construction - on a view this function has already tested for NULL.
+ * Were it ever to fail, `word` stays $0000 and the instruction register
+ * takes that: no invented datum, and the colour clock is not lost.
+ */
+static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                     const struct am_memory *storage)
+{
+    uint16_t word = 0u;
+
+    chipset->cop_claimed = 0u;
+
+    if (timing->hpos == 0u && timing->vpos == 0u) {
+        chipset->cop_pc = chipset->cop1lc & AM_CHIPSET_BPL_PT_MASK;
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+    }
+
+    if ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN))
+            != (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN)) {
+        return;
+    }
+
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_WAITING) {
+        if (!cop_condition_met(chipset, timing)) {
+            return;
+        }
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_WAKEUP;
+    }
+
+    /* The slot rule. AM_SLOT_CPU_ELIGIBLE is the parity rule's one
+     * spelling (R0396); the Copper consults it because it shares that
+     * class, not because it is the CPU. */
+    if (!AM_SLOT_CPU_ELIGIBLE(timing->hpos) || chipset->bpl_claimed != 0u) {
+        return;
+    }
+
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_WAKEUP) {
+        chipset->cop_claimed = 1u;
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
+        return;
+    }
+
+    if (storage == NULL) {
+        return;
+    }
+
+    (void)am_memory_storage_read16(storage, chipset->cop_pc, &word);
+    chipset->cop_pc = (uint32_t)(chipset->cop_pc + 2u) & AM_CHIPSET_BPL_PT_MASK;
+    chipset->cop_claimed = 1u;
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_FETCH1) {
+        chipset->cop_ir1 = word;
+        chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH2;
+        return;
+    }
+    chipset->cop_ir2 = word;
+    cop_execute(chipset, timing);
+}
+
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
                             const struct am_memory *storage)
 {
@@ -1213,5 +1777,23 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * is cheaper than leaving a reader to wonder (Manifest Sec 7.2).
      */
     bpl_tick(chipset, timing, storage);
+    /*
+     * R0411 (ADR-0027 Decisions 3/4/5) - THE COPPER, LAST, and the
+     * order between these two lines is the release's one ordering
+     * decision.
+     *
+     * It runs AFTER the fetch engine because display DMA outranks the
+     * Copper (F-AG1) and the Copper's slot test READS `bpl_claimed`:
+     * the engine has to have decided this colour clock before the
+     * Copper can ask whether anything is left of it. Running them the
+     * other way round would make the Copper consult last clock's
+     * answer - a prediction, which is exactly what ADR-0026 Decision 3
+     * built the single-spelling claim scalar to avoid.
+     *
+     * The observable consequence is contracted in cop_tick's own note:
+     * a Copper MOVE to a fetch register at colour clock N is first seen
+     * by the engine at N+1.
+     */
+    cop_tick(chipset, timing, storage);
     return AM_OK;
 }
