@@ -40,4 +40,25 @@ rule 13, restated against the enlarged scope.
   the arbiter's SECOND real competitor; `steal_wait` widens by
   declared §24.2 redefinition; "changes nothing" is retracted).
   Report archived.
-- **Gate 2, re-attempt:** in progress.
+- **Gate 2, re-attempt (2026-08-28): PASS WITH CONDITIONS.** Both
+  grave blockers verified fixed by independent execution (the
+  corrected mask against every manual listing — line 150, line 255,
+  node005B's loops, the stop idiom against the $FFE2 ceiling; the
+  even parity against the code's own data — every even CCK is
+  grid-FREE). Twelve conditions, all text — the weightiest (NF-1):
+  rev 2's four CORRECT decisions jointly RETIRE R0410's
+  bounded-denial guarantee (a zero-PC runaway of suppressed MOVEs
+  starves the CPU forever, faithfully — re-armed each frame by the
+  VB reload since cop1lc is also 0) and the ADR claimed the
+  opposite; now stated honestly with its §24.3 row, the am_bus.c
+  comment/assertion amendments declared, and group 9 asserting the
+  truth. Plus: the contradiction line deleted; Alternative (D)
+  ADOPTED on the record; the complete two-direction decode
+  interface; the read-strobe's const-path mechanism declared on the
+  CIA precedent; the suppressed MOVE's 4 CCK sourced; the node005B
+  skip vector written from the encoding (VP≥254, the manual's
+  comment loose); the twice-printed "odd cycles" sentence and
+  node002B's own "S" column recorded; the hires lockout vector; the
+  R0410 regression check SHOWN. All applied. ADR-0027: **Accepted
+  subject to ratification**.
+- **Gate 3 (Opus, rule 13, restated):** next.

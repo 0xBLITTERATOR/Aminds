@@ -93,8 +93,10 @@ H+2 → 4 CCK per instruction (F-CP1's printed "four memory cycle
 times" — available EVERYWHERE outside bitplane theft, the even
 class's own dividend); WAIT = 2 fetch slots + 1 wakeup = 6 CCK
 UNDER ITS PRECONDITION (condition already satisfied at FETCH2).
-Impeded (>4-plane bitplane theft of even cells): the Copper stalls
-per slot availability — asserted via an overlapping DDF window.
+Impeded (>4-plane LORES theft of even cells; **BPU≥3 HIRES steals
+an even cell and BPU=4 hires locks the whole window** — the same
+even-cell arithmetic): the Copper stalls per slot availability —
+asserted via overlapping DDF windows in both modes.
 
 ## 6. Acceptance suites (Gate 3 shape)
 
@@ -137,13 +139,20 @@ New `tests/machine/test_copper.c`, nine groups:
    MOVE SET|COPER into INTREQ → level-3 autovector entry at $06C
    (INTEN+COPER enabled); plus the misprint note (bit 4 is COPER).
 9. Determinism (two machines, one frame with an active list) and
-   priority: a Copper fetch run under an overlapping >4-plane DDF
-   window stalls per the bitplane's EVEN-cell claims; **the CPU
-   waits behind a back-to-back MOVE run** (Copper > CPU — the
-   "steals" sentence as a measured observable, landing in the
-   widened steal_wait) **and provably progresses within the frame**
-   (the bounded-denial assertion re-scoped for the second
-   claimant).
+   priority: a Copper fetch run under an overlapping >4-plane lores
+   DDF window stalls per the bitplane's EVEN-cell claims; **BPU=4
+   HIRES locks the Copper out of the whole DDF window** (planes 4/3
+   on the even cells — node012B's joint lockout as the even
+   reading's most convincing vector; the re-attempt's NF-12); **the
+   CPU is TOTALLY STARVED behind a back-to-back MOVE run** (Copper >
+   CPU, landing in the widened steal_wait) **and progresses only
+   once the list reaches a WAIT** — asserted as the TRUTH (the
+   bounded-denial guarantee is retired, ADR Consequences; the old
+   comfort assertion is rewritten, not preserved). The Copper-after-
+   `bpl_tick` ordering contract stated: a Copper MOVE to a fetch
+   register at CCK N is first seen by the engine at N+1 (the write
+   lands at IR2 time on the RGA bus); the INTREQ MOVE reuses the
+   existing derive tail — no third derivation point.
 
 ## 7. Accuracy classification (§17.6)
 

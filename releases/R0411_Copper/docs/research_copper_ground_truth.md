@@ -17,9 +17,10 @@ cycles and two instruction words each. Because only the odd memory
 cycles are requested by the Copper, four memory cycle times are
 required per instruction. The WAIT instruction requires three memory
 cycles and six memory cycle times; it takes one extra memory cycle
-to wake up.**" — cycle-exact statements: MOVE/SKIP = 2 odd-slot
-fetches spanning 4 CCK; WAIT = 3 cycles spanning 6, the third being
-the wake-up.
+to wake up.**" — cycle-exact statements: MOVE/SKIP = 2 fetches spanning 4 CCK
+(the slots' PARITY is F-CP11's finding: EVEN — this gloss's rev-1
+"odd-slot" reading followed the outlier); WAIT = 3 cycles spanning
+6, the third being the wake-up.
 
 ## F-CP2 — MOVE (node004A, verbatim) — and SRC-2, a source conflict on the destination ranges
 
