@@ -60,7 +60,20 @@ grid stays checked data until its requesters arrive.
   (bitplane DMA = Agnus's successor); couplings and
   pointer-identity assertions stated. Both reports archived in
   `docs/`.
-- **Gate 2, third attempt:** in progress.
+- **Gate 2, third attempt (2026-08-28): PASS WITH CONDITIONS.** The
+  attempt-2 blocker verified genuinely discharged — the reviewer
+  independently reproduced the sweep's counts (VPOSR 12, VHPOSR 9,
+  DMACON 25), verified all five additions verbatim, and triaged the
+  remainder itself: **nothing left in the cache falsifies a decided
+  value**. Ten documentary conditions (the sharpest: the ADR's own
+  composition formula still omitted the chip-ID term its prose
+  decided — the churn pattern "prose gets rewritten, tables and
+  headers do not", named as such), all applied and **verified by
+  diff** per the review's condition 10. The state file gains the
+  milestone's meta-corrective: *a corrective is not applied until it
+  is executed and its execution is shown*. All three reports
+  archived in `docs/`. ADR-0025: Accepted subject to ratification.
+- **Gate 3 (Opus, rule 13):** next.
 
 ## 3. Deliverables
 

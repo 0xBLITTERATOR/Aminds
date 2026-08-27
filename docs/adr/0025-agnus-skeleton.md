@@ -1,6 +1,9 @@
 # ADR-0025 — The Agnus skeleton: beam registers, DMACON, VERTB
 
-- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+- **Status:** **Accepted subject to ratification** (2026-08-28,
+  revision 3 + condition pass; the third Gate 2 attempt returned
+  PASS WITH CONDITIONS — ten documentary conditions, applied and
+  verified BY DIFF per the review's own condition 10). Revision 1
   FAILED its Gate 2 (invented reasons; six unread nodes; LOF
   reversed to 0 on the sources — the completeness family's FOURTH
   occurrence, first by reading selection). The **re-attempt ALSO
@@ -72,7 +75,11 @@ hardware-driven interrupt source beyond the CIAs.
      exactly that. The long line's `hpos = 227` encodes without
      special-casing (8 bits carry 0..255). Pinned by test on both
      line lengths.
-   - `VPOSR = LOF<<15 | (vpos >> 8 & 1)` — bit 0 is V8 ("Allows PAL
+   - `VPOSR = (LOF << 15) | (chip_id << 8) | ((vpos >> 8) & 1)` —
+     with `chip_id` = $00 (PAL) / $10 (NTSC) per I-8 below, so NTSC
+     VPOSR reads $1000 at vpos < 256 (the formula rev 2 carried
+     omitted the ID term — the third attempt's NF-2). Bit 0 is V8
+     ("Allows PAL
      line counts (313)"; the literal 313 is unreachable in a
      312-line model — one line, stated). **Bits 14-8 are the Agnus chip-ID field, SOURCED PER PROFILE —
      I-8 re-derived on node00A2 (F-AG16), found by the EXECUTED
@@ -82,12 +89,26 @@ hardware-driven interrupt source beyond the CIAs.
      value; NTSC Agnus (8361/8370) = $10** — modelled per profile
      (Historical Fidelity first; one constant per profile; the hex
      reading of node00A2's {00,10,20,30} value set is stated in
-     F-AG16 as a reading). Bits 7-1 read 0: LOL and v10/v9 are
-     ECS-only fields absent from an OCS Agnus, the rest unassigned —
-     node018A's "bits 14-1" was the imprecise extent, node015F's
-     "Unused" describes the OCS PAL rendering. Residual: the hex
-     reading; discharge: hardware evidence or further documentation
-     — the OCS values themselves are NO LONGER deferred.
+     F-AG16 as a reading). **Bits 7-1 read 0 — a CONVENTION over an
+     unstated hardware behaviour, not a derivation** (third
+     attempt's NF-5): LOL and v10/v9 are ECS-only fields
+     (corroborated hard by node00AD — the ECS register map marks
+     VPOSR "chg", changed BY ECS), but node00A2 itself documents
+     that OCS hardware lacking a feature can return BUS RESIDUE
+     ("whatever value is left over on the bus from the last cycle
+     will be there" — DENISEID). The model has no residue mechanism
+     and Reproducibility (§7.3) demands a fixed value: 0, numbered
+     into I-8's residual. node018A's "bits 14-1" was the imprecise
+     extent, node015F's "Unused" describes the OCS PAL rendering.
+     Residual: the hex reading AND the unimplemented-bit rendering;
+     discharge: hardware evidence or further documentation — the
+     OCS ID values themselves are NO LONGER deferred. **Source
+     and ownership of the ID (third attempt's NF-4): derived
+     per-read from `timing->standard`** — no chipset state, no
+     seeding, nothing to reset (the §15.6 choice made here, not left
+     to Gate 3); and stated plainly: **the beam attach now carries
+     the video STANDARD as well as the counters** — a chip-identity
+     datum, disclosed per §16.3, still read-only and const.
    - **Interpretation I-6, re-derived at Gate 2: LOF reads constant
      0.** Constancy is SOURCED: LACE is "reset on power up" (F-AG13)
      and its carrier BPLCON0 does not exist in the model, and LOF is
@@ -298,17 +319,18 @@ hardware-driven interrupt source beyond the CIAs.
   (ch.2, cached) and the COPEN enable becomes load-bearing.
 - **Component-order settlement (re-attempt condition 10):** bitplane
   FETCH — DDFSTRT/DDFSTOP, the slot stealing — is **Agnus's own
-  successor work** (the Roadmap v1.4 proposal's assignment:
+  successor work** (Roadmap v1.4's own text:
   "Agnus's first real piece of work"), not Denise's; Denise later
   consumes BPLCON0's display bits. The three discharge triggers
   anchored here — I-6 (LOF), the light-pen latch, BPLCON0 generally
   — fire at **the bitplane-DMA release, in the Agnus phase**. BPLEN's
   even-slot stealing (F-AG2) is that release's arbiter change,
-  against this ADR's Decision 6 record; the Blitter remains "the
-  first real competitor" in the Roadmap's sense — the first
-  DISCRETIONARY competitor (bitplane stealing is unconditional
-  within its windows). No R0409 promise changes: an anchoring
-  clarification, not a scope move.
+  against this ADR's Decision 6 record; the Roadmap's "the Blitter … is
+  the first real competitor" is reconciled by **this ADR's own
+  reading** (stated as such — the Roadmap, a non-normative document,
+  does not draw the distinction): the first DISCRETIONARY competitor,
+  bitplane stealing being unconditional within its windows. No R0409
+  promise changes: an anchoring clarification, not a scope move.
 - The blitter release re-derives I-7 (BBUSY/BZERO) and implements
   BLTPRI's partial-priority rule (deliberately not quoted here —
   F-AG4's scope note).

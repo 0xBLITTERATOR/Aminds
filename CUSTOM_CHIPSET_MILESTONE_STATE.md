@@ -107,20 +107,32 @@ cache guarantees nothing about coverage: every register-level claim
 is swept for ALL nodes naming its register or bits, chapter
 exclusions notwithstanding** (node018A's beam-register bit table
 lives in ch. 8 because of the light pen, and a chapter-level
-exclusion swallowed it).
+exclusion swallowed it). **And the meta-corrective, earned by R0409's
+second Gate 2 FAIL and ranked above the other four: A CORRECTIVE IS
+NOT APPLIED UNTIL IT IS EXECUTED AND ITS EXECUTION IS SHOWN.** Twice
+in one release a corrective was authored and not run (the register
+sweep at rev 2; a commit message claiming a state-file edit its diff
+did not contain at rev 3's first pass). R0409 carries a **second
+erratum against its own Gate 0** for the first of these; from now on,
+applied-ness is confirmed against `git show`/diff, never against a
+commit message or a session's report.
 
-**AGNUS Gate 0 research record: WRITTEN (2026-08-28)** —
+**AGNUS Gate 0 research record: WRITTEN (2026-08-28), extended
+through two errata to F-AG20** —
 `releases/R0409_Agnus_Beam_And_Arbiter/docs/research_agnus_ground_truth.md`,
-F-AG1…F-AG9 verbatim from the complete cache (priority order, the
+verbatim from the complete cache (priority order, the
 226-slot budget, even-cycle 68000, blitter-nasty, DMACON $096/$002,
 TAS third confirmation, VPOSR/VHPOSR bit layouts, VERTB at line 0,
 the refresh slots' strobes incl. the 227/228 long-line
 identification). Five open questions handed to Gate 1, listed in the
 record.
 
-**Next action: R0409 Gate 1 — ADR-0025 + design** (scope decision
-from the record's five questions), then Gate 2 independent review
-BEFORE freeze (R0398), Gate 3 on Opus.
+**R0409 gate history:** Gate 1 done; Gate 2 FAILED twice (rev 2:
+LOF reversed on the sources, six unread nodes; rev 3's re-attempt:
+the sweep corrective authored-not-executed — node00A2 then resolved
+I-8 per profile) and **PASSED WITH CONDITIONS at the third attempt**
+(ten documentary conditions, applied and verified by diff). **Next
+action: R0409 Gate 3 on Opus** per the binding spec.
 
 *(Superseded original next-action text follows for context:)* The source problem
 is SOLVED in advance: on 2026-08-27 the session fetched **the

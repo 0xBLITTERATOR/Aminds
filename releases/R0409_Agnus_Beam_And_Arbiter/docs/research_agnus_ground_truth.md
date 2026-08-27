@@ -213,6 +213,32 @@ DMACON` → 25; every hit triaged; the on-point additions:
   line/short line toggle" — the ECS half of the long-line story;
   banked for the ECS boundary, out of OCS scope.
 
+## The sweep's triage, PUBLISHED (third attempt, condition 6)
+
+Sweeps executed and shown: `grep -l VPOSR` → 12 nodes; **`grep -l
+VHPOSR` → 9 nodes** (two outside the VPOSR set: node0287 an index,
+node02D3 below); `grep -l DMACON` → 25 nodes. Disposition of every
+on-point hit not already quoted above:
+
+- **node00AD** (ECS register map): lists `004 VPOSR chg R A` —
+  VPOSR is explicitly a register CHANGED by ECS: the hard
+  corroboration for I-8's ECS-only-fields premise. BANKED.
+- **node0056** (Starting the Copper After Reset): "you must
+  initialize one of the Copper location registers … before Copper
+  DMA is turned on" — states no DMACON value (CC-13's silence
+  survives) but indirectly supports channels-off at power-on. BANKED.
+- **node02D3** (sprite_move.asm): `MOVE.B VHPOSR(a0),d6` —
+  Commodore's own code doing a BYTE read at the even address for
+  V7-V0: the lane rule's primary-source consumer. BANKED.
+- node0030/0036/0037/0042/0044/0045/002F: register summaries already
+  quoted. node012B/015E/015F/0169/0170/0171: already quoted.
+  node0048/004C/004D/0022/018A/00A2/0123/0126/02CD/00A7: quoted as
+  F-AG10…F-AG20. node0057/0075/00E0/00E1/00F2/010E/017E/0189/0192/
+  0193/01AC/0285/0287/0289/025F/0264/02CC/02D1/02D2/02D9/02DE/02DF/
+  02E0: DMA/beam mentions incidental to other chapters' own subjects
+  (audio/disk examples, indexes, Copper listings) — nothing bearing
+  on a decided value; each checked.
+
 ## What this record deliberately does NOT cover
 
 Bitplane fetch rules and display windows (ch.3 — Denise/playfield
