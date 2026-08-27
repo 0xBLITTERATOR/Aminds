@@ -81,21 +81,29 @@ now covers every participant TU. The overlay's two authorities agree
 after RESET by construction — attempt 1's failure scenario is
 unreachable and a test asserts it.
 
-**R0407 (interrupt integration) is OPEN at Gate 2 re-attempt.**
-ADR-0023 rev 1 FAILED its Gate 2 (2026-08-27): the reviewer executed
-the proposed `external_ipl` migration and measured 31 broken checks
-(composition now at the poll's read point, on `am_bus_t`, measured at
-1); RKM node030C — in a subtree the research record falsely called
-complete — disproved CC-6's silence premise (re-decided: EDGE,
-interpretation I-4); the RESET instruction's effect on INTENA/INTREQ
-was undecided (now ADR-0023 D6, node0171); `max` composition
-unnumbered (now CC-9, bitwise OR, held-7 consequence disclosed). All
-15 conditions applied as revision 2. **ERRATUM (second occurrence of
-the completeness failure mode, after R0404's):** the sweep must
-extract and diff the link graph, not trust the fetcher's impression —
-recorded in R0407's release document §Erratum. Next: re-attempt
-verdict → conditions → Gate 3 on Opus → freeze. The E-sync release
-(H-M4 + H-6 residual, Figure 10-6) follows.
+**R0407 FROZEN 2026-08-27** — the interrupt backbone is live:
+CIA /IRQ → I-4 falling edge → INTREQ → INTENA gate → derived level →
+CC-9 composition with the connector → boundary poll → ADR-0012 entry,
+end to end, test-covered in both service orders. `verify` **25,859
+PASS / 0 FAIL** (+131). Gate history: ADR-0023 rev 1 FAILED Gate 2
+(migration executed by the reviewer: 31 broken checks; node030C in a
+falsely-"complete" subtree disproved CC-6's silence premise →
+re-decided EDGE as I-4; RESET-vs-Paula undecided → D6; `max`
+unnumbered → CC-9 OR); rev 2 PASSED WITH CONDITIONS (10, applied);
+Gate 3 on Opus (rule 13); ADR-0023 RATIFIED before freeze. **Two
+errata now recorded on the completeness failure mode** (R0404
+Appendix F; R0407 RKM ch. 26) — standing correctives: extract and
+diff the link graph, and never write "the sources do not state X"
+without checking what they state adjacent to X (the re-attempt
+reviewer's addendum, adopted).
+
+**Next action: the E-synchronized access release** — H-M4's
+implementation (CIA pages leave UNCONDITIONED; the E-clock VPA cycle
+cost from Figure 10-6) and H-6's residual per-phase table, one
+source, own ADR, Gate 2 before freeze (R0398). It repays the §24.3
+access-timing debt both ADR-0022 and ADR-0023 disclosed, and the
+interrupt suite's ordering-only assertions are built to survive it.
+After it: Agnus (the beam, VERTB's wiring, the slot grid arbiter).
 
 ### Component order (Roadmap v1.4, unchanged)
 
@@ -164,7 +172,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(25,728 PASS / 126 suites since R0406); the corpus sweep via
+(25,859 PASS / 127 suites since R0407); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -177,3 +185,4 @@ two corpus properties worth not rediscovering.
 | **R0404** | Gate 0 research: H-M4 ground truth, H-6 3/4, H-9 1/2, Q1/Q2 as silences, the CIA dowry, P1-f resolved |
 | **R0405** | CIA architecture: ADR-0022 rev 2 — Gate 2 FAIL then PASS WITH CONDITIONS (both applied); R0404 erratum; ADR Accepted subject to re-ratification |
 | **R0406** | CIA implementation: 8520 pair wired (chipset tick, memory attach+decode, OVL derivation, RESET re-route); verify 25,728/0; ADR-0016 D5 discharged |
+| **R0407** | Interrupt backbone: INTENA/INTREQ, I-4 edge latch, derived IPL, CC-9 composition, RESET clears Paula regs; verify 25,859/0; ADR-0023 ratified |
