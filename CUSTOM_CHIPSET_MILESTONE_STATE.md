@@ -24,7 +24,7 @@ cleanly when a release reaches that step.**
 **Last frozen release: R0410** (bitplane DMA — the fetch engine,
 the theft, the threaded storage path; verify **26,299/0**; four
 Gate 2 attempts, all archived — the physics closed at the third;
-**ADR-0026 awaits Francesco's ratification**). Before it: R0409
+**ADR-0026 RATIFIED 2026-08-29**). Before it: R0409
 Agnus skeleton, R0408 E-synchronized access (H-M4 discharged),
 R0407 interrupt backbone, R0406 CIA implementation, R0405 CIA
 architecture, R0404 the milestone's Gate 0 research. **The CIA
@@ -147,8 +147,8 @@ MOVE/WAIT/SKIP instruction set (ch. 2, fully cached), its odd-cycle
 bus requests (node0048 — R0395's F-13 outlier, whose dissent the
 Copper release directly inherits), COPEN becoming load-bearing, WAIT
 consuming R0409's beam counters. Own ADR, Gate 2 before freeze, the
-sweep executed AND SHOWN. Owed to Francesco: **ADR-0026
-ratification** (presented 2026-08-29, four-attempt delta).
+sweep executed AND SHOWN. **No ADR ratification is currently owed** (ADR-0026 ratified
+2026-08-29).
 
 *(Superseded original next-action text follows for context:)* The source problem
 is SOLVED in advance: on 2026-08-27 the session fetched **the
@@ -217,7 +217,7 @@ range is not an enumeration** — every live item is listed.
 | **CC-13** (DMACON reset = 0, genuine silence verified twice) | open, **trigger FIRED at R0410**: the enables gate a real engine and reset-0 has its observable (no fetch until enabled — in suite) | further discharge: hardware evidence only |
 | **I-6** (LOF=0) | open; carrier BPLCON0 arrived at R0410, LACE stored-not-consumed | trigger: the interlace-timing release (impact until then: interlaced software sees a permanently-short frame and no LOF toggle); owner: the milestone release flow |
 | **I-7** (BBUSY/BZERO=0) | sourced at R0409 (node0123/0126) | trigger: the blitter release re-derives; owner: the milestone release flow |
-| **CC-14** (BPU=111 fetches nothing; clamp-to-6 weighed and rejected) | open | trigger: hardware evidence; owner: the milestone release flow; the mid-line-BPU=7 edge pinned by test, one-line clarification due at ADR-0026 ratification |
+| **CC-14** (BPU=111 fetches nothing; clamp-to-6 weighed and rejected) | open | trigger: hardware evidence; owner: the milestone release flow; **the mid-line-BPU=7 edge clarified at ratification**: stops fetching at the next slot, the per-slot gate pattern |
 | **CC-15** (DDF windows inverted AFTER the hardware clamp claim nothing) | open | trigger: hardware evidence; owner: the milestone release flow |
 | **CC-16** (HIRES with BPU=5/6 — unsourced) | planes 1-4 only (the hires pattern's own cells) | trigger: hardware evidence; owner: the milestone release flow |
 | **SRC-1** (SouRce Conflict, coined at R0410: the DDFSTRT-$30 fetch/sprite discrepancy — figures+grid silence TWO sprites, node0089 says sprite 7 alone) | node0089 CONSTRAINS the sprite release's region derivation | trigger: that derivation, or hardware evidence; owner: the milestone release flow |
@@ -258,4 +258,4 @@ two corpus properties worth not rediscovering.
 | **R0407** | Interrupt backbone: INTENA/INTREQ, I-4 edge latch, derived IPL, CC-9 composition, RESET clears Paula regs; verify 25,859/0; ADR-0023 ratified |
 | **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 RATIFIED 2026-08-28 |
 | **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
-| **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 awaiting ratification |
+| **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |

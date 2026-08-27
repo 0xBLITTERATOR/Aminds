@@ -1,8 +1,16 @@
 # ADR-0026 — Bitplane DMA: the fetch engine and the threaded storage path
 
-- **Status:** **Accepted subject to ratification** (2026-08-29,
-  revision 4 — the fourth Gate 2 attempt returned PASS WITH
-  CONDITIONS, ten conditions applied and verified in this revision).
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-29 ("OK
+  ratifico"), after the four-redefinition analysis was presented and
+  confirmed (none changes an observable he had already ratified —
+  all exercise or widen ratified intent; the empirical proof: every
+  pre-R0410 suite numerically identical). **The due CC-14
+  clarification, applied with the ratification**: a mid-line write
+  of BPU=111 stops fetching at the next slot exactly as any per-slot
+  gate change does (D2's enable-independence pattern; pinned by the
+  Gate 3 test). History: revision 4 — the fourth Gate 2 attempt
+  returned PASS WITH CONDITIONS, ten conditions applied and verified
+  in that revision.
   History: revision 1
   FAILED its Gate 2 — six blockers, the sharpest being the SIXTH
   completeness erratum (the sweep's counts were published and its
