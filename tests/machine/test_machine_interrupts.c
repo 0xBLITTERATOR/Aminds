@@ -668,7 +668,7 @@ static void test_the_full_cia_chain(void)
     CHECK(m.chipset.cia_a.irq_line == 0u && (m.chipset.intreq & 0x0008u) == 0u,
           "the armed timer has not underflowed yet: no /IRQ, no INTREQ bit");
 
-    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK) == AM_OK,
+    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK,
           "colour clocks elapse (generously - no assertion here rests on a total, "
           "ADR-0023 D7's rider against H-M4/H-M7)");
     CHECK(m.chipset.cia_a.icr_data != 0u && m.chipset.cia_a.irq_line == 1u,
@@ -709,7 +709,7 @@ static void test_the_full_cia_chain(void)
     CHECK(bus_write16(&m, REG_INTREQ, 0x0008u) == AM_OK
               && bus_read16(&m, REG_INTREQR) == 0x0000u && paula_level(&m) == 0u,
           "the handler's INTREQ clear finally drops the level");
-    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK) == AM_OK
+    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK
               && (m.chipset.intreq & 0x0008u) == 0u && m.chipset.irq_prev_a == 0u,
           "*** and it STICKS: the line was released before the bit was cleared, so no "
           "edge re-raises it and the edge detector's memory has caught up. This is the "
@@ -731,7 +731,7 @@ static void test_edge_detection_in_both_orders(void)
     compose_with_mask_zero(&m);
     (void)bus_write16(&m, REG_INTENA, 0xC008u);
     arm_cia_a_timer(&m);
-    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK) == AM_OK
+    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK
               && (m.chipset.intreq & 0x0008u) != 0u && m.chipset.cia_a.irq_line == 1u,
           "order A setup: PORTS is latched and CIA-A is still holding its line low");
 
@@ -740,7 +740,7 @@ static void test_edge_detection_in_both_orders(void)
           "the program clears INTREQ.PORTS WITHOUT reading the CIA's ICR first");
     CHECK(m.chipset.cia_a.irq_line == 1u,
           "the CIA's line is still low - nothing about clearing Paula's latch touches it");
-    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK) == AM_OK
+    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK
               && (m.chipset.intreq & 0x0008u) == 0u && paula_level(&m) == 0u,
           "*** THE BIT STAYS CLEAR AND THE INTERRUPT IS LOST - node030C's documented "
           "hazard, reachable here exactly because I-4 makes the bit EDGE-set: a line "
@@ -757,7 +757,7 @@ static void test_edge_detection_in_both_orders(void)
     compose_with_mask_zero(&m);
     (void)bus_write16(&m, REG_INTENA, 0xC008u);
     arm_cia_a_timer(&m);
-    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK) == AM_OK
+    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK
               && (m.chipset.intreq & 0x0008u) != 0u && m.chipset.cia_a.irq_line == 1u,
           "order B setup: identical starting state");
 
@@ -767,12 +767,12 @@ static void test_edge_detection_in_both_orders(void)
     CHECK(bus_write16(&m, REG_INTREQ, 0x0008u) == AM_OK
               && bus_read16(&m, REG_INTREQR) == 0x0000u && paula_level(&m) == 0u,
           "...and THEN clears INTREQ.PORTS: level 0, nothing pending anywhere");
-    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK) == AM_OK && m.chipset.irq_prev_a == 0u,
+    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK && m.chipset.irq_prev_a == 0u,
           "the edge detector's memory follows the released line down to 0 - the machine "
           "is armed for the next event");
 
     rearm_cia_a_timer(&m);
-    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK) == AM_OK
+    CHECK(am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory) == AM_OK
               && m.chipset.cia_a.irq_line == 1u,
           "a SECOND CIA event: the one-shot reloaded by its TAHI write underflows again "
           "and pulls /IRQ low");
@@ -803,7 +803,7 @@ static void test_reset_instruction_clears_the_backbone(void)
      * the program's own routes. */
     (void)bus_write16(&m, REG_INTENA, 0xC008u);
     arm_cia_a_timer(&m);
-    (void)am_bus_elapse(&m.bus, GENEROUS_CCK);
+    (void)am_bus_elapse(&m.bus, GENEROUS_CCK, &m.memory);
     CHECK(m.chipset.intena == 0x4008u && m.chipset.intreq == 0x0008u
               && m.chipset.ipl == 2u && m.chipset.irq_prev_a == 1u,
           "before the RESET: INTENA, INTREQ, the derived level and the edge detector's "
@@ -1078,7 +1078,7 @@ static void test_new_api_argument_validation(void)
               && am_chipset_custom_read(&m.chipset, AM_CHIPSET_CUSTOM_INTENAR, &value)
                      == AM_OK && value == 0x4008u,
           "a live chipset accepts the pair and reads the stored value back");
-    CHECK(am_chipset_tick(&m.chipset, &m.timing) == AM_OK,
+    CHECK(am_chipset_tick(&m.chipset, &m.timing, &m.memory) == AM_OK,
           "am_chipset_tick still returns AM_OK - the edge sampling and derivation are "
           "infallible on the real-work path (ADR-0022's stated rule, unchanged)");
     CHECK(m.chipset.ipl == 0u,

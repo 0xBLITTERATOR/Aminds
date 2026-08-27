@@ -4,6 +4,12 @@
  * am_timing.h - ADR-0015 Alternative E3's structural discipline is
  * about the header's dependency edge, not this one. */
 #include "aminds/am_timing.h"
+/* R0410 (ADR-0026 D4): and the storage view the fetch engine reads
+ * through. The same shape, and the same boundary: the HEADER still
+ * declares `struct am_memory` and nothing more, so ADR-0015 Alternative
+ * E3's type-level acyclicity is untouched - this include is the .c
+ * file's own edge, exactly as am_timing.h's is. */
+#include "aminds/am_memory.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -189,15 +195,19 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
     /*
      * R0406 (ADR-0022 D2): the chipset owns the two 8520 instances, so
      * it constructs them. The whole-struct memset above is what keeps
-     * am_chipset_t's own PADDING zero, which is what makes the EIGHT
+     * am_chipset_t's own PADDING zero, which is what makes the NINE
      * test files' cross-instance memcmp a legitimate determinism check;
      * am_cia_init memsets each instance for the same reason. (R0406
      * wrote "four" and its own new suite was the fifth; R0407 corrected
      * it to five in place; R0408's and R0409's own suites are the
      * seventh and eighth, and R0409 needs the same memcmp to cover
-     * Agnus's `dmacon`. A count in a comment goes stale every time a
-     * suite is added - it is corrected here rather than left wrong,
-     * which is the R0406/R0407 precedent for exactly this line.)
+     * Agnus's `dmacon`. R0410's test_bitplane_dma.c is the NINTH, and
+     * it needs the same memcmp to cover ELEVEN new fields - which is
+     * the whole reason ADR-0026 D4 refused to store a storage pointer.
+     * A count in a comment goes stale every time a suite is added - it
+     * is corrected here rather than left wrong, which is the
+     * R0406/R0407/R0409 precedent for exactly this line, now on its
+     * fourth correction.)
      *
      * R0407's four new fields - intena, intreq, irq_prev_a, irq_prev_b -
      * take their initial zero from that same memset and need no line of
@@ -265,6 +275,47 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      * not memset the struct, because `initialized` has to survive it.
      */
     chipset->dmacon = 0u;
+    /*
+     * R0410 (ADR-0026 Decision 1), under the SAME node0171 sentence:
+     * the whole fetch machinery resets with the rest of the chipset.
+     *
+     * EVERY FIELD HAS ITS OWN LINE, and the reason is not style. This
+     * function may not memset the struct - `initialized` has to survive
+     * a RESET instruction - so a field left out here is a field that
+     * keeps its pre-reset value, and TWO machines reset from different
+     * histories would then compare unequal under machine_state_equal.
+     * One omission is a non-deterministic machine; the eleven lines
+     * below are the whole guard against that, and the acceptance suite
+     * asserts every one of them.
+     *
+     * BPLCON0's zero is PARTLY SOURCED rather than wholly conventional,
+     * which is worth the distinction: LPEN, LACE and ERSY are "reset on
+     * power up" (F-AG13, node0022), so those three bits' value is the
+     * source's; HIRES and BPU2-0 have no cached power-on statement and
+     * take 0 as the deterministic choice - which happens to mean "no
+     * bitplanes", the same posture DMACON's own reset-0 gives.
+     */
+    chipset->bplcon0 = 0u;
+    chipset->bpl_pt[0] = 0u;
+    chipset->bpl_pt[1] = 0u;
+    chipset->bpl_pt[2] = 0u;
+    chipset->bpl_pt[3] = 0u;
+    chipset->bpl_pt[4] = 0u;
+    chipset->bpl_pt[5] = 0u;
+    chipset->bpl1mod = 0;
+    chipset->bpl2mod = 0;
+    chipset->ddfstrt = 0u;
+    chipset->ddfstop = 0u;
+    chipset->diwstrt = 0u;
+    chipset->diwstop = 0u;
+    chipset->bpl_dat[0] = 0u;
+    chipset->bpl_dat[1] = 0u;
+    chipset->bpl_dat[2] = 0u;
+    chipset->bpl_dat[3] = 0u;
+    chipset->bpl_dat[4] = 0u;
+    chipset->bpl_dat[5] = 0u;
+    chipset->bpl_fetched = 0u;
+    chipset->bpl_claimed = 0u;
     /*
      * R0406: and both CIAs go to node0153's documented RES state -
      * "the port pins are set as inputs and port registers to zero ...
@@ -393,6 +444,110 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         target = &chipset->dmacon;
         mask = AM_CHIPSET_DMACON_MASK;
         break;
+
+    /*
+     * R0410 (ADR-0026 Decision 1) - THE DIRECT-REGISTER CLASS.
+     *
+     * Every case below RETURNS, and that is the class's defining
+     * property rather than an optimization: the SET/CLR protocol and
+     * the interrupt-level derivation at this function's tail belong to
+     * the three interrupt-family registers above, and running either on
+     * a bitplane register would be applying a protocol node0166 scopes
+     * to "the interrupt registers, as well as the DMA control register"
+     * and to nothing else. Twenty-five selects, three behaviours, one
+     * switch (Alternative F rejected a second entry point).
+     */
+    case AM_CHIPSET_CUSTOM_BPLCON0:
+        /* Stored WHOLE. The engine reads HIRES and BPU2-0; the other
+         * bits are Denise's or a deferred mechanism's, and storing them
+         * loses nothing while consuming them would invent behaviour. */
+        chipset->bplcon0 = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_DDFSTRT:
+        /* Stored RAW. F-BP8's hardware mask and F-BP9's hardware clamp
+         * are applied where the value is CONSUMED - in ddf_window()
+         * below, the one place the DDF rule is spelled - so a program
+         * that writes $FF and reads its own copy back is not lied to,
+         * and the rule has exactly one home. */
+        chipset->ddfstrt = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_DDFSTOP:
+        chipset->ddfstop = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_DIWSTRT:
+        /* Stored WHOLE: the VERTICAL half gates the fetch (node002C),
+         * the HORIZONTAL half is Denise's dowry, kept where it was
+         * sourced rather than discarded and re-derived later. */
+        chipset->diwstrt = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_DIWSTOP:
+        chipset->diwstop = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BPL1MOD:
+        /* SIGN-LOADED, not stored. F-BP10 defines the modulo as a
+         * DIFFERENCE ("two counts less than the difference between the
+         * address of the next word you want to fetch and the address of
+         * the last word that was fetched"), and a difference is signed:
+         * $FFFE is -2, which is what an interlaced or scrolled playfield
+         * writes. Storing it unsigned would make every backward modulo a
+         * 64 KB forward jump. */
+        chipset->bpl1mod = (int16_t)value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BPL2MOD:
+        chipset->bpl2mod = (int16_t)value;
+        return AM_OK;
+
+    /*
+     * THE TWELVE POINTER HALVES - the COMPOSING case, and the one the
+     * ADR says "plain write" under-described.
+     *
+     * PTH contributes bits 18:16 and PTL bits 15:1, with bit 0 forced
+     * to 0 ("the pointers always contain an even number", F-BP11).
+     * NEITHER HALF DISTURBS THE OTHER'S BITS, which is exactly what
+     * makes the AHRM's own long-word idiom work: node0077 writes the
+     * pointer "as a long word", which am_memory.c's existing two-word
+     * path decomposes into PTH then PTL - no new mechanism, and the
+     * R0407 note at that site already describes the decomposition.
+     *
+     * The plane and the half come from the select's own position, which
+     * is why am_chipset.h declares the twelve contiguous and paired.
+     */
+    case AM_CHIPSET_CUSTOM_BPL1PTH: case AM_CHIPSET_CUSTOM_BPL1PTL:
+    case AM_CHIPSET_CUSTOM_BPL2PTH: case AM_CHIPSET_CUSTOM_BPL2PTL:
+    case AM_CHIPSET_CUSTOM_BPL3PTH: case AM_CHIPSET_CUSTOM_BPL3PTL:
+    case AM_CHIPSET_CUSTOM_BPL4PTH: case AM_CHIPSET_CUSTOM_BPL4PTL:
+    case AM_CHIPSET_CUSTOM_BPL5PTH: case AM_CHIPSET_CUSTOM_BPL5PTL:
+    case AM_CHIPSET_CUSTOM_BPL6PTH: case AM_CHIPSET_CUSTOM_BPL6PTL: {
+        unsigned index = (unsigned)reg - (unsigned)AM_CHIPSET_CUSTOM_BPL1PTH;
+        unsigned plane = index >> 1;
+
+        if ((index & 1u) == 0u) {
+            chipset->bpl_pt[plane] =
+                (chipset->bpl_pt[plane] & 0x0000FFFEu)
+                | (((uint32_t)value << 16) & 0x00070000u);
+        } else {
+            chipset->bpl_pt[plane] =
+                (chipset->bpl_pt[plane] & 0x00070000u)
+                | ((uint32_t)value & 0x0000FFFEu);
+        }
+        return AM_OK;
+    }
+
+    /*
+     * THE SIX LANDING LATCHES. Written by the fetch engine below, and
+     * ALSO by the processor - the source says so outright ("may also be
+     * written by either microprocessor", F-BP1), so this is a sourced
+     * capability rather than a convenience the model invented.
+     */
+    case AM_CHIPSET_CUSTOM_BPL1DAT:
+    case AM_CHIPSET_CUSTOM_BPL2DAT:
+    case AM_CHIPSET_CUSTOM_BPL3DAT:
+    case AM_CHIPSET_CUSTOM_BPL4DAT:
+    case AM_CHIPSET_CUSTOM_BPL5DAT:
+    case AM_CHIPSET_CUSTOM_BPL6DAT:
+        chipset->bpl_dat[(unsigned)reg - (unsigned)AM_CHIPSET_CUSTOM_BPL1DAT] = value;
+        return AM_OK;
+
     default:
         return AM_ERROR_INVALID_ARGUMENT;
     }
@@ -455,9 +610,19 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
  * 312-line machine reading LOF = 1 would be asserting a 313th line it
  * does not have; and am_timing.h has classified 313/263 as the LONG
  * fields since R0325, so this agrees with the repository's own header
- * rather than contradicting it. Discharge: BPLCON0/LACE at the
- * bitplane-DMA release, or contrary hardware evidence - either flips
- * this one literal and nothing else.
+ * rather than contradicting it.
+ *
+ * DISCHARGE, RE-ANCHORED AT R0410 (ADR-0026 Decision 6, a contracted
+ * correction rather than an incidental edit): this sentence used to
+ * read "BPLCON0/LACE at the bitplane-DMA release", and the bitplane-DMA
+ * release is now here. The CARRIER arrived - BPLCON0 exists, LACE is
+ * stored - but its TIMING EFFECT (312/313 frame alternation and the LOF
+ * toggle) is an am_timing change with no display path to observe it,
+ * and shipping the toggle now would be machinery pretending to work.
+ * I-6 therefore STANDS, and its discharge is the INTERLACE-TIMING
+ * RELEASE, or contrary hardware evidence - either flips this one
+ * literal and nothing else. Impact until then, stated: interlaced
+ * software sees a permanently-short frame and no LOF toggle.
  */
 #define AM_CHIPSET_VPOSR_LOF  0u
 
@@ -555,7 +720,341 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
     }
 }
 
-am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing)
+/*
+ * ====================================================================
+ * R0410 - THE BITPLANE FETCH ENGINE (ADR-0026 Decisions 2, 3 and 5).
+ *
+ * Agnus's first real piece of work. There is no Denise, so nothing here
+ * produces a pixel: what it produces is a CLAIM on a colour clock, a
+ * word in a latch, and a pointer that has moved. Those are the
+ * observables, and they are the only ones this release asserts.
+ * ====================================================================
+ */
+
+/*
+ * THE HARDWARE CLAMP (F-BP9, node0085, verbatim): "Strictly speaking,
+ * the hardware sets a rightmost limit to DDFSTOP of ($D8) and a
+ * leftmost limit to DDFSTRT of ($18)."
+ *
+ * It is not only fidelity. The clamp is what BOUNDS THE BUS'S DENIAL
+ * LOOP: a clamped window always ends by $DF (lores) or $DB (hires), so
+ * hpos $00-$17's twelve even slots are CPU-eligible on every line no
+ * matter what a program writes into the two registers. Without it a
+ * pathological DDF pair could deny the 68000 an entire line, and the
+ * arbiter's new consultation would have no upper bound at all.
+ */
+#define AM_CHIPSET_DDF_MIN 0x0018u
+#define AM_CHIPSET_DDF_MAX 0x00D8u
+
+/*
+ * THE PLANE-PER-CELL PATTERNS - Figures 6-11 and 6-12's own cells
+ * (F-BP12, node012B), transcribed as DATA because the pattern IS the
+ * source's presentation (Alternative E rejected a 227-entry per-CCK
+ * table: it would be derived from this anyway and would hide the phase
+ * anchor).
+ *
+ * Lores repeats every 8 CCK. The ODD cells carry planes 4, 2, 3, 1 -
+ * which is why a display of four planes or fewer "rides slots the 68000
+ * never had" and steals nothing. The EVEN cells 2 and 6 carry planes 6
+ * and 5 - which is the theft, and exactly what "if there are more than
+ * four bitplanes, bitplane DMA will begin to steal cycles from the
+ * 68000" (F-BP3) means, located. Figure 6-11's own `+` and `*` axis
+ * marks sit on those four even cells, `+` on the two free ones and `*`
+ * on the two that carry a plane - the source's own visual statement of
+ * the parity reading.
+ *
+ * Hires repeats every 4 CCK and every cell carries a plane, so four
+ * hires planes claim the window's whole span: the lockout, and
+ * node012B's "160 time slots" for that case.
+ */
+static const uint8_t k_bpl_cell_plane_lores[8] = { 0u, 4u, 6u, 2u, 0u, 3u, 5u, 1u };
+static const uint8_t k_bpl_cell_plane_hires[4] = { 4u, 2u, 3u, 1u };
+
+/*
+ * Does the ACTIVE PATTERN give this plane a cell at all?
+ *
+ * Derived from the tables above rather than written as "plane <= 4 in
+ * hires", so the pattern has ONE spelling: if a figure's cells ever
+ * change, this answer changes with them instead of silently disagreeing
+ * with them. The modulo boundary is its only caller, at most six times
+ * per line.
+ */
+static int bpl_plane_has_cell(uint8_t plane, int hires)
+{
+    unsigned i;
+
+    if (hires) {
+        for (i = 0u; i < 4u; i++) {
+            if (k_bpl_cell_plane_hires[i] == plane) {
+                return 1;
+            }
+        }
+        return 0;
+    }
+    for (i = 0u; i < 8u; i++) {
+        if (k_bpl_cell_plane_lores[i] == plane) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+typedef struct bpl_window {
+    uint16_t start;   /* first CCK of the first unit, masked AND clamped */
+    uint16_t end;     /* one past the last CCK the window covers */
+    uint16_t unit;    /* 8 CCK lores, 4 CCK hires */
+    int      valid;   /* 0 when the window is inverted after clamping */
+} bpl_window_t;
+
+/*
+ * THE DDF -> COLOUR-CLOCK MAPPING, AND THE ONLY PLACE IT IS SPELLED.
+ *
+ * Four facts, each with its own source, composed in this order:
+ *
+ *  1. THE MASK IS HARDWARE, not a recommendation (F-BP8, node0092
+ *     verbatim): "Bits 7-2 - pixel position H8-H3 (bit H3 only respected
+ *     in Hires Mode.)" - so lores keeps bits 7-3 ($F8) and hires bits
+ *     7-2 ($FC), and the register value read as an 8-bit number IS the
+ *     colour-clock index (corroborated by node002C's own standard-value
+ *     table: $28/$30/$38/$40 and $C8/$D0/$D8).
+ *  2. THE CLAMP IS HARDWARE (F-BP9): start >= $18, stop <= $D8.
+ *  3. THE UNITS ARE 8 CCK LORES AND 4 CCK HIRES. F-BP2 states the
+ *     lengths outright - "a programming resolution of 16 pixels (8
+ *     clocks in low resolution mode, 4 clocks in high resolution mode)"
+ *     - and its LEAD ASYMMETRY pins both the lengths AND the phase
+ *     anchor: display start minus DDFSTRT is 8.5 colour clocks in lores
+ *     and 4.5 in hires, i.e. ONE UNIT PLUS HALF A CLOCK IN EACH MODE.
+ *     Any other anchor breaks that relation. The anchor is nonetheless
+ *     a LABELLED INFERENCE, not a transcription (ADR-0026 D3), and the
+ *     `+`/`*` marks corroborate its parity rather than proving it.
+ *  4. THE LAST UNIT IS THE ONE STARTING AT THE CLAMPED STOP, plus - IN
+ *     HIRES ONLY - one further unit, suppressed when it would start
+ *     past the $D8 clamp. This is what makes F-BP9's "only one word is
+ *     fetched at this limit" MECHANICAL rather than a named exception:
+ *     at stop $D8 the pair's second unit would start at $DC, so it does
+ *     not happen; at stop $D4 it starts at $D8 and does.
+ *
+ * TWO PROPERTIES THIS COMPUTATION HAS, both load-bearing elsewhere:
+ *
+ *   THE EVEN ANCHOR. $F8 and $FC both clear bit 0, and both clamp
+ *   bounds are even, so `start` is ALWAYS EVEN - which makes cell
+ *   parity equal hpos parity. The entire theft model rests on that, by
+ *   construction rather than by observation.
+ *
+ *   NO TRUNCATION. $F8 makes start and stop multiples of 8 and $FC
+ *   multiples of 4, and both clamp bounds ($18 and $D8) are multiples
+ *   of 8 - so (stop - start) is always an exact multiple of the unit,
+ *   in either mode, and "the last unit is the one starting at stop"
+ *   never has a partial-unit case to decide.
+ *
+ * The rule is checked against SEVEN cases in the design's Sec 4 and
+ * reproduced by the acceptance suite's group 5, including the two the
+ * earlier revisions of this rule got wrong (hires $3C/$D0 = 39 and the
+ * AHRM's own hires scroll $38/$D4 = 41).
+ */
+static bpl_window_t bpl_ddf_window(const am_chipset_t *chipset, int hires)
+{
+    bpl_window_t w;
+    uint16_t mask = hires ? 0x00FCu : 0x00F8u;
+    uint16_t start = (uint16_t)(chipset->ddfstrt & mask & 0x00FFu);
+    uint16_t stop = (uint16_t)(chipset->ddfstop & mask & 0x00FFu);
+    uint16_t last;
+
+    w.unit = hires ? 4u : 8u;
+    if (start < AM_CHIPSET_DDF_MIN) {
+        start = AM_CHIPSET_DDF_MIN;
+    }
+    if (stop > AM_CHIPSET_DDF_MAX) {
+        stop = AM_CHIPSET_DDF_MAX;
+    }
+    w.start = start;
+    if (stop < start) {
+        /* CONVENTION CC-15, re-scoped to the genuine residue: a window
+         * INVERTED AFTER CLAMPING claims nothing. Deterministic, and
+         * numbered rather than left to fall out of the arithmetic. */
+        w.end = start;
+        w.valid = 0;
+        return w;
+    }
+    last = stop;
+    if (hires && (uint16_t)(stop + w.unit) <= AM_CHIPSET_DDF_MAX) {
+        last = (uint16_t)(stop + w.unit);
+    }
+    w.end = (uint16_t)(last + w.unit);
+    w.valid = 1;
+    return w;
+}
+
+/*
+ * THE VERTICAL GATE (ADR-0026 D1). node002C: "the vertical bitplane DMA
+ * timing is identical to the display windows", so DIWSTRT/DIWSTOP's
+ * vertical halves gate the fetch and no separate register exists.
+ *
+ * VSTART is DIWSTRT bits 15-8, eight bits, 0..255. VSTOP is DIWSTOP
+ * bits 15-8 plus THE COMPLEMENT RULE (F-BP7, node0071): "the hardware
+ * ... forcing the MSB of the stop position to be the complement of the
+ * next MSB" - so V8 is the complement of V7, which is what lets the
+ * historical PAL pair $2C81/$2CC1 mean lines 44..299 (V half $2C, bit 7
+ * clear, V8 forced to 1 -> 256 + 44 = 300) while NTSC's $2C81/$F4C1
+ * means 44..243 (V half $F4, bit 7 set, V8 forced to 0 -> 244). Both
+ * give the standards' own line counts, which is the check on the rule.
+ */
+static int bpl_vertical_open(const am_chipset_t *chipset, uint16_t vpos)
+{
+    uint16_t vstart = (uint16_t)((chipset->diwstrt >> 8) & 0x00FFu);
+    uint16_t vstop = (uint16_t)((chipset->diwstop >> 8) & 0x00FFu);
+
+    vstop = (uint16_t)(vstop | (uint16_t)(((~(chipset->diwstop >> 15)) & 1u) << 8));
+    return vpos >= vstart && vpos < vstop;
+}
+
+/*
+ * ONE COLOUR CLOCK OF BITPLANE DMA.
+ *
+ * THE FIVE-STEP GATE, cheapest first (ADR-0026 D2):
+ *   1. DMAEN and BPLEN both set - evaluated AT EACH SLOT, which is the
+ *      whole of the answer to CC-13's question: a mid-line disable
+ *      stops the NEXT fetch, takes back nothing, and leaves the
+ *      pointers where they stand. Deterministic, per-CCK, and the only
+ *      reading a per-CCK tick can honestly give.
+ *   2. BPU is neither 0 nor 7. BPU=000 shows "only a background colour"
+ *      and BPU=111 is "Value not used" (F-BP4) - CONVENTION CC-14
+ *      renders the second like the first, and clamp-to-6 was weighed
+ *      and rejected because it invents a seventh-plane rule the sources
+ *      refuse.
+ *   3. The vertical window is open.
+ *   4. hpos is inside the clamped-masked horizontal window, computed
+ *      from the registers AS THEY ARE THIS COLOUR CLOCK.
+ *   5. This cell carries a plane, and that plane is within the count.
+ *
+ * THE MODULO BOUNDARY, and its two settled edges (ADR-0026 D2):
+ *
+ *   It fires at the first colour clock where a fetch is outstanding and
+ *   the window is NOT active - which in the ordinary case is the clock
+ *   after the last unit, i.e. F-BP11's "when the end-of-line condition
+ *   is reached (DEFINED BY THE DATA-FETCH REGISTER, DDFSTOP) the modulo
+ *   is added to the bitplane pointers". Not the line wrap: the span
+ *   from there to the wrap is the hardware's own pointer-reload window,
+ *   which is what the Copper will use.
+ *
+ *   (i)  IT IS EVALUATED INDEPENDENTLY OF THE ENABLE GATE. The enables
+ *        gate FETCHING; the boundary is the window's own geometry. A
+ *        mid-line disable therefore does not swallow a pending add.
+ *   (ii) UNDER MID-LINE REWRITES IT MAY FIRE MORE THAN ONCE PER LINE -
+ *        a DDF or HIRES write that moves the window's edge behind hpos
+ *        fires it at the very next clock. Deterministic, per-CCK
+ *        honest, and BPLxPT reflects every add: stated as the
+ *        observable it is rather than smoothed away.
+ *
+ *   THE PLANE GATE IS MODE-AWARE: the modulo goes to the planes the
+ *   ACTIVE PATTERN gives a cell AND whose number is within BPU. A bare
+ *   `plane <= bpu` would drift planes 5 and 6's pointers by a modulo
+ *   per line in HIRES, where the pattern has no cell for them and not
+ *   one word is ever fetched into them - CONVENTION CC-16, covering
+ *   hires with BPU=5 or 6, which is unsourced hardware territory.
+ *
+ *   THE LINE-WRAP DISJUNCT (`hpos == 0`) IS A BACKSTOP, AND IT IS
+ *   DEFENSIVE AND UNREACHABLE. Proof, both modes: the $D8 clamp puts
+ *   the last unit's start at $D8 at the latest, so the window ends by
+ *   $DB in hires (4-CCK unit) and $DF in lores (8-CCK unit) - both
+ *   short of the 227/228-CCK line, so the ordinary clause above has
+ *   always fired long before hpos reaches 0 again. It is kept as
+ *   defence and NAMED as unreachable (Manifest Sec 7.2), not presented
+ *   as a rule the hardware has.
+ *
+ * `bpl_claimed` is cleared here, at the head, and set only on a claim -
+ * so the arbiter's predicate always describes THIS colour clock.
+ */
+static void bpl_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                     const struct am_memory *storage)
+{
+    int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
+    uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
+    uint16_t hpos = timing->hpos;
+    bpl_window_t w;
+    int in_window;
+    int gate_open;
+
+    chipset->bpl_claimed = 0u;
+
+    gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+                     == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+                && bpu != 0u && bpu != 7u
+                && bpl_vertical_open(chipset, timing->vpos);
+
+    /*
+     * THE QUIET COLOUR CLOCK, which is the overwhelming majority of
+     * them: with the gate shut and no fetch outstanding, neither the
+     * window computation nor the boundary can do anything, and this
+     * early return is EXACTLY equivalent to running both. It is what
+     * keeps the idle cost of this release to the three tests above.
+     */
+    if (!gate_open && chipset->bpl_fetched == 0u) {
+        return;
+    }
+
+    w = bpl_ddf_window(chipset, hires);
+    in_window = w.valid && hpos >= w.start && hpos < w.end;
+
+    if (gate_open && in_window && storage != NULL) {
+        uint16_t cell = (uint16_t)((hpos - w.start) & (uint16_t)(w.unit - 1u));
+        uint8_t plane = hires ? k_bpl_cell_plane_hires[cell]
+                              : k_bpl_cell_plane_lores[cell];
+
+        if (plane != 0u && plane <= bpu) {
+            uint16_t word = 0u;
+
+            /*
+             * The one call on this path, and the status is discarded on
+             * a STRUCTURAL argument rather than a hopeful one: the
+             * pointer is masked to AM_CHIPSET_BPL_PT_MASK after every
+             * update, so it is inside the 512 KB chip window by
+             * construction; `storage` is non-NULL by the test above and
+             * initialized because the only wiring site is
+             * am_machine_init. The accessor has no other failure mode.
+             * Were it ever to fail, `word` stays $0000 and the latch
+             * takes that - no invented datum, and the colour clock is
+             * not lost, which is what the tick-path infallibility rule
+             * requires.
+             *
+             * OVERLAY-BLIND, by design: am_memory_storage_read16 never
+             * consults OVL (ADR-0016 U10). That is CORRECT for a DMA
+             * participant - the overlay is a processor-address-space
+             * decode property, and Agnus fetches physical chip RAM.
+             */
+            (void)am_memory_storage_read16(storage, chipset->bpl_pt[plane - 1u], &word);
+            chipset->bpl_dat[plane - 1u] = word;
+            chipset->bpl_pt[plane - 1u] =
+                (uint32_t)(chipset->bpl_pt[plane - 1u] + 2u) & AM_CHIPSET_BPL_PT_MASK;
+            chipset->bpl_fetched = 1u;
+            chipset->bpl_claimed = 1u;
+        }
+    }
+
+    if (chipset->bpl_fetched != 0u && (!in_window || hpos == 0u)) {
+        uint8_t plane;
+
+        for (plane = 1u; plane <= 6u; plane++) {
+            int16_t modulo;
+
+            if (!bpl_plane_has_cell(plane, hires) || plane > bpu) {
+                continue;
+            }
+            /* F-BP1: BPL1MOD for the odd planes, BPL2MOD for the even
+             * ones - "odd/even planes separately". Re-masked after the
+             * add, exactly as the increment is: a negative modulo
+             * underflows uint32 and would otherwise point at ROM. */
+            modulo = ((plane & 1u) != 0u) ? chipset->bpl1mod : chipset->bpl2mod;
+            chipset->bpl_pt[plane - 1u] =
+                (uint32_t)(chipset->bpl_pt[plane - 1u] + (uint32_t)(int32_t)modulo)
+                & AM_CHIPSET_BPL_PT_MASK;
+        }
+        chipset->bpl_fetched = 0u;
+    }
+}
+
+am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                            const struct am_memory *storage)
 {
     /*
      * R0409 (ADR-0025 Decision 5): `changed` is declared HERE, at
@@ -694,5 +1193,25 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
             derive_ipl(chipset);
         }
     }
+
+    /*
+     * R0410 (ADR-0026 Decisions 2/3/4) - THE FETCH ENGINE, and the
+     * placement is a decision rather than an accident.
+     *
+     * It sits LAST because it is INDEPENDENT of everything above it:
+     * it reads bplcon0, the DDF/DIW registers, dmacon and the clock,
+     * and writes only bitplane state - it touches no interrupt input,
+     * so no derivation ordering can be disturbed by where it goes, and
+     * ADR-0023 Decision 3's "exactly two derivation points" stays true
+     * with nothing to check.
+     *
+     * The AHRM's historical priority order (F-6: fixed DMA channels,
+     * then Copper, then blitter, then the 68000) is about who gets THE
+     * BUS, and this codebase expresses it where it actually happens -
+     * in `bpl_claimed` and the bus's own denial loop - not in the order
+     * of two independent statements inside one function. Saying so here
+     * is cheaper than leaving a reader to wonder (Manifest Sec 7.2).
+     */
+    bpl_tick(chipset, timing, storage);
     return AM_OK;
 }

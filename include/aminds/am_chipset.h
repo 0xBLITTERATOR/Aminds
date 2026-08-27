@@ -23,6 +23,15 @@
  * register with its documented SET/CLR protocol (gating nothing yet, and
  * saying so), and VERTB - the first custom-chip hardware interrupt
  * source - latched at the frame wrap. Denise is still absent.
+ *
+ * R0410 - Bitplane DMA (ADR-0026) gives DMACON its first subject: the
+ * bitplane fetch engine. Twenty-five more Agnus registers arrive
+ * (BPLCON0, the six 18-bit pointers, the two modulos, DDFSTRT/DDFSTOP,
+ * DIWSTRT/DIWSTOP and the six BPLxDAT landing latches), the per-CCK
+ * tick learns to read chip storage through a THREADED view, and the
+ * bus's denial loop acquires its first real competitor. There is still
+ * no Denise: the observables are the arbiter, the registers and the
+ * latches, not pixels.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -54,6 +63,27 @@
  * answering a different register. A second, overlapping select space
  * would have made those two mistakes indistinguishable from correct
  * calls.
+ *
+ * R0410 (ADR-0026 Decision 1) adds TWENTY-FIVE, all WRITE-ONLY - the
+ * whole of Agnus's fetch machinery in F-BP1's A column, plus the six
+ * landing latches. They join THIS enumeration and am_chipset_custom_write
+ * rather than getting an entry point of their own (Alternative F,
+ * rejected: two write entry points for one window would force the memory
+ * decode to know which chip internals live where - the Sec 14.2 leak the
+ * CIA shape avoided). What they get instead is a CLASS inside the
+ * existing switch: see am_chipset_custom_write's own contract below.
+ *
+ * THE TWELVE POINTER HALVES ARE DELIBERATELY CONTIGUOUS AND PAIRED
+ * (PTH then PTL, plane 1 through plane 6), because the composition
+ * itself is index arithmetic on that order; the six BPLxDAT selects are
+ * contiguous for the same reason. Nothing else in the enumeration
+ * depends on its own numeric value.
+ *
+ * BPLCON1 $102 and BPLCON2 $104 are NOT here, and their absence is a
+ * decision (D1): F-BP1's own chip column marks them D - Denise's - and a
+ * stored-but-meaningless register is the machinery-pretending-to-work
+ * smell Manifest Sec 7.2 exists to prevent. They keep the window's
+ * placeholder until Denise decides their semantics.
  */
 enum {
     AM_CHIPSET_CUSTOM_INTENAR = 0,   /* $DFF01C, read  - Paula (R0407) */
@@ -64,8 +94,43 @@ enum {
     AM_CHIPSET_CUSTOM_DMACON  = 5,   /* $DFF096, write - Agnus (R0409) */
     AM_CHIPSET_CUSTOM_VPOSR   = 6,   /* $DFF004, read  - Agnus (R0409),
                                       * am_chipset_beam_read ONLY */
-    AM_CHIPSET_CUSTOM_VHPOSR  = 7    /* $DFF006, read  - Agnus (R0409),
+    AM_CHIPSET_CUSTOM_VHPOSR  = 7,   /* $DFF006, read  - Agnus (R0409),
                                       * am_chipset_beam_read ONLY */
+
+    /* R0410 (ADR-0026 D1) - the fetch machinery, all write-only. */
+    AM_CHIPSET_CUSTOM_DIWSTRT = 8,   /* $DFF08E, write - Agnus (R0410) */
+    AM_CHIPSET_CUSTOM_DIWSTOP = 9,   /* $DFF090, write - Agnus (R0410) */
+    AM_CHIPSET_CUSTOM_DDFSTRT = 10,  /* $DFF092, write - Agnus (R0410) */
+    AM_CHIPSET_CUSTOM_DDFSTOP = 11,  /* $DFF094, write - Agnus (R0410) */
+    AM_CHIPSET_CUSTOM_BPLCON0 = 12,  /* $DFF100, write - Agnus (R0410) */
+    AM_CHIPSET_CUSTOM_BPL1MOD = 13,  /* $DFF108, write - Agnus (R0410) */
+    AM_CHIPSET_CUSTOM_BPL2MOD = 14,  /* $DFF10A, write - Agnus (R0410) */
+
+    /* The twelve pointer halves: PTH, PTL, plane by plane. CONTIGUOUS
+     * and PAIRED - am_chipset_custom_write derives the plane and the
+     * half from (select - BPL1PTH). */
+    AM_CHIPSET_CUSTOM_BPL1PTH = 15,  /* $DFF0E0 */
+    AM_CHIPSET_CUSTOM_BPL1PTL = 16,  /* $DFF0E2 */
+    AM_CHIPSET_CUSTOM_BPL2PTH = 17,  /* $DFF0E4 */
+    AM_CHIPSET_CUSTOM_BPL2PTL = 18,  /* $DFF0E6 */
+    AM_CHIPSET_CUSTOM_BPL3PTH = 19,  /* $DFF0E8 */
+    AM_CHIPSET_CUSTOM_BPL3PTL = 20,  /* $DFF0EA */
+    AM_CHIPSET_CUSTOM_BPL4PTH = 21,  /* $DFF0EC */
+    AM_CHIPSET_CUSTOM_BPL4PTL = 22,  /* $DFF0EE */
+    AM_CHIPSET_CUSTOM_BPL5PTH = 23,  /* $DFF0F0 */
+    AM_CHIPSET_CUSTOM_BPL5PTL = 24,  /* $DFF0F2 */
+    AM_CHIPSET_CUSTOM_BPL6PTH = 25,  /* $DFF0F4 */
+    AM_CHIPSET_CUSTOM_BPL6PTL = 26,  /* $DFF0F6 */
+
+    /* The six landing latches, contiguous. Write-only here AND on the
+     * hardware, and CPU-writable by the source's own statement: they
+     * "may also be written by either microprocessor" (F-BP1). */
+    AM_CHIPSET_CUSTOM_BPL1DAT = 27,  /* $DFF110 */
+    AM_CHIPSET_CUSTOM_BPL2DAT = 28,  /* $DFF112 */
+    AM_CHIPSET_CUSTOM_BPL3DAT = 29,  /* $DFF114 */
+    AM_CHIPSET_CUSTOM_BPL4DAT = 30,  /* $DFF116 */
+    AM_CHIPSET_CUSTOM_BPL5DAT = 31,  /* $DFF118 */
+    AM_CHIPSET_CUSTOM_BPL6DAT = 32   /* $DFF11A */
 };
 
 /*
@@ -119,6 +184,41 @@ enum {
 #define AM_CHIPSET_DMACON_MASK ((uint16_t)0x07FFu)
 
 /*
+ * R0410 (ADR-0026 Decision 2): the two DMACON bits the fetch engine
+ * reads, named because CC-13's trigger has FIRED - the enables are
+ * load-bearing from this release on, and the reset-0 value now has an
+ * observable. Both are F-AG5's Table 7-6 transcription, already quoted
+ * in the mask comment above; DMAEN is the master enable, and the gate
+ * is an AND of the two ("the DMA channels ... are enabled only when
+ * DMAEN is also set").
+ */
+#define AM_CHIPSET_DMACON_DMAEN ((uint16_t)0x0200u)  /* bit 9, master */
+#define AM_CHIPSET_DMACON_BPLEN ((uint16_t)0x0100u)  /* bit 8, bitplanes */
+
+/*
+ * BPLCON0's two consumed fields (F-BP1, node0068). The remaining
+ * bits - HOMOD(11), DBLPF(10), COLOR(9), GAUD(8), LPEN(3), LACE(2),
+ * ERSY(1) - are STORED AND NOT CONSUMED, each for a named reason:
+ * every one of them is Denise's or belongs to a deferred mechanism
+ * (LACE's frame alternation is the interlace-timing release's, LPEN's
+ * latch awaits a light-pen device entering Roadmap scope). The whole
+ * word is stored, so nothing is lost; only the two below are read.
+ */
+#define AM_CHIPSET_BPLCON0_HIRES ((uint16_t)0x8000u) /* bit 15 */
+#define AM_CHIPSET_BPLCON0_BPU_SHIFT 12u             /* bits 14-12, 0..7 */
+
+/*
+ * THE 18-BIT POINTER'S LIVE FIELD - bits 18:1, bit 0 forced 0
+ * (ADR-0026 D1/D2). 2^18 words IS the 512 KB chip space, exactly, and
+ * that is the whole reason this mask is a PRECONDITION of the tick's
+ * infallibility rule rather than tidiness: an unmasked pointer walks
+ * into UNMAPPED at $80000, or - under a negative modulo's uint32
+ * underflow - silently fetches ROM. It is applied after EVERY update,
+ * increment and modulo add alike.
+ */
+#define AM_CHIPSET_BPL_PT_MASK ((uint32_t)0x0007FFFEu)
+
+/*
  * Forward declaration ONLY, for am_chipset_tick's parameter below. The
  * chipset is told what colour clock it is at; it does not depend on the
  * TYPE content of the clock, so this header does not include
@@ -127,6 +227,21 @@ enum {
  * the typedef can pass it here without a cast.
  */
 struct am_timing;
+
+/*
+ * R0410 (ADR-0026 Decision 4): the same shape again, for the storage
+ * view am_chipset_tick's fetch engine reads through. THE PROPERTY THIS
+ * DECLARATION KEEPS TRUE, and it is the reason it is a forward
+ * declaration rather than an include: this header NEVER includes
+ * am_memory.h, and am_memory.h never includes this one, so ADR-0015
+ * Alternative E3's TYPE-LEVEL acyclicity survives a release in which
+ * the CALL chain Memory -> Bus -> Chipset -> Memory forms on every
+ * single fetch. The chain terminates because the untimed storage
+ * sextet cannot re-enter the bus - a structural argument, not a
+ * convention (and tests/check_bus_discipline.sh's third check is its
+ * guard).
+ */
+struct am_memory;
 
 typedef struct am_chipset {
     int initialized;
@@ -219,6 +334,61 @@ typedef struct am_chipset {
      * register state.
      */
     uint16_t dmacon;
+
+    /*
+     * R0410 (ADR-0026 Decision 1) - THE BITPLANE FETCH MACHINERY, and
+     * every one of it is a SCALAR for the reason the CIA block below
+     * states as a standing constraint: no pointer may ever enter
+     * am_chipset_t. That constraint is what makes ADR-0026's own
+     * central decision possible - the storage view the fetch reads
+     * through is THREADED AS A CALL ARGUMENT and never stored
+     * (Alternative A, rejected: one pointer breaks nine test files'
+     * cross-instance memcmp by construction), so nine determinism
+     * suites cover all eleven fields below for nothing.
+     *
+     * EVERY ONE OF THEM HAS AN EXPLICIT ZEROING LINE in
+     * am_chipset_reset. That function may not memset the struct -
+     * `initialized` has to survive - and one omission is a
+     * non-deterministic machine after a RESET instruction.
+     *
+     * bplcon0   - stored WHOLE; the engine consumes HIRES (bit 15) and
+     *             BPU2-0 (bits 14-12) and nothing else. Reset 0 is
+     *             SOURCED for LPEN/LACE/ERSY ("reset on power up",
+     *             F-AG13/node0022) and convention for the rest.
+     * bpl_pt    - six 18-bit word pointers, bits 18:1 live, bit 0
+     *             forced 0, MASKED AFTER EVERY UPDATE.
+     * bpl1mod / bpl2mod - SIGNED (F-BP10: "the modulo is two counts
+     *             less than the difference between the address of the
+     *             next word you want to fetch and the address of the
+     *             last word that was fetched"), added at each fetch
+     *             line's end, odd planes and even planes separately.
+     * ddfstrt / ddfstop - stored raw; the hardware mask (F-BP8) and
+     *             the hardware clamp (F-BP9) are applied where they are
+     *             CONSUMED, in am_chipset.c's one window computation.
+     * diwstrt / diwstop - stored whole. The VERTICAL halves gate the
+     *             fetch (node002C: "the vertical bitplane DMA timing is
+     *             identical to the display windows"); the HORIZONTAL
+     *             halves are stored-not-consumed until Denise.
+     * bpl_dat   - the six landing latches, also CPU-writable (sourced).
+     * bpl_fetched - "a fetch has run since the last modulo add". The
+     *             per-CCK modulo boundary's only memory.
+     * bpl_claimed - THIS colour clock's claim, and the SINGLE SPELLING
+     *             of it (ADR-0026 D3). The tick decides and records;
+     *             am_chipset_bitplane_claims READS the fact and
+     *             recomputes nothing, so the arbiter can never consult
+     *             a prediction. Cleared at the head of every tick.
+     */
+    uint16_t bplcon0;
+    uint32_t bpl_pt[6];
+    int16_t  bpl1mod;
+    int16_t  bpl2mod;
+    uint16_t ddfstrt;
+    uint16_t ddfstop;
+    uint16_t diwstrt;
+    uint16_t diwstop;
+    uint16_t bpl_dat[6];
+    uint8_t  bpl_fetched;
+    uint8_t  bpl_claimed;
 
     /*
      * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
@@ -339,6 +509,40 @@ am_status_t am_chipset_slot_class(uint16_t cck, am_slot_class_t *out_class);
  */
 am_status_t am_chipset_slot_is_cpu_eligible(uint16_t cck, int *out_eligible);
 
+/*
+ * DOES AGNUS CLAIM THE COLOUR CLOCK THE MACHINE IS STANDING ON?
+ * (R0410, ADR-0026 Decision 3 - the arbiter's first real competitor.)
+ *
+ * IT READS A FACT AND RECOMPUTES NOTHING, and that is the whole design.
+ * am_chipset_tick, having decided this CCK for itself, records its
+ * decision in `bpl_claimed`; this predicate reports that scalar. The
+ * alternative - re-deriving the window and the cell here - would have
+ * put a SECOND spelling of the fetch rule in the codebase, which is
+ * exactly the defect R0396 found in the parity rule (am_bus.c kept a
+ * local copy of a predicate am_chipset.h had been created to own) and
+ * is applied here in advance rather than discovered later.
+ *
+ * THE ORDERING IS ALREADY CONTRACTED, not newly assumed: am_bus.h's own
+ * "tested FIRST against the CCK the machine is already at ...
+ * established ... by the tick that arrived there". The tick for CCK N
+ * runs when N is entered, before any eligibility test at N - so the
+ * arbiter consults a recorded fact, never a prediction, and a register
+ * write landing at the same colour clock cannot desynchronize the two.
+ *
+ * A static inline rather than a cross-module call for the reason
+ * AM_SLOT_CPU_ELIGIBLE is a macro: the bus evaluates this inside its
+ * denial loop, the hottest path in the machine. `chipset` must be
+ * non-NULL - the bus's own wire, established at am_bus_init.
+ *
+ * WHAT IT IS NOT: a statement about parity. The bus consults it for
+ * EVEN slots only, because an odd slot was never the CPU's to begin
+ * with (F-6/R0356) and a bitplane claim there costs the 68000 nothing.
+ */
+static inline int am_chipset_bitplane_claims(const am_chipset_t *chipset)
+{
+    return chipset->bpl_claimed != 0u;
+}
+
 am_status_t am_chipset_init(am_chipset_t *chipset);
 am_status_t am_chipset_reset(am_chipset_t *chipset);
 
@@ -417,6 +621,28 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
  *     ADR-0023 Decision 3's second derivation point, NOT a new
  *     derivation point, which is what keeps that Decision's
  *     two-points-and-no-more statement true.
+ *
+ * R0410 (ADR-0026 Decision 1, Amends ADR-0023 D2's contract) gives
+ * am_chipset_custom_write a SECOND CLASS beside SET/CLR - the
+ * DIRECT-REGISTER class, twenty-five selects wide. "Plain write"
+ * under-describes it and the ADR says so, because the class does three
+ * different things:
+ *
+ *   - BPLCON0, DDFSTRT/DDFSTOP, DIWSTRT/DIWSTOP and the six BPLxDAT
+ *     latches STORE the written word whole;
+ *   - BPL1MOD/BPL2MOD SIGN-LOAD it into a signed 16-bit field, because
+ *     a modulo is a signed quantity (F-BP10);
+ *   - the twelve pointer halves COMPOSE: PTH contributes bits 18:16 of
+ *     the pointer, PTL bits 15:1, and bit 0 is forced 0. Neither half
+ *     disturbs the other's bits, which is what lets the AHRM's own
+ *     long-word idiom (node0077 - the pointer "written as a long word")
+ *     work through the existing two-word path with no new mechanism.
+ *
+ * THE TWO CLASSES DO NOT MIX. The SET/CLR protocol and the
+ * interrupt-level derivation at the switch's tail remain the three
+ * interrupt-family registers' own; every direct-register case RETURNS
+ * before that tail, so no bitplane write ever runs a derivation that
+ * reads intreq/intena and could only recompute what was already there.
  *
  * `chipset` is const on the read: reading INTENAR, INTREQR or DMACONR
  * has no documented side effect, unlike an 8520 ICR read.
@@ -539,16 +765,67 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  * milestone fills a call site that already runs in the right place,
  * instead of having to insert one and re-argue where it goes.
  *
+ *   R0410 (ADR-0026 Decisions 2 and 4) adds THE FETCH ENGINE, and with
+ *   it this function's third parameter. It is the largest thing the
+ *   tick has ever done, and every part of it is still infallible:
+ *     - the five-step gate (enables, BPU, the vertical window, the
+ *       clamped-masked horizontal window, the cell's plane) is
+ *       arithmetic on this struct's own fields and the clock's;
+ *     - the fetch itself is ONE call, am_memory_storage_read16 on a
+ *       pointer masked to bits 18:1 - which is inside the 512 KB chip
+ *       window BY CONSTRUCTION, so the accessor's only failure modes
+ *       (a NULL or uninitialized view, a non-storage target) are
+ *       unreachable on a live machine and a NULL view is checked for
+ *       explicitly instead of fetching;
+ *     - the modulo boundary is masked addition.
+ *   NO new failure mode reaches the real-work path, and the rule above
+ *   is therefore intact rather than merely respected.
+ *
  * `timing` is the clock the machine has just arrived at, const because
  * a participant reads machine time and never advances it (ADR-0013
  * Decision 3(d): initiation is not ownership). R0406 reads it; it must
  * therefore be non-NULL, where R0352 accepted anything and looked at
  * nothing.
  *
+ * `storage` IS THE RELEASE'S ARCHITECTURAL CENTRE (ADR-0026 D4), and
+ * three properties of it are decisions rather than convenience:
+ *
+ *   IT IS THREADED, NEVER STORED. A back-pointer in am_chipset_t would
+ *   break nine test files' cross-instance memcmp by construction
+ *   (ADR-0022 D2's standing constraint), and a stored wire would
+ *   re-create the Memory -> Bus -> Chipset -> Memory cycle ADR-0015's
+ *   structural rules ban. Threaded, the chain FORMS on every fetch and
+ *   TERMINATES, because the untimed storage sextet cannot re-enter the
+ *   bus - which is precisely what ADR-0015 Decision 3 / Alternative A3
+ *   built that sextet for ("DMA participants" consuming no bus slot and
+ *   no machine time of their own: the slot IS the time, and the grid
+ *   already charges it).
+ *
+ *   IT IS CONST. The fetch reads and never writes, and
+ *   am_memory_storage_read16 is itself const on am_memory_t - so the
+ *   whole threaded path is read-only, and no caller has to launder a
+ *   const pointer to hand its own memory down. Re-entrancy is safe BY
+ *   ARGUMENT rather than by luck: that accessor touches `initialized`
+ *   and the storage arrays only, and ADR-0015 D2's ordering (validation
+ *   before the first bus cycle, grant before transfer) means a nested
+ *   fetch can never observe a partial accessor.
+ *
+ *   IT MAY BE NULL, and then NOTHING IS FETCHED - the bench posture, a
+ *   chipset ticking with no machine around it, which is what several
+ *   existing suites do. Stated rather than left to a crash.
+ *
+ * The fetch is also OVERLAY-BLIND, and correctly so: the storage sextet
+ * never consults OVL (ADR-0016 U10), and the overlay is a
+ * PROCESSOR-address-space decode property. Agnus fetches physical chip
+ * RAM, whatever the 68000 currently sees at $000000.
+ *
  * Params: chipset - must be initialized. timing - the machine's clock,
  *         non-NULL, already advanced to the CCK being announced.
+ *         storage - the chip-storage view the fetch reads through, or
+ *         NULL for the bench posture.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
-am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing);
+am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                            const struct am_memory *storage);
 
 #endif /* AMINDS_AM_CHIPSET_H */

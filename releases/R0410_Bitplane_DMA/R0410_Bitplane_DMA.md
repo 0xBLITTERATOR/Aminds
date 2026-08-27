@@ -1,6 +1,6 @@
 # R0410 — Bitplane DMA
 
-**Status:** OPEN, at Gate 2 — **Date:** 2026-08-28 — **New ADR:**
+**Status:** FROZEN — **Date:** 2026-08-28/29 — **New ADR:**
 ADR-0026 (bitplane DMA: the fetch engine and the threaded storage
 path).
 
@@ -94,4 +94,16 @@ latches, not pixels. Single release; Gate 3 on Opus per rule 13.
   the ADR bumped to revision 4 with the third FAIL recorded;
   SRC-n defined at its coinage. All four reports archived.
   ADR-0026: **Accepted subject to ratification**.
-- **Gate 3 (Opus, rule 13):** next.
+- **Gate 3 (2026-08-29, Opus, rule 13):** green — verify 26,151 →
+  **26,299 / 0** (+148: the 146-check suite + the third structural
+  check); sixteen mutations all caught; the casualty sweep
+  attributed to THIS implementation; four rule-14 disclosures (the
+  second `reserved` assertion the ADR missed; the const threading
+  the accessors' own signatures forced; the mutation-found hole in
+  the suite's own first draft; the mid-line BPU=7 edge, pinned and
+  flagged for a one-line CC-14 clarification at ratification).
+- **Gate 4 (2026-08-29):** independent confirmation; key sites read;
+  all items accepted.
+- **Gate 5:** this freeze. ADR-0026: **Accepted subject to
+  ratification** — Francesco's, with the four-attempt delta
+  explained at hand-over.

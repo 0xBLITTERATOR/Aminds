@@ -1388,6 +1388,36 @@ target_link_libraries(test_esync_access PRIVATE aminds_machine)
 add_executable(test_agnus_skeleton tests/machine/test_agnus_skeleton.c)
 target_link_libraries(test_agnus_skeleton PRIVATE aminds_machine)
 
+# R0410 (ADR-0026, Custom Chipset milestone): BITPLANE DMA - the fetch
+# engine, the slot theft, and the threaded storage path. ONE suite, and
+# its ten groups are the ten the design document's Sec 7 names: the
+# lores slot map at BPU 1-4 (nothing stolen), the theft at BPU 5-6 with
+# the trace discriminating steal_wait from waits, the hires lockout at
+# BPU=4 with BPU=3's half-theft between the extremes, pointer/modulo
+# arithmetic including the 18-bit wrap and the mode-aware gate BOTH
+# ways, the seven-case DDF arithmetic table, per-slot enable semantics,
+# the vertical gate and the modulo boundary's two settled edges, the
+# CC-14/CC-15/CC-16 conventions with the clamp and the bounded denial
+# loop, BPLxDAT and the long-word pointer idiom, and determinism over a
+# whole fetch-active frame.
+#
+# The DDF rule has its own transcription INSIDE the suite - F-BP8's
+# hardware mask, F-BP9's hardware clamp, F-BP2's 8-CCK lores / 4-CCK
+# hires units - checked against the seven printed figures before it is
+# used for anything else. A test that took its expectation from
+# am_chipset.c would prove nothing.
+#
+# Two cross-checks worth naming because they are the source's own
+# arithmetic rather than the model's: four lores planes claim exactly 80
+# colour clocks per line, and four hires planes claim exactly 160 - both
+# node012B's own figures, REPRODUCED by the unit rule rather than
+# assumed by it.
+#
+# No oracle covers any of it: SingleStepTests and MCL68 are CPU-only and
+# never touch $DFF000 or Agnus.
+add_executable(test_bitplane_dma tests/machine/test_bitplane_dma.c)
+target_link_libraries(test_bitplane_dma PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1836,6 +1866,7 @@ add_test(NAME machine_cia COMMAND test_machine_cia)
 add_test(NAME machine_interrupts COMMAND test_machine_interrupts)
 add_test(NAME esync_access COMMAND test_esync_access)
 add_test(NAME agnus_skeleton COMMAND test_agnus_skeleton)
+add_test(NAME bitplane_dma COMMAND test_bitplane_dma)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2117,6 +2148,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_esync_access>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Agnus skeleton, the beam registers, DMACON and VERTB - test suite..."
     COMMAND $<TARGET_FILE:test_agnus_skeleton>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - bitplane DMA, the fetch engine, the slot theft and the threaded storage path - test suite..."
+    COMMAND $<TARGET_FILE:test_bitplane_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2202,5 +2235,5 @@ add_custom_target(verify
             test_machine_timed_bus test_machine_boundary_poll
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
-            test_esync_access test_agnus_skeleton
+            test_esync_access test_agnus_skeleton test_bitplane_dma
 )

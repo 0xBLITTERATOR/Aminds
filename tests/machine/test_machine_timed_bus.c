@@ -455,19 +455,19 @@ static void test_a_32_bit_access_is_two_word_cycles_low_address_first(void)
     CHECK(m.bus.cpu_word_cycles == 2u,
           "one 32-bit access is TWO bus cycles, not one - the timed unit is the 16-bit word "
           "transfer (ADR-0013 Decision 3(a))");
-    CHECK(am_bus_settle(&m.bus) == AM_OK, "settling the last grant's own debt returns AM_OK");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "settling the last grant's own debt returns AM_OK");
     CHECK(m.timing.cck == before + 4u,
           "the two granted word cycles cost 4 CCK in total - 2 CCK each, back-to-back on "
           "alternate slots");
 
     /* Part B - each cycle is tested for eligibility SEPARATELY: a
      * mis-phased 32-bit access pays exactly one denial, not two. */
-    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK, "elapsing one idle CCK to mis-phase the bus");
+    CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "elapsing one idle CCK to mis-phase the bus");
     CHECK((m.timing.hpos & 1u) != 0u, "the bus now sits on an odd slot");
     before = m.timing.cck;
     CHECK(am_memory_read32(&m.memory, 0x00000200u, &value) == AM_OK,
           "a mis-phased timed 32-bit read returns AM_OK");
-    CHECK(am_bus_settle(&m.bus) == AM_OK, "settling returns AM_OK");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "settling returns AM_OK");
     CHECK(m.timing.cck == before + 5u,
           "a mis-phased 32-bit access costs 5 CCK - ONE denial plus two 2-CCK cycles: the "
           "second cycle inherits the corrected phase and waits for nothing");
@@ -670,7 +670,7 @@ static void test_an_odd_published_n_is_refused(void)
     CHECK(m.bus.cycle_cck_debt == 2u, "the granted cycle's own two CCK are outstanding");
     before = m.timing.cck;
 
-    CHECK(am_bus_instruction_boundary(&m.bus, 5u) == AM_ERROR_INVALID_ARGUMENT,
+    CHECK(am_bus_instruction_boundary(&m.bus, 5u, &m.memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** an ODD published n is REFUSED - never silently floored in n/2 "
           "(ADR-0015 Decision 5(ii)); no documented 68000 total is odd, so an odd n can only "
           "be a corrupted publication");
@@ -680,7 +680,7 @@ static void test_an_odd_published_n_is_refused(void)
     CHECK(m.bus.cpu_word_cycles == 1u,
           "the refusal cleared nothing either: the granted-cycle count survives, because the "
           "instruction's accounting was never closed");
-    CHECK(am_bus_instruction_boundary(&m.bus, 4u) == AM_OK,
+    CHECK(am_bus_instruction_boundary(&m.bus, 4u, &m.memory) == AM_OK,
           "an EVEN published n on the same bus is accepted");
     CHECK(m.timing.cck == before + 2u,
           "and charges no remainder here: 4/2 - 2*1 == 0");
@@ -886,21 +886,21 @@ static void test_new_api_argument_validation(void)
     CHECK(am_bus_reset(NULL) == AM_ERROR_INVALID_ARGUMENT, "am_bus_reset(NULL) is rejected");
     CHECK(am_bus_reset(&uninitialized_bus) == AM_ERROR_NOT_INITIALIZED,
           "am_bus_reset before init is rejected");
-    CHECK(am_bus_settle(&uninitialized_bus) == AM_ERROR_NOT_INITIALIZED,
+    CHECK(am_bus_settle(&uninitialized_bus, NULL) == AM_ERROR_NOT_INITIALIZED,
           "am_bus_settle before init is rejected");
-    CHECK(am_bus_elapse(&uninitialized_bus, 1u) == AM_ERROR_NOT_INITIALIZED,
+    CHECK(am_bus_elapse(&uninitialized_bus, 1u, NULL) == AM_ERROR_NOT_INITIALIZED,
           "am_bus_elapse before init is rejected");
     CHECK(am_bus_cpu_cycle(&uninitialized_bus, 0u, 0, AM_BUS_WIDTH_WORD,
-                           AM_BUS_ACCESS_ARBITRATED)
+                           AM_BUS_ACCESS_ARBITRATED, NULL)
               == AM_ERROR_NOT_INITIALIZED,
           "am_bus_cpu_cycle before init is rejected");
-    CHECK(am_bus_instruction_boundary(&uninitialized_bus, 4u) == AM_ERROR_NOT_INITIALIZED,
+    CHECK(am_bus_instruction_boundary(&uninitialized_bus, 4u, NULL) == AM_ERROR_NOT_INITIALIZED,
           "am_bus_instruction_boundary before init is rejected");
     CHECK(am_bus_cpu_cycle(&m.bus, 0u, 0, (am_bus_width_t)7,
-                           AM_BUS_ACCESS_ARBITRATED) == AM_ERROR_INVALID_ARGUMENT,
+                           AM_BUS_ACCESS_ARBITRATED, &m.memory) == AM_ERROR_INVALID_ARGUMENT,
           "an out-of-range bus width is rejected - never defaulted or clamped");
     CHECK(am_bus_cpu_cycle(&m.bus, 0u, 0, AM_BUS_WIDTH_WORD,
-                           (am_bus_access_class_t)7) == AM_ERROR_INVALID_ARGUMENT,
+                           (am_bus_access_class_t)7, &m.memory) == AM_ERROR_INVALID_ARGUMENT,
           "an out-of-range access class is rejected - never defaulted or clamped "
           "(R0356, ADR-0016 D3/C7)");
     CHECK(m.bus.cpu_word_cycles == 0u && m.timing.cck == RESET_END_CCK,
@@ -945,11 +945,11 @@ static void test_new_api_argument_validation(void)
     CHECK(byte_value == 0xA5u && word_value == 0xBEEFu && long_value == 0xDEADBEEFu,
           "no rejected storage read wrote through its output pointer");
 
-    CHECK(am_chipset_tick(NULL, &m.timing) == AM_ERROR_INVALID_ARGUMENT,
+    CHECK(am_chipset_tick(NULL, &m.timing, &m.memory) == AM_ERROR_INVALID_ARGUMENT,
           "am_chipset_tick(NULL, timing) is rejected");
-    CHECK(am_chipset_tick(&uninitialized_chipset, &m.timing) == AM_ERROR_NOT_INITIALIZED,
+    CHECK(am_chipset_tick(&uninitialized_chipset, &m.timing, &m.memory) == AM_ERROR_NOT_INITIALIZED,
           "am_chipset_tick before init is rejected");
-    CHECK(am_chipset_tick(&m.chipset, &m.timing) == AM_OK,
+    CHECK(am_chipset_tick(&m.chipset, &m.timing, &m.memory) == AM_OK,
           "am_chipset_tick on a live chipset returns AM_OK - the participant hook "
           "ADR-0015 Decision 4 introduced as a no-op, doing real CIA work since R0406 "
           "and still infallible on a live chipset (design Sec 3's stated rule)");

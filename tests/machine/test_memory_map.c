@@ -529,7 +529,7 @@ static void test_interim_timing_every_window_arbitrated(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK,
           "chip read16 is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
           "chip word cycle from an even slot costs 2 CCK");
 
     /* ROM from an even slot: 2 CCK - and the grant COUNTS (U5). */
@@ -543,7 +543,7 @@ static void test_interim_timing_every_window_arbitrated(void)
           "ARBITRATED one (U5) - the boundary charge counts GRANTED word "
           "cycles, and a class that did not count would double-charge every "
           "ROM-resident instruction");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
           "ROM word cycle from an even slot costs 2 CCK");
 
     /* Force an ODD slot. R0355 asserted 3 CCK here and named R0356 as
@@ -554,7 +554,7 @@ static void test_interim_timing_every_window_arbitrated(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, AM_MEMORY_ROM_BASE, &w) == AM_OK,
           "ROM read16 from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
           "ROM from an odd slot costs 2 CCK - UNCONDITIONED skips the "
           "eligibility wait (R0356, ADR-0016 D3; was 3 under R0355's "
           "disclosed interim)");
@@ -590,7 +590,7 @@ static void test_interim_timing_every_window_arbitrated(void)
         if ((drive & 1u) != 0u) {
             drive += AM_TIMING_E_PERIOD_CCK;
         }
-        CHECK(am_bus_elapse(&m.bus, drive) == AM_OK,
+        CHECK(am_bus_elapse(&m.bus, drive, &m.memory) == AM_OK,
               "the machine is driven to E phase 2 deliberately, preserving the odd "
               "slot the two probes after this one depend on");
     }
@@ -600,7 +600,7 @@ static void test_interim_timing_every_window_arbitrated(void)
     before = m.timing.cck;
     CHECK(am_memory_read8(&m.memory, 0xBFE001u, (uint8_t *)&w) == AM_OK,
           "CIA-A read8 from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 8u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 8u,
           "*** the CIA window from E PHASE 2 costs 8 CCK - ESYNC, the cycle "
           "completing at the next E anchor (R0408, ADR-0024 D1/D2). H-M4 is "
           "DISCHARGED: this row read 2 under R0356's UNCONDITIONED interim and 3 "
@@ -619,7 +619,7 @@ static void test_interim_timing_every_window_arbitrated(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK,
           "chip read16 from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
           "chip from an odd slot still costs 3 CCK - ARBITRATED waits for "
           "the even slot (H-3), unchanged by R0356 and by R0408");
 
@@ -646,7 +646,7 @@ static void test_interim_timing_every_window_arbitrated(void)
     CHECK(am_memory_read16(&m.memory, 0xDFF002u, &w) == AM_OK && w == 0x0000u,
           "custom-register read16 from an odd slot is granted (DMACONR, reading its "
           "own reset value $0000 since R0409)");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
           "the custom-register window from an odd slot costs 3 CCK - "
           "ARBITRATED by inference H-M7 (R0356, ADR-0016 C8)");
 }
@@ -675,7 +675,7 @@ static void test_a_nop_step_fetched_from_rom_costs_two_cck(void)
     CHECK(am_memory_load_rom(&m.memory, nop_image, 2u) == AM_OK,
           "a two-byte NOP image loads at the base of the ROM window");
     m.cpu.pc = AM_MEMORY_ROM_BASE;
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.hpos % 2u == 0u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.hpos % 2u == 0u,
           "precondition: settled, on an even slot");
 
     before = m.timing.cck;
@@ -873,7 +873,7 @@ static void test_machine_reset_performs_the_historical_sequence(void)
     /* 7. Class consistency at an odd slot: overlay-redirected cycles
      * carry ROM's UNCONDITIONED class (D3 consistency). */
     CHECK(am_memory_set_overlay(&m.memory, 1) == AM_OK, "overlay back on for the class probe");
-    CHECK(am_bus_settle(&m.bus) == AM_OK, "debt settled before the parity probes");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "debt settled before the parity probes");
     if (m.timing.hpos % 2u == 0u) {
         CHECK(am_timing_tick(&m.timing) == AM_OK, "tick onto an odd slot");
     }
@@ -882,7 +882,7 @@ static void test_machine_reset_performs_the_historical_sequence(void)
     CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK && w == 0x0000u,
           "an overlay-redirected read at $0 is granted and returns the synthetic "
           "image's own first word (the SSP's high half)");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
           "overlay-redirected cycle from an odd slot costs 2 CCK - it is physically "
           "a ROM access and carries ROM's UNCONDITIONED class (R0357, D3 consistency)");
     CHECK(am_memory_set_overlay(&m.memory, 0) == AM_OK, "overlay off");
@@ -890,7 +890,7 @@ static void test_machine_reset_performs_the_historical_sequence(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0x000000u, &w) == AM_OK && w == 0xAAAAu,
           "the same address with the overlay OFF reads chip");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
           "...and costs 3 CCK from the odd slot - chip is ARBITRATED (H-3): the "
           "class followed the DECODE, not the address");
 }
@@ -971,7 +971,7 @@ static void test_slow_ram_is_arbitrated_and_seeding_is_free(void)
      * the same H-3 contention chip pays, because the trapdoor sits
      * behind Agnus even though the custom chips cannot use it
      * (ADR-0016 D1's class column, activated by R0358). */
-    CHECK(am_bus_settle(&m.bus) == AM_OK, "settled before the parity probe");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "settled before the parity probe");
     if (m.timing.hpos % 2u == 0u) {
         CHECK(am_timing_tick(&m.timing) == AM_OK, "tick onto an odd slot");
     }
@@ -980,7 +980,7 @@ static void test_slow_ram_is_arbitrated_and_seeding_is_free(void)
     CHECK(am_memory_read16(&m.memory, AM_MEMORY_SLOW_BASE, &w) == AM_OK
               && w == 0xC0DEu,
           "slow read16 from an odd slot is granted and returns the seed");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
           "slow RAM from an odd slot costs 3 CCK - ARBITRATED, exactly like "
           "chip (R0358; ADR-0016 D1/D7)");
 }

@@ -492,11 +492,11 @@ static void test_e_period_is_cck_over_five(void)
               && bus_write8(&m, CIAA_REG(AM_CIA_REG_CRA), AM_CIA_CR_START) == AM_OK,
           "CIA-A timer A: latch $FFFF, loaded while stopped, then START");
 
-    CHECK(am_bus_settle(&m.bus) == AM_OK, "the machine catches up to its last granted cycle");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "the machine catches up to its last granted cycle");
     cck_before = m.timing.cck;
     counter_before = m.chipset.cia_a.ta.counter;
 
-    CHECK(am_bus_elapse(&m.bus, 1000u) == AM_OK, "1,000 idle colour clocks elapse");
+    CHECK(am_bus_elapse(&m.bus, 1000u, &m.memory) == AM_OK, "1,000 idle colour clocks elapse");
     e_periods = (uint32_t)((m.timing.cck / 5u) - (cck_before / 5u));
     CHECK(e_periods == 200u,
           "1,000 CCK is exactly 200 E periods - E = CPU clock/10 = 2*CCK/10 = CCK/5 "
@@ -516,14 +516,14 @@ static void test_e_period_is_cck_over_five(void)
      * with no discharge trigger.
      */
     while (m.timing.cck % 5u != 0u) {
-        CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK, "stepping to the E boundary");
+        CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "stepping to the E boundary");
     }
     counter_before = m.chipset.cia_a.ta.counter;
-    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK, "one CCK past the boundary");
+    CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "one CCK past the boundary");
     CHECK(m.chipset.cia_a.ta.counter == counter_before, "no E fires at cck % 5 == 1");
-    CHECK(am_bus_elapse(&m.bus, 3u) == AM_OK, "three more");
+    CHECK(am_bus_elapse(&m.bus, 3u, &m.memory) == AM_OK, "three more");
     CHECK(m.chipset.cia_a.ta.counter == counter_before, "none at 2, 3 or 4 either");
-    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK, "the fifth");
+    CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "the fifth");
     CHECK(m.chipset.cia_a.ta.counter == (uint16_t)(counter_before - 1u),
           "*** and the decrement lands exactly on cck % 5 == 0 - E phase 0 at reset, "
           "convention CC-3, derived from the master clock with nothing to reset");
@@ -544,7 +544,7 @@ static void test_tod_sources_are_the_beam(void)
 
     compose(&m);
     CHECK(am_machine_reset(&m) == AM_OK, "machine reset returns AM_OK");
-    CHECK(am_bus_settle(&m.bus) == AM_OK, "settled before the beam probes");
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK, "settled before the beam probes");
     CHECK(m.chipset.cia_a.tod == 0u && m.chipset.cia_b.tod == 0u,
           "both TOD counters start at zero, and both are RUNNING (inference I-1: "
           "node013C makes stopping a consequence of a time write, and none occurred)");
@@ -553,7 +553,7 @@ static void test_tod_sources_are_the_beam(void)
      * three line wraps, whatever hpos the walk starts on. */
     tod_b_before = m.chipset.cia_b.tod;
     for (i = 0u; i < 3u * AM_TIMING_LINE_CCK_SHORT; i++) {
-        if (am_bus_elapse(&m.bus, 1u) != AM_OK) {
+        if (am_bus_elapse(&m.bus, 1u, &m.memory) != AM_OK) {
             break;
         }
         if (m.timing.hpos == 0u) {
@@ -579,7 +579,7 @@ static void test_tod_sources_are_the_beam(void)
     tod_a_before = m.chipset.cia_a.tod;
     tod_b_before = m.chipset.cia_b.tod;
     frame_before = m.timing.frame;
-    CHECK(am_bus_elapse(&m.bus, AM_TIMING_CCK_PER_FRAME_PAL) == AM_OK,
+    CHECK(am_bus_elapse(&m.bus, AM_TIMING_CCK_PER_FRAME_PAL, &m.memory) == AM_OK,
           "one PAL frame of colour clocks elapses (70,824)");
     CHECK(m.timing.frame == frame_before + 1u, "exactly one frame wrapped");
     CHECK(m.chipset.cia_a.tod - tod_a_before == 1u,
@@ -721,11 +721,11 @@ static void test_chipset_owns_two_initialized_instances(void)
     CHECK(chipset.initialized == 1, "and `initialized` survives reset, as it always has");
 
     CHECK(am_timing_init(&timing, AM_TIMING_STANDARD_PAL) == AM_OK, "a clock to tick against");
-    CHECK(am_chipset_tick(NULL, &timing) == AM_ERROR_INVALID_ARGUMENT,
+    CHECK(am_chipset_tick(NULL, &timing, NULL) == AM_ERROR_INVALID_ARGUMENT,
           "am_chipset_tick(NULL, timing) is still rejected");
-    CHECK(am_chipset_tick(&chipset, NULL) == AM_ERROR_INVALID_ARGUMENT,
+    CHECK(am_chipset_tick(&chipset, NULL, NULL) == AM_ERROR_INVALID_ARGUMENT,
           "and a NULL clock is rejected too - the parameter R0352 parked is now READ");
-    CHECK(am_chipset_tick(&chipset, &timing) == AM_OK,
+    CHECK(am_chipset_tick(&chipset, &timing, NULL) == AM_OK,
           "*** a tick on a live chipset returns AM_OK - the tick path may add NO new "
           "failure mode (design Sec 3's infallibility rule: enter_one_cck advances "
           "the clock BEFORE the chipset sees the CCK, so a failure would lose it)");

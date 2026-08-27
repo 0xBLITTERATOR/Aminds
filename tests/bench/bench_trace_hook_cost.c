@@ -45,7 +45,7 @@ static double run(int with_trace)
     clock_gettime(CLOCK_MONOTONIC, &t0);
     for (i = 0; i < CYCLES; i++) {
         (void)am_bus_cpu_cycle(&g_machine.bus, 0x00001000u, 0,
-                               AM_BUS_WIDTH_WORD, AM_BUS_ACCESS_ARBITRATED);
+                               AM_BUS_WIDTH_WORD, AM_BUS_ACCESS_ARBITRATED, &g_machine.memory);
     }
     clock_gettime(CLOCK_MONOTONIC, &t1);
     return (double)(t1.tv_sec - t0.tv_sec) + (double)(t1.tv_nsec - t0.tv_nsec) / 1e9;

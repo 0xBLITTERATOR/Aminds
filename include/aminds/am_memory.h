@@ -126,6 +126,19 @@
  * and a ONE-WAY arrow - memory calls into the CIA, the CIA never calls
  * anything. That is what keeps Memory -> Chipset -> Memory impossible
  * at type level as well as at call level.
+ *
+ * R0410 AMENDS THE SENTENCE ABOVE, AND NARROWLY (ADR-0026's Amends
+ * record, a Manifest Sec 24.2 controlled redefinition). Its TYPE-LEVEL
+ * HALF IS STILL TRUE and is not touched: no header here includes
+ * another's, and am_chipset.h gains `struct am_memory;` as a FORWARD
+ * DECLARATION and never includes am_memory.h - the ADR-0015
+ * Alternative E3 shape, kept deliberately. Only the CALL-LEVEL half
+ * moves: the arrow is no longer one-way. Agnus's bitplane fetch reads
+ * chip storage from inside the per-CCK tick, through a view THREADED as
+ * a call argument, so the call chain now forms - and TERMINATES,
+ * because the fetch uses the untimed storage sextet, which cannot
+ * re-enter the bus. The claim is termination, not impossibility, and
+ * tests/check_bus_discipline.sh's third check is what keeps it true.
  */
 struct am_bus;
 struct am_chipset;
@@ -527,9 +540,28 @@ am_status_t am_memory_write8(am_memory_t *memory, uint32_t address,
  *
  * It is also the structural half of ADR-0015 Alternative E3: a path
  * that cannot re-enter the bus is what makes Memory -> Bus -> Chipset
- * -> Memory impossible. `am_cpu.c` contains ZERO calls to this sextet -
- * every CPU access is a timed one - enforced by
- * tests/check_bus_discipline.sh rather than by convention.
+ * -> Memory TERMINATE. R0410 is what changed that word from
+ * "impossible" (ADR-0026's Amends record): until then no chipset
+ * participant had a reason to reach storage and the chain could not
+ * form at all; Agnus's bitplane fetch gives it one, and the chain is
+ * safe because its last edge lands HERE, in a path with no way back to
+ * the bus. `am_cpu.c` contains ZERO calls to this sextet - every CPU
+ * access is a timed one - and the participant translation units
+ * (am_chipset.c, am_cia.c) call NOTHING ELSE: no timed accessor, no
+ * am_bus_* function. Both facts are enforced by
+ * tests/check_bus_discipline.sh rather than by convention, the second
+ * of them added by R0410 on the day the property became breakable.
+ *
+ * THE FIRST REAL DMA PARTICIPANT ARRIVED AT R0410, and it is what this
+ * sextet's first bullet below was built for: "DMA participants, when
+ * they exist". The fetch is OVERLAY-BLIND for the reason U10 gives -
+ * the overlay is a PROCESSOR-address-space decode property, and Agnus
+ * fetches physical chip RAM - and re-entrancy is safe by argument
+ * rather than by luck: am_memory_storage_read16 is const on
+ * am_memory_t, touches `initialized` and the storage arrays only, and
+ * ADR-0015 D2's ordering (validation before the first bus cycle, grant
+ * before transfer) means a nested fetch can never observe a partial
+ * accessor.
  *
  * SINCE R0355 THIS SEXTET IS A HOST API WITH THE MAP UNDERNEATH, AND
  * IS DELIBERATELY NOT BYTE-IDENTICAL TO THE TIMED PATH'S CONVENTIONS

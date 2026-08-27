@@ -166,7 +166,8 @@ am_status_t am_machine_reset(am_machine_t *machine)
      * 12-CCK remainder. Reset ends at cck == 20.
      */
     return am_bus_instruction_boundary(&machine->bus,
-                                       (uint16_t)AM_MACHINE_RESET_SEQUENCE_CLOCKS);
+                                       (uint16_t)AM_MACHINE_RESET_SEQUENCE_CLOCKS,
+                                       &machine->memory);
 }
 
 am_status_t am_machine_step(am_machine_t *machine)
@@ -300,7 +301,7 @@ am_status_t am_machine_step(am_machine_t *machine)
              * already-granted cycle stays charged - a grant that
              * happened cannot be uncharged.
              */
-            settle_status = am_bus_settle(&machine->bus);
+            settle_status = am_bus_settle(&machine->bus, &machine->memory);
             if (settle_status != AM_OK) {
                 return settle_status;
             }
@@ -320,7 +321,8 @@ am_status_t am_machine_step(am_machine_t *machine)
              *     discount applied here.
              */
             return am_bus_instruction_boundary(&machine->bus,
-                                               machine->cpu.last_instruction_timing.n);
+                                               machine->cpu.last_instruction_timing.n,
+                                               &machine->memory);
         }
     }
 
@@ -336,8 +338,17 @@ am_status_t am_machine_step(am_machine_t *machine)
          *     Its two writers are handle_stop and
          *     am_cpu_request_autovector_interrupt, both inside the CPU
          *     module (Manifest Sec 15.6, ADR-0015 Decision 10).
+         *
+         *     R0410 (ADR-0026 D4): THIS SITE PASSES THE STORAGE VIEW
+         *     LIKE THE OTHER SEVEN, and it is the one a reader would be
+         *     most tempted to leave NULL - nothing is executing, so
+         *     nothing seems to need memory. Left NULL, bitplane DMA
+         *     would go dark for the whole of every STOP: a hole whose
+         *     length is decided by the guest program, which is the
+         *     worst kind of fidelity hole there is. The machine is not
+         *     stopped, only the CPU is.
          */
-        return am_bus_elapse(&machine->bus, 1u);
+        return am_bus_elapse(&machine->bus, 1u, &machine->memory);
     }
 
     /* (5) CLAUSE (iii), exactly as R0352 built it, with R0406's
@@ -359,7 +370,7 @@ am_status_t am_machine_step(am_machine_t *machine)
          * answer. On any well-formed machine this branch is
          * unreachable and `status` is what the caller receives.
          */
-        settle_status = am_bus_settle(&machine->bus);
+        settle_status = am_bus_settle(&machine->bus, &machine->memory);
         if (settle_status != AM_OK) {
             return settle_status;
         }
@@ -439,7 +450,7 @@ am_status_t am_machine_step(am_machine_t *machine)
                                            am_cia_port_a_pin(&machine->chipset.cia_a, 0u));
         }
         if (status != AM_OK) {
-            settle_status = am_bus_settle(&machine->bus);
+            settle_status = am_bus_settle(&machine->bus, &machine->memory);
             if (settle_status != AM_OK) {
                 return settle_status;
             }
@@ -461,7 +472,7 @@ am_status_t am_machine_step(am_machine_t *machine)
     kind = machine->cpu.last_instruction_timing.kind;
     if (kind == (uint16_t)AM_CPU_TIMING_KIND_NONE
         || kind == (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE) {
-        settle_status = am_bus_settle(&machine->bus);
+        settle_status = am_bus_settle(&machine->bus, &machine->memory);
         if (settle_status != AM_OK) {
             return settle_status;
         }
@@ -475,7 +486,8 @@ am_status_t am_machine_step(am_machine_t *machine)
      *     applied here.
      */
     return am_bus_instruction_boundary(&machine->bus,
-                                       machine->cpu.last_instruction_timing.n);
+                                       machine->cpu.last_instruction_timing.n,
+                                       &machine->memory);
 }
 
 am_status_t am_machine_shutdown(am_machine_t *machine)

@@ -263,10 +263,14 @@ static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
  * their order between themselves is documentation rather than
  * behaviour; clause (1) genuinely precedes both.
  *
- * THE EIGHT ADDRESSES, and their DIRECTION. R0407's four: $DFF01C
+ * THE CLAIMED ADDRESSES, and their DIRECTION. R0407's four: $DFF01C
  * INTENAR and $DFF01E INTREQR read-only, $DFF09A INTENA and $DFF09C
  * INTREQ write-only. R0409's four (ADR-0025 D1): $DFF002 DMACONR,
  * $DFF004 VPOSR and $DFF006 VHPOSR read-only, $DFF096 DMACON write-only.
+ * R0410's TWENTY-FIVE (ADR-0026 D1), all write-only - the fetch
+ * machinery, enumerated in the switch below with the two Denise
+ * registers that sit among them and are deliberately not claimed.
+ * Thirty-three in all.
  * A read of a write-only address, or a write to a read-only one, is NOT
  * a register access at all: it falls through to the window's own
  * placeholder ($0000 read, write ignored). That is H-M2's placeholder
@@ -326,6 +330,43 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
     case 0x00DFF096u: reg = AM_CHIPSET_CUSTOM_DMACON;  writable = 1; break;
     case 0x00DFF004u: reg = AM_CHIPSET_CUSTOM_VPOSR;   writable = 0; break;
     case 0x00DFF006u: reg = AM_CHIPSET_CUSTOM_VHPOSR;  writable = 0; break;
+    /*
+     * R0410 (ADR-0026 Decision 1) - Agnus's fetch machinery, TWENTY-FIVE
+     * addresses, every one of them WRITE-ONLY in F-BP1's own direction
+     * column. A read of any of them is a direction mismatch and falls to
+     * the window's placeholder through the `is_write != writable` guard
+     * below, exactly as R0407's write-only four already do.
+     *
+     * $DFF102 BPLCON1 and $DFF104 BPLCON2 are ABSENT ON PURPOSE (D1):
+     * F-BP1 marks them chip column D - Denise's - and claiming them
+     * store-only would be a register that looks like machinery and is
+     * not (Alternative D, rejected). They keep the placeholder.
+     */
+    case 0x00DFF08Eu: reg = AM_CHIPSET_CUSTOM_DIWSTRT; writable = 1; break;
+    case 0x00DFF090u: reg = AM_CHIPSET_CUSTOM_DIWSTOP; writable = 1; break;
+    case 0x00DFF092u: reg = AM_CHIPSET_CUSTOM_DDFSTRT; writable = 1; break;
+    case 0x00DFF094u: reg = AM_CHIPSET_CUSTOM_DDFSTOP; writable = 1; break;
+    case 0x00DFF100u: reg = AM_CHIPSET_CUSTOM_BPLCON0; writable = 1; break;
+    case 0x00DFF108u: reg = AM_CHIPSET_CUSTOM_BPL1MOD; writable = 1; break;
+    case 0x00DFF10Au: reg = AM_CHIPSET_CUSTOM_BPL2MOD; writable = 1; break;
+    case 0x00DFF0E0u: reg = AM_CHIPSET_CUSTOM_BPL1PTH; writable = 1; break;
+    case 0x00DFF0E2u: reg = AM_CHIPSET_CUSTOM_BPL1PTL; writable = 1; break;
+    case 0x00DFF0E4u: reg = AM_CHIPSET_CUSTOM_BPL2PTH; writable = 1; break;
+    case 0x00DFF0E6u: reg = AM_CHIPSET_CUSTOM_BPL2PTL; writable = 1; break;
+    case 0x00DFF0E8u: reg = AM_CHIPSET_CUSTOM_BPL3PTH; writable = 1; break;
+    case 0x00DFF0EAu: reg = AM_CHIPSET_CUSTOM_BPL3PTL; writable = 1; break;
+    case 0x00DFF0ECu: reg = AM_CHIPSET_CUSTOM_BPL4PTH; writable = 1; break;
+    case 0x00DFF0EEu: reg = AM_CHIPSET_CUSTOM_BPL4PTL; writable = 1; break;
+    case 0x00DFF0F0u: reg = AM_CHIPSET_CUSTOM_BPL5PTH; writable = 1; break;
+    case 0x00DFF0F2u: reg = AM_CHIPSET_CUSTOM_BPL5PTL; writable = 1; break;
+    case 0x00DFF0F4u: reg = AM_CHIPSET_CUSTOM_BPL6PTH; writable = 1; break;
+    case 0x00DFF0F6u: reg = AM_CHIPSET_CUSTOM_BPL6PTL; writable = 1; break;
+    case 0x00DFF110u: reg = AM_CHIPSET_CUSTOM_BPL1DAT; writable = 1; break;
+    case 0x00DFF112u: reg = AM_CHIPSET_CUSTOM_BPL2DAT; writable = 1; break;
+    case 0x00DFF114u: reg = AM_CHIPSET_CUSTOM_BPL3DAT; writable = 1; break;
+    case 0x00DFF116u: reg = AM_CHIPSET_CUSTOM_BPL4DAT; writable = 1; break;
+    case 0x00DFF118u: reg = AM_CHIPSET_CUSTOM_BPL5DAT; writable = 1; break;
+    case 0x00DFF11Au: reg = AM_CHIPSET_CUSTOM_BPL6DAT; writable = 1; break;
     default:
         return 0; /* every other window address stays placeholder (H-M2) */
     }
@@ -637,7 +678,21 @@ static am_status_t bus_cycle(const am_memory_t *memory, uint32_t masked_address,
     if (memory->bus == NULL) {
         return AM_OK;
     }
-    return am_bus_cpu_cycle(memory->bus, masked_address, is_write, width, cls);
+    /*
+     * R0410 (ADR-0026 Decision 4): MEMORY PASSES ITSELF as the storage
+     * view. That is the whole of the threading on this side, and it is
+     * what closes the Memory -> Bus -> Chipset -> Memory chain - which
+     * now FORMS on every bitplane fetch and TERMINATES, because the
+     * chipset reaches storage through the untimed sextet, which cannot
+     * re-enter the bus. No pointer is stored anywhere for it: the view
+     * travels as an argument and nothing keeps it.
+     *
+     * The parameter is const all the way down and no cast is needed at
+     * any of the four const call sites, because the fetch only ever
+     * READS - am_memory_storage_read16 is itself const on am_memory_t.
+     */
+    return am_bus_cpu_cycle(memory->bus, masked_address, is_write, width, cls,
+                            memory);
 }
 
 am_status_t am_memory_init(am_memory_t *memory)

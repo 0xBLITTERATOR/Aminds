@@ -50,13 +50,32 @@
  * at the origin, by reset itself.
  *
  * STRUCTURAL RULES (ADR-0015 Decision 1, adopted from Alternative E3 as
- * decision text - they are what breaks the Memory -> Bus -> Chipset ->
- * Memory call cycle):
+ * decision text - they are what makes the Memory -> Bus -> Chipset ->
+ * Memory call cycle TERMINATE):
  *   - this header includes NOTHING of Memory or Chipset; the two wiring
  *     targets are forward declarations only;
  *   - the untimed storage path (am_memory_storage_*) NEVER consults the
  *     bus;
  *   - all wiring is performed by am_machine_init, and by nothing else.
+ *
+ * THAT FIRST SENTENCE USED TO SAY "BREAKS", AND R0410 AMENDS IT
+ * (ADR-0026's Amends record, a Manifest Sec 24.2 controlled
+ * redefinition). Until this release the cycle could not form at all,
+ * because no chipset participant had any reason to reach storage. The
+ * bitplane fetch engine gives it one: the chain now FORMS on every
+ * fetch - Memory's accessor calls the bus, the bus ticks the chipset,
+ * the chipset reads storage - and it is safe because the third edge
+ * lands in the UNTIMED sextet, which cannot re-enter the bus. So the
+ * property is termination, not impossibility, and the difference is
+ * worth the two words: an impossible cycle needs no guard, a
+ * terminating one does. Its guard is the THIRD CHECK in
+ * tests/check_bus_discipline.sh, added by this release for exactly this
+ * reason - the participant translation units may call
+ * am_memory_storage_* and nothing else.
+ *
+ * THE TYPE-LEVEL half of the old claim is untouched and still true: no
+ * header includes another's, and am_chipset.h forward-declares
+ * `struct am_memory` rather than including am_memory.h.
  *
  * Per releases/R0001_Project_Foundation/specs/coding_standard.md, no
  * dynamic allocation is used: the caller owns am_bus_t's storage and
@@ -80,6 +99,18 @@
  */
 struct am_timing;
 struct am_chipset;
+/*
+ * R0410 (ADR-0026 Decision 4): the chip-storage view every entry point
+ * below now threads down to am_chipset_tick's fetch engine. A forward
+ * declaration for the same reason the two above are: the bus does not
+ * depend on Memory's TYPE CONTENT, it only carries the pointer through.
+ * NOTE, so Gate 3 does not "fix" it into inconsistency:
+ * am_bus_trace_attach already has a function-scoped parameter named
+ * `storage` - the trace record array. Parameter names are
+ * function-scoped, so the two are homonyms and not a collision; each is
+ * named for what it is at its own call site.
+ */
+struct am_memory;
 
 /*
  * The width of one bus cycle. The MC68000's data bus is 16 bits wide,
@@ -209,12 +240,21 @@ typedef enum am_bus_trace_kind {
 } am_bus_trace_kind_t;
 
 /*
- * EXACTLY 24 BYTES, laid out with no implicit padding and an explicit
- * reserved half-word that is always zero. Two traces can therefore be
- * compared byte-for-byte and the result means something - the same
- * byte-wise determinism ADR-0014 Decision 1 required of the timing
- * struct. A test asserts the size, that reserved stays zero, and that
- * the comparison can see every field the record carries.
+ * EXACTLY 24 BYTES, laid out with no implicit padding. Two traces can
+ * therefore be compared byte-for-byte and the result means something -
+ * the same byte-wise determinism ADR-0014 Decision 1 required of the
+ * timing struct. A test asserts the size, and that the comparison can
+ * see every field the record carries.
+ *
+ * R0410 (ADR-0026 Decision 3, declared in that ADR's Amends record)
+ * CONSUMES THE RESERVED HALF ENTIRELY. R0408's split left exactly one
+ * uint16_t of reserve, and `steal_wait` takes all of it - so the record
+ * still does not grow, and the byte-comparison contract is untouched.
+ * There is no reserve left: the next field this record needs is a
+ * decision about its size, which is the honest place for that decision
+ * to be made rather than a slot quietly waiting to be used up.
+ * `test_bus_trace.c`'s `r.reserved` assertion changes with it - the one
+ * test-SEMANTICS change of this release, named in the ADR.
  *
  * R0408 (ADR-0024, re-attempt condition 4) SPLIT the old 32-bit
  * reserved word into `e_wait` and a 16-bit reserved half, and the three
@@ -249,7 +289,22 @@ typedef struct am_bus_trace_record {
     uint16_t e_wait;       /* CYCLE: an ESYNC cycle's FULL duration in CCK
                             * (5..9); 0 for every other class and for
                             * boundary records (R0408) */
-    uint16_t reserved;     /* always 0 - see the byte-comparison note above */
+    /*
+     * R0410: CCK this cycle spent denied because AGNUS held the slot -
+     * an even slot the CPU was entitled to by parity and did not get.
+     *
+     * A SIBLING FIELD, NOT AN OVERLOAD, for exactly the reason R0408
+     * gave `e_wait` one: `waits` is hypothesis H-3's observable - "how
+     * long is the wait when mis-phased?" - and an instrument that
+     * counted two different waits in one field could no longer settle
+     * H-3 at all. The two are disjoint by construction: a denial is
+     * counted here if the slot was CPU-eligible by parity, and in
+     * `waits` if it was not.
+     *
+     * H-2 and H-3 acquire their first real competitor with this field:
+     * before R0410 nothing but phase could ever deny the 68000 a slot.
+     */
+    uint16_t steal_wait;   /* CYCLE: CCK spent denied by bitplane theft */
 } am_bus_trace_record_t;
 
 typedef struct am_bus_trace {
@@ -467,12 +522,22 @@ am_status_t am_bus_reset(am_bus_t *bus);
  *               or AM_BUS_ACCESS_ESYNC; validated exactly as width is,
  *               and a value outside the enumeration is rejected, never
  *               defaulted or clamped (ADR-0016 D3/C7).
+ *         storage - R0410 (ADR-0026 D4): the chip-storage view this
+ *               call's per-CCK ticks hand to the chipset's fetch
+ *               engine. CARRIED, NEVER CONSULTED HERE and never stored
+ *               on am_bus_t - the bus owns no memory (Sec 15.6), and a
+ *               stored wire would recreate the very cycle ADR-0015's
+ *               structural rules govern. NULL is legal and means the
+ *               bench posture: participants tick, and nothing fetches.
+ *               Not validated, because there is nothing to validate -
+ *               NULL is a posture, not an error.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED,
  *          or whatever status a participant's own tick reported.
  */
 am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
                              int is_write, am_bus_width_t width,
-                             am_bus_access_class_t cls);
+                             am_bus_access_class_t cls,
+                             const struct am_memory *storage);
 
 /*
  * Pays any outstanding cycle debt, and nothing else: after this returns
@@ -482,8 +547,14 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
  * Callers: the instruction boundary below, and am_machine_step's own
  * failure path, where a grant that happened cannot be uncharged
  * (ADR-0015 Decision 6).
+ *
+ * `storage` on the same terms as am_bus_cpu_cycle's. R0410 threads it
+ * HERE TOO, and that is not symmetry for its own sake: unthreaded, the
+ * fetch engine would go dark through every end-of-instruction settle -
+ * a hole whose size depends on what the program is doing, which is the
+ * worst kind (ADR-0026 D4).
  */
-am_status_t am_bus_settle(am_bus_t *bus);
+am_status_t am_bus_settle(am_bus_t *bus, const struct am_memory *storage);
 
 /*
  * Advances the machine by `cck` IDLE colour clocks, each through the
@@ -496,8 +567,17 @@ am_status_t am_bus_settle(am_bus_t *bus);
  * paid at the next settle. The total is the same either way; the
  * boundary charge below settles explicitly, so that the remainder is
  * computed against a machine that has finished its last cycle.
+ *
+ * `storage` on the same terms as am_bus_cpu_cycle's. This one call
+ * DISCHARGES ADR-0015 Decision 5(iii) IN PLACE - "charge the boundary
+ * remainder ... through the same catch-up loop (idle CCKs tick Timing
+ * and participants; no arbiter test)": with the view threaded, every
+ * idle colour clock a boundary remainder charges now ticks the fetch
+ * engine, which is what that clause always demanded and could not have
+ * until a participant existed to want it.
  */
-am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck);
+am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck,
+                          const struct am_memory *storage);
 
 /*
  * Closes one instruction's time accounting (ADR-0015 Decision 5).
@@ -532,8 +612,15 @@ am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck);
  * On AM_OK the granted-cycle count is zeroed, ready for the next
  * instruction. On either refusal nothing is zeroed: the instruction's
  * accounting was never closed.
+ *
+ * `storage` on the same terms as am_bus_cpu_cycle's, and threaded for
+ * the same reason am_bus_settle's is: this function settles and then
+ * elapses the remainder, so an unthreaded view would darken the fetch
+ * engine for the largest single block of idle colour clocks the machine
+ * ever charges.
  */
-am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n);
+am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n,
+                                        const struct am_memory *storage);
 
 /*
  * R0396. Attaches caller-owned storage and turns tracing on. `trace`

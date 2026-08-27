@@ -17,16 +17,23 @@
 /*
  * Enters one colour clock, in ADR-0015 Decision 4's order and no other:
  * Timing first, then every clocked participant in the AHRM's historical
- * priority order. Today that participant list is one no-op hook; it is
- * called anyway, so that the order is structural code and the Custom
- * Chipset milestone fills a slot that already exists rather than
- * inventing one (Manifest Sec 7.2 - the order is not a comment).
+ * priority order. R0352 wrote "today that participant list is one no-op
+ * hook"; it is called anyway, so that the order is structural code and
+ * the Custom Chipset milestone fills a slot that already exists rather
+ * than inventing one (Manifest Sec 7.2 - the order is not a comment).
+ * That slot now holds the two 8520s, Paula's interrupt backbone, the
+ * beam's VERTB latch and - since R0410 - Agnus's bitplane fetch engine.
+ *
+ * `storage` is CARRIED THROUGH and consulted by nothing here (ADR-0026
+ * Decision 4): the bus owns no memory, so it hands the view to the
+ * participant that needs it and keeps nothing. NULL is the bench
+ * posture and reaches the chipset as NULL, which fetches nothing.
  *
  * The arbiter test is deliberately NOT here: whether a pending access
  * may be granted at the CCK just entered is the caller's step (3), and
  * an idle elapse has nothing pending to test.
  */
-static am_status_t enter_one_cck(am_bus_t *bus)
+static am_status_t enter_one_cck(am_bus_t *bus, const struct am_memory *storage)
 {
     am_status_t status;
 
@@ -34,7 +41,7 @@ static am_status_t enter_one_cck(am_bus_t *bus)
     if (status != AM_OK) {
         return status;
     }
-    return am_chipset_tick(bus->chipset, bus->timing);
+    return am_chipset_tick(bus->chipset, bus->timing, storage);
 }
 
 /*
@@ -43,12 +50,12 @@ static am_status_t enter_one_cck(am_bus_t *bus)
  * participant that fails mid-settle leaves the REMAINING debt
  * outstanding rather than silently forgiving it.
  */
-static am_status_t settle_debt(am_bus_t *bus)
+static am_status_t settle_debt(am_bus_t *bus, const struct am_memory *storage)
 {
     am_status_t status;
 
     while (bus->cycle_cck_debt > 0u) {
-        status = enter_one_cck(bus);
+        status = enter_one_cck(bus, storage);
         if (status != AM_OK) {
             return status;
         }
@@ -75,7 +82,26 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
      * the machine, and a call per iteration is a real cost on the
      * bare-metal target.
      */
-    return AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos);
+    if (!AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)) {
+        return 0;
+    }
+    /*
+     * R0410 (ADR-0026 Decision 3) - THE ARBITER'S FIRST REAL COMPETITOR.
+     *
+     * Parity says the slot is the 68000's. Agnus may still have taken
+     * it: with more than four lores planes, or three or more hires
+     * planes, the fetch pattern's EVEN cells carry a plane, and "if
+     * there are more than four bitplanes, bitplane DMA will begin to
+     * steal cycles from the 68000" (F-BP3).
+     *
+     * ONE SCALAR READ, and the reason it is only that is the whole of
+     * ADR-0026 D3: the tick for this colour clock has ALREADY decided
+     * and recorded the answer, so this consults a fact and never
+     * recomputes a window. The mask test lives in the tick, where it
+     * always was. The ODD-slot case never reaches here, deliberately -
+     * an odd slot was not the CPU's to lose.
+     */
+    return !am_chipset_bitplane_claims(bus->chipset);
 }
 
 /*
@@ -85,7 +111,7 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
 static void trace_record(am_bus_t *bus, uint8_t kind, uint32_t address,
                          uint16_t waits, uint16_t published_n,
                          uint8_t is_write, uint8_t width, uint8_t cls,
-                         uint16_t e_wait)
+                         uint16_t e_wait, uint16_t steal_wait)
 {
     am_bus_trace_t *tr = bus->trace;
     am_bus_trace_record_t *rec;
@@ -104,7 +130,9 @@ static void trace_record(am_bus_t *bus, uint8_t kind, uint32_t address,
     rec->width = width;
     rec->cls = cls;
     rec->e_wait = e_wait; /* R0408: an ESYNC cycle's full duration; 0 otherwise */
-    rec->reserved = 0u;  /* explicit: two traces are compared byte-wise */
+    /* R0410: the denials AGNUS caused, kept apart from `waits` so H-3's
+     * observable survives the arrival of a second cause of waiting. */
+    rec->steal_wait = steal_wait;
     tr->count++;
 }
 
@@ -176,11 +204,13 @@ am_status_t am_bus_reset(am_bus_t *bus)
 
 am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
                              int is_write, am_bus_width_t width,
-                             am_bus_access_class_t cls)
+                             am_bus_access_class_t cls,
+                             const struct am_memory *storage)
 {
     am_status_t status;
     uint16_t waits = 0u;
     uint16_t e_wait = 0u;
+    uint16_t steal_wait = 0u;
 
     if (bus == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -208,7 +238,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
 
     /* (2) of the deferred-elapse model: the previous grant's own two
      * CCK are consumed before this access is tested against a slot. */
-    status = settle_debt(bus);
+    status = settle_debt(bus, storage);
     if (status != AM_OK) {
         return status;
     }
@@ -232,11 +262,38 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
      */
     if (cls == AM_BUS_ACCESS_ARBITRATED) {
         while (!cpu_slot_is_eligible(bus)) {
-            status = enter_one_cck(bus);
+            /*
+             * R0410 (ADR-0026 Decision 3) - WHY THIS COLOUR CLOCK WAS
+             * DENIED, decided BEFORE it is consumed, so the reason
+             * describes the clock actually refused.
+             *
+             * The two counters are disjoint by construction and mean
+             * two different things: `waits` is a MIS-PHASE, which is
+             * what hypothesis H-3 is a hypothesis about, and it has
+             * been the only cause of waiting since R0352. `steal_wait`
+             * is a slot parity said was the CPU's and Agnus took -
+             * theft, which did not exist before this release. Merging
+             * them would have destroyed the instrument R0396 built to
+             * settle H-3, which is the same argument R0408 made when it
+             * gave the E wait a sibling field rather than an overload.
+             *
+             * THE LOOP IS BOUNDED, and by hardware rather than by a
+             * guard: F-BP9's clamp puts the fetch window's end at $DF
+             * (lores) or $DB (hires) at the latest, so hpos $00-$17's
+             * twelve even slots are CPU-eligible on every line whatever
+             * a program writes into DDFSTRT/DDFSTOP. No register value
+             * can starve the 68000 for a whole line, and the acceptance
+             * suite asserts exactly that.
+             */
+            if (AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)) {
+                steal_wait++;   /* the slot was the CPU's; Agnus took it */
+            } else {
+                waits++;        /* what H-3 is a hypothesis ABOUT */
+            }
+            status = enter_one_cck(bus, storage);
             if (status != AM_OK) {
                 return status;
             }
-            waits++;   /* what H-3 is a hypothesis ABOUT */
         }
     }
 
@@ -294,7 +351,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
          * CCK. uint8_t is wide enough - the duration is 5..9.
          */
         bus->cycle_cck_debt = (uint8_t)duration;
-        status = settle_debt(bus);
+        status = settle_debt(bus, storage);
         if (status != AM_OK) {
             return status;
         }
@@ -319,12 +376,12 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
     if (bus->trace != NULL) {
         trace_record(bus, (uint8_t)AM_BUS_TRACE_CYCLE, address, waits, 0u,
                      (uint8_t)(is_write ? 1 : 0), (uint8_t)width, (uint8_t)cls,
-                     e_wait);
+                     e_wait, steal_wait);
     }
     return AM_OK;
 }
 
-am_status_t am_bus_settle(am_bus_t *bus)
+am_status_t am_bus_settle(am_bus_t *bus, const struct am_memory *storage)
 {
     if (bus == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -332,10 +389,11 @@ am_status_t am_bus_settle(am_bus_t *bus)
     if (!bus->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
-    return settle_debt(bus);
+    return settle_debt(bus, storage);
 }
 
-am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck)
+am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck,
+                          const struct am_memory *storage)
 {
     am_status_t status;
     uint32_t i;
@@ -348,7 +406,7 @@ am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck)
     }
 
     for (i = 0u; i < cck; i++) {
-        status = enter_one_cck(bus);
+        status = enter_one_cck(bus, storage);
         if (status != AM_OK) {
             return status;
         }
@@ -432,8 +490,8 @@ am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
         else if (ra->cck != rb->cck)                  { field = "cck"; }
         else if (ra->waits != rb->waits)              { field = "waits"; }
         else if (ra->e_wait != rb->e_wait)            { field = "E wait"; }
+        else if (ra->steal_wait != rb->steal_wait)    { field = "steal wait"; }
         else if (ra->published_n != rb->published_n)  { field = "published n"; }
-        else if (ra->reserved != rb->reserved)        { field = "reserved (must be 0)"; }
 
         if (field != NULL) {
             out->diverged = 1;
@@ -450,7 +508,8 @@ am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
     return AM_OK;
 }
 
-am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
+am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n,
+                                        const struct am_memory *storage)
 {
     am_status_t status;
     uint32_t documented_cck;
@@ -465,7 +524,7 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
 
     /* The last granted cycle finishes before the remainder is measured
      * against it. */
-    status = am_bus_settle(bus);
+    status = am_bus_settle(bus, storage);
     if (status != AM_OK) {
         return status;
     }
@@ -495,7 +554,7 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
     granted_cck = (uint32_t)bus->cpu_word_cycles * AM_BUS_CYCLE_CCK;
 
     if (documented_cck > granted_cck) {
-        status = am_bus_elapse(bus, documented_cck - granted_cck);
+        status = am_bus_elapse(bus, documented_cck - granted_cck, storage);
         if (status != AM_OK) {
             return status;
         }
@@ -527,7 +586,7 @@ am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n)
      */
     if (bus->trace != NULL) {
         trace_record(bus, (uint8_t)AM_BUS_TRACE_BOUNDARY, 0u, 0u, published_n,
-                     0u, 0u, 0u, 0u);
+                     0u, 0u, 0u, 0u, 0u);
     }
 
     bus->cpu_word_cycles = 0u;

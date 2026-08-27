@@ -12,6 +12,17 @@
 # exists in the same spirit, and beside, check_no_dynamic_allocation.sh
 # - the project owner (Roadmap Sec 3) cannot be expected to catch a
 # regression by reading C code.
+#
+# R0410 (ADR-0026) adds a THIRD check, and unlike the first two it
+# guards a property that only just became BREAKABLE. Until R0410 the
+# call chain Memory -> Bus -> Chipset -> Memory could not form at all;
+# the bitplane fetch engine makes it form on every fetch, and it is safe
+# only because the chipset's last edge lands in the UNTIMED storage
+# sextet, which cannot re-enter the bus. One timed accessor or one
+# am_bus_* call inside a participant translation unit would turn a
+# terminating chain into an unbounded one. The two headers' wording
+# changed from "impossible" to "terminates" in the same release; this
+# check is what makes the new word true.
 
 set -u
 FAIL=0
@@ -56,6 +67,51 @@ for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c; do
     else
         echo "  [PASS] $participant_tu contains zero references to am_cpu - the catch-up"
         echo "         loop's participants cannot reach CPU state"
+    fi
+done
+
+# (3) ADR-0026's guard on the "terminates" downgrade.
+#
+# A PARTICIPANT TRANSLATION UNIT may reach memory through the UNTIMED
+# storage sextet and through nothing else. Two things are therefore
+# forbidden in code: any TIMED accessor (am_memory_read8/16/32,
+# am_memory_write8/16/32), which would ask the bus for a slot the
+# arbiter has already granted and charge the same cycle twice; and any
+# am_bus_* call at all, which is the edge that would close the loop.
+#
+# COMMENTS ARE STRIPPED BEFORE THE GREP, and that is not fastidiousness:
+# am_chipset.c's own prose names am_bus_reset four times while
+# explaining why the chipset does NOT reset the bus's fields, and
+# am_memory_read16 appears in explanations too. A check that fired on
+# documentation would be deleted within a release. `cc -fpreprocessed
+# -dD -E` removes comments and leaves directives and code alone; if the
+# stripper is unavailable the check FAILS LOUDLY rather than passing on
+# unstripped text, because a guard that silently degrades is worse than
+# none (R0387's rule).
+#
+# The list is explicit for the same reason check (2)'s is: a new
+# participant file must be ADDED here deliberately, which is the moment
+# to think about what it may reach.
+STRIP_CC="${CC:-cc}"
+for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c; do
+    code=$("$STRIP_CC" -fpreprocessed -dD -E "$participant_tu" 2>/dev/null)
+    if [ -z "$code" ]; then
+        echo "  [FAIL] could not strip comments from $participant_tu with"
+        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+        echo "         is reported as failed rather than silently skipped"
+        FAIL=1
+        continue
+    fi
+    if printf '%s\n' "$code" \
+            | grep -nE 'am_memory_(read|write)(8|16|32)[[:space:]]*\(|am_bus_[a-z_]+[[:space:]]*\('; then
+        echo "  [FAIL] $participant_tu contains a CODE call to a timed memory accessor"
+        echo "         or to am_bus_* (see matches above) - a clocked participant may"
+        echo "         use only am_memory_storage_*, which is what makes the"
+        echo "         Memory -> Bus -> Chipset -> Memory chain TERMINATE (ADR-0026)"
+        FAIL=1
+    else
+        echo "  [PASS] $participant_tu calls no timed accessor and no am_bus_* function"
+        echo "         - the chipset reaches storage only through the untimed sextet"
     fi
 done
 

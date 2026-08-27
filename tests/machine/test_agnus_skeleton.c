@@ -200,14 +200,14 @@ static int elapse_to_beam(am_machine_t *m, uint16_t vpos, uint16_t hpos)
 {
     uint32_t guard = 2u * (uint32_t)AM_TIMING_CCK_PER_FRAME_PAL;
 
-    if (am_bus_settle(&m->bus) != AM_OK) {
+    if (am_bus_settle(&m->bus, &m->memory) != AM_OK) {
         return 0;
     }
     while (guard-- > 0u) {
         if (m->timing.vpos == vpos && m->timing.hpos == hpos) {
             return 1;
         }
-        if (am_bus_elapse(&m->bus, 1u) != AM_OK) {
+        if (am_bus_elapse(&m->bus, 1u, &m->memory) != AM_OK) {
             return 0;
         }
     }
@@ -218,14 +218,14 @@ static int elapse_to_hpos(am_machine_t *m, uint16_t hpos)
 {
     uint32_t guard = 2u * (uint32_t)AM_TIMING_CCK_PER_FRAME_PAL;
 
-    if (am_bus_settle(&m->bus) != AM_OK) {
+    if (am_bus_settle(&m->bus, &m->memory) != AM_OK) {
         return 0;
     }
     while (guard-- > 0u) {
         if (m->timing.hpos == hpos) {
             return 1;
         }
-        if (am_bus_elapse(&m->bus, 1u) != AM_OK) {
+        if (am_bus_elapse(&m->bus, 1u, &m->memory) != AM_OK) {
             return 0;
         }
     }
@@ -450,7 +450,7 @@ static void test_the_beam_registers(void)
     CHECK(w == expected_vhposr(m.timing.vpos, m.timing.hpos) && w != first,
           "*** VHPOSR moved with the beam - a LIVE register, not a placeholder that "
           "happens to read the same value twice");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
 
     /*
      * V8 - the reason VPOSR exists at all. On PAL, vpos >= 256 is
@@ -461,7 +461,7 @@ static void test_the_beam_registers(void)
           "at vpos < 256 a PAL VPOSR reads $0000 - LOF 0 (I-6), chip ID $00 (I-8, "
           "node00A2's PAL Agnus 8367/8371), bits 7-1 zero, V8 clear: byte-identical to "
           "the placeholder it replaced, which is why liveness is proven elsewhere");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
     CHECK(elapse_to_beam(&m, 261u, 8u), "the beam is driven to line 261 - V8 set");
     w = bus_read16(&m, REG_VPOSR);
     CHECK(w == expected_vposr(AM_TIMING_STANDARD_PAL, m.timing.vpos) && w == 0x0001u,
@@ -473,7 +473,7 @@ static void test_the_beam_registers(void)
               && (m.timing.vpos & 0x00FFu) == 5u,
           "and VHPOSR's V7-V0 carries the low eight bits of 261 ($05) at the same "
           "moment - the two registers are two views of one counter pair");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
 
     /* Node018A's own worked example, run as a composition check rather
      * than as a beam position: V = 261 with hpos 0 encodes as $0500 in
@@ -505,7 +505,7 @@ static void test_the_beam_registers(void)
     CHECK((second & 0x00FFu) > 100u,
           "hpos really did advance between the two cycles - the disclosed consequence "
           "of the per-cycle resolution, stated in the design Sec 4");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
 
     /*
      * THE EVEN-hpos OBSERVABLE, as a property rather than as one
@@ -513,8 +513,8 @@ static void test_the_beam_registers(void)
      * ARBITRATED grant lands on an even one.
      */
     for (i = 0u; i < 24u; i++) {
-        (void)am_bus_settle(&m.bus);
-        (void)am_bus_elapse(&m.bus, i);         /* both parities, every phase */
+        (void)am_bus_settle(&m.bus, &m.memory);
+        (void)am_bus_elapse(&m.bus, i, &m.memory);         /* both parities, every phase */
         w = bus_read16(&m, REG_VHPOSR);
         if ((m.timing.hpos & 1u) != 0u
                 || w != expected_vhposr(m.timing.vpos, m.timing.hpos)) {
@@ -525,7 +525,7 @@ static void test_the_beam_registers(void)
           "*** twenty-four beam reads issued from every slot parity and every E phase "
           "ALL landed on an even hpos and ALL composed correctly - hpos 227 is "
           "unreachable through the bus by construction (F-AG3)");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
 
     /*
      * THE LONG LINE (Gate 2 condition 5), on NTSC, through
@@ -545,7 +545,7 @@ static void test_the_beam_registers(void)
               "*** an NTSC machine's VPOSR reads $1000 at vpos < 256 - chip ID $10, "
               "\"8361 (regular NTSC) or 8370 (fat NTSC) = 10 for NTSC Agnus\" (F-AG16, "
               "node00A2). The ONE value that differs between the two profiles");
-        (void)am_bus_settle(&ntsc.bus);
+        (void)am_bus_settle(&ntsc.bus, &ntsc.memory);
         CHECK(elapse_to_hpos(&ntsc, 227u),
               "the NTSC beam is driven to slot 227 - reachable only on a long line");
         CHECK(am_timing_line_length(&ntsc.timing, &line_length) == AM_OK
@@ -584,8 +584,8 @@ static void test_the_beam_registers(void)
     for (i = 0u; i < 8u; i++) {
         uint16_t bench_value = 0xEEEEu;
 
-        (void)am_bus_settle(&m.bus);
-        (void)am_bus_elapse(&m.bus, 13u);
+        (void)am_bus_settle(&m.bus, &m.memory);
+        (void)am_bus_elapse(&m.bus, 13u, &m.memory);
         if (am_memory_read16(&bench, REG_VHPOSR, &bench_value) != AM_OK
                 || bench_value != 0x0000u) {
             moved = 1;   /* the bench must NOT move */
@@ -598,7 +598,7 @@ static void test_the_beam_registers(void)
           "*** eight rounds: the bench memory's VHPOSR stayed $0000 every time and the "
           "composed machine's was never $0000 - the placeholder and the live register "
           "are told apart by an assertion that CAN fail");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
 }
 
 /* ------------------------------------------------------------------ */
@@ -727,10 +727,10 @@ static void test_dmacon_protocol(void)
     {
         uint64_t before = m.timing.cck;
 
-        (void)am_bus_settle(&m.bus);
+        (void)am_bus_settle(&m.bus, &m.memory);
         before = m.timing.cck;
         (void)am_memory_read16(&m.memory, 0x000000u, &value);
-        (void)am_bus_settle(&m.bus);
+        (void)am_bus_settle(&m.bus, &m.memory);
         CHECK(m.timing.cck - before <= 3u,
               "*** ...and it gates NOTHING this release: a chip-RAM access costs what "
               "it cost before, because no production path consults any DMA enable bit. "
@@ -764,7 +764,7 @@ static void test_vertb_chain(void)
           "machine time is advanced to the last colour clock of the last PAL line");
     CHECK((m.chipset.intreq & VERTB_BIT) == 0u,
           "one colour clock before the wrap, VERTB is still clear");
-    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK
+    CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK
               && m.timing.vpos == 0u && m.timing.hpos == 0u && m.timing.frame == 1u,
           "one more colour clock wraps the frame");
     CHECK((m.chipset.intreq & VERTB_BIT) != 0u,
@@ -873,10 +873,10 @@ static void test_vposw_and_vhposw_are_not_claimed(void)
 
     CHECK(bus_write16(&m, REG_VPOSW, 0xFFFFu) == AM_OK,
           "a write to $DFF02A (VPOSW) is accepted by the window...");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
     CHECK(bus_write16(&m, REG_VHPOSW, 0xFFFFu) == AM_OK,
           "...and so is one to $DFF02C (VHPOSW)");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
     CHECK(m.timing.vpos == before_vpos && m.timing.cck > before_cck,
           "*** and NEITHER moved the beam: the counters are Master Machine Time's own "
           "(ADR-0013's authority), and a device-window write that rewrote them would "
@@ -888,10 +888,10 @@ static void test_vposw_and_vhposw_are_not_claimed(void)
     CHECK(bus_read16(&m, REG_VPOSW) == 0x0000u,
           "reading $DFF02A gives the placeholder - VPOSW is unclaimed in BOTH "
           "directions, not merely write-only");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
     CHECK(bus_read16(&m, REG_VHPOSW) == 0x0000u,
           "...and so does reading $DFF02C");
-    (void)am_bus_settle(&m.bus);
+    (void)am_bus_settle(&m.bus, &m.memory);
     {
         uint16_t beam = bus_read16(&m, REG_VHPOSR);
 
@@ -935,8 +935,8 @@ static void test_determinism_and_wiring(void)
         (void)bus_write16(&b, REG_DMACON, (uint16_t)(0x8000u | (i & 0x07FFu)));
         (void)bus_read16(&a, REG_VPOSR);
         (void)bus_read16(&b, REG_VPOSR);
-        (void)am_bus_elapse(&a.bus, (i % 7u) + 1u);
-        (void)am_bus_elapse(&b.bus, (i % 7u) + 1u);
+        (void)am_bus_elapse(&a.bus, (i % 7u) + 1u, &a.memory);
+        (void)am_bus_elapse(&b.bus, (i % 7u) + 1u, &b.memory);
         if (!machine_state_equal(&a, &b)) {
             diverged = 1;
         }

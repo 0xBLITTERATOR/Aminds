@@ -298,7 +298,7 @@ static void test_the_per_phase_cost_table(void)
               "from the reset state rather than measured out of it");
 
         /* Drive to the phase under test, deliberately and visibly. */
-        CHECK(am_bus_elapse(&m.bus, phase) == AM_OK,
+        CHECK(am_bus_elapse(&m.bus, phase, &m.memory) == AM_OK,
               "idle colour clocks drive the machine to the phase under test");
         snprintf(message, sizeof(message),
                  "the machine is at E phase %u - stated, not inherited", phase);
@@ -352,7 +352,7 @@ static void test_the_best_and_worst_cases(void)
           "as 20 half-states (F-ES1) and Figure B-4's axis prints as "
           "S0 S2 S4 + 6 wait states + S6 (F-ES4)");
 
-    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK, "one idle CCK: phase 1, the miss");
+    CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "one idle CCK: phase 1, the miss");
     before = m.timing.cck;
     (void)bus_read8(&m, CIAA_REG(AM_CIA_REG_PRA));
     CHECK(m.timing.cck - before == 9u,
@@ -404,7 +404,7 @@ static void test_the_transfer_happens_at_the_anchor(void)
     /* Phase 1: the 9-CCK access, whose wait spans an E boundary at +4
      * that is STRICTLY INTERIOR - and therefore decidable without
      * reference to CC-12's anchor ordering at all. */
-    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK,
+    CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK,
           "one idle CCK drives the machine to E phase 1");
     counter_before = m.chipset.cia_a.ta.counter;
     CHECK(counter_before == 0x1000u, "and no E boundary was crossed doing it");
@@ -449,7 +449,7 @@ static void test_word_and_long_accesses(void)
         char message[220];
 
         CHECK(compose_and_reset(&m) == AM_OK, "a machine composes and resets");
-        CHECK(am_bus_elapse(&m.bus, phase) == AM_OK, "driven to the phase under test");
+        CHECK(am_bus_elapse(&m.bus, phase, &m.memory) == AM_OK, "driven to the phase under test");
 
         /* A word access in a CIA window is ONE cycle (one grant, one
          * class - R0356), whose two bytes resolve independently for the
@@ -521,24 +521,24 @@ static void test_the_e_wait_composes_on_top_of_the_documented_total(void)
         char message[300];
 
         CHECK(compose_and_reset(&m) == AM_OK, "a machine composes and resets");
-        CHECK(am_bus_elapse(&m.bus, phase) == AM_OK, "driven to the phase under test");
+        CHECK(am_bus_elapse(&m.bus, phase, &m.memory) == AM_OK, "driven to the phase under test");
         start = m.timing.cck;
 
         CHECK(am_bus_cpu_cycle(&m.bus, ROM_PROBE, 0, AM_BUS_WIDTH_WORD,
-                               AM_BUS_ACCESS_UNCONDITIONED) == AM_OK
+                               AM_BUS_ACCESS_UNCONDITIONED, &m.memory) == AM_OK
                   && am_bus_cpu_cycle(&m.bus, ROM_PROBE + 2u, 0, AM_BUS_WIDTH_WORD,
-                                      AM_BUS_ACCESS_UNCONDITIONED) == AM_OK
+                                      AM_BUS_ACCESS_UNCONDITIONED, &m.memory) == AM_OK
                   && am_bus_cpu_cycle(&m.bus, ROM_PROBE + 4u, 0, AM_BUS_WIDTH_WORD,
-                                      AM_BUS_ACCESS_UNCONDITIONED) == AM_OK
-                  && am_bus_settle(&m.bus) == AM_OK,
+                                      AM_BUS_ACCESS_UNCONDITIONED, &m.memory) == AM_OK
+                  && am_bus_settle(&m.bus, &m.memory) == AM_OK,
               "three UNCONDITIONED word cycles - the fetches - cost 2 CCK each");
         CHECK(m.timing.cck - start == 3u * 2u, "6 CCK so far, no wait of any kind");
 
         duration = esync_cost_at(m.timing.cck);
         CHECK(am_bus_cpu_cycle(&m.bus, CIAA_REG(AM_CIA_REG_PRA), 0,
-                               AM_BUS_WIDTH_BYTE, AM_BUS_ACCESS_ESYNC) == AM_OK,
+                               AM_BUS_WIDTH_BYTE, AM_BUS_ACCESS_ESYNC, &m.memory) == AM_OK,
               "and the fourth cycle - the operand, in the CIA window - is ESYNC");
-        CHECK(am_bus_instruction_boundary(&m.bus, 16u) == AM_OK,
+        CHECK(am_bus_instruction_boundary(&m.bus, 16u, &m.memory) == AM_OK,
               "the instruction boundary closes on a published n of 16");
 
         snprintf(message, sizeof(message),
@@ -606,14 +606,14 @@ static void test_the_other_classes_are_unchanged(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, CHIP_PROBE, &word) == AM_OK,
           "a chip-RAM word read is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
           "chip RAM from an even slot still costs 2 CCK - ARBITRATED, unchanged by "
           "R0408 and by construction: the class branch is on ESYNC alone");
 
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, ROM_PROBE, &word) == AM_OK,
           "a ROM word read is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
           "ROM from an even slot still costs 2 CCK - UNCONDITIONED, unchanged");
 
     CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
@@ -621,7 +621,7 @@ static void test_the_other_classes_are_unchanged(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, ROM_PROBE, &word) == AM_OK,
           "a ROM word read from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 2u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 2u,
           "ROM from an ODD slot still costs 2 CCK - UNCONDITIONED skips the "
           "eligibility wait, exactly as R0356 left it");
 
@@ -629,12 +629,12 @@ static void test_the_other_classes_are_unchanged(void)
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, CHIP_PROBE, &word) == AM_OK,
           "a chip-RAM word read from an odd slot is granted");
-    CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
+    CHECK(am_bus_settle(&m.bus, &m.memory) == AM_OK && m.timing.cck - before == 3u,
           "chip RAM from an odd slot still costs 3 CCK - one H-3 parity denial plus "
           "its own 2. The E clock does not reach the arbitrated world at all");
 
     CHECK(am_bus_cpu_cycle(&m.bus, CHIP_PROBE, 0, AM_BUS_WIDTH_WORD,
-                           (am_bus_access_class_t)3) == AM_ERROR_INVALID_ARGUMENT,
+                           (am_bus_access_class_t)3, &m.memory) == AM_ERROR_INVALID_ARGUMENT,
           "*** a class outside the enumeration is still REFUSED, never defaulted or "
           "clamped (ADR-0016 D3/C7) - the guard learned a third value, not a "
           "fall-through");
@@ -665,8 +665,8 @@ static void test_determinism(void)
         (void)bus_read8(&b, CIAA_REG(AM_CIA_REG_PRA));
         (void)am_memory_write8(&a.memory, CIAB_REG(AM_CIA_REG_TALO), (uint8_t)i);
         (void)am_memory_write8(&b.memory, CIAB_REG(AM_CIA_REG_TALO), (uint8_t)i);
-        (void)am_bus_elapse(&a.bus, (i % 7u) + 1u);
-        (void)am_bus_elapse(&b.bus, (i % 7u) + 1u);
+        (void)am_bus_elapse(&a.bus, (i % 7u) + 1u, &a.memory);
+        (void)am_bus_elapse(&b.bus, (i % 7u) + 1u, &b.memory);
         if (!machine_state_equal(&a, &b)) {
             diverged = 1;
         }
@@ -714,7 +714,7 @@ static void test_the_trace_exposes_the_e_wait(void)
 
     /* Phase 1, so the E wait is the interesting 9 rather than the
      * minimum 5, and so `waits` staying 0 means something. */
-    CHECK(am_bus_elapse(&m.bus, 1u) == AM_OK, "driven to E phase 1");
+    CHECK(am_bus_elapse(&m.bus, 1u, &m.memory) == AM_OK, "driven to E phase 1");
     start = m.timing.cck;
     duration = esync_cost_at(start);
     (void)bus_read8(&m, CIAA_REG(AM_CIA_REG_PRA));
@@ -735,8 +735,23 @@ static void test_the_trace_exposes_the_e_wait(void)
           "*** `cck` is the machine time AT THE TRANSFER, which under D4 is the "
           "anchor - so the record is written AFTER the wait and keeps its documented "
           "meaning (condition 4(iii))");
-    CHECK(tr.records[0].reserved == 0u,
-          "the remaining half of the reserved word is still zero");
+    /*
+     * R0410 (ADR-0026 Decision 3): this assertion used to read
+     * `reserved == 0` and to say "the remaining half of the reserved
+     * word is still zero". There is no reserved half any more -
+     * `steal_wait` consumed it - and the check is kept rather than
+     * deleted because the field it now names has a REAL statement to
+     * make here: an ESYNC cycle skips the eligibility loop entirely
+     * (ADR-0024 D2), so nothing can steal a slot from it and the
+     * counter is structurally zero. ADR-0026 named
+     * test_bus_trace.c:46 as the one test-semantics change; this
+     * SECOND site is the ADR's enumeration being one short, recorded
+     * as a Gate 3 rule-14 item rather than quietly fixed.
+     */
+    CHECK(tr.records[0].steal_wait == 0u,
+          "*** and steal_wait is 0 - an ESYNC cycle runs no eligibility loop at all, "
+          "so bitplane theft cannot reach it: the field that replaced the last "
+          "reserved half is structurally zero for this class");
 
     /* An ARBITRATED cycle in the same trace: e_wait is zero there, and
      * `waits` is where its cost shows up. The two are not the same
@@ -744,7 +759,7 @@ static void test_the_trace_exposes_the_e_wait(void)
     CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
           "one manual tick lands the beam on an odd slot");
     CHECK(am_bus_cpu_cycle(&m.bus, CHIP_PROBE, 0, AM_BUS_WIDTH_WORD,
-                           AM_BUS_ACCESS_ARBITRATED) == AM_OK,
+                           AM_BUS_ACCESS_ARBITRATED, &m.memory) == AM_OK,
           "an ARBITRATED cycle from an odd slot is granted after one denial");
     CHECK(tr.count == 2u && tr.records[1].waits == 1u
               && tr.records[1].e_wait == 0u,

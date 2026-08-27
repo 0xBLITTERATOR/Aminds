@@ -494,7 +494,7 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
           "*** the wired entry performs FIVE granted word bus cycles - the vector read32 (2), "
           "the pc push32 (2) and the sr push16 (1) - verified against the body of "
           "am_cpu_raise_exception, not assumed");
-    CHECK(am_bus_settle(&probe.bus) == AM_OK, "settling the last grant's own debt returns AM_OK");
+    CHECK(am_bus_settle(&probe.bus, &probe.memory) == AM_OK, "settling the last grant's own debt returns AM_OK");
     CHECK(probe.timing.cck == probe_before + ENTRY_GRANTED_CCK,
           "those five cycles cost 10 CCK of real bus time (2 CCK each, F-9's four clock "
           "periods per 16-bit cycle), so the boundary remainder is 22 - 10 = 12 CCK");
@@ -1033,7 +1033,7 @@ static void test_new_api_argument_validation(void)
           "and reading the presented level advances no machine time: the poll is a read, and "
           "the boundary CCK it happens at is the one the step begins on (H-7's convention)");
 
-    CHECK(am_chipset_tick(&m.chipset, &m.timing) == AM_OK,
+    CHECK(am_chipset_tick(&m.chipset, &m.timing, &m.memory) == AM_OK,
           "am_chipset_tick returns AM_OK (real CIA work since R0406, edge sampling and the "
           "level derivation since R0407, still infallible on the real-work path)");
     CHECK(m.chipset.ipl == 0u,

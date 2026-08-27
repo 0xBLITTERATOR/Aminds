@@ -28,9 +28,9 @@ static void drive(am_machine_t *m, int n)
     int i;
     for (i = 0; i < n; i++) {
         (void)am_bus_cpu_cycle(&m->bus, (uint32_t)(0x1000 + i * 2), (i & 1),
-                               AM_BUS_WIDTH_WORD, AM_BUS_ACCESS_ARBITRATED);
+                               AM_BUS_WIDTH_WORD, AM_BUS_ACCESS_ARBITRATED, &m->memory);
     }
-    (void)am_bus_instruction_boundary(&m->bus, 20u);
+    (void)am_bus_instruction_boundary(&m->bus, 20u, &m->memory);
 }
 
 static void test_the_record_is_byte_comparable(void)
@@ -43,21 +43,36 @@ static void test_the_record_is_byte_comparable(void)
           "two traces compared byte-for-byte give a meaningful answer");
     memset(&r, 0xFF, sizeof(r));
     r.e_wait = 0u;
-    r.reserved = 0u;
-    CHECK(r.reserved == 0u, "the reserved half-word exists and is settable to zero");
+    r.steal_wait = 0u;
     /*
-     * R0408 (ADR-0024, re-attempt condition 4(ii)): the E wait came OUT
-     * of this record's old 32-bit reserved word - a sibling uint16_t
-     * beside a uint16_t reserved half - rather than being added to the
-     * end of the struct. The size assertion above is what makes that a
-     * contract instead of an intention: growing the record would have
-     * changed the byte-comparison determinism contract every trace
-     * comparison in this file rests on.
+     * R0410 (ADR-0026 Decision 3, declared in that ADR's Amends record)
+     * - THE ONE TEST-SEMANTICS CHANGE OF THAT RELEASE, and it is named
+     * there rather than discovered here. This assertion used to read
+     * `r.reserved == 0` and to say "the reserved half-word exists and is
+     * settable to zero". There is no reserved half-word any more:
+     * `steal_wait` - the colour clocks a cycle spent denied by bitplane
+     * theft - consumed exactly the one uint16_t R0408's own split left
+     * over. The record still does not grow, which is the property that
+     * actually mattered and which the size assertion above still holds
+     * everyone to.
+     *
+     * R0408's original note is kept, because its argument is the reason
+     * this field could be added at all: the E wait came OUT of this
+     * record's old 32-bit reserved word - a sibling uint16_t beside a
+     * uint16_t reserved half - rather than being added to the end of the
+     * struct. The size assertion above is what makes that a contract
+     * instead of an intention: growing the record would have changed the
+     * byte-comparison determinism contract every trace comparison in
+     * this file rests on.
      */
+    CHECK(r.steal_wait == 0u,
+          "*** the last reserved half-word is GONE, spent on steal_wait - the "
+          "bitplane-theft counter R0410 needed - and the record is STILL 24 bytes, "
+          "so two traces are still comparable byte-for-byte");
     CHECK(r.e_wait == 0u,
-          "*** and the E wait sits BESIDE it in the same 32 bits the reserved word "
-          "used to occupy - the record did not grow, so two traces are still "
-          "comparable byte-for-byte");
+          "*** and the E wait still sits beside it in the same 32 bits the reserved "
+          "word used to occupy - two siblings now, no reserve left, which is a "
+          "decision the next field to want space has to make openly");
 }
 
 static void test_tracing_is_off_by_default(void)
@@ -133,8 +148,8 @@ static void test_the_wait_count_is_recorded(void)
     (void)am_bus_trace_attach(&m.bus, &tr, g_rec_a, CAP);
     for (i = 0u; i < 20u; i++) {
         (void)am_bus_cpu_cycle(&m.bus, 0x2000u, 0, AM_BUS_WIDTH_WORD,
-                               AM_BUS_ACCESS_ARBITRATED);
-        (void)am_bus_elapse(&m.bus, i & 1u); /* deliberately mis-phase some */
+                               AM_BUS_ACCESS_ARBITRATED, &m.memory);
+        (void)am_bus_elapse(&m.bus, i & 1u, &m.memory); /* deliberately mis-phase some */
     }
     for (i = 0u; i < tr.count; i++) {
         if (tr.records[i].kind != (uint8_t)AM_BUS_TRACE_CYCLE) { continue; }
