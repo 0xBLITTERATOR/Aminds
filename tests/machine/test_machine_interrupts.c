@@ -73,11 +73,22 @@ static int g_failures = 0;
 #define REG_INTENA   0x00DFF09Au   /* W */
 #define REG_INTREQ   0x00DFF09Cu   /* W */
 
-/* Two unclaimed addresses in the same window, for H-M2's no-mirrors
- * stance: DMACONR (R) and COLOR00 (W) really exist in the hardware and
- * really do not exist here yet. */
-#define REG_UNCLAIMED_R  0x00DFF002u
-#define REG_UNCLAIMED_W  0x00DFF180u
+/*
+ * H-M2's no-mirrors stance, in the same window.
+ *
+ * DOCUMENTARY CASUALTY, REWORDED AT R0409 (the R0400 precedent): this
+ * block used to call BOTH of these "unclaimed", naming DMACONR $DFF002
+ * as a register that "really exists in the hardware and really does not
+ * exist here yet". R0409 (ADR-0025 D1) claims it, so the words became
+ * false while the VALUE did not - a reset machine's DMACONR reads
+ * $0000, which is what this file's probe has always asserted. The
+ * address is kept, the sentence is corrected, and nothing numeric moves.
+ *
+ * $DFF180 (COLOR00, Denise's) is the one still genuinely unclaimed, and
+ * it is what carries the no-mirrors assertion from here on.
+ */
+#define REG_DMACONR      0x00DFF002u   /* claimed by R0409 (Agnus) */
+#define REG_UNCLAIMED_W  0x00DFF180u   /* COLOR00 - still unclaimed */
 
 /* The CIA decode, as test_machine_cia.c spells it (ADR-0022 D3). */
 #define CIAA_REG(r)  (0x00BFE001u + ((uint32_t)(r) << 8))
@@ -168,7 +179,9 @@ static uint8_t wired_level(const am_machine_t *m)
     return (uint8_t)(paula_level(m) | m->bus.external_ipl);
 }
 
-/* --- State equality (ADR-0015 Decision 8; ADR-0023's fifth helper) ------- *
+/* --- State equality (ADR-0015 Decision 8; the fifth of these helpers    -- *
+ * when R0407 wrote it, the EIGHTH now that R0408 and R0409 have added
+ * their own suites; the number was never the point, the obligation is) -- *
  *
  * Copied field for field rather than shared through a header, the same
  * deliberate duplication every whole-machine suite in this project
@@ -228,6 +241,13 @@ static int machine_wiring_is_sound(const am_machine_t *m)
 {
     return m->memory.bus == &m->bus
         && m->memory.chipset == &m->chipset
+        /* R0409 (ADR-0025 Consequences): memory's THIRD wiring pointer,
+         * and the obligation is stated by PREDICATE - every file
+         * defining this helper learns it, all eight of them. Asserted as
+         * pointer IDENTITY rather than non-NULL: the hazard is not an
+         * absent clock but a DIFFERENT one, diverging from the clock the
+         * bus arbitrated on. */
+        && m->memory.timing == &m->timing
         && m->bus.timing == &m->timing
         && m->bus.chipset == &m->chipset
         && m->bus.initialized == 1;
@@ -452,10 +472,22 @@ static void test_register_protocol(void)
           "...the same for $DFF01E");
 
     /* H-M2's no-mirrors stance, unchanged: the rest of the window is
-     * still a named placeholder. */
-    CHECK(bus_read16(&m, REG_UNCLAIMED_R) == 0x0000u,
-          "an UNCLAIMED window address ($DFF002, DMACONR) still reads the placeholder "
-          "$0000 - four registers were claimed, not the window (H-M2)");
+     * still a named placeholder.
+     *
+     * DOCUMENTARY CASUALTY, REWORDED AT R0409. This assertion used to
+     * read "an UNCLAIMED window address ($DFF002, DMACONR) still reads
+     * the placeholder $0000 - four registers were claimed, not the
+     * window (H-M2)". Both halves went stale together when ADR-0025
+     * claimed $DFF002 and took the claimed set from four to eight. The
+     * VALUE is untouched and was verified so before the words were
+     * changed: DMACONR reads $0000 here because dmacon resets to 0
+     * (convention CC-13), not because the address is unclaimed - and
+     * distinguishing those two is exactly why the sentence had to
+     * change rather than merely survive. */
+    CHECK(bus_read16(&m, REG_DMACONR) == 0x0000u,
+          "$DFF002 (DMACONR) reads $0000 - CLAIMED by R0409 now, and reading zero "
+          "because Agnus's DMA control register resets to zero, not because nothing "
+          "answers there");
     CHECK(bus_write16(&m, REG_UNCLAIMED_W, 0xFFFFu) == AM_OK
               && bus_read16(&m, REG_UNCLAIMED_W) == 0x0000u,
           "and an unclaimed write address ($DFF180, COLOR00) still swallows its write");

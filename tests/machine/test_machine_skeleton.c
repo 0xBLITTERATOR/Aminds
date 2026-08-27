@@ -84,7 +84,11 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
         return 0; /* R0407 (ADR-0023 D4): the expansion connector's raw
                    * drive. The bus is compared FIELD BY FIELD, so unlike
                    * the memcmp'd chipset it is covered NOWHERE until it
-                   * is named here - in all five of these helpers. */
+                   * is named here - in every one of these helpers. R0407
+                   * wrote "all five"; there were seven by R0408 and are
+                   * EIGHT with R0409's own suite, so the count is
+                   * replaced by the predicate the ADR states it with
+                   * (ADR-0025 Consequences: by predicate, not by count). */
     }
     return 1;
 }
@@ -95,11 +99,21 @@ static int machine_wiring_is_sound(const am_machine_t *m)
 {
     return m->memory.bus == &m->bus
         /* R0406 (ADR-0022 D3): memory's second wiring pointer, named in
-         * the ADR's Consequences so all four helpers learn it together.
+         * the ADR's Consequences so every one of these helpers learns it
+         * together. (R0406 wrote "all four" and there were five even
+         * then; R0409, which adds the third pointer below, corrects the
+         * count to the obligation it was always standing in for.)
          * Wiring, not state - the equality helper above still excludes
          * memory's pointers and this is the checked fact that licenses
          * the exclusion. */
         && m->memory.chipset == &m->chipset
+        /* R0409 (ADR-0025 Consequences): memory's THIRD wiring pointer,
+         * and the obligation is stated by PREDICATE - every file
+         * defining this helper learns it, all eight of them. Asserted as
+         * pointer IDENTITY rather than non-NULL: the hazard is not an
+         * absent clock but a DIFFERENT one, diverging from the clock the
+         * bus arbitrated on. */
+        && m->memory.timing == &m->timing
         && m->bus.timing == &m->timing
         && m->bus.chipset == &m->chipset
         && m->bus.initialized == 1;

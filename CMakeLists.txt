@@ -1364,6 +1364,30 @@ target_link_libraries(test_machine_interrupts PRIVATE aminds_machine)
 add_executable(test_esync_access tests/machine/test_esync_access.c)
 target_link_libraries(test_esync_access PRIVATE aminds_machine)
 
+# R0409 (ADR-0025, Custom Chipset milestone): the Agnus skeleton - the
+# beam registers, DMACON, and VERTB. ONE suite, and its six groups are
+# the six the design document's Sec 5 names: the beam's composition on
+# both profiles (including the NTSC long line's slot 227, reached
+# through am_chipset_beam_read because the bus can never grant an odd
+# slot), the DMACON SET/CLR protocol with I-7's read-only zeros, the
+# VERTB chain from frame wrap to the level-3 autovector at $06C, the two
+# deliberately unclaimed counter-write addresses, determinism, and the
+# claimed set plus the new API's argument contract.
+#
+# Beam values depend on WHEN a cycle is granted, so every beam assertion
+# is a COMPOSITION check against the counters at the transfer instant -
+# never a hardcoded position reached by counting access costs (ADR-0025
+# D7's restatement of ADR-0023 D7's rider, H-M7 being the substrate).
+# The one timing property asserted as such is the R0356 parity rule's
+# emergent observable: a CPU-visible beam read always lands on an even
+# hpos. H-1's NTSC long-line PHASE is never asserted; the long-line test
+# derives its expectation from the public am_timing_line_length().
+#
+# No oracle covers any of it: SingleStepTests and MCL68 are CPU-only and
+# never touch $DFF000.
+add_executable(test_agnus_skeleton tests/machine/test_agnus_skeleton.c)
+target_link_libraries(test_agnus_skeleton PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1811,6 +1835,7 @@ add_test(NAME cia_core COMMAND test_cia_core)
 add_test(NAME machine_cia COMMAND test_machine_cia)
 add_test(NAME machine_interrupts COMMAND test_machine_interrupts)
 add_test(NAME esync_access COMMAND test_esync_access)
+add_test(NAME agnus_skeleton COMMAND test_agnus_skeleton)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2090,6 +2115,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_machine_interrupts>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - E-synchronized CIA access, the third bus access class - test suite..."
     COMMAND $<TARGET_FILE:test_esync_access>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Agnus skeleton, the beam registers, DMACON and VERTB - test suite..."
+    COMMAND $<TARGET_FILE:test_agnus_skeleton>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2175,5 +2202,5 @@ add_custom_target(verify
             test_machine_timed_bus test_machine_boundary_poll
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
-            test_esync_access
+            test_esync_access test_agnus_skeleton
 )

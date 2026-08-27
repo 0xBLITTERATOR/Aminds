@@ -13,6 +13,16 @@
  * behind it: INTENA and INTREQ, the derived IPL level, and the PORTS/
  * EXTER wiring that connects the two CIAs' /IRQ lines to them. Agnus and
  * Denise are still absent, and so is every other Paula register.
+ *
+ * R0409 - Agnus Skeleton (ADR-0025) puts the first slice of AGNUS behind
+ * it, and it is a SKELETON deliberately: Agnus proper is the beam and
+ * the DMA arbiter, and the arbiter's clients - bitplanes, Copper,
+ * blitter, sprites, audio, disk - do not exist yet. What can honestly be
+ * claimed today is the beam made readable (VPOSR/VHPOSR, which READ the
+ * master clock's own counters and store nothing), the DMA control
+ * register with its documented SET/CLR protocol (gating nothing yet, and
+ * saying so), and VERTB - the first custom-chip hardware interrupt
+ * source - latched at the frame wrap. Denise is still absent.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -22,25 +32,40 @@
 #include "aminds/am_cia.h"
 
 /*
- * THE FOUR CLAIMED CUSTOM REGISTERS (R0407, ADR-0023 Decision 2), as a
- * register SELECT the way am_cia.h spells the 8520's A11-A8 select.
- * Memory decodes addresses to one of these and calls the two entry
- * points below; the protocol, the masks and the derivation are Paula's,
- * behind this boundary (Manifest Sec 14.2).
+ * THE CLAIMED CUSTOM REGISTERS - four at R0407 (ADR-0023 Decision 2),
+ * EIGHT since R0409 (ADR-0025 Decision 1) - as a register SELECT the way
+ * am_cia.h spells the 8520's A11-A8 select. Memory decodes addresses to
+ * one of these and calls one of the three entry points below; the
+ * protocol, the masks and the derivation are the chips' own, behind this
+ * boundary (Manifest Sec 14.2).
  *
- * Each address responds in its DOCUMENTED DIRECTION ONLY, so the two
- * read selects and the two write selects are distinct values rather than
- * one register with two access modes: reading a write-only select or
- * writing a read-only one is a caller routing defect and is rejected,
- * never masked - the contract am_cia_read already gives a select above
- * 15. The memory decode never produces such a pair; it resolves a
- * direction mismatch to the window's placeholder before it gets here.
+ * Each address responds in its DOCUMENTED DIRECTION ONLY, so the read
+ * selects and the write selects are distinct values rather than one
+ * register with two access modes: reading a write-only select or writing
+ * a read-only one is a caller routing defect and is rejected, never
+ * masked - the contract am_cia_read already gives a select above 15. The
+ * memory decode never produces such a pair; it resolves a direction
+ * mismatch to the window's placeholder before it gets here.
+ *
+ * ONE SELECT SPACE, THREE ENTRY POINTS (R0409): the two beam selects sit
+ * in this same enumeration rather than in one of their own, so that
+ * handing a beam select to am_chipset_custom_read - or an interrupt
+ * select to am_chipset_beam_read - is DETECTED rather than silently
+ * answering a different register. A second, overlapping select space
+ * would have made those two mistakes indistinguishable from correct
+ * calls.
  */
 enum {
-    AM_CHIPSET_CUSTOM_INTENAR = 0,   /* $DFF01C, read  */
-    AM_CHIPSET_CUSTOM_INTREQR = 1,   /* $DFF01E, read  */
-    AM_CHIPSET_CUSTOM_INTENA  = 2,   /* $DFF09A, write */
-    AM_CHIPSET_CUSTOM_INTREQ  = 3    /* $DFF09C, write */
+    AM_CHIPSET_CUSTOM_INTENAR = 0,   /* $DFF01C, read  - Paula (R0407) */
+    AM_CHIPSET_CUSTOM_INTREQR = 1,   /* $DFF01E, read  - Paula (R0407) */
+    AM_CHIPSET_CUSTOM_INTENA  = 2,   /* $DFF09A, write - Paula (R0407) */
+    AM_CHIPSET_CUSTOM_INTREQ  = 3,   /* $DFF09C, write - Paula (R0407) */
+    AM_CHIPSET_CUSTOM_DMACONR = 4,   /* $DFF002, read  - Agnus (R0409) */
+    AM_CHIPSET_CUSTOM_DMACON  = 5,   /* $DFF096, write - Agnus (R0409) */
+    AM_CHIPSET_CUSTOM_VPOSR   = 6,   /* $DFF004, read  - Agnus (R0409),
+                                      * am_chipset_beam_read ONLY */
+    AM_CHIPSET_CUSTOM_VHPOSR  = 7    /* $DFF006, read  - Agnus (R0409),
+                                      * am_chipset_beam_read ONLY */
 };
 
 /*
@@ -59,6 +84,14 @@ enum {
 #define AM_CHIPSET_INT_EXTER   ((uint16_t)0x2000u)  /* bit 13, level 6, CIA-B */
 #define AM_CHIPSET_INT_PORTS   ((uint16_t)0x0008u)  /* bit  3, level 2, CIA-A */
 #define AM_CHIPSET_INT_SOFT    ((uint16_t)0x0004u)  /* bit  2, level 1        */
+/*
+ * R0409 (ADR-0025 Decision 5): the FIRST custom-chip hardware source in
+ * this codebase. "Bit 5, VERTB, causes an interrupt at line 0 (start of
+ * vertical blank) of the video display frame" (F-AG8, node0169), level 3
+ * in F-II5's map. Named here for the same reason the four above are: the
+ * chipset's own tick sets it.
+ */
+#define AM_CHIPSET_INT_VERTB   ((uint16_t)0x0020u)  /* bit  5, level 3, beam  */
 
 /*
  * The STORED widths, interpretation I-3 (ADR-0023 Decision 1): INTENA
@@ -72,6 +105,18 @@ enum {
  */
 #define AM_CHIPSET_INTENA_MASK ((uint16_t)0x7FFFu)
 #define AM_CHIPSET_INTREQ_MASK ((uint16_t)0x3FFFu)
+
+/*
+ * DMACON's STORED width (R0409, ADR-0025 Decision 3), and unlike I-3
+ * above this one is a transcription rather than an interpretation:
+ * F-AG5's Table 7-6 assigns bits 10-0 and nothing else - BLTPRI (10),
+ * DMAEN (9), BPLEN (8), COPEN (7), BLTEN (6), SPREN (5), DSKEN (4),
+ * AUD3-AUD0 (3-0). Bit 15 is the SET/CLR protocol bit, bit 14 BBUSY and
+ * bit 13 BZERO are READ-ONLY blitter status (interpretation I-7 renders
+ * both 0 while no blitter exists - node0123/node0126), and bits 12-11
+ * are unassigned. None of them is storage, so none of them is in here.
+ */
+#define AM_CHIPSET_DMACON_MASK ((uint16_t)0x07FFu)
 
 /*
  * Forward declaration ONLY, for am_chipset_tick's parameter below. The
@@ -147,6 +192,33 @@ typedef struct am_chipset {
      */
     uint16_t intena;
     uint16_t intreq;
+
+    /*
+     * R0409 (ADR-0025 Decision 3): AGNUS's DMA control register - the
+     * whole of Agnus's state in this codebase, and it is one scalar.
+     *
+     * Stored width AM_CHIPSET_DMACON_MASK. A scalar for the reason the
+     * CIA block below states as a standing constraint, which ADR-0025
+     * Alternative B re-argued and re-adopted: no pointer may ever enter
+     * am_chipset_t, and eight test files' cross-instance memcmp covers
+     * this field for nothing because of it.
+     *
+     * WHAT IT DOES NOT DO, this Release, stated plainly so the register
+     * is not machinery pretending to work (ADR-0025 D3): NO ENABLE BIT
+     * GATES ANYTHING. No production path consults DMAEN or any channel
+     * bit - the bits are stored, readable, and become load-bearing as
+     * each channel arrives, DMAEN's master role (F-AG5) binding those
+     * successors. The BEAM registers are not among them either: they
+     * read the master clock, which no enable bit has ever controlled.
+     *
+     * Reset value 0 - convention CC-13 over a GENUINE SILENCE. node0171
+     * sources THAT the chipset resets ("works much like external reset
+     * or power on"); no cached node states DMACON's power-on value, so 0
+     * is the deterministic choice and is labelled one. Discharge:
+     * Kickstart-era evidence, or hardware documentation of the power-on
+     * register state.
+     */
+    uint16_t dmacon;
 
     /*
      * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
@@ -325,24 +397,91 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
  * a second mask here.
  *
  * am_chipset_custom_write - `reg` must be a WRITE select
- * (AM_CHIPSET_CUSTOM_INTENA/INTREQ). F-II2 verbatim: bit 15 decides,
- * the written 1-bits are set or cleared, the 0-bits are untouched. The
- * value is masked to the register's stored width (I-3) and the
- * presented level is re-derived before returning.
+ * (AM_CHIPSET_CUSTOM_INTENA/INTREQ/DMACON). F-II2 verbatim: bit 15
+ * decides, the written 1-bits are set or cleared, the 0-bits are
+ * untouched. The value is masked to the register's stored width (I-3;
+ * AM_CHIPSET_DMACON_MASK for DMACON) and the presented level is
+ * re-derived before returning.
  *
- * `chipset` is const on the read: reading INTENAR or INTREQR has no
- * documented side effect, unlike an 8520 ICR read.
+ * R0409 (ADR-0025 Decision 3) adds DMACONR $002 and DMACON $096 to these
+ * two functions rather than to an Agnus entry point of its own, and both
+ * halves of that are DELIBERATE and are recorded in the ADR's
+ * Consequences as inherited couplings:
+ *
+ *   - the SET/CLR protocol constant is the interrupt-named
+ *     AM_CHIPSET_INT_SETCLR, SHARED on purpose: node0166 defines ONE
+ *     protocol for both register families ("interrupt registers, as well
+ *     as the DMA control register"), so one transcription serves both.
+ *   - a DMACON write therefore runs the interrupt-level derivation at
+ *     the switch's tail. Idempotent and harmless: it is a new CALLER of
+ *     ADR-0023 Decision 3's second derivation point, NOT a new
+ *     derivation point, which is what keeps that Decision's
+ *     two-points-and-no-more statement true.
+ *
+ * `chipset` is const on the read: reading INTENAR, INTREQR or DMACONR
+ * has no documented side effect, unlike an 8520 ICR read.
  *
  * Params: chipset - must be initialized. reg - a select of the matching
  *         direction; anything else is a caller routing defect.
  *         out_value - MANDATORY (never NULL), untouched on any error.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL, NULL out, or a select
- *          this direction does not own), AM_ERROR_NOT_INITIALIZED.
+ *          this direction does not own - which since R0409 includes the
+ *          two BEAM selects, whose entry point is the next one),
+ *          AM_ERROR_NOT_INITIALIZED.
  */
 am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
                                    uint16_t *out_value);
 am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg,
                                     uint16_t value);
+
+/*
+ * THE BEAM READ (R0409, ADR-0025 Decision 2) - VPOSR $DFF004 and VHPOSR
+ * $DFF006, composed from the master clock's own counters.
+ *
+ * A THIRD entry point, and A STATED DEPARTURE from ADR-0023 Decision 2's
+ * single custom-read function: that one cannot carry the clock without
+ * the chipset storing a pointer to it, and no pointer may enter
+ * am_chipset_t (the memcmp constraint - ADR-0022 D2, re-argued as
+ * ADR-0025 Alternative B). So the clock arrives as a CALL ARGUMENT, the
+ * same shape am_chipset_tick already uses (ADR-0015 Alternative E3), and
+ * neither the counters nor a pointer to them is duplicated anywhere.
+ * Memory obtains its own const arrow through am_memory_attach_timing.
+ *
+ * THE COMPOSITIONS, F-AG7's bit layouts exactly:
+ *
+ *   VHPOSR = (vpos & $FF) << 8 | (hpos & $FF)
+ *            bits 15-8 are V7-V0 and bits 7-0 are H8-H1. H8-H1 IS the
+ *            colour-clock index: the register's stated resolution is
+ *            "1/160th of the screen width" = 280 ns = one CCK, there is
+ *            no H0 bit, and timing.hpos counts exactly that. The NTSC
+ *            long line's slot 227 encodes with no special case.
+ *   VPOSR  = (LOF << 15) | (chip_id << 8) | ((vpos >> 8) & 1)
+ *            with LOF constant 0 (interpretation I-6), chip_id derived
+ *            PER READ from the clock's video standard (I-8), and bit 0
+ *            the V8 overflow of the line counter.
+ *
+ * `chipset` is currently consulted for the INITIALIZED CHECK ONLY - a
+ * forward provision for BPLCON0 and the light-pen latch (with LPEN set,
+ * "the value in VPOSR is frozen" - F-AG10), said rather than left silent
+ * (Manifest Sec 7.2). It is const, and reading the beam has no
+ * documented side effect.
+ *
+ * `timing` is const for ADR-0013 Decision 3(d)'s reason: a participant
+ * READS machine time and never advances it. Which colour clock the value
+ * describes is therefore the caller's question, not this function's -
+ * for a CPU access it is the CCK the bus granted, which under the R0356
+ * parity rule is always an EVEN hpos.
+ *
+ * Params: chipset - must be initialized. timing - non-NULL; the clock
+ *         the value is composed from. reg - AM_CHIPSET_CUSTOM_VPOSR or
+ *         AM_CHIPSET_CUSTOM_VHPOSR; anything else is a caller routing
+ *         defect. out_value - MANDATORY (never NULL), untouched on any
+ *         error.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
+                                 const struct am_timing *timing,
+                                 uint8_t reg, uint16_t *out_value);
 
 /*
  * One colour clock of chipset participation - step (2) of the machine's
@@ -384,6 +523,13 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg,
  *   presented level is re-derived if anything changed. All of it is
  *   arithmetic on this struct's own fields - no call that can fail, so
  *   no new failure mode reaches the real-work path.
+ *
+ *   R0409 (ADR-0025 D5) adds ONE compare-and-set, at the frame wrap this
+ *   function already observes for CIA-A's TOD: INTREQ bit 5, VERTB. It
+ *   FOLDS INTO THE SAME `changed` FLAG the CIA edges feed, so exactly
+ *   one level derivation runs per colour clock and ADR-0023 D3's
+ *   two-derivation-points statement stays true. Infallibility untouched:
+ *   it is a bitwise OR on this struct's own field.
  *
  * It existed FIRST, empty, for one reason: the per-CCK order - Timing,
  * then every clocked participant in the AHRM's historical priority

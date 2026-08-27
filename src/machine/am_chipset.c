@@ -189,18 +189,21 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
     /*
      * R0406 (ADR-0022 D2): the chipset owns the two 8520 instances, so
      * it constructs them. The whole-struct memset above is what keeps
-     * am_chipset_t's own PADDING zero, which is what makes the five
+     * am_chipset_t's own PADDING zero, which is what makes the EIGHT
      * test files' cross-instance memcmp a legitimate determinism check;
      * am_cia_init memsets each instance for the same reason. (R0406
-     * wrote "four" and its own new suite was the fifth; corrected in
-     * place by R0407, which needs the same memcmp to cover Paula's two
-     * registers and the two prev-line scalars.)
+     * wrote "four" and its own new suite was the fifth; R0407 corrected
+     * it to five in place; R0408's and R0409's own suites are the
+     * seventh and eighth, and R0409 needs the same memcmp to cover
+     * Agnus's `dmacon`. A count in a comment goes stale every time a
+     * suite is added - it is corrected here rather than left wrong,
+     * which is the R0406/R0407 precedent for exactly this line.)
      *
      * R0407's four new fields - intena, intreq, irq_prev_a, irq_prev_b -
      * take their initial zero from that same memset and need no line of
-     * their own here. am_chipset_reset zeroes them EXPLICITLY, because
-     * it may not memset the whole struct: `initialized` has to survive
-     * a reset.
+     * their own here, and R0409's `dmacon` is the fifth on exactly those
+     * terms. am_chipset_reset zeroes them EXPLICITLY, because it may not
+     * memset the whole struct: `initialized` has to survive a reset.
      */
     status = am_cia_init(&chipset->cia_a);
     if (status != AM_OK) {
@@ -251,6 +254,17 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->intreq = 0u;
     chipset->irq_prev_a = 0u;
     chipset->irq_prev_b = 0u;
+    /*
+     * R0409 (ADR-0025 Decision 3), under the same node0171 sentence: the
+     * DMA control register resets with the rest of the chipset. The
+     * VALUE is convention CC-13 over a genuine silence - node0171
+     * sources THAT the reset happens, nothing in the cache states
+     * DMACON's power-on contents - and 0 is the deterministic choice,
+     * numbered rather than described as a "safe posture". Written
+     * explicitly here for the reason the block above gives: reset may
+     * not memset the struct, because `initialized` has to survive it.
+     */
+    chipset->dmacon = 0u;
     /*
      * R0406: and both CIAs go to node0153's documented RES state -
      * "the port pins are set as inputs and port registers to zero ...
@@ -311,7 +325,39 @@ am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
     case AM_CHIPSET_CUSTOM_INTREQR:
         *out_value = chipset->intreq;
         return AM_OK;
+    case AM_CHIPSET_CUSTOM_DMACONR:
+        /*
+         * R0409 (ADR-0025 Decision 3). ADR-0025 writes this composition
+         * as `dmacon | 0`, and the stored value IS that composition:
+         * every bit the OR would contribute is zero, and each of them
+         * for its own stated reason rather than by accident.
+         *
+         *   bit 15       the SET/CLR bit is protocol and never reaches
+         *                storage - convention CC-8's precedent, the same
+         *                one INTENAR's read above relies on.
+         *   bit 14 BBUSY interpretation I-7, SOURCED: the flag "is set
+         *                when a blit is in progress" (F-AG17, node0123),
+         *                and no blitter exists to start one.
+         *   bit 13 BZERO I-7's other half: the flag "is only valid after
+         *                the blitter has completed its operation"
+         *                (F-AG18, node0126). 0 is the deterministic
+         *                rendering of a read the source itself calls
+         *                invalid; the blitter release re-derives both.
+         *   bits 12-11   unassigned in F-AG5's Table 7-6.
+         *
+         * All four fall out of AM_CHIPSET_DMACON_MASK, applied on the
+         * write path - ONE place responsible for what the register can
+         * hold, exactly as I-3's masks are.
+         */
+        *out_value = chipset->dmacon;
+        return AM_OK;
     default:
+        /*
+         * Including the two BEAM selects (R0409): VPOSR and VHPOSR are
+         * not this function's registers, they are am_chipset_beam_read's,
+         * and answering them here without a clock would mean inventing
+         * one. Rejected, never coerced.
+         */
         return AM_ERROR_INVALID_ARGUMENT;
     }
 }
@@ -336,6 +382,17 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         target = &chipset->intreq;
         mask = AM_CHIPSET_INTREQ_MASK;
         break;
+    case AM_CHIPSET_CUSTOM_DMACON:
+        /*
+         * R0409 (ADR-0025 Decision 3) - and the SET/CLR transcription
+         * below is REUSED, not copied. node0166 defines one protocol for
+         * both register families in one sentence: "interrupt registers,
+         * as well as the DMA control register". A second spelling of
+         * F-II2 for Agnus would be two places to get one source right.
+         */
+        target = &chipset->dmacon;
+        mask = AM_CHIPSET_DMACON_MASK;
+        break;
     default:
         return AM_ERROR_INVALID_ARGUMENT;
     }
@@ -354,13 +411,164 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
     } else {
         *target = (uint16_t)(*target & (uint16_t)~value);
     }
-    /* Decision 3's second deterministic derivation point. */
+    /*
+     * ADR-0023 Decision 3's second deterministic derivation point.
+     *
+     * R0409: a DMACON write reaches it too, and that is a NEW CALLER
+     * rather than a new point - which is precisely why the DMA register
+     * was added to this function instead of getting one of its own. The
+     * derivation reads intreq/intena and nothing else, so for DMACON it
+     * recomputes the same level it already held: idempotent, harmless,
+     * and stated in am_chipset.h so it is not a surprise found by
+     * reading the code.
+     */
     derive_ipl(chipset);
     return AM_OK;
 }
 
+/*
+ * R0409 - THE BEAM READ (ADR-0025 Decision 2). The composition and
+ * nothing else: this function stores no state, caches no counter and
+ * advances no clock.
+ *
+ * Two constants live here, and both are labelled where they are used
+ * because each is REVERSIBLE IN ONE LITERAL if the sources move.
+ */
+
+/*
+ * INTERPRETATION I-6: LOF reads a constant 0.
+ *
+ * CONSTANCY is sourced. LOF is LACE's "auto toggle control bit"
+ * (F-AG7); LACE lives in BPLCON0, which is "reset on power up" (F-AG13)
+ * and does not exist in this model at all. No interlace, no toggling.
+ *
+ * The VALUE is the cache's own polarity statement applied to the model's
+ * fixed frame: "0=short frame" (F-AG10, node018A), corroborated by
+ * Commodore's own example code - "If LOF = 0, this is a short frame"
+ * (F-AG19, node02CD) - and the 312-line PAL frame IS the short field
+ * ("in PAL, 312, then 313 lines" - F-AG12; 262 likewise for NTSC).
+ *
+ * THE INTERPRETIVE STEP, NAMED: node004D scopes long/short FIELDS to
+ * "(interlace only)", so mapping a non-interlaced fixed frame onto the
+ * short-field polarity is itself the interpretation. Two things shrink
+ * the residual to nearly nothing: LOF's own name is "long frame", and a
+ * 312-line machine reading LOF = 1 would be asserting a 313th line it
+ * does not have; and am_timing.h has classified 313/263 as the LONG
+ * fields since R0325, so this agrees with the repository's own header
+ * rather than contradicting it. Discharge: BPLCON0/LACE at the
+ * bitplane-DMA release, or contrary hardware evidence - either flips
+ * this one literal and nothing else.
+ */
+#define AM_CHIPSET_VPOSR_LOF  0u
+
+/*
+ * INTERPRETATION I-8: bits 14-8 are the Agnus CHIP-ID field, and its
+ * value is documented PER VIDEO STANDARD (F-AG16, node00A2): "8361
+ * (regular NTSC) or 8370 (fat NTSC) = 10 for NTSC Agnus; 8367 (regular
+ * PAL) or 8371 (fat PAL) = 00 for PAL Agnus". The hex reading of that
+ * {00,10,20,30} value set is stated as a READING in the research record,
+ * not as bare transcription.
+ *
+ * DERIVED PER READ from the clock's own `standard`, deliberately: there
+ * is no chipset state to seed, nothing to reset, and no second place for
+ * the machine profile to be recorded (Manifest Sec 15.6 - one owner).
+ * The disclosed consequence, per Sec 16.3: the beam attach carries the
+ * video STANDARD as well as the counters - a chip-identity datum
+ * travelling on a clock's arrow - and it is read-only and const.
+ *
+ * The 8368/8372 hi-res ("fat-hr") Agnus values 20/30 are NOT modelled:
+ * the reference machine is an A500 with the two profiles am_machine.h
+ * ships, and inventing a third would be a configuration nobody asked
+ * for (Manifest Sec 6.5).
+ */
+#define AM_CHIPSET_VPOSR_CHIP_ID_PAL   0x00u
+#define AM_CHIPSET_VPOSR_CHIP_ID_NTSC  0x10u
+
+am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
+                                 const struct am_timing *timing,
+                                 uint8_t reg, uint16_t *out_value)
+{
+    uint16_t chip_id;
+
+    if (chipset == NULL || timing == NULL || out_value == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        /*
+         * The whole of what `chipset` does this Release, and the header
+         * says so rather than leaving the argument looking unused: a
+         * forward provision for BPLCON0 and the light-pen latch, which
+         * freezes VPOSR when LPEN is set (F-AG10) and is deferred with
+         * its trigger named.
+         */
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    switch (reg) {
+    case AM_CHIPSET_CUSTOM_VHPOSR:
+        /*
+         * F-AG7: bits 15-8 are V7-V0, bits 7-0 are H8-H1. H8-H1 IS the
+         * colour-clock index - "horizontal resolution is 1/160th of the
+         * screen width" (280 ns = one CCK, triple-sourced with F-AG10's
+         * "2 low resolution pixels"), and there is no H0 bit in the
+         * register. timing.hpos counts exactly that, so the NTSC long
+         * line's slot 227 encodes here with no special case: eight bits
+         * carry 0..255 and F-AG11's own range is "0-$E3".
+         */
+        *out_value = (uint16_t)(((uint16_t)(timing->vpos & 0x00FFu) << 8)
+                                | (uint16_t)(timing->hpos & 0x00FFu));
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_VPOSR:
+        /*
+         * F-AG7 / F-AG16, composed: LOF(15) : chip ID(14-8) : 0(7-1) :
+         * V8(0). Bit 0 is the line counter's ninth bit, which "allows
+         * PAL line counts (313) to appear in PAL versions of the Amiga"
+         * - the literal 313 being unreachable in a 312-line model, one
+         * line, stated.
+         *
+         * BITS 7-1 READ 0 - A CONVENTION over an unstated hardware
+         * behaviour, not a derivation. LOL (bit 7) and v10/v9 (bits 2-1)
+         * are ECS-only fields - node00AD's ECS register map marks VPOSR
+         * "chg", changed BY ECS - but node00A2 itself documents that OCS
+         * hardware lacking a feature can return BUS RESIDUE, "whatever
+         * value is left over on the bus from the last cycle". This model
+         * has no residue mechanism and Reproducibility (Sec 7.3) demands
+         * a fixed value, so it is 0, and that choice is numbered into
+         * I-8's residual rather than presented as a reading.
+         *
+         * The two `standard` values are the whole of am_timing's
+         * enumeration and am_timing_init rejects anything else, so PAL
+         * here is the OTHER ENUMERATOR and not a silent default.
+         */
+        chip_id = (timing->standard == AM_TIMING_STANDARD_NTSC)
+                      ? (uint16_t)AM_CHIPSET_VPOSR_CHIP_ID_NTSC
+                      : (uint16_t)AM_CHIPSET_VPOSR_CHIP_ID_PAL;
+        *out_value = (uint16_t)(((uint16_t)AM_CHIPSET_VPOSR_LOF << 15)
+                                | (uint16_t)(chip_id << 8)
+                                | (uint16_t)((timing->vpos >> 8) & 0x0001u));
+        return AM_OK;
+    default:
+        /* A select this entry point does not own - including all four of
+         * R0407's - is a caller routing defect, rejected exactly as
+         * am_chipset_custom_read rejects a beam select. */
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+}
+
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing)
 {
+    /*
+     * R0409 (ADR-0025 Decision 5): `changed` is declared HERE, at
+     * function scope, where R0407 declared it inside the /IRQ-edge block
+     * below. That block is no longer the only thing that can require a
+     * re-derivation - the frame wrap sets VERTB - and ADR-0023 Decision
+     * 3's statement that there are exactly TWO derivation points is only
+     * true if both inputs feed ONE flag and ONE call. This is the
+     * "small real restructuring" the design named; nothing else about
+     * the block moved.
+     */
+    int changed = 0;
+
     if (chipset == NULL || timing == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
     }
@@ -406,6 +614,34 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
             /* ...and hpos 0 on line 0 is the frame wrap: CIA-A's TOD is
              * VSync-derived (convention CC-2). */
             (void)am_cia_tod_tick(&chipset->cia_a);
+            /*
+             * R0409 (ADR-0025 Decision 5) - VERTB, THE FIRST
+             * CUSTOM-CHIP HARDWARE INTERRUPT SOURCE. The event is this
+             * same observation: "Bit 5, VERTB, causes an interrupt at
+             * line 0 (start of vertical blank) of the video display
+             * frame" (F-AG8, node0169), and "at line 0" is the frame
+             * wrap's own definition, so the latch instant is
+             * event-accurate rather than conventional.
+             *
+             * IT LATCHES REGARDLESS OF INTENA, which is the R0407 model
+             * unchanged: INTENA gates PRESENTATION, never latching, and
+             * INTREQ is a latch whose only clears are a program's own
+             * INTREQ write and am_chipset_reset (F-II1).
+             *
+             * AND REGARDLESS OF DMACON - a DERIVATION, stated because it
+             * is one: Table 7-6 enumerates what DMAEN enables ("the
+             * channels at bits 8-0", F-AG5) and the beam counter is not
+             * among them, so the wrap fires whatever the DMA control
+             * register holds. Nothing here reads chipset->dmacon, and
+             * that absence is the decision.
+             *
+             * SEC 24.3, THE FIRST-FRAME GAP, INHERITED AND DISCLOSED:
+             * the machine's reset ends at CCK 20, so the chipset never
+             * observes CCK 0 and no VERTB latches in the first frame.
+             * The first fires at the first TRUE wrap.
+             */
+            chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_VERTB);
+            changed = 1;
         }
     }
 
@@ -432,10 +668,13 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * changes no input, so a colour clock in which nothing but the
      * memory moved re-derives nothing - which keeps the common case,
      * every quiet CCK, at two comparisons.
+     *
+     * R0409: the flag is the FUNCTION's now, not this block's, so the
+     * frame wrap's VERTB set and these two edges reach ONE derive_ipl
+     * call between them - one derivation per colour clock, whichever
+     * combination of the three fired.
      */
     {
-        int changed = 0;
-
         if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
             changed = 1;
@@ -449,7 +688,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
         chipset->irq_prev_b = chipset->cia_b.irq_line;
 
         if (changed) {
-            /* Decision 3's first deterministic derivation point. */
+            /* ADR-0023 Decision 3's first deterministic derivation
+             * point - still exactly one call, now with three possible
+             * inputs behind it (ADR-0025 D5). */
             derive_ipl(chipset);
         }
     }

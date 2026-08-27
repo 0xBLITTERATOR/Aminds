@@ -627,12 +627,25 @@ static void test_interim_timing_every_window_arbitrated(void)
      * by F-M4 - ADR-0016 C8): pinned test-visibly so the inference has
      * an observable to expire against if the Custom Chipset milestone
      * ever proves otherwise. After chip's 3 CCK the beam is even; one
-     * tick makes it odd again. */
+     * tick makes it odd again.
+     *
+     * DOCUMENTARY CASUALTY, REWORDED AT R0409 (the R0400 precedent).
+     * The probe address $DFF002 was a PLACEHOLDER when this group was
+     * written and is DMACONR now (ADR-0025 D1), so "reads $0000" needed
+     * to say why. It still reads $0000 - dmacon resets to 0 (CC-13) -
+     * and both figures below are unchanged, which was verified by
+     * running this suite against the R0409 implementation with its
+     * pre-R0409 wording still in place before a word was touched. The
+     * timing claim is untouched in substance and is now stronger: H-M7
+     * is no longer an inference about a placeholder but the live class
+     * of eight responding registers, three of which compose their value
+     * from the beam at the granted CCK. */
     CHECK(am_timing_tick(&m.timing) == AM_OK && m.timing.hpos % 2u == 1u,
           "back onto an odd slot for the custom-register probe");
     before = m.timing.cck;
     CHECK(am_memory_read16(&m.memory, 0xDFF002u, &w) == AM_OK && w == 0x0000u,
-          "custom-register read16 from an odd slot is granted (reads $0000)");
+          "custom-register read16 from an odd slot is granted (DMACONR, reading its "
+          "own reset value $0000 since R0409)");
     CHECK(am_bus_settle(&m.bus) == AM_OK && m.timing.cck - before == 3u,
           "the custom-register window from an odd slot costs 3 CCK - "
           "ARBITRATED by inference H-M7 (R0356, ADR-0016 C8)");

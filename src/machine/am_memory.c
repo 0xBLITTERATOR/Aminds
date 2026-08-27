@@ -36,6 +36,15 @@
  * DISCHARGED. The window bounds and the DEVICE region kind are
  * unchanged; only the timing column moved.
  *
+ * R0409 (ADR-0025) claims FOUR MORE, taking the $DFF000 window's claimed
+ * set from four addresses to EIGHT: Agnus's DMACONR $002 / DMACON $096
+ * through the same two chipset entry points, and the beam pair VPOSR
+ * $004 / VHPOSR $006 through a THIRD one, am_chipset_beam_read, which
+ * needs the master clock as well as the chipset - hence this file's new
+ * const arrow, am_memory_attach_timing. The three-clause resolution
+ * invariant below is UNCHANGED: R0409 adds addresses to clause (1) and
+ * clause (2), not a fourth clause.
+ *
  * R0407 (ADR-0023) claims FOUR ADDRESSES of the $DFF000 placeholder -
  * Paula's INTENA/INTENAR/INTREQ/INTREQR - and with them adds a SECOND
  * resolution level to the timed path (Decision 2). R0406 shipped "the
@@ -56,6 +65,11 @@
  * already follows. am_chipset.h brings am_cia.h with it, which is the
  * whole reason this TU can reach a register file at all. */
 #include "aminds/am_chipset.h"
+/* R0409 (ADR-0025 D2): this TU stores a const pointer to the clock and
+ * hands it to am_chipset_beam_read, so it needs the type am_memory.h
+ * only forward-declares - the same Alternative E3 split am_chipset.c
+ * already uses for exactly the same reason. */
+#include "aminds/am_timing.h"
 #include <stddef.h>
 #include <string.h>
 
@@ -249,13 +263,27 @@ static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
  * their order between themselves is documentation rather than
  * behaviour; clause (1) genuinely precedes both.
  *
- * THE FOUR ADDRESSES, and their DIRECTION: $DFF01C INTENAR and $DFF01E
- * INTREQR are read-only, $DFF09A INTENA and $DFF09C INTREQ write-only.
+ * THE EIGHT ADDRESSES, and their DIRECTION. R0407's four: $DFF01C
+ * INTENAR and $DFF01E INTREQR read-only, $DFF09A INTENA and $DFF09C
+ * INTREQ write-only. R0409's four (ADR-0025 D1): $DFF002 DMACONR,
+ * $DFF004 VPOSR and $DFF006 VHPOSR read-only, $DFF096 DMACON write-only.
  * A read of a write-only address, or a write to a read-only one, is NOT
  * a register access at all: it falls through to the window's own
  * placeholder ($0000 read, write ignored). That is H-M2's placeholder
  * stance applied to direction exactly as it already applies to address,
  * and it is why this helper takes `is_write`.
+ *
+ * $DFF02A VPOSW and $DFF02C VHPOSW are NOT in the switch, deliberately
+ * and not by omission (ADR-0025 D4): writing the beam counters would let
+ * a memory access move Master Machine Time backwards. They keep the
+ * placeholder in both directions.
+ *
+ * THE BEAM PAIR NEEDS TWO ATTACHMENTS, not one. VPOSR and VHPOSR are
+ * composed from the clock, so a memory with a chipset but no clock must
+ * resolve them to the placeholder - the extra guard below, which is the
+ * decode's whole share of ADR-0025 D2. The resulting mixed wiring state
+ * has no hardware analogue and is what the suites'
+ * machine_wiring_is_sound predicate exists to exclude.
  *
  * `masked` is taken to the WORD CONTAINING it, so an odd byte address
  * resolves to its register's low lane. The word accessors additionally
@@ -272,6 +300,14 @@ static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
  * Returns 0 for the BENCH POSTURE too, where no chipset is attached and
  * the whole window keeps the DEVICE placeholder it has had since R0355.
  */
+/* R0409: the two selects am_chipset_beam_read owns, in one place, so
+ * the decode and the dispatch below cannot drift apart. */
+static int custom_reg_is_beam(uint8_t reg)
+{
+    return reg == (uint8_t)AM_CHIPSET_CUSTOM_VPOSR
+        || reg == (uint8_t)AM_CHIPSET_CUSTOM_VHPOSR;
+}
+
 static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
                                 int is_write, uint8_t *out_reg)
 {
@@ -286,14 +322,51 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
     case 0x00DFF01Eu: reg = AM_CHIPSET_CUSTOM_INTREQR; writable = 0; break;
     case 0x00DFF09Au: reg = AM_CHIPSET_CUSTOM_INTENA;  writable = 1; break;
     case 0x00DFF09Cu: reg = AM_CHIPSET_CUSTOM_INTREQ;  writable = 1; break;
+    case 0x00DFF002u: reg = AM_CHIPSET_CUSTOM_DMACONR; writable = 0; break;
+    case 0x00DFF096u: reg = AM_CHIPSET_CUSTOM_DMACON;  writable = 1; break;
+    case 0x00DFF004u: reg = AM_CHIPSET_CUSTOM_VPOSR;   writable = 0; break;
+    case 0x00DFF006u: reg = AM_CHIPSET_CUSTOM_VHPOSR;  writable = 0; break;
     default:
         return 0; /* every other window address stays placeholder (H-M2) */
     }
     if (is_write != writable) {
         return 0;
     }
+    if (custom_reg_is_beam(reg) && memory->timing == NULL) {
+        return 0; /* ADR-0025 D2: the beam needs the clock as well */
+    }
     *out_reg = reg;
     return 1;
+}
+
+/*
+ * R0409 (ADR-0025 D2): which of the three chipset entry points a
+ * resolved select belongs to, and the dispatch itself.
+ *
+ * The beam pair is a STATED DEPARTURE from ADR-0023 D2's single
+ * custom-read function - that one cannot carry the clock without the
+ * chipset storing a pointer to it, and no pointer may enter
+ * am_chipset_t. So the decode produces one select space and this
+ * function routes it, which keeps the three-clause invariant above
+ * intact: there is still exactly one decode, not two.
+ *
+ * The status is discarded on the same structural argument as everywhere
+ * else in this file: custom_reg_for_cycle only ever produces a
+ * matching-direction select on an attached, initialized chipset, and for
+ * a beam select it has already established the clock is attached too.
+ * Were it ever to fail, `word` stays $0000 - the window's own
+ * placeholder - so no invented datum can reach the program.
+ */
+static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg)
+{
+    uint16_t word = 0x0000u;
+
+    if (custom_reg_is_beam(reg)) {
+        (void)am_chipset_beam_read(memory->chipset, memory->timing, reg, &word);
+    } else {
+        (void)am_chipset_custom_read(memory->chipset, reg, &word);
+    }
+    return word;
 }
 
 static uint8_t storage_byte_read(const am_memory_t *memory, resolved_t r)
@@ -350,6 +423,14 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
      * latches the addressed one, so the even byte is D15-8 and the odd
      * byte D7-0. `move.b $DFF01D,D0` reads INTENAR's low byte.
      *
+     * R0409 (ADR-0025 D1) gives the rule a PRIMARY-SOURCE CONSUMER
+     * rather than only a derivation: node02D3's sprite_move.asm, in
+     * Commodore's own example code, reads `MOVE.B VHPOSR(a0),d6` - a
+     * byte read at the EVEN address to get V7-V0, which is exactly what
+     * this line does. The four addresses this release adds obey it
+     * unchanged, and the dispatch to the beam's own entry point happens
+     * inside custom_read_word.
+     *
      * The status is discarded for the same structural reason
      * am_cia_read's is: custom_reg_for_cycle only ever produces a
      * matching-direction select on an attached chipset, and an attached
@@ -359,7 +440,7 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
      * reach the program.
      */
     if (custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg)) {
-        (void)am_chipset_custom_read(memory->chipset, reg, &word);
+        word = custom_read_word(memory, reg);
         return ((address & 1u) == 0u) ? (uint8_t)(word >> 8)
                                       : (uint8_t)(word & 0x00FFu);
     }
@@ -413,10 +494,12 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
      * deterministic choice is to do nothing, and the discharge trigger
      * is documented OCS bus behaviour.
      *
-     * Stated here rather than left to fall through: the two READ-only
+     * Stated here rather than left to fall through: the READ-only
      * addresses reach the same silence by direction mismatch and the
-     * window's placeholder, and the DEVICE placeholder would swallow
-     * these two as well. The clause exists so CC-7 is a decision a
+     * window's placeholder, and the DEVICE placeholder would swallow the
+     * write-only ones as well. R0409's DMACON $DFF096 joins the clause
+     * with no change of its own - CC-7 was written for the family, not
+     * for two specific addresses. The clause exists so CC-7 is a decision a
      * reader can find, not an accident of what happens to be
      * downstream (Manifest Sec 7.2).
      */
@@ -480,7 +563,6 @@ static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int 
     uint8_t high_byte;
     uint8_t low_byte;
     uint8_t reg = 0u;
-    uint16_t word = 0x0000u;
 
     /*
      * R0407, CLAUSE (1) - the word-level resolution, first (ADR-0023
@@ -491,8 +573,7 @@ static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int 
      */
     if (timed && (address & 1u) == 0u
             && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg)) {
-        (void)am_chipset_custom_read(memory->chipset, reg, &word);
-        return word;
+        return custom_read_word(memory, reg);
     }
 
     if (timed) {
@@ -621,6 +702,24 @@ am_status_t am_memory_attach_chipset(am_memory_t *memory, struct am_chipset *chi
         return AM_ERROR_NOT_INITIALIZED;
     }
     memory->chipset = chipset;
+    return AM_OK;
+}
+
+/* R0409 (ADR-0025 D2): the third attach, in the shape of the two above
+ * verbatim - ADR-0022 D3's own pattern, which is itself ADR-0015's.
+ * Nothing is validated about the clock beyond non-NULL for the same
+ * reason nothing is validated about the bus or the chipset: the one
+ * wiring site initializes every subsystem before wiring any of them. */
+am_status_t am_memory_attach_timing(am_memory_t *memory,
+                                    const struct am_timing *timing)
+{
+    if (memory == NULL || timing == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    memory->timing = timing;
     return AM_OK;
 }
 

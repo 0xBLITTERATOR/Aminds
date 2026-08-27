@@ -223,6 +223,13 @@ static int machine_wiring_is_sound(const am_machine_t *m)
 {
     return m->memory.bus == &m->bus
         && m->memory.chipset == &m->chipset
+        /* R0409 (ADR-0025 Consequences): memory's THIRD wiring pointer,
+         * and the obligation is stated by PREDICATE - every file
+         * defining this helper learns it, all eight of them. Asserted as
+         * pointer IDENTITY rather than non-NULL: the hazard is not an
+         * absent clock but a DIFFERENT one, diverging from the clock the
+         * bus arbitrated on. */
+        && m->memory.timing == &m->timing
         && m->bus.timing == &m->timing
         && m->bus.chipset == &m->chipset
         && m->bus.initialized == 1;

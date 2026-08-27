@@ -129,6 +129,14 @@
  */
 struct am_bus;
 struct am_chipset;
+/*
+ * R0409 (ADR-0025 Decision 2) adds the THIRD on identical terms, and one
+ * extra term of its own: the pointer is CONST-QUALIFIED. Memory reads
+ * the clock to compose the beam registers and may never advance it
+ * (ADR-0013 Decision 3(d) - initiation is not ownership), so the arrow
+ * is one-way AND read-only.
+ */
+struct am_timing;
 
 typedef struct am_memory {
     int initialized;
@@ -148,22 +156,56 @@ typedef struct am_memory {
     struct am_bus *bus;
     /*
      * The custom chipset this memory routes its two CIA windows to, and
-     * since R0407 four addresses of the custom-register window as well,
-     * or NULL (R0406 ADR-0022 D3; R0407 ADR-0023 D2).
+     * since R0407 addresses of the custom-register window as well -
+     * Paula's four, and Agnus's four since R0409 - or NULL (R0406
+     * ADR-0022 D3; R0407 ADR-0023 D2; R0409 ADR-0025 D1).
      *
      * NULL - the zero-init value - IS the bench posture, stated rather
      * than defaulted: with no chipset attached, $BFD000-$BFDFFF,
-     * $BFE000-$BFEFFF and Paula's four claimed addresses inside
-     * $DFF000-$DFFFFF all fall back to the DEVICE placeholder exactly
-     * as they did before their Release claimed them (reads $00/$0000,
+     * $BFE000-$BFEFFF and all EIGHT claimed addresses inside
+     * $DFF000-$DFFFFF fall back to the DEVICE placeholder exactly as
+     * they did before their Release claimed them (reads $00/$0000,
      * writes ignored). A composed machine has this set from
      * am_machine_init onward and never unset, exactly like `bus`.
+     *
+     * The beam pair $DFF004/$DFF006 needs the clock below IN ADDITION
+     * to this pointer; either one absent and the two addresses keep the
+     * placeholder.
      *
      * Wiring, not state (ADR-0015 Decision 8): set once, survives
      * am_memory_reset, and excluded from cross-instance state
      * comparisons whose helpers assert its topology instead.
      */
     struct am_chipset *chipset;
+    /*
+     * The master clock this memory composes the BEAM registers from, or
+     * NULL (R0409, ADR-0025 Decision 2).
+     *
+     * NULL - the zero-init value - IS the bench posture, on exactly the
+     * terms `bus` and `chipset` above state: with no clock attached,
+     * $DFF004 (VPOSR) and $DFF006 (VHPOSR) fall back to the DEVICE
+     * placeholder. Both attachments are required for the beam, and the
+     * MIXED STATE - chipset attached, clock NULL, so $DFF002 answers
+     * live while $DFF004 does not - has no hardware analogue at all.
+     * That is not a hole: it is exactly what the test suites'
+     * `machine_wiring_is_sound` predicate exists to exclude, which is
+     * why ADR-0025 states the wiring obligation by PREDICATE and why
+     * the predicate asserts pointer IDENTITY (`memory.timing ==
+     * &machine.timing`) rather than mere non-NULL. The hazard is not an
+     * absent clock; it is a DIFFERENT one, diverging from the clock the
+     * bus arbitrated on.
+     *
+     * CONST, and it is the whole point of Alternative F's rejection: the
+     * clock could have been reached through `bus->timing` without a
+     * third attach, and that is precisely the two-hop implicit path
+     * Manifest Sec 16.3 prohibits. One explicit const arrow at the one
+     * wiring site costs one pointer and keeps every edge visible.
+     *
+     * Wiring, not state (ADR-0015 Decision 8): set once, survives
+     * am_memory_reset, and excluded from cross-instance state
+     * comparisons whose helpers assert its topology instead.
+     */
+    const struct am_timing *timing;
     /*
      * The reset ROM overlay (R0357, ADR-0016 Decisions 4/5; AHRM
      * node0171 via F-M2): while non-zero, the six TIMED accessors -
@@ -277,8 +319,9 @@ am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
  *     window, keeps the DEVICE placeholder (H-M2 applied to direction)
  *
  * That window's own row is unchanged - still DEVICE, still ARBITRATED
- * by inference H-M7, which those four live registers now make an
- * OBSERVABLE hypothesis for the first time.
+ * by inference H-M7, which those four live registers made an OBSERVABLE
+ * hypothesis for the first time (R0409 takes them to eight, and makes
+ * three of the eight compose their VALUE from the granted CCK).
  *
  * ALL WIRING IS PERFORMED BY am_machine_init, AND BY NOTHING ELSE
  * (ADR-0015 Decision 1), which is also what guarantees the attached
@@ -291,6 +334,41 @@ am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
  */
 am_status_t am_memory_attach_chipset(am_memory_t *memory,
                                      struct am_chipset *chipset);
+
+/*
+ * Attaches the master clock, turning $DFF004 (VPOSR) and $DFF006
+ * (VHPOSR) from DEVICE placeholders into the LIVE BEAM (R0409, ADR-0025
+ * Decision 2). The decode this creates, on top of the chipset's:
+ *
+ *   - $DFF004 VPOSR and $DFF006 VHPOSR, READ only, and only when BOTH
+ *     this pointer and `chipset` are attached - either one absent and
+ *     the two addresses keep the window's placeholder
+ *   - the values are composed by am_chipset_beam_read from hpos/vpos at
+ *     the CCK the transfer happens on, and nothing is stored anywhere:
+ *     the clock is the ONE owner of the counters (Manifest Sec 15.6)
+ *   - $DFF02A VPOSW and $DFF02C VHPOSW are DELIBERATELY NOT CLAIMED
+ *     (Decision 4): the counters are Master Machine Time's own, and a
+ *     device-window write that rewrote them would let a memory access
+ *     move machine time BACKWARDS. Trigger: a real consumer, or the
+ *     interlace work.
+ *
+ * The window's own row is untouched - still DEVICE, still ARBITRATED by
+ * inference H-M7, which the beam registers make consequential in a new
+ * way: VHPOSR is the first register in this codebase whose VALUE depends
+ * on WHEN the cycle is granted. The emergent, historically faithful
+ * consequence is that a CPU-visible beam read always lands on an even
+ * hpos, because "the 68000 uses only the even-numbered memory access
+ * cycles" (F-AG3).
+ *
+ * ALL WIRING IS PERFORMED BY am_machine_init, AND BY NOTHING ELSE
+ * (ADR-0015 Decision 1).
+ *
+ * Params: memory - must be initialized. timing - must be non-NULL;
+ *         detaching is not an operation this model has.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_memory_attach_timing(am_memory_t *memory,
+                                    const struct am_timing *timing);
 
 /*
  * Loads a System ROM image. Host-level and untimed: this models

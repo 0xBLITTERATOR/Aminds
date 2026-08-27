@@ -93,6 +93,21 @@ am_status_t am_machine_init_with_profile(am_machine_t *machine,
     if (status != AM_OK) {
         return status;
     }
+    /*
+     * R0409 (ADR-0025 Decision 2): and the master clock, so memory can
+     * compose the beam registers $DFF004/$DFF006 from hpos and vpos.
+     * THE SAME CLOCK THE BUS ARBITRATES ON - the pointer identity the
+     * suites' machine_wiring_is_sound predicate asserts, because the
+     * hazard is not an absent clock but a divergent one. Const on
+     * memory's side: memory READS machine time and never advances it
+     * (ADR-0013 Decision 3(d)). Reached explicitly rather than through
+     * `bus->timing`, which would be the two-hop implicit path Manifest
+     * Sec 16.3 prohibits (ADR-0025 Alternative F).
+     */
+    status = am_memory_attach_timing(&machine->memory, &machine->timing);
+    if (status != AM_OK) {
+        return status;
+    }
 
     /* Recorded LAST, alongside `initialized`: a machine that failed to
      * compose must not look like one that knows what it is. */

@@ -1,6 +1,6 @@
 # R0409 — Agnus Skeleton: Beam, DMACON, VERTB
 
-**Status:** OPEN, at Gate 2 — **Date:** 2026-08-28 — **New ADR:**
+**Status:** FROZEN — **Date:** 2026-08-28 — **New ADR:**
 ADR-0025 (the Agnus skeleton).
 
 First release of the Agnus component (milestone order: after the CIA
@@ -73,7 +73,19 @@ grid stays checked data until its requesters arrive.
   milestone's meta-corrective: *a corrective is not applied until it
   is executed and its execution is shown*. All three reports
   archived in `docs/`. ADR-0025: Accepted subject to ratification.
-- **Gate 3 (Opus, rule 13):** next.
+- **Gate 3 (2026-08-28, Opus, rule 13):** green — verify 26,040 →
+  **26,151 / 0** (+111, the new `test_agnus_skeleton.c`); the
+  casualty sweep re-run against this implementation BEFORE any test
+  text was edited (all numeric assertions proven to survive); five
+  mutation checks; three test-authoring bugs found and fixed (one an
+  unspecified-evaluation-order hazard). Eight rule-14 items in the
+  validation report — item 5 names the one place the implementation
+  is stricter than the suite can prove.
+- **Gate 4 (2026-08-28):** independent confirmation by the
+  orchestrating session; key sites read; all items accepted.
+- **Gate 5:** this freeze. ADR-0025: Accepted subject to
+  ratification — Francesco's, with the delta explained at
+  hand-over.
 
 ## 3. Deliverables
 
