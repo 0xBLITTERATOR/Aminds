@@ -259,6 +259,51 @@ typedef struct am_bus {
      */
     uint8_t prev_ipl;
     /*
+     * R0407: the EXPANSION CONNECTOR's raw drive of IPL2-IPL0
+     * (ADR-0023 Decision 4). 0-7, and 0 - no line pulled - at init and
+     * at reset.
+     *
+     * OWNER: the bus, and the reason is a source rather than a
+     * preference. RKM node0305 says the connector's interrupt "does not
+     * pass through the 4703 interrupt controller circuitry": it is a
+     * SECOND DRIVER of the same three wires, not chipset state, so
+     * Sec 15.6 gives the chipset no claim to it and am_chipset_ipl must
+     * not report a level the chipset is not presenting. The bus already
+     * owns the wires' sampling history in `prev_ipl`, which is why the
+     * drive lives beside it.
+     *
+     * SOLE CONSUMER: am_machine_step's boundary poll, which composes
+     * `chipset level | external_ipl` - CONVENTION CC-9, the bitwise OR
+     * of two 3-bit encodings, applied AT THE READ POINT and at no
+     * derivation point, so a level written between two steps is seen by
+     * the very next poll.
+     *
+     * TWO DISCLOSED CONSEQUENCES (Sec 24.3), recorded where the field
+     * is, so that whoever gives it a real driver meets them. (i) OR
+     * makes level 7 - the unmaskable exception - SYNTHESISABLE from two
+     * sub-7, individually maskable drivers: Paula 3 with connector 4
+     * composes to 7 and takes the NMI. A Zorro card or a debug fixture
+     * could therefore manufacture NMIs that violate DISABLE critical
+     * sections, which is exactly node0305's own warning. (ii) A
+     * connector level held at 7 forces the wires to 7 regardless of
+     * Paula and, after the first NMI entry, the level-7 edge rule
+     * presents nothing further - so Paula's pending levels are masked
+     * while the hold lasts. That is the faithful behaviour of holding
+     * all three lines low.
+     *
+     * PREMISE HONESTY: the wired composition of Paula's own output stage
+     * with the connector's is UNSOURCED - node0152's open-drain
+     * statement is about the 8520's /IRQ pin, not Paula's outputs -
+     * which is precisely why CC-9 is a numbered convention and not an
+     * inference. Discharge: A500 schematics or connector drive
+     * documentation.
+     *
+     * NO DRIVER EXISTS YET. Until one does this is deterministic
+     * INTERFACE STATE that tests drive directly, which is what the R0353
+     * boundary-poll suites migrated onto when `ipl` became Paula's.
+     */
+    uint8_t external_ipl;
+    /*
      * R0396 - the trace hook. NULL means off, which is the state
      * am_bus_init leaves it in and the state every existing test
      * therefore runs in. Identity-like in that reset does not clear it:

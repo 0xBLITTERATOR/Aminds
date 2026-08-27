@@ -147,15 +147,17 @@ typedef struct am_memory {
      */
     struct am_bus *bus;
     /*
-     * The custom chipset this memory routes its two CIA windows to, or
-     * NULL (R0406, ADR-0022 Decision 3).
+     * The custom chipset this memory routes its two CIA windows to, and
+     * since R0407 four addresses of the custom-register window as well,
+     * or NULL (R0406 ADR-0022 D3; R0407 ADR-0023 D2).
      *
      * NULL - the zero-init value - IS the bench posture, stated rather
-     * than defaulted: with no chipset attached, $BFD000-$BFDFFF and
-     * $BFE000-$BFEFFF fall back to the DEVICE placeholder exactly as
-     * they did before this Release (reads $00, writes ignored). A
-     * composed machine has this set from am_machine_init onward and
-     * never unset, exactly like `bus`.
+     * than defaulted: with no chipset attached, $BFD000-$BFDFFF,
+     * $BFE000-$BFEFFF and Paula's four claimed addresses inside
+     * $DFF000-$DFFFFF all fall back to the DEVICE placeholder exactly
+     * as they did before their Release claimed them (reads $00/$0000,
+     * writes ignored). A composed machine has this set from
+     * am_machine_init onward and never unset, exactly like `bus`.
      *
      * Wiring, not state (ADR-0015 Decision 8): set once, survives
      * am_memory_reset, and excluded from cross-instance state
@@ -178,8 +180,12 @@ typedef struct am_memory {
      * write that comes through its own byte path and applies it to
      * ITSELF. The CIA never calls memory. The RESET instruction no
      * longer touches this field either: it latches a CPU-visible pulse
-     * that the machine consumes by resetting both CIAs and re-applying
-     * the derived level.
+     * that the machine consumes by resetting the chipset and
+     * re-applying the derived level. (R0406 wrote "by resetting both
+     * CIAs"; R0407 replaced those two calls with the ONE chipset entry
+     * point, so external reset reaches Paula's registers too and the
+     * machine stops selecting chip internals from outside the boundary
+     * - ADR-0023 D6, Manifest Sec 14.2.)
      *
      * am_memory_set_overlay remains public and callers may still use it
      * directly - the harnesses' `am_memory_set_overlay(mem, 0)` on a
@@ -258,6 +264,21 @@ am_status_t am_memory_attach_bus(am_memory_t *memory, struct am_bus *bus);
  * modelled yet (ADR-0022 D7), which is a live, disclosed fidelity debt
  * from this Release forward - CIA-polling code runs measurably fast in
  * machine time until the E-sync release repays it (Sec 24.3).
+ *
+ * R0407 (ADR-0023 D2) attaches PAULA's interrupt registers on exactly
+ * the same terms, through the same pointer and the same bench posture:
+ *
+ *   - $DFF01C INTENAR and $DFF01E INTREQR, READ only
+ *   - $DFF09A INTENA  and $DFF09C INTREQ,  WRITE only
+ *   - a word access resolves these BEFORE any byte composition, because
+ *     the SET/CLR protocol must reach Paula whole; a byte READ takes the
+ *     addressed lane and a byte WRITE is ignored (CC-7)
+ *   - an access in the wrong direction, and every other address in the
+ *     window, keeps the DEVICE placeholder (H-M2 applied to direction)
+ *
+ * That window's own row is unchanged - still DEVICE, still ARBITRATED
+ * by inference H-M7, which those four live registers now make an
+ * OBSERVABLE hypothesis for the first time.
  *
  * ALL WIRING IS PERFORMED BY am_machine_init, AND BY NOTHING ELSE
  * (ADR-0015 Decision 1), which is also what guarantees the attached

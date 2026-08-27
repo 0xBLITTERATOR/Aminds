@@ -100,6 +100,84 @@ am_status_t am_chipset_slot_is_cpu_eligible(uint16_t cck, int *out_eligible)
     return AM_OK;
 }
 
+/*
+ * R0407 - THE PAULA LEVEL, AND THE ONE PLACE IT IS COMPUTED
+ * (ADR-0023 Decision 3).
+ *
+ * F-II5's bit -> level map, transcribed from node0036's own table. This
+ * is DATA, and it is the whole of what the sources state:
+ *
+ *   level 1  bit  0 TBE     bit  1 DSKBLK  bit  2 SOFT
+ *   level 2  bit  3 PORTS
+ *   level 3  bit  4 COPER   bit  5 VERTB   bit  6 BLIT
+ *   level 4  bits 7-10 AUD0-AUD3
+ *   level 5  bit 11 RBF     bit 12 DSKSYN
+ *   level 6  bit 13 EXTER
+ *
+ * Twelve of the fourteen have no source wired to them yet and are
+ * reachable only by a software INTREQ write - deliberately (ADR-0023
+ * D7: "sources not yet wired stay unwired"). They are in the table
+ * because the table is the source's, not because this Release drives
+ * them.
+ */
+static const uint8_t k_intreq_bit_level[14] = {
+    1u, 1u, 1u,
+    2u,
+    3u, 3u, 3u,
+    4u, 4u, 4u, 4u,
+    5u, 5u,
+    6u
+};
+
+/*
+ * THE DERIVATION ITSELF, an INFERENCE and labelled as one (ADR-0023 D3
+ * corrects revision 1, which wrongly called it a transcription). What
+ * the sources state directly is the gate: rkm_030A's handler reads "the
+ * 4703 INTENAR and INTREQR registers values AND'ed together", and F-II3
+ * gives INTEN the power to disable "all interrupts". What is INFERRED is
+ * that the answer is the HIGHEST pending level, from two statements
+ * neither of which says "highest" in so many words: rkm_0303 describes
+ * Paula "placing the priority level of the request" on three lines that
+ * can only encode ONE level at a time, and rkm_0304 says interrupts "may
+ * nest only in the direction of higher priority" - which requires the
+ * lower request to stay latched and present afterwards, exactly what
+ * F-II1's "not automatically reset" provides.
+ *
+ * The scan is an explicit maximum over the set bits rather than "the
+ * level of the highest set bit". The table above happens to be
+ * monotonic, so the two agree today - but relying on that would make
+ * the code's correctness depend on a property of the DATA that nothing
+ * states or checks, which is the shape Manifest Sec 7.2 exists to
+ * prevent. Fourteen iterations at most, on a path that runs once per
+ * colour clock only when something changed.
+ *
+ * EAGER, NEVER LAZY (Alternative B, rejected narrowly): the two callers
+ * below are the only ones, and both run at a deterministic point. A
+ * level derived inside am_chipset_ipl would make this field a cache and
+ * would silently break what machine_state_equal's memcmp MEANS.
+ */
+static void derive_ipl(am_chipset_t *chipset)
+{
+    uint16_t pending;
+    uint8_t level = 0u;
+    unsigned bit;
+
+    if ((chipset->intena & AM_CHIPSET_INT_INTEN) == 0u) {
+        /* F-II3: the master enable off means no level at all, whatever
+         * is latched underneath. Nothing is cleared - INTEN gates. */
+        chipset->ipl = 0u;
+        return;
+    }
+    pending = (uint16_t)(chipset->intreq & chipset->intena & AM_CHIPSET_INTREQ_MASK);
+    for (bit = 0u; bit < 14u; bit++) {
+        if ((pending & (uint16_t)(1u << bit)) != 0u
+                && k_intreq_bit_level[bit] > level) {
+            level = k_intreq_bit_level[bit];
+        }
+    }
+    chipset->ipl = level;
+}
+
 am_status_t am_chipset_init(am_chipset_t *chipset)
 {
     am_status_t status;
@@ -111,9 +189,18 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
     /*
      * R0406 (ADR-0022 D2): the chipset owns the two 8520 instances, so
      * it constructs them. The whole-struct memset above is what keeps
-     * am_chipset_t's own PADDING zero, which is what makes the four
+     * am_chipset_t's own PADDING zero, which is what makes the five
      * test files' cross-instance memcmp a legitimate determinism check;
-     * am_cia_init memsets each instance for the same reason.
+     * am_cia_init memsets each instance for the same reason. (R0406
+     * wrote "four" and its own new suite was the fifth; corrected in
+     * place by R0407, which needs the same memcmp to cover Paula's two
+     * registers and the two prev-line scalars.)
+     *
+     * R0407's four new fields - intena, intreq, irq_prev_a, irq_prev_b -
+     * take their initial zero from that same memset and need no line of
+     * their own here. am_chipset_reset zeroes them EXPLICITLY, because
+     * it may not memset the whole struct: `initialized` has to survive
+     * a reset.
      */
     status = am_cia_init(&chipset->cia_a);
     if (status != AM_OK) {
@@ -145,6 +232,26 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      */
     chipset->ipl = 0u;
     /*
+     * R0407 (ADR-0023 Decision 6): and so does the rest of the backbone.
+     * "The 68000 RESET instruction works much like external reset or
+     * power on" (node0171) - the same sentence that governs the CIA
+     * clause below governs this one, so external reset resets the WHOLE
+     * chipset and a post-RESET machine cannot hold INTENA=$C000 with a
+     * latched request any more than a powered-on one can. The edge
+     * detector's memory zeroes with them, so the first CIA assertion
+     * after a reset is a genuine falling edge.
+     *
+     * am_bus_t.external_ipl deliberately does NOT reset here: it is the
+     * expansion connector's, not the chipset's (Decision 4). It resets
+     * with am_bus_reset, which is a different question with a different
+     * answer, and this comment exists so the omission reads as a
+     * decision rather than an oversight.
+     */
+    chipset->intena = 0u;
+    chipset->intreq = 0u;
+    chipset->irq_prev_a = 0u;
+    chipset->irq_prev_b = 0u;
+    /*
      * R0406: and both CIAs go to node0153's documented RES state -
      * "the port pins are set as inputs and port registers to zero ...
      * the timer control registers are set to zero and the timer latches
@@ -172,6 +279,83 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
         return AM_ERROR_NOT_INITIALIZED;
     }
     *out_level = chipset->ipl;
+    return AM_OK;
+}
+
+am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
+                                   uint16_t *out_value)
+{
+    if (chipset == NULL || out_value == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    /*
+     * The stored value, whole. Bit 15 is already 0 in both registers
+     * because the SET/CLR bit is protocol and never reaches storage -
+     * convention CC-8 satisfied by the write's own mask rather than by a
+     * second mask here, which keeps ONE place responsible for what a
+     * register can hold.
+     *
+     * A select this direction does not own is the CALLER's routing
+     * defect and is rejected, never masked or coerced into the nearest
+     * legal one - am_cia_read's contract for a register select above 15,
+     * applied to direction. The memory decode resolves a direction
+     * mismatch to the window's placeholder and never calls with one.
+     */
+    switch (reg) {
+    case AM_CHIPSET_CUSTOM_INTENAR:
+        *out_value = chipset->intena;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_INTREQR:
+        *out_value = chipset->intreq;
+        return AM_OK;
+    default:
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+}
+
+am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t value)
+{
+    uint16_t *target;
+    uint16_t mask;
+
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    switch (reg) {
+    case AM_CHIPSET_CUSTOM_INTENA:
+        target = &chipset->intena;
+        mask = AM_CHIPSET_INTENA_MASK;
+        break;
+    case AM_CHIPSET_CUSTOM_INTREQ:
+        target = &chipset->intreq;
+        mask = AM_CHIPSET_INTREQ_MASK;
+        break;
+    default:
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    /*
+     * F-II2, transcribed: "if bit 15 is a 1, then the bits that are 1
+     * are set; if bit 15 is a 0, then the bits that are 1 are cleared" -
+     * and the 0-bits are untouched either way, which is what lets two
+     * unrelated pieces of software share one register.
+     *
+     * The stored width is applied on the SET path only, because that is
+     * the only path that can introduce a bit; clearing a bit the
+     * register cannot hold is a no-op by arithmetic.
+     */
+    if ((value & AM_CHIPSET_INT_SETCLR) != 0u) {
+        *target = (uint16_t)(*target | (uint16_t)(value & mask));
+    } else {
+        *target = (uint16_t)(*target & (uint16_t)~value);
+    }
+    /* Decision 3's second deterministic derivation point. */
+    derive_ipl(chipset);
     return AM_OK;
 }
 
@@ -215,6 +399,51 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
             /* ...and hpos 0 on line 0 is the frame wrap: CIA-A's TOD is
              * VSync-derived (convention CC-2). */
             (void)am_cia_tod_tick(&chipset->cia_a);
+        }
+    }
+
+    /*
+     * R0407 (ADR-0023 Decision 5, interpretation I-4) - THE PORTS/EXTER
+     * WIRING, sampled after the CIA streams above because the streams
+     * are what can have changed a line during this colour clock.
+     *
+     * F-II4 is transition-worded: the INTREQ bit "becomes a 1 WHEN the
+     * system line ... BECOMES a logic 0", so what is detected is the
+     * FALLING edge - the transition from released to asserted - and not
+     * the level. The board wiring is CIA-A -> INT2* -> bit 3 (PORTS,
+     * level 2) and CIA-B -> INT6* -> bit 13 (EXTER, level 6).
+     *
+     * WHAT THIS DELIBERATELY DOES NOT DO, in both directions: a line
+     * that stays asserted sets the bit once and not again (which is what
+     * makes RKM node030C's warned-of loss reachable - clear INTREQ
+     * before satisfying the CIA and the interrupt is gone, because the
+     * line never rose and so cannot fall again), and a line RELEASING
+     * clears nothing at all, because INTREQ is a latch (F-II1) whose
+     * only clears are a program's INTREQ write and am_chipset_reset.
+     *
+     * `changed` tracks the DERIVATION INPUTS only. Updating irq_prev_*
+     * changes no input, so a colour clock in which nothing but the
+     * memory moved re-derives nothing - which keeps the common case,
+     * every quiet CCK, at two comparisons.
+     */
+    {
+        int changed = 0;
+
+        if (chipset->cia_a.irq_line != 0u && chipset->irq_prev_a == 0u) {
+            chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_PORTS);
+            changed = 1;
+        }
+        chipset->irq_prev_a = chipset->cia_a.irq_line;
+
+        if (chipset->cia_b.irq_line != 0u && chipset->irq_prev_b == 0u) {
+            chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_EXTER);
+            changed = 1;
+        }
+        chipset->irq_prev_b = chipset->cia_b.irq_line;
+
+        if (changed) {
+            /* Decision 3's first deterministic derivation point. */
+            derive_ipl(chipset);
         }
     }
     return AM_OK;

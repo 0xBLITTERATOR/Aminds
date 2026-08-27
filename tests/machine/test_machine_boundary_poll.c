@@ -15,9 +15,19 @@
  * What is under test:
  *
  *   - am_chipset_ipl: the level the chipset PRESENTS on IPL2-IPL0
- *     (F-11's semantics - the request IS the level being held). A
- *     placeholder value until Paula; tests drive it as deterministic
- *     interface state.
+ *     (F-11's semantics - the request IS the level being held).
+ *     R0407 MIGRATION (ADR-0023 D4): this used to read "a placeholder
+ *     value until Paula; tests drive it as deterministic interface
+ *     state", and that is no longer true - `ipl` is DERIVED from
+ *     INTENA/INTREQ and Paula is its only author. The deterministic
+ *     interface state a test may drive is bus.external_ipl, the
+ *     expansion connector's own drive of the same three wires
+ *     (rkm_0305), which the poll composes with Paula's level under
+ *     convention CC-9. The fifteen `m.chipset.ipl = N` sites in this
+ *     file became `m.bus.external_ipl = N`; the SEMANTICS of every
+ *     assertion below are unchanged - present a level, observe the
+ *     poll - which is why the migration is a rename and not a
+ *     rewrite.
  *   - am_machine_step's COMPLETE three-clause definition (ADR-0013
  *     Decision 2, ADR-0015 Decisions 10/11): the boundary poll at the
  *     step's start (H-7's convention), clause (ii) as a whole step,
@@ -39,11 +49,13 @@
  *
  * NOT covered here, deliberately and by R0353's own scope boundary:
  * any real interrupt SOURCE (Paula's INTENA/INTREQ are a second,
- * independent masking layer, upstream of the SR mask - Custom Chipset);
- * the E-clock model (H-6 open, deferred to the milestone that must
- * build one anyway for CIA accesses); trace; exception priority
- * arbitration beyond the trivial boundary case (there is still only one
- * boundary-pending source).
+ * independent masking layer, upstream of the SR mask - they arrived
+ * with R0407 and are covered by test_machine_interrupts.c, which this
+ * file deliberately does not duplicate); the E-clock model (H-6 open,
+ * deferred to the milestone that must build one anyway for CIA
+ * accesses); trace; exception priority arbitration beyond the trivial
+ * boundary case (R0407 checked that trigger and did not trip it - there
+ * is still only one boundary-pending source).
  */
 #include "aminds/am_machine.h"
 #include "aminds/am_bus.h"
@@ -118,8 +130,11 @@ static int g_failures = 0;
  * test-support header, exactly as R0352 established: three small copies
  * of a comparison, each next to the assertions it serves, are cheaper
  * than a new build dependency between suites. This copy carries the two
- * fields R0353 adds - chipset.ipl and bus.prev_ipl - because they are
- * state, not wiring, and the determinism property has to cover them.
+ * fields R0353 adds - chipset.ipl and bus.prev_ipl - and the one R0407
+ * adds - bus.external_ipl - because they are state, not wiring, and the
+ * determinism property has to cover them. chipset.ipl rides in the
+ * chipset memcmp; the two bus fields do not, because the bus is
+ * compared field by field.
  */
 static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
 {
@@ -163,6 +178,12 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     }
     if (a->bus.prev_ipl != b->bus.prev_ipl) {
         return 0;
+    }
+    if (a->bus.external_ipl != b->bus.external_ipl) {
+        return 0; /* R0407 (ADR-0023 D4): the expansion connector's raw
+                   * drive. The bus is compared FIELD BY FIELD, so unlike
+                   * the memcmp'd chipset it is covered NOWHERE until it
+                   * is named here - in all five of these helpers. */
     }
     return 1;
 }
@@ -292,7 +313,8 @@ static void test_a_level_0_poll_leaves_clause_iii_byte_identical(void)
           "a reset chipset presents level 0 - \"all lines negated indicates no interrupt "
           "request\" (M68000 UM Sec 6.3.2), the valid idle encoding");
     CHECK(am_chipset_ipl(&m.chipset, &level) == AM_OK && level == 0u,
-          "am_chipset_ipl reports that level - the placeholder Paula will one day drive");
+          "am_chipset_ipl reports that level - since R0407 the level Paula DERIVES from "
+          "INTENA/INTREQ, which after a reset are both zero (ADR-0023 D3/D6)");
     CHECK(m.bus.prev_ipl == 0u,
           "the bus's sample history starts at 0: no level has been presented yet");
 
@@ -353,7 +375,7 @@ static void test_a_masked_interrupt_is_not_taken_and_the_step_is_clause_iii(void
 
     /* Level 5 is EQUAL to the mask: "interrupts are inhibited for all
      * priority levels less than or equal to the current priority". */
-    m.chipset.ipl = 5u;
+    m.bus.external_ipl = 5u;
     memcpy(&timing_before, &m.cpu.last_instruction_timing, sizeof(timing_before));
     ssp_before = m.cpu.ssp;
     before = m.timing.cck;
@@ -407,7 +429,7 @@ static void test_a_taken_interrupt_is_the_whole_step(void)
           "the boundary the interrupt is recognised at is EVEN - so the entry pays no parity "
           "wait and the step's total is the documented one exactly");
 
-    m.chipset.ipl = 5u;
+    m.bus.external_ipl = 5u;
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the step with level 5 presented returns AM_OK");
 
@@ -609,7 +631,7 @@ static void test_stop_exits_only_through_a_taken_interrupt(void)
 
     /* A level AT the mask does not wake it: the recognition rule is the
      * CPU's own, and it is unchanged by being stopped. */
-    m.chipset.ipl = 3u;
+    m.bus.external_ipl = 3u;
     before_masked = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "a step with level 3 presented returns AM_OK");
     CHECK(m.cpu.stopped == 1,
@@ -637,7 +659,7 @@ static void test_stop_exits_only_through_a_taken_interrupt(void)
     CHECK((m.timing.hpos & 1u) != 0u,
           "*** one halted step has left the boundary on an ODD slot - clause (i)'s single CCK "
           "flips the slot parity every time");
-    m.chipset.ipl = 4u;
+    m.bus.external_ipl = 4u;
     before_entry = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the step with level 4 presented returns AM_OK");
     CHECK(m.cpu.stopped == 0,
@@ -660,7 +682,7 @@ static void test_stop_exits_only_through_a_taken_interrupt(void)
      * denial re-phased the bus, so the boundary is even again and the
      * handler's NOP pays nothing extra. */
     CHECK((m.timing.hpos & 1u) == 0u, "the denial re-phased the machine: the boundary is even");
-    m.chipset.ipl = 0u;
+    m.bus.external_ipl = 0u;
     before_entry = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the following step returns AM_OK");
     CHECK(m.timing.cck == before_entry + 2u && m.cpu.pc == HANDLER_BASE + 2u,
@@ -690,7 +712,7 @@ static void test_level_7_is_edge_triggered_and_does_not_retrigger(void)
           "exercises the mask-piercing half of the recognition rule");
 
     /* Rising edge 0 -> 7: taken. */
-    m.chipset.ipl = 7u;
+    m.bus.external_ipl = 7u;
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the step at the 0 -> 7 transition returns AM_OK");
     CHECK(m.cpu.pc == HANDLER_BASE,
@@ -714,12 +736,12 @@ static void test_level_7_is_edge_triggered_and_does_not_retrigger(void)
     CHECK(m.bus.prev_ipl == 7u, "the history still holds 7 while 7 is still held");
 
     /* Drop to 0, then raise 7 again: retriggered. */
-    m.chipset.ipl = 0u;
+    m.bus.external_ipl = 0u;
     CHECK(am_machine_step(&m) == AM_OK, "a step with the level withdrawn returns AM_OK");
     CHECK(m.bus.prev_ipl == 0u,
           "the withdrawal is recorded - the history tracks what is PRESENTED, so the next "
           "rise is a genuine edge");
-    m.chipset.ipl = 7u;
+    m.bus.external_ipl = 7u;
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the step at the new 0 -> 7 transition returns AM_OK");
     CHECK(m.timing.cck == before + X_C7_TOTAL_CCK && m.cpu.pc == HANDLER_BASE,
@@ -740,7 +762,7 @@ static void test_levels_one_to_six_are_level_sensitive(void)
     machine_reset_dismissing_overlay(&m);
     CHECK(am_machine_step(&m) == AM_OK, "the MOVE #$2000,SR step returns AM_OK");
 
-    m.chipset.ipl = 6u;
+    m.bus.external_ipl = 6u;
     before = m.timing.cck;
     CHECK(am_machine_step(&m) == AM_OK, "the first step with level 6 held returns AM_OK");
     CHECK(m.cpu.pc == HANDLER_BASE && m.timing.cck == before + X_C7_TOTAL_CCK,
@@ -788,7 +810,7 @@ static void test_the_pushed_sr_is_the_pre_entry_copy_read_back_from_storage(void
     frame_ssp = m.cpu.ssp - 6u;
     CHECK(pre_entry_sr == 0x2205u, "the pre-entry sr is $2205 - mask 2, X and C set");
 
-    m.chipset.ipl = 6u;
+    m.bus.external_ipl = 6u;
     CHECK(am_machine_step(&m) == AM_OK, "the level-6 entry step returns AM_OK");
     CHECK(m.cpu.sr == 0x2605u,
           "the post-entry sr is $2605 - the mask raised to 6, Supervisor still set, Trace "
@@ -847,6 +869,7 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
     static am_machine_t b;
     static am_machine_t fresh;
     uint64_t before;
+    uint8_t level = 0xFFu;
     int i;
     int every_step_ok = 1;
 
@@ -854,9 +877,10 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
 
     /* Init-state defaults, before any reset at all. */
     seed_machine(&fresh);
-    CHECK(fresh.chipset.ipl == 0u && fresh.bus.prev_ipl == 0u && fresh.cpu.stopped == 0,
-          "am_machine_init leaves ipl, prev_ipl and stopped all zero - the three new fields "
-          "get their default from the same memset every other field does");
+    CHECK(fresh.chipset.ipl == 0u && fresh.bus.prev_ipl == 0u
+              && fresh.bus.external_ipl == 0u && fresh.cpu.stopped == 0,
+          "am_machine_init leaves ipl, prev_ipl, external_ipl and stopped all zero - each "
+          "gets its default from the same memset every other field does");
 
     /*
      * Drive all three away from zero, then reset.
@@ -875,16 +899,24 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
     machine_reset_dismissing_overlay(&m);
     CHECK(am_machine_step(&m) == AM_OK, "the STOP #$2700 step returns AM_OK");
     CHECK(m.cpu.stopped == 1, "the CPU is halted with the mask STOP loaded, 7");
-    m.chipset.ipl = 6u;
+    m.bus.external_ipl = 6u;
     CHECK(am_machine_step(&m) == AM_OK, "one halted step with level 6 held returns AM_OK");
-    CHECK(m.cpu.stopped == 1 && m.bus.prev_ipl == 6u && m.chipset.ipl == 6u,
-          "all three fields are now non-zero - a stopped CPU, a held (but inhibited) level 6, "
-          "and the sample the poll recorded");
+    CHECK(m.cpu.stopped == 1 && m.bus.prev_ipl == 6u
+              && am_chipset_ipl(&m.chipset, &level) == AM_OK
+              && (uint8_t)(level | m.bus.external_ipl) == 6u,
+          "*** R0407: all three fields are now non-zero - a stopped CPU, a held (but "
+          "inhibited) level 6, and the sample the poll recorded. This assertion used to read "
+          "the chipset FIELD and is reworded to the accessor plus CC-9's composition, which "
+          "is what the poll itself does: Paula presents 0, the connector drives 6, the wires "
+          "carry 6");
 
     CHECK(machine_reset_dismissing_overlay(&m) == AM_OK, "am_machine_reset returns AM_OK");
-    CHECK(m.chipset.ipl == 0u,
-          "*** reset zeroes the presented level - am_chipset_reset returns the chipset to a "
-          "state where nothing is requesting anything");
+    CHECK(m.bus.external_ipl == 0u && m.chipset.ipl == 0u,
+          "*** R0407 (ADR-0023 D4, the reviewer's NF-9): reset zeroes the CONNECTOR's drive "
+          "too, so the wires carry nothing at all afterwards. Asserted on the field this "
+          "test actually drove - checking only chipset.ipl would have gone VACUOUS the "
+          "moment the drive moved to the bus, which is exactly the failure mode a migration "
+          "produces when the assertions are renamed without being re-read");
     CHECK(m.bus.prev_ipl == 0u,
           "*** reset zeroes the sample history - the first level presented after a reset is "
           "always a fresh edge");
@@ -935,12 +967,12 @@ static void test_reset_zeroes_the_new_state_and_the_bench_posture_survives(void)
     machine_reset_dismissing_overlay(&b);
     for (i = 0; i < 40; i++) {
         if (i == 5) {
-            a.chipset.ipl = 4u;
-            b.chipset.ipl = 4u;
+            a.bus.external_ipl = 4u;
+            b.bus.external_ipl = 4u;
         }
         if (i == 6) {
-            a.chipset.ipl = 0u;
-            b.chipset.ipl = 0u;
+            a.bus.external_ipl = 0u;
+            b.bus.external_ipl = 0u;
         }
         if (am_machine_step(&a) != AM_OK || am_machine_step(&b) != AM_OK) {
             every_step_ok = 0;
@@ -988,10 +1020,12 @@ static void test_new_api_argument_validation(void)
           "the boundary CCK it happens at is the one the step begins on (H-7's convention)");
 
     CHECK(am_chipset_tick(&m.chipset, &m.timing) == AM_OK,
-          "am_chipset_tick returns AM_OK (real CIA work since R0406, still infallible) - "
-          "and R0353's point stands: no source drives ipl until the interrupt-integration "
-          "release wires INTENA/INTREQ");
-    CHECK(m.chipset.ipl == 0u, "and the tick did not invent a level of its own");
+          "am_chipset_tick returns AM_OK (real CIA work since R0406, edge sampling and the "
+          "level derivation since R0407, still infallible on the real-work path)");
+    CHECK(m.chipset.ipl == 0u,
+          "*** and the tick presented nothing: R0353's sentence \"no source drives ipl\" is "
+          "retired - INTENA/INTREQ drive it now - but the RESULT is the same on a machine "
+          "whose Paula has not been programmed, because an empty INTREQ derives level 0");
 }
 
 int main(void)

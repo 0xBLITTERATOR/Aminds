@@ -210,11 +210,44 @@ am_status_t am_machine_step(am_machine_t *machine)
      *     boundary-pending source (trace, or an external reset) must
      *     implement Table 6-3's ordering at this point and must not
      *     assume this code already does.
+     *
+     *     R0407 CHECKED THAT TRIGGER AND DID NOT TRIP IT (ADR-0023 D7,
+     *     finding F-19): Paula's arrival brings real interrupt SOURCES,
+     *     and the expansion connector brings a second driver of the same
+     *     three wires - but both compose into the one boundary-pending
+     *     exception this poll already handles. The set is still
+     *     one-element; the obligation above stands, unconsumed.
      */
     status = am_chipset_ipl(&machine->chipset, &level);
     if (status != AM_OK) {
         return status; /* nothing has moved yet: no time charged, no state touched */
     }
+
+    /*
+     *     THE COMPOSITION, R0407 (ADR-0023 Decision 4, convention
+     *     CC-9). Two drivers share IPL2-IPL0: Paula, whose derived level
+     *     the accessor above reports, and the EXPANSION CONNECTOR, whose
+     *     drive "does not pass through the 4703 interrupt controller
+     *     circuitry" (RKM node0305) and therefore lives on the bus
+     *     rather than in the chipset. What the CPU sees is the two
+     *     composed - the bitwise OR of their 3-bit encodings, the
+     *     wired-lines reading.
+     *
+     *     COMPOSED HERE, AT THE READ POINT, AND NOWHERE ELSE. Not at
+     *     either derivation point: composing eagerly would make the
+     *     stored level stale for exactly one step whenever a driver
+     *     changed between two steps, which is a real defect and not a
+     *     theoretical one - the Gate 2 reviewer measured the eager shape
+     *     at 31 broken assertions in the R0353 suite and this one at 1.
+     *     Composing two already-eager values at a read is not caching
+     *     (ADR-0023 Alternative B, rejected narrowly).
+     *
+     *     The disclosed consequences of OR - level 7 synthesisable from
+     *     two sub-7 drivers, and a held 7 masking Paula - are recorded
+     *     at am_bus_t::external_ipl, where the field a future driver
+     *     would write is declared.
+     */
+    level = (uint8_t)(level | machine->bus.external_ipl);
 
     /*
      *     THE LEVEL-7 EDGE RULE. Level 7 is presented only on a
@@ -230,6 +263,12 @@ am_status_t am_machine_step(am_machine_t *machine)
      *     PINS - unconditionally, whether or not it reached the CPU and
      *     whether or not the CPU took it. That is what makes a
      *     withdrawal (7 -> 0) arm the next rise as a genuine edge.
+     *
+     *     R0407: both mechanics operate on the COMPOSED level and are
+     *     otherwise unchanged - the wires are what the CPU samples, so
+     *     the history records the wires. A 7 reached by composition is a
+     *     7 in every respect, including not retriggering while it is
+     *     held (ADR-0023 D4's consequence (ii)).
      */
     present = (level != 7u) || (machine->bus.prev_ipl != 7u);
     machine->bus.prev_ipl = level;
@@ -329,6 +368,27 @@ am_status_t am_machine_step(am_machine_t *machine)
      *      while CIA-A said off and the next PRA write would silently
      *      drop the ROM mid-boot, is unreachable by construction.
      *
+     *      R0407 (ADR-0023 Decision 6) EXTENDS THE CLAUSE AND NARROWS
+     *      THE CODE. The same node0171 sentence governs Paula's
+     *      registers: an external reset clears INTENA, INTREQ, the
+     *      derived level and the edge detector's memory exactly as
+     *      power-on does, because a power-on machine cannot hold
+     *      INTENA=$C000 with a latched request and neither can a
+     *      post-RESET one. Rather than adding a third reach INTO the
+     *      chipset, the two am_cia_reset calls this clause used to make
+     *      are replaced by ONE am_chipset_reset: external reset resets
+     *      the WHOLE chipset, and the machine stops selecting chip
+     *      internals from outside the boundary (Manifest Sec 14.2 - the
+     *      same discipline ADR-0023 D2 imposes on memory). Everything
+     *      that follows, including the overlay re-derivation, is
+     *      unchanged.
+     *
+     *      am_bus_t::external_ipl is deliberately NOT touched here. It
+     *      is the expansion connector's, not the chipset's (Decision 4),
+     *      and the RESET instruction does not reach across the
+     *      connector; a MACHINE reset does clear it, in am_bus_reset,
+     *      which is a different question with its own answer.
+     *
      *      `reset_line` is READ here and written nowhere in this file,
      *      exactly like `stopped`: its two writers are handle_reset and
      *      am_cpu_execute_instruction, both inside the CPU module
@@ -348,13 +408,17 @@ am_status_t am_machine_step(am_machine_t *machine)
      *      chipset, hence two initialized CIAs, and an initialized
      *      memory), and are wired to ADR-0015 Decision 6's contract
      *      rather than discarded: settle what was granted, charge no
-     *      remainder, report the status.
+     *      remainder, report the status. R0407 leaves the two EXITS
+     *      exactly where they were and lowers the FALLIBLE-OPERATION
+     *      count on this path from three to two: the clause used to
+     *      call am_cia_reset twice and am_memory_set_overlay once, and
+     *      now calls am_chipset_reset once and am_memory_set_overlay
+     *      once. (am_chipset_reset still performs the two CIA resets
+     *      itself - they moved behind the boundary, they did not
+     *      disappear.)
      */
     if (machine->cpu.reset_line) {
-        status = am_cia_reset(&machine->chipset.cia_a);
-        if (status == AM_OK) {
-            status = am_cia_reset(&machine->chipset.cia_b);
-        }
+        status = am_chipset_reset(&machine->chipset);
         if (status == AM_OK) {
             status = am_memory_set_overlay(&machine->memory,
                                            am_cia_port_a_pin(&machine->chipset.cia_a, 0u));

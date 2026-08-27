@@ -1332,6 +1332,22 @@ target_link_libraries(test_cia_core PRIVATE aminds_machine)
 add_executable(test_machine_cia tests/machine/test_machine_cia.c)
 target_link_libraries(test_machine_cia PRIVATE aminds_machine)
 
+# R0407 (ADR-0023, Custom Chipset milestone): the interrupt backbone.
+# ONE suite, because there is no pure-component half to split off - the
+# backbone only exists between components. It covers the register
+# protocol and its two conventions (CC-7 byte writes, CC-8 bit 15), the
+# level derivation over F-II5's whole map, the soft-interrupt and full
+# CIA chains end to end, interpretation I-4's observable in BOTH clear
+# orders, the RESET clause, CC-9's composition with the expansion
+# connector, and determinism across the lot.
+#
+# Ordering and reachability assertions ONLY: this is the first corpus to
+# encode CIA access timing (H-M4) and the custom window's ARBITRATED
+# class (H-M7), both open hypotheses later releases change, so no
+# assertion in it rests on a colour-clock total (ADR-0023 D7's rider).
+add_executable(test_machine_interrupts tests/machine/test_machine_interrupts.c)
+target_link_libraries(test_machine_interrupts PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1777,6 +1793,7 @@ add_test(NAME machine_boundary_poll COMMAND test_machine_boundary_poll)
 add_test(NAME memory_map COMMAND test_memory_map)
 add_test(NAME cia_core COMMAND test_cia_core)
 add_test(NAME machine_cia COMMAND test_machine_cia)
+add_test(NAME machine_interrupts COMMAND test_machine_interrupts)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2052,6 +2069,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cia_core>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the 8520 pair wired into the machine - test suite..."
     COMMAND $<TARGET_FILE:test_machine_cia>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the interrupt backbone, INTENA/INTREQ and the derived IPL - test suite..."
+    COMMAND $<TARGET_FILE:test_machine_interrupts>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2136,5 +2155,5 @@ add_custom_target(verify
             test_cpu_timing_movep test_cpu_timing_mul_div
             test_machine_timed_bus test_machine_boundary_poll
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
-            test_cia_core test_machine_cia
+            test_cia_core test_machine_cia test_machine_interrupts
 )

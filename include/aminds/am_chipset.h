@@ -8,6 +8,11 @@
  * R0406 - CIA Implementation is the first Release of the Custom Chipset
  * milestone to put real device state behind that boundary: the two 8520
  * CIAs (ADR-0022). Agnus, Denise and Paula are still absent.
+ *
+ * R0407 - Interrupt Integration (ADR-0023) puts the first slice of PAULA
+ * behind it: INTENA and INTREQ, the derived IPL level, and the PORTS/
+ * EXTER wiring that connects the two CIAs' /IRQ lines to them. Agnus and
+ * Denise are still absent, and so is every other Paula register.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -15,6 +20,58 @@
 #include <stdint.h>
 #include "aminds/am_status.h"
 #include "aminds/am_cia.h"
+
+/*
+ * THE FOUR CLAIMED CUSTOM REGISTERS (R0407, ADR-0023 Decision 2), as a
+ * register SELECT the way am_cia.h spells the 8520's A11-A8 select.
+ * Memory decodes addresses to one of these and calls the two entry
+ * points below; the protocol, the masks and the derivation are Paula's,
+ * behind this boundary (Manifest Sec 14.2).
+ *
+ * Each address responds in its DOCUMENTED DIRECTION ONLY, so the two
+ * read selects and the two write selects are distinct values rather than
+ * one register with two access modes: reading a write-only select or
+ * writing a read-only one is a caller routing defect and is rejected,
+ * never masked - the contract am_cia_read already gives a select above
+ * 15. The memory decode never produces such a pair; it resolves a
+ * direction mismatch to the window's placeholder before it gets here.
+ */
+enum {
+    AM_CHIPSET_CUSTOM_INTENAR = 0,   /* $DFF01C, read  */
+    AM_CHIPSET_CUSTOM_INTREQR = 1,   /* $DFF01E, read  */
+    AM_CHIPSET_CUSTOM_INTENA  = 2,   /* $DFF09A, write */
+    AM_CHIPSET_CUSTOM_INTREQ  = 3    /* $DFF09C, write */
+};
+
+/*
+ * The bits this Release's own code and tests name. The remaining twelve
+ * INTREQ bits exist in the level map (F-II5, in am_chipset.c) and have
+ * no source wired to them yet - ADR-0023 Decision 7's "sources not yet
+ * wired stay unwired"; they are not given names here for the sake of
+ * completeness (Manifest Sec 6.5).
+ *
+ * AM_CHIPSET_INT_SETCLR is F-II2's protocol bit and is never stored;
+ * INTEN is the master enable and exists in INTENA only ("enable only, no
+ * request", node0036 - interpretation I-3's own subject).
+ */
+#define AM_CHIPSET_INT_SETCLR  ((uint16_t)0x8000u)  /* bit 15, set/clear   */
+#define AM_CHIPSET_INT_INTEN   ((uint16_t)0x4000u)  /* bit 14, INTENA only */
+#define AM_CHIPSET_INT_EXTER   ((uint16_t)0x2000u)  /* bit 13, level 6, CIA-B */
+#define AM_CHIPSET_INT_PORTS   ((uint16_t)0x0008u)  /* bit  3, level 2, CIA-A */
+#define AM_CHIPSET_INT_SOFT    ((uint16_t)0x0004u)  /* bit  2, level 1        */
+
+/*
+ * The STORED widths, interpretation I-3 (ADR-0023 Decision 1): INTENA
+ * keeps bits 14-0 and INTREQ bits 13-0, because node0036 marks bit 14
+ * "Master interrupt (enable only, no request)" and node0037 says the
+ * request register's "bit assignments are identical to the enable
+ * register". The function is settled by the sources; I-3 interprets only
+ * whether a functionless bit-14 latch exists to read back, and follows
+ * the functional statement: it does not. Observable: writing $C000 to
+ * INTREQ reads $0000 from INTREQR. Reversible in one mask.
+ */
+#define AM_CHIPSET_INTENA_MASK ((uint16_t)0x7FFFu)
+#define AM_CHIPSET_INTREQ_MASK ((uint16_t)0x3FFFu)
 
 /*
  * Forward declaration ONLY, for am_chipset_tick's parameter below. The
@@ -30,7 +87,7 @@ typedef struct am_chipset {
     int initialized;
 
     /*
-     * R0353: the interrupt level the chipset PRESENTS on IPL2-IPL0.
+     * The interrupt level the chipset PRESENTS on IPL2-IPL0.
      *
      * F-11's semantics exactly - the request IS the level being held,
      * not an event that was delivered once: "Interrupt requests
@@ -41,15 +98,55 @@ typedef struct am_chipset {
      * negated indicates no interrupt request", and is the value at
      * init and at reset.
      *
-     * NO SOURCE WRITES IT YET. Paula's INTENA/INTREQ - a second,
-     * independent masking layer deciding which chip sources drive the
-     * IPL lines at all, upstream of and distinct from the SR mask -
-     * arrive with the Custom Chipset milestone. Until then this is
-     * deterministic INTERFACE STATE that tests drive directly, which is
-     * what makes the machine's boundary poll testable without inventing
-     * a peripheral (Manifest Sec 6.4).
+     * R0407 (ADR-0023 Decision 3/4) REWRITES THE REST OF THIS CONTRACT.
+     * R0353 shipped the field with a block headed "NO SOURCE WRITES IT
+     * YET", which named this deterministic INTERFACE STATE that tests
+     * drove directly - the only honest description available while Paula
+     * did not exist. That era ends here and the block is SUPERSEDED
+     * rather than kept beneath its update, because unlike R0326's
+     * quarantine trail there is nothing left of it that is still true:
+     *
+     *   ipl is DERIVED, and Paula is its only author. It is recomputed
+     *   from `intreq & intena & $3FFF` (with INTEN clear meaning no
+     *   level at all) at two deterministic points - inside
+     *   am_chipset_tick after the CIA lines are sampled, and at the end
+     *   of any INTENA/INTREQ write. It is never a cache: no reader
+     *   derives it lazily, which is what keeps a memcmp of two chipsets
+     *   a legitimate determinism check.
+     *
+     * WHAT IT IS NOT: the level the CPU sees. The expansion connector
+     * drives the same three wires without passing through Paula
+     * (rkm_0305), so its raw drive lives on the bus as
+     * am_bus_t.external_ipl and the machine's boundary poll composes the
+     * two - convention CC-9, a bitwise OR, applied at the READ point and
+     * nowhere else (ADR-0023 Decision 4). A test that wants to present a
+     * level to the CPU without programming Paula drives THAT field; this
+     * one answers only "what is the CHIPSET presenting", which is what
+     * am_chipset_ipl's own sentence has always claimed and can now
+     * claim accurately.
      */
     uint8_t ipl;
+
+    /*
+     * R0407 (ADR-0023 Decision 1): Paula's two interrupt control
+     * registers - the enable mask and the request latch. Sec 15.6
+     * assigns "custom registers" to the chipset outright, so unlike the
+     * CIAs below no placement argument is needed.
+     *
+     * Stored widths per interpretation I-3 (AM_CHIPSET_INTENA_MASK /
+     * AM_CHIPSET_INTREQ_MASK above). Scalars, because the no-pointer
+     * constraint the CIA block below states applies to every field here
+     * and because that is what makes machine_state_equal's memcmp cover
+     * them for nothing.
+     *
+     * INTREQ IS A LATCH (F-II1: an interrupt request is "not
+     * automatically reset"). Nothing clears a bit except a program's own
+     * INTREQ write and am_chipset_reset - in particular a CIA releasing
+     * its /IRQ line does not, which is the property the acceptance suite
+     * asserts and the reason a handler carries two separate obligations.
+     */
+    uint16_t intena;
+    uint16_t intreq;
 
     /*
      * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
@@ -60,9 +157,11 @@ typedef struct am_chipset {
      * Sec 15.6 classes the CIAs as DEVICE state, so the placement here
      * is a choice and is argued rather than cited: the chipset already
      * receives the per-CCK tick the CIAs need (ADR-0015 D4), it owns
-     * the interrupt backbone they feed next release, and four test
+     * the interrupt backbone they feed next release, and five test
      * files already memcmp am_chipset_t, so determinism verification is
-     * inherited for free.
+     * inherited for free. (R0406 wrote "four" and R0406's own
+     * test_machine_cia.c was the fifth - corrected in place by R0407,
+     * which ADR-0023's Consequences names as already stale.)
      *
      * THAT LAST REASON IS ALSO A STANDING CONSTRAINT: no pointer may
      * ever enter am_chipset_t. A pointer would make two identical
@@ -72,6 +171,35 @@ typedef struct am_chipset {
      */
     am_cia_t cia_a;
     am_cia_t cia_b;
+
+    /*
+     * R0407 (ADR-0023 Decision 5, interpretation I-4): the previously
+     * observed level of each CIA's /IRQ line - the EDGE detector's
+     * memory, and the reason it can detect an edge at all.
+     *
+     * Each colour clock, am_chipset_tick compares the line above with
+     * the value here and sets INTREQ bit 3 (CIA-A -> INT2*, PORTS) or
+     * bit 13 (CIA-B -> INT6*, EXTER) on the FALLING edge - the
+     * transition from released to asserted. F-II4 is transition-worded:
+     * the bit "becomes a 1 WHEN the system line ... BECOMES a logic 0".
+     *
+     * The CIA -> bit wiring is chipset-level CODE and is stated as such
+     * (ADR-0023 D5): ADR-0022 D1's data-not-code rule governs the chip
+     * MODEL, while board wiring belongs where both instances and both
+     * bits are visible - the chipset, which is this project's stand-in
+     * for the A500 board.
+     *
+     * THE DISCLOSED COST, both halves (Manifest Sec 24.3): software that
+     * clears INTREQ before satisfying the CIA loses the interrupt (RKM
+     * node030C's documented hazard - a line that never rose cannot fall
+     * again), and clearing a CIA's ICR mask while its /IRQ is still
+     * asserted loses the NEXT event for the same reason, since node0142
+     * returns the pin high only on an ICR READ. I-4 is an
+     * interpretation, reversible in one comparison; its discharge
+     * trigger is Paula documentation or hardware evidence.
+     */
+    uint8_t irq_prev_a;
+    uint8_t irq_prev_b;
 } am_chipset_t;
 
 /*
@@ -147,11 +275,22 @@ am_status_t am_chipset_reset(am_chipset_t *chipset);
  * (R0353, ADR-0015 Decision 10). This is the read the machine's own
  * boundary poll performs at the start of every step.
  *
+ * R0407: the sentence above is unchanged and is now ACCURATE - the level
+ * reported is Paula's own, derived from INTENA/INTREQ (ADR-0023 D3),
+ * where R0353 could only report what a test had written. The poll then
+ * ORs it with am_bus_t.external_ipl before presenting anything to the
+ * CPU (CC-9); this function knows nothing about that, deliberately, and
+ * must not be asked to - the chipset cannot report a level the chipset
+ * is not presenting (ADR-0023 Alternative E).
+ *
  * A plain read: it advances no machine time, grants no bus cycle and
  * has no side effect of any kind. The BOUNDARY CCK it happens at is the
  * one the step begins on - H-7's convention, unchanged and still a
  * hypothesis (the sample point within the last bus cycle, Figure 5-11,
- * is not legible in the sources on hand).
+ * is not legible in the sources on hand). H-7 becomes CONSEQUENTIAL with
+ * this Release, because Paula now drives the level; the re-read of
+ * Figure 5-11 is deferred to the E-sync/bus-timing release, which is the
+ * first one whose model could distinguish the readings (ADR-0023 D7).
  *
  * `chipset` is const: presenting a level is something the chipset does
  * TO the CPU, and being asked what it is presenting changes nothing.
@@ -163,6 +302,47 @@ am_status_t am_chipset_reset(am_chipset_t *chipset);
  *          out_level), AM_ERROR_NOT_INITIALIZED.
  */
 am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
+
+/*
+ * THE CUSTOM-REGISTER ENTRY POINTS (R0407, ADR-0023 Decision 2) - the
+ * whole of Paula's interrupt-register behaviour, on this side of the
+ * chipset boundary. Memory decodes an address to a select and calls
+ * one of these; it applies no protocol and selects no chip internals
+ * (Manifest Sec 14.2), exactly as R0406 established with am_cia_read /
+ * am_cia_write.
+ *
+ * WORD SEMANTICS, and that is not an accident: F-II2's SET/CLR protocol
+ * cannot survive byte decomposition, because a write must reach Paula
+ * whole to know whether it is setting or clearing. That is why
+ * am_memory.c grew a WORD-level resolution clause for the $DFF000
+ * window; the three-clause ordering invariant is written at that site.
+ *
+ * am_chipset_custom_read - `reg` must be a READ select
+ * (AM_CHIPSET_CUSTOM_INTENAR/INTREQR). The stored value is returned
+ * whole; its bit 15 is already 0, because the SET/CLR bit is protocol
+ * and is never stored - which is convention CC-8 ("has no meaning in the
+ * read-only addresses", F-II1) satisfied by construction rather than by
+ * a second mask here.
+ *
+ * am_chipset_custom_write - `reg` must be a WRITE select
+ * (AM_CHIPSET_CUSTOM_INTENA/INTREQ). F-II2 verbatim: bit 15 decides,
+ * the written 1-bits are set or cleared, the 0-bits are untouched. The
+ * value is masked to the register's stored width (I-3) and the
+ * presented level is re-derived before returning.
+ *
+ * `chipset` is const on the read: reading INTENAR or INTREQR has no
+ * documented side effect, unlike an 8520 ICR read.
+ *
+ * Params: chipset - must be initialized. reg - a select of the matching
+ *         direction; anything else is a caller routing defect.
+ *         out_value - MANDATORY (never NULL), untouched on any error.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL, NULL out, or a select
+ *          this direction does not own), AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
+                                   uint16_t *out_value);
+am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg,
+                                    uint16_t value);
 
 /*
  * One colour clock of chipset participation - step (2) of the machine's
@@ -197,6 +377,13 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
  *   MODE may be added to this function's real-work path. The two
  *   argument rejections below are host-API misuse, not runtime
  *   failures: with a live chipset and a live clock this returns AM_OK.
+ *
+ *   R0407 (ADR-0023 D5) adds ONE step after those three streams, under
+ *   the same rule: the two CIA /IRQ lines are observed, a FALLING edge
+ *   sets its INTREQ bit (CIA-A -> bit 3, CIA-B -> bit 13), and the
+ *   presented level is re-derived if anything changed. All of it is
+ *   arithmetic on this struct's own fields - no call that can fail, so
+ *   no new failure mode reaches the real-work path.
  *
  * It existed FIRST, empty, for one reason: the per-CCK order - Timing,
  * then every clocked participant in the AHRM's historical priority

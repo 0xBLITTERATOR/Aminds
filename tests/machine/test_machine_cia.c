@@ -180,6 +180,12 @@ static int machine_state_equal(const am_machine_t *a, const am_machine_t *b)
     if (a->bus.prev_ipl != b->bus.prev_ipl) {
         return 0;
     }
+    if (a->bus.external_ipl != b->bus.external_ipl) {
+        return 0; /* R0407 (ADR-0023 D4): the expansion connector's raw
+                   * drive. The bus is compared FIELD BY FIELD, so unlike
+                   * the memcmp'd chipset it is covered NOWHERE until it
+                   * is named here - in all five of these helpers. */
+    }
     return 1;
 }
 

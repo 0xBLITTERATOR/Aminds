@@ -154,6 +154,21 @@ am_status_t am_bus_reset(am_bus_t *bus)
      * machine coming out of reset must have.
      */
     bus->prev_ipl = 0u;
+    /*
+     * R0407 (ADR-0023 Decision 4, re-attempt condition 9): and so does
+     * the connector's own drive. am_machine_reset returns the model to
+     * POWER-ON POSTURE, and a held external interrupt is not modelled
+     * state that survives it - a test that wants a held line after a
+     * reset drives the field again, deliberately. Note the asymmetry
+     * with am_chipset_reset, which does NOT touch this field: the
+     * chipset has no claim to the connector, and the RESET instruction
+     * therefore leaves it alone while a machine reset clears it. Two
+     * questions, two answers, both decided rather than inherited.
+     *
+     * am_bus_init needs no line of its own: it memsets the whole struct,
+     * exactly as it does for prev_ipl.
+     */
+    bus->external_ipl = 0u;
     return AM_OK;
 }
 

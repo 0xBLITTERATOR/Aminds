@@ -29,6 +29,19 @@
  * where the hardware would cost up to an E period more - a live,
  * disclosed fidelity debt (Sec 24.3), no longer free now that the
  * registers respond.
+ *
+ * R0407 (ADR-0023) claims FOUR ADDRESSES of the $DFF000 placeholder -
+ * Paula's INTENA/INTENAR/INTREQ/INTREQR - and with them adds a SECOND
+ * resolution level to the timed path (Decision 2). R0406 shipped "the
+ * ONE byte-level resolution the whole timed path shares"; that
+ * invariant is deliberately superseded here, because F-II2's SET/CLR
+ * protocol cannot survive byte decomposition - a word write has to
+ * reach Paula whole to know whether it is setting or clearing. The
+ * replacement invariant, all three clauses, is written at the decode
+ * site below. The window's own row is untouched: still DEVICE, still
+ * ARBITRATED by inference H-M7 - which this Release promotes from an
+ * unobservable inference to the live timing class of four responding
+ * registers, the correctness campaign's "one to watch".
  */
 #include "aminds/am_memory.h"
 #include "aminds/am_bus.h"
@@ -207,6 +220,76 @@ static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
     return NULL;
 }
 
+/*
+ * THE CUSTOM-REGISTER DECODE (R0407, ADR-0023 Decision 2) - and with it
+ * the TIMED PATH'S RESOLUTION INVARIANT, restated in full because this
+ * Release replaces the one R0406 shipped.
+ *
+ * THE THREE CLAUSES, IN ORDER:
+ *
+ *   (1) WORD-LEVEL for the $DFF000 window. The word accessors try this
+ *       first, because F-II2's SET/CLR protocol cannot survive byte
+ *       decomposition: a write must reach Paula whole to know whether
+ *       its 1-bits are being set or cleared. This is the departure from
+ *       R0406's single-level invariant, and ADR-0023 D2 is its
+ *       authority.
+ *   (2) BYTE-LEVEL for the $DFF000 window - the lane rule below. Needed
+ *       separately because the byte accessors never pass through the
+ *       word path, so clause (1) would not see them at all.
+ *   (3) BYTE-LEVEL for the two CIA windows (R0406, cia_for_cycle,
+ *       unchanged).
+ *
+ * ...and then storage. Clauses (2) and (3) cover disjoint addresses, so
+ * their order between themselves is documentation rather than
+ * behaviour; clause (1) genuinely precedes both.
+ *
+ * THE FOUR ADDRESSES, and their DIRECTION: $DFF01C INTENAR and $DFF01E
+ * INTREQR are read-only, $DFF09A INTENA and $DFF09C INTREQ write-only.
+ * A read of a write-only address, or a write to a read-only one, is NOT
+ * a register access at all: it falls through to the window's own
+ * placeholder ($0000 read, write ignored). That is H-M2's placeholder
+ * stance applied to direction exactly as it already applies to address,
+ * and it is why this helper takes `is_write`.
+ *
+ * `masked` is taken to the WORD CONTAINING it, so an odd byte address
+ * resolves to its register's low lane. The word accessors additionally
+ * require their own address to be even before consulting clause (1) -
+ * a word cycle at an odd address is an Address Error on real hardware,
+ * and letting A0 be masked away silently would answer a question that
+ * was never asked (Manifest Sec 7.2).
+ *
+ * SEMANTICS LIVE IN THE CHIPSET (Sec 14.2): this function decodes and
+ * nothing else. The SET/CLR protocol, the stored widths and the level
+ * derivation are Paula's, behind am_chipset_custom_read/write - R0406's
+ * decode-here/behave-there precedent, applied unchanged.
+ *
+ * Returns 0 for the BENCH POSTURE too, where no chipset is attached and
+ * the whole window keeps the DEVICE placeholder it has had since R0355.
+ */
+static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
+                                int is_write, uint8_t *out_reg)
+{
+    uint8_t reg;
+    int writable;
+
+    if (memory->chipset == NULL) {
+        return 0;
+    }
+    switch (masked & 0x00FFFFFEu) {
+    case 0x00DFF01Cu: reg = AM_CHIPSET_CUSTOM_INTENAR; writable = 0; break;
+    case 0x00DFF01Eu: reg = AM_CHIPSET_CUSTOM_INTREQR; writable = 0; break;
+    case 0x00DFF09Au: reg = AM_CHIPSET_CUSTOM_INTENA;  writable = 1; break;
+    case 0x00DFF09Cu: reg = AM_CHIPSET_CUSTOM_INTREQ;  writable = 1; break;
+    default:
+        return 0; /* every other window address stays placeholder (H-M2) */
+    }
+    if (is_write != writable) {
+        return 0;
+    }
+    *out_reg = reg;
+    return 1;
+}
+
 static uint8_t storage_byte_read(const am_memory_t *memory, resolved_t r)
 {
     if (r.kind == AM_MEMORY_REGION_CHIP) {
@@ -250,9 +333,32 @@ static void storage_byte_write(am_memory_t *memory, resolved_t r, uint8_t value)
 static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
 {
     uint8_t reg = 0u;
-    am_cia_t *cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
+    am_cia_t *cia;
     uint8_t value = 0x00u;
+    uint16_t word = 0x0000u;
 
+    /*
+     * R0407, clause (2): the LANE RULE (ADR-0023 D2), which is the byte
+     * model this project already reasons with (ADR-0022 D3) and not a
+     * new convention - a 16-bit register drives both lanes and the 68000
+     * latches the addressed one, so the even byte is D15-8 and the odd
+     * byte D7-0. `move.b $DFF01D,D0` reads INTENAR's low byte.
+     *
+     * The status is discarded for the same structural reason
+     * am_cia_read's is: custom_reg_for_cycle only ever produces a
+     * matching-direction select on an attached chipset, and an attached
+     * chipset is always initialized (am_machine_init is the one wiring
+     * site). Were it ever to fail, `word` stays $0000 and the byte
+     * returned is the window's own placeholder - no invented datum can
+     * reach the program.
+     */
+    if (custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg)) {
+        (void)am_chipset_custom_read(memory->chipset, reg, &word);
+        return ((address & 1u) == 0u) ? (uint8_t)(word >> 8)
+                                      : (uint8_t)(word & 0x00FFu);
+    }
+    /* R0406, clause (3). */
+    cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
     if (cia != NULL) {
         (void)am_cia_read(cia, reg, &value);
         return value;
@@ -291,8 +397,28 @@ static uint8_t timed_byte_read(const am_memory_t *memory, uint32_t address)
 static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t value)
 {
     uint8_t reg = 0u;
-    am_cia_t *cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
+    am_cia_t *cia;
 
+    /*
+     * R0407, clause (2)'s write half - CONVENTION CC-7 (ADR-0023 D2): a
+     * BYTE write to a claimed custom register is IGNORED. This is the
+     * genuine silence of the two the ADR distinguishes - no cached node
+     * states what a byte write to a custom register does - so the
+     * deterministic choice is to do nothing, and the discharge trigger
+     * is documented OCS bus behaviour.
+     *
+     * Stated here rather than left to fall through: the two READ-only
+     * addresses reach the same silence by direction mismatch and the
+     * window's placeholder, and the DEVICE placeholder would swallow
+     * these two as well. The clause exists so CC-7 is a decision a
+     * reader can find, not an accident of what happens to be
+     * downstream (Manifest Sec 7.2).
+     */
+    if (custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg)) {
+        return;
+    }
+    /* R0406, clause (3). */
+    cia = cia_for_cycle(memory, address & 0x00FFFFFFu, &reg);
     if (cia != NULL) {
         if (am_cia_write(cia, reg, value) != AM_OK) {
             return; /* no write happened: nothing to re-derive */
@@ -337,11 +463,31 @@ static void timed_byte_write(am_memory_t *memory, uint32_t address, uint8_t valu
  * of two calls in one expression unspecified. The UNTIMED branch keeps
  * its original shape, and reaches no device: the storage sextet refuses
  * device windows before it ever calls here (ADR-0016 U6).
+ *
+ * R0407: both functions now try CLAUSE (1) - word-level $DFF000 - first,
+ * and only fall to that composition when it does not match. Nothing
+ * about the CIA windows changes; they are not clause (1)'s addresses,
+ * and CC-1 still falls out of per-byte resolution exactly as before.
  */
 static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int timed)
 {
     uint8_t high_byte;
     uint8_t low_byte;
+    uint8_t reg = 0u;
+    uint16_t word = 0x0000u;
+
+    /*
+     * R0407, CLAUSE (1) - the word-level resolution, first (ADR-0023
+     * D2). Only for an EVEN address: a word cycle at an odd address is
+     * an Address Error on real hardware and never reaches here from the
+     * CPU, so it is left to the per-byte lane composition below rather
+     * than silently answered as if A0 had not been asked about.
+     */
+    if (timed && (address & 1u) == 0u
+            && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 0, &reg)) {
+        (void)am_chipset_custom_read(memory->chipset, reg, &word);
+        return word;
+    }
 
     if (timed) {
         high_byte = timed_byte_read(memory, address);
@@ -356,6 +502,31 @@ static uint16_t path_word_read(const am_memory_t *memory, uint32_t address, int 
 static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t value,
                             int timed)
 {
+    uint8_t reg = 0u;
+
+    /*
+     * R0407, CLAUSE (1)'s write half - THE REASON THE CLAUSE EXISTS AT
+     * ALL. F-II2's SET/CLR protocol reads bit 15 of the WRITTEN WORD to
+     * decide whether the 1-bits are set or cleared; split into two byte
+     * writes, the low half would arrive with no idea which it was.
+     * am_chipset_custom_write therefore receives the whole word, and the
+     * masks and the derivation happen behind that boundary.
+     *
+     * A 32-bit write at $DFF09A is two of these cycles - INTENA then
+     * INTREQ - which is what the hardware does, and is faithful rather
+     * than conventional (ADR-0023 D2's note; the acceptance suite
+     * asserts it).
+     *
+     * The status is discarded on the same structural argument as the
+     * read's: the select and its direction both come from
+     * custom_reg_for_cycle, and an attached chipset is initialized.
+     */
+    if (timed && (address & 1u) == 0u
+            && custom_reg_for_cycle(memory, address & 0x00FFFFFFu, 1, &reg)) {
+        (void)am_chipset_custom_write(memory->chipset, reg, value);
+        return;
+    }
+
     if (timed) {
         timed_byte_write(memory, address, (uint8_t)(value >> 8));
         timed_byte_write(memory, address + 1u, (uint8_t)(value & 0xFFu));
@@ -606,8 +777,13 @@ am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
         return status;
     }
     /* R0406: a CIA register when this address selects one, storage
-     * otherwise - the ONE byte-level resolution the whole timed path
-     * shares (ADR-0022 D3). */
+     * otherwise. R0407 CORRECTS THE REST OF THIS SENTENCE, which used to
+     * read "the ONE byte-level resolution the whole timed path shares
+     * (ADR-0022 D3)": it is now the BYTE-LEVEL resolution - clauses (2)
+     * and (3) of the three-clause invariant at custom_reg_for_cycle -
+     * and the word accessors resolve $DFF000 at word level BEFORE
+     * composing from it (ADR-0023 D2, which supersedes R0406's single
+     * level deliberately and says so). */
     *out_value = timed_byte_read(memory, address);
     return AM_OK;
 }
