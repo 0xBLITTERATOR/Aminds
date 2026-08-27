@@ -1,10 +1,14 @@
 # ADR-0024 — E-synchronized CIA access
 
-- **Status:** **Accepted subject to ratification** (2026-08-27,
-  revision 2 + condition pass; the Gate 2 re-attempt returned PASS
-  WITH CONDITIONS — eight, none decision-moving, applied same day;
-  the reviewer independently verified the Appendix B decode and
-  re-counted both figure axes). Revision 1
+- **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 ("ok
+  ratifica"), after his own three-check pre-ratification verification
+  (executed per-phase test all five phases; the sweep re-run
+  confirmed against the transfer-at-anchor shape by two independent
+  executions; the entry-bias recording gap closed in the H-6 row in
+  the same act). History: revision 2 + condition pass; the Gate 2
+  re-attempt returned PASS WITH CONDITIONS — eight conditions, none
+  decision-moving, applied same day; the reviewer independently
+  verified the Appendix B decode and re-counted both figure axes. Revision 1
   FAILED its Gate 2 (five blockers: no Gate 1 artifacts; the wrong
   ADR named as amended; Appendix B unconsulted while sitting in the
   cached PDF as scanned pages; the transfer point silently moved

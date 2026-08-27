@@ -66,12 +66,13 @@ extension). Both review reports archived in R0405's `docs/`. Draft
 core 89/89 PASS standalone. **R0405 frozen with ADR-0022 "Accepted
 subject to re-ratification"** (ADR-0021 precedent).
 
-**ADR-0022 rev 2: RE-RATIFIED by Francesco in writing, 2026-08-27**
-("OK ratifico ADR-0022 rev 2 e ADR-0023") — including the rule-10
-Gate 2 inheritance extension. **ADR-0023: RATIFIED in the same
-message**, with I-4 (edge) and CC-9 (OR composition) adopted as
-numbered interpretations/conventions, their discharge triggers
-standing. No ADR ratification is currently owed.
+**ADR-0022 rev 2: RE-RATIFIED** and **ADR-0023: RATIFIED** by
+Francesco in writing, 2026-08-27. **ADR-0024: RATIFIED by Francesco
+in writing, 2026-08-28** ("ok ratifica"), after his three-check
+pre-ratification verification (per-phase test executed on all five
+phases; sweep confirmed against the transfer-at-anchor shape twice;
+the entry-bias magnitude/trigger/owner added to the H-6 row in the
+same act). **No ADR ratification is currently owed.**
 
 **R0406 FROZEN 2026-08-26** — the 8520 pair is live in the machine.
 Gate 3 on Opus (rule 13) + Gate 4 independent confirmation: `verify`
@@ -153,7 +154,7 @@ range is not an enumeration** — every live item is listed.
 | **H-1** (NTSC long-line phase) | open | Agnus beam counter work |
 | **H-2** (intra-instruction bus placement) | open | bus-trace evidence; R0404 F-CC5 confirms no source shortcut exists |
 | **H-3** (CPU slot phase / mis-phase wait) | open | first real DMA competitor (Blitter) stresses it |
-| **H-6** (IACK duration + E phase) | **data-access half discharged at R0408** (per-phase table sourced: best 10 / worst 19 clocks, Appendix B read); **IACK half source-answered** (F-ES6: the vector fetch IS an E-synchronized cycle) with the model keeping X-C7's printed 44(5/3) as a **disclosed §24.3 deviation** (ADR-0024 D5) | resolution: a dedicated entry-timing release reusing the ESYNC mechanism |
+| **H-6** (IACK duration + E phase) | **data-access half discharged at R0408** (per-phase table sourced: best 10 / worst 19 clocks, Appendix B read); **IACK half source-answered** (F-ES6: the vector fetch IS an E-synchronized cycle) with the model keeping X-C7's printed 44(5/3) as a **disclosed §24.3 deviation** (ADR-0024 D5) | resolution: a dedicated entry-timing release reusing the ESYNC mechanism — **the model runs SHORT by 6..15 clocks (3..7.5 CCK) per autovectored entry, one-sided, accumulating** (ADR-0024 D5); trigger: **no later than the Historical Boot milestone opens** (interrupt-heavy Kickstart code is where the bias accumulates); owner: the milestone release flow |
 | **H-7** (IPL sample point) | open; consequential since R0407; the boundary-poll convention stands; **R0408 disposed of it explicitly** (ADR-0024 D7): the ESYNC change alters cycle durations, not sampling granularity | Figure 5-11 re-read moves to the bus-trace/Visual68000 track, where intra-instruction evidence first exists |
 | **H-8** (pre-fault clocks) | open | bus-trace evidence |
 | **H-9** (CIA TOD wiring) | **limb 1 VERIFIED, limb 2 corrected at R0404** | residual: TICK's physical origin — A500 schematics |
