@@ -93,16 +93,21 @@ PASS / 0 FAIL** (+131). Gate history: ADR-0023 rev 1 FAILED Gate 2
 falsely-"complete" subtree disproved CC-6's silence premise →
 re-decided EDGE as I-4; RESET-vs-Paula undecided → D6; `max`
 unnumbered → CC-9 OR); rev 2 PASSED WITH CONDITIONS (10, applied);
-Gate 3 on Opus (rule 13); ADR-0023 RATIFIED before freeze. **Three
+Gate 3 on Opus (rule 13); ADR-0023 RATIFIED before freeze. **Four
 errata now recorded on the completeness failure mode** (R0404
 Appendix F; R0407 RKM ch. 26; R0408 the UM's scanned Appendix B,
 invisible to the text layer) — standing correctives: extract and
 diff the link graph; never write "the sources do not state X"
-without checking what they state adjacent to X; and **a source
+without checking what they state adjacent to X; **a source
 survey states what the PDF's page count says the document contains,
-not what its text layer happens to surrender** (the TOC listed
-Appendix B, the text ended at Appendix A — that mismatch was the
-tell).
+not what its text layer happens to surrender** (the R0408 tell: the
+TOC listed Appendix B, the text ended at Appendix A); and — R0409's,
+the first caused by READING rather than fetching — **a complete
+cache guarantees nothing about coverage: every register-level claim
+is swept for ALL nodes naming its register or bits, chapter
+exclusions notwithstanding** (node018A's beam-register bit table
+lives in ch. 8 because of the light pen, and a chapter-level
+exclusion swallowed it).
 
 **AGNUS Gate 0 research record: WRITTEN (2026-08-28)** —
 `releases/R0409_Agnus_Beam_And_Arbiter/docs/research_agnus_ground_truth.md`,
@@ -164,7 +169,7 @@ range is not an enumeration** — every live item is listed.
 
 | item | state | this milestone's involvement |
 |---|---|---|
-| **H-1** (NTSC long-line phase) | open | Agnus beam counter work |
+| **H-1** (NTSC long-line phase) | open, **narrowed at R0409**: the LENGTHS are sourced (F-AG11: NTSC alternates 227/228, PAL all 227 — `current_line_length` confirmed); the PHASE (which vpos parity is long) remains conventional, and the beam suite derives expectations from the implementation, never asserting the phase as fact | phase: primary-source statement or hardware evidence |
 | **H-2** (intra-instruction bus placement) | open | bus-trace evidence; R0404 F-CC5 confirms no source shortcut exists |
 | **H-3** (CPU slot phase / mis-phase wait) | open | first real DMA competitor (Blitter) stresses it |
 | **H-6** (IACK duration + E phase) | **data-access half discharged at R0408** (per-phase table sourced: best 10 / worst 19 clocks, Appendix B read); **IACK half source-answered** (F-ES6: the vector fetch IS an E-synchronized cycle) with the model keeping X-C7's printed 44(5/3) as a **disclosed §24.3 deviation** (ADR-0024 D5) | resolution: a dedicated entry-timing release reusing the ESYNC mechanism — **the model runs SHORT by 6..15 clocks (3..7.5 CCK) per autovectored entry, one-sided, accumulating** (ADR-0024 D5); trigger: **no later than the Historical Boot milestone opens** (interrupt-heavy Kickstart code is where the bias accumulates); owner: the milestone release flow |

@@ -1,11 +1,21 @@
 # R0409 — Gate 0 research record: Agnus — the beam, DMACON, and the arbiter's ground truth
 
-**Source posture (the three standing correctives, applied):** the
-COMPLETE AHRM guide is cached — all 745 nodes, closure verified by
-extraction and diff, zero unresolved references (2026-08-27; recorded
-at the R0408 freeze). Nothing below can be missing for format,
-link-graph, or adjacency reasons. Every quotation was read from the
-cached HTML this session.
+**Source posture, corrected at Gate 2 (the record's own erratum —
+the THIRD occurrence of the completeness failure family, and the
+first caused by READING SELECTION rather than fetching):** the
+COMPLETE AHRM guide is cached (745 nodes, closure verified), which
+closes the *fetch* failure modes only. Revision 1 of this record
+claimed that closure as if it covered reading, and six on-topic
+nodes in the cache went unread — one (node018A) contradicting a
+decided bit interpretation, one (node004C) answering the record's
+own open question 3, one (node0022) sourcing what I-6 needed. They
+are F-AG10…F-AG15 below, added at the Gate 2 condition pass. The
+corrected posture sentence: **a complete cache guarantees nothing
+about coverage; every register-level claim must be swept for ALL
+nodes naming its register or bits, chapter exclusions
+notwithstanding** (node018A's beam-register bit table lives in ch. 8
+because of the light pen — a chapter-level exclusion swallowed a
+register-level source).
 
 ## F-AG1 — The arbitration priority order (node012B, verbatim)
 
@@ -57,15 +67,18 @@ it).
 DMACON bit 10 "**BLTPRI** — Blitter priority. Also known as
 'blitter-nasty.' When this is a 1, the blitter has full (instead of
 partial) priority over the 680x0." The partial-priority rule
-(node012E-area, ch.6): the blitter without nasty yields every fourth
-consecutive... — *deliberately NOT quoted further here: the blitter's
+(node012B, the node already quoted — rev 1 misattributed this to
+"node012E-area", which is Appendix F): "If the 68000 is unsatisfied
+for three consecutive memory cycles, the blitter will release the bus
+for one cycle." — *deliberately NOT quoted further here: the blitter's
 own release owns its detail; this release banks only the DMACON bit's
 existence and meaning.*
 
 ## F-AG5 — DMACON / DMACONR (node0170 Table 7-6 + node002F, verbatim)
 
-Addresses: **DMACON $096 W** (set/clear), **DMACONR $002 R** — chip
-column "A D P" (all three custom chips consume it). Bits: 15 SET/CLR
+Addresses: **DMACON $096 W** (set/clear), **DMACONR $002 R** — DMACON's chip
+column "A D P"; **DMACONR's is "A P"** (Denise does not read it — rev
+1 said "all three" for both). Bits: 15 SET/CLR
 ("Bits written with a zero are unchanged"); 14 BBUSY (read-only); 13
 BZERO (read-only); 12-11 unassigned; 10 BLTPRI; **9 DMAEN — "master
 DMA enable bit. It enables the DMA for all of the channels at bits
@@ -94,8 +107,9 @@ instruction will not fit into a DMA memory access slot").
   "**Horizontal resolution is 1/160th of the screen width**"
   (= 280 ns = one CCK: H8-H1 count colour clocks; there is no H0 in
   the register).
-- **VPOSW $02A W / VHPOSW $02C W**: "Bits same as… Used for counter
-  synchronization with chip test patterns."
+- **VPOSW $02A W / VHPOSW $02C W**: "Bits same as…"; the "Used for
+  counter synchronization with chip test patterns" note attaches to
+  **VHPOSW only** in Table 7-5 (rev 1 applied it to both).
 - "The address pairs VPOSR,VHPOSR … can be read from and written to
   as long words, with the most significant addresses being VPOSR."
 
@@ -119,6 +133,48 @@ with long counts (228)**. There are **four refresh time slots**, and
 any not used for strobes will leave a null (FF) address on the
 destination address bus." — the refresh slots are real bus
 occupants, and the long-line identification (227/228) is theirs.
+
+## F-AG10…F-AG15 — added at the Gate 2 condition pass (the six unread nodes, now read and verified)
+
+- **F-AG10 (node018A, ch. 8 light pen — the beam registers' SECOND
+  bit-level documentation, verbatim):** "VPOSR: Bit 15 Long
+  frame/short frame. **0=short frame**; Bits 14-1 **Chip ID code. Do
+  not depend on value!**; Bit 0 V8". Plus the worked example ($10500
+  ⇒ V=261) confirming the composition, "Horizontal 2 low resolution
+  pixels in either high or low resolution" (a third source for the
+  280 ns unit), and the light-pen latch: with BPLCON0 bit 3 (LPEN)
+  set, "the value in VPOSR is frozen".
+- **F-AG11 (node004C, verbatim):** "All lines are not the same length
+  in NTSC. Every other line is a long line (228 color clocks, 0-$E3),
+  with the others being 227 color clocks long. **In PAL, they are all
+  227 long.**" Also: the Copper's horizontal comparison ignores the
+  least significant bit. — Answers open question 3's long-line half:
+  PAL never reaches hpos 227; the NTSC alternation is confirmed as
+  LENGTHS, with the PHASE (which vpos parity is long) still unstated
+  → **H-1 survives, scope narrowed** (lengths sourced, phase open).
+- **F-AG12 (node004D, verbatim):** "There are actually 262 NTSC (312
+  PAL) possible vertical positions"; "there are also long and short
+  fields (**interlace only**). In NTSC, the fields are 262, then 263
+  lines and in PAL, **312, then 313 lines**." — The 312-line frame is
+  the SHORT field; 313 the long one.
+- **F-AG13 (node0022, verbatim):** BPLCON0 $100 W, "A D(E)"; "LACE
+  =Interlace enable (**reset on power up**)"; "LPEN =Light pen enable
+  (reset on power up)". — Sources I-6's CONSTANCY (no interlace at
+  power-up, and BPLCON0 does not exist in the model yet) and the
+  light-pen deferral's default.
+- **F-AG14 (node0048, verbatim — the F-13 outlier, in the Copper's
+  own chapter):** "The Copper … requests the bus only during
+  **odd**-numbered memory cycles. This prevents collision with audio,
+  disk, refresh, sprites, and most low resolution display DMA access,
+  all of which use only the **even**-numbered memory cycles." — the
+  reversed labelling R0395's F-13 resolved 2-to-1 against; the Copper
+  release inherits this dissent directly.
+- **F-AG15 (node015E + node012B Figure 6-10):** node015E: "when you
+  are using a light pen, this same address is used to read the light
+  pen position rather than the beam position." Figure 6-10's own
+  ASCII labels — "odd cycle, assigned to other devices | even cycle,
+  available to the 68000" — a FOURTH statement of the parity rule,
+  inside a node rev 1 quoted twice without banking it.
 
 ## What this record deliberately does NOT cover
 

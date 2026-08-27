@@ -18,12 +18,13 @@ CPU's, and no other requester exists yet.
 |---|---|---|
 | `uint16_t dmacon` | chipset | stored mask $07FF; scalar, memcmp-safe |
 | `am_chipset_custom_read/write` | existing | gains regs: DMACONR $002 R / DMACON $096 W (SET/CLR shared transcription, node0166); read composes BBUSY=0, BZERO=0 (I-7), bits 12-11 zero |
-| `am_chipset_beam_read(const chipset, const timing, reg, *out)` | new | VPOSR $004 / VHPOSR $006 per ADR-0025 D2's exact compositions; LOF=1 (I-6) |
+| `am_chipset_beam_read(const chipset, const timing, reg, *out)` | new | VPOSR $004 / VHPOSR $006 per ADR-0025 D2's exact compositions; LOF=**0** (I-6 re-derived: "0=short frame" F-AG10, the 312-line frame is the short field F-AG12); bits 14-1 = 0 (I-8, source conflict recorded) |
 | `am_memory_attach_timing(memory, timing)` | new | E3 attach, wired only in `am_machine_init`; NULL → placeholder (bench posture) |
 | VERTB | chipset tick | at the existing `hpos==0 && vpos==0` observation: `intreq |= BIT5`, then derive |
 
-Reset: `dmacon = 0` (all disabled — the safe power-on posture; DMAEN
-clear masks everything anyway once gating exists).
+Reset: `dmacon = 0` — **convention CC-13** over a genuine silence
+(node0171 sources the reset's existence, nothing sources the value;
+the "safe posture" phrasing is retired — ADR-0025 D3).
 
 ## 3. Register map delta ($DFF000 window)
 
@@ -52,26 +53,40 @@ no atomicity is invented.
 ## 5. Acceptance suites (Gate 3 shape)
 
 New `tests/machine/test_agnus_skeleton.c`:
-1. Beam: VHPOSR tracks `(vpos<<8)|hpos` at driven positions,
-   including `hpos = 227` on a long line and V8 via VPOSR bit 0 at
-   `vpos >= 256`; LOF reads 1; unused bits read 0.
+1. Beam: VHPOSR tracks `(vpos<<8)|hpos` at driven positions; V8 via
+   VPOSR bit 0 at `vpos >= 256`; LOF reads 0 (I-6); bits 14-1 read 0
+   (I-8). **The `hpos = 227` case (Gate 2 condition 5): NTSC profile
+   (`am_machine_init_with_profile`), read through
+   `am_chipset_beam_read` directly** — through the bus it is
+   unreachable, because ARBITRATED grants land only on even hpos —
+   **and the expectation derives from `current_line_length()`, never
+   from a hardcoded vpos parity (H-1's phase stays conventional)**.
+   Plus the emergent observable the parity rule creates: **every
+   CPU-visible VHPOSR read lands on an even hpos** — asserted as
+   such, the historically faithful consequence of F-AG3.
 2. DMACON protocol: SET/CLR both directions, 0-bits untouched, mask
    $07FF, bits 12-11 inert, BBUSY/BZERO read 0 (I-7), bench posture.
 3. VERTB chain: run a full frame boundary through the machine →
-   INTREQ bit 5 latched; with INTEN+VERTB enabled → level-3
-   autovector entry at $06C; INTENA-gated (latch always, present
-   gated); the R0407 SOFT-set path for bit 5 still works.
+   INTREQ bit 5 latched (regardless of DMACON — D5's derivation);
+   with INTEN+VERTB enabled → level-3 autovector entry at $06C;
+   INTENA-gated (latch always, present gated); a SOFT-style set of
+   bit 5 verified as a capability. First-frame gap asserted as
+   documented (no VERTB before the first true wrap).
 4. VPOSW/VHPOSW writes → placeholder (nothing moves).
 5. Determinism: two machines through a frame, byte-identical.
-6. Existing suites: `test_machine_interrupts` and `test_machine_cia`
-   byte-unchanged; casualty sweep for probes of
-   $002/$004/$006/$096 in existing tests (none known — verify).
+6. Existing suites: the four enumerated sites
+   (`test_machine_interrupts.c:79,457`,
+   `test_memory_map.c:155,333,634`) survive numerically; the three
+   carrying now-false text are reworded (documentary casualties, the
+   R0400 precedent); `test_machine_cia` byte-unchanged
+   (its full-frame elapse latches bit 5 but asserts only TOD and
+   never enables — verified benign by the Gate 2 reviewer).
 
 ## 6. Accuracy classification (§17.6)
 
 | mechanism | class | note |
 |---|---|---|
-| Beam registers | cycle-accurate in machine time | they READ the master clock's own counters; H8-H1 = hpos exact (280 ns = 1 CCK, sourced) |
+| Beam registers | cycle-accurate in machine time — **on H-M7's substrate, named** | they READ the master clock's own counters; H8-H1 = hpos exact (280 ns = 1 CCK, triple-sourced incl. F-AG10); the VALUE depends on when the cycle is granted, so beam tests assert the composition, never positions reached by counting access costs (ADR-0025 D7) |
 | DMACON | functional accuracy | register semantics complete; gating deferred WITH its requesters (stated, not silent) |
 | VERTB latch instant | event-accurate | the frame wrap; "at line 0" is the wrap's own definition |
-| LOF (I-6), BBUSY/BZERO (I-7) | interpretations | named, reversible, discharge triggers assigned to the playfield/blitter releases |
+| LOF=0 (I-6), BBUSY/BZERO=0 (I-7), VPOSR bits 14-1=0 (I-8), dmacon reset=0 (CC-13) | interpretations/conventions | named, reversible, discharge triggers assigned (playfield/blitter/ECS releases, hardware evidence) |

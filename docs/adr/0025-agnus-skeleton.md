@@ -1,7 +1,14 @@
 # ADR-0025 — The Agnus skeleton: beam registers, DMACON, VERTB
 
-- **Status:** **Proposed** (2026-08-28). Gate 2 independent review
-  before freeze (R0398). Ratification Francesco's.
+- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+  FAILED its Gate 2: the decisions survived but two stated reasons
+  were inventions — I-6's "steady state is the long frame" (the
+  cache's only polarity statement, node018A's "0=short frame", plus
+  node004D's field order indicate the OPPOSITE value), and six
+  on-topic cached nodes were unread (the completeness family's third
+  occurrence, first by reading selection). All ten conditions
+  applied; Gate 2 re-attempt before freeze. Ratification
+  Francesco's.
 - **Date:** 2026-08-28
 - **Release:** R0409 (single release; Gate 3 on Opus per rule 13 —
   new chipset state and a new memory attach).
@@ -45,7 +52,12 @@ hardware-driven interrupt source beyond the CIAs.
    attach — no stored pointer in the chipset, no state duplication.**
    New entry point `am_chipset_beam_read(const am_chipset_t *, const
    struct am_timing *, uint8_t reg, uint16_t *out)`: the timing
-   arrives as a call argument (the tick's own E3 pattern). Memory
+   arrives as a call argument (the tick's own E3 pattern). **A
+   stated departure** from ADR-0023 D2's single custom-read entry
+   (that one cannot carry timing without storing a pointer); the
+   `chipset` argument currently serves only the initialized check —
+   forward provision for BPLCON0/the light-pen latch, said rather
+   than silent (§7.2). Memory
    obtains it via **`am_memory_attach_timing`** (the third attach,
    wired only in `am_machine_init`; NULL = bench posture →
    placeholder — ADR-0022 D3's shape verbatim). The arrow is one-way
@@ -58,14 +70,29 @@ hardware-driven interrupt source beyond the CIAs.
      special-casing (8 bits carry 0..255). Pinned by test on both
      line lengths.
    - `VPOSR = LOF<<15 | (vpos >> 8 & 1)` — bit 0 is V8 ("Allows PAL
-     line counts (313)"); bits 14-1 read 0 (unused — the R0407
-     precedent).
-   - **Interpretation I-6: LOF reads constant 1.** LOF is "auto
-     toggle control bit in BPLCON0" (F-AG7) and BPLCON0 does not
-     exist yet; the reference configuration's timing is
-     non-interlaced (312 lines fixed, R0325), whose steady state is
-     the long frame. Reversible when the playfield releases bring
-     BPLCON0/LACE; named on the deferral list.
+     line counts (313)"; the literal 313 is unreachable in a
+     312-line model — one line, stated). **Bits 14-1 read 0 —
+     interpretation I-8 over a SOURCE CONFLICT, not a silence**:
+     node015F says "Unused", node018A says "Chip ID code. Do not
+     depend on value!" (F-AG10). Observable: a guest reading $DFF004
+     sees $0000/$8000-pattern bits where an ECS Agnus would show an
+     ID; node018A itself forbids depending on the value, which is
+     what makes 0 compatibility-safe. Discharge: ECS/Agnus-ID
+     documentation or hardware evidence (an ECS milestone concern).
+   - **Interpretation I-6, re-derived at Gate 2: LOF reads constant
+     0.** Constancy is SOURCED: LACE is "reset on power up" (F-AG13)
+     and its carrier BPLCON0 does not exist in the model, and LOF is
+     its "auto toggle control bit" (F-AG7) — no interlace, no
+     toggling. The VALUE is the cache's own polarity statement
+     applied to the model's fixed frame: "0=short frame" (F-AG10),
+     and the 312-line PAL frame is the SHORT field ("in PAL, 312,
+     then 313 lines" — F-AG12; 262 likewise for NTSC). Revision 1's
+     LOF=1 rested on an invented "steady state is the long frame"
+     and is reversed. Reversible again when the playfield releases
+     bring BPLCON0/LACE (the named discharge); if OS-era evidence
+     ever shows non-interlaced hardware holding LOF=1, that is
+     hardware evidence against this interpretation and it flips in
+     one literal.
 
 3. **DMACON/DMACONR — register semantics through the R0407
    mechanism, gating nothing yet, and saying so.** Stored mask
@@ -78,11 +105,21 @@ hardware-driven interrupt source beyond the CIAs.
    honest (no blitter exists to be busy); BZERO before any blit is
    genuinely unstated (its definition begins "during a blitter
    operation") — deterministic 0, re-derived by the blitter release.
-   **No enable bit gates anything this release** — there is no
-   requester to gate; the bits are stored, readable, and become
-   load-bearing as each channel arrives (DMAEN's master role, F-AG5,
-   binds those successors). Stated plainly so the register is not
-   machinery pretending to work.
+   **No enable bit gates anything this release** — verified: no
+   production path consults any DMA enable; the bits are stored,
+   readable, and become load-bearing as each channel arrives
+   (DMAEN's master role, F-AG5, binds those successors). Stated
+   plainly so the register is not machinery pretending to work.
+   DMACONR's bit 15 reads 0 under the CC-8 precedent (it falls out
+   of the stored mask; cited, not accidental). **Reset value —
+   convention CC-13 over a genuine silence** (Gate 2 condition 8):
+   node0171 sources THAT the chipset resets ("works much like
+   external reset or power on"); no cached node states DMACON's
+   power-on value. `dmacon = 0` is the deterministic choice
+   (numbered, not "safe posture" — that phrasing was Development
+   Convenience standing in for a reason and is retired); discharge:
+   Kickstart-era evidence or hardware documentation of the power-on
+   register state.
 
 4. **VPOSW/VHPOSW — documented-but-deferred, with the architectural
    reason named**: the beam counters are Master Machine Time's own
@@ -97,23 +134,67 @@ hardware-driven interrupt source beyond the CIAs.
    chipset tick already observes `hpos == 0 && vpos == 0` (the CIA-A
    TOD point); the same observation sets **INTREQ bit 5** — "at line
    0 (start of vertical blank)", F-AG8's own words — a request that
-   latches regardless of enables (the R0407 model: INTENA gates
-   presentation, never latching), then the level derivation runs.
-   The first custom-chip hardware source; SOFT-set tests of bit 5
-   remain valid (a latch has many writers).
+   latches regardless of INTENA (the R0407 model: INTENA gates
+   presentation, never latching) **and regardless of DMAEN — a
+   derivation, stated**: Table 7-6 enumerates what DMAEN enables
+   ("the channels at bits 8-0") and the beam counter is not among
+   them, so the frame wrap fires whatever DMACON holds. **Ordering:
+   the VERTB set folds into the tick's existing `changed` flag**, so
+   exactly one level derivation runs per CCK and ADR-0023 D3's
+   two-derivation-points statement stays true. The first custom-chip
+   hardware source; a SOFT-style set of bit 5 remains possible (a
+   latch has many writers — a capability, not an existing suite).
+   **§24.3 note — the first-frame gap:** the machine's reset ends at
+   CCK 20 and the chipset never observes CCK 0, so no VERTB latches
+   in the first frame; the first fires at the first true frame wrap
+   (~70,804 CCK after reset). Inherited from the tick's own
+   observation model; disclosed, not hidden.
 
-6. **The arbiter: CONFIRMED, not modified — the disposition of the
-   research record's question 1.** The fixed channels (refresh,
-   disk, audio, sprite — F-AG2's 4+3+4+16) occupy ODD slots, which
-   the R0356 parity rule already denies the CPU unconditionally
-   (F-AG3); R0395's class grid remains checked data whose consumers
-   (slot-level requesters) arrive with their devices. The refresh
-   slots' strobe duty and the 227/228 long-line identification
-   (F-AG9) are recorded as the grid's semantics, not implemented —
-   nothing observes a strobe address yet. What WILL change the
-   arbiter is bitplane DMA (steals EVEN slots at >4 bpl — F-AG2's
-   80-cycle allocation) and blitter/Copper competition: each arrives
-   with its device, against this record's quotes.
+6. **The arbiter: CONFIRMED, not modified — with checked and
+   conventional separated (Gate 2 condition 9).** The fixed
+   channels occupy ODD slots and the R0356 parity rule already
+   denies the CPU every odd slot: TRUE against the grid's own
+   constants (`am_chipset_slot_class` claims no even position;
+   `AM_SLOT_CPU_ELIGIBLE` is exactly the complement), and against
+   ch. 6 TWICE — F-AG3's prose and Figure 6-10's own labels
+   (F-AG15). What is CHECKED: refresh/audio/sprite positions
+   (count-plus-parity per R0395's record). What is CONVENTION:
+   the disk region's exact positions ($09/$0B/$0D — **H-M8**, still
+   open). What DISSENTS: node0048, the Copper's own chapter, states
+   the reversed parity labelling (F-AG14) — R0395's F-13 resolved it
+   2-to-1 against, and **the Copper release inherits that dissent
+   directly**. The strobe duty and 227/228 identification (F-AG9)
+   are recorded semantics, not implemented. What WILL change the
+   arbiter: bitplane DMA (steals EVEN slots at >4 bpl) and
+   blitter/Copper competition — each with its device.
+
+7. **Open-hypothesis dispositions this release owes (Gate 2's F-3
+   and F-6):**
+   - **H-1 (NTSC long-line phase) — narrowed, still open.** F-AG11
+     sources the LENGTHS ("every other line is a long line (228)…
+     In PAL, they are all 227 long" — the model's
+     `current_line_length` confirmed) but not the PHASE (which vpos
+     parity is long). The model's odd-vpos convention stands as
+     convention; `am_timing.c`'s verification trigger is updated to
+     record "lengths sourced at R0409 (F-AG11); phase still
+     conventional". **The acceptance suite must not assert the
+     phase as fact**: any long-line test derives its expectation
+     from `current_line_length()` and says so.
+   - **H-M7 (custom-reg ARBITRATED, by inference) — becomes the
+     substrate of every beam value.** VHPOSR is the first register
+     whose VALUE is a function of when the cycle is granted; every
+     beam assertion rests on the arbitration timing H-M7
+     hypothesises, and one existing test already pins the 3-CCK
+     figure through $DFF002. The ADR-0023 D7 rider, restated in the
+     form the beam suite can honour: beam tests assert the
+     COMPOSITION (the value equals the counters at the granted
+     CCK), never a hardcoded position reached by counting access
+     costs — so an H-M7 correction changes the numbers tests
+     compute with, not the assertions' truth.
+   - **The light-pen latch — documented-but-deferred** (F-AG10,
+     F-AG15): with BPLCON0 LPEN set, VPOSR freezes; LPEN is "reset
+     on power up" (F-AG13), so the live read is the power-up
+     default. Joins D4's deferral list with the BPLCON0 trigger.
 
 ## Alternatives considered
 
@@ -133,19 +214,42 @@ hardware-driven interrupt source beyond the CIAs.
 - **(E) LOF toggling per frame (interlace-ready).** Rejected: no
   BPLCON0 exists to control it, and a toggling LOF with no display
   path is unobservable-but-stateful — the wrong side of §6.4.
+- **(F) Resolve beam reads through the already-attached bus
+  (`memory->bus->timing`), avoiding a third attach.** Rejected
+  (Gate 2 condition 10 asked for this to be weighed on the record):
+  reaching timing through the bus's private wiring is the exact
+  two-hop implicit path §16.3 prohibits and ADR-0023's F-4 already
+  rejected for the chipset; an explicit const attach at the one
+  wiring site costs one pointer and keeps every edge visible.
 
 ## Consequences
 
 - Reads of $DFF004/$DFF006 stop returning the placeholder and return
-  the LIVE BEAM — any existing test probing those addresses for
-  $0000 is a casualty (Gate 3 sweeps; none is known). $002/$096
-  likewise for DMACON. H-M2's stance unchanged (documented addresses
-  only).
+  the LIVE BEAM; $002/$096 likewise for DMACON. **The casualty sweep
+  is enumerated, not presumed** (Gate 2 condition 7 — rev 1's "none
+  is known" was luck presented as a sweep): four existing sites
+  touch the claimed addresses — `test_machine_interrupts.c:79,457`
+  ($DFF002 asserted as "UNCLAIMED… still reads the placeholder") and
+  `test_memory_map.c:155,333,634`. All four survive NUMERICALLY
+  (dmacon resets 0; $096 is write-only so reads stay placeholder;
+  bench memories elsewhere) but three carry assertion text and
+  comments that become FALSE when $002/$096 are claimed —
+  documentary casualties under the R0400 precedent, reworded at
+  Gate 3. H-M2's stance unchanged (documented addresses only).
 - `am_chipset_t` gains `uint16_t dmacon;` (scalar — memcmp holds);
-  `am_memory_t` gains the timing pointer (the five equality helpers
-  compare memory field-by-field with pointers excluded — R0407's
-  precedent covers it; `machine_wiring_is_sound` learns the new
-  attach in all five).
+  `am_memory_t` gains the timing pointer. **The wiring obligation is
+  stated by predicate, not by count** (Gate 2 condition 7 — rev 1
+  said "five"; there are SEVEN files defining
+  `machine_wiring_is_sound`, and four still carry a stale "four" in
+  their own comments): **every file defining
+  `machine_wiring_is_sound` learns the new attach** — Gate 3
+  derives the list by grep, and fixes the stale counts it touches.
+  `machine_state_equal` is unaffected (memory compared
+  field-by-field, pointers excluded — verified). The new attach also
+  creates a wiring state with no hardware analogue (chipset
+  attached, timing NULL: $002 live, $004 placeholder) — exactly what
+  `machine_wiring_is_sound` exists to exclude, which is why the
+  predicate obligation is load-bearing.
 - The tick gains one compare-and-set at the frame wrap (VERTB) —
   infallibility rule untouched.
 - `test_machine_interrupts`' ordering suites must pass unchanged;

@@ -28,7 +28,22 @@ grid stays checked data until its requesters arrive.
 - **Gate 1 (2026-08-28):** ADR-0025 + design; the record's five
   scope questions decided (D1-D6; two interpretations I-6/I-7, one
   named deferral).
-- **Gate 2:** in progress.
+- **Gate 2, first attempt (2026-08-28): FAIL.** "The decisions are
+  right and the reasons are invented" — the reviewer's own summary,
+  earned: six on-topic cached nodes unread (F-AG10…F-AG15 now in the
+  record — **the completeness family's THIRD occurrence, the first
+  by reading selection**: node018A's beam bit table lives in ch. 8
+  because of the light pen, and a chapter-level exclusion swallowed
+  a register-level source); I-6's LOF justification was an invention
+  and its value REVERSED (LOF = 0: "0=short frame" + the 312-line
+  frame is the short field); H-1 disposed (lengths sourced, phase
+  still conventional, the suite derives rather than asserts); I-8
+  numbers the bits-14-1 source conflict; H-M7 named as every beam
+  value's substrate with the rider restated; CC-13 numbers DMACON's
+  reset; three false Consequences corrected (four enumerated
+  casualty sites; the wiring obligation stated by predicate — seven
+  helper files, not five). All ten conditions applied as revision 2.
+- **Gate 2, re-attempt:** in progress.
 
 ## 3. Deliverables
 
