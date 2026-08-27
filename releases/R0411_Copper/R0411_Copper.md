@@ -1,6 +1,6 @@
 # R0411 — The Copper
 
-**Status:** OPEN, at Gate 2 — **Date:** 2026-08-29 — **New ADR:**
+**Status:** FROZEN — **Date:** 2026-08-28 — **New ADR:**
 ADR-0027 (the Copper: the second DMA participant).
 
 The first guest-programmable agent: lists in chip RAM, MOVEs through
@@ -61,4 +61,49 @@ rule 13, restated against the enlarged scope.
   node002B's own "S" column recorded; the hires lockout vector; the
   R0410 regression check SHOWN. All applied. ADR-0027: **Accepted
   subject to ratification**.
-- **Gate 3 (Opus, rule 13, restated):** next.
+- **Gate 3 (2026-08-28, Opus via `gate-new-mechanism-implementation`,
+  rule 13):** implemented per spec S-1..S-6, no deviations. The
+  §24.3 unbounded-denial hazard DEMONSTRATED on day one:
+  `test_agnus_skeleton.c`'s existing DMACON writes enable COPEN over
+  zeroed chip RAM and hung the suite exactly as the ADR predicted
+  (measured: zero free even slots in 2000 CCK) — repaired with the
+  manual's own stop idiom (`park_the_copper`, WAIT $FFFF,$FFFE; the
+  suite's 111 checks unchanged). `test_copper.c`: nine groups, 126
+  checks, the manual's own listing vectors detecting the rev-1 mask
+  defect by construction. Three test-authoring bugs found and fixed
+  by the implementer, recorded in its report (two wake-instant
+  vectors first written against the following MOVE's landing; one
+  vacuous wrap assertion); one CMake echo-quoting bug. Process
+  disclosure, recorded honestly: the acceptance tests were DEFINED
+  before implementation (design §6, binding via spec S-5 at Gate 2)
+  but the test FILE was written after the code; every expectation is
+  derived from the manual's printed listings, never from the
+  implementation, and each group-4 vector names what the withdrawn
+  rev-1 formula produced instead.
+- **Gate 4 (2026-08-28, independent confirmation by the orchestrating
+  session):** `verify` re-run: **26,425 PASS / 0 FAIL** (26,299 +
+  126; a per-suite comparison shows exactly one changed line — the
+  new suite). `check_bus_discipline.sh` all three checks PASS (the
+  Copper fetch path uses `am_memory_storage_read16` only).
+  Inspected by diff: the `am_bus.c` bounded-denial comment REPLACED
+  (the retired claim survives nowhere as a statement about the
+  loop); `test_bitplane_dma.c` numerically untouched (text of two
+  assertions and one comment amended to scope the old claim to the
+  fetch engine, which is what they ever tested). Three implementer
+  decisions ADJUDICATED AND ACCEPTED: (1) the `park_the_copper`
+  repair — the manual's own idiom, minimal, count-preserving; the
+  ADR's §24.3 row upgraded to "demonstrated"; (2) the decode lookup
+  carries FIVE classes (NONE/READ/WRITE/BEAM/STROBE), the
+  SET/CLR-vs-direct split staying inside `am_chipset_custom_write`
+  where its only consumer lives — within spec S-2's binding
+  enumeration, recorded against ADR D4a's looser six-attribute
+  parenthetical; (3) CC-7's scoped exception for the strobe class —
+  sourced (F-CP12 any-access) and carried by the convention's own
+  rationale, now recorded in the ADR and the live register. Findings
+  pinned: the wake-up claims the SATISFYING colour clock itself
+  (at-or-after = at, because the composite changes only at even
+  hpos — asserted in group 4); `cop_pc` reuses `AM_CHIPSET_BPL_PT_MASK`
+  (the chip space's own 18:1 field, per the ADR's "BPLxPT's exact
+  shape" — renaming would be refactoring §6.5 forbids).
+- **Gate 5 (2026-08-28): FROZEN.** Two-commit pattern; ADR-0027
+  awaits Francesco's ratification.

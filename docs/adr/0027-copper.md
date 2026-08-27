@@ -79,7 +79,11 @@ WAIT/SKIP consume the beam counters R0409 exposed.
    (`am_chipset_custom_strobe`), the const contract of
    `am_chipset_custom_read` untouched. Mechanics, determinate: a
    word access strobes ONCE; a byte access to $088 or $089 strobes
-   (same select via the address mask); a longword at $088 strobes
+   (same select via the address mask — a SCOPED EXCEPTION to CC-7,
+   carried by the convention's own rationale: CC-7 ignores byte
+   writes because nothing states what half a written word means,
+   and a strobe holds no value to have half of; every
+   value-holding register keeps CC-7 unchanged); a longword at $088 strobes
    COPJMP1 then COPJMP2 (two word cycles — the documented $09A/$09C
    longword shape). The third direction category in memory's decode
    is the declared change. **COPINS $08C is
@@ -315,7 +319,12 @@ WAIT/SKIP consume the beam counters R0409 exposed.
   non-termination posture; a DIAGNOSTIC step budget (debug aid, not
   semantics) is the named option if debugging ever needs it; owner:
   the milestone release flow; trigger: Historical Boot's first
-  encounter or Francesco's request". Design §6 group 9 asserts what
+  encounter or Francesco's request". **Demonstrated on day one, at
+  Gate 3:** `test_agnus_skeleton.c`'s own DMACON writes enable
+  COPEN over zeroed chip RAM and the suite hung exactly as
+  predicted (measured: zero free even slots in 2000 CCK); repaired
+  with the manual's own stop idiom (`park_the_copper`), the
+  hazard's status upgraded from disclosed to demonstrated. Design §6 group 9 asserts what
   is TRUE: total CPU starvation for the run's duration, progress
   once the list reaches a WAIT.
 - **State-file rows, verbatim at ratification:** CC-17 ("Copper
