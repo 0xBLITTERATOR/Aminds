@@ -20,4 +20,18 @@ latches, not pixels. Single release; Gate 3 on Opus per rule 13.
   chip storage through a call-argument view (no stored pointers, no
   cycles; ADR-0015 D13's DMA sextet finally consumed by a real DMA
   participant), and the bus API grows the argument in one pass.
-- **Gate 2:** in progress.
+- **Gate 2, first attempt (2026-08-28): FAIL.** Six blockers: the
+  SIXTH completeness erratum (sweep counts published, nodes unread —
+  node0092's hardware mask, node0085's hardware clamp); the DDF rule
+  failing its own hires anchor (39≠40 — the hires formula's "-2"
+  means one block past DDFSTOP, resolved by the 8-CCK-block reading
+  both figures print); `am_bus_settle`/`am_bus_instruction_boundary`
+  unthreaded (the fetch dark through every boundary remainder — a
+  program-content-correlated fidelity hole); the unmasked 18-bit
+  pointer (UNMAPPED walk-off / silent ROM fetch under negative
+  modulo); CC-15's fabricated silence hiding an unbounded denial
+  loop; the unlabelled phase anchor whose one cross-check (F-BP6)
+  fails by one sprite — now RUN and recorded as **DS-5** (the model
+  follows the figures+grid, 2-to-1). Nine further conditions. All
+  fifteen applied as revision 2; report archived.
+- **Gate 2, re-attempt:** in progress.

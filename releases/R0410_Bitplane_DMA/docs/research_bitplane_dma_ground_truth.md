@@ -63,9 +63,11 @@ is UNSTATED — a silence candidate for the design.)
 
 Modulo re-points the fetch at each line's end (the 80-byte-wide
 big-picture worked example, Figure 3-14); hires doubles the per-line
-fetch (80 bytes); interlace doubles the modulo (node0074 — banked
-for the interlace scope, with I-6's discharge living here: BPLCON0
-LACE is THIS release's register even if its timing effect is not).
+fetch (80 bytes); interlace ADDS ONE LINE'S BYTE COUNT to the modulo
+(node0074/0077's own example: 0 → 40 — rev 1's "doubles" was wrong,
+corrected per the Gate 2 erratum; banked for the interlace scope,
+with I-6's carrier BPLCON0 being THIS release's register even if its
+timing effect is not).
 
 ## F-BP6 — Scrolling interactions (node0089, verbatim)
 
