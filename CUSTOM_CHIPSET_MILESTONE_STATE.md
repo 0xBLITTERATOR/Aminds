@@ -21,10 +21,13 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0407** (interrupt backbone; before it R0406
-CIA implementation, R0405 CIA architecture, R0404 the milestone's
-Gate 0 research that also resolved P1-f). **R0408 (E-synchronized
-access) is OPEN at Gate 2 re-attempt.**
+**Last frozen release: R0408** (E-synchronized access — H-M4
+discharged, the access-timing debt repaid; before it R0407 interrupt
+backbone, R0406 CIA implementation, R0405 CIA architecture, R0404
+the milestone's Gate 0 research that also resolved P1-f). **The CIA
+phase of the milestone is COMPLETE** except deferred items on their
+named lists (SDR shifting, SP/FLAG, CNT drivers, the entry-timing
+deviation).
 
 **R0405 gate history (now frozen; kept compressed for the record):** ADR-0022 revision 1 was ratified by Francesco in writing
 2026-08-26 with the Gate 2 review in flight; the review returned
@@ -100,13 +103,15 @@ not what its text layer happens to surrender** (the TOC listed
 Appendix B, the text ended at Appendix A — that mismatch was the
 tell).
 
-**Next action: the E-synchronized access release** — H-M4's
-implementation (CIA pages leave UNCONDITIONED; the E-clock VPA cycle
-cost from Figure 10-6) and H-6's residual per-phase table, one
-source, own ADR, Gate 2 before freeze (R0398). It repays the §24.3
-access-timing debt both ADR-0022 and ADR-0023 disclosed, and the
-interrupt suite's ordering-only assertions are built to survive it.
-After it: Agnus (the beam, VERTB's wiring, the slot grid arbiter).
+**Next action: AGNUS** — the beam (hpos/vpos are already the master
+clock's), VERTB's wiring into the R0407 backbone, the DMA slot-grid
+arbiter on R0395's fixed grid, chip-RAM contention (H-2/H-3's first
+real stress). New architecture: own ADR, Gate 2 independent review
+before freeze (R0398), Gate 3 on Opus. Open with the milestone-
+opening research pattern: fetch the AHRM's Agnus/DMA/beam chapters
+to their leaves FIRST (three errata stand as the reason), then
+design. Owed to Francesco meanwhile: ADR-0024 ratification
+(presented 2026-08-27).
 
 ### Component order (Roadmap v1.4, unchanged)
 
@@ -149,7 +154,7 @@ range is not an enumeration** — every live item is listed.
 | **H-9** (CIA TOD wiring) | **limb 1 VERIFIED, limb 2 corrected at R0404** | residual: TICK's physical origin — A500 schematics |
 | **H-M1/M3** (unmapped/device conventions) | open | windows claimed as components arrive |
 | **H-M2** (no mirrors) | open; **disposition recorded in ADR-0022 Consequences**: don't-cares INSIDE the windows modelled, mirrors across the wider space not — a stated choice (window bounds belong to the map ADR), not an evidence difference | any widening belongs to a map ADR |
-| **H-M4** (CIA pages UNCONDITIONED) | **ground truth established at R0404** (E = 5 CCK) | ADR-0022 D7 defers E-synchronized access to its own release (after interrupt integration); until then the pages stay UNCONDITIONED as a **live, classified fidelity debt** (design doc §8) |
+| **H-M4** (CIA pages UNCONDITIONED) | **DISCHARGED at R0408**: the windows are ESYNC (5..9 CCK by E phase, transfer at the anchor); best 10 / worst 19 clocks sourced (Figure 10-6 text layer + Appendix B read) | residuals live in ADR-0024: I-5's half-clock, CC-12's ordering, CC-11's parity |
 | **H-M5/M6** (ROM write / overlay width) | open | Historical Boot |
 | **H-M7** (custom-reg ARBITRATED, has a failing observable) | open — **promoted at R0407** from unobservable inference to the live timing class of four registers (ADR-0023 D7's rider: interrupt suites assert ordering, never CCK totals resting on it) | Agnus work exercises the 3-CCK pin |
 | **H-M8** (disk slots, three lowest odd) | open convention | Paula disk work |
@@ -175,7 +180,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(25,859 PASS / 127 suites since R0407); the corpus sweep via
+(26,040 PASS / 128 suites since R0408); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -189,3 +194,4 @@ two corpus properties worth not rediscovering.
 | **R0405** | CIA architecture: ADR-0022 rev 2 — Gate 2 FAIL then PASS WITH CONDITIONS (both applied); R0404 erratum; ADR Accepted subject to re-ratification |
 | **R0406** | CIA implementation: 8520 pair wired (chipset tick, memory attach+decode, OVL derivation, RESET re-route); verify 25,728/0; ADR-0016 D5 discharged |
 | **R0407** | Interrupt backbone: INTENA/INTREQ, I-4 edge latch, derived IPL, CC-9 composition, RESET clears Paula regs; verify 25,859/0; ADR-0023 ratified |
+| **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 awaiting ratification |
