@@ -1,6 +1,6 @@
 # R0413 — Audio DMA
 
-**Status:** OPEN, at Gate 2 — **Date:** 2026-08-28 — **New ADR:**
+**Status:** FROZEN — **Date:** 2026-08-28 — **New ADR:**
 ADR-0029 (Proposed) — **Model:** session default; Gate 2 via
 `gate-architecture-review`; Gate 3 escalation per rule 13.
 
@@ -92,4 +92,39 @@ decomposition decided at Gate 0: audio → disk → serial → ports.
   the N=2 edge derived in F-17's style; M-15 D9's service rule
   carried into the design's §3; m-11…m-16. ADR-0029: **Accepted
   subject to ratification**.
-- **Gate 3 (Opus, rule 13):** next.
+- **Gate 3 (2026-08-28, Opus via `gate-new-mechanism-implementation`,
+  rule 13):** implemented per S-1…S-6. `test_audio_dma.c`: nine
+  groups, 294 checks; **FOURTEEN vectors agree event-for-event with
+  the archived oracle** (`docs/evidence/sim4.py`); mutation-tested
+  against the four contested decisions — SRC-6 removed → 25 FAIL,
+  D9's re-raise removed → 71 FAIL, the retracted block-done instant
+  → 5 FAIL, SRC-5's gate softened → 2 FAIL. The predicted casualty
+  and no other: `test_agnus_skeleton:848` repaired by masking the
+  AUD bits from ONE expectation (parking would undo the premise the
+  neighboring CHECK establishes), 111/111 preserved;
+  `test_sprite_dma`'s guard comment amended, predicate untouched.
+  ONE structural deviation, stopped-and-reported: D1's thirteen
+  fields cannot carry "a word arrived and is unconsumed"
+  (AUDxDAT-as-cause must persist across CCKs) — `aud_datpend`
+  added, corroborated by the oracle's own `dat_pending`. Five
+  test-authoring bugs found and fixed, recorded in place. ADKCON's
+  attach bit positions transcribed from node0012 under §6.4
+  (F-AU16). The both-attached length accounting found UNDECIDED by
+  any source: implemented literally from D2's table, the
+  one-word-past-block observable asserted as
+  disclosed-measured-not-sourced.
+- **Gate 4 (2026-08-28, independent confirmation):** `verify`
+  re-run: **26,908 PASS / 0 FAIL** (26,614 + 294);
+  `check_bus_discipline.sh` exit 0; the working diff touched
+  exactly the six in-scope files — `am_memory.c` and `am_bus.c`
+  UNTOUCHED as the ADR promised. Three adjudications, all
+  ACCEPTED: (1) `aud_datpend` — D1 AMENDED to fourteen fields
+  (the Gate-4-owned amendment the implementer requested); (2) the
+  node0012 attach-bit transcription folded into the record as
+  F-AU16; (3) the both-attached accounting — the literal-table
+  implementation upheld, the observable rowed with owner and
+  trigger. The `derive_ipl` third call SITE accepted as a new
+  caller of ADR-0023 D3's second POINT (the R0409 precedent —
+  two logical points intact).
+- **Gate 5 (2026-08-28): FROZEN.** ADR-0029 awaits Francesco's
+  ratification.

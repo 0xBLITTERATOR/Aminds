@@ -922,10 +922,10 @@ typedef struct am_chipset {
      * reason the three blocks above give - a field left out keeps its
      * pre-reset value, and one omission is a non-deterministic machine.
      *
-     * ADR-0029 D1 ENUMERATES THIRTEEN PER CHANNEL, AND THIS BLOCK HAS
-     * FOURTEEN. The extra one is `aud_datpend`, and it is a DEVIATION
-     * recorded rather than absorbed (Manifest Sec 6.4/7.2, the rule-14
-     * shape): D2's arc table uses `AUDxDAT` as a CAUSE (001->101,
+     * ADR-0029 D1 ENUMERATES FOURTEEN PER CHANNEL (the fourteenth,
+     * `aud_datpend`, was amended into D1 at this release's own Gate 4
+     * after Gate 3 found it structurally required - the rule-14 record
+     * lives in the ADR's status trail): D2's arc table uses `AUDxDAT` as a CAUSE (001->101,
      * 101->010) and as a GATE (the 011->010 triple), and that signal
      * means "a word has arrived in the holding latch and the machine has
      * not consumed it yet" - a condition that MUST survive across colour
