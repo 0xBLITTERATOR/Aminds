@@ -58,5 +58,16 @@ medium, NO ADF (triggers intact).
   m-17…m-20 (including the SECOND rot-prone witness at $DFF180,
   named for the Denise release). Applied as rev 4. Report
   archived.
-- **Gate 2, attempt 4 (scoped: B-11/B-12/B-13 verification):** in
-  progress.
+- **Gate 2, attempt 4 (2026-08-28, scoped): PASS WITH
+  CONDITIONS** — the fourteen-signature enumeration verified exact
+  in both authority documents (the reviewer re-derived both
+  inherited numbers rather than trusting them: the fourteen
+  against the four public headers, the twelve never-listed offsets
+  against node0060 — third derivation); B-12/B-13 verified
+  repaired. Four one-line conditions (the last "SEVEN" surviving
+  ACROSS A LINE BREAK in S-6 — invisible to line-based grep, the
+  guide gains A-iv-ter; the revision labels; the attempt-3 status
+  entry; check (4) excluding am_memory.c and matching call sites)
+  + m-21/m-22, all applied. ADR-0031: **Accepted subject to
+  ratification**.
+- **Gate 3 (Opus, rule 13):** next.

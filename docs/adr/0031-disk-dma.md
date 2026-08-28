@@ -1,6 +1,7 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
-- **Status:** **Proposed, revision 4** (2026-08-28). Attempt 3
+- **Status:** **Accepted subject to ratification** (2026-08-28,
+  revision 4 + the attempt-4 condition pass). Attempt 3
   FAILED revision 3 on B-11 (the cascade is FOURTEEN signatures —
   minimal-closure compilation; attempt 2's "seven" was its own
   miscount), B-12 (the design's two CC-27 copies un-repaired) and
