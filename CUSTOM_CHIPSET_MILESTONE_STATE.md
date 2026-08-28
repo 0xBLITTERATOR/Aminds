@@ -32,7 +32,7 @@ FAIL (the un-audited arc + the machine stuck in 101), FAIL (two
 arithmetic errors caught by mechanical execution), PASS WITH
 CONDITIONS (a second independent simulator agreeing
 event-for-event) — all archived with the oracle in the release's
-docs/; **ADR-0029 awaits Francesco's ratification**). Before it,
+docs/; **ADR-0029 RATIFIED 2026-08-28**). Before it,
 frozen the same day: R0414 (the GRID ANCHOR CORRECTIVE —
 Figure 6-9 read for the first time: refresh $01-$05 + CC-24, disk
 $07-$0B, audio $0D-$13, sprites $15-$33 ($15+4n/$17+4n), $35/$37
@@ -186,8 +186,7 @@ stored), the three disk slots $07/$09/$0B (R0414's corrected
 anchors), the disk interrupt (INTREQ bit 1, backbone in place).
 Under the Gate 0 Research Protocol, with the R0413 lesson in
 force: figures fetched AND read, arcs transcribed literally,
-derivations executed before they bind. **ADR-0029 (audio DMA)
-awaits Francesco's ratification.** The two suspended decisions
+derivations executed before they bind. **ADR-0029 RATIFIED 2026-08-28.** The two suspended decisions
 (Exec-Architecture §25; the ADR-0008 re-pointing acknowledgment)
 remain his, flagged.
 
@@ -352,5 +351,5 @@ two corpus properties worth not rediscovering.
 | **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |
 | **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
 | **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28, then AMENDED by ADR-0030 (the anchors: $15+4n/$17+4n) |
-| **R0413** | AUDIO DMA (frozen AFTER R0414, which its own Gate 2 spawned): the third engine class — Figure 5-8 transcribed arc by arc at up to 16×, D9's pipelined cadence (SRC-6), the reconciled block-done instant, attach at the pbufld instants (SRC-5 literal), sq2-0 encoding, fourteen fields ×4; four Gate 2 attempts, two independent simulators agreeing event-for-event, mutation-tested; verify 26,908/0; ADR-0029 awaits ratification |
+| **R0413** | AUDIO DMA (frozen AFTER R0414, which its own Gate 2 spawned): the third engine class — Figure 5-8 transcribed arc by arc at up to 16×, D9's pipelined cadence (SRC-6), the reconciled block-done instant, attach at the pbufld instants (SRC-5 literal), sq2-0 encoding, fourteen fields ×4; four Gate 2 attempts, two independent simulators agreeing event-for-event, mutation-tested; verify 26,908/0; ADR-0029 RATIFIED 2026-08-28 |
 | **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |

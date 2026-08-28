@@ -1,6 +1,8 @@
 # ADR-0029 — Audio DMA: the four-channel state machines
 
-- **Status:** **Accepted subject to ratification** (2026-08-28,
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+  ("Ratifico ADR-0029"). Previously: Accepted subject to
+  ratification (2026-08-28,
   revision 4 + the attempt-4 condition pass; Gate 2 attempt 4
   returned PASS WITH CONDITIONS — both arithmetic blockers verified
   repaired by a second, independently written simulator agreeing
