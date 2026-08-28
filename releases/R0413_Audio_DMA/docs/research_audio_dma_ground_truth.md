@@ -277,7 +277,7 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
   are never modified by the channel.
 - **F-AU4 — interrupts** (node016B): AUD0-3 = INTREQ bits 7-10,
   LEVEL 4 (wired since R0407) — "audio block done" in DMA mode
-  (fires as the last word of the block starts output, node00F2);
+  (fires ONE WORD PERIOD AFTER the last word begins output — the boundary where it has been USED; the start-of-output reading here was RETRACTED at rev 4, see F-AU14b);
   buffer-ready per WORD in manual/direct mode (node00EF: interrupt
   after one data word has been output).
 - **F-AU5 — THE STATE MACHINE (node00F2 + Figure 5-8; THE BINDING
