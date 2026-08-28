@@ -42,4 +42,21 @@ deferred, named (F-SP11).
   its residual; SRC-3 recorded (CTL bit 3); F-SP14 shows the
   reset-value search; the agnus_skeleton casualty named in
   advance.
-- **Gate 2, re-attempt:** in progress.
+- **Gate 2, re-attempt (2026-08-28): PASS WITH CONDITIONS.** All
+  three blockers verified repaired by execution (slot map against
+  the frozen function; the three state-machine walks — zero-height
+  same-line, null sprite quiet all field, denied-B terminates; the
+  CC-21 demonstration re-derived, 18th MOVE at hpos $46; the steal
+  table rebuilt from the live engine, 12/12 rows). Eleven
+  conditions C-16…C-26, applied: CC-21 stated as TWO clauses (the
+  "equivalently" was false for a channel ACTIVE across the wrap);
+  gate-off = channel frozen entirely, distinct from denial; the
+  half-theft precision (always leaves ACTIVE; the sheared control
+  pair bounded by CC-21) with the flagship $37-only suite row;
+  48/62 counts; F-SP14 in the ground-truth line; the bench DMACON
+  site restored as unable to arm; hpos $46 exact; the sweep
+  patterns stated; CC-19's trigger and owner; the 8-per-line cost;
+  node0088 as shape-corroboration, not a vote. Report archived
+  (`docs/gate2_review_attempt2.md`). ADR-0028 at revision 3.
+- **Independent blind second review:** in progress (the R0398
+  standing requirement, before Francesco's approval).

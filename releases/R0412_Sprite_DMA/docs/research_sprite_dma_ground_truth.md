@@ -12,9 +12,13 @@ per `.claude/settings.json` (no pin) — session default.
 ## The sweep (A-i)
 
 `grep -lai` across ALL 745 nodes, never filtered by chapter:
-**sprite: 110 nodes.** Register names (subsets of the 110):
-SPRxPOS-family 13, SPRxCTL-family 14, SPRxPT-family 10, SPRxDATA 8,
-SPRxDATB 8, SPREN 3, VSTART 15, VSTOP 12, HSTART 14, "attach" 26.
+**sprite: 110 nodes.** Register names, WITH the exact patterns (the re-attempt's C-23 —
+a count is reproducible only with its pattern): alternation
+`SPR0POS|SPRxPOS|SPRPOS` = 13 (the broader `SPR.{0,2}POS`,
+catching SPR1POS etc., = 14); `SPRxPT|SPR0PTH|SPRPT` = 10 (broad
+`SPR.{0,2}PT` = 11); SPRxCTL-family 14, SPRxDATA 8, SPRxDATB 8,
+SPREN 3, VSTART 15, VSTOP 12, HSTART 14, "attach" 26 — all
+re-executed and reproducing exactly.
 **The register-name sweeps are NOT contained in the "sprite" 110**
 (the rev-1 claim said they were; the Gate 2 reviewer executed the
 diff and this revision re-executed it): five register-name nodes
@@ -142,7 +146,7 @@ fully enumerated.
 | node0284 | CONSULTED, irrelevant here - Sprites index |
 | node02D2 | USED - sprite_display.asm: DMACON $83A0, null sprite one zero longword, Copper rewrites all 8 pointers |
 | node02D3 | USED - sprite_move.asm: VB-synchronized control rewrites idiom |
-No node carries "not read" into Gate 2: the 47 USED nodes were read
+No node carries "not read" into Gate 2: the 48 USED nodes (and 62 CONSULTED) were read
 in full this session; CONSULTED nodes were read to the depth their
 one-line reason states, each a deliberate scope disposition, not an
 unread cache entry.
@@ -247,9 +251,12 @@ unread cache entry.
   minimal case; node012B's "one or more of the highest-numbered
   sprites, especially with scrolling" states the general law, and
   node0088's own NOTE — "Fetching an extra word for scrolling will
-  disable some sprites" — is a third voice in the same convergence
-  (rev 2, C-1); parameterized by BPU, none of the three is an
-  abstention any more. The exact steal sets per
+  disable some sprites" — CORROBORATES THE LAW'S SHAPE (a scrolling
+  fetch disables sprites at all) without discriminating WHICH
+  sprites, and is NOT counted (the re-attempt's C-26: B1's founding
+  defect was upgrading abstentions, and this record does not repeat
+  it); the derivation plus node0089 carry the resolution, and the
+  two primary statements resolve WHAT. The exact steal sets per
   BPU/mode are Gate 1's derivation from R0410's frozen fetch
   pattern (one spelling, no second table). Authority: our own
   frozen grid + fetch engine (checked data) resolve WHERE; the two

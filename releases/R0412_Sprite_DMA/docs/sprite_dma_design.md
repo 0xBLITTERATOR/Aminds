@@ -41,8 +41,10 @@ suite asserts all sixteen positions against `am_chipset_slot_class`
 
 ## 4. The engine (`spr_tick`, after `bpl_tick` — a stated ordering constraint; `cop_tick`'s relative position free, even vs odd)
 
-Gate `(dmacon & (DMAEN|SPREN)) == (DMAEN|SPREN)`. **BEAM-DRIVEN
-(CC-20 rev 2):** comparisons are beam comparisons evaluated at the
+Gate `(dmacon & (DMAEN|SPREN)) == (DMAEN|SPREN)` — **evaluated at
+each slot; shut gate = channel frozen entirely (no fetch, no
+advance, no positional sequencing — C-17; distinct from denial,
+which sequences).** **BEAM-DRIVEN (CC-20 rev 2):** comparisons are beam comparisons evaluated at the
 channel's OWN slots; transitions bind to slot POSITIONS passing,
 never to fetch success; a denied slot (`bpl_claimed`, F-BP12) or a
 NULL storage view fetches nothing and advances no pointer, but the
@@ -58,10 +60,14 @@ positional sequencing proceeds. Per state, as (line, slot, action):
   zero-height VSTOP==VSTART, on the line the WAIT matched): slot
   A → POS-write, slot B → CTL-write, → WAIT_VSTART. False: slot
   A → DATA-write (arm), slot B → DATB-write.
-- **Frame wrap — CC-21:** all channels → FETCH_CONTROL at the
-  **vpos 0→1 boundary** (no sprite fetch on line 0). Demonstrated
-  against node02D2: its Copper list rewrites all 16 pointer halves
-  on line 0 by ~hpos $48; every channel's first control fetch is at
+- **Frame wrap — CC-21, two clauses (C-16):** (1) all channels →
+  FETCH_CONTROL at the **vpos 0→1 boundary**; (2) no engine fetch
+  on line 0 regardless of state — a channel still ACTIVE at the
+  wrap (VSTOP ≥ 312, or VSTOP < VSTART) does not fetch on line 0;
+  both clauses stated because they are NOT equivalent. Demonstrated
+  against node02D2: its Copper list (no WAIT before the pointer
+  MOVEs) rewrites all 16 pointer halves on line 0, the 18th MOVE
+  completing at hpos $46 exactly; every channel's first control fetch is at
   its line-1 slots, from fresh pointers. Rejected rival (0,0):
   five of eight channels fetch stale pointers in that same listing,
   and the null sprite (VSTART=VSTOP=0) would match at line 0 and
@@ -128,10 +134,14 @@ Copper, or E-cycles — asserted (odd slots).
    | hires $18 | 1 | every 4k+$1B | ALL EIGHT lose slot B |
    | hires $18 | ≥2 | every odd cell | the whole region |
 
-   Plus: a fully-denied channel still TERMINATES at its VSTOP line
-   (beam-driven sequencing — the CC-20 rev 2 assertion F-2(c)
-   demanded); audio/disk/refresh untouchable at any DDF program
-   (the clamp corollary).
+   Plus, BOTH theft grades asserted (C-18): a FULLY-denied channel
+   (lores $18 BPU 4) leaves ACTIVE at its VSTOP line with POS/CTL
+   unchanged and stays quiet; **the flagship HALF-denied channel
+   (lores $30 BPU 1, $37 only) also leaves ACTIVE at VSTOP — and
+   the suite asserts the one-word SHEAR explicitly** (pointer
+   advanced by half, DATB stale, the loaded control pair shifted;
+   bounded by CC-21). Audio/disk/refresh untouchable at any DDF
+   program (the clamp corollary).
 8. Restart and null sprite: the node02D2 configuration end-to-end —
    Copper rewrites 16 pointer halves on line 0, all eight channels
    control-fetch fresh pointers at line 1 (CC-21's demonstration);

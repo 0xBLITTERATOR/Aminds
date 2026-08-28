@@ -1,6 +1,13 @@
 # ADR-0028 — Sprite DMA: the eight fixed-slot channels
 
-- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+- **Status:** **Proposed, revision 3** (2026-08-28) — the Gate 2
+  re-attempt returned **PASS WITH CONDITIONS** (eleven, C-16…C-26,
+  all applied and diff-verifiable; all three attempt-1 blockers
+  verified repaired by the reviewer's own execution — the slot map
+  against the frozen function, the three state-machine walks, the
+  Copper timing behind CC-21 re-derived, the full steal table
+  rebuilt from the live engine, 12/12). Awaiting the independent
+  blind second review, then Francesco's approval. Revision 1
   FAILED Gate 2 on three specification blockers (the report, verified
   by execution, is archived as the release's
   `docs/gate2_review_attempt1.md`): F-1 the slot closed form placed
@@ -17,7 +24,7 @@
   sequences, makes the state machine BEAM-DRIVEN (CC-20 rev 2), and
   numbers the restart as CC-21 with the manual's example
   demonstrated under it. Decisions 1, 3, 4, 5 survive intact.
-- **Ground truth:** R0412's research record F-SP1…F-SP13 (the first
+- **Ground truth:** R0412's research record F-SP1…F-SP14 (the first
   under `GATE0_RESEARCH_PROTOCOL.md` — sweep shown, 110 dispositions,
   SRC-1 dissolved by derivation), R0395's frozen grid, R0410's frozen
   fetch patterns, R0411's decode table and tick ordering.
@@ -56,17 +63,31 @@ are Denise's, on the named deferral list (F-SP11).
    `am_chipset_slot_class` so the formula can never silently
    disagree with the grid again.
 
+   **The gate (`DMAEN|SPREN`) is evaluated AT EACH SLOT, and a shut
+   gate freezes the channel entirely — no fetch, no advance, NO
+   positional sequencing (the re-attempt's C-17; `bpl_tick`'s own
+   per-slot gate is the precedent, and design group 5's
+   "picks up at the current state" is this reading): gate-off is
+   DISTINCT from denial**, which advances sequencing (below).
+
    **The machine is BEAM-DRIVEN (CC-20 rev 2, F-2's repair):**
    every comparison (VSTART, VSTOP) is a comparison against the
    beam (node00C8's own words), evaluated AT THE CHANNEL'S OWN
    SLOTS — never per-CCK (the reviewer's C-9: the rev-1 "each CCK,
-   free" was neither); state transitions are bound to slot
+   free" was neither; the cost, stated per §7.2: at most 8
+   comparisons per LINE, not 8 per colour clock — a factor of 227
+   — C-25); state transitions are bound to slot
    POSITIONS passing, never to fetch success. A slot denied by the
    bitplane engine (`bpl_claimed` — F-BP12) fetches nothing and
    advances no pointer, but the line's positional sequencing
-   proceeds — so termination and reuse still work under theft, and
-   a stolen word simply shifts the data stream (the deterministic
-   rendering of "blocked out"; conventions row). Per state, as
+   proceeds — so **every channel always reaches its VSTOP transition and
+   leaves ACTIVE under theft** (the re-attempt's C-18 precision:
+   where only ONE slot of the pair is stolen — the flagship
+   $37-only case — the control pair it then loads is SHIFTED by
+   one word, so its subsequent behavior follows the sheared data;
+   bounded by CC-21's field restart, memory never written, nobody
+   denied). A stolen word shifts the data stream — the
+   deterministic rendering of "blocked out"; conventions row. Per state, as
    (line, slot, action):
    - **FETCH_CONTROL** — at slot A: fetch word → POS-write (the
      write path, one spelling); at slot B: fetch word → CTL-write
@@ -93,17 +114,27 @@ are Denise's, on the named deferral list (F-SP11).
      POS/CTL, VSTART 0 < beam ends the field: 2+10+2 = the
      structure's 14 words exactly.
    - **Frame wrap — CC-21 (F-3's repair, a CONVENTION, numbered):**
-     every channel `spr_state := FETCH_CONTROL` at the **vpos 0→1
-     boundary** (equivalently: no sprite engine fetch on line 0).
+     **TWO clauses, not an equivalence (the re-attempt's C-16 — rev
+     2's "equivalently" was false for a channel still ACTIVE at the
+     wrap, reachable by any VSTOP ≥ 312 or VSTOP < VSTART):**
+     (1) every channel `spr_state := FETCH_CONTROL` at the
+     **vpos 0→1 boundary**, AND (2) the engine performs **no fetch
+     on line 0 regardless of state** — line 0 is unconditionally
+     the software's (the demonstration below relies on exactly
+     this). A channel ACTIVE across the wrap therefore does NOT
+     fetch data on line 0; it is reset at the boundary like every
+     other.
      node00BE/00C0 source only the POINTER-rewrite duty — the
      restart line is the AHRM's silence, and that silence is the
      row's trigger (hardware evidence or a primary statement of
      the actual fetch-start line). The chosen boundary is
      DEMONSTRATED against the manual's own sprite_display.asm
-     (node02D2): its no-WAIT Copper list rewrites all sixteen
-     pointer halves on line 0 (18 MOVEs × 4 CCK ≈ done by hpos
-     $48), and every channel's first control fetch lands at its
-     line-1 slots — all eight from FRESH pointers. **Rejected
+     (node02D2): its Copper list — no WAIT before the pointer
+     MOVEs (it ends with the end-of-list WAIT) — rewrites all
+     sixteen pointer halves on line 0, the 18th MOVE's IR2 landing
+     at hpos **$46** (= 4·18−2, exact; C-22), and every channel's
+     first control fetch lands at its line-1 slots — all eight
+     from FRESH pointers. **Rejected
      rival, recorded: restart at (0,0)** — five of eight channels
      in that same listing would fetch stale or half-updated
      pointers (verified by the Gate 2 reviewer's slot-by-slot
@@ -182,9 +213,11 @@ are Denise's, on the named deferral list (F-SP11).
   automatically. **The casualty prediction, corrected (C-7):**
   test_copper and test_bitplane_dma never set SPREN and stay
   numerically untouched; `tests/machine/test_agnus_skeleton.c`
-  DOES — three DMACON sites ($FFFF at 691, $83FF at 748, $FFFF at
-  764) that will arm eight channels on pointer 0 after this
-  release. Sprites cannot hang the bus (odd slots), so the risk is
+  DOES — two live DMACON sites ($FFFF at 691, $83FF at 748) that will arm
+  eight channels on pointer 0 after this release — the third
+  ($FFFF at 764) is the BENCH write, swallowed by the placeholder
+  with no chipset attached, and cannot arm anything (the
+  re-attempt's C-21). Sprites cannot hang the bus (odd slots), so the risk is
   STATE CHURN in determinism comparisons, not a hang; Gate 3
   sweeps those sites deliberately (the R0411 park precedent) and
   reports what it finds rather than discovering it.
@@ -215,7 +248,7 @@ are Denise's, on the named deferral list (F-SP11).
   colors, priority, DMA-off bar, collision → the Denise/display
   release; open odd slots → the blitter release).
 - Rows at freeze: I-9 (slot order, INHERITING SRC-1's residual —
-  C-11), CC-19 (FETCH_CONTROL = 0), CC-20 rev 2 (beam-driven
+  C-11), CC-19 (FETCH_CONTROL = 0; trigger: hardware evidence; owner: the milestone release flow — the CC-17 shape, C-24), CC-20 rev 2 (beam-driven
   sequencing; denied slot = no fetch, no advance, sequencing
   proceeds), CC-21 (the vpos 0→1 restart, its rejected rival, and
   the VSTART-equal-to-fetch-line edge), SRC-1 closure, SRC-3
