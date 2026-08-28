@@ -1,6 +1,12 @@
 # ADR-0028 — Sprite DMA: the eight fixed-slot channels
 
-- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28** —
+  **AMENDED by ADR-0030 (2026-08-28): the slot anchors.** Figure
+  6-9, read for the first time at R0413/R0414, places the sprite
+  pairs at $15+4n/$17+4n, not this document's $19+4n/$1B+4n; see
+  ADR-0030 for the reading, its independent Gate 2 confirmation,
+  and the corrected steal table. Recorded here in place per the
+  project's amendment convention (ADR-0013's own note).
   ("OK RATIFICO ADR-0028"). Previously: Accepted subject to
   ratification (2026-08-28, revision 3 + the blind review's notes
   pass). The Gate 2
@@ -64,6 +70,12 @@ are Denise's, on the named deferral list (F-SP11).
    `cop_tick`'s position relative to `spr_tick` is free because even
    and odd slots never intersect — both facts recorded here, the
    reviewer's C-8):** gate `(DMAEN|SPREN)` both set (F-SP6).
+
+   > **AMENDED by ADR-0030:** the anchors below are the FROZEN
+   > grid's, which Figure 6-9 (read 2026-08-28) corrects to
+   > `$15 + 4*n` / `$17 + 4*n` — sprite 7 = ($31,$33), $35/$37
+   > free. The formula's SHAPE and the one-spelling discipline
+   > survive; only the anchor moves.
 
    **The slot map (F-1's repair, ONE spelling):** sprite n owns
    `slot A = $19 + 4*n` and `slot B = $1B + 4*n`, n = 0..7 —
@@ -198,7 +210,16 @@ are Denise's, on the named deferral list (F-SP11).
 4. **No arbiter change, no trace change:** sprite slots are odd —
    never CPU-eligible, never Copper-eligible. Sprites deny nobody;
    only the bitplane engine denies THEM. `steal_wait` is untouched.
-5. **SRC-1 DISCHARGED by derivation (F-SP12):** at DDFSTRT $30
+5. > **AMENDED by ADR-0030:** this decision's slot identities were
+   > computed on the frozen anchors. Under Figure 6-9's corrected
+   > map, node0089 is exact from BPU≥2 and vacuous at BPU 1, sprite
+   > 6 is NEVER touched by a $30 window, and the $18 clamp sits
+   > INSIDE the sprite region — refresh, disk, audio AND SPRITE 0
+   > are structurally beyond any DDF program's reach ("most of the
+   > sprites", 7 of 8, the caption's own arithmetic). The
+   > derivation's LOGIC survives; the identities move.
+
+   **SRC-1 DISCHARGED by derivation (F-SP12):** at DDFSTRT $30
    (lores) the fetch unit's odd cells are $31=P4, $33=P2, $35=P3,
    $37=P1 (R0410's frozen `k_bpl_cell_plane_lores`, one spelling) —
    plane 1's cell $37 hits sprite 7 at EVERY depth (node0089's

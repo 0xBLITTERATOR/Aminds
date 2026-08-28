@@ -204,6 +204,14 @@ hardware-driven interrupt source beyond the CIAs.
    constants (`am_chipset_slot_class` claims no even position;
    `AM_SLOT_CPU_ELIGIBLE` is exactly the complement), and against
    ch. 6 TWICE — F-AG3's prose and Figure 6-10's own labels
+   > **AMENDED by ADR-0030 (2026-08-28):** both halves of the next
+   > two sentences are falsified by the first actual reading of
+   > Figure 6-9. Count-plus-parity settled the COUNTS, never the
+   > ANCHORS — "CHECKED" overclaimed when written; the true
+   > positions are disk $07/$09/$0B, audio $0D-$13, sprites
+   > $15-$33, and H-M8 is RETIRED (its question mooted: disk is
+   > not inside $08-$0F at all).
+
    (F-AG15). What is CHECKED: refresh/audio/sprite positions
    (count-plus-parity per R0395's record). What is CONVENTION:
    the disk region's exact positions ($09/$0B/$0D — **H-M8**, still

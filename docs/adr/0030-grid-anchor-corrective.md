@@ -31,32 +31,48 @@ Copper-visible changes (every moved slot is odd).
    beneath); **$35/$37 FREE** (odd — unused until the blitter);
    everything ≥ $38 unchanged (conditional bitplane territory).
    The parity rule unchanged and re-verified cell by cell.
-2. **CC-24 — the fourth refresh cycle, unplaced:** the figure's
-   own footnote says four refresh cycles exist and the "adjusted"
-   chart draws one out of frame. The model's grid names THREE
-   refresh slots; the fourth is a disclosed unplaced cycle with NO
-   observable (refresh slots are odd, deny nobody, and nothing
-   fetches on them). Row: trigger = a source placing it, or the
-   blitter-era slot-request work; owner = the milestone release
-   flow.
+2. **CC-24 — the fourth refresh cycle, unplaced (corrected and
+   sourced per Gate 2 C-6/C-9):** the figure DRAWS the fourth
+   refresh cell IN FRAME at CCK −1 (not "out of frame" — rev 1's
+   wording), disclaimed by its own footnote ("this timing chart
+   has been 'adjusted'"). **node0042 corroborates IN TEXT** —
+   "There are four refresh time slots", with the strobe ordinal
+   structure (STREQU/STRHOR/STRLONG/STRVBL; STRLONG on the SECOND
+   slot of long lines) — the corpus's one text-layer statement,
+   found by this Gate 2's A-i sweep. The model names THREE slots;
+   the fourth is disclosed-unplaced with two positions POSITIVELY
+   EXCLUDED ($35/$37: the figure's "−2" wide-display fetch block
+   covers $34-$37 as bitplane DMA). Row: trigger = **modelling
+   the Agnus strobe registers** (the Denise/beam work's
+   inevitability), or a source placing it; owner = the milestone
+   release flow.
 3. **The sprite engine re-anchors:** `spr_slot_owner`'s one
    spelling becomes $15+4n/$17+4n. Nothing else in the engine
    changes (the machine is beam-driven; slots are data). The
    steal table's sprite identities move per F-GC3 — node0089
-   becomes exact and exhaustive (a $30 window can only ever
-   touch sprite 7, never 6), and the $18 clamp's caption becomes
+   becomes exact from BPU≥2, and the $18 clamp's caption becomes
    arithmetically exact at BPU=4 (sprites 1-7 fully denied,
    sprite 0 untouched — "most of the sprites", 7 of 8).
-4. **AMENDS (never edits):** ADR-0028's D2 slot map ($19+4n →
-   $15+4n) and its steal-table consequences; ADR-0029/R0413's
-   design (audio $0D+2x) — unfrozen, corrected directly; the
-   live register: H-M8's row RETIRES (question mooted — the
-   trigger fired and the figure answered a different layout),
-   I-9's row updates (transcription; SRC-1's inherited residual
-   DISCHARGES — the assignment is no longer an interpretation),
-   R0412's rows re-point. Frozen artifacts (R0395's folder,
-   R0412's documents, archived reviews, the campaign file) are
-   NEVER touched — this ADR's erratum section is the pointer.
+4. **AMENDS, in the project's own convention (Gate 2 C-5 —
+   ADR-0013's note: "an amendment is written in the amended
+   document"):** ADR-0028 receives IN-PLACE annotations (status
+   line, D2, D5 — D5 named explicitly: its slot identities,
+   node0089's now-qualified exactness, and the clamp corollary);
+   **ADR-0025 D6 likewise (Gate 2 C-4)** — both its halves
+   falsified: "CHECKED: refresh/audio/sprite positions" overclaimed
+   when written (counts were checked, anchors never), and H-M8's
+   disk positions are wrong. ADR-0029/R0413's design (audio
+   $0D+2x) — unfrozen, corrected directly. The live register:
+   H-M8's row RETIRES with its full retirement reasoning WRITTEN
+   INTO the row (C-10 — not merely discharged); I-9's row updates
+   (transcription); SRC-1's row TEXT is REWRITTEN (its derivation
+   sentence is false under the corrected map); the state file's
+   narrative lines carrying old anchors are corrected. Frozen
+   RELEASE artifacts (R0395's folder, R0412's documents, archived
+   reviews, the campaign file) are never touched (§11.2) — this
+   ADR's erratum section points at them; ratified ADRs are
+   annotated in place, which is the convention, not an edit of
+   substance.
 5. **Gate 3's primary test case (Francesco's instruction):**
    `test_chipset_slot_grid.c` is rewritten FIRST, against the
    figure: the three regions' every position, the free odd
@@ -81,9 +97,14 @@ Copper-visible changes (every moved slot is odd).
   is legible beyond doubt (three independent captions), and the
   cost of correction is small and odd-slot-contained.
 - **(B) Re-anchor only the sprite region** (the only one with a
-  consumer whose identities change observably) — rejected: one
-  table, one truth; a grid correct in one region and known-wrong
-  in two others is No Magic's opposite.
+  consumer whose identities change observably) — rejected: a grid
+  correct in one region and known-wrong in two others is No
+  Magic's opposite. (Precision, C-11: the map has TWO spellings —
+  the grid function and `spr_slot_owner`'s closed form — joined by
+  a test assertion; that guard catches drift and is BLIND to a
+  common-mode error from a shared unread source, F-GC4's own
+  finding. A shared anchor constant would not have caught this
+  either; not introduced, per §6.5.)
 - **(C) Model the fourth refresh slot at a guessed position**
   ($E2-area or $07) — rejected: §6.4; CC-24 discloses instead.
 
