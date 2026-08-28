@@ -1,6 +1,6 @@
 # Audio DMA — Design Document (R0413, Gate 1)
 
-**Status:** design for ADR-0029 **revision 2** (rev 1 FAILED Gate 2
+**Status:** design for ADR-0029 **revision 4** (rev 1 FAILED Gate 2
 on four blockers — report archived beside this file). Ground truth:
 F-AU1…F-AU15 + R0414's ratified anchors. **The BINDING arc spelling
 is ADR-0029 D2's table** (the F-6 repair, completed at rev 3 —
@@ -75,26 +75,30 @@ repeat the buffer (falls out of the machine — no clamp invented).
    engine's own fetch CCKs: $0D for ch0 … $13 for ch3 — B-4) → the
    LATCH INTERRUPT (INTREQ bit 7+x) fires on the FIRST arrival —
    the keep-one-step-ahead idiom asserted: rewriting LC/LEN after
-   the interrupt does not disturb the running block. Slot
-   identities asserted against the ENGINE'S OWN FETCH CCKs
-   (**$0D for ch0 … $13 for ch3** — B-4's repair; the class
-   function returns the class, never the channel).
-3. The pipelining discard and D9's cadence: the first word is
-   fetched and consumed by no output; the suite asserts ADR D9's
-   DERIVED pointer observables — A, A+2 … A+2(N−1), then A again
-   at the restart fetch; the first pass outputs words 2…N only;
-   the length counter's discard decrement; block-done at the
-   boundary where the last word starts output. (The binding
-   implementation spec is written at the ADR's acceptance, per the
-   R0411/R0412 precedent — this design and ADR D2/D9 are its
-   sources.)
+   the interrupt does not disturb the running block.
+3. The pipelining discard and D9's cadence (as RE-DERIVED at rev
+   4 under SRC-6, confirmed by the attempt-3 reviewer's own
+   simulation): first pass fetches exactly N words A…A+2(N−1) then
+   A at the restart; W1 discarded (its length count included; the
+   101→010 arrival's decrement per SRC-6); first pass outputs
+   words 2…N; **lenfin + the RESTART request at W(N)'s boundary —
+   as the last word starts output (node00F2's sentence, its true
+   referent); AUDxIR one word period LATER, at the boundary where
+   the last word has been USED (node0013/node016B/the intreq2
+   pipeline)**. (The binding implementation spec is written at the
+   ADR's acceptance, per the R0411/R0412 precedent — ADR D2/D9 are
+   its sources.)
 4. The main loop: period countdown at CCK rate (447-period worked
-   example — node00DF's own number); OUT_HI/OUT_LO alternation;
-   lencount per word; block wrap (ptr := lc, lencntrld) with
-   AUDxIR as the last word BEGINS output (F-AU4's instant);
-   the manual's 16-word sine table (node00DA) end-to-end.
+   example); OUT_HI/OUT_LO alternation; lencount per ARRIVAL
+   (SRC-6); block wrap (ptr := lc at the restart fetch, lencntrld)
+   with **AUDxIR at the boundary AFTER the last word's — the
+   intreq2 pipeline's own instant (B-6)**; the manual's 16-word
+   sine table (node00DA) end-to-end — a SEPARATE vector from
+   sinewave.asm (F-16).
 5. Block chaining (node00E4): rewrite LC/LEN after the latch
-   interrupt → next block plays the new data; no rewrite → repeat.
+   interrupt → the NEXT restart fetch reads the new location (the
+   old block completes its pass first — the cadence's own timing,
+   asserted); no rewrite → repeat.
 6. Enable/disable (the F-10 repair): 001/101 exit on /ON; **the
    main loop does NOT exit on /ON alone — the exit arc requires
    perfin·/AUDxON·AUDxIP**, so a disabled channel whose interrupt
@@ -110,11 +114,14 @@ repeat the buffer (falls out of the machine — no clamp invented).
    table, B-3's repair); not-cleared-in-time → IDLE (the literal exit); the
    last value persists (outbuf unchanged — stored).
 8. Attach: ATVOL0 — channel 0's words land in channel 1's
-   `aud_vol` AT CHANNEL 0's pbufld1 INSTANTS (011→010 — the
-   period-timeout cadence, F-5; asserted against the CCK of the
-   transition, not the fetch); ATPER0 → `aud_per` at pbufld2
-   (010→011); both → alternation (Table 5-4); ATPER3/ATVOL3 →
-   output disabled; lengths independent.
+   `aud_vol` at channel 0's pbufld1 instants — **all three sites:
+   011→010 steady, 101→010 and 000→010 entries (M-9)**; ATPER0 →
+   `aud_per` at pbufld2 (010→011); both → alternation (Table
+   5-4); ATPER3/ATVOL3 → output disabled; lengths independent.
+   **SRC-5's observable, asserted (M-11): in attach-period DMA
+   mode (AUDxAP·AUDxON) AUDxIR fires on EVERY 010→011 — one
+   interrupt per word period, not per block — the literal print's
+   own consequence.**
 9. Determinism (two machines, one frame, all engines); the
    casualty, NAMED (F-15): `test_agnus_skeleton:848`'s
    `INTREQR == VERTB` exact assertion BREAKS (AUD bits latch) —

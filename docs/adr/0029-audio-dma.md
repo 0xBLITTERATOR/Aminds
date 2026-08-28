@@ -1,6 +1,11 @@
 # ADR-0029 — Audio DMA: the four-channel state machines
 
-- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+- **Status:** **Proposed, revision 4** (2026-08-28). Revision 3
+  applied attempt 2's four blockers (B-1's literal print with
+  SRC-5; D9; the acceptance-item survivals); revision 4 applies
+  attempt 3's two (B-5: SRC-6 and the re-derived cadence; B-6: the
+  block-done instant resolved with node0013, all sources
+  reconciling). Revision 1
   FAILED Gate 2 on four blockers (report archived in the release's
   docs/): F-1 a napnav inversion in the arc transcription (proven
   at 16×); F-2 the exit arc's provenance false — the figure
@@ -144,30 +149,57 @@ storage reads, counters, interrupts, and the attach dataflow.
    suspended at his instruction, flagged in the state file.
 
 9. **THE SECOND WORD'S REQUEST — the Agnus pipeline decision
-   (attempt 2's B-2; without it the machine never leaves 101):**
-   node00F2: "State 101 is entered as soon as this word arrives;
-   **a request for the next data word has already gone out**."
-   Decision: **serving a fetch while the machine is in state 001
-   RE-RAISES `aud_dr` immediately** — the model form of the
-   pipeline's one-deep request-ahead; in every other state,
-   requests are raised only by the arcs' own AUDxDR actions. The
-   resulting cadence, DERIVED ONCE (LEN = N ≥ 2, LC = A):
-   R1 (000→001, with dmasen) → serve: ptr := A (DSR), fetch W1 =
-   M[A], ptr := A+2, RE-RAISE R2 → W1 arrival → 101 [latch
-   interrupt, lencount N→N−1 — **the discard consumes a length
-   count**] → serve R2: W2 = M[A+2] (no re-raise) → W2 arrival →
-   010 [pbufld1: W2 to the output buffer, AUDxDR → R3] → steady
-   state: at word W(k)'s boundary, load W(k+1), request W(k+2) —
-   the buffer one deep. lenfin lands at W(N−1)'s boundary
-   (N−1 decrements from N: one at the discard, one per boundary
-   from W2's on): [lencntrld, intreq2, AUDxDR·dmasen → the
-   RESTART request, ptr := A]. **Consequences, stated for the
-   suite:** the FIRST pass outputs words 2…N only (M[A] is
-   discarded, never output — the pipeline's real cost); every
-   later pass outputs all N; block-done (intreq2 → AUDxIR) fires
-   at the next boundary, as the last word starts output
-   (F-AU14b); pointer observables: A, A+2, …, A+2(N−1), then A
-   again at the restart fetch — what acceptance item 3 asserts.
+   (attempt 2's B-2), REVISED at rev 4 (attempt 3's B-5/B-6 — the
+   rev-3 cadence contained two arithmetic errors, both caught by
+   the reviewer's mechanical execution of D2's own table):**
+   node00F2: "State 101 is entered as soon as this word arrives; **a
+   request for the next data word has already gone out**." Decision:
+   **serving a fetch while the machine is in state 001 RE-RAISES
+   `aud_dr` immediately** — "in state 001" evaluated at the MOMENT
+   OF SERVICE, before any arrival-driven transition of the same CCK
+   (M-10's pin: within the tick, service precedes arrival
+   processing); in every other state, requests are raised only by
+   the arcs.
+
+   **SRC-6 — the length counter counts ARRIVALS (node00F2's prose
+   over the figure's arc silence):** the prose is explicit and
+   universal — "The length counter counts down once with each word
+   that comes in" — and the figure itself counts the 001→101
+   arrival (the discard's `lencount`), so its OMISSION of a
+   `lencount` on 101→010 is an asymmetry, not a statement; the
+   table's literal reading would make every first pass read ONE
+   WORD PAST the block's end — an unsourced observable no document
+   describes. The model therefore adds the 101→010 arrival's
+   decrement. Divergence recorded: winner the prose, on the three
+   grounds above; trigger: hardware evidence; owner: the milestone
+   release flow.
+
+   **The cadence, RE-DERIVED under SRC-6 and CONFIRMED by the
+   attempt-3 reviewer's own CCK-level simulation** (LEN = N ≥ 2,
+   LC = A): first pass fetches exactly N words — A, A+2, …,
+   A+2(N−1) — then A again at the restart fetch; W1 = M[A] is
+   DISCARDED (and consumes a length count); the first pass OUTPUTS
+   words 2…N (N−1 words); every later pass outputs all N.
+   **lenfin lands at W(N)'s boundary — the boundary where the LAST
+   word starts output** — where [lencntrld, intreq2, AUDxDR·dmasen
+   → the RESTART request, ptr := A] fire.
+
+   **The block-done instant, RESOLVED (B-6 — F-AU14b re-opened
+   with node0013 in the tiebreak, and the sources RECONCILE):**
+   the intreq2 pipeline (the figure: intreq2 at the lenfin
+   boundary, AUDxIR at the NEXT 011→010; the glossary: "Request
+   comes out after the next 011→010 transition") puts **AUDxIR one
+   full word period AFTER the last word begins output — at the
+   boundary where the last word has been USED**, which is
+   node0013's own wording ("words outputted=length AND the data in
+   this register has been used") and node016B's ("has been
+   accessed"). node00F2's "The request goes out just as the last
+   word of the waveform starts its output" refers to the **DMA
+   RESTART request** — which, under this cadence, goes out at
+   EXACTLY that instant (the lenfin boundary). Three sources and
+   the figure agree; no residual divergence remains. Rev 2's
+   F-AU14b resolution (which read the sentence as AUDxIR's
+   instant) is RETRACTED.
 
 ## Alternatives rejected
 
@@ -220,8 +252,13 @@ storage reads, counters, interrupts, and the attach dataflow.
   stored-not-consumed bundle (aud_outbuf/aud_vol consumption;
   trigger: the same output release; owner: that release), ADKCON
   disk bits (trigger: the disk release; owner: it), ADKCON bit 11
-  (trigger: the serial release; owner: it), I-10 DISCHARGED at
-  R0414 (row closes).
+  (trigger: the serial release; owner: it), **SRC-5** (the 010→011
+  attach-interrupt gate: literal print vs symmetry; trigger:
+  hardware evidence; owner: flow — attempt 3's M-7), **SRC-6**
+  (the arrival-counting rule: prose over arc silence; trigger:
+  hardware evidence; owner: flow), I-10 DISCHARGED at R0414 (row
+  closes). B-6's question DISSOLVED (the sources reconcile — no
+  row needed, the reconciliation recorded in D9).
 - Gate 2: re-attempt before freeze. Gate 3: Opus per rule 13 (a
   third engine class). **The Exec-Architecture §25 ratification
   remains suspended at Francesco's instruction.**

@@ -54,4 +54,29 @@ decomposition decided at Gate 0: audio → disk → serial → ports.
   worked vectors unfused (F-16); the zero-register wrap derived
   (F-17); rows with owners and triggers (F-18); audio anchors
   $0D+2x throughout (R0414).
-- **Gate 2, re-attempt:** in progress.
+- **Gate 2, attempt 2 (2026-08-28): FAIL** — four blockers: B-1
+  the 010→011 attach interrupt carried a negation the figure does
+  not print (the F-2 lesson repeating in the one un-audited arc —
+  transcribed literally at rev 3, SRC-5 recording the divergence);
+  B-2 the specified machine could not leave state 101 (the second
+  word's request undecided → D9, the Agnus-pipeline re-raise,
+  node00F2's own sentence); B-3/B-4 attempt-1 repairs surviving in
+  the two acceptance items that become the tests. Plus M-1…M-6,
+  m-1…m-6. All applied as rev 3. Report archived
+  (`docs/gate2_review_attempt2.md`).
+- **Gate 2, attempt 3 (2026-08-28, scoped): FAIL** — the reviewer
+  EXECUTED D2's table mechanically and caught two arithmetic
+  errors in rev 3's D9: B-5 the cadence was not derivable from the
+  table (the 101→010 arc prints no lencount; the literal reading
+  yields an unsourced out-of-block read every first pass) —
+  resolved as **SRC-6**, the prose's per-arrival rule winning on
+  three grounds, the cadence re-derived and confirmed by the
+  reviewer's own simulation; B-6 the block-done instant
+  contradicted the intreq2 pipeline — re-resolved with node0013 in
+  the tiebreak: **AUDxIR fires one word period after the last word
+  begins output; node00F2's sentence describes the RESTART
+  request, and all sources reconcile**. Plus M-7…M-11, m-7…m-10.
+  All applied as rev 4. Report archived
+  (`docs/gate2_review_attempt3.md`).
+- **Gate 2, attempt 4 (scoped: D9's cadence, the instant, items
+  3/4/5/8):** in progress.

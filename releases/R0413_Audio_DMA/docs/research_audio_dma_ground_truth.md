@@ -17,7 +17,11 @@ chip-column legend prints "Paula" in every register node);
 `AUD.{0,2}LC` 12, `AUD.{0,2}LEN` 10, `AUD.{0,2}PER` 11,
 `AUD.{0,2}VOL` 8, `AUD.{0,2}DAT` 7, `ADKCON` 14,
 `DSK.{0,2}PT` 10, `DSKLEN` 11, `DSKDAT` 4, `DSKSYNC` 16,
-`DSKBYTR` 9, `SERDAT|SERPER` 13, `POTGO|POTINP|POT.{0,2}DAT` 18.
+`DSKBYTR` 9, `SERDAT|SERPER` 13, `POTGO|POTINP|POT.{0,2}DAT` 18. *(Attempt 1's
+Gate 2 additionally swept every Figure 5-8 signal name — napnav,
+pbufld, penhi, the counters, dmasen, intreq2, the attach bits —
+finding no node outside this union; recorded per its A-i run,
+m-9.)*
 **Union of all patterns: 209 nodes**, every one dispositioned below.
 
 ## Disposition of all 209 nodes (A-ii)
@@ -406,10 +410,14 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
   AUDxDR·dmasen means the back-up location copy happens AT that
   first restart fetch — "immediately after the copy" and "on the
   first arrival" are one instant told two ways. (b) THE
-  BLOCK-DONE INSTANT — node016B says "has been accessed",
-  node00F2 says the request goes out "just as the last word …
-  starts its output". node00F2 WINS (the timing section over the
-  register-summary gloss). (c) THE TERMINAL COUNT — node00DD says
+  BLOCK-DONE INSTANT — **re-resolved at rev 4 (attempt 3's B-6),
+  with node0013 in the tiebreak: AUDxIR fires one word period
+  AFTER the last word begins output** (the intreq2 pipeline;
+  node0013's "the data in this register has been used"; node016B's
+  "has been accessed"); node00F2's "just as the last word starts
+  its output" describes the RESTART request, which fires exactly
+  there — all sources reconcile. Rev 2's resolution (AUDxIR at the
+  start-of-output instant) is RETRACTED. (c) THE TERMINAL COUNT — node00DD says
   "counts down to 0", the glossary says perfin at VALUE 1. The
   manual's own arithmetic decides (node00DE: 3,579,545/28,867 =
   124 ticks at minimum period 124): the effective interval must
