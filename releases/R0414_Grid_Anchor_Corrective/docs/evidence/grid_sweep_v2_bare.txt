@@ -1,0 +1,118 @@
+### BARE PATTERN: \$37
+src/machine/am_chipset.c:52: *   sprite   sixteen slots in $18-$37 -> the sixteen odd positions.
+src/machine/am_chipset.c:1885: * slots are the sixteen ODD positions of $18-$37, which the 68000 never
+src/machine/am_chipset.c:1902: * sprite 0 at ($19,$1B) through sprite 7 at ($35,$37), which is exactly
+src/machine/am_chipset.c:2405:     *   on the sixteen ODD positions of $18-$37 (F-SP1), so within one
+include/aminds/am_chipset.h:47: * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+include/aminds/am_chipset.h:825:    AM_SLOT_CLASS_SPRITE      /* $18-$37, sixteen slots, sprites 0-7, two words each */
+include/aminds/am_chipset.h:1288: *       ODD positions of $18-$37, so within one colour clock at most
+tests/machine/test_chipset_slot_grid.c:94:          "$18-$37 odd are sprite - sixteen slots, sprites 0-7, two words each");
+tests/machine/test_sprite_dma.c:70: * sprite positions ($19-$37) exists on every line of every frame.
+tests/machine/test_sprite_dma.c:629:     * knows only that the sixteen odd positions of $18-$37 are the
+tests/machine/test_sprite_dma.c:675:              "sixteen AM_SLOT_CLASS_SPRITE positions of $18-$37 and claim not one "
+tests/machine/test_sprite_dma.c:1308:     * through $37 - has already passed by then, which is why CC-21
+tests/machine/test_sprite_dma.c:1433: * plane 1 on $37 at EVERY depth - node0089's "DDFSTRT = $0030 ... will
+tests/machine/test_sprite_dma.c:1450:      "lores $30, BPU 1: $37 alone - sprite 7 loses SLOT B, and node0089's sentence is "
+tests/machine/test_sprite_dma.c:1461:      "lores $18, BPU 1: $1F,$27,$2F,$37 - sprites 1,3,5,7 lose slot B, because the "
+tests/machine/test_sprite_dma.c:1472:      "hires $30, BPU 1: $33,$37 - sprites 6 and 7 lose slot B, the 4-CCK unit putting "
+tests/machine/test_sprite_dma.c:1562:     * $30, BPU 1, which takes $37 and nothing else - sprite 7's SLOT B.
+tests/machine/test_sprite_dma.c:1598:                  "and the missing six are the six slot-B words $37 took");
+CMakeLists.txt:1482:# flagship half-denied one (lores $30, BPU 1, $37 only) whose one-word
+### BARE PATTERN: \$35
+src/machine/am_chipset.c:1902: * sprite 0 at ($19,$1B) through sprite 7 at ($35,$37), which is exactly
+tests/machine/test_sprite_dma.c:1456:      "lores $30, BPU 3: + $35 - sprite 7 fully, and sprite 6's slot B still stands "
+### BARE PATTERN: \$19
+include/aminds/am_chipset.h:47: * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+include/aminds/am_cpu.h:19619: *      1 = vector $19 at $064 ... level 7 = vector $1F at $07C).
+src/machine/am_chipset.c:1901: * Sprite n owns slot A = $19 + 4n and slot B = $1B + 4n, n = 0..7 -
+src/machine/am_chipset.c:1902: * sprite 0 at ($19,$1B) through sprite 7 at ($35,$37), which is exactly
+src/machine/am_chipset.c:1943:    *out_channel = (unsigned)(delta >> 2);          /* $19+4n / $1B+4n */
+tests/machine/test_sprite_dma.c:22: *   WHICH colour clock a channel acts on   (the $19+4n / $1B+4n map,
+tests/machine/test_sprite_dma.c:70: * sprite positions ($19-$37) exists on every line of every frame.
+tests/machine/test_sprite_dma.c:146: * sprite n owns slot A = $19 + 4n and slot B = $1B + 4n. Group 2
+tests/machine/test_sprite_dma.c:627:     * THIS TEST'S transcription of interpretation I-9 ($19+4n, $1B+4n)
+tests/machine/test_sprite_dma.c:1307:     * 4*18-2 = $46 exactly. Every sprite slot on that line - $19
+tests/machine/test_sprite_dma.c:1392:         * slot A = $19 + 4n. Sprite n's own PTL is the (4 + 2n)-th
+### BARE PATTERN: \$1B
+src/machine/am_chipset.c:1901: * Sprite n owns slot A = $19 + 4n and slot B = $1B + 4n, n = 0..7 -
+src/machine/am_chipset.c:1902: * sprite 0 at ($19,$1B) through sprite 7 at ($35,$37), which is exactly
+src/machine/am_chipset.c:1943:    *out_channel = (unsigned)(delta >> 2);          /* $19+4n / $1B+4n */
+include/aminds/am_chipset.h:47: * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+tests/machine/test_sprite_dma.c:22: *   WHICH colour clock a channel acts on   (the $19+4n / $1B+4n map,
+tests/machine/test_sprite_dma.c:146: * sprite n owns slot A = $19 + 4n and slot B = $1B + 4n. Group 2
+tests/machine/test_sprite_dma.c:627:     * THIS TEST'S transcription of interpretation I-9 ($19+4n, $1B+4n)
+tests/machine/test_sprite_dma.c:1477:      "hires $18, BPU 1: every 4k+$1B - ALL EIGHT channels lose slot B on ONE plane" },
+### BARE PATTERN: \$0D
+src/machine/am_chipset.c:58: *            three lowest odd positions, $09/$0B/$0D, leaving $0F
+tests/machine/test_chipset_slot_grid.c:84:          "$09 and $0D are disk");
+### BARE PATTERN: \$0F
+src/machine/am_memory.c:114:    /* $080000-$0FFFFF Extended chip: deliberately undecoded on the A500
+src/machine/am_chipset.c:56: *   disk     THREE slots among FOUR odd positions in $08-$0F. Parity
+src/machine/am_chipset.c:58: *            three lowest odd positions, $09/$0B/$0D, leaving $0F
+include/aminds/am_chipset.h:823:    AM_SLOT_CLASS_DISK,       /* $08-$0F, three slots */
+tests/machine/test_cpu_abcd_sbcd.c:554:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ABCD $0F,$0F executes");
+tests/machine/test_chipset_slot_grid.c:86:          "*** but $0F is FREE - the disk region has THREE slots among FOUR odd "
+tests/machine/test_cpu_eori.c:74:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F0F0F0F,D3 returns AM_OK");
+tests/machine/test_cpu_eori.c:285:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.B #$0F,D3 returns AM_OK");
+tests/machine/test_cpu_eori.c:694:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F0F0F0F,(A0) returns AM_OK");
+tests/machine/test_cpu_eori.c:913:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F,(A0)+ returns AM_OK");
+tests/machine/test_cpu_eori.c:934:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F,-(A0) returns AM_OK");
+tests/machine/test_cpu_eori.c:956:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F,(16,A0) returns AM_OK");
+tests/machine/test_cpu_eori.c:980:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F,(4,A0,D2.L) returns AM_OK");
+tests/machine/test_cpu_eori.c:1001:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F,($300).W returns AM_OK");
+tests/machine/test_cpu_eori.c:1022:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.L #$0F,($00000300).L returns AM_OK");
+tests/machine/test_cpu_eori.c:1046:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "EORI.B #$0F,(A0) returns AM_OK");
+tests/machine/test_copper.c:954:          "\"When the Copper is waiting for $0F and the vertical position is past 128 "
+tests/machine/test_copper.c:956:          "in the comparison will be $80, which is always greater than $0F.\" All 128 "
+tests/machine/test_cpu_andi.c:71:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F0F0F0F,D3 returns AM_OK");
+tests/machine/test_cpu_andi.c:260:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.B #$0F,D3 returns AM_OK");
+tests/machine/test_cpu_andi.c:691:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F0F0F0F,(A0) returns AM_OK");
+tests/machine/test_cpu_andi.c:910:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F,(A0)+ returns AM_OK");
+tests/machine/test_cpu_andi.c:931:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F,-(A0) returns AM_OK");
+tests/machine/test_cpu_andi.c:953:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F,(16,A0) returns AM_OK");
+tests/machine/test_cpu_andi.c:977:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F,(4,A0,D2.L) returns AM_OK");
+tests/machine/test_cpu_andi.c:998:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F,($300).W returns AM_OK");
+tests/machine/test_cpu_andi.c:1019:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.L #$0F,($00000300).L returns AM_OK");
+tests/machine/test_cpu_andi.c:1043:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ANDI.B #$0F,(A0) returns AM_OK");
+tests/machine/test_cpu_ori.c:71:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F0F0F0F,D3 returns AM_OK");
+tests/machine/test_cpu_ori.c:260:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.B #$0F,D3 returns AM_OK");
+tests/machine/test_cpu_ori.c:693:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F0F0F0F,(A0) returns AM_OK");
+tests/machine/test_cpu_ori.c:912:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,(A0)+ returns AM_OK");
+tests/machine/test_cpu_ori.c:933:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,-(A0) returns AM_OK");
+tests/machine/test_cpu_ori.c:955:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,(16,A0) returns AM_OK");
+tests/machine/test_cpu_ori.c:979:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,(4,A0,D2.L) returns AM_OK");
+tests/machine/test_cpu_ori.c:1000:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,($300).W returns AM_OK");
+tests/machine/test_cpu_ori.c:1021:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.L #$0F,($00000300).L returns AM_OK");
+tests/machine/test_cpu_ori.c:1045:    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "ORI.B #$0F,(A0) returns AM_OK");
+tests/mcl68/mcl68_run.c:108:     * inputs include $0A..$0F and every other non-decimal digit).
+CMakeLists.txt:1440:# own numeric sentence about waiting for $0F above line 128), and each
+### BARE PATTERN: \$11
+src/machine/am_chipset.c:87:        *out_class = AM_SLOT_CLASS_AUDIO;     /* $11 $13 $15 $17, channels 0-3 */
+tests/machine/test_chipset_slot_grid.c:91:          "$11-$17 odd are audio - four slots, channels 0-3 in order");
+tests/machine/test_sprite_dma.c:480:              "...and the region's neighbours stay UNCLAIMED - $11C, $11E and COLOR00 "
+tests/machine/test_cpu_addx_subx.c:666:          "$22 + $11 = $33: two DISTINCT bytes, not one byte added to itself");
+### BARE PATTERN: \$13
+src/machine/am_chipset.c:87:        *out_class = AM_SLOT_CLASS_AUDIO;     /* $11 $13 $15 $17, channels 0-3 */
+src/machine/am_chipset.c:950:     * column: $120-$13E the pointer halves, then per channel x at
+tests/machine/test_sprite_dma.c:115:/* F-SP2, address order: $120-$13E the eight PTH/PTL pairs, then per
+tests/machine/test_sprite_dma.c:463:          "F-SP2's own address order implies - $120-$13E the PTH/PTL pairs, then per "
+tests/machine/test_copper.c:1012:          "\"wait for HP $13\" cannot even be written - it assembles to the same word "
+### BARE PATTERN: \$15
+src/machine/am_chipset.c:87:        *out_class = AM_SLOT_CLASS_AUDIO;     /* $11 $13 $15 $17, channels 0-3 */
+### BARE PATTERN: \$17
+src/machine/am_bus.c:312:             * $00-$17's twelve even slots are CPU-eligible on every
+src/machine/am_chipset.c:51: *   audio    four slots in $10-$17 -> the four odd positions exactly.
+src/machine/am_chipset.c:87:        *out_class = AM_SLOT_CLASS_AUDIO;     /* $11 $13 $15 $17, channels 0-3 */
+src/machine/am_chipset.c:1272: * hpos $00-$17's twelve even slots are CPU-eligible on every line no
+include/aminds/am_chipset.h:824:    AM_SLOT_CLASS_AUDIO,      /* $10-$17, four slots, channels 0-3 in order */
+tests/machine/test_chipset_slot_grid.c:91:          "$11-$17 odd are audio - four slots, channels 0-3 in order");
+### BARE PATTERN: \$09
+src/machine/am_memory.c:40: * set from four addresses to EIGHT: Agnus's DMACONR $002 / DMACON $096
+src/machine/am_chipset.c:58: *            three lowest odd positions, $09/$0B/$0D, leaving $0F
+include/aminds/am_chipset.h:987: * R0409 (ADR-0025 Decision 3) adds DMACONR $002 and DMACON $096 to these
+include/aminds/am_chipset.h:1131: * strobes COPJMP1 then COPJMP2 - the documented $09A/$09C longword
+tests/machine/test_chipset_slot_grid.c:84:          "$09 and $0D are disk");
+tests/machine/test_copper.c:531:              "long word at $09A gives INTENA then INTREQ");
+tests/machine/test_agnus_skeleton.c:23: *   DMACON $096 SET/CLR -> stored $07FF -> DMACONR $002       [D3]
+### BARE PATTERN: \$0B
+src/machine/am_chipset.c:58: *            three lowest odd positions, $09/$0B/$0D, leaving $0F
