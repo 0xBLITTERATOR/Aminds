@@ -179,6 +179,12 @@ slice: the first external-oracle run of the whole chipset.
 
 ## Alternatives rejected
 
+- **(E — added at rev 2, the reviewer's M-8) The CIA
+  `port_x_input` FIELD shape** — the nearest in-house precedent,
+  CLOSER here than at R0416 (a pin level is state, not an event).
+  Substantially ADOPTED: `am_chipset_serial_rx(chipset, level)` is
+  semantically the field-set — the function wrapper kept only for
+  encapsulation, raising nothing, deriving nothing.
 - **(A) Word-granular seam (CC-25's shape)** — rejected (F-SR6):
   it erases RXD's direct bit test and UARTBRK's observable; the
   UART's own semantics (TSRE's shifted-out-1 rule, the start-edge
@@ -193,16 +199,20 @@ slice: the first external-oracle run of the whole chipset.
 
 ## Consequences
 
-- Blast radius: 12 scalars, 3 decode rows, ADKCON bit 11
-  consumption, `ser_tick` + call, the two seam entries. The
-  THIRTEEN machine_state_equal call sites cover the state
-  automatically; test_serial_uart's becomes the fourteenth.
-- No existing suite touches $018/$030/$032 (to be verified by the
-  select sweep at Gate 3, the B-5 lesson — reads AND writes).
-- Rows at freeze: SRC-8 (TBE mirror wording), the 371-vs-373
-  tolerance note, the CIA-SDR deferral pointer, the seam-as-
-  future-host-bridge note (the R0416 M-3 lesson: a SEAM, not a
-  contract).
+- Blast radius: ELEVEN scalars (computed from D1's table), 3
+  decode rows, ADKCON bit 11 consumption, `ser_tick` + call, the
+  two seam entries. The THIRTEEN machine_state_equal definitions
+  cover the state automatically; test_serial_uart's becomes the
+  fourteenth.
+- No existing suite touches $018/$030/$032 — **EXECUTED at Gate 2
+  by the reviewer (positive-control-validated probe, 134 binaries,
+  zero hits)**; Gate 3 inherits the result.
+- Rows at freeze: **SRC-8 RESOLVED (ch. 8's level reading wins)**,
+  **SRC-9** (the bit-8 inversion), **CC-28** (the sampling phase +
+  the overrun-overwrite choice), the loose-"mirror" note (OVRUN's
+  phantom INTREQ bit), node01A3's bit-14 typo, the 371-truncation
+  and 373-tolerance notes, the CIA-SDR pointer, the seam note (a
+  SEAM — the host bridge's buffering is NOT carried).
 - Gate 2 before freeze; Gate 3 Opus per rule 13 (bit-serial
   timing, a new engine class).
 
@@ -210,6 +220,7 @@ slice: the first external-oracle run of the whole chipset.
 
 - The host bridge (bare-metal serial console ↔ the modeled TXD)
   is the audio-output-era work's sibling; the seam is where it
-  plugs, without re-deciding the UART.
+  plugs — the bridge brings its OWN buffering and rate adaptation,
+  which the seam does not carry.
 - DiagROM's menu (RX side) becomes drivable the same way once a
   harness feeds `am_chipset_serial_rx`.

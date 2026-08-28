@@ -19,4 +19,19 @@ DMA, no slots, no arbiter surface.
 - **Gate 0 (2026-08-28):** record under the protocol with the
   corrected tools — 65-node union, F-SR1…F-SR6, SRC-8.
 - **Gate 1 (2026-08-28):** ADR-0032 + design.
-- **Gate 2:** in progress.
+- **Gate 2, attempt 1 (2026-08-28): FAIL** — four blockers: B-1
+  SERDATR bit 8 inverted between sources (SRC-9; App A contradicts
+  its own transmit diagram); B-2 the TSRE paraphrase corrupted the
+  $00 byte (the source names a POSITION: == $0001, check-before);
+  B-3 the reset postures (RXD idles MARK; TSRE reads 1 at reset —
+  DiagROM's own polling posture); B-4 the state table closed at
+  ELEVEN (the edge-detector's memory added, the meaningless
+  ser_tx_started deleted). M-5…M-9 and m-10…m-14 applied. Report
+  archived. **The reviewer's TX-only re-scope option DECLINED by
+  the orchestrating session, on the record:** the state file's
+  "TX first" was sequencing for the DiagROM unlock (delivered at
+  freeze either way); splitting SERDATR's mixed TX/RX register
+  across two releases costs more stored-not-consumed rows than
+  the fully-specified repairs; Francesco may override at
+  ratification.
+- **Gate 2, re-attempt:** in progress.
