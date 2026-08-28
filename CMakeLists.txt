@@ -1451,6 +1451,42 @@ target_link_libraries(test_bitplane_dma PRIVATE aminds_machine)
 add_executable(test_copper tests/machine/test_copper.c)
 target_link_libraries(test_copper PRIVATE aminds_machine)
 
+# R0412 (ADR-0028, Custom Chipset milestone): SPRITE DMA - the eight
+# fixed-slot channels, and the machine's FIRST fixed-grid DMA client.
+# ONE suite, and its nine groups are the nine the design document's
+# Sec 6 names: the forty-eight registers with the arm/disarm write
+# semantics from ALL THREE writers (CPU, Copper MOVE, the channel's own
+# DMA fetch), the control fetch end to end with the sixteen slot
+# positions asserted against R0395's FROZEN am_chipset_slot_class, the
+# manual's own spaceship, reuse and the zero-height edge, the gate (a
+# shut SPREN FREEZES a channel, which is distinct from denial), CC-21's
+# two clauses with the node02D2 cross-engine demonstration behind them,
+# the full twelve-row steal table with BOTH grades of theft, the null
+# sprite's quiet field, and determinism over a whole sprite-active
+# frame.
+#
+# GROUP 3 IS BUILT FROM THE MANUAL'S OWN PRINTED STRUCTURE, and that is
+# the release's central lesson rather than a stylistic choice. ADR-0028
+# revision 1 shipped a state machine whose transitions did not follow
+# from its own conditions in three reachable cases, and a slot formula
+# that placed sprites 4-7 outside the frozen region. The vectors here
+# are the printed spaceship ($6D60,$7200, five descriptor pairs, an
+# all-zero terminator - FOURTEEN words) and the printed reuse structure
+# ($8080,$8D00, thirteen display lines), so the fetch COUNTS come from
+# the source rather than from the model.
+#
+# The steal table is asserted against R0410's frozen fetch patterns
+# through the live engine's own recorded claim, twelve rows, each row's
+# CUMULATIVE cell list spelled out; and both grades of theft have their
+# own rows - the fully-denied channel that stays quiet, and the
+# flagship half-denied one (lores $30, BPU 1, $37 only) whose one-word
+# shear is priced exactly: 8 of the structure's 14 words.
+#
+# No oracle covers any of it: SingleStepTests and MCL68 are CPU-only and
+# never touch $DFF000 or Agnus.
+add_executable(test_sprite_dma tests/machine/test_sprite_dma.c)
+target_link_libraries(test_sprite_dma PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1901,6 +1937,7 @@ add_test(NAME esync_access COMMAND test_esync_access)
 add_test(NAME agnus_skeleton COMMAND test_agnus_skeleton)
 add_test(NAME bitplane_dma COMMAND test_bitplane_dma)
 add_test(NAME copper COMMAND test_copper)
+add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2186,6 +2223,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_bitplane_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the Copper, the first guest-programmable agent and the second DMA competitor in the denial loop - test suite..."
     COMMAND $<TARGET_FILE:test_copper>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - sprite DMA, the eight fixed-slot channels and the first fixed-grid DMA client - test suite..."
+    COMMAND $<TARGET_FILE:test_sprite_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2272,5 +2311,5 @@ add_custom_target(verify
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
-            test_copper
+            test_copper test_sprite_dma
 )

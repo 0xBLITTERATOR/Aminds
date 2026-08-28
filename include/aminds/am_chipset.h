@@ -41,6 +41,16 @@
  * strobes), eight more scalars, and a SECOND real competitor in the
  * bus's denial loop - the Copper shares the 68000's own even slot class
  * (F-CP11) and outranks it (F-CP8).
+ *
+ * R0412 - Sprite DMA (ADR-0028) adds the machine's FIRST FIXED-GRID DMA
+ * client: the eight sprite channels, two ODD slots each in the frozen
+ * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+ * Copper never had, so the channels deny nobody and only the bitplane
+ * engine denies THEM). Forty-eight more addresses (the eight 18-bit
+ * pointer pairs, and SPRxPOS/SPRxCTL/SPRxDATA/SPRxDATB per channel),
+ * fifty-six more scalars, and a three-state BEAM-DRIVEN machine per
+ * channel. There is still no Denise: the observables are the fetches,
+ * the registers, the pointers and the armed flag, not sprite pixels.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -167,7 +177,92 @@ enum {
     AM_CHIPSET_CUSTOM_COP2LCH = 36,  /* $DFF084, write */
     AM_CHIPSET_CUSTOM_COP2LCL = 37,  /* $DFF086, write */
     AM_CHIPSET_CUSTOM_COPJMP1 = 38,  /* $DFF088, STROBE - ANY access */
-    AM_CHIPSET_CUSTOM_COPJMP2 = 39   /* $DFF08A, STROBE - ANY access */
+    AM_CHIPSET_CUSTOM_COPJMP2 = 39,  /* $DFF08A, STROBE - ANY access */
+
+    /*
+     * R0412 (ADR-0028 Decision 3) adds FORTY-EIGHT, all WRITE-ONLY -
+     * the whole of F-SP2's sprite map, in the source's own address
+     * order. They join THIS enumeration and am_chipset_custom_write for
+     * the reason R0410's twenty-five did: one window, one write entry
+     * point, and the memory decode never learns which chip internals
+     * live where (Manifest Sec 14.2).
+     *
+     * THE SIXTEEN POINTER HALVES ARE CONTIGUOUS AND PAIRED, PTH then
+     * PTL, sprite 0 through sprite 7 - BPLxPT's and COPxLC's exact
+     * shape (F-SP7), so am_chipset_custom_write derives the channel and
+     * the half from (select - SPR0PTH) with no new mechanism.
+     *
+     * THE THIRTY-TWO CONTROL/DATA SELECTS ARE CONTIGUOUS AND GROUPED IN
+     * FOURS - POS, CTL, DATA, DATB for sprite 0, then sprite 1, and so
+     * on - which is exactly F-SP2's own address order ($140 + 8x, then
+     * +2, +4, +6). The channel is (select - SPR0POS) >> 2 and the
+     * register is (select - SPR0POS) & 3, and the sprite DMA engine
+     * composes a select from that same arithmetic when it writes a
+     * fetched word: one dispatch, three writers (ADR-0028 D3).
+     *
+     * WHY THE FOUR ARE ALL HERE, including the two F-SP2's chip column
+     * marks Denise's (SPRxDATA/SPRxDATB): the chip-column rule ADR-0028
+     * states once - a register is modelled in the chipset when AGNUS'S
+     * OWN DMA WRITES IT, BPLxDAT's exact precedent, and node00CF calls
+     * these two "holding registers for the data obtained by DMA
+     * cycles". A pure-Denise CONTROL register with no Agnus writer
+     * (BPLCON1/2, CLXCON/CLXDAT) stays absent, as BPLCON1/2 have been
+     * since R0410.
+     */
+    AM_CHIPSET_CUSTOM_SPR0PTH = 40,  /* $DFF120 */
+    AM_CHIPSET_CUSTOM_SPR0PTL = 41,  /* $DFF122 */
+    AM_CHIPSET_CUSTOM_SPR1PTH = 42,  /* $DFF124 */
+    AM_CHIPSET_CUSTOM_SPR1PTL = 43,  /* $DFF126 */
+    AM_CHIPSET_CUSTOM_SPR2PTH = 44,  /* $DFF128 */
+    AM_CHIPSET_CUSTOM_SPR2PTL = 45,  /* $DFF12A */
+    AM_CHIPSET_CUSTOM_SPR3PTH = 46,  /* $DFF12C */
+    AM_CHIPSET_CUSTOM_SPR3PTL = 47,  /* $DFF12E */
+    AM_CHIPSET_CUSTOM_SPR4PTH = 48,  /* $DFF130 */
+    AM_CHIPSET_CUSTOM_SPR4PTL = 49,  /* $DFF132 */
+    AM_CHIPSET_CUSTOM_SPR5PTH = 50,  /* $DFF134 */
+    AM_CHIPSET_CUSTOM_SPR5PTL = 51,  /* $DFF136 */
+    AM_CHIPSET_CUSTOM_SPR6PTH = 52,  /* $DFF138 */
+    AM_CHIPSET_CUSTOM_SPR6PTL = 53,  /* $DFF13A */
+    AM_CHIPSET_CUSTOM_SPR7PTH = 54,  /* $DFF13C */
+    AM_CHIPSET_CUSTOM_SPR7PTL = 55,  /* $DFF13E */
+
+    /* Four per channel, in address order: $140+8x, $142+8x,
+     * $144+8x, $146+8x (F-SP2). A CTL write DISARMS and a DATA
+     * write ARMS - side effects that live in the write path, so
+     * CPU, Copper and the channel's own DMA writes share one
+     * spelling (F-SP9; ADR-0028 D3 / Alternative D). */
+    AM_CHIPSET_CUSTOM_SPR0POS  = 56,   /* $DFF140 */
+    AM_CHIPSET_CUSTOM_SPR0CTL  = 57,   /* $DFF142 */
+    AM_CHIPSET_CUSTOM_SPR0DATA = 58,   /* $DFF144 */
+    AM_CHIPSET_CUSTOM_SPR0DATB = 59,   /* $DFF146 */
+    AM_CHIPSET_CUSTOM_SPR1POS  = 60,   /* $DFF148 */
+    AM_CHIPSET_CUSTOM_SPR1CTL  = 61,   /* $DFF14A */
+    AM_CHIPSET_CUSTOM_SPR1DATA = 62,   /* $DFF14C */
+    AM_CHIPSET_CUSTOM_SPR1DATB = 63,   /* $DFF14E */
+    AM_CHIPSET_CUSTOM_SPR2POS  = 64,   /* $DFF150 */
+    AM_CHIPSET_CUSTOM_SPR2CTL  = 65,   /* $DFF152 */
+    AM_CHIPSET_CUSTOM_SPR2DATA = 66,   /* $DFF154 */
+    AM_CHIPSET_CUSTOM_SPR2DATB = 67,   /* $DFF156 */
+    AM_CHIPSET_CUSTOM_SPR3POS  = 68,   /* $DFF158 */
+    AM_CHIPSET_CUSTOM_SPR3CTL  = 69,   /* $DFF15A */
+    AM_CHIPSET_CUSTOM_SPR3DATA = 70,   /* $DFF15C */
+    AM_CHIPSET_CUSTOM_SPR3DATB = 71,   /* $DFF15E */
+    AM_CHIPSET_CUSTOM_SPR4POS  = 72,   /* $DFF160 */
+    AM_CHIPSET_CUSTOM_SPR4CTL  = 73,   /* $DFF162 */
+    AM_CHIPSET_CUSTOM_SPR4DATA = 74,   /* $DFF164 */
+    AM_CHIPSET_CUSTOM_SPR4DATB = 75,   /* $DFF166 */
+    AM_CHIPSET_CUSTOM_SPR5POS  = 76,   /* $DFF168 */
+    AM_CHIPSET_CUSTOM_SPR5CTL  = 77,   /* $DFF16A */
+    AM_CHIPSET_CUSTOM_SPR5DATA = 78,   /* $DFF16C */
+    AM_CHIPSET_CUSTOM_SPR5DATB = 79,   /* $DFF16E */
+    AM_CHIPSET_CUSTOM_SPR6POS  = 80,   /* $DFF170 */
+    AM_CHIPSET_CUSTOM_SPR6CTL  = 81,   /* $DFF172 */
+    AM_CHIPSET_CUSTOM_SPR6DATA = 82,   /* $DFF174 */
+    AM_CHIPSET_CUSTOM_SPR6DATB = 83,   /* $DFF176 */
+    AM_CHIPSET_CUSTOM_SPR7POS  = 84,   /* $DFF178 */
+    AM_CHIPSET_CUSTOM_SPR7CTL  = 85,   /* $DFF17A */
+    AM_CHIPSET_CUSTOM_SPR7DATA = 86,   /* $DFF17C */
+    AM_CHIPSET_CUSTOM_SPR7DATB = 87    /* $DFF17E */
 };
 
 /*
@@ -267,6 +362,19 @@ enum {
  * documented master role.
  */
 #define AM_CHIPSET_DMACON_COPEN ((uint16_t)0x0080u)  /* bit 7, Copper */
+/*
+ * R0412 (ADR-0028 Decision 2): the FOURTH enable to become load-bearing,
+ * from the same F-AG5 Table 7-6 transcription the mask comment above
+ * quotes - SPREN is bit 5, and F-SP6 adds the sentence that makes it one
+ * switch for eight channels: "when you enable sprite DMA for one sprite,
+ * you enable DMA for all the sprites" (node00C2). The gate is DMAEN's
+ * same documented AND, and it is evaluated AT EACH SLOT - a shut gate
+ * FREEZES the channel entirely rather than merely skipping the fetch
+ * (CC-20's C-17 clause; node00BE: DMA turned off mid-display "will
+ * continue to display the line of sprite data that was most recently
+ * fetched", so the registers are not cleared and nothing sequences).
+ */
+#define AM_CHIPSET_DMACON_SPREN ((uint16_t)0x0020u)  /* bit 5, sprites */
 
 /*
  * COPCON's STORED WIDTH (R0411, ADR-0027 Decision 1). node0029: COPCON
@@ -301,6 +409,35 @@ enum {
     AM_CHIPSET_COP_FETCH2,       /* reads IR2, then decodes and executes */
     AM_CHIPSET_COP_WAITING,      /* off the bus (F-CP3) - no slot claims */
     AM_CHIPSET_COP_WAKEUP        /* F-CP1's "one extra memory cycle to wake up" */
+};
+
+/*
+ * A SPRITE CHANNEL'S EXECUTION STATE (R0412, ADR-0028 Decision 1) -
+ * node00C8's own three-phase description of what one channel does with
+ * its two slots per line, and nothing more.
+ *
+ * FETCH_CONTROL IS PINNED AT 0 - convention CC-19, the CC-17 pattern
+ * applied a second time and load-bearing for the same reason:
+ * am_chipset_init memsets the whole struct and am_chipset_reset writes
+ * every field explicitly, and the two agree about spr_state only
+ * because the reset state IS the zero one. Change this enumerator's
+ * value and a memset-initialized chipset starts in a different state
+ * from a reset one. The value itself is a CONVENTION over a genuine
+ * silence (F-SP14: node0171 is silent on custom-register reset state,
+ * and node00C2 says outright that "an uninitialized sprite could cause
+ * spurious sprite video" - the hardware promises nothing); trigger,
+ * hardware evidence.
+ *
+ * VSTART, VSTOP and HSTART are DERIVED, NEVER STORED (F-SP3): VSTART =
+ * (CTL bit 2) << 8 | POS >> 8, VSTOP = (CTL bit 1) << 8 | CTL >> 8, and
+ * HSTART = (POS & $FF) << 1 | CTL bit 0. A second copy of any of them
+ * would be a value that could disagree with the register a CPU, a
+ * Copper MOVE or the channel's own fetch had just rewritten.
+ */
+enum {
+    AM_CHIPSET_SPR_FETCH_CONTROL = 0, /* PINNED 0 - CC-19; two control words */
+    AM_CHIPSET_SPR_WAIT_VSTART,       /* comparing vpos with VSTART at slot A */
+    AM_CHIPSET_SPR_ACTIVE             /* fetching DATA/DATB until VSTOP */
 };
 
 /*
@@ -545,6 +682,65 @@ typedef struct am_chipset {
     uint16_t cop_ir2;
     uint8_t  cop_state;
     uint8_t  cop_claimed;
+
+    /*
+     * R0412 (ADR-0028 Decision 1) - THE EIGHT SPRITE CHANNELS, SEVEN
+     * ARRAYS OF EIGHT, and every one of them a SCALAR ARRAY under the
+     * standing constraint the CIA block below states: no pointer may
+     * ever enter am_chipset_t. The channels' fetch reads chip storage
+     * through the view am_chipset_tick is HANDED (R0410's threaded
+     * argument, consumed unchanged for the third time), so nothing here
+     * points anywhere and the ten cross-instance memcmp suites cover
+     * all fifty-six fields for nothing - which is exactly why ADR-0028
+     * D1 kept them scalars.
+     *
+     * EVERY ARRAY HAS ITS OWN EIGHT LINES IN am_chipset_reset, for the
+     * reason the two blocks above give: reset may not memset the
+     * struct, and one omission is a non-deterministic machine after a
+     * RESET instruction.
+     *
+     * spr_pt    - eight 18-bit word pointers, bits 18:1 live, bit 0
+     *             forced 0, MASKED AFTER EVERY ADVANCE. DYNAMIC - the
+     *             channel increments them - and NEVER reloaded by
+     *             hardware: "must be initialized by the processor or
+     *             Copper every vertical blank time" (F-SP7). A stale
+     *             pointer re-reads whatever it points at, faithfully.
+     * spr_pos   - SV7-0 in bits 15-8, SH8-1 in bits 7-0 (F-SP3).
+     * spr_ctl   - EV7-0 in bits 15-8, ATT bit 7, SV8 bit 2, EV8 bit 1,
+     *             SH0 bit 0. Stored WHOLE and raw, which is what lets
+     *             SRC-3 - chapter 4 prints the reserved span as bits
+     *             6-3, Appendix A prints "06-04" and has no bit-3 row -
+     *             be RECORDED rather than decided: the engine derives
+     *             only VSTOP/SV8/EV8, so both readings give identical
+     *             behaviour. Trigger: a release that consumes bit 3.
+     * spr_data /
+     * spr_datb  - node00CF's "holding registers for the data obtained
+     *             by DMA cycles". Written by the channel and, in manual
+     *             mode, by the processor (F-SP9).
+     * spr_armed - set by a DATA write, cleared by a CTL write (F-SP4/
+     *             F-SP9 - "writing this address disables sprite
+     *             horizontal comparator circuit"). STORED AND NOT
+     *             CONSUMED until Denise, and named as such (C-12, the
+     *             LACE/I-6 precedent): the write semantics are this
+     *             release's, the video meaning is the display
+     *             release's.
+     * spr_state - one of the three AM_CHIPSET_SPR_* values above.
+     *
+     * NO spr_claimed EXISTS, and the absence is a decision (ADR-0028
+     * D4, C-15): the sprite slots are ODD, so a sprite claim can never
+     * deny the 68000 or the Copper and the arbiter has no question to
+     * ask. The blitter release - which needs "was the odd slot
+     * REQUESTED" for node012B's open-slot rule - owns the decision of a
+     * request/claim scalar, and adding one then must not change today's
+     * observable behaviour.
+     */
+    uint32_t spr_pt[8];
+    uint16_t spr_pos[8];
+    uint16_t spr_ctl[8];
+    uint16_t spr_data[8];
+    uint16_t spr_datb[8];
+    uint8_t  spr_armed[8];
+    uint8_t  spr_state[8];
 
     /*
      * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
@@ -825,6 +1021,25 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
  * before that tail, so no bitplane write ever runs a derivation that
  * reads intreq/intena and could only recompute what was already there.
  *
+ * R0412 (ADR-0028 Decision 3) adds FORTY-EIGHT selects to that same
+ * direct-register class, and with them THE CLASS'S FIRST SIDE EFFECTS:
+ *
+ *   - the sixteen sprite pointer halves COMPOSE, in BPLxPT's exact
+ *     shape (F-SP7) - PTH bits 18:16, PTL bits 15:1, bit 0 forced 0;
+ *   - SPRxPOS and SPRxDATB STORE the written word whole;
+ *   - a SPRxCTL write stores the word AND CLEARS spr_armed; a SPRxDATA
+ *     write stores it AND SETS spr_armed.
+ *
+ * THE TWO SIDE EFFECTS LIVE HERE AND NOWHERE ELSE, and that placement
+ * is ADR-0028 Decision 3 / Alternative D rather than convenience: the
+ * DMA channel's own fetched words go "into SPRxPOS and SPRxCTL"
+ * (node00C8), so the channel writes through THIS function exactly as
+ * the CPU and a Copper MOVE do - one dispatch, three writers. Modelling
+ * arm/disarm for CPU writes only would give one register two spellings,
+ * and F-SP9's manual mode (which works with SPREN off, DATB then DATA)
+ * is the source's own statement that the semantics belong to the write
+ * path.
+ *
  * `chipset` is const on the read: reading INTENAR, INTREQR or DMACONR
  * has no documented side effect, unlike an 8520 ICR read.
  *
@@ -1060,6 +1275,27 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  *   A Copper MOVE into INTREQ runs that function's existing derivation
  *   tail - a new CALLER of ADR-0023 Decision 3's second derivation
  *   point, not a third point.
+ *
+ *   R0412 (ADR-0028 Decisions 2 and 4) adds THE EIGHT SPRITE CHANNELS,
+ *   LAST, and the ordering is a CONSTRAINT in one direction and FREE in
+ *   the other (Manifest Sec 16.4, both facts stated):
+ *     - AFTER bpl_tick, necessarily: display DMA takes precedence over
+ *       sprite DMA (F-BP12), and the channels read the `bpl_claimed`
+ *       the fetch engine has just recorded for THIS colour clock. Run
+ *       the other way round they would consult last clock's answer.
+ *     - RELATIVE TO cop_tick, free: the Copper acts only on EVEN
+ *       colour clocks (F-CP11) and a sprite channel only on the sixteen
+ *       ODD positions of $18-$37, so within one colour clock at most
+ *       one of them can act at all. Placed after it because that is
+ *       where the last-added engine goes, not because it must be.
+ *   Infallibility holds on the same three arguments as its two
+ *   predecessors: the gate, the slot arithmetic and the beam
+ *   comparisons are arithmetic on this struct's own fields and the
+ *   clock's; the fetch is ONE am_memory_storage_read16 on a pointer
+ *   masked to bits 18:1, on a view checked for NULL; and a fetched word
+ *   is delivered through am_chipset_custom_write with a select this
+ *   file composes, whose only failure mode is a select it cannot
+ *   produce.
  *
  * `timing` is the clock the machine has just arrived at, const because
  * a participant reads machine time and never advances it (ADR-0013
