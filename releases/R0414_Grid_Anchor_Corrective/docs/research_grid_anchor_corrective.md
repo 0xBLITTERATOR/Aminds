@@ -68,3 +68,57 @@ ADR-0028 amended via ADR-0030's Amends block; frozen artifacts
 untouched, pointed at by the erratum. NO behavior visible to the
 CPU/Copper changes (all moved slots are odd). Gate 3's PRIMARY
 test case, by Francesco's instruction: `test_chipset_slot_grid.c`.
+
+## The calibration, carried in full (Gate 2 C-6 — the load-bearing argument)
+
+Corrections to the first telling, from the Gate 2 reviewer's
+independent re-measurement (adopted verbatim; the reviewer decoded
+the figure with their OWN decoder — byte-identical output — and
+re-derived everything below):
+
+- **The calibration is clean through $58, not "through $27".** Tick
+  table: $0=39, $8=199, $10=359, $18=519, $20=679, $30=999,
+  $38=1159, $40=1319, $48=1479, $50=1639, $58=1799 — all exactly
+  39+20·CCK. The SINGLE anomaly is one misdrawn tick at $28
+  (x=859, computed 839), contradicted by seven ticks, by the
+  unlabeled leader line at x=1419 = **$45 exactly** (the figure's
+  own caption: data fetched at $38 "will not be available for
+  display until clock number $45"), and by **the figure's own
+  scale bar**: the "280 ns" bracket spans exactly 20 px — one
+  colour clock — the figure's own statement of its scale.
+- **The cell lattice is perfectly uniform** at 40 px (2 CCK) from
+  x=19 to ~1800 — no local stretch exists that could rescue the
+  $28 tick or any alternative anchoring.
+- **The even-parity argument (the answer to "why trust an
+  admittedly adjusted chart"):** the chart's adjustment cannot have
+  shifted the drawn cells relative to true cycle numbers, because
+  the figure pins itself on two HARDWARE-EVEN values — DDFSTRT's
+  limit $18 and the standard fetch start $38 both sit on cell
+  boundaries that are even under this calibration, and "data fetch
+  start can only be specified at even" clocks. A ±1 shift makes
+  both odd, which the hardware forbids. The drawn axis IS the true
+  axis; the adjustment's only casualty is the fourth refresh cell
+  at CCK −1 — drawn IN FRAME (not "out of frame" as first told),
+  fully, disclaimed by the footnote.
+- **The region delimiters, measured:** bars at x = 19, 179, 299,
+  459, 1079 → CCK −1, 7, 13, 21, 52: refresh −1…7 (four cells:
+  −1, $01, $03, $05), disk 7…13 ($07/$09/$0B), audio 13…21
+  ($0D-$13), sprite 21…52 ($15…$33, arrowhead at $34).
+- **The digit rows, distinguished (C-10):** the channel/sprite
+  numbers were read from the IN-BAR row (glyph centres under the
+  audio cells and under each sprite pair's A slot); the legend's
+  "decimal numbers below the illustration represent
+  high-resolution cycles" governs the DIFFERENT row below the bar
+  (−2, −1, 1…7, 38…41). Four glyphs under four audio cells and
+  eight under eight sprite pairs, with the legend's own "2 words /
+  channel", make the identification unambiguous. **$35/$37 FREE is
+  an INFERENCE** (no glyph, the SPRITE arrow terminating at $34,
+  and the "−2" fetch block covering $34-$37 as bitplane DMA), not
+  a transcription — labeled as such.
+- **The bare-pattern blast-radius re-sweep (C-3):** archived as
+  `evidence/grid_sweep_v2_bare.txt`; its one NEW live-normative
+  find is `CMakeLists.txt:1479-1484` (the steal-table comment
+  naming the old flagship coordinates); all other new hits are
+  coincidences (BCD immediates, register addresses, vector
+  numbers, the R0411 comment's EVEN-slot sentence — parity, not
+  regions). The v1 sweep's "33 files" claim is corrected: 33 + 1.

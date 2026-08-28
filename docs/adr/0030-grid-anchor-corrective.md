@@ -50,9 +50,17 @@ Copper-visible changes (every moved slot is odd).
    spelling becomes $15+4n/$17+4n. Nothing else in the engine
    changes (the machine is beam-driven; slots are data). The
    steal table's sprite identities move per F-GC3 — node0089
-   becomes exact from BPU≥2, and the $18 clamp's caption becomes
-   arithmetically exact at BPU=4 (sprites 1-7 fully denied,
-   sprite 0 untouched — "most of the sprites", 7 of 8).
+   becomes exact from **BPU≥2 and vacuous at BPU 1** (C-11's
+   qualifier, kept: this release exists because a qualifier was
+   dropped once), a $30 window can NEVER touch sprite 6 at any
+   depth, and the $18 clamp's caption becomes arithmetically
+   exact at BPU=4 (sprites 1-7 fully denied, sprite 0 untouched —
+   "most of the sprites", 7 of 8). **The NEW STRUCTURAL INVARIANT,
+   stated (C-8): the DDF clamp sits INSIDE the sprite region, so
+   refresh, disk, audio AND SPRITE 0 are structurally beyond any
+   DDF program's reach** — the model form of the figure's own
+   caption, and the first structurally undeniable fixed-grid
+   client with a consumer.
 4. **AMENDS, in the project's own convention (Gate 2 C-5 —
    ADR-0013's note: "an amendment is written in the amended
    document"):** ADR-0028 receives IN-PLACE annotations (status
