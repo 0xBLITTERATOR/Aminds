@@ -32,8 +32,8 @@ latch reload otherwise). ADKCON $09E (SET/CLR), ADKCONR $010
 
 ## 3. The engine (`aud_tick`, BEFORE the CIA/VERTB derive block — ADR D7: AUDxIR derived the same CCK; AUDxIP sees CPU/Copper INTREQ writes at N+1; ADR-0023 D3 survives unamended)
 
-Per channel, per CCK, Figure 5-8 verbatim (F-AU5's transcription is
-the specification — the arcs, causes and actions are not restated
+Per channel, per CCK, Figure 5-8 verbatim (**ADR-0029 D2's table is
+the specification** (m-7) — the arcs, causes and actions are not restated
 here to keep ONE spelling; ADR D2's table is normative):
 - percount in OUT_HI/OUT_LO every CCK; perfin at value 1; percntrld
   from `aud_per` at the transcribed reload points.
