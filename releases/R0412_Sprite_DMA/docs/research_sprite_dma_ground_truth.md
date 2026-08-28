@@ -15,8 +15,18 @@ per `.claude/settings.json` (no pin) — session default.
 **sprite: 110 nodes.** Register names (subsets of the 110):
 SPRxPOS-family 13, SPRxCTL-family 14, SPRxPT-family 10, SPRxDATA 8,
 SPRxDATB 8, SPREN 3, VSTART 15, VSTOP 12, HSTART 14, "attach" 26.
-The union of the register-name hits is contained in the 110; the
-disposition table therefore enumerates the sprite sweep.
+**The register-name sweeps are NOT contained in the "sprite" 110**
+(the rev-1 claim said they were; the Gate 2 reviewer executed the
+diff and this revision re-executed it): five register-name nodes
+fall outside — node0070, node0071, node0083, node0084 (the PLAYFIELD
+display window's own VSTART/VSTOP/HSTART vocabulary — DIWSTRT/
+DIWSTOP territory, R0410's registers, consulted and irrelevant to
+sprite DMA) and node0285 (an index) — and nine "attach" nodes fall
+outside (node0006, node00D7, node00E7, node00F2, node01AB,
+node0211, node0227, node022F, node024A: peripheral/audio/connector
+senses of the word and glossary/index matter, consulted and
+irrelevant). With those fourteen dispositioned here, the union is
+fully enumerated.
 
 ## Disposition of all 110 nodes (A-ii)
 
@@ -48,7 +58,7 @@ disposition table therefore enumerates the sprite sweep.
 | node007B | CONSULTED, irrelevant here - dual-playfield priority |
 | node0082 | CONSULTED, irrelevant here - bitplane memory allocation |
 | node0085 | CONSULTED, irrelevant here - max window size |
-| node0088 | CONSULTED, irrelevant here - horizontal scrolling intro |
+| node0088 | USED - its own NOTE "Fetching an extra word for scrolling will disable some sprites" joins F-SP12's convergent set (rev 2, the reviewer's C-1: this is one of the two sentences the Gate 0 protocol's B1 founding case names) |
 | node0089 | USED - SRC-1: DDFSTRT $30 "will disable sprite 7" |
 | node008E | CONSULTED, irrelevant here - playfield interactions pointer |
 | node0092 | CONSULTED, irrelevant here - playfield reg summary |
@@ -132,7 +142,7 @@ disposition table therefore enumerates the sprite sweep.
 | node0284 | CONSULTED, irrelevant here - Sprites index |
 | node02D2 | USED - sprite_display.asm: DMACON $83A0, null sprite one zero longword, Copper rewrites all 8 pointers |
 | node02D3 | USED - sprite_move.asm: VB-synchronized control rewrites idiom |
-No node carries "not read" into Gate 2: the 38 USED nodes were read
+No node carries "not read" into Gate 2: the 47 USED nodes were read
 in full this session; CONSULTED nodes were read to the depth their
 one-line reason states, each a deliberate scope disposition, not an
 unread cache entry.
@@ -158,7 +168,16 @@ unread cache entry.
 - **F-SP3 — the encodings** (node003F, corroborated by
   node00BA/00BB/00CD/00CE): POS = SV7-0 in bits 15-8, SH8-1 in bits
   7-0; CTL = EV7-0 in bits 15-8, ATT bit 7 (odd sprites only),
-  bits 6-3 "make zero", SV8 bit 2, EV8 bit 1, SH0 bit 0. Nine-bit
+  reserved-zero middle bits, SV8 bit 2, EV8 bit 1, SH0 bit 0.
+  **SRC-3 (rev 2, the reviewer's C-4 — recorded, not modelled, the
+  SRC-2 precedent):** chapter 4 (node00BB/node00CE) prints the
+  reserved span as bits **6-3** ("make zero"); Appendix A
+  (node003F) prints "06-04 X Not used" and has NO row for bit 3 at
+  all. The two sources disagree on bit 3's status and the model
+  does not have to choose: the raw written word is STORED (the
+  engine derives only SV8/EV8/SH0/ATT and VSTOP), so both readings
+  produce identical model behavior. Trigger: any release that
+  consumes bit 3; owner: the milestone release flow. Nine-bit
   VSTART/VSTOP; nine-bit HSTART at lores pixel resolution.
 - **F-SP4 — the state machine** (node00C8, the release's
   centrepiece): the 18-bit pointer reads TWO control words, which
@@ -226,9 +245,11 @@ unread cache entry.
   each added plane reaches further down into sprite 6's. node0089
   (a horizontal-scrolling example, depth unstated) states the
   minimal case; node012B's "one or more of the highest-numbered
-  sprites, especially with scrolling" states the general law — the
-  two sources CONVERGE once the claim is BPU-parameterized, and
-  neither is an abstention any more. The exact steal sets per
+  sprites, especially with scrolling" states the general law, and
+  node0088's own NOTE — "Fetching an extra word for scrolling will
+  disable some sprites" — is a third voice in the same convergence
+  (rev 2, C-1); parameterized by BPU, none of the three is an
+  abstention any more. The exact steal sets per
   BPU/mode are Gate 1's derivation from R0410's frozen fetch
   pattern (one spelling, no second table). Authority: our own
   frozen grid + fetch engine (checked data) resolve WHERE; the two
@@ -243,6 +264,22 @@ unread cache entry.
   in order"). Register row at freeze: owner the milestone release
   flow; trigger hardware evidence or a legible re-read of Figure
   6-9 at that region.
+
+- **F-SP14 (rev 2, the reviewer's C-5) — the reset-value search,
+  SHOWN.** The sweep above could not have found a sprite-register
+  reset statement (it was keyed on "sprite" and the register
+  names); the node that would carry one is node0171 ("Reset and
+  Early Startup Operation") — READ for this revision: it is SILENT
+  on custom-register reset state. What the sources DO state
+  adjacent (protocol A-v): node00C2's "An uninitialized sprite
+  could cause spurious sprite video to appear" — the hardware does
+  NOT promise a safe reset state — and node0022's "(reset on power
+  up)" as the manual's own phrasing where it DOES state one
+  (BPLCON0's LACE row). The sprite registers therefore fall under
+  CC-13's already-decided reasoning (DMACON reset-0: genuine
+  silence, convention supplies zero) rather than under a source;
+  the CIA $FFFF precedent (node0153) was the cautionary tale
+  checked for, and no analogue exists here.
 
 ## Scope handed to Gate 1
 

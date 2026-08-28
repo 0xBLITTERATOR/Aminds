@@ -20,4 +20,26 @@ deferred, named (F-SP11).
   BPU-parameterized derivation, I-9 numbered.
 - **Gate 1 (2026-08-28):** ADR-0028 + design (state table, slot
   map, engine, eight suite groups).
-- **Gate 2:** in progress.
+- **Gate 2, first attempt (2026-08-28): FAIL** — three blockers,
+  all specification, verified by the reviewer's own execution: F-1
+  the slot closed form placed sprites 4-7 outside the frozen
+  region; F-2 the state machine's transitions inconsistent in
+  three reachable cases (zero-height; the manual's null-sprite
+  idiom streaming data all field; a persistently denied slot B
+  never terminating); F-3 the field restart cited as sourced when
+  inferred — and at (0,0) it breaks node02D2's own listing (five
+  of eight channels fetch stale pointers). Fifteen conditions
+  C-1..C-15, five of them Gate 0 record repairs under the new
+  protocol's own checklists — the protocol's first live catch.
+  Report archived verbatim (`docs/gate2_review_attempt1.md`).
+- **Gate 1 rework (2026-08-28), rev 2:** the machine is BEAM-DRIVEN
+  (CC-20 rev 2 — transitions bind to slot positions, node00C8's
+  comparisons are beam comparisons); CC-21 numbers the restart at
+  the vpos 0→1 boundary with node02D2 demonstrated under it and
+  (0,0) recorded as the rejected rival; the slot formula is
+  $19+4n/$1B+4n, one spelling, suite-asserted against the frozen
+  grid; the full steal table published; SRC-1 closes, I-9 inherits
+  its residual; SRC-3 recorded (CTL bit 3); F-SP14 shows the
+  reset-value search; the agnus_skeleton casualty named in
+  advance.
+- **Gate 2, re-attempt:** in progress.

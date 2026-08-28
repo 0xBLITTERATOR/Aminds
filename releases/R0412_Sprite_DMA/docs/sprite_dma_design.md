@@ -1,6 +1,8 @@
 # Sprite DMA — Design Document (R0412, Gate 1)
 
-**Status:** design for ADR-0028. Ground truth: F-SP1…F-SP13.
+**Status:** design for ADR-0028 **revision 2** (rev 1 FAILED Gate 2
+on F-1/F-2/F-3 — the report is archived beside this file). Ground
+truth: F-SP1…F-SP14.
 
 ## 1. State (per channel, ×8; every reset line explicit)
 
@@ -26,34 +28,52 @@ path itself**: CTL write → `spr_armed := 0`; DATA write →
 `spr_armed := 1` (one dispatch for CPU, Copper, and the channel's
 own writes — ADR D3). All W-only: reads → window placeholder.
 
-## 3. The slot map (I-9)
+## 3. The slot map (I-9 — F-1's repair, ONE spelling)
 
-Sprite n owns odd positions $19+4n*2 and $1B+4n*2 — i.e. the pair
-($19,$1B) for sprite 0 up to ($35,$37) for sprite 7. One accessor
-answers "does sprite n own CCK c" from the arithmetic; no table.
-First slot of the pair = the FIRST word of whatever the state wants
-(POS or DATA), second = the SECOND (CTL or DATB).
+**Sprite n owns `slot A = $19 + 4*n` and `slot B = $1B + 4*n`,
+n = 0..7** — ($19,$1B), ($1D,$1F), ($21,$23), ($25,$27), ($29,$2B),
+($2D,$2F), ($31,$33), ($35,$37): exactly the sixteen odd positions
+of `AM_SLOT_CLASS_SPRITE`. One accessor answers "does sprite n own
+CCK c" from this arithmetic; no table. Slot A carries the line's
+FIRST word (POS or DATA), slot B the SECOND (CTL or DATB). The
+suite asserts all sixteen positions against `am_chipset_slot_class`
+(group 2) so formula and frozen grid can never disagree silently.
 
-## 4. The engine (`spr_tick`, after `cop_tick`)
+## 4. The engine (`spr_tick`, after `bpl_tick` — a stated ordering constraint; `cop_tick`'s relative position free, even vs odd)
 
-Gate `(dmacon & (DMAEN|SPREN)) == (DMAEN|SPREN)`; per channel, at
-its own slot, **stall if `bpl_claimed`** (CC-20: no fetch, no
-advance, no transition); otherwise:
-- FETCH_CONTROL: slot A → fetch word → POS-write; slot B → fetch →
-  CTL-write (disarm); `spr_pt += 2` masked each; after B →
-  WAIT_VSTART.
-- WAIT_VSTART: claims nothing. Transition test each CCK, free:
-  `vpos == VSTART` → ACTIVE. (If VSTOP == VSTART, the ACTIVE line
-  below immediately takes the control branch — F-SP4's zero-height
-  case.)
-- ACTIVE: at its slots each line — if `vpos == VSTOP`: slot A →
-  POS-write, slot B → CTL-write (the reuse/termination fetch,
-  F-SP4) then WAIT_VSTART; else slot A → DATA-write (arm), slot B
-  → DATB-write.
-- Frame wrap (the tick's existing wrap point, after the Copper's
-  reload): all eight `spr_state := FETCH_CONTROL`. Pointers
-  untouched (software's VB duty, F-SP7).
-- NULL storage: no fetch, no advance (bench posture).
+Gate `(dmacon & (DMAEN|SPREN)) == (DMAEN|SPREN)`. **BEAM-DRIVEN
+(CC-20 rev 2):** comparisons are beam comparisons evaluated at the
+channel's OWN slots; transitions bind to slot POSITIONS passing,
+never to fetch success; a denied slot (`bpl_claimed`, F-BP12) or a
+NULL storage view fetches nothing and advances no pointer, but the
+positional sequencing proceeds. Per state, as (line, slot, action):
+
+- **FETCH_CONTROL** — slot A: fetch → POS-write; slot B: fetch →
+  CTL-write (disarm); `spr_pt += 2` masked per successful fetch;
+  slot B's position passing → WAIT_VSTART.
+- **WAIT_VSTART** — slot A only: `vpos == VSTART`? No → open slot.
+  Yes → ACTIVE, and ACTIVE's slot-A action runs THIS line. VSTART
+  below the beam never matches again this field (node00BD).
+- **ACTIVE** — slot A: `vpos == VSTOP` first. True (includes
+  zero-height VSTOP==VSTART, on the line the WAIT matched): slot
+  A → POS-write, slot B → CTL-write, → WAIT_VSTART. False: slot
+  A → DATA-write (arm), slot B → DATB-write.
+- **Frame wrap — CC-21:** all channels → FETCH_CONTROL at the
+  **vpos 0→1 boundary** (no sprite fetch on line 0). Demonstrated
+  against node02D2: its Copper list rewrites all 16 pointer halves
+  on line 0 by ~hpos $48; every channel's first control fetch is at
+  its line-1 slots, from fresh pointers. Rejected rival (0,0):
+  five of eight channels fetch stale pointers in that same listing,
+  and the null sprite (VSTART=VSTOP=0) would match at line 0 and
+  stream data all field — under CC-21 + slot-A evaluation it is
+  safe twice over. Disclosed edge: VSTART equal to the
+  control-fetch line cannot match (row).
+
+**Worked check (the manual's spaceship):** control at line 1; WAIT
+matches at line 109 slot A; data lines 109-113 (five pairs = the
+structure's five); at line 114 the terminator pair → POS/CTL;
+VSTART 0 ends the field. 2 + 10 + 2 = 14 fetches = the structure's
+14 words.
 
 ## 5. Timing, derived and asserted
 
@@ -89,15 +109,41 @@ Copper, or E-cycles — asserted (odd slots).
    pointer re-reads (faithful); Copper-rewrites-pointers idiom
    (node02D2's list): Copper MOVEs to SPRxPT at VB, next frame
    fetches from the new address — the cross-engine test.
-7. SRC-1's derivation asserted (the row's closure): lores
-   DDFSTRT=$30 BPU=1 → sprite 7's $37 stolen (stall), sprites 0-6
-   untouched; BPU=2 → $33 adds sprite 6; BPU=4 → both pairs of
-   6 and 7; hires DDFSTRT=$30 BPU=1 → $33+$37 (6 and 7's second
-   slots). DDFSTRT=$18: the whole region contested, audio/disk/
-   refresh untouched (the clamp corollary).
-8. Determinism: two machines, one frame, active sprites + display;
+7. SRC-1's derivation asserted from **the FULL steal table (C-10,
+   re-derived from the frozen patterns; the rev-1 "$18 = whole
+   region" claim was wrong and is corrected here):**
+
+   | mode/DDFSTRT | BPU | odd cells stolen | sprites hit |
+   |---|---|---|---|
+   | lores $30 | 1 | $37 | 7 (slot B) — node0089's sentence, every depth |
+   | lores $30 | 2 | +$33 | +6 (slot B) |
+   | lores $30 | 3 | +$35 | 7 fully |
+   | lores $30 | 4 | +$31 | 6 fully; 5/6 planes add even cells only |
+   | lores $18 | 1 | $1F,$27,$2F,$37 | 1,3,5,7 (slot B each) |
+   | lores $18 | 2 | +$1B,$23,$2B,$33 | ALL EIGHT lose slot B |
+   | lores $18 | 3 | +$1D,$25,$2D,$35 | 1,3,5,7 fully |
+   | lores $18 | 4 | +$19,$21,$29,$31 | the whole region |
+   | hires $30 | 1 | $33,$37 | 6,7 (slot B each) |
+   | hires $30 | ≥2 | +$31,$35 | 6,7 fully |
+   | hires $18 | 1 | every 4k+$1B | ALL EIGHT lose slot B |
+   | hires $18 | ≥2 | every odd cell | the whole region |
+
+   Plus: a fully-denied channel still TERMINATES at its VSTOP line
+   (beam-driven sequencing — the CC-20 rev 2 assertion F-2(c)
+   demanded); audio/disk/refresh untouchable at any DDF program
+   (the clamp corollary).
+8. Restart and null sprite: the node02D2 configuration end-to-end —
+   Copper rewrites 16 pointer halves on line 0, all eight channels
+   control-fetch fresh pointers at line 1 (CC-21's demonstration);
+   the null sprite (one zero longword) loads at line 1 and never
+   matches (VSTART 0 below every evaluation point) — the field
+   stays quiet.
+9. Determinism: two machines, one frame, active sprites + display;
    memcmp equality. Priority composition: sprite fetch + Copper +
    CPU on one line — no mutual denial outside the derived cells.
+   **Casualty sweep shown (C-7):** test_agnus_skeleton's three
+   SPREN-bearing DMACON sites — state churn expected, not a hang;
+   handled and reported at Gate 3.
 
 ## 7. Accuracy classification (§17.6)
 
@@ -105,6 +151,7 @@ Copper, or E-cycles — asserted (odd slots).
 |---|---|---|
 | Slot timing | cycle-accurate in machine time | fixed odd pairs, F-SP1/F-SP8 |
 | State machine | behaviorally sourced (node00C8 verbatim) | fetch-order and writes exact |
-| I-9 slot order | interpretation | node0089-corroborated; row |
-| CC-19 reset, CC-20 stall | conventions | rows at freeze |
+| I-9 slot order | interpretation | node0089-corroborated; INHERITS SRC-1's residual (C-11); row |
+| CC-19 reset, CC-20 rev 2 (beam-driven; denial = no fetch/no advance), CC-21 (vpos 0→1 restart + edge) | conventions | rows at freeze |
+| SRC-3 (CTL bit 3: ch.4 "6-3 zero" vs App A "6-4 X", no bit-3 row) | recorded, not modelled | raw word stored; trigger: a bit-3 consumer |
 | Serial output, colors, priority, collision, blitter-in-open-slots | not this release | F-SP11, owners/triggers named |
