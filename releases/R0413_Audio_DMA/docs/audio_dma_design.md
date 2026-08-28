@@ -1,6 +1,11 @@
 # Audio DMA — Design Document (R0413, Gate 1)
 
-**Status:** design for ADR-0029. Ground truth: F-AU1…F-AU12.
+**Status:** design for ADR-0029 **revision 2** (rev 1 FAILED Gate 2
+on four blockers — report archived beside this file). Ground truth:
+F-AU1…F-AU15 + R0414's ratified anchors. **The BINDING arc spelling
+is ADR-0029 D2's table** (the F-6 repair — rev 1 delegated it to
+the research record, outside §11.1's chain); this design cites it
+and does not restate it.
 
 ## 1. State (per channel ×4; every reset line explicit; all reset 0)
 
@@ -11,8 +16,8 @@
 | `aud_dat` | uint16 | the holding latch (DMA-written and CPU-writable) |
 | `aud_ptr` | uint32 | working pointer (back-up location) |
 | `aud_lencnt`, `aud_percnt` | uint16 | working counters |
-| `aud_state` | uint8 | **IDLE pinned = 0 (CC-23)**; IDLE/DMA_START/FIRST_DISCARD/OUT_HI/OUT_LO |
-| `aud_dr`, `aud_dmasen`, `aud_intreq2` | uint8 | the figure's own signals as scalars |
+| `aud_state` | uint8 | **the figure's sq2-0 CODES (F-11): IDLE=0 (CC-23), DMA_START=1, OUT_HI=2, OUT_LO=3, FIRST_DISCARD=5**; codes 4/6/7 unreachable |
+| `aud_dr`, `aud_dmasen`, `aud_intreq2` | uint8 | the figure's own signals as scalars (dmasen a FIELD — ADR Alt E) |
 | `aud_outbuf` | uint16 | pbufld target — stored-not-consumed (DAC path deferred) |
 
 Plus `adkcon` uint16 (reset 0; SET/CLR write idiom; ADKCONR reads it).
@@ -25,7 +30,7 @@ MACHINE EVENT: manual entry 000→010 if /AUDxON·/AUDxIP; holding
 latch reload otherwise). ADKCON $09E (SET/CLR), ADKCONR $010
 (read → adkcon). All others W-only (reads → placeholder).
 
-## 3. The engine (`aud_tick`, after `spr_tick`; ordering free and stated)
+## 3. The engine (`aud_tick`, BEFORE the CIA/VERTB derive block — ADR D7: AUDxIR derived the same CCK; AUDxIP sees CPU/Copper INTREQ writes at N+1; ADR-0023 D3 survives unamended)
 
 Per channel, per CCK, Figure 5-8 verbatim (F-AU5's transcription is
 the specification — the arcs, causes and actions are not restated
@@ -34,23 +39,22 @@ here to keep ONE spelling; the record is normative):
   from `aud_per` at the transcribed reload points.
 - AUDxON = DMAEN & AUDxENx; AUDxIP = INTREQ bit (7+x) live;
   AUDxIR → the existing INTREQ set path (derive tail reused).
-- **Fetch service:** at the channel's own slot ($11+2x, I-10), a
-  pending `aud_dr` with AUDxON: restart first if `aud_dmasen`
-  (ptr := lc masked), then storage_read16(ptr) → the DATA-ARRIVAL
-  event, ptr += 2 masked. NULL storage: request stays pending.
-- Data arrival drives 001→101 (latch interrupt AUDxIR — the
-  back-up-copies-complete interrupt, F-AU3), 101→010, and the
-  word-transition bookkeeping in the main loop (lencount/lencntrld/
-  intreq2 per the arcs; AUDxIR fires as the LAST word begins
-  output — block-done, F-AU4).
-- **Main-loop word boundary (OUT_LO at perfin): continue on
-  (AUDxON + /AUDxIP), exit to IDLE on (/AUDxON · AUDxIP)** — the
-  resolved reading, two anchors.
-- **Attach (F-AU8):** ATVOLx: the modulator's arriving word →
-  channel x+1's `aud_vol` store; ATPERx: → `aud_per` store;
-  both: alternate volume/period per arrival; channel 3: output
-  disabled only. Delivered through the same stores the decode
-  table uses — register-observable, one spelling.
+- **Fetch service:** at the channel's own slot (**$0D+2x** —
+  R0414's transcription; I-10 discharged), a pending `aud_dr` with
+  AUDxON: restart first if `aud_dmasen` (ptr := lc masked under
+  `AM_CHIPSET_BPL_PT_MASK`), then storage_read16(ptr) → the
+  DATA-ARRIVAL event, ptr += 2 masked. NULL storage: request stays
+  pending.
+- Transitions, causes and actions: **ADR-0029 D2's table,
+  verbatim** — including F-1's corrected manual-mode word
+  interrupt (AUDxIR if napnav·/AUDxON) and F-2's literal exit
+  (perfin·/(AUDxON + /AUDxIP), one De Morgan step).
+- **Attach (ADR D4 — the F-5 instants):** delivery at the
+  MODULATOR'S PERIOD TIMEOUT — pbufld1 (011→010) for volume,
+  pbufld2 (010→011) for period — into channel x+1's back-up
+  latches through the decode table's own stores; alternation per
+  the arcs; channel 3 disabled-only. Model-state observable
+  (AUDxVOL/PER are W-only to the program).
 - Direct mode: the manual entry arc — no special path.
 
 ## 4. Timing (CC-22)
@@ -84,26 +88,39 @@ repeat the buffer (falls out of the machine — no clamp invented).
    the manual's 16-word sine table (node00DA) end-to-end.
 5. Block chaining (node00E4): rewrite LC/LEN after the latch
    interrupt → next block plays the new data; no rewrite → repeat.
-6. Enable/disable: mid-block disable → the machine's own exit
-   paths (001/101 on /ON; the main loop completes its word);
-   re-enable restarts from the top (000→001, lc re-latched);
-   the <2-period resume falls out (F-AU9) — asserted as the
-   machine's behavior, not a timer.
+6. Enable/disable (the F-10 repair): 001/101 exit on /ON; **the
+   main loop does NOT exit on /ON alone — the exit arc requires
+   perfin·/AUDxON·AUDxIP**, so a disabled channel whose interrupt
+   was already cleared STAYS in the loop (outputting its buffer)
+   and re-enable does NOT restart it; with IP pending it exits at
+   the next word boundary and re-enable restarts from the top.
+   Both cases asserted. The derivation of node00E1's "<2 sampling
+   periods it may stay on", WRITTEN DOWN: the exit can only occur
+   at a word boundary = two sampling periods — the machine's own
+   granularity, no timer invented.
 7. Direct (non-DMA) mode: AUDxDAT write with /ON·/IP enters
    OUT_HI; per-WORD interrupts (011→010 with /napnav·/ON per the
    arcs); not-cleared-in-time → IDLE (the resolved exit); the
    last value persists (outbuf unchanged — stored).
 8. Attach: ATVOL0 — channel 0's words land in channel 1's
-   `aud_vol` at channel 0's period cadence (register-observable);
-   ATPER0 → `aud_per`; both → alternation (Table 5-4's own
-   pattern); ATPER3/ATVOL3 → output disabled, nothing modulated;
-   modulator/modulated lengths independent.
-9. Determinism (two machines, one frame, active channels +
-   display + Copper + sprites); the agnus_skeleton casualty sweep
-   (AUDxEN now live: fetches from address 0 at the audio slots,
-   interrupts raised — measured, reported, repaired minimally
-   ONLY if a suite breaks); audio slots never CPU/Copper-eligible
-   (structural, asserted).
+   `aud_vol` AT CHANNEL 0's pbufld1 INSTANTS (011→010 — the
+   period-timeout cadence, F-5; asserted against the CCK of the
+   transition, not the fetch); ATPER0 → `aud_per` at pbufld2
+   (010→011); both → alternation (Table 5-4); ATPER3/ATVOL3 →
+   output disabled; lengths independent.
+9. Determinism (two machines, one frame, all engines); the
+   casualty, NAMED (F-15): `test_agnus_skeleton:848`'s
+   `INTREQR == VERTB` exact assertion BREAKS (AUD bits latch) —
+   repaired minimally in the R0411 park style or by expectation
+   update, decided at Gate 3 and reported;
+   `test_sprite_dma:2000`'s guard comment amended (its predicate
+   survives). The F-16 vectors kept SEPARATE: sinewave.asm
+   end-to-end (LEN 4, PER 447, VOL $40, eight samples — the
+   manual's own program) AND node00DA's 16-word table (a distinct
+   vector at its own rate). F-17's zero-register behavior asserted
+   (LEN=0 → 65,536-count wrap, tame). Audio slots never
+   CPU/Copper-eligible AND never bitplane-claimable ($13 < $18 —
+   R0414's invariant), both structural, asserted.
 
 ## 6. Accuracy classification (§17.6)
 
@@ -112,5 +129,6 @@ repeat the buffer (falls out of the machine — no clamp invented).
 | Slot cadence | cycle-accurate in machine time | one word/line/channel, the frozen grid |
 | The state machine | behaviorally sourced (Figure 5-8 transcribed) | causes/actions verbatim; the exit resolved on two anchors |
 | Period counting | cycle-accurate (CCK) | node00DD/00DE's own units |
-| CC-22 (14-clock compression), I-10 (channel slot order), CC-23 (IDLE=0) | conventions/interpretation | rows at freeze |
+| CC-22 (both readings recorded), CC-23 (IDLE=0, sq2-0 encoding) | conventions | rows at freeze |
+| I-10 | **DISCHARGED at R0414** — transcription | closed |
 | SRC-4 (stereo sides), DAC path, ADKCON disk bits | recorded/stored-not-consumed | owners: bare-metal audio output; the disk release |
