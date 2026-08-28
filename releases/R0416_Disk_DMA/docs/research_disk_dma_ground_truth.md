@@ -32,14 +32,14 @@ owning releases).
 | node0012 | USED - ADKCON full table (R0413 dowry) |
 | node002A | CONSULTED - front matter/untitled node |
 | node002F | CONSULTED - front matter/untitled node |
-| node0030 | USED - App A DSKBYTR $01A R (DMAON = mirror AND) |
+| node0030 | USED - App A DSKBYTR — **its DMAON is TWO-WAY ("Mirror of bit 15… ANDed with Bit09"), CONFLICTING with node0193's three-way: SRC-7 (M-16); the chapter's dedicated table wins** |
 | node0031 | USED - App A DSKDAT $026 W / DSKDATR $008 ER - the EARLY-READ dummy address class |
 | node0032 | USED - App A DSKLEN $024 |
 | node0033 | USED - App A DSKPTH/PTL $020/$022, 18-bit, A column |
 | node0034 | USED - App A DSKSYNC $07E |
 | node0036 | CONSULTED - front matter/untitled node |
 | node0048 | CONSULTED - front matter/untitled node |
-| node0060 | USED - App B address order for the disk registers |
+| node0060 | USED - App B address order — **AND the ER legend (B-8, missed at rev 1 by the silent grep failure, guide A-iv-bis): "ER — Early read… a DMA data transfer to RAM… initiated by Agnus timing", `&` = "Register used by DMA channel only", second member BLTDDAT $000 (the blitter release inherits it)** |
 | node0067 | CONSULTED - front matter/untitled node |
 | node0091 | CONSULTED - front matter/untitled node |
 | node00AB | CONSULTED - front matter/untitled node |
@@ -113,7 +113,7 @@ owning releases).
   $020/$022 (composing 18-bit pointer, A column — the BPLxPT
   shape); DSKLEN $024 (W: DMAEN bit 15, WRITE bit 14, LENGTH bits
   13-0); DSKDAT $026 W / **DSKDATR $008 "ER" — an EARLY-READ dummy
-  address, a register CLASS the decode table has not met before**;
+  address, a register CLASS the decode table has not met before — **SOURCED at rev 3: node0060's ER legend (B-8), quoted in the ADR; CC-27 is a modelled divergence from that statement, not an unsourced convention**;
   DSKBYTR $01A R (DSKBYT 15 cleared-on-read, DMAON 14 = DSKLEN.
   DMAEN & DMACON.DSKEN & DMACON.DMAEN — node0193's own AND,
   DISKWRITE 13, WORDEQUAL 12 "true only while the input stream

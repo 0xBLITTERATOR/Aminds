@@ -1,6 +1,16 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
-- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+- **Status:** **Proposed, revision 3** (2026-08-28). Revision 2
+  resolved B-1 per Francesco's option (A); attempt 2 then FAILED it
+  on the fold's ACCOUNTING (report archived): B-6 the de-const
+  cascade is SEVEN signatures, proven by compilation (and the fold
+  is behaviour-neutral — 133/133 binaries green on the de-consted
+  tree); B-7 the const contract's amendment surface is wider
+  (ADR-0015 D2(b), ADR-0022's restatement, the am_memory.h block);
+  B-8 CC-27's "unsourced" premise was FALSE — node0060 defines
+  "ER", missed by a silently-failing grep (the guide gains
+  A-iv-bis); B-9 the witness address pinned; B-10 the re-arming
+  assertion reworded to the mechanism. Revision 1
   FAILED Gate 2 on five blockers (report archived): the decisive
   one, B-1, is STRUCTURAL — the chipset's threaded storage view is
   const by ADR-0026 D4's explicit decision, and this release's read
@@ -19,11 +29,13 @@
 
 The disk controller is the fixed grid's last unconsumed DMA
 CHANNEL region's client (disk $07-$0B — their first consumer;
-REFRESH remains clientless with CC-24's slot unplaced, m-2). It brings three genuinely new shapes: a
-DOUBLE-WRITE ARMING interlock (no other register needs two writes
-to act), a named DRIVE BOUNDARY (the controller reads/writes a
-stream from a medium the model does not have), and an EARLY-READ
-register (DSKDATR $008). No drive, no medium, no ADF layer exists
+REFRESH remains clientless with CC-24's slot unplaced, m-2). It brings FIVE genuinely new shapes (attempt 1 §2 corrected the
+rev-1 count of three): a DOUBLE-WRITE ARMING interlock; a named
+DRIVE BOUNDARY; an EARLY-READ register (DSKDATR $008 — and since
+rev 3 the class is SOURCED: node0060's own legend, B-8 below);
+**the model's FIRST memory-WRITING DMA channel (D9)**; and **the
+first register with both a readable value and a read side effect
+(DSKBYTR, D6)**. No drive, no medium, no ADF layer exists
 or is built here (F-DK7 — the deferred layer's trigger stays
 intact); the drive boundary is DEFINED so that layer can plug in
 later without re-deciding anything.
@@ -100,20 +112,52 @@ later without re-deciding anything.
    **THE WRITE PATH — D9, decided per Francesco's option (A)
    (2026-08-28, in writing: "Approvo l'opzione (A). Procedete con
    l'amendment a D4 dentro R0416"):** the threaded storage view
-   becomes NON-CONST (`struct am_memory *storage`) through
-   `am_chipset_tick` and the four public bus entries — a DECLARED
-   cross-module API change, ADR-0026 D4 amended in place. The
-   read-only property becomes a stated DISCIPLINE: every engine
-   except this release's write sites still only reads, and the
-   bus-discipline check's storage-sextet rule keeps the one
-   spelling. **Re-entrancy, re-argued from scratch (not
-   inherited):** `am_memory_storage_write16` is a pure byte store
-   into `chip[]` — it consults no decode, raises no derive,
-   re-enters no chipset path — its only caller among participants
-   is `dsk_tick`, and the masked pointer (`AM_CHIPSET_BPL_PT_MASK`,
-   bits 18:1) resolves inside 512 KB chip RAM INFALLIBLY, so the
-   write cannot fail and needs no status plumbing. Each input
-   word — DSKSYN (INTREQ bit 12,
+   becomes NON-CONST (`struct am_memory *`) — **SEVEN signatures,
+   enumerated (attempt 2's B-6, proven by compilation; rev 2
+   declared five): `am_chipset_tick`, `am_bus_cpu_cycle`, and the
+   const-context cascade behind it — the static `bus_cycle`, the
+   PUBLIC `am_memory_read8/16/32`, the PUBLIC `am_cpu_reset`, and
+   `resolve_conditional_branch`/`resolve_dbcc`** (`am_bus_settle`/
+   `elapse`/`instruction_boundary` are called with non-const memory
+   already and cost nothing). **R0103's conclusion is RETIRED BY
+   NAME:** its CMakeLists note — "`am_cpu_reset`,
+   `resolve_conditional_branch`, and `resolve_dbcc` correctly
+   remain `const am_memory_t *` — they genuinely only read
+   Memory" — becomes false: after D9 those paths can, through
+   arbitration, cause a DMA write to chip RAM. The fold is
+   BEHAVIOUR-NEUTRAL (the attempt-2 reviewer built the de-consted
+   tree: 133/133 test binaries green). **The amendment surface,
+   complete (B-7):** ADR-0026 D4 (amended in place at rev 2);
+   **ADR-0015 D2 obligation (b)** — its decision text
+   "`const am_memory_t *` promises the storage is not modified" —
+   amended in place by this release; **ADR-0022's Consequences
+   restatement** re-restated (device windows may carry documented
+   read side effects; the STORAGE promise now holds by DISCIPLINE:
+   after R0416 a timed read call CAN modify storage, and the
+   contract survives only because no caller may hold a const view
+   any more); the `am_memory.h:61-82` contract block rewritten;
+   the `am_memory.c:735-737` and `:228` comments corrected. The
+   read-only DISCIPLINE is a numbered residual (rows list) and is
+   GUARDED MECHANICALLY: Gate 3 adds `check_bus_discipline.sh`
+   check (4) — `am_memory_storage_write*` permitted in
+   `am_chipset.c` alone (M-12's one-grep guard, built not
+   promised). **Re-entrancy, re-argued precisely (M-13):**
+   `am_memory_storage_write16` decodes through `resolve_cycle`,
+   which is bus-blind, chipset-blind and overlay-blind (ADR-0016
+   U10) — WHICH IS WHY it cannot re-enter: no chipset dispatch,
+   no derive, no CIA. Its only participant caller is `dsk_tick`;
+   the masked pointer (`AM_CHIPSET_BPL_PT_MASK`, bits 18:1)
+   resolves inside 512 KB chip RAM infallibly; the NULL view is
+   the bench posture and the `!initialized` return is unreachable
+   from a composed machine (m-11 — ADR-0026 D4's read-side
+   argument restated for the writer). **The NEW VISIBILITY,
+   declared (M-13's second half):** `am_memory_read16` runs
+   `bus_cycle` BEFORE `path_word_read`, so a disk write granted
+   inside the cycle is VISIBLE to the outer CPU access of the
+   same address — new (the const view made nested mutation
+   impossible), defensible (the DMA slot precedes the granted
+   cycle on hardware), stated rather than discovered. Per input
+   word, the engine acts as follows — DSKSYN (INTREQ bit 12,
    level 5) fires on DSKSYNC match INDEPENDENT of WORDSYNC
    (F-DK4, node0195's own sentence); with ADKCON.WORDSYNC and not
    yet synced, words are DISCARDED until the match, transfer
@@ -122,7 +166,17 @@ later without re-deciding anything.
    `dsk_dat` and are written to chip RAM at the channel's next
    fixed slot ($07/$09/$0B — one word per slot), `dsk_pt += 2`
    masked, `dsk_lencnt--`; **at 0: DSKBLK (INTREQ bit 1, level 1),
-   active/armed cleared** (the program then writes $4000 per the
+   active/synced cleared** (M-11's spelling repair — rev 2's
+   "armed" survived the M-4 merge here). **Suspend's DATA
+   semantics, decided (M-11):** the input path stays live during a
+   DMACON suspend (it is ungated by design), so arriving words
+   still load `dsk_dat`, still fire DSKSYN, and OVERWRITE per
+   CC-26 — words arriving while suspended and not transferred are
+   LOST, a data-loss disclosure on the record; `dsk_synced`
+   SURVIVES suspend (it clears with `dsk_active`, which suspend
+   does not touch) — a resumed transfer continues mid-stream
+   without re-syncing, a stated choice no source makes (part of
+   CC-26's row) (the program then writes $4000 per the
    manual's step 5 — the model does not do it for them).
 4. **The write engine (F-DK8):** with dsk_len.14, RAM → `dsk_dat`
    at the channel's slots, delivered to the drive boundary's
@@ -156,16 +210,32 @@ later without re-deciding anything.
    `am_chipset_custom_read`'s const contract intact; NAMED AS NEW
    SURFACE — the first register with both a readable value and a
    read side effect (a strobe has no value)**; DSKDATR as a plain
-   READ select of `dsk_dat` — **CC-27 (M-7): an unsourced
-   convention, not a settled fact — "ER"/"early read" appears in
-   exactly one node with no legend anywhere; row, trigger:
-   hardware evidence or a source defining ER; owner: the milestone
-   release flow**. ADKCON's
+   READ select of `dsk_dat` — **CC-27, REWRITTEN at rev 3 (attempt
+   2's B-8: the "unsourced" premise was FALSE — node0060, a node
+   this release's own record marks USED, carries the legend
+   verbatim: "ER — Early read. This is a DMA data transfer to RAM,
+   from either the disk or the blitter. RAM timing requires data
+   to be on the bus earlier than microprocessor read cycles. These
+   transfers are therefore initiated by Agnus timing, rather than
+   a read address on the destination address bus", with the `&`
+   code "Register used by DMA channel only" and a SECOND class
+   member, BLTDDAT $000, the blitter release's). So CC-27 is a
+   MODELLED DIVERGENCE FROM A SOURCED STATEMENT, argued: the
+   source says the address exists FOR Agnus's DMA timing and is
+   DMA-only; it does not state what a CPU read returns; the model
+   returns `dsk_dat` (deterministic, the buffer the address names)
+   rather than inventing bus noise. Row; trigger: hardware
+   evidence of a CPU read of $008; owner: the milestone release
+   flow.** The miss's CAUSE is recorded in the guide (A-iv-bis:
+   this shell's grep silently fails ISO-8859 content matches;
+   `LC_ALL=C /bin/grep -a` from now on). ADKCON's
    WORDSYNC becomes the first CONSUMED disk bit; MSBSYNC (GCR),
    FAST, PRECOMP 14-13, MFMPREC stay stored-not-consumed (rows —
    encoding/rate are drive-side).
-7. **Engine placement:** `dsk_tick` BESIDE `aud_tick`, BEFORE the
-   CIA/VERTB derive block (the D7-audio reasoning verbatim: it
+7. **Engine placement:** `dsk_tick` beside `aud_tick`, before
+   `derive_ipl` (M-15's precise spelling — the CIA/VERTB streams
+   run above, the PORTS/EXTER edge block below; the D7-audio
+   reasoning: it
    raises interrupts, its slots are odd and below the DDF clamp,
    it needs no other engine's claim; order between aud_tick and
    dsk_tick FREE — disjoint state, slots, and INTREQ bits —
@@ -190,9 +260,11 @@ later without re-deciding anything.
   DMA mechanics need a stream, not a filesystem; the layer's
   trigger ("first genuine need" for real disk images) points at
   the DiagROM/Historical-Boot era (R0415).
-- **(B) Model the two hardware bugs** — rejected (D5): §6.4 —
-  inventing their timing would be fabrication wearing fidelity's
-  clothes.
+- **(B) Model the two hardware bugs** — rejected (D5, each on its
+  OWN ground): bug 1 below the model's granularity (CC-25's
+  word-level boundary — nothing is invented, nothing can be
+  dropped); bug 2 nondeterministic (modelling would break
+  Reproducibility or fabricate an always-happens).
 - **(C) Byte-granular input** — rejected (CC-25): needs a bit
   clock; the word is the DMA quantum and every DMA observable is
   word-exact.
@@ -223,16 +295,25 @@ later without re-deciding anything.
   so the correction belongs here.** DSKLEN writes: zero existing
   hits (verified), so every existing DMACON.DSKEN write stays
   inert by the interlock.
-- Rows at freeze: CC-25, the two recorded bugs, the
-  stored-not-consumed ADKCON bits, the INDEX deferral, the drive
-  boundary as the ADF layer's contract.
+- Rows at freeze (M-10, rebuilt): CC-25 (+M-8's WORDEQUAL
+  rendering), CC-26 (overrun overwrites; suspend loss; synced
+  survival — owner: the milestone release flow; trigger: the
+  drive layer or hardware evidence), CC-27 (as rewritten, B-8),
+  SRC-7 (DMAON three-way), the two recorded bugs (each with its
+  own reason and the DSKBLK-never-fires observable), the
+  stored-not-consumed ADKCON bits, the INDEX deferral, **the
+  read-only-by-discipline residual (M-12): guarded by
+  check_bus_discipline check (4) from Gate 3 on; owner: the
+  milestone release flow; trigger: any second storage-writing
+  participant (the blitter) re-argues D9**.
 - Gate 2: independent review before freeze. Gate 3: Opus per
   rule 13 (new engine + new arming pattern + the boundary).
 
 ## Future implications
 
-- The drive/ADF layer implements D2's two entries and NOTHING
-  else changes — the contract is this ADR's gift to that release.
+- The drive/ADF layer will EXTEND D2's entries (selection, motor,
+  track, index — M-3's honest accounting); the entries are this
+  release's test seam, nothing more.
 - DiagROM's disktest.s becomes runnable against this controller
   once the serial release lands (R0415's slice ordering).
 - The INDEX interrupt joins when CIA FLAG does; DSKBYTR's byte

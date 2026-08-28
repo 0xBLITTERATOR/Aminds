@@ -8,7 +8,7 @@ Gate 3 escalation per rule 13.
 
 The disk controller on the fixed grid's three disk slots (their
 first consumer): the double-write arming interlock, the named
-drive boundary (the ADF layer's future contract), read/write DMA
+drive boundary (this release's test seam; the ADF layer will EXTEND it — M-9), read/write DMA
 with WORDSYNC/resync, DSKBYTR/DSKDATR, the two interrupts, the
 two documented hardware bugs recorded-not-modeled. NO drive, NO
 medium, NO ADF (triggers intact).

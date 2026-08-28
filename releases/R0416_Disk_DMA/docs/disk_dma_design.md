@@ -1,9 +1,9 @@
 # Disk DMA — Design Document (R0416, Gate 1)
 
-**Status:** design for ADR-0031. The binding mechanism spelling is
-ADR-0031's own decisions (the R0413 lesson: one spelling, in the
-authority chain); this design adds the state table, the register
-map delta and the acceptance shape, restating no mechanism.
+**Status:** design for ADR-0031 revision 3. ADR-0031's decisions
+and the spec's S-values are the binding spellings; this design
+carries the state table, the register map delta and the acceptance
+shape (m-15: rev 1's restate-nothing sentence retired).
 
 ## 1. State (every reset line explicit; all zero)
 
@@ -44,8 +44,12 @@ engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
    literally): DMACON.DSKEN alone → nothing; one DSKLEN write
    with DMAEN → nothing; the second consecutive DMAEN write →
    active; any bit-15-clear write → disarmed AND stopped;
-   $4000-off-value-value → starts (the exact recommended
-   sequence); re-arming needs the pair again after DSKBLK.
+   $4000-off-value-value → starts (walked mechanically at attempt
+   2 — the rule reproduces the manual step for step). **Re-arming
+   as the mechanism behaves (B-10): after DSKBLK, dsk_len's bit 15
+   is still set (step 5 is the program's), so ONE further bit-15
+   write re-arms — asserted; AFTER the program's step-5 $4000,
+   the full pair is needed again — also asserted.**
 3. Read DMA end-to-end (bench stream): N words fed → N words in
    chip RAM at dsk_pt, one per fixed slot ($07/$09/$0B asserted
    against the grid), pointer +2N masked, DSKBLK (INTREQ bit 1)
@@ -62,8 +66,9 @@ engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
 6. Write DMA: RAM → the output boundary, word-exact, LENGTH
    words, DSKBLK at 0; WORDSYNC does not gate writes.
 7. The two recorded bugs: asserted ABSENT from the model (the
-   model transfers exactly LENGTH words) with the rows cited —
-   the disclosure test, so the divergence stays visible.
+   model transfers exactly LENGTH words AND always fires DSKBLK —
+   the observable real hardware may withhold, M-14) with the rows
+   cited — the disclosure test, so the divergence stays visible.
 8. Interrupt levels: DSKBLK level 1, DSKSYN level 5 through the
    R0407 backbone (derived IPL asserted); ordering vs the audio
    engine free (disjoint bits — a combined run asserts both).
@@ -87,5 +92,5 @@ engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
 | SRC-7 (DMAON: ch.8 three-way vs App A two-way) | three-way modelled | row |
 | CC-26 (input overrun: a word arriving before the buffered one moves OVERWRITES it — data loss, disclosed; M-5) | convention | row; trigger: the drive layer |
 | CC-27 (DSKDATR reads `dsk_dat` — "ER" undefined anywhere) | convention | row |
-| The two hardware bugs | recorded, not modeled | rows; §6.4 against invented timing |
+| The two hardware bugs | recorded, not modeled | rows; EACH ON ITS OWN GROUND (M-14): bug 1 below word granularity, bug 2 nondeterministic; the observable: real hardware's DSKBLK may never fire, the model's always does |
 | ADKCON MSBSYNC/FAST/PRECOMP/MFMPREC | stored-not-consumed | rows; drive-side |

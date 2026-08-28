@@ -179,6 +179,17 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    explicitly non-quarantining (no published datum and no grant depends
    on it). Obligation (d) is thereby settled; the predecrement stacking
    order remains a trace-stream question (Future Implications).
+   > **AMENDED by ADR-0031 D9 (2026-08-28, Francesco's option (A)):**
+   > obligation (b)'s promise below is retired AS A TYPE PROPERTY.
+   > R0416's disk read DMA is the model's first memory-writing
+   > channel; the storage view threads non-const, and after R0416 a
+   > timed read call CAN modify storage (a granted disk slot writes
+   > chip RAM inside the cycle). The read-only property survives as
+   > a stated DISCIPLINE, guarded mechanically
+   > (`check_bus_discipline.sh` check (4): storage writes permitted
+   > in `am_chipset.c` alone). The contract block in `am_memory.h`
+   > is rewritten by the same release.
+
    **Obligation (b), adopted as decision text (union item 7):
    `const am_memory_t *` promises the storage is not modified; it has
    never promised that machine time stands still** — stated as an

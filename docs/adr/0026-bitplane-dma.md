@@ -263,7 +263,9 @@ BPLxDAT latches as inspectable state.
    > re-entrancy argument is RE-MADE in ADR-0031 D9 — a storage
    > write is a pure byte store (no chipset re-entry, no decode,
    > no derive), its one writer is `dsk_tick`, and the masked
-   > pointer (bits 18:1) lands inside chip RAM infallibly. `check_bus_discipline.sh`'s am_cpu-side
+   > pointer (bits 18:1) lands inside chip RAM infallibly.
+
+   `check_bus_discipline.sh`'s am_cpu-side
    guard is unaffected (the CPU still never touches storage
    accessors); a NULL storage view (bench chipset alone) fetches
    nothing — the bench posture, stated.
