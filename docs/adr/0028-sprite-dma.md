@@ -318,8 +318,9 @@ are Denise's, on the named deferral list (F-SP11).
   milestone release flow — N-3), SRC-1 closure, SRC-3
   (the bit-3 disagreement), C-15's trace deferral, C-12's
   stored-not-consumed rows.
-- §16.2 trend, named honestly: `am_chipset.c` passes 2100 lines
-  with this engine; keeping it in place is the smallest correct
+- §16.2 trend, named honestly: `am_chipset.c` reaches **2419**
+  lines with this engine (Gate 3's measured figure; the rev-3
+  estimate said "passes 2100"); keeping it in place is the smallest correct
   change today, and the split question belongs to a future
   maintenance release, not this one.
 - Gate 2: independent review before freeze (R0398). Gate 3: Opus

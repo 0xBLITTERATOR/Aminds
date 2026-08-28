@@ -1,6 +1,6 @@
 # R0412 — Sprite DMA
 
-**Status:** OPEN, at Gate 2 — **Date:** 2026-08-28 — **New ADR:**
+**Status:** FROZEN — **Date:** 2026-08-28 — **New ADR:**
 ADR-0028 (Proposed) — **Model:** session default (no pin); Gate 2
 via `gate-architecture-review`; Gate 3 escalation per rule 13.
 
@@ -70,4 +70,39 @@ deferred, named (F-SP11).
   null-sprite clause a rev-1 fossil, corrected). Report archived
   (`docs/independent_adr0028_review.md`). ADR-0028: **Accepted
   subject to ratification**.
-- **Gate 3 (Opus, rule 13):** next.
+- **Gate 3 (2026-08-28, Opus via `gate-new-mechanism-implementation`,
+  rule 13):** implemented per spec S-1..S-6, no unimplementable
+  lines, no stops. 56 scalars with explicit reset lines; 48 selects
+  in the one table; the engine's slot map is ONE derived spelling
+  asserted against the frozen grid in sixteen named checks;
+  `test_sprite_dma.c` nine groups, 180 checks — including the
+  manual's own 13-pair reuse listing, the full cumulative steal
+  table with the half-theft shear and the N-1 window corner, and
+  the node02D2 cross-engine demonstration. **The agnus_skeleton
+  sweep's outcome:** the two live DMACON sites move four channel
+  states each on line 0 — zero fetches, zero registers (CC-21
+  clause 2 suppresses line-0 fetches) — so NO park-style repair was
+  needed (§6.5); a churn-shape regression guard was added to group
+  9 instead. Two test-authoring bugs found and fixed, recorded in
+  place; one real machine property discovered and recorded IN the
+  test: frame 0's first chipset tick is CCK 1, so the Copper's VB
+  reload at (0,0) never fires in frame 0 — the node02D2
+  demonstration runs in the second field, where the 18th MOVE lands
+  at hpos $46 exactly.
+- **Gate 4 (2026-08-28, independent confirmation by the
+  orchestrating session):** `verify` re-run: **26,605 PASS / 0
+  FAIL** (26,425 + 180); `check_bus_discipline.sh` exit 0; git
+  diff EMPTY on `am_bus.c`, `am_memory.c`, `test_copper.c`,
+  `test_bitplane_dma.c`, `test_agnus_skeleton.c` — the no-arbiter,
+  no-router, no-casualty claims verified as diffs, not prose.
+  **The one interpretive choice adjudicated and ACCEPTED:** CC-21
+  clause (1) runs UNGATED by DMACON — verified against the
+  Copper's own precedent (`am_chipset.c:1833`: the VB reload sits
+  BEFORE the DMACON gate), consistent with S-3's unqualified "all
+  channels"; observable, and asserted by group 8. The slot-B
+  re-evaluation of `vpos == VSTOP` (no eighth field added) accepted
+  on ADR D1's fixed field list; the single-even-clock SPRxCTL-write
+  divergence is documented at `spr_tick`. The stale §16.2 figure
+  corrected (2419 measured).
+- **Gate 5 (2026-08-28): FROZEN.** ADR-0028 awaits Francesco's
+  ratification.
