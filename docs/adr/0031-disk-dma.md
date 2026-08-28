@@ -1,6 +1,9 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
-- **Status:** **Accepted subject to ratification** (2026-08-28,
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+  ("ratifico ADR-0031") — together with its in-place amendments to
+  ADR-0026 D4, ADR-0015 D2(b) and ADR-0022's Consequences.
+  Previously: Accepted subject to ratification (2026-08-28,
   revision 4 + the attempt-4 condition pass). Attempt 3
   FAILED revision 3 on B-11 (the cascade is FOURTEEN signatures —
   minimal-closure compilation; attempt 2's "seven" was its own
