@@ -1,6 +1,15 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
-- **Status:** **Proposed, revision 3** (2026-08-28). Revision 2
+- **Status:** **Proposed, revision 4** (2026-08-28). Attempt 3
+  FAILED revision 3 on B-11 (the cascade is FOURTEEN signatures —
+  minimal-closure compilation; attempt 2's "seven" was its own
+  miscount), B-12 (the design's two CC-27 copies un-repaired) and
+  B-13 (the Consequences bullet and the ADR-0026 note carrying
+  retracted claims), with M-18…M-22 and m-17…m-20 — all applied as
+  revision 4; attempt 4 returned PASS WITH CONDITIONS (four
+  one-liners, applied; its B-14 found the last "SEVEN" surviving
+  ACROSS A LINE BREAK, invisible to line-based grep — the guide
+  gains A-iv-ter). Revision 2
   resolved B-1 per Francesco's option (A); attempt 2 then FAILED it
   on the fold's ACCOUNTING (report archived): B-6 the de-const
   cascade is FOURTEEN signatures (attempt 3's minimal-closure proof;

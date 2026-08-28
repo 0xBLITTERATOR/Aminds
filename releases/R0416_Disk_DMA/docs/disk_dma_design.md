@@ -1,6 +1,6 @@
 # Disk DMA — Design Document (R0416, Gate 1)
 
-**Status:** design for ADR-0031 revision 3. ADR-0031's decisions
+**Status:** design for ADR-0031 revision 4. ADR-0031's decisions
 and the spec's S-values are the binding spellings; this design
 carries the state table, the register map delta and the acceptance
 shape (m-15: rev 1's restate-nothing sentence retired).

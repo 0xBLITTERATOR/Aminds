@@ -111,6 +111,13 @@ can check them without trusting prose:**
   (file-list sweeps are unaffected; the defect cost the project a
   legend it owned: node0060's own definition of "ER"). A silent
   tool failure is a Family-A miss wearing a working tool's clothes.
+- [ ] **A-iv-ter (operational, installed after R0416's B-14):**
+  before asserting a phrase is ABSENT from a hard-wrapped document,
+  flatten newlines first —
+  `tr '\n' ' ' < f | tr -s ' ' | LC_ALL=C /bin/grep -o -i -E '.{60}PHRASE.{60}'`.
+  A line-based negative result over wrapped prose is not evidence
+  of absence (the phrase "SEVEN signatures" survived three
+  consecutive review greps by straddling a line break).
 - [ ] **A-v.** The record never writes "the sources do not state X"
   without stating what they DO state adjacent to X (the R0407
   corrective).

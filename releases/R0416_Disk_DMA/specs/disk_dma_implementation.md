@@ -20,11 +20,13 @@ its malformed blockquote repaired per m-9); **ADR-0015 D2
 obligation (b) amended in place**; **ADR-0022's Consequences
 sentence re-restated**; `am_memory.h:61-82` contract block;
 `am_memory.c:735-737` and `:228`; `am_chipset.h:~1661`.
-**check_bus_discipline.sh gains check (4), scope PINNED (M-19):
-it sweeps ALL of `src/machine/` — not the participant list —
-forbidding `am_memory_storage_write*` everywhere except
-`am_chipset.c`; this covers `am_bus.c` and `am_machine.c`, which
-is exactly where the fold puts new non-const storage views.**
+**check_bus_discipline.sh gains check (4), scope PINNED (M-19 +
+attempt 4's M-25): it sweeps `src/machine/` EXCLUDING
+`am_memory.c` (the defining TU — three definition-site occurrences
+live there), matching CALL SITES with comments stripped as check
+(3) does, forbidding `am_memory_storage_write*` everywhere except
+`am_chipset.c`; this covers `am_bus.c` and `am_machine.c`, exactly
+where the fold puts new non-const storage views.**
 
 ## S-2 Chipset state
 ADR D1: NINE scalars (`dsk_pt` u32 composing under
@@ -95,6 +97,6 @@ Register in CMakeLists under verify.
 except the justified witness repair (reported), plus test_disk_dma
 fully passing; `check_bus_discipline.sh` all FOUR checks (check (4) added by
 this release — M-18).
-Smallest Correct Change: the de-consting touches the SEVEN
+Smallest Correct Change: the de-consting touches the FOURTEEN
 signatures and the one new writer, nothing else. C99 house style, node/F-DK
 citations.
