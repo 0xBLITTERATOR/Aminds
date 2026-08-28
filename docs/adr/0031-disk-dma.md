@@ -15,9 +15,9 @@
   on the fold's ACCOUNTING (report archived): B-6 the de-const
   cascade is FOURTEEN signatures (attempt 3's minimal-closure proof;
   attempt 2's own 'seven' was a miscount, inherited then corrected;
-  and the fold
-  is behaviour-neutral — 133/133 binaries green on the de-consted
-  tree); B-7 the const contract's amendment surface is wider
+  and the fold is
+  behaviour-neutral on the minimal fourteen-signature set —
+  verify 26,908/0, attempt 3's own build); B-7 the const contract's amendment surface is wider
   (ADR-0015 D2(b), ADR-0022's restatement, the am_memory.h block);
   B-8 CC-27's "unsourced" premise was FALSE — node0060 defines
   "ER", missed by a silently-failing grep (the guide gains
@@ -198,8 +198,8 @@ later without re-deciding anything.
    without re-syncing, a stated choice no source makes (part of
    CC-26's row). At COMPLETION (lencnt 0), the program performs
    the manual's step 5 ($4000) — the model does not do it for
-   them (m-17: this clause belongs to completion, not suspend) (the program then writes $4000 per the
-   manual's step 5 — the model does not do it for them).
+   them (m-17: this clause
+   belongs to completion, not suspend).
 4. **The write engine (F-DK8):** with dsk_len.14, RAM → `dsk_dat`
    at the channel's slots, delivered to the drive boundary's
    OUTPUT side (`am_chipset_disk_output` — bench-drainable, the
