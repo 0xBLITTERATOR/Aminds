@@ -321,9 +321,16 @@ are Denise's, on the named deferral list (F-SP11).
   > Denise physically (node023C), and no Agnus DMA writes them.
   > R0418 therefore adds a SECOND admission clause rather than
   > arguing that C-13's spirit survives: *a register housed in
-  > Denise with no Agnus writer and no display semantics, whose
-  > only author is an input pin, is modelled with the port it
-  > serves rather than with the chip that houses it.* Grounds: the
+  > Denise that no Agnus DMA writes and that carries no display
+  > semantics, whose stored state is authored CONTINUOUSLY by an
+  > external input pin, is modelled with the port it serves rather
+  > than with the chip that houses it — together with any
+  > write-only register whose sole effect is to write that same
+  > state.* ("Continuously", not "solely": JOYTEST is a CPU write
+  > that also authors JOYxDAT's upper bits, so "solely" would be
+  > falsified by the very register the trailing clause admits. What
+  > marks these registers is that a pin authors them even when no
+  > CPU write occurs.) Grounds: the
   > manual's own functional roster groups JOY0DAT/JOY1DAT with the
   > Paula port registers as the controller-port registers
   > (node017E); node0038's Denise sampling table is self-described
@@ -332,7 +339,11 @@ are Denise's, on the named deferral list (F-SP11).
   > function. C-13's last sentence is unchanged and still governs:
   > exactly one owner, Denise a READER when it arrives.
   > BPLCON1/2 and CLXCON/CLXDAT stay deferred exactly as before —
-  > they are display control, which the new clause excludes.
+  > they are display control, which the new clause excludes. So is
+  > DENISEID ($07C): Denise-housed, no Agnus writer, no display
+  > semantics, but no continuous pin author either — it is excluded
+  > by the clause's own positive test, which is the negative test
+  > the wording was chosen to pass.
 - **Why 48 explicit decode rows (C-14):** the sprite range would
   decode arithmetically in four lines, but explicit rows are the
   table's own idiom (greppable, uniform with the existing 40, the

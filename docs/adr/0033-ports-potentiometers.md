@@ -1,19 +1,23 @@
 # ADR-0033 — Controller Ports and Potentiometers
 
-- **Status:** **Proposed — revision 3** (2026-08-29). Revisions 1
+- **Status:** **Proposed — revision 4** (2026-08-29). Revisions 1
   and 2 were both rejected at Gate 2 (attempt 1: FAIL / UNSOUND;
   attempt 2: FAIL / UNSOUND on a single blocking finding both
-  reviewers reached independently). Superseded in place; see
-  "Revision history" at the end.
+  reviewers reached independently; attempt 3: FAIL / SOUND WITH
+  CONDITIONS — the reviewers diverged on severity but agreed the
+  MODEL was correct and the defects were in the contract and
+  documentation layer). Superseded in place; see "Revision history".
 - **Release:** R0418 — the Paula phase's LAST release.
 - **Ground truth:** R0418's Gate 0 record **revision 2** (56-node
   swept union, every node opened; F-PT1…F-PT11; Family B section
   with SRC-10). Revision 1's record is superseded by its own
   erratum.
 - **Model/effort, stated not assumed (§7.2):** drafted on Fable 5
-  (repository `.claude/settings.json` carries no model pin; user
-  settings supply the model and effort). Gate 2 review ran on Opus
-  via the `gate-architecture-review` subagent's frontmatter.
+  for revisions 1-2 and on Opus 5 for revisions 3-4 (the repository
+  `.claude/settings.json` carries no model pin; the session's model
+  is the user's own choice and changed between revisions). Each
+  Gate 2 attempt's reviewer model is recorded in that attempt's own
+  report, after the fact — never predicted here.
 
 ## Context
 
@@ -49,11 +53,11 @@ checked against Table 8-4 row by row).
 |---|---|---|---|---|
 | 1 | `pot_cnt[4]` | u8 | 0 | node0187: "All counts are reset to zero when POTGO is written with bit zero high"; power-on likewise 0. |
 | 2 | `pot_target[4]` | u8 | 0 | the SEAM: the count at which this channel's charge crosses the preset. **Fully in-band, 0…255 all meaning real crossings** — 255 is the NTSC full-scale reading and must stay representable (node0188). Meaningful only where `pot_open` is clear, and **canonicalised to 0 whenever that channel's `pot_open` bit is set**, so two behaviourally identical machines never differ under the whole-struct `memcmp`. |
-| 3 | `pot_open` | u8 | **$0F** | bitmask, "this input never crosses" — the absent posture (nothing connected). **CC-36 — a convention:** the corpus states no default population, and the choice is guest-visible (after the first START all four counters free-run and wrap). $0F is chosen because it is coherent with CC-32 under node010D's "An opened switch corresponds to high resistance": an unconnected pin reads high AND never crosses, which is one physical fact expressed in both views. |
+| 3 | `pot_open` | u8 | **$0F** | bitmask, "this input never crosses" — the absent posture (nothing connected). **CC-36 — a convention:** the corpus states no default population, and the choice is guest-visible (after the first START all four counters free-run and wrap). $0F is chosen because it is coherent with CC-32 under node010D's "An opened switch corresponds to high resistance": an unconnected pin reads high AND never crosses, which is one physical fact expressed in both views. Owner: the milestone release flow; trigger: a source documenting a default population. |
 | 4 | `pot_running` | u8 | 0 | bitmask; no channel counts before the first POTGO START. |
 | 5 | `pot_resetline` | u8 | 0 | the discharge-window countdown; 0 = not in a window. |
 | 6 | `potgo` | u16 | 0 | the raw last-written POTGO word (OUT/DAT/START as written). |
-| 7 | `pot_pin` | u8 | **$0F** | bits 3-0 = the EXTERNAL device's drive on each pot pin (0 = pulling low / button pressed), same index order. **CC-32 — a convention:** node018B documents the pull-up as software's act, not an intrinsic idle level, so the corpus states no level for an undriven pot pin; $0F ("no button pressed") is chosen and rowed, not transcribed. |
+| 7 | `pot_pin` | u8 | **$0F** | bits 3-0 = the EXTERNAL device's drive on each pot pin (0 = pulling low / button pressed), same index order. **CC-32 — a convention:** node018B documents the pull-up as software's act, not an intrinsic idle level, so the corpus states no level for an undriven pot pin; $0F ("no button pressed") is chosen and rowed, not transcribed. Owner: the milestone release flow; trigger: hardware evidence for an undriven pin's level. |
 | 8 | `joy_cnt[4]` | u8 | 0 | the FULL 8-bit quadrature counters (node0180: 8 bits each, y in 15-8, x in 7-0). Reset 0 is *self-consistent* with `joy_pins` $FF: idle pins (1,1) decode to phase 0 by D3's function, and the counter's low two bits ARE the phase. |
 | 9 | `joy_pins` | u8 | **$FF** | the eight live input pin levels; bit `port*4 + axis*2 + q`, q=0 direct (H/V), q=1 quadrature (HQ/VQ). Transcribed: node0183, "An open switch reads as '1', a closed switch as '0'". |
 
@@ -69,11 +73,39 @@ only" write coherent (D3).
 
 ### D2 — The pot machine
 
-**POTGO write** (landing at N+1, D7): store `potgo`. If START (bit
-0) is set — node0186's `$0001` in the vertical blank — then
-`pot_cnt[*] := 0` (node0187, verbatim), `pot_running := ` all four
-channels whose OUT bit is clear, and `pot_resetline := ` **the
-discharge window** below.
+**POTGO write** (a CPU write landing at N+1, D7): store `potgo`
+**including its START bit**, and clear the running bit of every
+channel whose OUT bit the word sets (CC-31). The write handler does
+nothing else.
+
+**START is consumed by the per-line stage, not by the write
+handler** — and this is an architectural decision, not an
+implementation detail. The discharge window's length depends on the
+video standard (below), and `am_chipset_custom_write` has no
+`timing` in scope and can be given none: the chipset holds no
+pointer (the standing constraint), and the machine profile has
+exactly one owner (§15.6), so caching `standard` inside
+`am_chipset_t` is forbidden by this file's own recorded reasoning
+for VPOSR. The two places in the chipset that see `timing->standard`
+are the tick and `am_chipset_beam_read`. The stage therefore opens
+with:
+
+```
+if (potgo & 1) {                      /* START, deferred to here */
+    pot_cnt[0..3]  = 0;               /* node0187, verbatim */
+    pot_running    = 0x0F & ~(the OUT-set channels);
+    pot_resetline  = (timing->standard == NTSC) ? 7 : 8;
+    potgo         &= ~1u;             /* consumed */
+}
+```
+
+Consuming the bit also removes a dead-state hazard: POTGOR reads
+START as 0 (D4), so a START bit left standing in `potgo` would let
+two behaviourally identical machines differ under the whole-struct
+`memcmp` — the same category `pot_target`'s canonicalisation exists
+to eliminate. *(Revision 3 put the profile read in the write
+handler, where it cannot compile. Gate 2 attempt 3's blocking
+finding.)*
 
 **The discharge window is SOURCED and PROFILE-KEYED, not a
 convention:** **7 lines on NTSC, 8 on PAL** — node010D, "For the
@@ -107,7 +139,9 @@ time"). **Honest scope of that envelope:** 16.6 ms is the NTSC frame
 time, so node0188 demonstrates the bound for NTSC and leaves PAL
 (20 ms) asserted rather than sourced. The model is unharmed — a u8
 `pot_target` cannot express a crossing above 255 at all — but the
-gap is rowed rather than papered over.
+gap is rowed rather than papered over. Owner: the milestone release
+flow; trigger: a source giving the PAL charge envelope, or hardware
+evidence.
 
 **The reference instant, pinned (the criterion revision 2 left
 placement-dependent):** the window consumes the first 7 (NTSC) or 8
@@ -128,8 +162,11 @@ node0186.
 potentiometer control circuitry from the port" but never says what
 becomes of that channel's counter. Modelled: setting OUT clears the
 channel's running bit immediately (the count holds); clearing OUT
-does **not** resume it — it counts again only from the next START.
-Trigger: hardware evidence, or a source stating the counter's fate.
+does **not** resume it — it counts again only from the next START,
+which node018B's own pointer ("bits set as inputs will be connected
+to the proportional counters (See the description of the START bit
+in POTGO)") supports. Owner: the milestone release flow. Trigger:
+hardware evidence, or a source stating the counter's fate.
 
 **CC-33 (convention, rowed), scoped to its real extent:** what
 POTGOR returns for a pin that is connected to a potentiometer and
@@ -137,8 +174,13 @@ sensed with OUT clear is documented nowhere — not during the
 discharge window, and not during the charge either, where the pin's
 level is a rising analog voltage in hardware and a constant digital
 one in the model. The model composes such a pin exactly as any other
-(D4). Trigger: a source or measurement giving the digital level of a
-charging pot pin.
+(D4). The scope is every pin sensed with OUT clear, not only
+pot-connected ones: the 47 nF capacitor is Amiga-side (Figure 8-6),
+so a button-only pin read with OUT clear has the same undefined
+level — which is exactly why node018B documents the pull-up idiom as
+the way to read a button. Owner: the milestone release flow.
+Trigger: a source or measurement giving the digital level of an
+undriven pot pin.
 
 ### D3 — The JOY quadrature counters
 
@@ -154,7 +196,17 @@ corpus says so twice, and both sentences are load-bearing:
 > **directly available** on the Y1 and X1 bits of each counter."
 > (node0038)
 
-The decode is **Figure 8-2's truth table** (node017F):
+The decode is **Figure 8-2's truth table** (node017F), and
+**Figure 8-3 draws the same thing as a circuit** (node02E5, linked
+from node0183 — a figure no text sweep can reach and which three
+Gate 0 passes therefore missed; opened and read for revision 4). It
+shows, per axis, an **inverter** and an **XOR gate** wired from the
+pin pair into the counter's two low cells, with "MOUSE 0 Y counter /
+X counter, JOY0DAT DFF00A read only" beneath and "JOY1DAT DFF00C is
+wired similarly" beside it. That is D1 = NOT VQ and D0 = V XOR VQ as
+combinational logic feeding the counter — independent structural
+confirmation that the low two bits are a function of the pins rather
+than a cached sample of them:
 
 ```
         V   VQ  :  D1  D0            D1 = NOT VQ
@@ -164,10 +216,31 @@ The decode is **Figure 8-2's truth table** (node017F):
         1   1   :   0   0
 ```
 
-**The step happens in the seam, not in a per-CCK sampler.** The
-pins can change only when `am_chipset_joy_pins` is called, so that
-call *is* the pin-change event; sampling an unchanged input every
-colour clock would be a convention invented to model nothing.
+**The step happens in the seam, not in a per-CCK sampler** — and
+the codebase already carries both seam shapes, so this is a choice
+between precedents rather than a new one. `am_chipset_disk_input`
+performs a full state transition inside the seam (it applies the
+WORDSYNC rule, writes four fields, raises an INTREQ bit and
+re-derives), because "its caller is the drive - so it cannot fold
+into the tick's `changed` flag". `am_chipset_serial_rx` deliberately
+does the opposite — "IT SETS THE PIN AND DOES NOTHING ELSE ... which
+is what keeps the receiver's timing the SERPER counter's rather than
+**the caller's calling rate**" (ADR-0032 D3).
+
+That test discriminates cleanly here, and it selects the
+`disk_input` shape: the UART has a model-side timebase (the SERPER
+divisor) that must own consumption, and **the quadrature counter has
+none — the pins ARE its clock** ("Each counter is clocked by signals
+from two controller pins", node0038). There is no model timebase for
+a caller's rate to override, so the step belongs where the pins
+change.
+
+Three writers touch `joy_pins`, not one: the seam,
+`am_chipset_init` and `am_chipset_reset`. The invariant they all
+maintain, stated so a fourth writer cannot be added silently, is
+**`joy_cnt[i] & 3 == decode(pin pair i)`** — init and reset satisfy
+it by writing $FF pins against zero counters, which decode to phase
+0.
 Making the seam the step has three consequences, all of them
 improvements: node010B's "The JOY[0/1]DAT registers are always
 valid and may be read at any time" becomes literally true with no
@@ -192,18 +265,40 @@ why the counter needs no stored previous phase: `q` *is* the
 previous phase. Directions: increment for right/down, decrement
 for left/up — node017F and node010A agree verbatim.
 
-**CC-35, scoped to the silence that actually exists.** A diagonal
-joystick press closes two adjacent switches (node0183: "When the
-stick is pressed diagonally, two adjacent switches are activated.
-The total number of possible directions from a digital joystick is
-8"), and two of the four diagonals — forward+left, back+right —
-change **both pins of one pair at once**, a phase delta of 2. What
-the sources state for that case is the low two bits' value (the
-truth table has no illegal row, and node0038 says the bits report
-the pins). What they do not state is which way, if at all, the
-upper six-bit field carries. So the low bits follow the pins
-always, and **only the upper six holding still is the convention**.
-Owner Francesco; trigger: hardware evidence for the carry.
+**CC-35, scoped to the silence that actually exists — which is
+narrower than revision 3 claimed.** A diagonal joystick press closes
+two adjacent switches (node0183: "When the stick is pressed
+diagonally, two adjacent switches are activated. The total number of
+possible directions from a digital joystick is 8"), and two of the
+four diagonals — forward+left, back+right — change **both pins of
+one pair**, a phase delta of 2.
+
+Hardware cannot observe that as one event. node0038's own table
+shows the two pins of a pair entering Denise on **opposite clock
+phases** — `FORW* Y ... M0V at CCK` against `LEFT* YQ ... M0V at
+CCK*` — so a delta-2 change always decomposes into two consecutive
+single-pin steps, and the counter moves **±2, never 0**. The sources
+therefore fix the magnitude and leave only the *sign*, i.e. which
+switch the hardware happened to sample first.
+
+The rule chosen — low bits follow the pins, upper six hold — is
+**always exactly one of the two physically realisable results**, and
+never a third: writing the counter as `U*4 + q`, the two paths give
+`U*4+2` / `(U−1)*4+2` for q→p = 0→2, and the rule yields the first;
+for 2→0 they give `(U+1)*4+0` / `U*4+0`, and the rule yields the
+second. In every case it lands on whichever path does not cross the
+upper field. So CC-35 is not "a value hardware would never produce"
+— it is one of the two hardware could produce, picked because
+nothing states the sample order. **Convention: the sample order.**
+Owner: the milestone release flow. Trigger: hardware evidence, or a
+source stating which pin of a pair is sampled first.
+
+Worth recording because it is the whole point: for the JOYSTICK
+observable the choice is invisible — Table 8-3 reads only the low
+two bits, which are exact either way, so all eight directions decode
+correctly pressed and released. Only a MOUSE moved diagonally fast
+enough to change both phases between two seam calls can see the
+difference, and then only as a ±2 count in the upper field.
 
 *Revision 2 had this backwards — it left the whole counter
 unchanged on a delta-2 sample, which made a held forward-left or
@@ -225,6 +320,21 @@ bit1⊕bit0 = 0 ✓; BACK\* is pin 2 = H, pulled low → (0,1) → (0,1)
 → bit1 = 0, bit1⊕bit0 = 1 ✓. And the two same-pair diagonals now
 work: forward+left → (V,VQ) = (0,0) → (D1,D0) = (1,0) → Left =
 bit9 = 1 and Forward = bit9⊕bit8 = 1 ✓.
+
+**The obligation the seam-driven step creates, stated (§16.3).**
+Because the step is the seam, the *caller's call granularity is
+semantically load-bearing*: `am_chipset_joy_pins` must be called at
+least once per distinct pin state, or transitions are lost (a
+skipped single step reads as d==0 and vanishes; a skipped pair reads
+as delta-2 and holds the upper six). This is a real contract on any
+future host-input bridge, and it is bounded by the sources: node0181
+puts the device at 200 counts/inch with wrap only above 38 in/s, so
+a bridge sampling once per scan line is three orders of magnitude
+inside the requirement, and once per vertical blank — the rate
+node010A recommends software use — is already sufficient for
+everything but the fastest documented motion. Row: owner Francesco
+(it binds a future HAL surface); trigger: the first real input
+bridge, whose own release must restate this contract.
 
 **JOYTEST** ($036, write, both ports at once): writes bits 7-2 of
 all four counters — word bits 15-10 into the Y counters' 7-2, word
@@ -363,14 +473,21 @@ rules explicitly rather than arguing that their spirit survives.
 **The amendment** (to be annotated in place in ADR-0028, pending
 Francesco's ratification): a second admission clause —
 
-> A register housed in Denise with **no Agnus writer** and **no
-> display semantics**, whose state is authored **solely by an
-> external input pin**, is modelled with the port it serves rather
-> than with the chip that houses it — together with any write-only
-> register whose sole effect is to write that same state.
+> A register housed in Denise that **no Agnus DMA writes** and that
+> carries **no display semantics**, whose stored state is authored
+> **continuously by an external input pin**, is modelled with the port
+> it serves rather than with the chip that houses it — together with
+> any write-only register whose sole effect is to write that same
+> state.
 
-The clause is worded to pass a negative test as well as a positive
-one. *"Solely by an external input pin"* excludes **DENISEID**
+**"Continuously ... by an external input pin", not "solely".** The
+wording matters and revision 3 got it wrong in a way both Gate 2
+reviewers caught: "solely" is falsified by the clause's own second
+half, because JOYTEST — a CPU write — also authors bits 7-2 of
+JOYxDAT. What distinguishes these registers is that a pin is their
+*continuous* author: absent any CPU write they still change, because
+the pins clock them. That passes the negative test as well as the
+positive one. It excludes **DENISEID**
 ($07C, Denise column, no Agnus writer, no display semantics) —
 which has no author at all and would slip past a weaker phrasing —
 and the trailing clause admits **JOYTEST** literally: JOYTEST has
@@ -399,10 +516,17 @@ buttons and left mouse button are ADR-0022's), and the light-pen
 trigger (VPOSR/VHPOSR latch + BPLCON0 bit 3 — deferred, owner
 Francesco). In, and named so they are not rediscovered: the **paddle
 fire buttons** ride the JOY direction lines and Table 8-3's decode
-(node0185, node010B's NOTE) — no new state; the **light-pen press
-switch** is a pot-pin observable, "read as same as the right or
-middle mouse button" (node0189), so half of a future light-pen
-release is already built here. *(Revision 1's blanket "no display
+(node0185, node010B's NOTE) — no new state; the **third and second
+buttons** documented in node017D's Table 8-1 and node010D's pin
+table (XBUT on pin 1 for the X-Y proportional joystick; an optional
+second joystick button on pin 9) ride the same seams for free; and
+the **light-pen press switch** is a pot-pin observable, "read as
+same as the right or middle mouse button" (node0189), so half of a
+future light-pen release is already built here. One conflict rowed
+for that release rather than resolved here: node010E's figure says
+"PEN PRESS = POT0X" (port 0, LEFT) while node0189 says "On the A500,
+A2000 and A3000 the default is port 2" (RIGHT) — evidence recorded,
+owner Francesco, trigger the light-pen release. *(Revision 1's blanket "no display
 coupling is documented" is scoped to JOYxDAT/JOYTEST only.)*
 
 **Harness coherence, disclosed (§16.3):** `pot_pin` and
@@ -411,7 +535,9 @@ opened switch corresponds to high resistance, a closed switch to a
 low resistance" (node010D). Nothing in the model prevents a harness
 from setting an incoherent pair (button pressed digitally, open
 analogically); keeping them coherent is the harness's obligation,
-stated rather than enforced.
+stated rather than enforced. Owner: Francesco (it binds the future
+input bridge); trigger: the first release that drives both views
+from one device model.
 
 ## Alternatives rejected
 
@@ -464,9 +590,12 @@ stated rather than enforced.
   shape every predecessor seam uses (`am_chipset_serial_rx`,
   `am_chipset_disk_input/output`); a single per-line stage in the
   tick, the quadrature step living in `am_chipset_joy_pins` itself.
-  **Both `am_chipset_init` and `am_chipset_reset` must set the three
-  nonzero fields explicitly** — init memsets the struct and then
-  restores them, exactly as R0417 does for `ser_tsr`/`ser_rxd`/
+  **`am_chipset_reset` sets all NINE fields explicitly** — it may not
+  memset, because `initialized` has to survive, and the file's own
+  standing warning is that a field left out keeps its pre-reset
+  value, so two machines reset from different histories compare
+  unequal. **`am_chipset_init` memsets and then restores the three
+  nonzero ones**, exactly as R0417 does for `ser_tsr`/`ser_rxd`/
   `ser_rx_prev`; `am_machine_init` reaches an initialised-not-reset
   machine, so a field set only by reset would be wrong there.
   Fourteen existing `machine_state_equal` definitions cover the new
@@ -506,8 +635,11 @@ stated rather than enforced.
 - A light-pen release inherits half its mechanism from D9's pot-pin
   seam; only the trigger latch remains to build.
 - A host-input bridge (real mouse/joystick → the three seams) is
-  tools-side, the R0417 D5 shape, and needs nothing from the model
-  that this release does not already expose.
+  tools-side, the R0417 D5 shape. It needs one thing from this
+  release that is not a function signature: **the call-granularity
+  contract in D3** — one seam call per distinct pin state. That is
+  stated here precisely so the bridge inherits it rather than
+  rediscovering it as lost counts.
 
 ## Revision history
 
@@ -530,7 +662,34 @@ stated rather than enforced.
   rev 1's model errors and that the Gate 0 record was now sound; the
   new defect was introduced by the repair itself, in the same
   register as the second error it repaired.
-- **rev 3, 2026-08-29** — this document. D3 rewritten (the step
+- **rev 3, 2026-08-29** — rejected at Gate 2 attempt 3, where the
+  two reviewers diverged on severity for the first time: FAIL
+  (primary) against SOUND WITH CONDITIONS (blind). Both agreed the
+  quadrature model was correct — the blind reviewer verified all 16
+  transitions and all eight documented directions pressed and
+  released — and that the release should not return to Gate 0. The
+  blocking finding was that D2/the spec put the video-standard read
+  inside the POTGO write handler, where `am_chipset_custom_write`
+  has no `timing` in scope and can be given none. Alongside: the
+  C-13 clause existed in two disagreeing copies (ADR-0028 still
+  carried rev 2's wording) and was self-contradictory over JOYTEST;
+  the Gate 0 record still named a live convention number for a
+  retired convention; the reset obligation was under-stated; two
+  acceptance suites were wrong; and a figure that defines the
+  decode had never been opened.
+- **rev 4, 2026-08-29** — this document. START is consumed by the
+  per-line stage, where `timing->standard` is in scope; CC-35's
+  basis rewritten (node0038's alternating CCK/CCK\* sampling means
+  hardware cannot see a simultaneous change at all, so the sources
+  fix the magnitude at ±2 and leave only the sample order — and the
+  chosen rule always lands on one of the two physical outcomes);
+  the C-13 clause reduced to ONE wording, "continuously" not
+  "solely", applied identically in both ADRs; the seam-driven step
+  argued from the `disk_input` precedent and the `serial_rx`
+  counter-precedent instead of from first principles; the
+  call-granularity contract stated and bounded by node0181's own
+  numbers; every residual given an owner and a trigger; Figure 8-3
+  read and cited; reset scoped to all nine fields. D3 rewritten (the step
   moves into the seam; the low two bits track the pins at every
   instant; CC-35 re-scoped to the upper six bits alone; CC-34
   retired as unnecessary); D7 corrected (neither register is

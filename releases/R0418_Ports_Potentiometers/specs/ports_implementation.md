@@ -1,6 +1,6 @@
 # R0418 — Ports/Potentiometers — Implementation Specification
 
-**Revision 2 (2026-08-29)**, against ADR-0033 rev 3. Authority:
+**Revision 3 (2026-08-29)**, against ADR-0033 rev 4. Authority:
 below the Manifest and the Release Document, above the acceptance
 tests (§11.1). Binding where it is more specific than ADR-0033;
 where the two disagree, the ADR wins and this file is the defect.
@@ -85,6 +85,12 @@ Runs at the existing post-tick `hpos == 0` boundary, after the CIA-B
 TOD tick and after the `vpos == 0` sub-block (ADR-0033 D6).
 
 ```
+if (potgo & 1) {                       /* START, deferred from the write */
+    pot_cnt[0..3] = 0;
+    pot_running   = 0x0F & ~(the OUT-set channels of potgo);
+    pot_resetline = (timing->standard == AM_TIMING_STANDARD_NTSC) ? 7 : 8;
+    potgo        &= ~1u;               /* consumed: POTGOR reads START as 0 */
+}
 if (pot_resetline > 0) { pot_resetline--; return; }
 for i in 0..3:
     if !(pot_running & (1<<i)) continue;
@@ -93,19 +99,21 @@ for i in 0..3:
     else                                 pot_running &= ~(1<<i);
 ```
 
-POTGO write handler (a CPU write, effective at N+1 — D7):
+POTGO write handler (a CPU write, effective at N+1 — D7). It stores
+and disconnects, and **defers START to the stage above**:
 
 ```
-potgo = word;
+potgo = word;                       /* START bit included, consumed later */
 for i in 0..3: if (word >> (9+2*i)) & 1 -> pot_running &= ~(1<<i);   /* CC-31 */
-if (word & 1) {                                    /* START */
-    pot_cnt[0..3] = 0;
-    pot_running = 0x0F & ~(the OUT-set channels);
-    pot_resetline = (timing->standard == NTSC) ? 7 : 8;   /* node010D */
-}
 ```
 
-The window value is read from the machine profile, never a literal.
+**Why START cannot be handled here** (ADR-0033 D2): the window
+length depends on the video standard, and `am_chipset_custom_write`
+has no `timing` parameter and can be given none — the chipset holds
+no pointer, and §15.6 gives the machine profile exactly one owner,
+so caching `standard` in `am_chipset_t` is forbidden by this file's
+own reasoning for VPOSR. The window value is read from the profile
+in the stage, never from a literal and never from a copy.
 
 **The reference instant.** The window consumes the first 7 (NTSC) or
 8 (PAL) line boundaries *after the write lands*; the count advances
@@ -180,6 +188,14 @@ requires). `am_chipset_pot_pins` sets the four digital levels.
 `am_chipset_joy_pins` sets the port's four pin levels and performs
 §4's step on that port's two counters.
 
+**Level normalisation, specified rather than left to Gate 3:** the
+four level arguments of `am_chipset_joy_pins` follow the house
+convention `am_chipset_serial_rx` states in its own comment — **any
+nonzero stores 1** ("the am_memory_set_overlay convention, so a
+caller passing a mask or a raw sample cannot smuggle a third level
+into a two-level line"). Without it, `x = 2` would corrupt the
+adjacent pin's bit and silently falsify `D0 = direct ^ quad`.
+
 Seams take no bus cycle, raise no interrupt, and are callable at any
 time — node010B: "The JOY[0/1]DAT registers are always valid and may
 be read at any time", which is literally true here because the step
@@ -213,11 +229,31 @@ idle high.
 | Stop-at-cross vs latch-at-cross | **SRC-10**, resolved (stop), 3-to-1 | node0186 + fig8_5 + node003A vs node010D step 3 |
 | "up to 300 µs" settle | recorded, not modelled | node018B; row |
 | POTxDAT "(E)" ECS difference | recorded | node0060 legend, node00AC |
+| **Quadrature step instant = the seam call** | **derived**, from node0038's "Each counter is clocked by signals from two controller pins" — the counter has no model-side timebase, so the pins are its clock; the `am_chipset_disk_input` seam shape, not `am_chipset_serial_rx`'s | carries the call-granularity contract (ADR-0033 D3), bounded by node0181's 200 counts/inch and 38 in/s |
+| Figure 8-3's gate-level decode | sourced (second witness) | node02E5: an inverter and an XOR per axis into the counter's low cells |
+| POTGOR's reset read = **$5500** | derived from D4 + the resets | four pins high at bits 14/12/10/8; the only non-zero reset read in this window besides VPOSR's chip ID |
+
+**SRC-10's equivalence, caveated (Gate 2 attempt 3, M-10):** the
+stop and latch readings are observationally identical for every
+*crossing* input, but NOT for a never-crossing one — under the latch
+reading POTxDAT would hold 0, under the stop reading it free-runs
+and wraps. CC-36 makes never-crossing the default posture of all
+four channels, so design suite 5(c) is SRC-10's de-facto witness and
+is named as such.
 
 *(CC-30 and CC-34 are retired unused and not reassigned — see
 ADR-0033's Consequences.)*
 
-## 7. The §7.7 witness amendment
+## 7. Blast radius beyond the model
+
+`include/aminds/am_chipset.h` (nine fields, seven constants, three
+seam declarations, `AM_CHIPSET_POT_OPEN`) and `CMakeLists.txt` (the
+new suite: `add_executable`, `target_link_libraries`,
+`target_compile_definitions`, `add_test`, and the `verify`
+aggregate) are both touched and were omitted from revision 2's
+statement of the radius.
+
+## 8. The §7.7 witness amendment
 
 `tests/machine/test_serial_uart.c:513` asserts that $034 decodes
 `CLASS_NONE`. R0418 claims $034 (POTGO). The assertion is

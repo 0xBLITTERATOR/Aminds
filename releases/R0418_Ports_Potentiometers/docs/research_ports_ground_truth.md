@@ -46,23 +46,57 @@ $ cd ahrm_full && LC_ALL=C /bin/grep -la -iE \
 ADDS node010C, node017F, node0181, node0207, node023C, node0272,
 node0285, node0286 and drops nothing.
 
-## Pattern closure (A-i residual, closed 2026-08-29)
+## Pattern closure (A-i residual) — all 20 nodes dispositioned
 
-Gate 2 attempt 2 observed that the 56-node pattern still omits
-names ADJACENT to what this ADR decides. Re-run with `light pen`,
+Gate 2 attempt 2 observed that the 56-node pattern omits names
+ADJACENT to what this ADR decides. Re-run with `light pen`,
 `fire button`, `controller port` and `gameport` added, the sweep
-returns two further on-topic nodes, both opened:
+returns **76 nodes — twenty more, not two**. Revision 2 named two of
+them and dismissed eighteen without dispositions, which is mechanism
+A3 again in the release A3 has already bitten twice. All twenty are
+opened and dispositioned here. **No decision changes**, which is the
+finding, not an excuse for the omission.
 
-- **node018A** — "8 / / Reading A Light Pen / Reading the Light Pen
-  Registers": VPOSR/VHPOSR latch mechanics and the two-read
-  detection method. Entirely the light-pen TRIGGER half, which D9
-  defers. **No decision changes.**
-- **node0117** — "E / Port Signal Assignments for 8520 CIAS"
-  (with its parent node014A): `PA7..game port 1, pin 6 (fire
-  button*)`, `PA6..game port 0, pin 6`. CIA-A adjacency, already
-  carried by node010C/0182/0183; ADR-0022 territory, not this
-  release's. **No decision changes** — but see the Family B row
-  below, because it is a tiebreaker.
+| Node | Title | Disposition |
+|---|---|---|
+| node0001 | Preface | CONSULTED, irrelevant — "controller port" in the manual's own overview. |
+| node0022 | A / BPLCON0-3 | CONSULTED — matched on BPLCON0 bit 3, the LIGHT PEN ENABLE. Deferred with the light-pen trigger (D9). |
+| node0068 | 3 / Selecting the Number of Bitplanes | CONSULTED, irrelevant — BPLCON0 prose. |
+| node0069 | 3 / Horizontal and Vertical Resolution | CONSULTED, irrelevant — BPLCON0 prose. |
+| node0092 | 3 / Summary of Playfield Registers | CONSULTED, irrelevant — BPLCON0 in a register list. |
+| node0117 | E / Port Signal Assignments for 8520 CIAS | USED (adjacency) — `PA7..game port 1, pin 6 (fire button*)`, `PA6..game port 0, pin 6`. CIA-A, ADR-0022's; the tiebreaker in the Family B row below. |
+| node014A | F / Port Signal Assignments | CONSULTED (adjacency) — node0117's parent, same CIA-A table. |
+| node015E | 7 / Beam Position Detection | CONSULTED — the light-pen TRIGGER mechanism (VPOSR/VHPOSR latch). Deferred by D9. |
+| node015F | 7 / Using the Beam Position Counter | CONSULTED — same, deferred. |
+| node018A | 8 / Reading the Light Pen Registers | CONSULTED — the trigger half in full (VPOSR latch, the two-read detection method). Deferred by D9; the PRESS half is this release's pot pin (F-PT9). |
+| node01A7 | 8 / Display Output Connections | CONSULTED, irrelevant — monitor connectors. |
+| node01FA | Glossary / light pen | CONSULTED, irrelevant. |
+| node023B | J / Original Agnus Pin Assignment | CONSULTED, irrelevant — no port pins on Agnus. |
+| node023E | J / Fat Agnus Pin Assignment | CONSULTED, irrelevant — same. |
+| node0251, node0253, node0266, node0273, node0287, node0289 | index pages | CONSULTED — index pages, no content. |
+
+## The four figures (A-iv residual) — a gap no text sweep can close
+
+Revision 2 claimed "the two figures". This chapter's port sections
+carry **four**, and figure nodes contain nothing but a filename
+(`Hard_Pics/8-3.pic`), so **no text pattern can ever return them**:
+they are reachable only by following links out of nodes already in
+the union. Three Gate 0 passes therefore missed the figure that
+draws the mechanism two review rounds had failed on. All four are
+now decoded and read as images.
+
+| Figure | Node | Linked from | Disposition |
+|---|---|---|---|
+| 8-1 Controller Plug and Computer Connector | node02E4 | node017D | CONSULTED — face views of the plug and connector with pin numbering (1-5 top, 6-9 bottom). Mechanical only; no register content. |
+| 8-2 Mouse Quadrature | (inline in node017F) | — | USED — the truth table; the definitional decode source. |
+| **8-3 Joystick to Counter Connections** | **node02E5** | **node0183** | **USED — never opened before revision 3.** Draws PORT 1's pins 1-4 (FORWARD/MOUSE V, BACK/MOUSE H, LEFT/MOUSE VQ, RIGHT/MOUSE HQ) into, per axis, an **inverter** and an **XOR gate**, whose outputs feed the two low cells of "MOUSE 0 Y counter" / "MOUSE 0 X counter, JOY0DAT DFF00A read only"; "JOY1DAT DFF00C is wired similarly". Independent STRUCTURAL confirmation of D1 = NOT VQ, D0 = V XOR VQ, and of D3's claim that the low two bits are combinational from the pins rather than a stored sample. |
+| 8-5 Effects of Resistance on Charging Rate | node02E6 | node0186 | USED — see the row below. |
+| 8-6 Potentiometer Charging Circuit | node02E7 | node0188 | USED — see the row below. |
+
+**Method correction, applied here and proposed for the protocol:**
+a completeness sweep must follow the links out of every USED node
+and disposition the figure nodes it reaches. Text-pattern
+completeness cannot reach an image.
 
 ## Dispositions (all 56 swept nodes, each opened; node023D carried
 over from rev 1 and re-verified, plus the two figures)
@@ -87,7 +121,11 @@ over from rev 1 and re-verified, plus the two figures)
 | node010A | E / Mouse/Trackball | USED — sign conventions verbatim ("Up: y decrements / Down: y increments / Right: x increments / Left: x decrements"); modulo-128 displacement arithmetic; 200 counts/inch, 38 in/s bound; "always valid and may be read at any time"; pin/register map V→15:8, H→7:0. |
 | node010B | E / Digital Joysticks | USED — the encoded switch map verbatim (Forward bit9⊕8, Left bit9, Back bit1⊕0, Right bit1); "Data is encoded to facilitate the mouse/trackball operating mode"; NOTE: right/left direction lines double as right/left BUTTONS for proportional devices. |
 | node010C | E / Fire Buttons | USED (adjacency) — fire buttons route to CIA-A PRA bits 7/6 via DDRA: ADR-0022 territory, NOT this release's; the port's only interrupt reach is through CIA-A (INTREQ bit 3 PORTS). |
-| node010D | E / Proportional Controllers | USED, heavily — "For the first 7 (NTSC) or 8 (PAL) horizontal display lines, the analog input capacitors are discharged and the positions counters ... are held reset"; the 4-step conversion (discharge/hold → per-line compare → LATCH counter value at crossing → software reads in VBL); "A higher count value indicates a higher external resistance"; 528K max / 470K ±10%; NOTE: POTY/POTX = right/unused mouse buttons, "An opened switch corresponds to high resistance, a closed switch to a low resistance"; POTX→7:0, POTY→15:8; "typically read during video blanking, but MAY be available prior to that". |
+| node010D | E / Proportional Controllers | USED, heavily — "For the first 7 (NTSC) or 8 (PAL) horizontal display lines, the analog input capacitors are discharged and the positions counters ... are held reset"; the 4-step conversion (discharge/hold → per-line compare → LATCH counter value at crossing → software reads in VBL); "A higher count value indicates a higher external resistance"; 528K max / 470K ±10%; NOTE: POTY/POTX = right/unused mouse buttons, "An opened switch corresponds to high resistance, a closed switch to a low resistance"; POTX→7:0, POTY→15:8 (from this node's own PIN TABLE — its prose
+sentence says "The JOY[0/1]DAT registers contain digital translation
+values for y in the high byte", an AHRM slip inside a pot section
+where it plainly means POT[0/1]DAT; the byte order's clean citation
+is node0187); "typically read during video blanking, but MAY be available prior to that". |
 | node010E | E / Light Pen | USED (adjacency) — "PEN PRESS = POT0X"; trigger via VPOSR/VHPOSR + BPLCON0 bit 3. The press half rides this release's pot pin; the trigger half stays deferred (Francesco's light-pen row). |
 | node017C | 8 Interface Hardware (opener) | CONSULTED — chapter roster only. |
 | node017D | 8 / Controller Port Interface | USED — Table 8-1 (per-device pin meanings); pins 5/6/9 "may also be configured as outputs". |
@@ -172,8 +210,7 @@ pin: 1⊕0 = NOT X). JOYTEST writes bits 7-2 of all four counters at
 once (word bits 15-10 → y counters' 7-2, word bits 7-2 → x counters'
 7-2); the low two are not writable — they are pin-derived. Sampling:
 Denise samples the pins on alternating CCK phases (node0038's
-"reference only" multiplex table); the model's per-CCK sampling of
-both is a convention (CC-33).
+"reference only" multiplex table); the model does not sample on a clock at all (ADR-0033 D3); revision 2's per-CCK convention is retired unused and its number is NOT reassigned.
 
 **F-PT4 — The pot machine (rewritten from node010D + node0186).**
 POTGO with START: dump capacitors, zero all four counts (node0187),
@@ -189,8 +226,11 @@ resistance-derived (higher count = higher resistance; 528K/0.047µF/
 never crosses: it counts all remaining lines and — on PAL, with
 312 − 8 = 304 countable lines — wraps in-screen; that is out of
 node0188's spec envelope, not a violation of node0186's guarantee.
-**SRC-10 (Family B):** node0186 + Figure 8-5 describe four counters
-that STOP at crossing; node010D step 3 describes a count LATCHED at
+**SRC-10 (Family B), three sources to one:** node0186 ("held until
+the next POTGO"), Figure 8-5 ("each pot counter stops when voltage
+reaches this value") and node003A ("The counters are stopped by
+signals from two controller connectors") all describe counters that
+STOP at crossing; node010D step 3 alone describes a count LATCHED at
 crossing. Observationally identical at POTxDAT for every documented
 read; resolved for the stop reading (the chapter's own presentation),
 recorded so the divergence is never rediscovered.
@@ -276,7 +316,15 @@ port 0, R bits (14/12) our port 1.
    only and should not be needed by the programmer" — used for
    context only; the programmer-facing decode authority is
    node017F/node0183/node010B, which agree exactly.
-4. **The CIA-A fire-button bit assignment — recorded UNRESOLVED,
+4. **The light-pen port default — recorded UNRESOLVED, for the
+   release that owns it.** node010E's Figure E-3 says "PEN PRESS =
+   POT0X", i.e. port 0 / LEFT; node0189 says "On the A500, A2000 and
+   A3000 the default is port 2" with an internal jumper for port 1.
+   R0418 models the pot pins generically, so both are reachable and
+   nothing here depends on the answer; rowed with its evidence so
+   the light-pen release inherits a decided question. Owner
+   Francesco; trigger: the light-pen release.
+5. **The CIA-A fire-button bit assignment — recorded UNRESOLVED,
    for the release that owns it.** node010C says `PRA0 bit 7 =
    Fire* left controller port` / `bit 6 = ... right`; node0182
    ("Port 1 uses bit 6 and port 2 uses bit 7"), node0183 ("the fire

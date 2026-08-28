@@ -207,3 +207,34 @@ and not housed in a milestone state file (which becomes closed
 history when its milestone ends): this discipline outlives every
 milestone that does hardware research from here on, including
 Historical Boot and Historical Validation.
+
+### A-iv-quater — follow the links; a text sweep cannot reach a figure
+
+**Installed 2026-08-29, after R0418's Gate 2 attempt 3.** Figure
+nodes in the AHRM cache contain nothing but a filename
+(`Hard_Pics/8-3.pic` is a whole node). **No text pattern can ever
+return one**, however complete the pattern is — they are reachable
+only by following the links out of nodes already in the union.
+
+R0418 paid for this three times over. Three consecutive Gate 0
+passes claimed figure completeness ("the two figures"), while the
+chapter's port sections carry four; the one never opened was
+**Figure 8-3, "Joystick to Counter Connections"** — the gate-level
+schematic of the exact quadrature decode that two Gate 2 rounds had
+just failed on. It was linked from a node the record had marked
+USED. When it was finally decoded it *confirmed* the model, but that
+is luck, not method: the same blind spot had already let R0395's
+unread Figure 6-9 stand for nineteen releases (Family A's fifth
+founding case).
+
+The rule: for every node dispositioned USED, extract its outbound
+links, and disposition every figure node among them by **opening the
+image**, not by inferring its content from the prose that links it.
+State the figure count and list them. "The figures" is not a
+disposition; a named list with per-figure content is.
+
+The corollary for completeness claims generally: a sweep is complete
+with respect to a *reachability relation*, not just a pattern. When
+a source family is unreachable by the tool in use — images, tables
+rendered as pictures, anything whose text layer is empty — say so
+explicitly and name the second mechanism that reaches it.
