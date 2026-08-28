@@ -472,3 +472,38 @@ and frozen releases — Francesco's alone (§6.3, §11.1). The
 recommendation carried to him: a dedicated corrective release
 (grid re-anchor + R0412 corrective sweep + rows), then R0413
 resumes on the corrected grid.
+
+### The erratum's blast radius, SWEPT not enumerated (2026-08-28, on Francesco's question)
+
+The first inventory named four artifacts from knowledge — the A3
+mechanism ("the releases known to have touched it") wearing the
+erratum's own clothes. The corpus-wide sweep (patterns: the region
+bounds, both hex spellings of every anchor, the formulas, H-M8, the
+assignment phrases; raw output archived as
+`evidence/grid_erratum_sweep.txt`) returns **33 files**, dispositioned:
+
+**Normative-live (the corrective release corrects them):**
+`src/machine/am_chipset.c` (the grid function, the sprite formula),
+`include/aminds/am_chipset.h` (grid comments, the audio
+"channels 0-3 in order" comment — the unsourced editorial line F-3
+exposed), `tests/machine/test_sprite_dma.c` (the sixteen position
+assertions and the steal table), **`tests/machine/test_chipset_slot_grid.c`
+— R0395's own suite, asserting every wrong anchor ($09/$0D disk,
+$11-$17 audio, $18-$37 sprite, the H-M8 comment): NOT in the first
+inventory, found only by this sweep**, `CUSTOM_CHIPSET_MILESTONE_STATE.md`
+(the live register's H-M8/I-9 rows), `docs/adr/0029-audio-dma.md` and
+this release's own documents (unfrozen), and `docs/adr/0028-sprite-dma.md`
+(RATIFIED — amended by the corrective ADR's Amends block, never edited).
+
+**Frozen-historical (never edited — §11.2; the corrective release's
+erratum section points at them):** the R0395 folder (release
+document, spec S-4/S-5, validation report, READMEs), R0397's
+opening plan, ADR-0025 (ratified; cites H-M8 as then-open — true
+when written), the archived Gate 2 review reports of R0409, R0410,
+R0412 and this release (verbatim records), R0412's frozen release
+document/design/spec/record, and `CORRECTNESS_CAMPAIGN_STATE.md`
+(closed history; holds H-M8's full-text row).
+
+**Coincidences (no action):** `releases/R0293.../abcd_sbcd_semantics.md`
+(0x19 is a BCD arithmetic result), `tests/machine/test_machine_cia.c`
+(0x37 is a CIA timer latch value), R0405's review (CIA hex values).

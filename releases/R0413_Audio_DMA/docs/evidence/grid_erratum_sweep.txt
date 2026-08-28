@@ -1,0 +1,199 @@
+### PATTERN: \$19\+4n
+CUSTOM_CHIPSET_MILESTONE_STATE.md:308:| **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28 |
+src/machine/am_chipset.c:1943:    *out_channel = (unsigned)(delta >> 2);          /* $19+4n / $1B+4n */
+tests/machine/test_sprite_dma.c:22: *   WHICH colour clock a channel acts on   (the $19+4n / $1B+4n map,
+tests/machine/test_sprite_dma.c:627:     * THIS TEST'S transcription of interpretation I-9 ($19+4n, $1B+4n)
+releases/R0412_Sprite_DMA/R0412_Sprite_DMA.md:40:  $19+4n/$1B+4n, one spelling, suite-asserted against the frozen
+releases/R0412_Sprite_DMA/docs/independent_adr0028_review.md:58:`am_chipset_slot_class` returns SPRITE for odd `cck` in `[$18,$37]`. Enumerated: `$19 $1B $1D $1F $21 $23 $25 $27 $29 $2B $2D $2F $31 $33 $35 $37`. The ADR's closed form `A = $19+4n`, `B = $1B+4n`, n=0..7 produces the identical set, 16 for 16. **F-1 is repaired and the repair is exact.**
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt2.md:39:rev2 $19+4n/$1B+4n     (16): $19 $1B $1D $1F $21 $23 $25 $27 $29 $2B $2D $2F $31 $33 $35 $37
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:54:**What I found.** Design §3 reads *"Sprite n owns odd positions `$19+4n*2` and `$1B+4n*2`"*; ADR D2 reads *"sprite n owns the odd pair `$19+8n`?"*. Both are the same wrong expression, and both are contradicted by the prose beside them ("slots 2n and 2n+1 of the sixteen odd positions", "sprite 7 = $35/$37"). Executed:
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:60:correct closed form  $19+4n / $1B+4n                                              == prose?  True
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:451:2. **ADR-0028 (RATIFIED)**: the slot formula $19+4n/$1B+4n, the
+include/aminds/am_chipset.h:47: * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+### PATTERN: \$1B\+4n
+CUSTOM_CHIPSET_MILESTONE_STATE.md:308:| **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28 |
+src/machine/am_chipset.c:1943:    *out_channel = (unsigned)(delta >> 2);          /* $19+4n / $1B+4n */
+tests/machine/test_sprite_dma.c:22: *   WHICH colour clock a channel acts on   (the $19+4n / $1B+4n map,
+tests/machine/test_sprite_dma.c:627:     * THIS TEST'S transcription of interpretation I-9 ($19+4n, $1B+4n)
+releases/R0412_Sprite_DMA/R0412_Sprite_DMA.md:40:  $19+4n/$1B+4n, one spelling, suite-asserted against the frozen
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:54:**What I found.** Design §3 reads *"Sprite n owns odd positions `$19+4n*2` and `$1B+4n*2`"*; ADR D2 reads *"sprite n owns the odd pair `$19+8n`?"*. Both are the same wrong expression, and both are contradicted by the prose beside them ("slots 2n and 2n+1 of the sixteen odd positions", "sprite 7 = $35/$37"). Executed:
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:60:correct closed form  $19+4n / $1B+4n                                              == prose?  True
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt2.md:39:rev2 $19+4n/$1B+4n     (16): $19 $1B $1D $1F $21 $23 $25 $27 $29 $2B $2D $2F $31 $33 $35 $37
+releases/R0412_Sprite_DMA/docs/independent_adr0028_review.md:58:`am_chipset_slot_class` returns SPRITE for odd `cck` in `[$18,$37]`. Enumerated: `$19 $1B $1D $1F $21 $23 $25 $27 $29 $2B $2D $2F $31 $33 $35 $37`. The ADR's closed form `A = $19+4n`, `B = $1B+4n`, n=0..7 produces the identical set, 16 for 16. **F-1 is repaired and the repair is exact.**
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:451:2. **ADR-0028 (RATIFIED)**: the slot formula $19+4n/$1B+4n, the
+include/aminds/am_chipset.h:47: * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+### PATTERN: 19 \+ 4\*n
+releases/R0412_Sprite_DMA/specs/sprite_dma_implementation.md:37:- Slot map ONE spelling: `slot A = $19 + 4*n`, `slot B = $1B +
+releases/R0412_Sprite_DMA/docs/sprite_dma_design.md:33:**Sprite n owns `slot A = $19 + 4*n` and `slot B = $1B + 4*n`,
+docs/adr/0028-sprite-dma.md:69:   `slot A = $19 + 4*n` and `slot B = $1B + 4*n`, n = 0..7 —
+### PATTERN: 0x19u? \+ 4
+### PATTERN: \$18-\$37
+src/machine/am_chipset.c:52: *   sprite   sixteen slots in $18-$37 -> the sixteen odd positions.
+src/machine/am_chipset.c:1885: * slots are the sixteen ODD positions of $18-$37, which the 68000 never
+src/machine/am_chipset.c:2405:     *   on the sixteen ODD positions of $18-$37 (F-SP1), so within one
+tests/machine/test_sprite_dma.c:629:     * knows only that the sixteen odd positions of $18-$37 are the
+tests/machine/test_sprite_dma.c:675:              "sixteen AM_SLOT_CLASS_SPRITE positions of $18-$37 and claim not one "
+tests/machine/test_chipset_slot_grid.c:94:          "$18-$37 odd are sprite - sixteen slots, sprites 0-7, two words each");
+releases/R0412_Sprite_DMA/R0412_Sprite_DMA.md:9:The eight sprite DMA channels on the fixed grid's odd $18-$37 slots:
+releases/R0412_Sprite_DMA/docs/research_sprite_dma_ground_truth.md:159:  transcription: the sixteen ODD positions of $18-$37
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:23:1. **The first FIXED-grid DMA client.** R0395 froze the sixteen odd positions of `$18-$37` as `AM_SLOT_CLASS_SPRITE` *data*; nothing has ever consumed them. Bitplane DMA (R0410) is conditional and window-derived; the Copper (R0411) rides the even class. This is the first engine whose slots are named by the grid itself.
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:57:odd positions $18-$37: 16 -> 0x19 0x1b 0x1d 0x1f 0x21 0x23 0x25 0x27 0x29 0x2b 0x2d 0x2f 0x31 0x33 0x35 0x37
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt2.md:23:1. **The first FIXED-grid DMA client.** R0395 froze the sixteen odd positions of `$18-$37` as `AM_SLOT_CLASS_SPRITE` data; nothing has ever consumed them. Bitplane DMA (R0410) is conditional and window-derived; the Copper (R0411) rides the even class. This is the first engine whose slots the grid itself names. Verified: `am_chipset_slot_class` returns SPRITE for exactly those sixteen positions and nothing else.
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt1.md:88:*Evidence:* nothing in `node0072`, `node012B`, `node002C` or `node0092` states the phase. Figure 6-11/6-12's axis is a relative "T … T+7". The anchor is a sound *inference* from F-BP2's word-count relation (which only holds if units are spaced from DDFSTRT), but it is presented as read. That would be a provenance-labelling condition on its own — except that the sources offer exactly one falsifiable cross-check on it, F-BP6, and it fails. Running the anchor against `am_chipset_slot_class`'s grid (sprites = the sixteen odd positions of $18-$37, two words each) with DDFSTRT = $30, lores, BPU = 4:
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt2.md:108:Worse, the conflict is mis-located. R0395's grid gives sixteen odd positions in $18-$37 for eight sprites, two each — eight consecutive odd pairs, with no freedom left. The extra lores unit at DDFSTRT $30 with BPU=4 claims $31, $33, $35, $37: four odd positions, i.e. exactly two whole pairs, **under every possible assignment**. So the disagreement is not about *which* sprite; it is structural — either the sprite region's boundary or the fetch phase. (Two repairs would satisfy `node0089`: a region beginning at $15, so that $35/$37 fall outside it; or a +4 phase offset — and NF-1's lead-time argument, 8.5 = one lores unit + 0.5, rules the second one out, which is worth saying because it *strengthens* the anchor the ADR labels an inference.) As written, DS-5's trigger — "the sprite release's own slot placement" — names a degree of freedom that does not exist, so the residual can never discharge through it.
+docs/adr/0028-sprite-dma.md:46:each in $18-$37 — slots the CPU and Copper never had. This release
+include/aminds/am_chipset.h:47: * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+include/aminds/am_chipset.h:825:    AM_SLOT_CLASS_SPRITE      /* $18-$37, sixteen slots, sprites 0-7, two words each */
+include/aminds/am_chipset.h:1288: *       ODD positions of $18-$37, so within one colour clock at most
+### PATTERN: \$19-\$37
+CUSTOM_CHIPSET_MILESTONE_STATE.md:25:fixed-slot channels on the odd $19-$37 pairs, beam-driven
+tests/machine/test_sprite_dma.c:70: * sprite positions ($19-$37) exists on every line of every frame.
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:427:  (sprites $19-$37) a $18 window reaches ALL EIGHT sprites —
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:445:   $09-$0D (H-M8), audio $11-$17, sprite $19-$37 → the figure
+docs/adr/0028-sprite-dma.md:262:  positions, sprites at $19-$37 — F-13's settled resolution,
+### PATTERN: \$11-\$17
+tests/machine/test_chipset_slot_grid.c:91:          "$11-$17 odd are audio - four slots, channels 0-3 in order");
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:112:- **The clamp corollary.** `AM_CHIPSET_DDF_MIN` = `$18` is exactly the sprite region's start, so refresh (`$01-$07`), disk (`$09-$0D`) and audio (`$11-$17`) are structurally unreachable by any DDF program. True.
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:417:  and two positions lower than the frozen grid's $11-$17).
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:445:   $09-$0D (H-M8), audio $11-$17, sprite $19-$37 → the figure
+docs/adr/0029-audio-dma.md:45:   never intersect even slots, bitplane cells at $11-$17 are
+### PATTERN: \$09-\$0[DF]
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:112:- **The clamp corollary.** `AM_CHIPSET_DDF_MIN` = `$18` is exactly the sprite region's start, so refresh (`$01-$07`), disk (`$09-$0D`) and audio (`$11-$17`) are structurally unreachable by any DDF program. True.
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:445:   $09-$0D (H-M8), audio $11-$17, sprite $19-$37 → the figure
+### PATTERN: \$0[9BD]/\$0[BD]
+src/machine/am_chipset.c:58: *            three lowest odd positions, $09/$0B/$0D, leaving $0F
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:124:*Verified evidence:* `src/machine/am_chipset.c:37-60` and `releases/R0395_Fixed_DMA_Slot_Grid/specs/fixed_slot_grid_semantics.md` S-4/S-5 record that (a) Figure 6-9's resolution does not show every index (H-5, answered by arithmetic for refresh/audio/sprite), (b) the **disk** region is `CONVENTION H-M8` — three of four odd positions, "$09/$0B/$0D, leaving $0F free … NOT claimed as read from the figure", still open in the state file, and (c) F-13's parity conflict was resolved 2-to-1, with node0048 recorded as the outlier. D6 mentions none of these while asserting confirmation.
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:142:Against the grid's *data*, not its prose: `am_chipset_slot_class` (`src/machine/am_chipset.c:62-90`) opens with `if ((cck & 1u) == 0u) { *out_class = AM_SLOT_CLASS_FREE; return AM_OK; }` — **no even position is ever claimed by any fixed class**, and refresh = $01/$03/$05/$07, disk = $09/$0B/$0D, audio = $11/$13/$15/$17, sprite = the sixteen odd positions in $19–$37 (4+3+4+16 = 27, matching Roadmap v1.4's "27 fixed slots per line, none of them CPU-eligible"). `AM_SLOT_CPU_ELIGIBLE(cck)` is `(cck & 1) == 0`. The two predicates are exactly complementary. **"Odd slots were never the CPU's" is what the grid says.** I found no even-position fixed slot.
+docs/adr/0025-agnus-skeleton.md:209:   the disk region's exact positions ($09/$0B/$0D — **H-M8**, still
+### PATTERN: \$15-\$33
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:446:   says $07-$0B, $0D-$13, $15-$33. Refresh: the figure draws its
+### PATTERN: \$0D-\$13
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:430:  $0D-$13 untouched ✓.
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:446:   says $07-$0B, $0D-$13, $15-$33. Refresh: the figure draws its
+### PATTERN: H-M8
+CORRECTNESS_CAMPAIGN_STATE.md:400:| **H-M8** | disk takes the **three lowest** odd slots in `$08–$0F`, leaving `$0F` free | a legible reading of Figure 6-9 at that region, or the Paula disk release |
+CORRECTNESS_CAMPAIGN_STATE.md:501:| R0395 | fixed DMA slot grid from AHRM Figure 6-9; F-13 closed, H-5 answered, H-M8 registered |
+src/machine/am_chipset.c:57: *            does not say which one is unused. CONVENTION H-M8: the
+src/machine/am_chipset.c:84:        /* CONVENTION H-M8: three of the four odd positions. */
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:124:*Verified evidence:* `src/machine/am_chipset.c:37-60` and `releases/R0395_Fixed_DMA_Slot_Grid/specs/fixed_slot_grid_semantics.md` S-4/S-5 record that (a) Figure 6-9's resolution does not show every index (H-5, answered by arithmetic for refresh/audio/sprite), (b) the **disk** region is `CONVENTION H-M8` — three of four odd positions, "$09/$0B/$0D, leaving $0F free … NOT claimed as read from the figure", still open in the state file, and (c) F-13's parity conflict was resolved 2-to-1, with node0048 recorded as the outlier. D6 mentions none of these while asserting confirmation.
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:126:*What resolves it:* D6 should say what is checked (refresh/audio/sprite by count-plus-parity), what is convention (H-M8's disk), and that the confirmation is against ch. 6 with ch. 2 (node0048) still dissenting — which matters *now*, because the Copper is the next component and node0048 is the Copper's own chapter.
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:144:Against the AHRM: node012B's prose ("The 68000 uses only the even-numbered memory access cycles") **and** Figure 6-10's own ASCII labels ("odd cycle, assigned to other devices | even cycle, available to the 68000") both agree — the second is a corroboration the record could have banked and did not. node0048 (ch. 2) states the reverse labelling verbatim and is unmentioned. The forward claim — bitplane DMA steals even slots above four planes — is sourced in the same node ("if there are more than four bitplanes, bitplane DMA will begin to steal cycles from the 68000"; Figure 6-11's six-plane block uses both parities). D6's *substance* is right and its confirmation is stronger than the record shows; its **framing** ("checked data", no H-M8, no F-13) is what needs repair (F-9). I also confirmed D6's premise that the grid has no production consumer: `am_chipset_slot_class` is called only from `tests/machine/test_chipset_slot_grid.c`.
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:211:9. **Restate D6** to separate checked from conventional: refresh/audio/sprite by count-plus-parity, disk by convention H-M8, the confirmation against ch. 6 twice (including Figure 6-10's own labels), and node0048 still dissenting — the last of which the Copper release inherits directly. (F-9)
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt2.md:70:Verified against the constants, not the prose: `am_chipset_slot_class` opens `if ((cck & 1u) == 0u) { *out_class = AM_SLOT_CLASS_FREE; ... }`; disk is `(cck <= 0x0Du) ? DISK : FREE` carrying the explicit `CONVENTION H-M8` comment; `AM_SLOT_CPU_ELIGIBLE` is the exact complement. D6's three-way split matches the code and R0395's record.
+CUSTOM_CHIPSET_MILESTONE_STATE.md:244:| **H-M8** (disk slots, three lowest odd) | open convention | Paula disk work |
+tests/machine/test_chipset_slot_grid.c:87:          "positions, and parity does not say which is unused. Convention H-M8 "
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt1.md:158:Per-slot evaluation is the right reading and is honestly justified ("the only reading the per-CCK tick can honestly give"); it is deterministic and CC-13's trigger genuinely fires — the state file's row says *"trigger: **the bitplane-DMA release** — the first where the enables become load-bearing"*. CC-13 is genuinely silent ("verified twice"). CC-14 is genuinely silent — both `node0068` and `node0092` say only "not used" — but its convention contradicts §3's own rule (F-8) and, unlike R0395's H-M8 precedent, states no rejected alternative (clamp-to-6). **CC-15 is not a silence at all** (F-4). Row obligations: adding CC-14/CC-15 at ratification follows the standing rule correctly; the H-2/H-3 updates are asserted without their new text; I-6 has no row (F-12); and the fetch-vs-fixed-grid overlap gets prose banking where CC-14/CC-15 get rows — an inconsistency in the ADR's own discipline.
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt1.md:194:9. **Fix CC-14's clause and design §7 test 3**: BPU=111 needs an explicit gate ahead of `plane <= BPU`, and the hires lockout claim holds at BPU=4 only. State the rejected clamp-to-6 alternative for CC-14, per H-M8's precedent.
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt2.md:48:The BPU=111 gate is explicit and placed *ahead* of `plane <= bpu` (design §3 step 2, ADR D3); clamp-to-6 is weighed and rejected with a stated reason, matching H-M8's precedent; the hires lockout is re-scoped to BPU=4. I checked the parity claim: the mask makes the anchor even in both modes, so hires cells 0/2 are even hpos and cells 1/3 odd; BPU=1 claims cell 3, BPU=2 claims cells 1 and 3 — both odd, stealing nothing, exactly as stated (BPU=3 begins to steal, which is consistent though unstated).
+releases/R0395_Fixed_DMA_Slot_Grid/R0395_Fixed_DMA_Slot_Grid.md:6:**Registers:** convention **H-M8**.
+releases/R0395_Fixed_DMA_Slot_Grid/R0395_Fixed_DMA_Slot_Grid.md:61:not say which is unused. That is registered as **convention H-M8** —
+releases/R0395_Fixed_DMA_Slot_Grid/src/README.md:6:  H-5's arithmetic and convention H-M8 at the point of use.
+releases/R0395_Fixed_DMA_Slot_Grid/docs/README.md:15:- **H-M8 — NEW CONVENTION.** Disk's three slots among four odd
+releases/R0395_Fixed_DMA_Slot_Grid/specs/fixed_slot_grid_semantics.md:31:a numbered convention (H-M8), in the same table.** Rounding disk into
+releases/R0395_Fixed_DMA_Slot_Grid/host/validation_report.md:41:Convention **H-M8** (disk's three-of-four) is deterministic but
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:9:releases: audio DMA (this release) → disk DMA (H-M8's trigger fires
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:445:   $09-$0D (H-M8), audio $11-$17, sprite $19-$37 → the figure
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:449:   H-M8 convention DISSOLVES (the figure legibly shows the three
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:450:   positions — H-M8's own trigger, fired and answered).
+releases/R0405_CIA_Architecture/docs/gate2_review_attempt2.md:187:*Two structural problems.* First, a source-coverage convention and a deferral-of-documented-behaviour are different kinds: the latter is a §24.3 limitation needing explanation, **impact** and resolution path per item. Second, CC-5 carries no enumeration — "each such absence sits behind this one named rule" with no list is not auditable, and it is weaker than this project's own practice everywhere else (CC-1/2/3, H-M1…H-M8 are all individually named and tracked).
+releases/R0405_CIA_Architecture/docs/gate2_review_attempt2.md:261:The second-most-likely trouble is **CC-5**. As written it absorbs three documented behaviours and enumerates none. A convention that can absorb anything stops being falsifiable, and the project's whole disclosure discipline — H-M1…H-M8, CC-1/2/3, every numbered hypothesis in the milestone register — depends on absences being individually named so they can individually discharge. If CC-5 ships as a blanket, the Custom Chipset milestone will accumulate silences that nobody can list, three components before anyone notices.
+releases/R0397_Campaign_Closeout_And_Chipset_Preparation/R0397_Campaign_Closeout_And_Chipset_Preparation.md:72:| 2 | H-3 / F-13 slot grid | **SETTLED — R0395.** F-13 closed, H-5 answered, H-M8 registered. |
+releases/R0397_Campaign_Closeout_And_Chipset_Preparation/docs/custom_chipset_opening_plan.md:14:  F-13 resolved, H-5 answered, H-M8 registered for disk's three-of-four.
+releases/R0397_Campaign_Closeout_And_Chipset_Preparation/docs/custom_chipset_opening_plan.md:54:- Disk's three slots sit under **convention H-M8**, which says the three
+docs/adr/0025-agnus-skeleton.md:209:   the disk region's exact positions ($09/$0B/$0D — **H-M8**, still
+docs/adr/0029-audio-dma.md:161:  the request-driven fetch shape on the disk slots (H-M8's
+### PATTERN: sixteen odd
+src/machine/am_chipset.c:52: *   sprite   sixteen slots in $18-$37 -> the sixteen odd positions.
+src/machine/am_chipset.c:1903: * the sixteen odd positions R0395's frozen grid classes
+tests/machine/test_sprite_dma.c:629:     * knows only that the sixteen odd positions of $18-$37 are the
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:142:Against the grid's *data*, not its prose: `am_chipset_slot_class` (`src/machine/am_chipset.c:62-90`) opens with `if ((cck & 1u) == 0u) { *out_class = AM_SLOT_CLASS_FREE; return AM_OK; }` — **no even position is ever claimed by any fixed class**, and refresh = $01/$03/$05/$07, disk = $09/$0B/$0D, audio = $11/$13/$15/$17, sprite = the sixteen odd positions in $19–$37 (4+3+4+16 = 27, matching Roadmap v1.4's "27 fixed slots per line, none of them CPU-eligible"). `AM_SLOT_CPU_ELIGIBLE(cck)` is `(cck & 1) == 0`. The two predicates are exactly complementary. **"Odd slots were never the CPU's" is what the grid says.** I found no even-position fixed slot.
+releases/R0412_Sprite_DMA/docs/sprite_dma_design.md:35:($2D,$2F), ($31,$33), ($35,$37): exactly the sixteen odd positions
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:23:1. **The first FIXED-grid DMA client.** R0395 froze the sixteen odd positions of `$18-$37` as `AM_SLOT_CLASS_SPRITE` *data*; nothing has ever consumed them. Bitplane DMA (R0410) is conditional and window-derived; the Copper (R0411) rides the even class. This is the first engine whose slots are named by the grid itself.
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:54:**What I found.** Design §3 reads *"Sprite n owns odd positions `$19+4n*2` and `$1B+4n*2`"*; ADR D2 reads *"sprite n owns the odd pair `$19+8n`?"*. Both are the same wrong expression, and both are contradicted by the prose beside them ("slots 2n and 2n+1 of the sixteen odd positions", "sprite 7 = $35/$37"). Executed:
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt2.md:23:1. **The first FIXED-grid DMA client.** R0395 froze the sixteen odd positions of `$18-$37` as `AM_SLOT_CLASS_SPRITE` data; nothing has ever consumed them. Bitplane DMA (R0410) is conditional and window-derived; the Copper (R0411) rides the even class. This is the first engine whose slots the grid itself names. Verified: `am_chipset_slot_class` returns SPRITE for exactly those sixteen positions and nothing else.
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt1.md:88:*Evidence:* nothing in `node0072`, `node012B`, `node002C` or `node0092` states the phase. Figure 6-11/6-12's axis is a relative "T … T+7". The anchor is a sound *inference* from F-BP2's word-count relation (which only holds if units are spaced from DDFSTRT), but it is presented as read. That would be a provenance-labelling condition on its own — except that the sources offer exactly one falsifiable cross-check on it, F-BP6, and it fails. Running the anchor against `am_chipset_slot_class`'s grid (sprites = the sixteen odd positions of $18-$37, two words each) with DDFSTRT = $30, lores, BPU = 4:
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt2.md:108:Worse, the conflict is mis-located. R0395's grid gives sixteen odd positions in $18-$37 for eight sprites, two each — eight consecutive odd pairs, with no freedom left. The extra lores unit at DDFSTRT $30 with BPU=4 claims $31, $33, $35, $37: four odd positions, i.e. exactly two whole pairs, **under every possible assignment**. So the disagreement is not about *which* sprite; it is structural — either the sprite region's boundary or the fetch phase. (Two repairs would satisfy `node0089`: a region beginning at $15, so that $35/$37 fall outside it; or a +4 phase offset — and NF-1's lead-time argument, 8.5 = one lores unit + 0.5, rules the second one out, which is worth saying because it *strengthens* the anchor the ADR labels an inference.) As written, DS-5's trigger — "the sprite release's own slot placement" — names a degree of freedom that does not exist, so the residual can never discharge through it.
+docs/adr/0028-sprite-dma.md:70:   sprite 0 at ($19,$1B) … sprite 7 at ($35,$37), the sixteen odd
+### PATTERN: sixteen slots
+tests/machine/test_chipset_slot_grid.c:94:          "$18-$37 odd are sprite - sixteen slots, sprites 0-7, two words each");
+src/machine/am_chipset.c:52: *   sprite   sixteen slots in $18-$37 -> the sixteen odd positions.
+src/machine/am_chipset.c:89:        *out_class = AM_SLOT_CLASS_SPRITE;    /* sixteen slots, sprites 0-7 */
+tests/machine/test_sprite_dma.c:1470:      "lores $18, BPU 4: THE WHOLE REGION - all sixteen slots, all eight channels" },
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt3.md:49:The ADR and design carry the inversion correctly, and I verified its substance rather than its wording. R0395's grid (`am_chipset.c`, `am_chipset_slot_class`) gives `AM_SLOT_CLASS_SPRITE` for odd cck in $18..$37 — sixteen slots, two per sprite. The extra lores unit at DDFSTRT $30 claims odd cells $31/$33/$35/$37. Four claimed slots against two-slot sprites means **at least two sprites lose DMA under every possible assignment**, so "sprite 7 alone" is unreachable — the load-bearing claim is provably true. (The parenthetical "two whole pairs" is exact only under adjacent pairing from $19, which is the grid's own reading; the weaker claim is the one that does the work, and it is airtight.) node0089 and node0085 both check verbatim, and node012B's *"one or more of the highest-numbered sprites"* genuinely discriminates nothing.
+include/aminds/am_chipset.h:825:    AM_SLOT_CLASS_SPRITE      /* $18-$37, sixteen slots, sprites 0-7, two words each */
+### PATTERN: channels 0-3 in order
+src/machine/am_chipset.c:1922: * "channels 0-3 in order") rather than transcribed. Row at freeze; it
+tests/machine/test_chipset_slot_grid.c:91:          "$11-$17 odd are audio - four slots, channels 0-3 in order");
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:246:  $11/$13/$15/$17, channels 0-3 in order (R0395). One slot per
+releases/R0413_Audio_DMA/docs/gate2_review_attempt1.md:84:**(b) I-10 has no source.** The record grounds "channels 0-3 in order" in "R0395". R0395's own specification says the opposite of what is being borrowed: `specs/fixed_slot_grid_semantics.md` S-4 — "Counts plus the parity rule determine refresh, audio and sprite outright" (the *region*) — and S-5 — "The hypothesis is discharged **without the figure being read again**." node012B says only "4 cycles for audio DMA (2 bytes per channel)". The per-channel assignment exists nowhere but in the frozen comment `include/aminds/am_chipset.h:824` — `/* $10-$17, four slots, channels 0-3 in order */`, an editorial addition with no citation. R0412's I-9 then cited *that comment* as corroboration ("audio's own 'channels 0-3 in order'"), and R0413 now cites I-9's shape back. The corroboration is circular, and the loop closes on an unsourced comment.
+docs/adr/0029-audio-dma.md:55:     "channels 0-3 in order" reading, the audio analogue of I-9)
+include/aminds/am_chipset.h:824:    AM_SLOT_CLASS_AUDIO,      /* $10-$17, four slots, channels 0-3 in order */
+### PATTERN: AM_SLOT_CLASS_AUDIO
+src/machine/am_chipset.c:87:        *out_class = AM_SLOT_CLASS_AUDIO;     /* $11 $13 $15 $17, channels 0-3 */
+tests/machine/test_chipset_slot_grid.c:89:    CHECK(class_of(0x11u) == AM_SLOT_CLASS_AUDIO
+tests/machine/test_chipset_slot_grid.c:90:          && class_of(0x17u) == AM_SLOT_CLASS_AUDIO,
+releases/R0413_Audio_DMA/docs/gate2_review_attempt1.md:212:- **The grid.** `am_chipset_slot_class` returns `AM_SLOT_CLASS_AUDIO` for odd CCK in $11–$17 and `FREE` for every even CCK. The structural no-denial argument holds exactly as for sprites: the CPU/Copper/Blitter class is even, audio is odd, so audio denies nobody. node012B's "If a device does not request one of its allocated time slots, the slot is open for other uses" does not disturb it — no Blitter exists.
+include/aminds/am_chipset.h:824:    AM_SLOT_CLASS_AUDIO,      /* $10-$17, four slots, channels 0-3 in order */
+### PATTERN: AM_SLOT_CLASS_SPRITE
+tests/machine/test_chipset_slot_grid.c:92:    CHECK(class_of(0x19u) == AM_SLOT_CLASS_SPRITE
+tests/machine/test_chipset_slot_grid.c:93:          && class_of(0x37u) == AM_SLOT_CLASS_SPRITE,
+src/machine/am_chipset.c:89:        *out_class = AM_SLOT_CLASS_SPRITE;    /* sixteen slots, sprites 0-7 */
+src/machine/am_chipset.c:1904: * AM_SLOT_CLASS_SPRITE. Two words per channel per line and no more
+tests/machine/test_sprite_dma.c:644:                 "AM_SLOT_CLASS_SPRITE", n, (unsigned)SLOT_A(n));
+tests/machine/test_sprite_dma.c:645:        CHECK(cls_a == AM_SLOT_CLASS_SPRITE, msg);
+tests/machine/test_sprite_dma.c:650:                 "AM_SLOT_CLASS_SPRITE too", n, (unsigned)SLOT_B(n));
+tests/machine/test_sprite_dma.c:651:        CHECK(cls_b == AM_SLOT_CLASS_SPRITE, msg);
+tests/machine/test_sprite_dma.c:661:            if (cls == AM_SLOT_CLASS_SPRITE) {
+tests/machine/test_sprite_dma.c:675:              "sixteen AM_SLOT_CLASS_SPRITE positions of $18-$37 and claim not one "
+releases/R0412_Sprite_DMA/docs/sprite_dma_design.md:36:of `AM_SLOT_CLASS_SPRITE`. One accessor answers "does sprite n own
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt2.md:23:1. **The first FIXED-grid DMA client.** R0395 froze the sixteen odd positions of `$18-$37` as `AM_SLOT_CLASS_SPRITE` data; nothing has ever consumed them. Bitplane DMA (R0410) is conditional and window-derived; the Copper (R0411) rides the even class. This is the first engine whose slots the grid itself names. Verified: `am_chipset_slot_class` returns SPRITE for exactly those sixteen positions and nothing else.
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:23:1. **The first FIXED-grid DMA client.** R0395 froze the sixteen odd positions of `$18-$37` as `AM_SLOT_CLASS_SPRITE` *data*; nothing has ever consumed them. Bitplane DMA (R0410) is conditional and window-derived; the Copper (R0411) rides the even class. This is the first engine whose slots are named by the grid itself.
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:63:Sprites 4-7 land at `$39-$53` — outside `AM_SLOT_CLASS_SPRITE` entirely, inside the range the grid marks FREE and the bitplane window occupies. The error is *silent* against the arbiter (those positions are still odd, so "sprites deny nobody" would still hold) and silent against the parity tests; only arithmetic against the frozen region catches it. Under the Manifest's authority order (§11.1) an approved spec is what Gate 3 implements, so a wrong formula beside a right example is not a typo, it is the R0411 blocker's shape ("the slot parity REVERSED against the code's own even-free grid").
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:65:**Repair.** One spelling, in both documents: `slot A = $19 + 4n`, `slot B = $1B + 4n`, `n = 0..7`; delete the `$19+8n?` parenthetical rather than leave a corrected hypothesis on the page; and have the acceptance suite assert all sixteen positions against `am_chipset_slot_class` returning `AM_SLOT_CLASS_SPRITE`, so the formula can never again disagree with the frozen grid silently.
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt1.md:92:`node0089` says: *"the data fetch must start one word sooner (DDFSTRT = $0030). Incidentally, this will disable **sprite 7**."* — one sprite, not two. (`node012B`'s *"one or more of the highest-numbered sprites"* and `node0085`'s *"some sprites"* are compatible with two; `node0089`'s specific sentence is not.) Either the anchor is off, or the per-sprite slot assignment is not the ascending one the header comment implies — and R0395 never decided it, `am_chipset_slot_class` returning only `AM_SLOT_CLASS_SPRITE` for the whole range. D5 *banks* this collision rather than running it, which is precisely what keeps the contradiction invisible.
+releases/R0410_Bitplane_DMA/docs/gate2_review_attempt3.md:49:The ADR and design carry the inversion correctly, and I verified its substance rather than its wording. R0395's grid (`am_chipset.c`, `am_chipset_slot_class`) gives `AM_SLOT_CLASS_SPRITE` for odd cck in $18..$37 — sixteen slots, two per sprite. The extra lores unit at DDFSTRT $30 claims odd cells $31/$33/$35/$37. Four claimed slots against two-slot sprites means **at least two sprites lose DMA under every possible assignment**, so "sprite 7 alone" is unreachable — the load-bearing claim is provably true. (The parenthetical "two whole pairs" is exact only under adjacent pairing from $19, which is the grid's own reading; the weaker claim is the one that does the work, and it is airtight.) node0089 and node0085 both check verbatim, and node012B's *"one or more of the highest-numbered sprites"* genuinely discriminates nothing.
+docs/adr/0028-sprite-dma.md:71:   positions of the frozen `AM_SLOT_CLASS_SPRITE` region exactly;
+include/aminds/am_chipset.h:825:    AM_SLOT_CLASS_SPRITE      /* $18-$37, sixteen slots, sprites 0-7, two words each */
+### PATTERN: AM_SLOT_CLASS_DISK
+src/machine/am_chipset.c:85:        *out_class = (cck <= 0x0Du) ? AM_SLOT_CLASS_DISK : AM_SLOT_CLASS_FREE;
+tests/machine/test_chipset_slot_grid.c:82:    CHECK(class_of(0x09u) == AM_SLOT_CLASS_DISK
+tests/machine/test_chipset_slot_grid.c:83:          && class_of(0x0Du) == AM_SLOT_CLASS_DISK,
+include/aminds/am_chipset.h:823:    AM_SLOT_CLASS_DISK,       /* $08-$0F, three slots */
+### PATTERN: 0x0Du.*DISK\|DISK.*0x0Du
+### PATTERN: \$11/\$13/\$15/\$17
+releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md:142:Against the grid's *data*, not its prose: `am_chipset_slot_class` (`src/machine/am_chipset.c:62-90`) opens with `if ((cck & 1u) == 0u) { *out_class = AM_SLOT_CLASS_FREE; return AM_OK; }` — **no even position is ever claimed by any fixed class**, and refresh = $01/$03/$05/$07, disk = $09/$0B/$0D, audio = $11/$13/$15/$17, sprite = the sixteen odd positions in $19–$37 (4+3+4+16 = 27, matching Roadmap v1.4's "27 fixed slots per line, none of them CPU-eligible"). `AM_SLOT_CPU_ELIGIBLE(cck)` is `(cck & 1) == 0`. The two predicates are exactly complementary. **"Odd slots were never the CPU's" is what the grid says.** I found no even-position fixed slot.
+releases/R0413_Audio_DMA/docs/research_audio_dma_ground_truth.md:246:  $11/$13/$15/$17, channels 0-3 in order (R0395). One slot per
+### PATTERN: \$19/\$1B\|\$35/\$37\|\$19,\$1B\|(\$19,\$1B)\|(\$35,\$37)
+### PATTERN: \$31/\$33\|\$31,\$33
+### PATTERN: audio slots\? \$11
+### PATTERN: sprite.*\$19\|_\$19
+### PATTERN: 0x19\b
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:57:odd positions $18-$37: 16 -> 0x19 0x1b 0x1d 0x1f 0x21 0x23 0x25 0x27 0x29 0x2b 0x2d 0x2f 0x31 0x33 0x35 0x37
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:58:ADR/design formula : {0:(0x19,0x1b) 1:(0x21,0x23) 2:(0x29,0x2b) 3:(0x31,0x33)
+releases/R0412_Sprite_DMA/docs/gate2_review_attempt1.md:93:  0  0x19        new/new   0x1b        new/new   ok
+releases/R0293_CPU_Abcd_Sbcd_Byte/specs/abcd_sbcd_semantics.md:47:| SBCD | 0x20 | 0x01 | 0 | 20-1=19 (low-nibble borrow) | 0x19 | 0 |
+### PATTERN: 0x1[Bb]u
+tests/machine/test_sprite_dma.c:1463:    { 0, 2u, 0x0018u, 8u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u },
+tests/machine/test_sprite_dma.c:1465:    { 0, 3u, 0x0018u, 12u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
+tests/machine/test_sprite_dma.c:1468:    { 0, 4u, 0x0018u, 16u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
+tests/machine/test_sprite_dma.c:1476:    { 1, 1u, 0x0018u, 8u, { 0x1Bu, 0x1Fu, 0x23u, 0x27u, 0x2Bu, 0x2Fu, 0x33u, 0x37u },
+tests/machine/test_sprite_dma.c:1478:    { 1, 2u, 0x0018u, 16u, { 0x19u, 0x1Bu, 0x1Du, 0x1Fu, 0x21u, 0x23u, 0x25u, 0x27u,
+### PATTERN: 0x37u
+src/machine/am_chipset.c:88:    } else if (cck <= 0x37u) {
+tests/machine/test_machine_cia.c:388:    CHECK(bus_write8(&m, CIAA_REG(AM_CIA_REG_TALO), 0x37u) == AM_OK
+tests/machine/test_sprite_dma.c:1449:    { 0, 1u, 0x0030u, 1u, { 0x37u },
+tests/machine/test_sprite_dma.c:1452:    { 0, 2u, 0x0030u, 2u, { 0x37u, 0x33u },
+tests/machine/test_sprite_dma.c:1455:    { 0, 3u, 0x0030u, 3u, { 0x37u, 0x33u, 0x35u },
+tests/machine/test_sprite_dma.c:1458:    { 0, 4u, 0x0030u, 4u, { 0x37u, 0x33u, 0x35u, 0x31u },
+tests/machine/test_sprite_dma.c:1460:    { 0, 1u, 0x0018u, 4u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u },
+tests/machine/test_sprite_dma.c:1463:    { 0, 2u, 0x0018u, 8u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u },
+tests/machine/test_sprite_dma.c:1465:    { 0, 3u, 0x0018u, 12u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
+tests/machine/test_sprite_dma.c:1468:    { 0, 4u, 0x0018u, 16u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
+tests/machine/test_sprite_dma.c:1471:    { 1, 1u, 0x0030u, 2u, { 0x33u, 0x37u },
+tests/machine/test_sprite_dma.c:1474:    { 1, 2u, 0x0030u, 4u, { 0x33u, 0x37u, 0x31u, 0x35u },
+tests/machine/test_sprite_dma.c:1476:    { 1, 1u, 0x0018u, 8u, { 0x1Bu, 0x1Fu, 0x23u, 0x27u, 0x2Bu, 0x2Fu, 0x33u, 0x37u },
+tests/machine/test_sprite_dma.c:1479:                             0x29u, 0x2Bu, 0x2Du, 0x2Fu, 0x31u, 0x33u, 0x35u, 0x37u },
+tests/machine/test_chipset_slot_grid.c:93:          && class_of(0x37u) == AM_SLOT_CLASS_SPRITE,
+### PATTERN: 0x17u
+src/machine/am_chipset.c:86:    } else if (cck <= 0x17u) {
+tests/machine/test_chipset_slot_grid.c:90:          && class_of(0x17u) == AM_SLOT_CLASS_AUDIO,
