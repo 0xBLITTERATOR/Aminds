@@ -224,8 +224,11 @@ slice: the first external-oracle run of the whole chipset.
 - Rows at freeze: **SRC-8 RESOLVED (ch. 8's level reading wins; DiagROM's own loop
   the corroboration; trigger: hardware evidence; owner: the
   milestone release flow)**,
-  **SRC-9** (the bit-8 inversion), **CC-28** (the sampling phase +
-  the overrun-overwrite choice), the loose-"mirror" note (OVRUN's
+  **SRC-9** (the bit-8 inversion; trigger: hardware evidence;
+  owner: the milestone release flow), **CC-28** (the sampling
+  phase; trigger/owner as rowed) and **CC-29** (the overrun
+  overwrite, its own number — M-19; trigger: hardware evidence;
+  owner: the milestone release flow), the loose-"mirror" note (OVRUN's
   phantom INTREQ bit), node01A3's bit-14 typo, the 371-truncation
   and 373-tolerance notes, the CIA-SDR pointer, the seam note (a
   SEAM — the host bridge's buffering is NOT carried).

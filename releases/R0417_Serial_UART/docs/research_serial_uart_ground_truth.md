@@ -111,10 +111,11 @@ here; the union is unchanged.
   transmission (start bit auto-generated, NOT in the register);
   the word moves to an internal output shift register; **TBE
   (INTREQ bit 0, level 1) fires when SERDAT is free again**; bits
-  shift LSB-first, one per (N+1) CCK; **TSRE when the shift
-  register holds only the final 1 in the shifted-out position and
-  zeros elsewhere** — "any number or combination of data and stop
-  bits may be specified"; **an all-zeros SERDAT write starts
+  shift LSB-first, one per (N+1) CCK; **TSRE = a 1 in the
+  BIT-SHIFTED-OUT POSITION with all other bits 0 (== $0001, the
+  position clause) AND the buffer empty (node01A3 + node003D
+  convergent — B-15d)** — "any number or combination of data and
+  stop bits may be specified"; **an all-zeros SERDAT write starts
   NOTHING** (node01A5's own sentence).
 - **F-SR3 — RX** (node01A2/01A3): expects start + 8/9 data (LONG)
   + ≥1 stop; samples every N+1 CCKs; on completion the shift
