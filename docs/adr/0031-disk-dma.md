@@ -4,10 +4,9 @@
   FAILED Gate 2 on five blockers (report archived): the decisive
   one, B-1, is STRUCTURAL — the chipset's threaded storage view is
   const by ADR-0026 D4's explicit decision, and this release's read
-  engine is the model's FIRST memory-WRITING DMA channel. **B-1's
-  write-path decision (fold into R0416 amending ADR-0026 D4, vs a
-  preceding corrective) is FRANCESCO'S and is PENDING** — marked at
-  D3 below. Rev 2 applies everything else: B-2 (DSKBYTR's
+  engine is the model's FIRST memory-WRITING DMA channel. **B-1 was
+  RESOLVED by Francesco in writing (option (A), fold): D9 below —
+  the non-const threading, ADR-0026 D4 amended in place.** Rev 2 applies everything else: B-2 (DSKBYTR's
   strobe-shaped read-effect entry), B-3 (the DMACON gate), B-5's
   claims, M-1…M-8 and the minors. R0416, the Paula phase's second
   release.
@@ -98,12 +97,23 @@ later without re-deciding anything.
    node0193's own stated use ("may be used to synchronize the
    processor to the disk rotation BEFORE issuing a read or write
    under DMA control") and node0195's independence sentence.
-   **[B-1 PENDING — Francesco]:** the accepted-word write to chip
-   RAM requires a write path no participant has (ADR-0026 D4's
-   const view); the amendment (non-const threading or a write
-   view, with the re-entrancy argument re-made and the
-   masked-pointer infallibility stated) lands per his choice —
-   fold here, or a preceding corrective. Each input word — DSKSYN (INTREQ bit 12,
+   **THE WRITE PATH — D9, decided per Francesco's option (A)
+   (2026-08-28, in writing: "Approvo l'opzione (A). Procedete con
+   l'amendment a D4 dentro R0416"):** the threaded storage view
+   becomes NON-CONST (`struct am_memory *storage`) through
+   `am_chipset_tick` and the four public bus entries — a DECLARED
+   cross-module API change, ADR-0026 D4 amended in place. The
+   read-only property becomes a stated DISCIPLINE: every engine
+   except this release's write sites still only reads, and the
+   bus-discipline check's storage-sextet rule keeps the one
+   spelling. **Re-entrancy, re-argued from scratch (not
+   inherited):** `am_memory_storage_write16` is a pure byte store
+   into `chip[]` — it consults no decode, raises no derive,
+   re-enters no chipset path — its only caller among participants
+   is `dsk_tick`, and the masked pointer (`AM_CHIPSET_BPL_PT_MASK`,
+   bits 18:1) resolves inside 512 KB chip RAM INFALLIBLY, so the
+   write cannot fail and needs no status plumbing. Each input
+   word — DSKSYN (INTREQ bit 12,
    level 5) fires on DSKSYNC match INDEPENDENT of WORDSYNC
    (F-DK4, node0195's own sentence); with ADKCON.WORDSYNC and not
    yet synced, words are DISCARDED until the match, transfer
@@ -195,10 +205,11 @@ later without re-deciding anything.
 - Blast radius: `am_chipset_t` (NINE scalars — M-4's merge),
   7 decode rows + ADKCON.WORDSYNC consumption, `dsk_tick` + call,
   the two boundary entries, DSKBYTR's non-const read entry —
-  **plus B-1's write path, PENDING Francesco (rev 1's "no bus
-  change of any kind" shape is retired: whichever form he picks,
-  ADR-0026 D4 is amended in place and the re-entrancy argument
-  re-made)**. No arbiter or trace change (structural: odd slots
+  **plus D9's write path (B-1 RESOLVED, Francesco's option (A)):
+  the non-const threading through `am_chipset_tick` and the four
+  bus entries — a declared cross-module API change; ADR-0026 D4
+  amended in place; rev 1's "no bus change of any kind" shape
+  retired**. No arbiter or trace change (structural: odd slots
   below the clamp).
 - The TWELVE machine_state_equal memcmps cover the new state
   automatically. **The casualty claim, RESTATED over READS of all

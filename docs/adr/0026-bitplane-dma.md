@@ -249,7 +249,21 @@ BPLxDAT latches as inspectable state.
    correct for a DMA participant: the overlay is a
    processor-address-space decode property) and **re-entrancy is
    safe by argument** (const accessor, chip[] only, ADR-0015 D2's
-   ordering). `check_bus_discipline.sh`'s am_cpu-side
+   ordering).
+
+   > **AMENDED by ADR-0031 (2026-08-28, Francesco's option (A) in
+   > writing):** the threaded storage view is NO LONGER CONST —
+   > R0416's disk read DMA is the model's first memory-WRITING
+   > channel, and the view threads as `struct am_memory *` through
+   > `am_chipset_tick` and the four bus entry points. The
+   > read-only property this paragraph argued from becomes a
+   > DISCIPLINE, not a type: every engine except the disk write
+   > path still only reads (the bus-discipline check's
+   > storage-sextet rule enforces the spelling), and the
+   > re-entrancy argument is RE-MADE in ADR-0031 D9 — a storage
+   > write is a pure byte store (no chipset re-entry, no decode,
+   > no derive), its one writer is `dsk_tick`, and the masked
+   > pointer (bits 18:1) lands inside chip RAM infallibly. `check_bus_discipline.sh`'s am_cpu-side
    guard is unaffected (the CPU still never touches storage
    accessors); a NULL storage view (bench chipset alone) fetches
    nothing — the bench posture, stated.
