@@ -143,8 +143,10 @@ later without re-deciding anything.
    remain `const am_memory_t *` — they genuinely only read
    Memory" — becomes false: after D9 those paths can, through
    arbitration, cause a DMA write to chip RAM. The fold is
-   BEHAVIOUR-NEUTRAL (the attempt-2 reviewer built the de-consted
-   tree: 133/133 test binaries green). **The amendment surface,
+   BEHAVIOUR-NEUTRAL on the MINIMAL fourteen-signature set (m-22 —
+   the evidence for the patch actually specified): attempt 3 built
+   it and `verify` reported 26,908/0; attempt 2's wholesale
+   de-const had shown the same on 133/133 binaries. **The amendment surface,
    complete (B-7):** ADR-0026 D4 (amended in place at rev 2);
    **ADR-0015 D2 obligation (b)** — its decision text
    "`const am_memory_t *` promises the storage is not modified" —
