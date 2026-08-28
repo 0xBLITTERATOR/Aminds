@@ -21,7 +21,15 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0411** (the Copper — the second DMA
+**Last frozen release: R0412** (sprite DMA — the eight
+fixed-slot channels on the odd $19-$37 pairs, beam-driven
+(CC-20 rev 2), CC-21's two-clause field restart, 48 selects in the
+one decode table, SRC-1 discharged by BPU-parameterized derivation;
+verify **26,605/0**; Gate 2 FAIL → PASS WITH CONDITIONS, plus an
+independent BLIND review CONCUR WITH NOTES — three reports archived
+in the release's docs/, every check re-executed from sources;
+**ADR-0028 awaits Francesco's ratification**). Before it: R0411 the
+Copper — the second DMA
 claimant on the EVEN class, the chipset-owned decode table, the
 STROBE-on-any-access class, CC-18 suppress-and-continue, R0410's
 bounded-denial guarantee RETIRED and the retirement demonstrated on
@@ -149,16 +157,22 @@ PASS WITH CONDITIONS, diff-verified); Gate 3 on Opus with the
 casualty sweep attributed and five mutation checks; Gate 4 confirmed
 independently. **ADR-0025 awaits Francesco's ratification.**
 
-**Next action: the SPRITES** (component order position 4): the
-eight sprite DMA channels on the fixed grid's own slots, inheriting
-TWO constraint rows from this register — **SRC-1** (node0089's
-DDFSTRT-$30 discrepancy CONSTRAINS the region derivation) and
-**fetch-vs-fixed-grid overlap** (bitplane precedence, F-BP12
-sourced). Own ADR, Gate 2 before freeze, the sweep executed AND
-SHOWN. **ADR-0027 RATIFIED 2026-08-28** — no ADR ratification is
-currently owed. Before the sprites, by Francesco's instruction of the
-same day: execute the Gate 0 Research Protocol prompt (the guide now
-lives at `docs/guides/GATE0_RESEARCH_PROTOCOL.md`).
+**Next action: PAULA** (component order position 5 — audio and
+disk DMA on the fixed grid's audio/disk slots, the ADR-0008
+Exec-Architecture principle ratification due no later than its
+Gate 2 per §3's owed list). Under the Gate 0 Research Protocol:
+sweep shown, dispositions complete, weighting per family B. Note
+the sprite release consumed the SPRITES step (it was Agnus-side
+machinery, not a component of its own — the rev-1 "position 4"
+label was wrong against the enumeration below, where position 4 is
+the Copper and 5 is Paula). **ADR-0028 (sprite DMA) awaits
+Francesco's ratification** — the freeze does not discharge it.
+
+*(Superseded R0412 next-action text, kept for context:)* the eight
+sprite DMA channels, inheriting SRC-1 and the fetch-vs-fixed-grid
+overlap rows — both DISCHARGED at R0412: SRC-1 closed by the
+BPU-parameterized derivation (I-9 inherits its residual), the
+overlap row modelled as CC-20 rev 2's denial semantics.
 
 *(Superseded R0411 next-action text, kept for context:)* the
 MOVE/WAIT/SKIP instruction set (ch. 2, fully cached), its odd-cycle
@@ -243,8 +257,16 @@ range is not an enumeration** — every live item is listed.
 | **CC-7 scoped exception** (R0411: the STROBE class is excluded — a strobe holds no value to have half of, so a byte write to $088/$089 strobes once; every value-holding register keeps CC-7 unchanged; sourced F-CP12 any-access) | recorded in ADR-0027 and `am_memory.c` | trigger: any release adding a strobe register re-applies the same reasoning; owner: the milestone release flow |
 | **SRC-2** (Copper destination ranges — node0052 modelled: <$40 blocked, $40-$7E CDANG-gated, ≥$80 free; node004A and node00AC print different boundaries, recorded not modelled) | node0052 is the modelled source, R0411 | trigger: hardware evidence; owner: the milestone release flow |
 | **Unbounded denial under a Copper MOVE run** (§24.3, ADR-0027 — R0410's bounded-denial guarantee RETIRED; faithful non-termination is the adopted posture; **demonstrated at Gate 3**: `test_agnus_skeleton`'s own COPEN writes hung it, repaired with the manual's stop idiom) | impact: a guest bug hangs ARBITRATED accesses, presenting as a CPU/memory defect during Historical Boot; a DIAGNOSTIC step budget (debug aid, not semantics) is the named option | trigger: Historical Boot's first encounter, or Francesco's request; owner: the milestone release flow |
-| **SRC-1** (SouRce Conflict, coined at R0410: the DDFSTRT-$30 fetch/sprite discrepancy — figures+grid silence TWO sprites, node0089 says sprite 7 alone) | node0089 CONSTRAINS the sprite release's region derivation | trigger: that derivation, or hardware evidence; owner: the milestone release flow |
-| **Fetch-vs-fixed-grid overlap** | bitplane DMA takes precedence over sprite DMA (F-BP12, sourced); modelled when both requesters exist | trigger: the sprite release; owner: the milestone release flow |
+| **SRC-1** | **CLOSED at R0412** by derivation: node0089's "sprite 7" true at EVERY depth (plane 1's cell is $37), BPU≥2 adds sprite 6 — node012B's "one or more"; the three sources converge parameterized | residual migrated to I-9's row |
+| **I-9** (per-sprite slot order: sprite 0 lowest pair … sprite 7 = $35/$37) | interpretation, R0412 — corroborated by node0089 (the $30 window steals from the TOP); **inherits SRC-1's residual**: every "which sprite" answer rests on this assignment; the steal table and the CC-21 demonstration move with it | trigger: hardware evidence or a legible Figure 6-9 re-read at the region; owner: the milestone release flow |
+| **Fetch-vs-fixed-grid overlap** | **MODELLED at R0412** as CC-20 rev 2's denial semantics (bitplane claim → sprite slot fetches nothing, sequencing proceeds); the full steal table published in the design | further discharge: hardware evidence on the denial micro-consequence |
+| **CC-19** (sprite reset: FETCH_CONTROL pinned = 0; F-SP14's shown silence — node0171 silent, CC-13's reasoning supplies zero) | convention, R0412 | trigger: hardware evidence; owner: the milestone release flow |
+| **CC-20 rev 2** (beam-driven sequencing: transitions bind to slot positions; denied slot / NULL storage = no fetch, no advance, sequencing proceeds; gate-off = channel frozen entirely, node00BE-supported — DISTINCT from denial; termination-under-theft conditional on the vertical gate, the DIWSTRT-0/1 corner disclosed and suite-rowed) | convention, R0412 | trigger: hardware evidence on the denial micro-consequence; owner: the milestone release flow |
+| **CC-21** (field restart: two clauses — FETCH_CONTROL at the vpos 0→1 boundary, UNGATED by DMACON on the Copper-reload precedent; no engine fetch on line 0 regardless of state; rejected rival (0,0) breaks node02D2's own listing 5-of-8; edge: VSTART equal to the control-fetch line cannot match — a case node00C4's blank-line rule forbids anyway) | convention, R0412 | trigger: hardware evidence or a primary statement of the actual fetch-start line; owner: the milestone release flow |
+| **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
+| **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
+| **Sprite trace gap** (no bus-trace representation; steal_wait cannot carry it — sprites never contend with the CPU) | deferred at R0412 (ADR-0028 C-15) | trigger: the blitter release needs "was the odd slot REQUESTED" (node012B's open-slot rule) and owns the request-scalar decision; owner: the blitter release |
+| **F-SP11 Denise deferrals, with their internal partial order** (serializer/merge FIRST — sprite parallel-to-serial + comparator consume spr_armed/HSTART; then priority (fixed + PF2PRI) and collisions (CLXCON/CLXDAT), each consuming both serializers' per-pixel presence, mutually independent; colors/ATT-interpretation with the serializer; DMA-off bar = serializer + CC-20's gate-off freeze) | deferral bundle, R0412 — the partial order is a CONSTRAINT the Denise phase's own Gate 0 inherits (the SRC-1 gesture), the exact release cut its decision | trigger: the Denise phase of the component order (fires by construction — the milestone cannot close without it); owner: the Denise-phase release flow |
 | **Light-pen latch** (VPOSR freeze under BPLCON0 LPEN, F-AG10/15) | deferred — no pen device in the reference configuration; LPEN stored, reset-0 sourced | trigger: a light-pen device entering Roadmap scope; owner: **Francesco** |
 | **Debt 1** (exception priority arbiter) | open | the release where interrupts, trace and errors first coincide |
 | **G-1…G-4** (R0402's register) | open | G-1 (16 over-decoded MOVE-to-CCR/SR opcodes) deserves an early slot |
@@ -265,7 +287,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(26,425 PASS / 131 suites since R0411); the corpus sweep via
+(26,605 PASS / 132 suites since R0412); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -283,3 +305,4 @@ two corpus properties worth not rediscovering.
 | **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
 | **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |
 | **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
+| **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 awaits ratification |
