@@ -33,5 +33,12 @@ DMA, no slots, no arbiter surface.
   freeze either way); splitting SERDATR's mixed TX/RX register
   across two releases costs more stored-not-consumed rows than
   the fully-specified repairs; Francesco may override at
-  ratification.
+  ratification. **Completed per attempt 2's M-21 — what was
+  declined and the evidence both ways:** the reviewer's ground was
+  that B-1, M-5, M-6 and most of B-4 were RX-ONLY, making TX-only
+  the near-source-clean path; the strongest evidence FOR keeping
+  RX (found by the same reviewer): DiagROM's own
+  `realLoopbackTest` (initcode.c:206-260) writes SERDAT and WAITS
+  ON RBF — a TX-only R0417 could not run the instrument's own
+  loopback test.
 - **Gate 2, re-attempt:** in progress.

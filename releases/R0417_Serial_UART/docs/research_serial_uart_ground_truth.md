@@ -8,7 +8,12 @@ A-iv-ter-flattened).
 
 `LC_ALL=C /bin/grep -la -iE "serial|SERDAT|SERPER|UARTBRK|RBF|TBE|
 baud|RS232|uart"` across all 745 nodes: **65 nodes**, all
-dispositioned (11 USED, read in full this session).
+dispositioned (11 USED, read in full this session). **The widened
+alias sweep (m-12, executed at Gate 2 attempt 1):**
+`TSRE|OVRUN|RXD|TXD|"stop bit"` adds NINE nodes, every one a
+false positive (BLTxDAT/SPRxDATB/POTxDAT matching "TXD",
+"MTRXD-" matching "RXD") — dispositioned by the reviewer, adopted
+here; the union is unchanged.
 
 ## Disposition of all 65 nodes (A-ii)
 
@@ -23,7 +28,7 @@ dispositioned (11 USED, read in full this session).
 | node0023 | CONSULTED - front matter/untitled |
 | node0027 | CONSULTED - front matter/untitled |
 | node0036 | USED - INTENA summary (backbone, re-read) |
-| node003D | USED - App A SERDAT $030 W (S+D8..D0 layout) / SERDATR $018 R (bit table incl. RXD direct pin test, STP/STP-DB8) |
+| node003D | USED - App A SERDAT $030 W (S+D8..D0 layout) / SERDATR $018 R — **its bit-8 "STP-DB8: Stop bit if LONG" gloss is INVERTED against ch. 8's Table 8-9 and against node003D's own transmit diagram: SRC-9, ch. 8 wins (the R0416 SRC-7 shape)** |
 | node003E | USED - App A SERPER $032 W: LONG 15, RATE 14-0 |
 | node0040 | CONSULTED - front matter/untitled |
 | node0060 | CONSULTED - front matter/untitled |
@@ -57,7 +62,7 @@ dispositioned (11 USED, read in full this session).
 | node01A1 | USED - SERPER: N+1 colour clocks per bit; SERPER=(3,579,545/baud)-1 NTSC, PAL constant given; 9600 -> 371 |
 | node01A2 | USED - LONG (SERPER bit 15): 9-bit receive; start + 8/9 data + >=1 stop expected |
 | node01A3 | USED - SERDATR bits verbatim (Table 8-9): OVRUN mirror reset via INTREQ bit 11; RBF mirror; TBE (interrupt on becoming empty, not a mirror per ch.8 - App A says mirror: a divergence to record); TSRE; one character time to clear RBF before OVERRUN |
-| node01A4 | USED - TX: SERDAT write starts transmission; internal shift register; TBE when SERDAT free; LSB first; start bit auto; TSRE when only the final 1 remains and rest zeros; new nonzero load restarts |
+| node01A4 | USED - TX: SERDAT write starts transmission; internal shift register; TBE when SERDAT free; LSB first; start bit auto; TSRE = a 1 in the BIT-SHIFTED-OUT POSITION, rest zeros (== $0001 — the position clause, B-2), AND the buffer empty (node01A3+node003D convergent, B-15d); new nonzero load restarts |
 | node01A5 | USED - stop bits are part of the written word; all-zeros write starts NOTHING |
 | node01AB | CONSULTED - front matter/untitled |
 | node01AC | CONSULTED - example listing |
@@ -85,8 +90,19 @@ dispositioned (11 USED, read in full this session).
   (the transmit buffer; the STOP BIT IS PART OF THE WRITTEN WORD —
   layout 0…0 S D8 D7…D0; the word's length is set by the stop
   bit's position); SERDATR $018 R (OVRUN 15, RBF 14, TBE 13,
-  TSRE 12, RXD 11 — the pin's live level for direct bit test,
-  STP 9, STP-DB8 8, DB7-0); SERPER $032 W (LONG 15 = 9-bit
+  TSRE 12, RXD 11 — the pin's live level for direct bit test;
+  **the data-field composition is PER-MODE — SRC-9 (rev 3; rev 1
+  adopted App A's condition-free "STP 9, STP-DB8 8" label, the
+  reading that LOST at Gate 2 on three grounds): ch. 8's Table
+  8-9 wins — LONG=0: DB7-0 at 7-0, STP at 8, bit 9 reads 0 (conventional, the window-placeholder
+  precedent — m-27; bit 10 "not used at this time" likewise);
+  LONG=1: DB7-0 at 7-0, DB8 at 8, STP at 9. Grounds: (i) ch. 8
+  is coherent with its own bit 9 (the stop moves up BECAUSE DB8
+  takes 8); (ii) node003D contradicts its OWN transmit diagram
+  four lines above (S above D8); (iii) App A's gloss would give
+  LONG mode two stop bits and eight data bits, contradicting
+  LONG's definition. Trigger: hardware evidence; owner: the
+  milestone release flow**); SERPER $032 W (LONG 15 = 9-bit
   receive; RATE 14-0: **N+1 colour clocks per bit** — the manual's
   own formula SERPER=(3,579,545/baud)−1 NTSC, 3,546,895 PAL;
   9600 → 371). ADKCON bit 11 UARTBRK ("forces a UART break
@@ -106,16 +122,29 @@ dispositioned (11 USED, read in full this session).
   raised; the program has ONE character time (8-10 bit times) to
   clear INTREQ.RBF before **OVRUN** sets; OVRUN resets by
   resetting INTREQ bit 11.
-- **F-SR4 — SRC-8 (recorded): TBE's mirror status.** Ch. 8's
-  Table 8-9 prints TBE as "(NOT a mirror — interrupt occurs when
-  the buffer BECOMES empty)"; App A (node003D-side table in
-  node003D's SERDATR listing) prints "TBE … (mirror)". The
-  chapter's parenthetical describes the INTERRUPT's edge nature
-  vs the STATUS bit's level nature — the model: SERDATR.TBE is
-  the LEVEL (buffer empty now), INTREQ bit 0 is the EDGE (set
-  when it becomes empty) — a reconciliation stated, the residual
-  recorded; trigger: hardware evidence; owner: the milestone
-  release flow.
+- **F-SR4 — SRC-8, RESOLVED (rev 3; rev 1 carried it as an open
+  residual against the ADR's own resolution — B-15b):** ch. 8's
+  Table 8-9 ("NOT a mirror — interrupt occurs when the buffer
+  BECOMES empty… This is also true when the buffer is empty")
+  WINS over App A's one-word "(mirror)": SERDATR.TBE is the LEVEL
+  `ser_dat == 0`; INTREQ bit 0 is the EDGE at the buffer→shifter
+  move. The decisive observable: clear INTREQ bit 0 without
+  writing SERDAT — TBE still reads 1. Corroborations: ch. 8 also
+  calls OVRUN a "mirror" of an INTREQ bit that DOES NOT EXIST
+  (node0036 has no OVRUN bit) — "mirror" is loose on both sides;
+  and **DiagROM's own polling loop (B-17): `btst #5,$dff018`
+  (earlystart.s:1051/1081 — a BYTE read of the high lane, bit 5
+  of it = word bit 13 = TBE, DiagROM's own C comment agreeing)
+  requires TBE = 1 at reset — under App A's mirror reading it
+  would read 0, DumpSerial would time out 40 times and then
+  DISABLE ITS OWN SERIAL OUTPUT for the rest of the run
+  (earlystart.s's .onetoomany / bit-31 latch). The release's
+  headline instrument depends on this resolution.** Trigger:
+  hardware evidence; owner: the milestone release flow.
+  *(Attempt 1's motivating claim that DiagROM's stream contains
+  NUL padding is CORRECTED per B-iv: DumpSerial terminates ON the
+  NUL and never transmits $0100 — the $00-byte case stands on the
+  register's own legality, not on DiagROM — m-26.)*
 - **F-SR5 — the boundary**: RXD/TXD are pins. The model's seam
   (the R0416 D2 shape, test-injection now, the host bridge
   later): `am_chipset_serial_rx_input(chipset, level-or-word?)` —

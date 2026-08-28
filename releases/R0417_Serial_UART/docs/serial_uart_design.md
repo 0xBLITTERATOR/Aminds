@@ -5,8 +5,9 @@
 binding spellings; this design carries the state table, the map
 delta and the acceptance shape.
 
-## 1. State (ELEVEN scalars — ADR D1's closed table; `ser_rxd`
-and `ser_tsr` reset NONZERO per the sources' own idle pictures)
+## 1. State (ELEVEN scalars — ADR D1's closed table; `ser_rxd`,
+`ser_tsr` AND `ser_rx_prev` reset NONZERO — three, m-23 — per the
+sources' own idle pictures)
 
 Per ADR D1's table verbatim. Derived, never stored: SERDATR's composition
 (OVRUN|RBF-level|TBE-level|TSRE|RXD|word); the bit interval =
@@ -21,17 +22,21 @@ effect, ADR Alt D); SERPER $032 W — store. ADKCON bit 11 consumed
 
 ## 3. The engine (`ser_tick`, with aud/dsk before `derive_ipl`)
 
-Per ADR D2-D4: the TX move-when-idle with TBE's edge at the move;
-LSB-first shifting at (RATE+1) CCK; TSRE = only-the-final-1; the
-RX start-edge watch, mid-bit sampling, LONG, RBF at completion,
-OVRUN at the next completion with RBF still pending. The seam:
+Per ADR D2-D4: the TX move (condition: `ser_tsr == $0001` ALONE —
+M-18; the load REPLACES the shift at the boundary) with TBE's edge
+at the move; LSB-first shifting at (RATE+1) CCK; **TSRE = the full
+predicate `(ser_tsr == $0001) && (ser_dat == 0)`, checked before
+each shift (ADR D2)**; the RX start-edge watch with **CC-28's
+sampling phase** (m-24), LONG, RBF at completion, OVRUN at the
+next completion with RBF still pending (the overwrite per CC-29). The seam:
 `am_chipset_serial_rx(chipset, level)` / `am_chipset_serial_tx()`.
 
 ## 4. Acceptance suites (Gate 3 shape) — new `tests/machine/test_serial_uart.c`
 
-1. Registers: the three selects; W/R-only placeholders; the select
-   sweep of $018/$030/$032 across existing suites (reads AND
-   writes — the B-5 lesson) shown.
+1. Registers: the three selects; W/R-only placeholders; **a BYTE
+   read of $DFF018 returns bits 15-8 (the existing lane rule) and
+   bit 5 of it is TBE — DiagROM's actual poll, asserted (m-25)**;
+   the executed select sweep inherited (attempt 1).
 2. TX end-to-end at SERPER=371 (the manual's own 9600 figure,
    its truncation noted) — including **the $00 byte ($0100, ten
    bit times — B-2's rescued case)**, $01AB (10), the two-stop
@@ -39,9 +44,9 @@ OVRUN at the next completion with RBF still pending. The seam:
    terminates — the check-before order's own proof):
    one start bit + LSB-first data + stop, each bit exactly 372
    CCK on TXD (sampled per CCK); TBE's edge at the buffer→shifter
-   move; TSRE's only-the-final-1 idle rule (a word with TWO stop
-   bits ends at the right bit — "any number of stop bits" per
-   node01A4); an all-zeros write starts nothing; back-to-back
+   move; TSRE per the FULL predicate (== $0001 AND buffer empty,
+   check-before — a word with TWO stop bits ends at the right
+   bit); an all-zeros write starts nothing; back-to-back
    words (write during shift → continuous stream, TBE per move).
 3. UARTBRK: TXD forced 0 mid-word while set; released state
    resumes the shifter's level; the bit is ADKCON's (SET/CLR).
@@ -65,8 +70,11 @@ OVRUN at the next completion with RBF still pending. The seam:
    — machine time is CCK-denominated, asserted).
 8. Determinism: two machines, one frame, all engines live; the
    seam's NULL posture (no rx calls → RXD reads 1, MARK idle —
-   B-3a); reset postures asserted (TSRE reads 1 at reset —
-   DiagROM's own polling posture, B-3b); a sustained break fed
+   B-3a); reset postures asserted (TSRE reads 1 at reset through the
+   full predicate — grounded on node003D/node01A3; **DiagROM's
+   actual poll is TBE, bit 13, via a byte read of $DFF018's high
+   lane — B-17's correction — reading 1 at reset through SRC-8's
+   resolution**); a sustained break fed
    back yields ONE character then silence (edge-hunting, B-4).
 9. The DiagROM instrument (documented, NOT in verify): the
    harness script exists, the fetch script exists (gitignored
@@ -81,7 +89,8 @@ OVRUN at the next completion with RBF still pending. The seam:
 | mechanism | class | note |
 |---|---|---|
 | Bit timing | cycle-accurate in machine time | (RATE+1) CCK per bit, the manual's own formula |
-| TX idle rule | behaviorally sourced | TSRE's only-the-final-1 |
-| RX sampling phase | **CONVENTION CC-28** — the corpus gives the interval, never the phase (M-6, executed absence) | floor(3·(RATE+1)/2) after the edge; row |
-| SRC-8 | reconciliation recorded | level vs edge |
+| TX idle rule | behaviorally sourced (node01A4's position clause + the two-source buffer clause) | `(ser_tsr == $0001) && (ser_dat == 0)`, check-before |
+| RX sampling phase | **CONVENTION CC-28** — the corpus gives the interval, never the phase | floor(3·(RATE+1)/2) after the edge; trigger: hardware evidence or a primary source; owner: the milestone release flow |
+| Overrun overwrite | **CONVENTION CC-29** (its own number — M-19): the new word loads, the unread one destroyed | trigger: hardware evidence; owner: the milestone release flow |
+| SRC-8 | **RESOLVED — ch. 8's level reading wins** (DiagROM's own polling loop corroborates, B-17) | trigger: hardware evidence; owner: the milestone release flow |
 | 371-vs-373 | tolerance note, no model impact | row |

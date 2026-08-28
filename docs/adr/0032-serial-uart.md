@@ -42,15 +42,21 @@ slice: the first external-oracle run of the whole chipset.
    | `ser_rx_nbits` | u8 | 0 | bits collected this character |
    | `ser_datr` | u16 | 0 | the received word (composition per SRC-9) |
    | `ser_rxd` | u8 | **1** | the live pin level — **idle is MARK (B-3a)**; the seam sets it |
-   | `ser_rx_prev` | u8 | 1 | the pin's previous per-CCK sample — **the twelfth… the start-EDGE detector's memory (B-4): edge-hunting chosen over level-hunting** because a sustained break (UARTBRK looped back) must yield ONE character then silence, not an endless stream of $00 |
+   | `ser_rx_prev` | u8 | 1 | the pin's previous per-CCK sample — **the start-EDGE detector's memory (B-4): edge-hunting chosen over level-hunting** because a sustained break (UARTBRK looped back) must yield ONE character then silence, not an endless stream of $00 |
    | `ser_ovrun` | u8 | 0 | the overrun latch |
    Reset lines explicit (field-by-field, the house pattern — a
    nonzero reset has the CIA $FFFF precedent).
 
 2. **TX (F-SR2, the machine — B-2/B-3 repaired):** a nonzero
    SERDAT write loads `ser_dat` (an all-zeros write does nothing
-   AND raises no TBE edge — m-13, stated); when the shifter is
-   idle, the word moves: `ser_tsr := word << 1`, `ser_dat := 0`,
+   AND raises no TBE edge — m-13, stated); **when `ser_tsr == 0x0001` — the SHIFTER half ALONE (M-18:
+   rev 2 bound "idle" to two predicates, and the full-predicate
+   reading deadlocks TX since a pending word makes it false)** —
+   the word moves AT THE BIT BOUNDARY, the load REPLACING the
+   shift (`ser_tsr := ser_dat << 1` — shifting first would emit a
+   phantom start bit; loading a boundary early would truncate the
+   stop bit); from the stopped state the SERDAT write itself
+   restarts the bit counter. Then `ser_dat := 0`,
    **TBE (INTREQ bit 0) raised at the move** (the edge; SERDATR's
    bit 13 is the LEVEL `ser_dat == 0` — SRC-8, resolved below).
    Bits shift out LSB-first, one per (RATE+1) CCK. **TSRE,
@@ -64,8 +70,17 @@ slice: the first external-oracle run of the whole chipset.
    convergent sources, B-3c). **Evaluated BEFORE each shift**
    (B-2's order clause: check-after runs away forever on the legal
    write $0001; check-before terminates every word — executed by
-   the reviewer). At reset the predicate reads 1 (idle) — the
-   posture DiagROM's register-polling loop requires (B-3b).
+   the reviewer). At reset the predicate reads 1 — grounded on node003D ("Reset
+   by loading into buffer") and node01A3's idle wording (B-3b).
+   **DiagROM's actual polling loop waits on TBE (bit 13), not
+   TSRE — `btst #5,$dff018` at earlystart.s:1051/1081 is a BYTE
+   read of the high lane, bit 5 = word bit 13, DiagROM's own C
+   comment agreeing (B-17's correction; rev 2 promoted attempt
+   1's hazard into a fact with the wrong bit) — and TBE reads 1
+   at reset through D4's SRC-8 resolution: under App A's losing
+   mirror reading, DumpSerial would time out 40 times and latch
+   its own serial output OFF (.onetoomany, bit 31) — the decisive
+   external corroboration, recorded in F-SR4.**
    Worked anchors, from the reviewer's own walk: $01AB = 10 bit
    times; $03AB (two stop bits) = 11; **$0100 (the byte $00) = 10
    — the case rev 1's paraphrase truncated to 2**. **UARTBRK
@@ -109,8 +124,7 @@ slice: the first external-oracle run of the whole chipset.
    character LOADS `ser_datr` (the overwrite DECIDED): the new
    word is present, the unread one destroyed** — "another byte of
    data was received before the previous byte was picked up",
-   rendered deterministically; the choice conventional, in
-   CC-28's row. OVRUN clears when **INTREQ bit 11 specifically**
+   rendered deterministically; the choice conventional — **CC-29's own row (M-19)**. OVRUN clears when **INTREQ bit 11 specifically**
    is cleared (m-14e: the shared SET/CLR tail's first engine-state
    write, keyed on that bit alone — §16.3, named).
 
@@ -207,7 +221,9 @@ slice: the first external-oracle run of the whole chipset.
 - No existing suite touches $018/$030/$032 — **EXECUTED at Gate 2
   by the reviewer (positive-control-validated probe, 134 binaries,
   zero hits)**; Gate 3 inherits the result.
-- Rows at freeze: **SRC-8 RESOLVED (ch. 8's level reading wins)**,
+- Rows at freeze: **SRC-8 RESOLVED (ch. 8's level reading wins; DiagROM's own loop
+  the corroboration; trigger: hardware evidence; owner: the
+  milestone release flow)**,
   **SRC-9** (the bit-8 inversion), **CC-28** (the sampling phase +
   the overrun-overwrite choice), the loose-"mirror" note (OVRUN's
   phantom INTREQ bit), node01A3's bit-14 typo, the 371-truncation
