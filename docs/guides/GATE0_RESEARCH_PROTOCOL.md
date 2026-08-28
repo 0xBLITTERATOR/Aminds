@@ -1,0 +1,177 @@
+# Gate 0 Research Protocol — the two-family source discipline
+
+**Standing:** non-normative guide, subordinate to the Manifest
+(§11.1). It is the operational enforcement of §6.4 (No Fabricated
+Knowledge) and §7.2 (No Magic) for Gate 0 research: it turns "was the
+ground truth actually sourced?" into checks a Gate 2 reviewer can run
+mechanically against the research record, instead of advice the
+record can nod at. Commissioned by Francesco (2026-08-28, in writing)
+after six defects across four releases fell into two recurring
+families. Prospective from here: it does not reopen frozen releases.
+
+**Why two families, stated up front:** the first four founding cases
+are failures to CONSULT a source (it was never fetched, or never
+read). The last two are failures to WEIGH sources that were all
+consulted. A checklist tuned only for "did you search everywhere"
+would have passed both SRC-1 and F-13's ADR-0027 recurrence
+untouched — in both cases everything HAD been searched and read. The
+two families are therefore separate sections with separate
+checklists, and a research record must satisfy both.
+
+---
+
+## Family A — completeness: a source was never consulted
+
+**The rule, once:** *No convenience boundary — chapter scope,
+cached-but-unread status, a completeness claim about fetching, a
+text layer's word count, presumed relevance — may substitute for a
+search of the signal's or register's name across the full node
+corpus, followed by an actual reading of what the search returns.*
+
+**The three mechanisms observed so far** (the commissioning prompt
+named two; the repository's own records show the four occurrences
+split across three — recorded here as found, per the prompt's own
+instruction to verify):
+
+- **A1 — false fetch-completeness:** the record claims a subtree or
+  appendix was "fetched complete" and it was not. R0404's Appendix F
+  ("fetched complete this session" — five nodes unfetched, one of
+  which, node0153, contradicted a decided convention); R0407's RKM
+  ch. 26 (the falsely-complete subtree disproved CC-6's silence
+  premise and forced I-4).
+- **A2 — survey by text layer:** a source survey states what the
+  PDF's text layer surrenders, not what its page count says the
+  document contains. R0408: the UM's Appendix B was scanned images,
+  invisible to text search; the survey missed it until Gate 2.
+- **A3 — reading selection:** a node in cache counted as consulted
+  without being read, including via a chapter-level relevance
+  heuristic. R0409: six on-topic cached nodes unread (F-AG10…F-AG15);
+  node018A's beam-register bit table lives in ch. 8 only because of
+  the light pen, and "ch. 8 = disk/parallel, not relevant" swallowed
+  it — a chapter-level exclusion eating a register-level source.
+
+**The founding cases, cited (four — the count verified against the
+records; the attempt-1 reviewer's own count said "third", skipping
+R0408, and was corrected in R0409's release document):**
+
+1. R0404 Appendix F — erratum recorded at R0405 (release document §3;
+   `CUSTOM_CHIPSET_MILESTONE_STATE.md`, the R0404-erratum block).
+2. R0407 RKM ch. 26 — R0407's release document and the state file's
+   "four errata now recorded" block.
+3. R0408 the scanned Appendix B — same block (the G4 decoder in
+   R0408's docs/ is the repair's artifact).
+4. R0409 the six unread nodes — ADR-0025's status block ("the
+   completeness family's FOURTH occurrence");
+   `releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md`
+   F-1, verbatim.
+
+**Operational checklist — the record must CONTAIN these, so Gate 2
+can check them without trusting prose:**
+
+- [ ] **A-i.** For every register/signal/mechanism the release
+  decides on: the record shows a search of its name (and its
+  documented aliases) across the ENTIRE node corpus — never filtered
+  by chapter, section, or presumed relevance.
+- [ ] **A-ii.** Every node that search returned is LISTED in the
+  record with a one-line disposition: **used** (cited), **consulted
+  and irrelevant** (with the one-line why), or **not read** — and a
+  "not read" disposition on an on-topic node is a finding the record
+  must resolve before Gate 2, not a status it may carry into it.
+  A node in cache with no disposition recorded is NOT a consulted
+  source, full stop.
+- [ ] **A-iii.** Any completeness claim ("fetched complete",
+  "swept to the leaves") is shown, not asserted: extract the link
+  graph and diff it against the cache (the R0405 corrective).
+- [ ] **A-iv.** A source survey states what the document's page
+  count says it contains, not what its text layer surrenders; pages
+  with no text layer are named as such and read as images or
+  decoded (the R0408 corrective).
+- [ ] **A-v.** The record never writes "the sources do not state X"
+  without stating what they DO state adjacent to X (the R0407
+  corrective).
+
+---
+
+## Family B — source weighting: every source was consulted, weighed wrong
+
+**Explicitly a different failure mode from Family A, not a variant:**
+in both founding cases the search was complete and every relevant
+node had been read. The defect was in the weighing.
+
+**The rule, once:** *A source's authority on the specific claim it is
+cited for is assessed on its own terms — never by counting how many
+other sources agree, and never by trusting an isolated sentence
+without cross-checking it against convergent independent evidence.*
+
+**The two mechanisms observed so far:**
+
+- **B1 — false majority:** a numerical tally overrides the one
+  source that specifically constrains the claim, with
+  non-discriminating sources counted as votes. SRC-1 (R0410,
+  ADR-0026): the "2-to-1" against node0089's "this will disable
+  sprite 7" counted two abstentions ("one or more", "some sprites" —
+  each equally compatible with either answer) as votes; retracted on
+  record, node0089 promoted to the constraint the sprite release
+  must satisfy.
+- **B2 — trusted isolation:** a single outlier sentence taken as
+  authoritative without testing it against the convergent body.
+  F-13 (coined at R0395: node0048's parity labelling reverses
+  ch. 6's) — whose dissent ADR-0027 revision 1 then followed AGAIN,
+  putting the Copper on odd slots against F-13's already-ratified
+  resolution; it lost at Gate 2 against the manual's own Figure 6-9
+  and the project's own frozen grid data (every even CCK grid-free —
+  our own `am_chipset.h` transcribes the figure's box "slots
+  available for Blitter, Copper and 68000").
+
+**The founding cases, cited:** SRC-1 —
+`releases/R0410_Bitplane_DMA/docs/gate2_review_attempt2.md` (the
+finding) and `research_bitplane_dma_ground_truth.md:152-173` (the
+retraction as attempt 4 verified it). F-13's ADR-0027 recurrence —
+`releases/R0411_Copper/docs/gate2_review_attempt1.md` (blocker F-2)
+and ADR-0027's status block; F-13's origin is R0395's record.
+
+**Operational checklist:**
+
+- [ ] **B-i.** Any claim resting on a SINGLE source states what
+  independent evidence was checked against it before it was treated
+  as settled — the project's own derived/frozen data, a second
+  primary-source passage, or a worked example inside the source
+  itself. "The manual says so" alone settles nothing an outlier
+  could unsettle.
+- [ ] **B-ii.** Where sources disagree, the resolution names WHY the
+  winning source is more authoritative on that specific point
+  (a figure over a gloss; an executable listing over a comment; the
+  register summary over a narrative sentence) — never merely that
+  more sources said so.
+- [ ] **B-iii.** A count is not a resolution: "N of M agree" without
+  stating what the dissenting minority actually says, and whether
+  the N discriminate at all, is an UNRESOLVED claim. A source
+  compatible with both answers is an abstention, and abstentions
+  are not votes (SRC-1's exact defect).
+- [ ] **B-iv.** A recorded outlier stays recorded: once a conflict
+  is resolved on the record (as F-13 was at R0395), a later release
+  that wants to follow the loser must reopen the resolution
+  explicitly, with new evidence — never silently inherit half of
+  the outlier's sentence.
+
+---
+
+## Relationship to the Manifest, and how Gate 2 uses this
+
+Both families are §6.4 violations in different dress: Family A
+fabricates by OMISSION (deciding as if the unconsulted source did
+not exist), Family B by MISWEIGHING (deciding as if authority were
+arithmetic). §7.2 is why the checklists demand the record SHOW its
+search, dispositions, and resolutions rather than assert them: a
+reviewer at Gate 2 checks A-i…A-v and B-i…B-iv against artifacts in
+the record — the search shown, the disposition list, the link-graph
+diff, the named authority of each winning source. A research record
+that satisfies this guide can still be wrong; it can no longer be
+wrong INVISIBLY.
+
+The guide is deliberately not merged into
+`CONCURRENT_RELEASE_PROTOCOL.md` (release ordering and model policy)
+and not housed in a milestone state file (which becomes closed
+history when its milestone ends): this discipline outlives every
+milestone that does hardware research from here on, including
+Historical Boot and Historical Validation.

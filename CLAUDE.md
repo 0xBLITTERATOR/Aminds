@@ -95,6 +95,11 @@ backstop for when the full Manifest isn't in front of you mid-session.
 - `CPU_MILESTONE_STATE.md`, `MACHINE_TIMING_MILESTONE_STATE.md`,
   `MEMORY_SYSTEM_MILESTONE_STATE.md` — closed history, kept for
   precedent. Not resumption points.
+- `docs/guides/GATE0_RESEARCH_PROTOCOL.md` — the Gate 0 research
+  protocol: the two-family source discipline (completeness; source
+  weighting) every Gate 0 research record is checked against at
+  Gate 2. Installed 2026-08-28 by Francesco's instruction after six
+  defects in two families across R0404–R0411.
 - `docs/guides/CONCURRENT_RELEASE_PROTOCOL.md` — concurrent release batching
   (dependency gating, serialized integration, rollback) and the Gate
   Model Policy (which model runs which Gate — see below).
