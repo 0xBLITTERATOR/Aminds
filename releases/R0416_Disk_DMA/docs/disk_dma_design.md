@@ -1,0 +1,83 @@
+# Disk DMA — Design Document (R0416, Gate 1)
+
+**Status:** design for ADR-0031. The binding mechanism spelling is
+ADR-0031's own decisions (the R0413 lesson: one spelling, in the
+authority chain); this design adds the state table, the register
+map delta and the acceptance shape, restating no mechanism.
+
+## 1. State (every reset line explicit; all zero)
+
+| field | type | note |
+|---|---|---|
+| `dsk_pt` | uint32 | composing $020/$022, `AM_CHIPSET_BPL_PT_MASK` |
+| `dsk_len` | uint16 | raw last DSKLEN write (DMAEN 15 / WRITE 14 / LENGTH 13-0) |
+| `dsk_sync`, `dsk_dat` | uint16 | DSKSYNC; the data buffer |
+| `dsk_lencnt` | uint16 | working length, latched at arming |
+| `dsk_armed`, `dsk_active`, `dsk_synced` | uint8 | the interlock / running / WORDSYNC state |
+| `dsk_byt`, `dsk_bytdata` | uint8 | DSKBYT (cleared on DSKBYTR read) + DATA byte |
+
+## 2. Register decode delta (7 rows + one consumption)
+
+DSKPTH $020 / DSKPTL $022 (composing); DSKLEN $024 (write-path
+arming per ADR D1/D6 — the interlock lives in the store, one
+spelling for CPU and Copper); DSKDAT $026 (store); DSKSYNC $07E
+(store); DSKBYTR $01A (READ: composed live per D1); DSKDATR $008
+(READ: `dsk_dat`, the "ER" nature documented at the row).
+ADKCON.WORDSYNC consumed; MSBSYNC/FAST/PRECOMP/MFMPREC stay
+stored (rows).
+
+## 3. The engine
+
+`dsk_tick` beside `aud_tick`, before the derive block (ADR D7);
+mechanisms per ADR D2-D4 (the boundary entries, CC-25, the read
+engine with sync/resync and the independent DSKSYN, the write
+engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
+
+## 4. Acceptance suites (Gate 3 shape) — new `tests/machine/test_disk_dma.c`
+
+1. Registers: the 7 selects decode; composing pointer; DSKBYTR's
+   live composition (DMAON's three-way AND asserted bit by bit);
+   DSKDATR returns the buffer; W-only/R-only placeholders.
+2. THE ARMING INTERLOCK (the manual's five steps, asserted
+   literally): DMACON.DSKEN alone → nothing; one DSKLEN write
+   with DMAEN → nothing; the second consecutive DMAEN write →
+   active; any bit-15-clear write → disarmed AND stopped;
+   $4000-off-value-value → starts (the exact recommended
+   sequence); re-arming needs the pair again after DSKBLK.
+3. Read DMA end-to-end (bench stream): N words fed → N words in
+   chip RAM at dsk_pt, one per fixed slot ($07/$09/$0B asserted
+   against the grid), pointer +2N masked, DSKBLK (INTREQ bit 1)
+   exactly at lencnt 0; absent-drive posture: armed but no feed →
+   nothing forever, no interrupt.
+4. WORDSYNC: unsynced words DISCARDED; transfer starts with the
+   word FOLLOWING the $4489 match; DSKSYN (bit 12) fires on match
+   with WORDSYNC OFF too (the independence, asserted); resync on
+   every later match (a mid-stream second $4489 re-aligns).
+5. DSKBYTR: DSKBYT set per fed word, cleared on read (the
+   read-side effect through the const path — the CIA/COPJMP
+   precedent); DATA = low byte (CC-25, asserted as the
+   convention); WORDEQUAL true only WHILE matching.
+6. Write DMA: RAM → the output boundary, word-exact, LENGTH
+   words, DSKBLK at 0; WORDSYNC does not gate writes.
+7. The two recorded bugs: asserted ABSENT from the model (the
+   model transfers exactly LENGTH words) with the rows cited —
+   the disclosure test, so the divergence stays visible.
+8. Interrupt levels: DSKBLK level 1, DSKSYN level 5 through the
+   R0407 backbone (derived IPL asserted); ordering vs the audio
+   engine free (disjoint bits — a combined run asserts both).
+9. Determinism (two machines, one frame, disk + audio + display +
+   Copper + sprites all live); no existing suite regression
+   (VERIFIED at Gate 1: no test writes DSKLEN — the sweep found
+   zero hits — so the interlock keeps every existing DMACON.DSKEN
+   write inert BY CONSTRUCTION, the interlock's own point).
+
+## 5. Accuracy classification (§17.6)
+
+| mechanism | class | note |
+|---|---|---|
+| Slot cadence | cycle-accurate in machine time | one word per fixed slot, R0414 anchors |
+| The interlock | behaviorally sourced (node0192's five steps) | the armed-once state |
+| Sync/resync/DSKSYN | behaviorally sourced (node0195) | independence asserted |
+| CC-25 word-granular feed | convention | row; trigger: the drive layer |
+| The two hardware bugs | recorded, not modeled | rows; §6.4 against invented timing |
+| ADKCON MSBSYNC/FAST/PRECOMP/MFMPREC | stored-not-consumed | rows; drive-side |
