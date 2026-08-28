@@ -16,18 +16,30 @@ pot-pin I/O port. No interrupts, no DMA, no arbiter surface.
 
 ## Decisions
 
-1. **State (in `am_chipset_t`, all reset 0, lines explicit):**
-   `pot_cnt[4]` u8 (the counters: 0=P0X,1=P0Y,2=P1X,3=P1Y),
-   `pot_target[4]` u8 (the SEAM value: the count at which the
-   charge crosses the preset — resistance-derived, harness-set;
-   255 = never crosses this frame), `pot_running` u8 (bitmask),
-   `pot_resetline` u8 (the reset-interval countdown), `potgo` u16
-   (the raw written register), `joy_cnt[4]` u8 (0=M0X,1=M0Y,
-   2=M1X,3=M1Y), `joy_pins` u8 (the live pin levels: X/XQ/Y/YQ ×2
-   ports, idle 1 — but stored as raw seam byte reset $FF? NO:
-   reset 0 with the SEAM setting levels; the READ of bits 1/0
-   composes from the pins per F-PT3), `joy_prev` u8 (quadrature
-   memory). TEN scalars/arrays. *(Gate 2 verifies the closure.)*
+1. **State (in `am_chipset_t`; resets explicit below):**
+   `pot_cnt[4]` u8 (the counters: 0=P0X,1=P0Y,2=P1X,3=P1Y; reset
+   0), `pot_target[4]` u8 (the analog SEAM: the count at which
+   the charge crosses the preset — resistance-derived,
+   harness-set; **$FF is the sentinel "never crosses"**, and its
+   reset value — the F-PT6 absent posture: increment every line,
+   WRAP), `pot_running` u8 (bitmask; reset 0), `pot_resetline`
+   u8 (the reset-interval countdown; reset 0), `potgo` u16 (the
+   raw written register; reset 0), `pot_pin` u8 (bits 3-0 = the
+   four pot-pin DIGITAL levels P1Y/P1X/P0Y/P0X — the I/O-port
+   read seam for OUT-clear pins, the level a guest sees at
+   POTGOR 14/12/10/8 and the mouse-button observable; **reset
+   $0F**, pull-up idle high — the R0417 MARK shape. *Not in
+   F-PT6's seam list: added here because F-PT5's read picture
+   requires a level source for undriven pins; Gate 2 judges
+   it*), `joy_cnt[4]` u8 (0=M0X,1=M0Y,2=M1X,3=M1Y; reset 0),
+   `joy_pins` u8 (the eight live quadrature/direction pin
+   levels X/XQ/Y/YQ ×2 ports, raw as the seam last set them;
+   **reset $FF**, pull-up idle high — JOYxDAT bits 1-0 read
+   these live per F-PT3), `joy_prev` u8 (quadrature memory;
+   **reset $FF**, matching `joy_pins` so reset makes no phantom
+   step). ELEVEN scalars/arrays; the three idle-high resets and
+   the $FF sentinel are the only nonzero ones, each transcribed
+   or argued above. *(Gate 2 verifies the closure.)*
 2. **The pot machine (F-PT4):** POTGO write stores `potgo`; if
    START (bit 0): counters := 0, `pot_running` := all,
    `pot_resetline` := **CC-30 — the reset interval PINNED at 8
@@ -51,8 +63,8 @@ pot-pin I/O port. No interrupts, no DMA, no arbiter surface.
    two untouched.
 4. **The I/O port (F-PT5):** POTGOR composes per Figure 8-6's own
    picture: the DAT/pin levels at bits 14/12/10/8 (a pin with OUT
-   set reads its driven DAT; a pin with OUT clear reads the seam
-   level), ZEROS everywhere else — **including bits 7-1, the
+   set reads its driven DAT bit from `potgo`; a pin with OUT
+   clear reads `pot_pin`'s level for it), ZEROS everywhere else — **including bits 7-1, the
    Paula revision ID, modelled 0 ("presently 0" + the figure's
    zeros; the I-8 shape — row, trigger: hardware evidence or a
    source giving a nonzero revision)**. The ~300 µs settle is
@@ -90,8 +102,9 @@ pot-pin I/O port. No interrupts, no DMA, no arbiter surface.
 
 ## Consequences
 
-- Blast radius: the ten fields, 7 decode rows, the two seam
-  entries, the per-line hook. THIRTEEN+1 machine_state_equal
+- Blast radius: the eleven fields, 7 decode rows, the three seam
+  entries (`am_chipset_pot_target`, `am_chipset_pot_pins`,
+  `am_chipset_joy_pins`), the per-line hook. THIRTEEN+1 machine_state_equal
   definitions cover it; test_ports' becomes the fifteenth. No
   existing suite touches the seven selects (to be verified by the
   executed probe sweep at Gate 2 — the R0417 shape).

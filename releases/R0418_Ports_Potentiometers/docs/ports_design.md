@@ -5,8 +5,13 @@ binding spellings.
 
 ## 1. State — ADR D1's list (Gate 2 verifies closure)
 
-All reset 0; the JOY pin seam idles high via the composition (open
-active-low switches read 1), not via stored bytes.
+Eleven fields per ADR D1. Resets all 0 except the transcribed
+idle-high postures (`joy_pins`/`joy_prev` $FF, `pot_pin` $0F —
+pull-up idle, the R0417 MARK shape) and `pot_target` $FF×4 (the
+sentinel: F-PT6's absent posture — never crosses, wrap). Three
+seams: `am_chipset_pot_target(chipset, pot, count)`,
+`am_chipset_pot_pins(chipset, levels)` (digital, bits 3-0),
+`am_chipset_joy_pins(chipset, port, x, xq, y, yq)`.
 
 ## 2. Register map delta
 
