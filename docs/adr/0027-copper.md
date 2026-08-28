@@ -1,7 +1,8 @@
 # ADR-0027 — The Copper: the second DMA participant
 
-- **Status:** **Accepted subject to ratification** (2026-08-28,
-  revision 2 + condition pass; the Gate 2 re-attempt returned PASS
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+  ("OK ratifico ADR-0027"). Previously: Accepted subject to
+  ratification (2026-08-28, revision 2 + condition pass; the Gate 2 re-attempt returned PASS
   WITH CONDITIONS — twelve, all text, applied and diff-verifiable;
   both grave blockers verified fixed by the reviewer's independent
   execution). History: revision 1

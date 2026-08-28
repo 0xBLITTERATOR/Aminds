@@ -29,8 +29,8 @@ day one by `test_agnus_skeleton`'s own COPEN writes; verify
 **26,425/0**; two-attempt Gate 2 — rev 1 FAILED on five blockers,
 the decisive two being the WAIT mask zeroing the unmaskable VP7 and
 the slot parity REVERSED against the code's own even-free grid;
-both reports archived in the release's docs/; **ADR-0027 awaits
-Francesco's ratification**). Before it: R0410 bitplane DMA
+both reports archived in the release's docs/; **ADR-0027 RATIFIED
+2026-08-28**). Before it: R0410 bitplane DMA
 (ADR-0026 ratified), R0409
 Agnus skeleton, R0408 E-synchronized access (H-M4 discharged),
 R0407 interrupt backbone, R0406 CIA implementation, R0405 CIA
@@ -155,8 +155,10 @@ TWO constraint rows from this register — **SRC-1** (node0089's
 DDFSTRT-$30 discrepancy CONSTRAINS the region derivation) and
 **fetch-vs-fixed-grid overlap** (bitplane precedence, F-BP12
 sourced). Own ADR, Gate 2 before freeze, the sweep executed AND
-SHOWN. **ADR-0027 (the Copper) awaits Francesco's ratification** —
-the freeze does not discharge it.
+SHOWN. **ADR-0027 RATIFIED 2026-08-28** — no ADR ratification is
+currently owed. Before the sprites, by Francesco's instruction of the
+same day: execute the Gate 0 Research Protocol prompt (the guide now
+lives at `docs/guides/GATE0_RESEARCH_PROTOCOL.md`).
 
 *(Superseded R0411 next-action text, kept for context:)* the
 MOVE/WAIT/SKIP instruction set (ch. 2, fully cached), its odd-cycle
@@ -280,4 +282,4 @@ two corpus properties worth not rediscovering.
 | **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 RATIFIED 2026-08-28 |
 | **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
 | **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |
-| **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 awaits ratification |
+| **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
