@@ -1,7 +1,6 @@
 # Serial UART — Design Document (R0417, Gate 1)
 
-**Status:** design for ADR-0032 **revision 2** (rev 1 FAILED Gate
-2 on four blockers — report archived). The ADR's decisions are the
+**Status:** design for ADR-0032 **revision 3**. The ADR's decisions are the
 binding spellings; this design carries the state table, the map
 delta and the acceptance shape.
 
@@ -92,5 +91,6 @@ next completion with RBF still pending (the overwrite per CC-29). The seam:
 | TX idle rule | behaviorally sourced (node01A4's position clause + the two-source buffer clause) | `(ser_tsr == $0001) && (ser_dat == 0)`, check-before |
 | RX sampling phase | **CONVENTION CC-28** — the corpus gives the interval, never the phase | floor(3·(RATE+1)/2) after the edge; trigger: hardware evidence or a primary source; owner: the milestone release flow |
 | Overrun overwrite | **CONVENTION CC-29** (its own number — M-19): the new word loads, the unread one destroyed | trigger: hardware evidence; owner: the milestone release flow |
+| SRC-9 | **RESOLVED — ch. 8's Table 8-9 wins on three grounds** (the bit-8 inversion) | trigger: hardware evidence; owner: the milestone release flow |
 | SRC-8 | **RESOLVED — ch. 8's level reading wins** (DiagROM's own polling loop corroborates, B-17) | trigger: hardware evidence; owner: the milestone release flow |
 | 371-vs-373 | tolerance note, no model impact | row |

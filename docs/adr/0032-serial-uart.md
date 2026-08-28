@@ -1,6 +1,17 @@
 # ADR-0032 — The Serial UART
 
-- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+- **Status:** **Accepted subject to ratification** (2026-08-28,
+  revision 3 + the attempt-3 condition pass, flattened-sweep-
+  verified zero survivors). Attempt 2
+  FAILED revision 2 on B-15 (the research record never opened —
+  three repairs unlanded there), B-16 (the design's three retired
+  copies) and B-17 (the DiagROM claim naming the wrong bit), with
+  M-18…M-21/m-22…m-27 — all applied as revision 3 (the record
+  opened and git-proven; the DiagROM correction verified exact
+  against its sources; M-18's move condition unbound). Attempt 3
+  returned PASS WITH CONDITIONS (B-28 the release doc's one
+  surviving copy; the revision labels; four one-liners — applied,
+  flattened-sweep-verified). Revision 1
   FAILED Gate 2 on four blockers (report archived): B-1 SERDATR
   bit 8 INVERTED between the two sources (→ SRC-9, ch. 8 winning
   on three grounds — including Appendix A contradicting its OWN
@@ -113,8 +124,10 @@ slice: the first external-oracle run of the whole chipset.
    App A contradicting its own transmit diagram; App A's gloss
    yielding two stop bits and eight data bits in LONG mode,
    contradicting LONG's definition):** LONG=0: DB7-0 at bits 7-0,
-   STP at bit 8, bit 9 reads 0; LONG=1: DB7-0 at 7-0, DB8 at 8,
-   STP at 9. **Bits 10 and 15-out-of-scope read 0 (m-14a).**
+   STP at bit 8, bit 9 reads 0 (conventional, the placeholder precedent — m-32); LONG=1: DB7-0 at 7-0, DB8 at 8,
+   STP at 9. **Bits 10 and the mode-unused positions read 0 — CONVENTIONAL,
+   the window-placeholder precedent (m-14a/m-32), not a Table 8-9
+   transcription.**
    On completion `ser_datr` loads and **RBF (INTREQ bit 11)
    raises. OVRUN (M-5, the mechanism LABELLED AS INFERENCE): sets
    when a character COMPLETES while INTREQ bit 11 is still
@@ -206,7 +219,8 @@ slice: the first external-oracle run of the whole chipset.
 - **(B) Host bridge as model state** — rejected: §14.2 — the
   model has pins; bytes are the harness's decode.
 - **(C) A TX bit counter** — rejected: the source's own idle rule
-  (the final 1) makes the data self-terminating; a counter would
+  (the 1 in the SHIFTED-OUT POSITION — m-31: the position rule,
+  never popcount) makes the data self-terminating; a counter would
   be a second spelling of the same information.
 - **(D) SERDATR as READ_EFFECT** — rejected: node01A3 is explicit
   that clearing is INTREQ's job; the read has no side effect.

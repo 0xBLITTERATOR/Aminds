@@ -61,7 +61,7 @@ here; the union is unchanged.
 | node01A0 | USED - the UART: 110 to >1M bps, 8/9 bits, overrun detection, RBF/TBE/TSRE |
 | node01A1 | USED - SERPER: N+1 colour clocks per bit; SERPER=(3,579,545/baud)-1 NTSC, PAL constant given; 9600 -> 371 |
 | node01A2 | USED - LONG (SERPER bit 15): 9-bit receive; start + 8/9 data + >=1 stop expected |
-| node01A3 | USED - SERDATR bits verbatim (Table 8-9): OVRUN mirror reset via INTREQ bit 11; RBF mirror; TBE (interrupt on becoming empty, not a mirror per ch.8 - App A says mirror: a divergence to record); TSRE; one character time to clear RBF before OVERRUN |
+| node01A3 | USED - SERDATR bits verbatim (Table 8-9): OVRUN mirror reset via INTREQ bit 11; RBF mirror; TBE — **SRC-8, RESOLVED: ch. 8's level reading wins** (the R0416 SRC-7 shape; full resolution in F-SR4); TSRE; one character time to clear RBF before OVERRUN |
 | node01A4 | USED - TX: SERDAT write starts transmission; internal shift register; TBE when SERDAT free; LSB first; start bit auto; TSRE = a 1 in the BIT-SHIFTED-OUT POSITION, rest zeros (== $0001 — the position clause, B-2), AND the buffer empty (node01A3+node003D convergent, B-15d); new nonzero load restarts |
 | node01A5 | USED - stop bits are part of the written word; all-zeros write starts NOTHING |
 | node01AB | CONSULTED - front matter/untitled |
