@@ -38,5 +38,25 @@ medium, NO ADF (triggers intact).
 - **Gate 1 line, corrected per B-5:** the "no casualty" claim was
   too narrow — reads of the seven new selects were unswept; one
   silent-rot witness exists ($DFF008), repaired at Gate 3.
-- **Gate 2, re-attempt:** after Francesco's B-1 decision + the
-  spec.
+- **Gate 2, attempt 2 (2026-08-28, scoped): FAIL** — the fold's
+  accounting: B-6 the cascade deeper than declared; B-7 the
+  amendment surface wider (ADR-0015 D2(b), ADR-0022, the header
+  contract block — all amended in place at rev 3); B-8 CC-27's
+  "unsourced" premise FALSE (node0060 defines ER; the silent-grep
+  cause became the guide's A-iv-bis); B-9 the witness pinned
+  ($DFF1F6); B-10 the re-arming assertions. Francesco's option (A)
+  confirmed viable: the de-consted tree built and ran 133/133.
+  Applied as rev 3. Report archived.
+- **Gate 2, attempt 3 (2026-08-28, scoped): FAIL** — B-11 the
+  cascade is FOURTEEN signatures (minimal closure; attempt 2's
+  seven was its own miscount — 26,908/0 re-confirmed on the
+  minimal fold); B-12 B-8's repair had missed the design's two
+  copies; B-13 the Consequences bullet and the ADR-0026 note
+  carried retracted claims. M-18…M-22 (check-4 scope pinned to all
+  of src/machine/; the witness ground corrected to the manual's
+  own RESERVED rows — exactly twelve never-listed offsets),
+  m-17…m-20 (including the SECOND rot-prone witness at $DFF180,
+  named for the Denise release). Applied as rev 4. Report
+  archived.
+- **Gate 2, attempt 4 (scoped: B-11/B-12/B-13 verification):** in
+  progress.

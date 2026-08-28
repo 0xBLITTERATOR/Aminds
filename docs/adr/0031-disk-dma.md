@@ -3,7 +3,9 @@
 - **Status:** **Proposed, revision 3** (2026-08-28). Revision 2
   resolved B-1 per Francesco's option (A); attempt 2 then FAILED it
   on the fold's ACCOUNTING (report archived): B-6 the de-const
-  cascade is SEVEN signatures, proven by compilation (and the fold
+  cascade is FOURTEEN signatures (attempt 3's minimal-closure proof;
+  attempt 2's own 'seven' was a miscount, inherited then corrected;
+  and the fold
   is behaviour-neutral — 133/133 binaries green on the de-consted
   tree); B-7 the const contract's amendment surface is wider
   (ADR-0015 D2(b), ADR-0022's restatement, the am_memory.h block);
@@ -112,14 +114,20 @@ later without re-deciding anything.
    **THE WRITE PATH — D9, decided per Francesco's option (A)
    (2026-08-28, in writing: "Approvo l'opzione (A). Procedete con
    l'amendment a D4 dentro R0416"):** the threaded storage view
-   becomes NON-CONST (`struct am_memory *`) — **SEVEN signatures,
-   enumerated (attempt 2's B-6, proven by compilation; rev 2
-   declared five): `am_chipset_tick`, `am_bus_cpu_cycle`, and the
-   const-context cascade behind it — the static `bus_cycle`, the
-   PUBLIC `am_memory_read8/16/32`, the PUBLIC `am_cpu_reset`, and
-   `resolve_conditional_branch`/`resolve_dbcc`** (`am_bus_settle`/
-   `elapse`/`instruction_boundary` are called with non-const memory
-   already and cost nothing). **R0103's conclusion is RETIRED BY
+   becomes NON-CONST (`struct am_memory *`) — **FOURTEEN signatures,
+   enumerated (attempt 3's B-11, the minimal-closure compilation —
+   seven build rounds; rev 2 declared five, rev 3 seven, both
+   short): `am_chipset_tick`; `am_bus_cpu_cycle`; `am_bus_settle`;
+   `am_bus_elapse`; `am_bus_instruction_boundary`; the `am_bus.c`
+   statics `enter_one_cck` and `settle_debt`; the `am_memory.c`
+   static `bus_cycle`; the PUBLIC `am_memory_read8/16/32`; the
+   PUBLIC `am_cpu_reset`; `resolve_conditional_branch`;
+   `resolve_dbcc`. FOUR public headers change (`am_bus.h` ×4,
+   `am_chipset.h`, `am_memory.h` ×3, `am_cpu.h`). The settle/
+   elapse/instruction_boundary trio's CALLERS are unaffected (the
+   call sites already hold non-const memory) but their SIGNATURES
+   change — rev 3's "cost nothing" is retired.** **R0103's
+   conclusion is RETIRED BY
    NAME:** its CMakeLists note — "`am_cpu_reset`,
    `resolve_conditional_branch`, and `resolve_dbcc` correctly
    remain `const am_memory_t *` — they genuinely only read
@@ -176,7 +184,9 @@ later without re-deciding anything.
    SURVIVES suspend (it clears with `dsk_active`, which suspend
    does not touch) — a resumed transfer continues mid-stream
    without re-syncing, a stated choice no source makes (part of
-   CC-26's row) (the program then writes $4000 per the
+   CC-26's row). At COMPLETION (lencnt 0), the program performs
+   the manual's step 5 ($4000) — the model does not do it for
+   them (m-17: this clause belongs to completion, not suspend) (the program then writes $4000 per the
    manual's step 5 — the model does not do it for them).
 4. **The write engine (F-DK8):** with dsk_len.14, RAM → `dsk_dat`
    at the channel's slots, delivered to the drive boundary's
@@ -278,10 +288,10 @@ later without re-deciding anything.
   7 decode rows + ADKCON.WORDSYNC consumption, `dsk_tick` + call,
   the two boundary entries, DSKBYTR's non-const read entry —
   **plus D9's write path (B-1 RESOLVED, Francesco's option (A)):
-  the non-const threading through `am_chipset_tick` and the four
-  bus entries — a declared cross-module API change; ADR-0026 D4
-  amended in place; rev 1's "no bus change of any kind" shape
-  retired**. No arbiter or trace change (structural: odd slots
+  the non-const threading — the FOURTEEN-signature cascade D9
+  enumerates, across four TUs and four public headers; ADR-0026
+  D4, ADR-0015 D2(b) and ADR-0022's restatement amended in place;
+  rev 1's "no bus change of any kind" shape retired**. No arbiter or trace change (structural: odd slots
   below the clamp).
 - The TWELVE machine_state_equal memcmps cover the new state
   automatically. **The casualty claim, RESTATED over READS of all
@@ -301,7 +311,11 @@ later without re-deciding anything.
   drive layer or hardware evidence), CC-27 (as rewritten, B-8),
   SRC-7 (DMAON three-way), the two recorded bugs (each with its
   own reason and the DSKBLK-never-fires observable), the
-  stored-not-consumed ADKCON bits, the INDEX deferral, **the
+  stored-not-consumed ADKCON bits, the INDEX deferral, **the second rot-prone witness NAMED for the
+  Denise release (m-20: `test_agnus_skeleton`'s $DFF180/COLOR00
+  "unclaimed" probe will rot when the colour registers land —
+  R0416 establishes the permanent-witness convention, Denise
+  applies it)**, **the
   read-only-by-discipline residual (M-12): guarded by
   check_bus_discipline check (4) from Gate 3 on; owner: the
   milestone release flow; trigger: any second storage-writing

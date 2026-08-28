@@ -30,7 +30,7 @@ stored (rows).
 
 ## 3. The engine
 
-`dsk_tick` beside `aud_tick`, before the derive block (ADR D7);
+`dsk_tick` beside `aud_tick`, before `derive_ipl` (ADR D7, m-19);
 mechanisms per ADR D2-D4 (the boundary entries, CC-25, the read
 engine with sync/resync and the independent DSKSYN, the write
 engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
@@ -91,6 +91,6 @@ engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
 | CC-25 word-granular feed + WORDEQUAL's stable rendering (M-8) | convention | row; trigger: the drive layer |
 | SRC-7 (DMAON: ch.8 three-way vs App A two-way) | three-way modelled | row |
 | CC-26 (input overrun: a word arriving before the buffered one moves OVERWRITES it — data loss, disclosed; M-5) | convention | row; trigger: the drive layer |
-| CC-27 (DSKDATR reads `dsk_dat` — "ER" undefined anywhere) | convention | row |
+| CC-27 (DSKDATR: CPU reads return `dsk_dat`) | **modelled divergence from a sourced statement** — node0060's ER legend ("initiated by Agnus timing… Register used by DMA channel only"); the source does not state CPU-read behavior | row; trigger: hardware evidence |
 | The two hardware bugs | recorded, not modeled | rows; EACH ON ITS OWN GROUND (M-14): bug 1 below word granularity, bug 2 nondeterministic; the observable: real hardware's DSKBLK may never fire, the model's always does |
 | ADKCON MSBSYNC/FAST/PRECOMP/MFMPREC | stored-not-consumed | rows; drive-side |

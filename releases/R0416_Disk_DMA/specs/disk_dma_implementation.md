@@ -1,15 +1,18 @@
 # R0416 — Disk DMA Implementation Specification (binding)
 
-Authority (§11.1): ADR-0031 rev 2 (B-1 resolved per Francesco's
-option (A)) + the design. Where this names a decision or value, do
+Authority (§11.1): ADR-0031 **revision 4** + the design rev 4. Where this names a decision or value, do
 not re-decide it.
 
 ## S-1 The write path (D9 — the release's structural change)
-**SEVEN signatures** become non-const (B-6, the compilation-proven
-cascade): `am_chipset_tick`; `am_bus_cpu_cycle`; `bus_cycle`
-(static, am_memory.c); `am_memory_read8/16/32` (PUBLIC);
-`am_cpu_reset` (PUBLIC); `resolve_conditional_branch`;
-`resolve_dbcc`. Every existing engine's code is UNCHANGED.
+**FOURTEEN signatures** become non-const (B-11, the
+minimal-closure compilation): `am_chipset_tick`;
+`am_bus_cpu_cycle`; `am_bus_settle`; `am_bus_elapse`;
+`am_bus_instruction_boundary`; `enter_one_cck` (static, am_bus.c);
+`settle_debt` (static, am_bus.c); `bus_cycle` (static,
+am_memory.c); `am_memory_read8/16/32` (PUBLIC); `am_cpu_reset`
+(PUBLIC); `resolve_conditional_branch`; `resolve_dbcc`. Four
+public headers change (am_bus.h ×4, am_chipset.h, am_memory.h ×3,
+am_cpu.h). Every existing engine's code is UNCHANGED.
 **R0103's CMakeLists note is retired by name** (quoted in D9) —
 reword that comment block citing ADR-0031. The amendment surface
 (B-7), ALL rewritten this release: ADR-0026 D4 note (done rev 2;
@@ -17,9 +20,11 @@ its malformed blockquote repaired per m-9); **ADR-0015 D2
 obligation (b) amended in place**; **ADR-0022's Consequences
 sentence re-restated**; `am_memory.h:61-82` contract block;
 `am_memory.c:735-737` and `:228`; `am_chipset.h:~1661`.
-**check_bus_discipline.sh gains check (4):**
-`am_memory_storage_write*` permitted in `am_chipset.c` alone
-(M-12's mechanical guard).
+**check_bus_discipline.sh gains check (4), scope PINNED (M-19):
+it sweeps ALL of `src/machine/` — not the participant list —
+forbidding `am_memory_storage_write*` everywhere except
+`am_chipset.c`; this covers `am_bus.c` and `am_machine.c`, which
+is exactly where the fold puts new non-const storage views.**
 
 ## S-2 Chipset state
 ADR D1: NINE scalars (`dsk_pt` u32 composing under
@@ -73,10 +78,14 @@ const path; group 7's disclosure tests (the model transfers
 exactly LENGTH; the two recorded bugs cited); group 9's
 suspend/resume and **the B-5 witness repair, address PINNED (B-9): move
 test_agnus_skeleton:1077's $DFF008 probe to `$DFF1F6` — one of
-the 35 even offsets Appendix B's own address-order table NEVER
-lists ($1E6-$1FC permanently unlisted, $1FE excepted for the
-Copper NO-OP convention) — and correct its label ($008 is
-DSKDATR, not "DSKPTH's low word"), count-preserving, reported**.
+EXACTLY TWELVE even offsets Appendix B's address-order table never
+lists ($1E6-$1FC; the table lists 244 of 256 — attempt 3's
+re-extraction corrected attempt 2's 35; $1FE IS listed, as
+NO-OP(NULL)) — and the ground is STRONGER than silence: the
+table's own terminal rows read "RESERVED 1110X / 1111X", the
+manual DECLARING the block reserved (M-20, the A-v-grade
+statement) — and correct its label ($008 is DSKDATR, not
+"DSKPTH's low word"), count-preserving, reported**.
 Suite 2 per the design's B-10 rewording (both re-arming
 assertions).
 Register in CMakeLists under verify.
@@ -84,7 +93,8 @@ Register in CMakeLists under verify.
 ## S-6 Regression discipline
 `verify`: 26,908/0 before; after — every prior suite unchanged
 except the justified witness repair (reported), plus test_disk_dma
-fully passing; `check_bus_discipline.sh` all three checks.
+fully passing; `check_bus_discipline.sh` all FOUR checks (check (4) added by
+this release — M-18).
 Smallest Correct Change: the de-consting touches the SEVEN
 signatures and the one new writer, nothing else. C99 house style, node/F-DK
 citations.

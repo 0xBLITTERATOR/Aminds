@@ -115,7 +115,9 @@ owning releases).
   13-0); DSKDAT $026 W / **DSKDATR $008 "ER" — an EARLY-READ dummy
   address, a register CLASS the decode table has not met before — **SOURCED at rev 3: node0060's ER legend (B-8), quoted in the ADR; CC-27 is a modelled divergence from that statement, not an unsourced convention**;
   DSKBYTR $01A R (DSKBYT 15 cleared-on-read, DMAON 14 = DSKLEN.
-  DMAEN & DMACON.DSKEN & DMACON.DMAEN — node0193's own AND,
+  DMAEN & DMACON.DSKEN & DMACON.DMAEN — node0193's three-way AND;
+  **node0030 prints a TWO-WAY mirror omitting DSKEN — SRC-7, the
+  chapter table wins (m-18: the conflict noted here too)**,
   DISKWRITE 13, WORDEQUAL 12 "true only while the input stream
   matches", DATA 7-0); DSKSYNC $07E (typically $4489); ADKCON's
   disk bits (stored since R0413): PRECOMP 14-13, MFMPREC 12,

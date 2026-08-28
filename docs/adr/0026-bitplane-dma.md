@@ -255,14 +255,17 @@ BPLxDAT latches as inspectable state.
    > writing):** the threaded storage view is NO LONGER CONST —
    > R0416's disk read DMA is the model's first memory-WRITING
    > channel, and the view threads as `struct am_memory *` through
-   > `am_chipset_tick` and the four bus entry points. The
+   > the FOURTEEN-signature cascade ADR-0031 D9 enumerates. The
    > read-only property this paragraph argued from becomes a
    > DISCIPLINE, not a type: every engine except the disk write
    > path still only reads (the bus-discipline check's
    > storage-sextet rule enforces the spelling), and the
    > re-entrancy argument is RE-MADE in ADR-0031 D9 — a storage
-   > write is a pure byte store (no chipset re-entry, no decode,
-   > no derive), its one writer is `dsk_tick`, and the masked
+   > write decodes only through `resolve_cycle`, which is
+   > bus-blind, chipset-blind and overlay-blind (ADR-0016 U10),
+   > WHICH IS WHY it cannot re-enter (no chipset dispatch, no
+   > derive); its one writer is `dsk_tick`, the cascade is the
+   > FOURTEEN signatures ADR-0031 D9 enumerates, and the masked
    > pointer (bits 18:1) lands inside chip RAM infallibly.
 
    `check_bus_discipline.sh`'s am_cpu-side
