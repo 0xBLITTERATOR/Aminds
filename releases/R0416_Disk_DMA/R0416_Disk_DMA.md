@@ -1,6 +1,6 @@
 # R0416 — Disk DMA
 
-**Status:** OPEN, at Gate 2 — **Date:** 2026-08-28 — **New ADR:**
+**Status:** FROZEN — **Date:** 2026-08-28 — **New ADR:**
 ADR-0031 (Proposed) — Gate 2 via `gate-architecture-review`;
 Gate 3 escalation per rule 13.
 
@@ -143,3 +143,21 @@ medium, NO ADF (triggers intact).
     introduced, so the expected scope is a rebuild plus the standing
     per-component check, not new target-side machinery.
 - **Gate 4:** next — and it OWNS the D1 amendment above.
+
+- **Gate 4 (2026-08-28, independent confirmation):** `verify`
+  re-run: **27,017 PASS / 0 FAIL** (26,908 + test_disk_dma's 108 +
+  check (4)'s line); four discipline checks green; the engines'
+  const-ness verified per-line (`bpl/cop/spr/aud_tick` keep
+  `const struct am_memory *`; only `dsk_tick` is non-const); the
+  untimed READ trio stays const (the §15.7 observation path
+  provably read-only); exactly one changed line across all prior
+  suites — the reported witness repair (111/111 preserved). **The
+  one rule-14 deviation adjudicated and ACCEPTED: `dsk_datpend`,
+  the TENTH scalar — D1 amended (the R0413 `aud_datpend`
+  precedent, same shape: found at Gate 3, recorded not silently
+  made, amended at Gate 4).** The two test-authoring findings
+  accepted as recorded (the WORDEQUAL-true-at-reset comparator
+  answer asserted against future "fixes"; DSKSYN as a
+  feed-synchronous edge with the per-CCK silence asserted).
+- **Gate 5 (2026-08-28): FROZEN.** ADR-0031 awaits Francesco's
+  ratification.
