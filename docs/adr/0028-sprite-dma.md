@@ -1,13 +1,21 @@
 # ADR-0028 — Sprite DMA: the eight fixed-slot channels
 
-- **Status:** **Proposed, revision 3** (2026-08-28) — the Gate 2
+- **Status:** **Accepted subject to ratification** (2026-08-28,
+  revision 3 + the blind review's notes pass). The Gate 2
   re-attempt returned **PASS WITH CONDITIONS** (eleven, C-16…C-26,
   all applied and diff-verifiable; all three attempt-1 blockers
   verified repaired by the reviewer's own execution — the slot map
   against the frozen function, the three state-machine walks, the
   Copper timing behind CC-21 re-derived, the full steal table
-  rebuilt from the live engine, 12/12). Awaiting the independent
-  blind second review, then Francesco's approval. Revision 1
+  rebuilt from the live engine, 12/12). The independent BLIND
+  second review (run without access to the Gate 2 reports,
+  archived as `independent_adr0028_review.md`) returned **CONCUR
+  WITH NOTES** — eleven notes N-1…N-11, all applied, ratification
+  recommended; its two real catches: CC-20's invariant was
+  conditional on the vertical gate (N-1, now disclosed with its
+  corner), and the (0,0) rival's null-sprite justification was a
+  rev-1 fossil (N-2, corrected — the stale-pointer argument alone
+  is decisive). Awaiting Francesco's ratification. Revision 1
   FAILED Gate 2 on three specification blockers (the report, verified
   by execution, is archived as the release's
   `docs/gate2_review_attempt1.md`): F-1 the slot closed form placed

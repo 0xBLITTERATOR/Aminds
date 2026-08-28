@@ -58,5 +58,16 @@ deferred, named (F-SP11).
   patterns stated; CC-19's trigger and owner; the 8-per-line cost;
   node0088 as shape-corroboration, not a vote. Report archived
   (`docs/gate2_review_attempt2.md`). ADR-0028 at revision 3.
-- **Independent blind second review:** in progress (the R0398
-  standing requirement, before Francesco's approval).
+- **Independent blind second review (2026-08-28): CONCUR WITH
+  NOTES.** Run blind (no access to the Gate 2 reports); every
+  check re-executed from sources and frozen code — six
+  state-machine walks including the manual's 13-pair reuse
+  structure reproduced word-for-word, the steal table 12/12, the
+  CC-21 demonstration and its five-of-eight rival table re-derived
+  independently. Eleven notes N-1…N-11 applied (the two catches:
+  CC-20's invariant conditional on the vertical gate, with the
+  DIWSTRT-0 corner now disclosed and suite-rowed; the rival's
+  null-sprite clause a rev-1 fossil, corrected). Report archived
+  (`docs/independent_adr0028_review.md`). ADR-0028: **Accepted
+  subject to ratification**.
+- **Gate 3 (Opus, rule 13):** next.
