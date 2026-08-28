@@ -158,3 +158,119 @@ design rev 2 — with one deliberate difference: rev 2 uses an
 in-band `pot_target` plus a separate `pot_open` bitmask (rather than
 widening the field), which satisfies F-8/D-2 while keeping the array
 byte-sized.
+
+---
+
+# Gate 2, attempt 2 — the two verdicts (2026-08-29)
+
+Same protocol: two fresh-context Opus reviewers, run in parallel,
+no contact. Findings preserved; connecting prose condensed by the
+orchestrating session; every source claim re-verified independently
+before being acted on.
+
+## Verdicts
+
+- **Primary Architecture Review: FAIL** — one blocking finding,
+  seven majors, twelve minors.
+- **Blind independent second review: UNSOUND** — one blocking, three
+  majors.
+
+Both reached the *same* blocking finding independently, and both
+explicitly said the release should **not** return to Gate 0: the
+Gate 0 record rev 2 was verified sound (the 56-node union
+reproduced byte-exactly; twenty-three dispositions spot-checked
+against node text; Family B reasoning correct), and all three of
+attempt 1's model errors were confirmed genuinely repaired.
+
+## The blocking finding (B-1 / D-1)
+
+CC-35 specified that a phase delta of 2 — both pins of a pair
+changing between samples — leaves the counter unchanged, on the
+grounds that the corpus states no behaviour for it. Two of the four
+joystick diagonals close both pins of ONE pair (forward+left on the
+Y pair; back+right on the X pair — node00FF's and node010A's pin
+tables), so a held diagonal read as no direction pressed, and the
+desynchronisation persisted because releasing it is also a delta-2
+event. node0183: "When the stick is pressed diagonally, two
+adjacent switches are activated. The total number of possible
+directions from a digital joystick is 8."
+
+The claimed silence does not exist. node0038 twice states that the
+low bits report the pins ("may be read to determine the state of
+these two clock pins"; the LEFT/RIGHT functions are "directly
+available on the Y1 and X1 bits"); node017F's Figure 8-2 is a truth
+table with no illegal row; node010B says the registers are "always
+valid and may be read at any time". The real silence is narrower —
+whether the *upper six bits* carry on a simultaneous change — and
+that is what CC-35 now covers.
+
+Both reviewers noted the finding falsified the ADR's own D1/D3
+invariant, and the primary added that it was the same shape as
+revision 1's CC-30 defect: a convention declared over a source that
+speaks (§6.4).
+
+## Majors
+
+- **M-1 / C-3** — D7's "CPU **or Copper** write" is false for both
+  registers. node0060 marks all seven offsets `*` ("Address not
+  writable by the Copper"); node00AC puts the CDANG range at
+  $03E-$07E; `cop_move_allowed` returns 0 below $040. Lineage: the
+  record marked node0060 USED but extracted only two of its three
+  columns. Consequence: a suite-12 test written with a MOVE would
+  have passed while testing nothing.
+- **M-2** — the §7.7 witness re-point named no replacement offset,
+  a verbatim repeat of R0416's own Gate 2 finding B-9 ("a binding
+  specification that instructs Gate 3 to choose an address is Gate
+  3 inventing a decision").
+- **M-3 / B-1(blind)** — the Gate 0 record still carried revision
+  1's convention numbers in three places, including re-assigning
+  the retired CC-30 to a live convention. The record is what the
+  milestone register is transcribed from at freeze.
+- **M-4 / B-2(blind)** — `specs/ports_implementation.md` carried an
+  unimplementable draft fragment beside the real rule, in the
+  artifact §11.1 ranks above the acceptance tests.
+- **M-5** — the spec bound `am_chipset_reset` and not
+  `am_chipset_init`; `am_machine_init` reaches an
+  initialised-not-reset machine, where the three nonzero fields
+  would have been wrong.
+- **M-6 / E-11(blind)** — design suite 7 made Table 8-2 an
+  acceptance vector. It is software direction guidance and carries
+  the manual's own modulo-**255** arithmetic ("255 − (200−45) =
+  100"), where an 8-bit counter wraps modulo 256; transcribing it
+  would have encoded the AHRM's off-by-one into the model.
+- **M-7** — six missing acceptance surfaces: the nine-field reset
+  enumeration (the project's own standing discipline), init without
+  reset, the two diagonals, the seams' error contracts,
+  wrong-direction access on the five read rows, and CC-33 left
+  unwitnessed.
+- **C-1(blind)** — the three seams returned `void` where every
+  other chipset entry point returns `am_status_t`, making
+  `AM_ERROR_NOT_INITIALIZED` unreportable and leaving indices
+  unvalidated.
+- **C-2(blind)** — the "255 at the last countable line" criterion
+  was placement-dependent and unsatisfiable for the POTGO placement
+  node0186 itself recommends.
+
+## What both reviewers affirmed, and revision 3 did not reopen
+
+The Gate 0 record's union, dispositions and Family B reasoning;
+D4's read composition (verified against node018B and Figure 8-6 as
+an image); D2's profile-keyed window and the 262 − 7 = 255 closure;
+the in-band target plus open-bitmask repair — which the primary
+judged **better than the widening it had itself proposed at attempt
+1**, because node010D's distinction is categorical rather than
+extremal; D8's amendment and its positive case, tested by the
+primary against every register in Denise's column; the D6 placement
+argument and the ADR-0023 D3 conclusion; the blast radius, swept
+independently by both.
+
+## Gate 3 model, recorded for the attempt that passes
+
+The primary noted that rule 13 puts Gate 3 on **Opus** by default
+for this release (escalated by Gate 0's own finding), and that
+nothing found argues for Fable — the two hard questions (the
+quadrature algebra and the read direction) are now settled against
+primary sources. It also asked that any state-shape change in the
+repair be stated to Gate 3 explicitly rather than discovered.
+**Revision 3 contains one: the quadrature step moved out of the
+tick and into `am_chipset_joy_pins`.**
