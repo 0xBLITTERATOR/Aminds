@@ -25,5 +25,30 @@ decomposition decided at Gate 0: audio → disk → serial → ports.
   class; CC-22's disclosed timing compression; attach as
   register-observable dataflow; the manual-mode entry inside the
   same machine).
-- **Gate 2:** in progress. **The ADR-0008 Exec-Architecture
-  principle ratification is DUE at this Gate 2 (§3's owed list).**
+- **Gate 2, attempt 1 (2026-08-28): FAIL** — four blockers, all
+  verified by the reviewer's execution: F-1 a napnav inversion in
+  the transcription (16× proof); F-2 the exit arc's provenance
+  false (the figure literally prints the De-Morgan form; rev 1's
+  "arc line artifact" story withdrawn); F-3 Gate 0 reopened — the
+  corpus text-complete but not source-complete, Figure 6-9 never
+  read, I-10 circular on an unsourced comment (**the F-3 repair
+  uncovered the grid anchor erratum and became R0414, ratified**);
+  F-4 the interrupt derivation and tick ordering undecided. Plus
+  F-5…F-18. Report archived (`docs/gate2_review_attempt1.md`).
+  The reviewer also discharged the ADR-0008 HAL review half (the
+  trigger has not fired; re-pointed to the audio-output release);
+  the §25 ratification and the re-pointing acknowledgment are
+  SUSPENDED at Francesco's instruction.
+- **Gate 1 rework (2026-08-28), rev 2 on the corrected grid:** the
+  binding arc table moved INTO ADR-0029 (F-6); D7 decides the
+  derivation route (aud_tick before the derive block — ADR-0023 D3
+  survives unamended, the contract stated both directions); attach
+  delivers at the modulator's period-timeout instants (F-5); the
+  sq2-0 state encoding (F-11); aud_dmasen the thirteenth field
+  (F-12); ADKCON bit 11 → the serial release (F-13); the pointer
+  mask named (F-14); the casualty named precisely — agnus_skeleton
+  line 848's exact INTREQR assertion will break (F-15); the two
+  worked vectors unfused (F-16); the zero-register wrap derived
+  (F-17); rows with owners and triggers (F-18); audio anchors
+  $0D+2x throughout (R0414).
+- **Gate 2, re-attempt:** in progress.
