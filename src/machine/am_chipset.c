@@ -235,6 +235,25 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
      * terms. am_chipset_reset zeroes them EXPLICITLY, because it may not
      * memset the whole struct: `initialized` has to survive a reset.
      */
+    /*
+     * R0417 (ADR-0032 Decision 1): THREE OF THE UART'S ELEVEN SCALARS
+     * RESET NONZERO, so three of them need a line here that the memset
+     * above cannot give them. This is am_cia_init's own shape - that
+     * function memsets and then writes node0153's two $FFFF timer
+     * latches - and the reason is the same: the values are the SOURCES'
+     * OWN IDLE PICTURES, not zeros.
+     *
+     * `ser_tsr` is Figure 8-12's empty shift register (the one bit in
+     * the bit-shifted-out position), and `ser_rxd` / `ser_rx_prev` are
+     * the MARK level a serial line idles at. am_chipset_reset writes
+     * the same three values EXPLICITLY, because it may not memset the
+     * whole struct - `initialized` has to survive a reset - and the two
+     * functions agreeing is what makes a freshly composed machine and a
+     * freshly reset one the same machine.
+     */
+    chipset->ser_tsr = AM_CHIPSET_SER_TSR_IDLE;
+    chipset->ser_rxd = 1u;
+    chipset->ser_rx_prev = 1u;
     status = am_cia_init(&chipset->cia_a);
     if (status != AM_OK) {
         return status;
@@ -562,6 +581,48 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->dsk_bytdata = 0u;
     chipset->dsk_datpend = 0u;
     /*
+     * R0417 (ADR-0032 Decision 1), under the SAME node0171 sentence a
+     * sixth time: Paula's UART resets with the rest of the chipset, and
+     * every one of its eleven fields has its own line here for the
+     * reason the five blocks above give - a field left out keeps its
+     * pre-reset value, and one omission is a non-deterministic machine.
+     *
+     * EIGHT OF THE ELEVEN ARE ZERO on CC-13's shape over the same
+     * node0171 silence. THE OTHER THREE ARE NOT CONVENTIONS AT ALL, and
+     * that is the difference worth stating: they are TRANSCRIBED IDLE
+     * PICTURES, the way the CIA's $FFFF timer latches are (node0153),
+     * and each has a source of its own -
+     *
+     *   ser_tsr $0001  node01A4's "a 1 bit present in the
+     *                  bit-shifted-out position, and the rest of the
+     *                  bits are zeros", which is Figure 8-12's picture
+     *                  of the shift register at rest.
+     *   ser_rxd 1      the MARK level. And ser_rx_prev 1 with it, so
+     *                  that the receiver's edge detector starts from
+     *                  the level the line is actually at.
+     *
+     * What all this MEANS at reset is worth deriving rather than
+     * discovering, because it is what DiagROM meets on its first
+     * instruction: the TSRE predicate `(ser_tsr == $0001) && (ser_dat
+     * == 0)` reads 1, SERDATR's TBE level `ser_dat == 0` reads 1, and
+     * RXD reads 1. A program that polls "is the transmitter ready"
+     * before its first SERDAT write - which is exactly what DiagROM's
+     * `btst #5,$dff018` does - is answered YES immediately, rather than
+     * spinning until a timeout it would then latch against itself
+     * (F-SR4).
+     */
+    chipset->ser_per = 0u;
+    chipset->ser_dat = 0u;
+    chipset->ser_tsr = AM_CHIPSET_SER_TSR_IDLE;
+    chipset->ser_tx_cnt = 0u;
+    chipset->ser_rsr = 0u;
+    chipset->ser_rx_cnt = 0u;
+    chipset->ser_datr = 0u;
+    chipset->ser_rx_nbits = 0u;
+    chipset->ser_rxd = 1u;
+    chipset->ser_rx_prev = 1u;
+    chipset->ser_ovrun = 0u;
+    /*
      * R0406: and both CIAs go to node0153's documented RES state -
      * "the port pins are set as inputs and port registers to zero ...
      * the timer control registers are set to zero and the timer latches
@@ -690,6 +751,88 @@ am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
          */
         *out_value = chipset->dsk_dat;
         return AM_OK;
+    case AM_CHIPSET_CUSTOM_SERDATR: {
+        /*
+         * R0417 (ADR-0032 Decision 4) - SERDATR $018, THE UART'S ONLY
+         * READABLE REGISTER, composed LIVE from six sources and storing
+         * none of the composition. node01A3's Table 8-9, field by
+         * field, with the two fields that are NOT what the appendix
+         * calls them argued where a reader will meet them:
+         *
+         *   bit 15 OVRUN  `ser_ovrun`, ITS OWN LATCH. Chapter 8 calls
+         *                 this bit a "mirror" of an INTREQ bit that
+         *                 DOES NOT EXIST - node0036's table has no
+         *                 OVRUN bit - so the word "mirror" is loose on
+         *                 this side too, and the latch is the only
+         *                 thing there is to read. It clears when INTREQ
+         *                 bit 11 is cleared and at no other time
+         *                 (node01A3: "reset by resetting INTREQ bit
+         *                 11"); the clear itself lives on the write
+         *                 path, keyed on that bit alone.
+         *   bit 14 RBF    A TRUE MIRROR of INTREQ bit 11, and the one
+         *                 field both sources agree about.
+         *   bit 13 TBE    THE LEVEL `ser_dat == 0`, NOT INTREQ bit 0 -
+         *                 SRC-8, RESOLVED, and the resolution is this
+         *                 model's, not a transcription of one source
+         *                 over another (F-SR4). Chapter 8 wins over the
+         *                 appendix's one-word "(mirror)" because its
+         *                 parenthetical carries the REASON ("interrupt
+         *                 occurs when the buffer BECOMES empty") and
+         *                 because it states the level case outright:
+         *                 "This is also true when the buffer is empty".
+         *                 THE DECISIVE OBSERVABLE: clear INTREQ bit 0
+         *                 without writing SERDAT, and this bit still
+         *                 reads 1. Trigger: hardware evidence; owner:
+         *                 the milestone release flow.
+         *                 *(node01A3's bit-13 entry opens "When bit 14
+         *                 is a 1..." - the manual's own typo, recorded
+         *                 so nobody later "discovers" RBF gating TBE.)*
+         *   bit 12 TSRE   THE FULL PREDICATE (ADR-0032 D2), both
+         *                 clauses and no paraphrase: a 1 in the
+         *                 BIT-SHIFTED-OUT POSITION with the rest zeros
+         *                 (node01A4 - the value $0001, never a
+         *                 popcount) AND the buffer empty (node01A3's
+         *                 "after BOTH the word currently in the shift
+         *                 register AND the word placed into SERDAT have
+         *                 been transmitted", with node003D's "Reset by
+         *                 loading into buffer" convergent).
+         *   bit 11 RXD    the live pin, for the direct bit test the
+         *                 manual describes.
+         *   bits 9-0      `ser_datr`, landed per SRC-9.
+         *   bit 10 and    read 0, CONVENTIONAL and labelled so
+         *   the unused    (m-14a/m-32) - the window-placeholder
+         *   data slot     precedent, not a Table 8-9 transcription.
+         *                 node01A3 marks bit 10 "not used at this
+         *                 time", and in 8-bit mode bit 9 is simply not
+         *                 occupied by anything the receiver landed.
+         *
+         * IT IS A PLAIN READ and changes nothing, which is why it lives
+         * in this const function rather than in am_chipset_custom_read_
+         * effect one register away. node01A3 is explicit that clearing
+         * is INTREQ's job - "you must reset INTF_RBF in INTREQ" - a
+         * sentence that only makes sense if the read clears nothing
+         * (ADR-0032 Alternative D, rejected).
+         */
+        uint16_t value = (uint16_t)(chipset->ser_datr & AM_CHIPSET_SERDATR_DATA);
+
+        if (chipset->ser_ovrun != 0u) {
+            value = (uint16_t)(value | AM_CHIPSET_SERDATR_OVRUN);
+        }
+        if ((chipset->intreq & AM_CHIPSET_INT_RBF) != 0u) {
+            value = (uint16_t)(value | AM_CHIPSET_SERDATR_RBF);
+        }
+        if (chipset->ser_dat == 0u) {
+            value = (uint16_t)(value | AM_CHIPSET_SERDATR_TBE);
+            if (chipset->ser_tsr == AM_CHIPSET_SER_TSR_IDLE) {
+                value = (uint16_t)(value | AM_CHIPSET_SERDATR_TSRE);
+            }
+        }
+        if (chipset->ser_rxd != 0u) {
+            value = (uint16_t)(value | AM_CHIPSET_SERDATR_RXD);
+        }
+        *out_value = value;
+        return AM_OK;
+    }
     default:
         /*
          * Including the two BEAM selects (R0409): VPOSR and VHPOSR are
@@ -1247,6 +1390,58 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         chipset->dsk_sync = value;
         return AM_OK;
 
+    /*
+     * R0417 (ADR-0032 Decisions 2 and 6) - THE UART'S TWO WRITABLE
+     * REGISTERS, in the same direct-register class, both of them
+     * returning before the SET/CLR tail.
+     */
+    case AM_CHIPSET_CUSTOM_SERDAT:
+        /*
+         * THE MACHINE EVENT, and this release's write-path decision
+         * (ADR-0032 D2, the AUDxDAT/DSKLEN/SPRxCTL precedents applied a
+         * fourth time): "A write to this register starts transmission"
+         * (node01A4). What the write does HERE is load the buffer; the
+         * transmission itself starts at the shifter's next bit
+         * boundary, inside ser_tick, which is the one place the move is
+         * spelled - CPU and Copper MOVE therefore start a transmission
+         * by exactly the same rule.
+         *
+         * AN ALL-ZEROS WRITE IS A DOCUMENTED NO-OP, node01A5's own
+         * sentence: "if all zeros are written to this register, nothing
+         * will be transmitted". It loads nothing AND RAISES NO TBE
+         * EDGE - which is not a second rule but the first one's
+         * consequence, since TBE fires at the buffer-to-shifter move
+         * and a buffer that was never loaded never moves (m-13).
+         *
+         * IT IS ALSO WHY THE ZERO-IS-EMPTY CONVENTION COSTS NOTHING: a
+         * word with no stop bit has nothing to transmit under either
+         * reading, so the two are behaviourally indistinguishable and
+         * the cheaper one is taken and labelled (ADR-0032 D1).
+         */
+        if (value != 0u) {
+            chipset->ser_dat = value;
+        }
+        return AM_OK;
+
+    case AM_CHIPSET_CUSTOM_SERPER:
+        /*
+         * "SERPER - Serial port period and control register. Bit 15
+         * LONG, bits 14-0 RATE" (node003E). Stored RAW, for DDFSTRT's
+         * and AUDxPER's stated reason: the +1 that turns RATE into a
+         * bit interval is applied where the value is CONSUMED - in
+         * ser_bit_interval() below, the one place the rule is spelled -
+         * so nothing here has to decide what a RATE of 0 means, and the
+         * one-CCK-per-bit machine that results falls out of the
+         * arithmetic rather than being invented.
+         *
+         * NO CLAMP IS APPLIED, and the absence is a decision: node01A1
+         * advertises "110 bits/sec to over 1 megabit/sec" without
+         * naming an illegal value, so a minimum would be a rule no
+         * source states.
+         */
+        chipset->ser_per = value;
+        return AM_OK;
+
     default:
         return AM_ERROR_INVALID_ARGUMENT;
     }
@@ -1264,6 +1459,37 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         *target = (uint16_t)(*target | (uint16_t)(value & mask));
     } else {
         *target = (uint16_t)(*target & (uint16_t)~value);
+    }
+    /*
+     * R0417 (ADR-0032 Decision 3, m-14e) - THE OVERRUN LATCH'S ONLY
+     * CLEAR, and THE FIRST ENGINE-STATE WRITE THIS SHARED TAIL HAS EVER
+     * CARRIED. Manifest Sec 16.3 asks for a new coupling to be named
+     * rather than discovered, so it is named here.
+     *
+     * node01A3: OVRUN is "reset by resetting INTREQ bit 11" - and by
+     * nothing else. The condition is therefore keyed on THAT BIT ALONE,
+     * all three clauses load-bearing:
+     *
+     *   the select must be INTREQ  - INTENA and ADKCON reach this same
+     *                                tail (R0409/R0413), and a write to
+     *                                either of them must leave OVRUN
+     *                                exactly where it was.
+     *   the write must be a CLEAR  - F-II2's protocol: with bit 15 set
+     *                                the write SETS bits, and setting
+     *                                RBF is not resetting it.
+     *   bit 11 must be in `value`  - a clear of any other bit, bit 0
+     *                                (TBE) included, is a different
+     *                                register field's business.
+     *
+     * IT IS NOT FOLDED INTO THE STORE ABOVE for a reason worth stating:
+     * the store's arithmetic is F-II2's, shared by four registers, and
+     * a serial-specific clause inside it would be one register's rule
+     * spelled in a place three others read.
+     */
+    if (reg == (uint8_t)AM_CHIPSET_CUSTOM_INTREQ
+            && (value & AM_CHIPSET_INT_SETCLR) == 0u
+            && (value & AM_CHIPSET_INT_RBF) != 0u) {
+        chipset->ser_ovrun = 0u;
     }
     /*
      * ADR-0023 Decision 3's second deterministic derivation point.
@@ -1506,6 +1732,30 @@ am_status_t am_chipset_custom_decode(uint16_t offset, uint8_t *out_select,
     case 0x0024u: select = AM_CHIPSET_CUSTOM_DSKLEN;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     case 0x0026u: select = AM_CHIPSET_CUSTOM_DSKDAT;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     case 0x007Eu: select = AM_CHIPSET_CUSTOM_DSKSYNC;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    /*
+     * R0417 (ADR-0032 D6) - the UART's THREE addresses, node003D's and
+     * node003E's own address order and direction column. SERDATR $018
+     * is a PLAIN read row - the class DSKDATR joined one release ago,
+     * and deliberately NOT the READ_EFFECT class its neighbour DSKBYTR
+     * two addresses away belongs to: node01A3 puts the clearing in
+     * INTREQ, so this read changes nothing (ADR-0032 D4).
+     *
+     * THREE EXPLICIT ROWS, for the reason R0412's forty-eight, R0413's
+     * twenty-six and R0416's seven are explicit (C-14): explicit rows
+     * are this table's own idiom - greppable by address, uniform with
+     * the hundred and twenty-one above them - and a mixed table, rows
+     * for some addresses and arithmetic for others, would be two
+     * spellings of one register map.
+     *
+     * NO EXISTING SUITE TOUCHED ANY OF THE THREE before this release -
+     * executed at Gate 2 by the reviewer with a positive-control-
+     * validated probe, 134 binaries, zero hits - so these rows take
+     * three offsets that were genuinely unclaimed rather than changing
+     * an answer some other test depends on.
+     */
+    case 0x0018u: select = AM_CHIPSET_CUSTOM_SERDATR;  cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x0030u: select = AM_CHIPSET_CUSTOM_SERDAT;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0032u: select = AM_CHIPSET_CUSTOM_SERPER;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     default:
         /* Every other offset in the window is unclaimed - H-M2's
          * no-mirrors stance, expressed once. */
@@ -1863,6 +2113,74 @@ am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
  */
 #define AM_CHIPSET_VPOSR_CHIP_ID_PAL   0x00u
 #define AM_CHIPSET_VPOSR_CHIP_ID_NTSC  0x10u
+
+/*
+ * THE SERIAL BOUNDARY (R0417, ADR-0032 Decisions 3 and 5) - the two
+ * entries, and the model's first character-stream boundary to the
+ * outside world. am_chipset.h states what they are and what they are
+ * not; what follows is the mechanism, which is deliberately almost
+ * nothing.
+ */
+am_status_t am_chipset_serial_rx(am_chipset_t *chipset, int level)
+{
+    if (chipset == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    /*
+     * IT SETS THE PIN AND DOES NOTHING ELSE, and the emptiness is the
+     * decision (ADR-0032 D3, Alternative E substantially adopted): a
+     * PIN LEVEL IS STATE, not an event, so unlike am_chipset_disk_input
+     * one screen above this function raises no interrupt, composes no
+     * register and ADDS NO DERIVATION POINT. Everything the arriving
+     * level causes - the start-edge hunt, the sampling, RBF, OVRUN -
+     * happens inside ser_rx, at the colour clocks the model already
+     * has, which is what keeps the receiver's timing the SERPER
+     * counter's rather than the caller's calling rate.
+     *
+     * ANY NONZERO STORES 1, the am_memory_set_overlay convention, so a
+     * caller passing a mask or a raw sample cannot smuggle a third
+     * level into a two-level line.
+     */
+    chipset->ser_rxd = (uint8_t)((level != 0) ? 1u : 0u);
+    return AM_OK;
+}
+
+int am_chipset_serial_tx(const am_chipset_t *chipset)
+{
+    if (chipset == NULL || !chipset->initialized) {
+        /*
+         * A defensive read of a line nobody is driving, never a crash
+         * path - am_cia_port_a_pin's own sentence, applied to the other
+         * end of the machine. MARK is the level an undriven serial line
+         * idles at, and it is also what `ser_tsr`'s reset posture
+         * produces, so an absent chipset and a quiet one agree.
+         */
+        return 1;
+    }
+    /*
+     * UARTBRK IS A MASK ON THIS PIN AND NOTHING ELSE (ADR-0032 D2).
+     * node0012's own words are "Forces a UART break (clears TXD) if
+     * true" - a statement about the OUTPUT LINE - so the shifter
+     * underneath keeps shifting, and releasing the bit resumes the
+     * shifter's own level at whatever bit it has reached by then. A
+     * break that stopped the shifter would be a break the transmitter
+     * could not recover from without a reload, which no source
+     * describes.
+     */
+    if ((chipset->adkcon & AM_CHIPSET_ADKCON_UARTBRK) != 0u) {
+        return 0;
+    }
+    /*
+     * THE PIN IS BIT 0 OF THE SHIFT REGISTER - node01A4's
+     * "bit-shifted-out position", read directly. At rest `ser_tsr` is
+     * $0001, so this returns 1: the MARK idle level, with no separate
+     * idle case to keep in step.
+     */
+    return (int)(chipset->ser_tsr & 1u);
+}
 
 am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
                                  const struct am_timing *timing,
@@ -3652,6 +3970,259 @@ static void dsk_tick(am_chipset_t *chipset, const struct am_timing *timing,
     }
 }
 
+
+/*
+ * ====================================================================
+ * R0417 - PAULA'S UART (ADR-0032 Decisions 2, 3 and 5).
+ *
+ * THE MODEL'S FIRST BIT-SERIAL MACHINERY. Every engine before it moves
+ * WORDS at slots the DMA grid allocates; this one moves BITS at a rate
+ * a register defines, it owns no slot, it asks the arbiter for nothing,
+ * and it can run with every DMA channel off. Its clock is node01A1's
+ * own sentence and nothing else: "the value in this register, plus
+ * one, is the number of color clocks between samples".
+ * ====================================================================
+ */
+
+/*
+ * THE BIT INTERVAL, in colour clocks, and THE ONLY PLACE THE +1 IS
+ * SPELLED. node003E gives RATE as bits 14-0 and node01A1 gives the
+ * rule; SERPER is stored raw so that this is the one line that has to
+ * be right. A RATE of 0 is one colour clock per bit - the fastest the
+ * register can express - and needs no special case, which is why no
+ * clamp is invented on the write path either.
+ */
+static uint16_t ser_bit_interval(const am_chipset_t *chipset)
+{
+    return (uint16_t)((uint16_t)(chipset->ser_per & AM_CHIPSET_SERPER_RATE) + 1u);
+}
+
+/*
+ * ONE COLOUR CLOCK OF TRANSMISSION (F-SR2, ADR-0032 Decision 2).
+ *
+ * THE PIN IS BIT 0 OF `ser_tsr`, which is what makes this whole
+ * function fifteen lines: node01A4 says bits "are shifted out ... least
+ * significant bit first", and the register's own empty posture is "a 1
+ * bit present in the bit-shifted-out position, and the rest of the bits
+ * are zeros" - so the bit-shifted-out position IS the pin, and the
+ * empty posture IS the idle MARK level. No output latch and no phase
+ * flag exist because neither has anything to hold.
+ *
+ * THE START BIT IS ENCODED BY PREPEND: at the move the shifter takes
+ * `ser_dat << 1`, whose bit 0 is 0 and is therefore transmitted first.
+ * node01A4's "a start bit is automatically generated" is thus a fact
+ * about the shifter's contents rather than a state the machine passes
+ * through - Alternative C's argument in its other direction.
+ *
+ * `ser_tx_cnt` COUNTS THE COLOUR CLOCKS OF THE CURRENT BIT, and 0 means
+ * THE SHIFTER IS AT REST. That one convention is what makes a SERDAT
+ * write restart transmission with no extra field: at rest every colour
+ * clock is a bit boundary, so the first boundary after the write
+ * performs the move. This is D2's "from the stopped state the SERDAT
+ * write itself restarts the bit counter", with the counter and not a
+ * flag as the memory.
+ *
+ * THE ORDER AT A BOUNDARY IS CHECK-BEFORE, and it is Gate 2's B-2
+ * executed rather than asserted: the terminal condition
+ * `ser_tsr == $0001` is tested BEFORE any shift. Check-AFTER would
+ * never terminate on the legal word $0001, and it would also emit a
+ * phantom start bit, because shifting $0001 gives $0000 and the pin
+ * would read 0 for a whole interval with nothing left to send.
+ *
+ * AND THE MOVE'S CONDITION IS THE SHIFTER HALF ALONE (M-18): the
+ * shifter is what has to be empty for a word to enter it. Binding the
+ * move to the FULL TSRE predicate - which also requires the buffer to
+ * be empty - would deadlock transmission outright, since a pending word
+ * makes that predicate false exactly when the move is wanted. TSRE's
+ * two-clause predicate belongs to the REGISTER READ (D4), which is
+ * where it lives.
+ *
+ * THE LOAD REPLACES THE SHIFT rather than following it. Doing both at
+ * one boundary would truncate the previous word's stop bit; doing the
+ * shift first would emit the phantom bit above. So a boundary is
+ * exactly one of three things: a shift, a move, or a stop.
+ *
+ * TBE (INTREQ bit 0) FIRES AT THE MOVE, and that instant is the whole
+ * of SRC-8's other half: node01A4 raises the interrupt "when SERDAT is
+ * free" and the move is when it becomes free. It is an EDGE - a latch
+ * set once - while SERDATR's bit 13 is the LEVEL `ser_dat == 0`, which
+ * is why clearing INTREQ bit 0 leaves that bit reading 1.
+ *
+ * UARTBRK IS NOT HERE, deliberately: it masks the PIN
+ * (am_chipset_serial_tx), never the shifter, so a break longer than one
+ * character does not desynchronize the transmitter underneath it.
+ *
+ * ONE EDGE STATED RATHER THAN LEFT TO BE FOUND (Manifest Sec 7.2). The
+ * documented SERDAT layout is "0 0 0 0 0 0 S D8...D0" (node003D), so
+ * bits 15-10 are printed as zeros and a word with bit 15 set is outside
+ * the register's stated format. The prepend below shifts it out, and
+ * nothing pretends otherwise. The machine still TERMINATES on such a
+ * word - measured, not assumed: $FFFF becomes $FFFE in the shifter and
+ * reaches $0001 after fifteen shifts - so an undocumented write costs
+ * fifteen bit times and never a hang.
+ */
+static void ser_tx(am_chipset_t *chipset, int *changed)
+{
+    if (chipset->ser_tx_cnt > 1u) {
+        chipset->ser_tx_cnt = (uint16_t)(chipset->ser_tx_cnt - 1u);
+        return;                 /* inside a bit interval - the pin holds */
+    }
+    /*
+     * A BIT BOUNDARY: either the interval's last colour clock (count 1)
+     * or the shifter at rest (count 0).
+     */
+    if (chipset->ser_tsr != AM_CHIPSET_SER_TSR_IDLE) {
+        chipset->ser_tsr = (uint16_t)(chipset->ser_tsr >> 1);
+        chipset->ser_tx_cnt = ser_bit_interval(chipset);
+        return;
+    }
+    if (chipset->ser_dat == 0u) {
+        chipset->ser_tx_cnt = 0u;       /* nothing to send - at rest */
+        return;
+    }
+    chipset->ser_tsr = (uint16_t)(chipset->ser_dat << 1);
+    chipset->ser_dat = 0u;
+    chipset->ser_tx_cnt = ser_bit_interval(chipset);
+    chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_TBE);
+    *changed = 1;
+}
+
+/*
+ * ONE COLOUR CLOCK OF RECEPTION (F-SR3, ADR-0032 Decision 3).
+ *
+ * THE RECEIVER HUNTS EDGES, NOT LEVELS, and `ser_rx_prev` is the whole
+ * of that decision's cost: one byte of memory of the previous colour
+ * clock's pin level. The alternative - starting a character whenever
+ * the line is found low - is cheaper still and WRONG in a way this
+ * release can demonstrate: UARTBRK holds TXD low indefinitely, and a
+ * break looped back into RXD must produce ONE character and then
+ * silence, not an endless stream of $00 (ADR-0032 D1, B-4).
+ *
+ * `ser_rx_cnt` IS ALSO THE "am I in a character" STATE, and that is why
+ * eleven scalars close the table: 0 means hunting, nonzero means a
+ * character is in progress. It is never 0 mid-character, because
+ * CC-28's first interval is floor(3*(RATE+1)/2), which is at least 1
+ * for every legal RATE.
+ *
+ * CONVENTION CC-28 - THE SAMPLING PHASE - and it is labelled a
+ * convention because the corpus does not contain the answer (M-6:
+ * "mid-bit" appears NOWHERE in it). node01A1 gives the INTERVAL between
+ * samples and never the phase within a bit. This model takes the first
+ * DATA sample floor(3*(RATE+1)/2) colour clocks after the start edge -
+ * the start bit's own span plus half a bit, floored for odd intervals -
+ * and every following sample one interval later. Trigger: hardware
+ * evidence or a primary source on the phase; owner: the milestone
+ * release flow.
+ *
+ * SRC-9 - WHERE THE BITS LAND - is a resolution and not a
+ * transcription, because the two sources disagree and Gate 2 decided
+ * between them on three grounds (F-SR1). Chapter 8's Table 8-9 wins:
+ * with LONG clear the eight data bits land at 7-0 and the stop bit at
+ * 8; with LONG set the ninth data bit takes 8 and the stop bit moves up
+ * to 9. Both cases are ONE rule here - sample number k lands at bit k -
+ * which is what makes the landing uniform rather than two cases: the
+ * stop bit is simply the sample after the last data bit.
+ *
+ * THE STOP BIT IS SAMPLED AND STORED AND NEVER CHECKED (m-14b), and the
+ * reason is the register rather than a choice: SERDATR HAS NO FRAMING
+ * ERROR BIT. node01A2's "at least one stop bit is expected" invites a
+ * check the hardware has nowhere to report, so this model stores what
+ * arrived and reports nothing - a program that wants to know reads
+ * bit 8 or 9 for itself.
+ *
+ * OVRUN IS AN INFERENCE AND IS LABELLED ONE (M-5): the manual gives a
+ * DURATION - "the program has one character-receive time to read
+ * SERDATR before OVERRUN occurs" - and this model renders it as the
+ * mechanism that duration describes, namely a character COMPLETING
+ * while INTREQ bit 11 is still pending. The overrun character LOADS
+ * `ser_datr` and the unread one is destroyed - CONVENTION CC-29, its
+ * own row: "another byte of data was received before the previous byte
+ * was picked up" does not say which of the two survives, and the new
+ * word being present is the deterministic rendering. Trigger: hardware
+ * evidence; owner: the milestone release flow.
+ *
+ * RBF IS RAISED HERE AND NOWHERE ELSE - not at the seam, which raises
+ * nothing and adds no derivation point (m-14d). It folds into the
+ * tick's own `changed` flag, so ADR-0023 Decision 3's "exactly two
+ * derivation points" stays true and unamended.
+ */
+static void ser_rx(am_chipset_t *chipset, int *changed)
+{
+    uint8_t level = (uint8_t)((chipset->ser_rxd != 0u) ? 1u : 0u);
+    uint16_t interval = ser_bit_interval(chipset);
+    uint8_t data_bits =
+        (uint8_t)(((chipset->ser_per & AM_CHIPSET_SERPER_LONG) != 0u) ? 9u : 8u);
+
+    if (chipset->ser_rx_cnt == 0u) {
+        /* HUNTING. node01A2: a character begins with a start bit, and a
+         * start bit is the line LEAVING the mark level. */
+        if (chipset->ser_rx_prev != 0u && level == 0u) {
+            chipset->ser_rsr = 0u;
+            chipset->ser_rx_nbits = 0u;
+            chipset->ser_rx_cnt = (uint16_t)((3u * (uint32_t)interval) / 2u);
+        }
+        chipset->ser_rx_prev = level;
+        return;
+    }
+
+    chipset->ser_rx_cnt = (uint16_t)(chipset->ser_rx_cnt - 1u);
+    if (chipset->ser_rx_cnt != 0u) {
+        chipset->ser_rx_prev = level;
+        return;                 /* between samples */
+    }
+
+    /* A SAMPLE INSTANT. Sample k lands at bit k - SRC-9 as one rule. */
+    if (level != 0u) {
+        chipset->ser_rsr = (uint16_t)(chipset->ser_rsr
+                                      | (uint16_t)(1u << chipset->ser_rx_nbits));
+    }
+    if (chipset->ser_rx_nbits < data_bits) {
+        chipset->ser_rx_nbits = (uint8_t)(chipset->ser_rx_nbits + 1u);
+        chipset->ser_rx_cnt = interval;
+        chipset->ser_rx_prev = level;
+        return;
+    }
+
+    /*
+     * THAT SAMPLE WAS THE STOP BIT: the character is complete. The
+     * overrun test reads INTREQ bit 11 BEFORE this character raises it,
+     * because afterwards it would always be pending and every character
+     * would overrun.
+     */
+    if ((chipset->intreq & AM_CHIPSET_INT_RBF) != 0u) {
+        chipset->ser_ovrun = 1u;
+    }
+    chipset->ser_datr = (uint16_t)(chipset->ser_rsr & AM_CHIPSET_SERDATR_DATA);
+    chipset->ser_rsr = 0u;
+    chipset->ser_rx_nbits = 0u;
+    chipset->ser_rx_cnt = 0u;   /* back to hunting */
+    chipset->ser_rx_prev = level;
+    chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_RBF);
+    *changed = 1;
+}
+
+/*
+ * ONE COLOUR CLOCK OF THE UART (ADR-0032 Decision 6). Two halves that
+ * share a register pair and nothing else, so the order between them is
+ * FREE, and it is stated as such (Manifest Sec 16.4): the transmitter
+ * touches ser_dat/ser_tsr/ser_tx_cnt and INTREQ bit 0, the receiver
+ * touches the other seven fields and INTREQ bit 11, and neither reads
+ * anything the other writes within a colour clock. The transmitter runs
+ * first because D5's polling contract is written about it.
+ *
+ * INFALLIBILITY (design Sec 3's rule) HOLDS TRIVIALLY, and this is the
+ * easiest case the tick has: every line above is arithmetic on this
+ * struct's own fields. THE UART TOUCHES NO STORAGE AT ALL - no fetch,
+ * no write, not even a NULL view to check - so ADR-0031 Decision 9's
+ * read-only-by-discipline residual and tests/check_bus_discipline.sh's
+ * fourth check are untouched by this release.
+ */
+static void ser_tick(am_chipset_t *chipset, int *changed)
+{
+    ser_tx(chipset, changed);
+    ser_rx(chipset, changed);
+}
+
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
                             struct am_memory *storage)
 {
@@ -3809,6 +4380,42 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   channel needs no `bpl_claimed`.
      */
     dsk_tick(chipset, timing, storage, &changed);
+    /*
+     * R0417 (ADR-0032 Decisions 6 and 7) - PAULA'S UART, BESIDE the
+     * audio and disk stages and BEFORE the derive block. Manifest
+     * Sec 16.4 asks for both halves of the ordering, and here they
+     * differ exactly as R0413's and R0416's do:
+     *
+     *   BEFORE THE DERIVE BLOCK IS A CONSTRAINT, and it is the whole of
+     *   ADR-0032 D6. A TBE or an RBF raised at this colour clock must
+     *   enter THIS colour clock's derived IPL, so the UART has to run
+     *   while `changed` is still open - which keeps ADR-0023 Decision
+     *   3's "exactly two derivation points" TRUE AND UNAMENDED, because
+     *   the UART feeds the first point rather than adding a third. The
+     *   serial SEAM adds no point either, and that is D3's own choice:
+     *   am_chipset_serial_rx sets a pin level and raises nothing, so
+     *   unlike am_chipset_disk_input it never has to re-derive from
+     *   outside the tick. The reading direction of the same contract is
+     *   the standing N+1 shape: a CPU or Copper write to SERDAT or
+     *   SERPER lands later in the colour clock, through the write path
+     *   after cop_tick, so the engine first sees it at N+1.
+     *
+     *   RELATIVE TO aud_tick AND dsk_tick IT IS FREE, and free
+     *   STRUCTURALLY rather than by inspection: the three engines share
+     *   no state and no INTREQ bit - {0, 11} here against {7-10} for
+     *   audio and {1, 12} for disk - so none of them can observe
+     *   another within a colour clock. Placed after them because that
+     *   is where a newly added stage goes, not because it must be.
+     *
+     *   BEFORE bpl_tick IT IS FREE VACUOUSLY, and that is stronger than
+     *   the reason its two neighbours have (ADR-0032 D7): they need
+     *   R0414's clamp invariant to show that no bitplane claim can
+     *   reach their slots, while the UART HAS NO SLOT AT ALL. It is not
+     *   a DMA channel - node01A0's UART is CPU-driven, there is no
+     *   pointer register and no DMACON bit - so there is nothing for
+     *   the fetch engine to contend with.
+     */
+    ser_tick(chipset, &changed);
 
     /*
      * R0407 (ADR-0023 Decision 5, interpretation I-4) - THE PORTS/EXTER

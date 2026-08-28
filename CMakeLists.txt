@@ -1568,6 +1568,45 @@ target_link_libraries(test_audio_dma PRIVATE aminds_machine)
 add_executable(test_disk_dma tests/machine/test_disk_dma.c)
 target_link_libraries(test_disk_dma PRIVATE aminds_machine)
 
+# R0417 - Custom Chipset: THE SERIAL UART (ADR-0032, Accepted subject to
+# ratification after three Gate 2 attempts). Paula's UART is the model's
+# FIRST BIT-SERIAL MACHINERY - no DMA, no grid slot, no arbiter surface,
+# and a clock that is the SERPER counter rather than the DMA grid - and
+# its FIRST CHARACTER-STREAM BOUNDARY to the outside world.
+#
+# Nine groups, the design's own list: the three decode rows with
+# SERDATR's live composition (including the BYTE read of $DFF018's high
+# lane whose bit 5 is TBE - DiagROM's actual polling loop); transmit end
+# to end at the manual's own 9600-baud SERPER, with the FOUR ANCHORS
+# walked colour clock by colour clock ($01AB and $0100 at ten bit times,
+# $03AB at eleven, $0001 at two); UARTBRK as a mask on the pin with the
+# shifter proved still running underneath; receive end to end with
+# SRC-9's per-mode landing and the stop bit sampled-stored-never-checked;
+# OVRUN with the gap=0 boundary case, CC-29's overwrite and the
+# bit-11-only clear; the two interrupts through the R0407 backbone,
+# edges and not levels; PAL and NTSC agreeing colour clock for colour
+# clock; determinism, the three nonzero reset postures, the absent-bridge
+# posture and the break that yields ONE character; and the DiagROM
+# instrument's own smoke test on a hand-rolled ROM.
+#
+# THE TWO COMPILE DEFINITIONS are the test_mcl68_suite precedent: an
+# absolute path baked in at configure time, so the instrument's
+# existence can be asserted without the assertion depending on which
+# directory a runner happens to start in.
+#
+# The oracles are the manual's own words - node01A0..node01A5, node0012,
+# node003D, node003E - quoted at the assertions that rest on them, and
+# ADR-0032's own decisions. NO EXTERNAL ORACLE IS EXERCISED HERE:
+# SingleStepTests and MCL68 are CPU-only and never touch Paula, and
+# DiagROM - the external oracle this release DOES adopt - is tools-side
+# and deliberately NOT in `verify`, because it is fetched rather than
+# committed and a suite depending on it would fail on a clean checkout.
+add_executable(test_serial_uart tests/machine/test_serial_uart.c)
+target_link_libraries(test_serial_uart PRIVATE aminds_machine)
+target_compile_definitions(test_serial_uart PRIVATE
+    AM_R0417_FETCH_SCRIPT="${CMAKE_SOURCE_DIR}/tools/fetch_diagrom.sh"
+    AM_R0417_HARNESS="${CMAKE_SOURCE_DIR}/tools/run_diagrom.py")
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1728,6 +1767,24 @@ target_link_libraries(am68k_host_run PRIVATE aminds_machine)
 # even where no cross toolchain exists.
 add_executable(am68k_timed_check tests/execution/am68k_timed_check.c)
 target_link_libraries(am68k_timed_check PRIVATE aminds_machine)
+
+# R0417 (ADR-0032 Decision 8) - THE DiagROM INSTRUMENT'S DRIVER, and the
+# Custom Chipset milestone's first external oracle: a diagnostic ROM
+# written by somebody who never saw this project, executed against this
+# machine, whose output leaves through Paula's own serial port.
+#
+# BUILT UNCONDITIONALLY and DELIBERATELY OUTSIDE `verify`, exactly like
+# am68k_vectors and bench_dispatch_cost. It stays compiled and
+# warning-clean wherever the repository builds, so the instrument cannot
+# rot; but the IMAGE it consumes is FETCHED, NEVER COMMITTED
+# (tools/fetch_diagrom.sh - the conservative licence reading and the
+# SingleStepTests precedent), so a gate depending on it would fail on a
+# clean checkout. Run it by hand:
+#   tools/fetch_diagrom.sh
+#   cmake --build build --target am_diagrom_run
+#   python3 tools/run_diagrom.py
+add_executable(am_diagrom_run tests/execution/am_diagrom_run.c)
+target_link_libraries(am_diagrom_run PRIVATE aminds_machine)
 
 if(M68K_GCC AND M68K_OBJCOPY)
     set(M68K_CFLAGS -m68000 -ffreestanding -fno-builtin -nostdlib -O2
@@ -2021,6 +2078,7 @@ add_test(NAME copper COMMAND test_copper)
 add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME disk_dma COMMAND test_disk_dma)
+add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2312,6 +2370,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - disk DMA, the double-write arming interlock, the drive boundary and the first memory-writing DMA channel in the model - test suite..."
     COMMAND $<TARGET_FILE:test_disk_dma>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
+    COMMAND $<TARGET_FILE:test_serial_uart>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2399,4 +2459,5 @@ add_custom_target(verify
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
+            test_serial_uart
 )
