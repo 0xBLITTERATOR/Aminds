@@ -54,7 +54,17 @@ later without re-deciding anything.
 
 ## Decisions
 
-1. **State (in `am_chipset_t`):** `dsk_pt` u32 (composing 18-bit
+1. **State (in `am_chipset_t`), TEN scalars — the tenth amended in
+   at Gate 4 (the R0413 `aud_datpend` precedent, same shape one
+   release later):** `dsk_datpend` u8 — "the buffer holds a word
+   the transfer has not moved yet" — structurally required by D3's
+   own text (without it one arrival would be written at every slot
+   of the line, and CC-26's "a word arriving BEFORE the buffered
+   one moves" has no before); none of the nine can carry it
+   (`dsk_dat` has no sentinel value; `dsk_byt` is DSKBYTR's flag,
+   which a program's own read clears — using it would make a
+   DSKBYTR read silently drop a DMA word, a coupling no source
+   states). Plus: `dsk_pt` u32 (composing 18-bit
    pair $020/$022 under `AM_CHIPSET_BPL_PT_MASK`), `dsk_len` u16
    (the raw last-written DSKLEN), `dsk_sync` u16 (DSKSYNC $07E),
    `dsk_dat` u16 (the data buffer — DSKDAT $026 W, DSKDATR $008

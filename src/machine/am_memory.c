@@ -224,9 +224,16 @@ static resolved_t resolve_timed_cycle(const am_memory_t *memory, uint32_t addres
  * the DEVICE placeholder they have had since R0355.
  *
  * `memory` is const because reaching a device through a stored pointer
- * is not a modification of the storage - the same idiom bus_cycle
- * already uses for `memory->bus`, and the const contract restated in
- * am_memory.h covers it explicitly.
+ * is not a modification of the storage, and the const contract restated
+ * in am_memory.h covers it explicitly. R0416 (ADR-0031 D9) removes the
+ * comparison this sentence used to draw - "the same idiom bus_cycle
+ * already uses for `memory->bus`" - because bus_cycle is no longer a
+ * const function: it hands the memory down as a WRITABLE storage view
+ * for the disk channel. The idiom this helper uses is still the right
+ * one and is still const; it simply no longer has bus_cycle for
+ * company. The remaining const readers on this path - path_word_read,
+ * timed_byte_read, custom_read_word, resolve_timed_cycle and this
+ * function - are unchanged.
  */
 static am_cia_t *cia_for_cycle(const am_memory_t *memory, uint32_t masked,
                                uint8_t *out_reg)
@@ -365,6 +372,21 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
         break;
     case AM_CHIPSET_CUSTOM_CLASS_STROBE:
         break;          /* ANY access - ADR-0027 D1, F-CP12 */
+    case AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT:
+        /*
+         * R0416 (ADR-0031 D6): READS ONLY, exactly like CLASS_READ -
+         * DSKBYTR is a read-only address in node0060's direction
+         * column, and a WRITE to it falls to the window's placeholder
+         * like any other wrong-direction access. What makes it its own
+         * class is not the direction but the ENTRY POINT: the read
+         * changes the chip, so it cannot go to am_chipset_custom_read,
+         * whose const contract is deliberately kept (see
+         * custom_read_word below).
+         */
+        if (is_write) {
+            return 0;
+        }
+        break;
     default:
         return 0;       /* every unclaimed offset stays placeholder (H-M2) */
     }
@@ -414,6 +436,33 @@ static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg, uint8_t
          * `MOVE.W COPJMP1(a1),d0` (node0056, F-CP12).
          */
         (void)am_chipset_custom_strobe(memory->chipset, reg);
+    } else if (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT) {
+        /*
+         * R0416 (ADR-0031 Decision 6) - A DECLARED SIDE EFFECT ON THE
+         * CONST READ PATH, and the SECOND kind of it this function
+         * carries. The strobe above returns the window's placeholder
+         * because a strobe has no value; DSKBYTR has BOTH - a composed
+         * word of node0193's five fields AND the clearing of DSKBYT
+         * "when the DSKBYTR register is read". It is the first register
+         * in this model with both.
+         *
+         * The route is the strobe's exactly: a dedicated non-const
+         * chipset entry point, called from here, so that
+         * am_chipset_custom_read's own `const am_chipset_t *` contract
+         * (ADR-0023 D2) stays intact rather than being widened for one
+         * register. `memory->chipset` is a non-const pointer, so
+         * nothing is laundered - the same idiom this file already uses
+         * two functions below for a CIA read that clears ICR or latches
+         * TOD (node0142, node013C).
+         *
+         * The status is discarded on the same structural argument as
+         * every other dispatch here: custom_reg_for_cycle only ever
+         * produces a matching-direction select on an attached,
+         * initialized chipset. Were it ever to fail, `word` stays
+         * $0000 - the window's own placeholder - so no invented datum
+         * can reach the program.
+         */
+        (void)am_chipset_custom_read_effect(memory->chipset, reg, &word);
     } else {
         (void)am_chipset_custom_read(memory->chipset, reg, &word);
     }
@@ -716,7 +765,7 @@ static void path_word_write(am_memory_t *memory, uint32_t address, uint16_t valu
  * is the MASKED address, so the future trace hook sees what the
  * hardware put on its pins (ADR-0016 C6).
  */
-static am_status_t bus_cycle(const am_memory_t *memory, uint32_t masked_address,
+static am_status_t bus_cycle(am_memory_t *memory, uint32_t masked_address,
                              int is_write, am_bus_width_t width,
                              am_bus_access_class_t cls)
 {
@@ -732,9 +781,19 @@ static am_status_t bus_cycle(const am_memory_t *memory, uint32_t masked_address,
      * re-enter the bus. No pointer is stored anywhere for it: the view
      * travels as an argument and nothing keeps it.
      *
-     * The parameter is const all the way down and no cast is needed at
-     * any of the four const call sites, because the fetch only ever
-     * READS - am_memory_storage_read16 is itself const on am_memory_t.
+     * R0416 (ADR-0031 D9) RETIRES THIS BLOCK'S OWN CLOSING SENTENCE,
+     * which read: "The parameter is const all the way down and no cast
+     * is needed at any of the four const call sites, because the fetch
+     * only ever READS - am_memory_storage_read16 is itself const on
+     * am_memory_t." It was true while every participant only read chip
+     * RAM. The disk controller WRITES it, so the parameter is non-const
+     * all the way down instead - and still no cast is needed anywhere,
+     * because the fold went to the SIGNATURES rather than to a
+     * laundering cast at one call site. What replaces the type-level
+     * guarantee is a guarded discipline: am_memory_storage_write* is
+     * permitted in am_chipset.c alone, and
+     * tests/check_bus_discipline.sh's FOURTH check is what makes that a
+     * guard rather than a promise.
      */
     return am_bus_cpu_cycle(memory->bus, masked_address, is_write, width, cls,
                             memory);
@@ -854,7 +913,7 @@ am_status_t am_memory_load_rom(am_memory_t *memory,
 /* convention.                                                         */
 /* ------------------------------------------------------------------ */
 
-am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
+am_status_t am_memory_read32(am_memory_t *memory, uint32_t address,
                               uint32_t *out_value)
 {
     am_status_t status;
@@ -919,7 +978,7 @@ am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
     return AM_OK;
 }
 
-am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
+am_status_t am_memory_read16(am_memory_t *memory, uint32_t address,
                               uint16_t *out_value)
 {
     am_status_t status;
@@ -964,7 +1023,7 @@ am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
     return AM_OK;
 }
 
-am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
+am_status_t am_memory_read8(am_memory_t *memory, uint32_t address,
                              uint8_t *out_value)
 {
     am_status_t status;

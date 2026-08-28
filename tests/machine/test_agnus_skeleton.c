@@ -1074,9 +1074,34 @@ static void test_the_claimed_set_and_the_new_api(void)
               && bus_read16(&m, REG_COLOR00) == 0x0000u,
           "an unclaimed address ($DFF180, COLOR00) still reads and swallows the "
           "placeholder - EIGHT registers were claimed, not the window (H-M2)");
-    CHECK(bus_read16(&m, 0x00DFF008u) == 0x0000u,
-          "and so does $DFF008 (DSKPTH's low word), one address past the beam pair - "
-          "no mirrors, no ranges");
+    /*
+     * R0416 (ADR-0031 Consequences, B-5/B-9): THIS WITNESS MOVED, and
+     * the move is a repair rather than a tidy-up. It used to probe
+     * $DFF008, labelled "DSKPTH's low word" - wrong on both counts:
+     * $008 is DSKDATR, and R0416 CLAIMS it. Left where it was, the
+     * assertion would have gone on PASSING while the claim it makes
+     * went false, which is silent rot; R0416 is the release that
+     * establishes $008's identity, so the correction belongs to it.
+     *
+     * $DFF1F6 IS A PERMANENT WITNESS, and its ground is stronger than
+     * the absence the old one rested on (M-20): node0060's address
+     * table lists 244 of the window's 256 even offsets, and the twelve
+     * it never lists are $1E6-$1FC - a block the table's own terminal
+     * rows declare RESERVED ("RESERVED 1110X", "RESERVED 1111X"). $1FE
+     * is NOT among them; it is listed, as NO-OP(NULL). So this address
+     * is unclaimed because the manual RESERVES it, not merely because
+     * no register happened to be printed there.
+     *
+     * The second rot-prone witness in this file is NOT this one and is
+     * deliberately left alone: $DFF180/COLOR00 above will rot when the
+     * colour registers land, and it is NAMED for the Denise release in
+     * ADR-0031's rows-at-freeze (m-20). R0416 establishes the
+     * permanent-witness convention; Denise applies it.
+     */
+    CHECK(bus_read16(&m, 0x00DFF1F6u) == 0x0000u,
+          "and so does $DFF1F6, one of the twelve even offsets node0060's address "
+          "table never lists and its own terminal rows declare RESERVED - no mirrors, "
+          "no ranges");
 
     /*
      * THE MIXED WIRING STATE (ADR-0025 Consequences) - the state with no

@@ -101,9 +101,21 @@ struct am_timing;
 struct am_chipset;
 /*
  * R0410 (ADR-0026 Decision 4): the chip-storage view every entry point
- * below now threads down to am_chipset_tick's fetch engine. A forward
+ * below now threads down to am_chipset_tick's engines. A forward
  * declaration for the same reason the two above are: the bus does not
  * depend on Memory's TYPE CONTENT, it only carries the pointer through.
+ *
+ * R0416 (ADR-0031 Decision 9) DROPS THE `const` from all four of them,
+ * and nothing else about the threading changes. R0410 could type the
+ * view read-only because every participant then existing only READ chip
+ * RAM; the disk controller is the model's first memory-WRITING DMA
+ * channel, so the type had to go. The bus still consults nothing, still
+ * stores nothing, and still owns no memory - it carries a pointer that
+ * is now writable by the one participant licensed to write through it
+ * (am_chipset.c, guarded by tests/check_bus_discipline.sh's FOURTH
+ * check). Four of the FOURTEEN signatures ADR-0031 D9 enumerates are
+ * here.
+ *
  * NOTE, so Gate 3 does not "fix" it into inconsistency:
  * am_bus_trace_attach already has a function-scoped parameter named
  * `storage` - the trace record array. Parameter names are
@@ -533,22 +545,24 @@ am_status_t am_bus_reset(am_bus_t *bus);
  *               or AM_BUS_ACCESS_ESYNC; validated exactly as width is,
  *               and a value outside the enumeration is rejected, never
  *               defaulted or clamped (ADR-0016 D3/C7).
- *         storage - R0410 (ADR-0026 D4): the chip-storage view this
- *               call's per-CCK ticks hand to the chipset's fetch
- *               engine. CARRIED, NEVER CONSULTED HERE and never stored
- *               on am_bus_t - the bus owns no memory (Sec 15.6), and a
- *               stored wire would recreate the very cycle ADR-0015's
- *               structural rules govern. NULL is legal and means the
- *               bench posture: participants tick, and nothing fetches.
- *               Not validated, because there is nothing to validate -
- *               NULL is a posture, not an error.
+ *         storage - R0410 (ADR-0026 D4), non-const since R0416
+ *               (ADR-0031 D9): the chip-storage view this call's
+ *               per-CCK ticks hand to the chipset's engines - four of
+ *               which read it and one of which, the disk controller,
+ *               WRITES it. CARRIED, NEVER CONSULTED HERE and never
+ *               stored on am_bus_t - the bus owns no memory (Sec 15.6),
+ *               and a stored wire would recreate the very cycle
+ *               ADR-0015's structural rules govern. NULL is legal and
+ *               means the bench posture: participants tick, and nothing
+ *               transfers. Not validated, because there is nothing to
+ *               validate - NULL is a posture, not an error.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED,
  *          or whatever status a participant's own tick reported.
  */
 am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
                              int is_write, am_bus_width_t width,
                              am_bus_access_class_t cls,
-                             const struct am_memory *storage);
+                             struct am_memory *storage);
 
 /*
  * Pays any outstanding cycle debt, and nothing else: after this returns
@@ -565,7 +579,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
  * a hole whose size depends on what the program is doing, which is the
  * worst kind (ADR-0026 D4).
  */
-am_status_t am_bus_settle(am_bus_t *bus, const struct am_memory *storage);
+am_status_t am_bus_settle(am_bus_t *bus, struct am_memory *storage);
 
 /*
  * Advances the machine by `cck` IDLE colour clocks, each through the
@@ -588,7 +602,7 @@ am_status_t am_bus_settle(am_bus_t *bus, const struct am_memory *storage);
  * until a participant existed to want it.
  */
 am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck,
-                          const struct am_memory *storage);
+                          struct am_memory *storage);
 
 /*
  * Closes one instruction's time accounting (ADR-0015 Decision 5).
@@ -631,7 +645,7 @@ am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck,
  * ever charges.
  */
 am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n,
-                                        const struct am_memory *storage);
+                                        struct am_memory *storage);
 
 /*
  * R0396. Attaches caller-owned storage and turns tracing on. `trace`

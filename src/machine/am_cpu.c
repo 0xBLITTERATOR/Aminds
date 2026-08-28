@@ -1796,7 +1796,7 @@ am_status_t am_cpu_set_a7(am_cpu_t *cpu, uint32_t value)
     return AM_OK;
 }
 
-am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory)
+am_status_t am_cpu_reset(am_cpu_t *cpu, am_memory_t *memory)
 {
     am_status_t status;
     uint32_t new_ssp;
@@ -50983,7 +50983,7 @@ static am_status_t handle_bra(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
  * an already-frozen Release's handler). See
  * releases/R0021_CPU_Program_Control_Bcc/specs/bcc_semantics.md.
  */
-static am_status_t resolve_conditional_branch(am_cpu_t *cpu, const am_memory_t *memory,
+static am_status_t resolve_conditional_branch(am_cpu_t *cpu, am_memory_t *memory,
                                                uint16_t opcode, int condition_true)
 {
     uint8_t disp_byte;
@@ -53617,7 +53617,7 @@ static am_status_t handle_sle(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcod
  * condition test, per ADR-0007. See
  * releases/R0024_CPU_Program_Control_Dbcc/specs/dbcc_semantics.md.
  */
-static am_status_t resolve_dbcc(am_cpu_t *cpu, const am_memory_t *memory, uint16_t opcode, int condition_true)
+static am_status_t resolve_dbcc(am_cpu_t *cpu, am_memory_t *memory, uint16_t opcode, int condition_true)
 {
     uint8_t reg;
     uint32_t base;

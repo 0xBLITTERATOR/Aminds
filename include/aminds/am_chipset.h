@@ -336,7 +336,61 @@ enum {
     AM_CHIPSET_CUSTOM_AUD3VOL = 110,   /* $DFF0D8 */
     AM_CHIPSET_CUSTOM_AUD3DAT = 111,   /* $DFF0DA */
     AM_CHIPSET_CUSTOM_ADKCON  = 112,   /* $DFF09E, write - Paula (R0413) */
-    AM_CHIPSET_CUSTOM_ADKCONR = 113    /* $DFF010, read  - Paula (R0413) */
+    AM_CHIPSET_CUSTOM_ADKCONR = 113,   /* $DFF010, read  - Paula (R0413) */
+
+    /*
+     * R0416 (ADR-0031 Decision 6) adds SEVEN - the whole of F-DK1's
+     * disk map, node0060's own address order. Five join the
+     * direct-register class of am_chipset_custom_write for the reason
+     * every block above did (one window, one write entry point,
+     * Manifest Sec 14.2); the two READ selects are where this release
+     * is genuinely new.
+     *
+     * THE TWO POINTER HALVES COMPOSE in BPLxPT's exact shape (F-DK1,
+     * ADR-0031 D1) - PTH bits 18:16, PTL bits 15:1, bit 0 forced 0 -
+     * the same spelling for the FIFTH time, which is what lets a
+     * program's own long-word `MOVE.L` into DSKPTH work through the
+     * existing two-word path with no new mechanism. They are declared
+     * contiguous and paired because the composition is index
+     * arithmetic on that order.
+     *
+     * DSKLEN IS NOT AN ORDINARY STORE, and that is the release's
+     * central write-path decision (ADR-0031 D1/D6, the AUDxDAT and
+     * SPRxCTL precedents): the write carries node0192's own
+     * DOUBLE-WRITE ARMING INTERLOCK, and it carries it in the ONE
+     * dispatch so that the CPU and a Copper MOVE arm by exactly the
+     * same rule.
+     *
+     * DSKBYTR $01A IS THE FIRST REGISTER IN THIS MODEL WITH BOTH A
+     * READABLE VALUE AND A READ SIDE EFFECT (ADR-0031 D6, attempt 1's
+     * B-2). A strobe has no value, so COPJMP could not raise the
+     * question; DSKBYT is "cleared by reading this register"
+     * (node0193) while the other four fields still have to be
+     * composed and returned. It therefore gets the STROBE-SHAPED
+     * ROUTE - its own class below, its own non-const chipset entry
+     * point, called from memory's const read path exactly as the
+     * strobe is - and am_chipset_custom_read's const contract stays
+     * intact.
+     *
+     * DSKDATR $008 is a PLAIN read select of the data buffer, and
+     * that is CONVENTION CC-27, a MODELLED DIVERGENCE FROM A SOURCED
+     * STATEMENT rather than a silence being filled: node0060's own
+     * legend marks it "ER - Early read ... These transfers are
+     * initiated by Agnus timing, rather than a read address on the
+     * destination address bus", with the "&" code "Register used by
+     * DMA channel only". The source says the address exists FOR
+     * Agnus's DMA timing and is DMA-only; it does not state what a
+     * CPU read returns. The model returns `dsk_dat` - deterministic,
+     * the buffer the address names - rather than inventing bus noise.
+     * Row; trigger: hardware evidence of a CPU read of $008.
+     */
+    AM_CHIPSET_CUSTOM_DSKPTH  = 114,   /* $DFF020, write - Agnus (R0416) */
+    AM_CHIPSET_CUSTOM_DSKPTL  = 115,   /* $DFF022, write - Agnus (R0416) */
+    AM_CHIPSET_CUSTOM_DSKLEN  = 116,   /* $DFF024, write - Paula (R0416) */
+    AM_CHIPSET_CUSTOM_DSKDAT  = 117,   /* $DFF026, write - Paula (R0416) */
+    AM_CHIPSET_CUSTOM_DSKSYNC = 118,   /* $DFF07E, write - Paula (R0416) */
+    AM_CHIPSET_CUSTOM_DSKBYTR = 119,   /* $DFF01A, READ EFFECT   (R0416) */
+    AM_CHIPSET_CUSTOM_DSKDATR = 120    /* $DFF008, read  - CC-27 (R0416) */
 };
 
 /*
@@ -363,7 +417,26 @@ enum {
      * register is R, W or R/W - the manual's own third category.
      * node002B's "when written to" is the recorded outlier.
      */
-    AM_CHIPSET_CUSTOM_CLASS_STROBE     /* am_chipset_custom_strobe - ANY access */
+    AM_CHIPSET_CUSTOM_CLASS_STROBE,    /* am_chipset_custom_strobe - ANY access */
+    /*
+     * R0416 (ADR-0031 Decision 6, attempt 1's B-2) - THE READ-EFFECT
+     * CLASS, and it exists because DSKBYTR $01A is the first register
+     * in this model that has BOTH a readable value AND a documented
+     * read side effect: "DSKBYT is cleared when the DSKBYTR register
+     * is read" (node0193), while the other four fields of Table 8-7
+     * still have to be composed and handed back.
+     *
+     * CLASS_READ cannot carry it, because am_chipset_custom_read is
+     * const on the chipset by ADR-0023 Decision 2 and that contract is
+     * deliberately kept. CLASS_STROBE cannot carry it either, because
+     * a strobe answers ANY access and returns the window's placeholder
+     * - this one answers READS ONLY and returns a value. So it is its
+     * own class, routed to its own non-const entry point
+     * (am_chipset_custom_read_effect) from memory's const read path,
+     * on the R0411 COPJMP precedent: `memory->chipset` is a non-const
+     * pointer and nothing is laundered.
+     */
+    AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT /* am_chipset_custom_read_effect - READS */
 };
 
 /*
@@ -462,6 +535,24 @@ enum {
  * carry.
  */
 #define AM_CHIPSET_DMACON_AUD0  ((uint16_t)0x0001u)  /* bit 0; channel x = bit x */
+/*
+ * R0416 (ADR-0031 Decision 3, m-13): the SIXTH enable to become
+ * load-bearing, from the same F-AG5 Table 7-6 transcription the mask
+ * comment above quotes - DSKEN is bit 4. It is named here because this
+ * release gives it a consumer, and it is consumed as ONE THIRD of a
+ * three-way AND rather than as the usual pair: node0193's Table 8-7
+ * defines DMAON as "All the various DMA bits must be true. This means
+ * the DMAEN bit in DSKLEN, and the DSKEN & DMAEN bits in DMACON", so
+ * the DSKLEN arming bit joins DMAEN and DSKEN in one live condition
+ * (SRC-7 - node0030's appendix gloss prints a TWO-way mirror that omits
+ * DSKEN, and the chapter's own dedicated table wins).
+ *
+ * THE GATE IS EVALUATED AT EACH SLOT and clearing either DMACON bit
+ * mid-transfer SUSPENDS it - state holds, re-setting resumes (ADR-0031
+ * D3) - which is neither BPLEN's per-slot skip nor SPREN's whole-channel
+ * freeze but a third shape, stated because it is one.
+ */
+#define AM_CHIPSET_DMACON_DSKEN ((uint16_t)0x0010u)  /* bit 4, disk */
 
 /*
  * R0413 (ADR-0029 Decision 1): AUD0-AUD3 are INTREQ bits 7-10, level 4
@@ -472,6 +563,29 @@ enum {
  * back live as an input to two of Figure 5-8's own arcs (ADR-0029 D7).
  */
 #define AM_CHIPSET_INT_AUD0    ((uint16_t)0x0080u)  /* bit 7; channel x = bit 7+x */
+
+/*
+ * R0416 (ADR-0031 Decisions 3/4): the disk controller's TWO interrupt
+ * bits, wired since R0407 and given a hardware source here. F-DK6, from
+ * node0196 and node016D: DSKBLK is INTREQ bit 1 (level 1 in F-II5's
+ * map) and DSKSYN is bit 12 (level 5).
+ *
+ * THE TWO ARE RAISED FROM DIFFERENT PLACES, and the split is the whole
+ * of D3's independence claim rather than an implementation detail:
+ * DSKBLK is the ENGINE's, raised inside am_chipset_tick when the length
+ * counter reaches 0 (node0031: "when the DMA data is finished
+ * (length=0) it causes a disk block interrupt"); DSKSYN is the INPUT
+ * PATH's, raised by am_chipset_disk_input on every DSKSYNC match
+ * whether or not ADKCON.WORDSYNC is enabled and whether or not any DMA
+ * is armed - node0195's own last sentence, "The DSKSYNC bit in INTREQ
+ * is independent of the WORDSYNC enable".
+ *
+ * The mnemonics differ by one letter between the two nodes and both
+ * spellings are the sources' own (m-6): the REGISTER at $07E is
+ * DSKSYNC, the INTREQ BIT is DSKSYN.
+ */
+#define AM_CHIPSET_INT_DSKBLK  ((uint16_t)0x0002u)  /* bit  1, level 1, node0031 */
+#define AM_CHIPSET_INT_DSKSYN  ((uint16_t)0x1000u)  /* bit 12, level 5, node0195 */
 
 /*
  * ADKCON's STORED WIDTH (R0413, ADR-0029 Decision 1). node0012's table
@@ -496,6 +610,53 @@ enum {
 #define AM_CHIPSET_ADKCON_MASK   ((uint16_t)0x7FFFu)
 #define AM_CHIPSET_ADKCON_ATVOL0 ((uint16_t)0x0001u)  /* bit 0 USE0V1; channel x = bit x */
 #define AM_CHIPSET_ADKCON_ATPER0 ((uint16_t)0x0010u)  /* bit 4 USE0P1; channel x = bit 4+x */
+/*
+ * R0416 (ADR-0031 Decision 6): WORDSYNC becomes THE FIRST CONSUMED DISK
+ * BIT of this register - the trigger R0413's stored-not-consumed row set
+ * for the disk release, fired. node0194's Table 8-8, bit 10: "Value of 1
+ * enables synchronizing and starting of DMA on disk read of a word. The
+ * word on which to synchronize must be written into the DSKSYNC address
+ * ($DFF07E)."
+ *
+ * The register's other disk bits STAY STORED AND NOT CONSUMED, each for
+ * a reason that is drive-side and not this release's: PRECOMP1-0 (14-13)
+ * and MFMPREC (12) are write precompensation, MSBSYNC (9) is GCR bit-level
+ * synchronization, and FAST (8) selects the bit-cell duration - all three
+ * are properties of an encoder and a medium this model does not have
+ * (rows; trigger: the drive layer). Bit 11 UARTBRK remains the serial
+ * release's.
+ */
+#define AM_CHIPSET_ADKCON_WORDSYNC ((uint16_t)0x0400u) /* bit 10, node0194 */
+
+/*
+ * DSKLEN's THREE FIELDS (R0416, ADR-0031 Decision 1), node0192's own
+ * Table 8-6 transcribed: bit 15 DMAEN "Secondary disk DMA enable",
+ * bit 14 WRITE "Disk write (RAM -> disk if 1)", bits 13-0 LENGTH
+ * "Number of words to transfer".
+ *
+ * THE WHOLE WORD IS STORED RAW in `dsk_len`, and that is load-bearing
+ * rather than tidy: bit 15 of the LAST WRITTEN VALUE is the double-write
+ * interlock's entire memory (D1 - the previous write's DMAEN, tested
+ * before the new value is stored), bit 14 is read back live as DSKBYTR's
+ * DISKWRITE and consulted as the transfer's direction at every slot, and
+ * LENGTH is copied into the working counter at the arming write.
+ */
+#define AM_CHIPSET_DSKLEN_DMAEN  ((uint16_t)0x8000u)  /* bit 15, node0192 */
+#define AM_CHIPSET_DSKLEN_WRITE  ((uint16_t)0x4000u)  /* bit 14, node0192 */
+#define AM_CHIPSET_DSKLEN_LENGTH ((uint16_t)0x3FFFu)  /* bits 13-0        */
+
+/*
+ * DSKBYTR's FOUR NAMED STATUS BITS (R0416, ADR-0031 Decision 1),
+ * node0193's Table 8-7 transcribed. Bits 11-8 are NOT here and their
+ * absence is the source's own: "Currently unused; don't depend on read
+ * value" - so the composition never sets them and this model renders
+ * them 0, the deterministic reading of a value the manual says not to
+ * depend on.
+ */
+#define AM_CHIPSET_DSKBYTR_DSKBYT    ((uint16_t)0x8000u) /* bit 15, cleared by the read */
+#define AM_CHIPSET_DSKBYTR_DMAON     ((uint16_t)0x4000u) /* bit 14, SRC-7's three-way   */
+#define AM_CHIPSET_DSKBYTR_DISKWRITE ((uint16_t)0x2000u) /* bit 13, DSKLEN bit 14       */
+#define AM_CHIPSET_DSKBYTR_WORDEQUAL ((uint16_t)0x1000u) /* bit 12, M-8's rendering     */
 
 /*
  * COPCON's STORED WIDTH (R0411, ADR-0027 Decision 1). node0029: COPCON
@@ -605,6 +766,27 @@ enum {
  * formula.
  */
 #define AM_CHIPSET_AUD_SLOT0     ((uint16_t)0x000Du)  /* channel x at $0D + 2x */
+
+/*
+ * THE THREE DISK SLOTS (R0416, ADR-0031 Decision 3): $07, $09, $0B -
+ * exactly the three positions R0395's frozen grid classes
+ * AM_SLOT_CLASS_DISK since R0414's corrective read Figure 6-9's own DISK
+ * DMA TIME arrow at that region. H-M8 is retired and this release is
+ * that region's FIRST CONSUMER.
+ *
+ * ONE WORD PER SLOT, and the three-per-line rate is an ALLOCATION
+ * CEILING rather than a fidelity claim (ADR-0031 D8, m-8): the physical
+ * MFM rate - ADKCON.FAST's two microseconds per bit cell, so roughly
+ * 32 microseconds per word against a 63.5 microsecond line - is
+ * drive-side and unmodelled. The grid BOUNDS how fast words can move;
+ * what actually arrives is the drive boundary's business.
+ *
+ * ARITHMETIC, NOT A TABLE, for the reason AM_CHIPSET_AUD_SLOT0 gives.
+ * The acceptance suite asserts all three positions against
+ * am_chipset_slot_class - the frozen function, not this release's
+ * formula.
+ */
+#define AM_CHIPSET_DSK_SLOT0     ((uint16_t)0x0007u)  /* slot n at $07 + 2n, n = 0..2 */
 
 /*
  * BPLCON0's two consumed fields (F-BP1, node0068). The remaining
@@ -1008,6 +1190,99 @@ typedef struct am_chipset {
      * it the deterministic choice: no channel is attached.
      */
     uint16_t adkcon;
+
+    /*
+     * R0416 (ADR-0031 Decision 1) - THE DISK CONTROLLER, TEN SCALARS,
+     * every one of them under the standing constraint the CIA block
+     * below states: no pointer may ever enter am_chipset_t. The engine
+     * reads AND WRITES chip storage through the view am_chipset_tick is
+     * HANDED (R0410's threaded argument, consumed for the fifth time and
+     * for the first time NON-CONST - ADR-0031 D9), so nothing here
+     * points anywhere and the thirteen cross-instance memcmp suites
+     * cover all ten fields for nothing.
+     *
+     * EVERY FIELD HAS ITS OWN LINE IN am_chipset_reset, for the reason
+     * the four blocks above give - a field left out keeps its pre-reset
+     * value, and one omission is a non-deterministic machine. All reset
+     * values are 0.
+     *
+     * ADR-0031 D1 ENUMERATES NINE. `dsk_datpend` IS A TENTH, AND ITS
+     * ADDITION IS A RECORDED GATE 3 DEVIATION (Manifest Sec 24.3, rule
+     * 14) rather than a re-decision - the same shape, in the same
+     * struct, one release earlier: R0413's `aud_datpend` was found
+     * structurally required at Gate 3 and amended into ADR-0029 D1 at
+     * Gate 4. The requirement here is D3's own text. "Accepted words
+     * land in dsk_dat and are written to chip RAM at the channel's next
+     * fixed slot" needs the model to know that the buffered word HAS NOT
+     * MOVED YET: without that bit, one arrival transferred at three
+     * slots per line would write the same word repeatedly, and CC-26's
+     * "a word arriving before the buffered one moves OVERWRITES it"
+     * would have no "before" to speak of. None of D1's nine can carry
+     * it. `dsk_dat` holds the datum and every 16-bit value is legal, so
+     * no sentinel exists; `dsk_byt` is DSKBYTR's flag, which a program's
+     * own read clears (node0193) - using it would make a DSKBYTR read
+     * silently drop a DMA word, a coupling no source states.
+     *
+     * dsk_pt      - the 18-bit pointer, composed from DSKPTH/DSKPTL
+     *               exactly as BPLxPT is (F-DK1) and MASKED with
+     *               AM_CHIPSET_BPL_PT_MASK after every update. Unlike
+     *               AUDxLC this one IS a pointer register: node0192's
+     *               "After each transfer occurs, the value of the
+     *               pointer is incremented" is the channel advancing
+     *               this field, and nothing reloads it.
+     * dsk_len     - the RAW last-written DSKLEN word. See the field
+     *               macros above for why all three of its fields are
+     *               kept whole; bit 15 here is the interlock's entire
+     *               memory.
+     * dsk_sync    - DSKSYNC $07E, "typically ... the magic MFM sync
+     *               mark value, $4489" (node0195).
+     * dsk_dat     - THE SINGLE-WORD BUFFER. DSKDAT $026 writes it,
+     *               DSKDATR $008 reads it (CC-27), every arriving word
+     *               loads it, and every outgoing word passes through
+     *               it. CC-26: a new arrival OVERWRITES an unmoved one,
+     *               and the earlier word is LOST - disclosed.
+     * dsk_lencnt  - the WORKING length, latched from LENGTH at the
+     *               arming write and decremented per transferred word.
+     *               DECREMENT-THEN-TEST, so a LENGTH of 0 wraps and runs
+     *               65,536 words: F-17's shape, the same arithmetic
+     *               AUDxLEN's counter has, and no clamp is invented.
+     * dsk_active  - THE DOUBLE-WRITE INTERLOCK'S PRODUCT (F-DK2). Set
+     *               when a DSKLEN write has bit 15 set AND the previous
+     *               write's bit 15 was set too; cleared by any
+     *               bit-15-clear write and at completion. It is what
+     *               node0192's "must be turned on twice" means as state.
+     * dsk_synced  - WORDSYNC state, a DIFFERENT LIFETIME: set at every
+     *               DSKSYNC match, cleared WITH dsk_active and at no
+     *               other time - so it SURVIVES a DMACON suspend and a
+     *               resumed transfer continues mid-stream without
+     *               re-syncing (ADR-0031 D3 / M-11, a stated choice no
+     *               source makes; part of CC-26's row).
+     * dsk_byt     - DSKBYTR bit 15. Set by every arriving word, cleared
+     *               by a read of DSKBYTR (node0193) - the read effect.
+     * dsk_bytdata - DSKBYTR bits 7-0. CC-25: the feed is WORD-granular
+     *               (the DMA quantum) and this is the last word's LOW
+     *               byte. The manual describes byte-at-a-time arrival;
+     *               modelling byte granularity would need a bit clock
+     *               this release does not have. Disclosed; trigger: the
+     *               drive layer or byte-level evidence.
+     * dsk_datpend - the tenth field above: "the buffer holds a word the
+     *               transfer has not moved yet". ONE MEANING, BOTH
+     *               DIRECTIONS - on a read it is a word waiting to go to
+     *               RAM, on a write a word waiting for the drive to take
+     *               it through am_chipset_disk_output. The boundary is
+     *               half-duplex, as the hardware's own single shift
+     *               register is and as DSKLEN's WRITE bit selects.
+     */
+    uint32_t dsk_pt;
+    uint16_t dsk_len;
+    uint16_t dsk_sync;
+    uint16_t dsk_dat;
+    uint16_t dsk_lencnt;
+    uint8_t  dsk_active;
+    uint8_t  dsk_synced;
+    uint8_t  dsk_byt;
+    uint8_t  dsk_bytdata;
+    uint8_t  dsk_datpend;
 
     /*
      * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
@@ -1437,6 +1712,137 @@ am_status_t am_chipset_custom_write_offset(am_chipset_t *chipset, uint16_t offse
 am_status_t am_chipset_custom_strobe(am_chipset_t *chipset, uint8_t reg);
 
 /*
+ * THE READ WITH A SIDE EFFECT (R0416, ADR-0031 Decision 6) - DSKBYTR
+ * $01A, and nothing else.
+ *
+ * A FOURTH entry point, and it exists for a reason the three before it
+ * could not raise: this is the first register in the model that has
+ * BOTH a readable value and a documented read side effect. "As each
+ * byte is received into the register, the DSKBYT bit is set true.
+ * DSKBYT is cleared when the DSKBYTR register is read" (node0193), and
+ * the other four fields of Table 8-7 still have to be composed and
+ * handed back in the same access.
+ *
+ * WHY NOT THE TWO EXISTING SHAPES, stated so the class does not read as
+ * a preference:
+ *   - am_chipset_custom_read is `const am_chipset_t *` by ADR-0023
+ *     Decision 2, and that contract is deliberately KEPT rather than
+ *     widened for one register - widening it would put every future
+ *     read select under a non-const signature to serve one that needs
+ *     it.
+ *   - am_chipset_custom_strobe answers ANY access and returns the
+ *     window's placeholder, because a strobe has no value. This one
+ *     answers READS ONLY and returns a composed word.
+ * So it takes the strobe's ROUTE without taking its class: a dedicated
+ * non-const entry called from memory's const read path, where
+ * `memory->chipset` is itself a non-const pointer and nothing is
+ * laundered - the R0411 COPJMP precedent, and before it the CIA read
+ * that clears ICR or latches TOD through the same idiom.
+ *
+ * THE COMPOSITION IS LIVE, node0193's Table 8-7 field by field:
+ *
+ *   bit 15 DSKBYT     `dsk_byt`, and THE READ CLEARS IT.
+ *   bit 14 DMAON      SRC-7's THREE-WAY AND: DSKLEN's DMAEN AND
+ *                     DMACON's DSKEN AND DMACON's DMAEN. "All the
+ *                     various DMA bits must be true" is a positive
+ *                     completeness statement in the chapter's own
+ *                     dedicated table, and it wins over node0030's
+ *                     appendix gloss, which prints a two-way mirror
+ *                     omitting DSKEN. Row; trigger: hardware evidence.
+ *   bit 13 DISKWRITE  `dsk_len` bit 14, read back live.
+ *   bit 12 WORDEQUAL  the LAST FED WORD equals DSKSYNC. M-8, DISCLOSED:
+ *                     this rendering is STABLE BETWEEN FEEDS, where the
+ *                     hardware's is deliberately brief ("as little as
+ *                     two microseconds"). Guest code could poll it
+ *                     reliably against this model and fail on hardware.
+ *   bits 11-8         never set: "Currently unused; don't depend on
+ *                     read value."
+ *   bits 7-0 DATA     `dsk_bytdata`, the last word's LOW byte (CC-25).
+ *
+ * A BYTE ACCESS CARRIES THE EFFECT ONCE, and a longword at $01A is two
+ * word cycles of which only the first is this register - the same
+ * determinate counts ADR-0027 D1 states for the strobe, reached through
+ * the window's existing address mask rather than through a new rule.
+ *
+ * Params: chipset - must be initialized. reg - AM_CHIPSET_CUSTOM_DSKBYTR;
+ *         anything else is a caller routing defect and is rejected.
+ *         out_value - MANDATORY (never NULL), untouched on any error.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_chipset_custom_read_effect(am_chipset_t *chipset, uint8_t reg,
+                                          uint16_t *out_value);
+
+/*
+ * THE DRIVE BOUNDARY (R0416, ADR-0031 Decision 2) - two entries, named
+ * once, and honestly described.
+ *
+ * am_chipset_disk_input  - "the next word arrives from the selected
+ *                          drive".
+ * am_chipset_disk_output - "the drive takes the word the controller is
+ *                          presenting".
+ *
+ * WHAT THEY ARE: THIS RELEASE'S TEST-INJECTION SEAM, and no more than
+ * that. ADR-0031 D2 deletes the contract claim an earlier revision made
+ * here, and the deletion is the honest part (attempt 1's M-3): a real
+ * ADF/medium layer will need drive selection, motor, track, index and
+ * write protection, two word-shaped entries cannot carry them, and they
+ * WILL be extended. Manifest Sec 4.6 forbids promising otherwise. No
+ * drive, no medium and no ADF layer exists or is built here (F-DK7); the
+ * boundary is DEFINED so that layer can plug in later without
+ * re-deciding anything.
+ *
+ * WHY THEY ARE FUNCTIONS AND NOT A PASSIVE FIELD, since the CIA's own
+ * `port_x_input` is the nearest in-house alternative and was considered
+ * (ADR-0031 Sec 7.5): a word's ARRIVAL is an EVENT. It must set DSKBYT,
+ * update WORDEQUAL's basis and fire DSKSYN, and a passive field cannot
+ * do any of that without a polling step somewhere. And a necessary
+ * caller IS a real caller - the read engine is entirely input-driven, so
+ * without this entry the release's own acceptance suite could not exist,
+ * which is why this is not ADR-0008's rejected speculative generality.
+ *
+ * THE INPUT PATH IS NOT GATED BY ARMING OR BY DMACON (M-6, sourced): any
+ * arriving word sets DSKBYT and DATA, updates WORDEQUAL, and fires
+ * DSKSYN on a DSKSYNC match - node0193's own stated use ("DSKBYTR may be
+ * used to synchronize the processor to the disk rotation BEFORE issuing
+ * a read or write under DMA control") and node0195's independence
+ * sentence. Only the TRANSFER is gated. Because it can raise an
+ * interrupt from OUTSIDE am_chipset_tick, this function re-derives the
+ * presented level itself when it does - a new CALLER of ADR-0023
+ * Decision 3's second derivation point, not a third point.
+ *
+ * WHAT A WORD IS ACCEPTED FOR TRANSFER, node0195 transcribed: with
+ * ADKCON.WORDSYNC clear, every word; with it set, "no data is
+ * transferred until a word is found in the input stream that matches the
+ * word in the DSKSYNC register", "DMA will start with the following word
+ * from the disk", and "the controller will resync every time the word
+ * match is found" - so a matching word is a SYNC MARKER and is never
+ * itself transferred while WORDSYNC is on, and that one rule reproduces
+ * all three of the source's clauses.
+ *
+ * OVERRUN OVERWRITES (CC-26, disclosed): the buffer is one word wide,
+ * and a word arriving before the previous one has moved replaces it. The
+ * earlier word is LOST. This is what makes words arriving during a
+ * DMACON suspend disappear, which ADR-0031 D3 states outright.
+ *
+ * ABSENT-DRIVE POSTURE: with no caller, a read DMA waits indefinitely
+ * and DSKBYTR stays empty. That is faithful - no medium, no data - and
+ * it is the posture this release actually ships with.
+ *
+ * `out_present` on the output side reports whether a word was waiting;
+ * when it is 0, `*out_word` is untouched and nothing is consumed. A word
+ * the drive does not take before the next slot is overwritten, which is
+ * CC-26's same shape in the other direction.
+ *
+ * Params: chipset - must be initialized. word - the arriving word.
+ *         out_word / out_present - MANDATORY (never NULL), untouched on
+ *         error.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+am_status_t am_chipset_disk_input(am_chipset_t *chipset, uint16_t word);
+am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
+                                   int *out_present);
+
+/*
  * THE BEAM READ (R0409, ADR-0025 Decision 2) - VPOSR $DFF004 and VHPOSR
  * $DFF006, composed from the master clock's own counters.
  *
@@ -1658,14 +2064,54 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  *   no machine time of their own: the slot IS the time, and the grid
  *   already charges it).
  *
- *   IT IS CONST. The fetch reads and never writes, and
- *   am_memory_storage_read16 is itself const on am_memory_t - so the
- *   whole threaded path is read-only, and no caller has to launder a
- *   const pointer to hand its own memory down. Re-entrancy is safe BY
- *   ARGUMENT rather than by luck: that accessor touches `initialized`
- *   and the storage arrays only, and ADR-0015 D2's ordering (validation
- *   before the first bus cycle, grant before transfer) means a nested
- *   fetch can never observe a partial accessor.
+ *   IT IS NO LONGER CONST (R0416, ADR-0031 Decision 9 - Francesco's
+ *   option (A), in writing, 2026-08-28). R0410 shipped this paragraph
+ *   as "IT IS CONST. The fetch reads and never writes", and that was
+ *   true of every participant this model had: bitplanes, the Copper,
+ *   the sprites and the audio channels all READ chip RAM. The disk
+ *   controller is the model's FIRST MEMORY-WRITING DMA CHANNEL, so the
+ *   type had to give way. What replaces it is not a weaker claim but a
+ *   differently-held one:
+ *
+ *     THE STORAGE IS STILL WRITTEN BY EXACTLY ONE PARTICIPANT, and it
+ *     is now held BY DISCIPLINE rather than by the type system.
+ *     am_memory_storage_write* is permitted in am_chipset.c and nowhere
+ *     else in src/machine/, and tests/check_bus_discipline.sh's FOURTH
+ *     check is what makes that a guard rather than a promise (M-12,
+ *     built not stated). ADR-0026 D4, ADR-0015 D2 obligation (b) and
+ *     ADR-0022's Consequences restatement are amended in place to say
+ *     so; the residual is numbered, owned by the milestone release
+ *     flow, and its trigger is a SECOND storage-writing participant -
+ *     the blitter - which re-argues D9 rather than inheriting it.
+ *
+ *     RE-ENTRANCY IS STILL SAFE BY ARGUMENT, and the argument is now
+ *     the WRITER's (M-13). am_memory_storage_write16 decodes through
+ *     resolve_cycle, which is bus-blind, chipset-blind and
+ *     overlay-blind (ADR-0016 U10) - WHICH IS WHY it cannot re-enter:
+ *     there is no chipset dispatch, no derivation and no CIA on that
+ *     path. Its only participant caller is the disk engine, the
+ *     pointer it writes through is masked to AM_CHIPSET_BPL_PT_MASK
+ *     and therefore resolves inside the 512 KB chip window infallibly,
+ *     and ADR-0015 D2's ordering means a nested access can never
+ *     observe a partial accessor. The read side's argument is
+ *     unchanged and still holds for the other four engines, which
+ *     still take a const view of their own.
+ *
+ *     THE NEW VISIBILITY IS DECLARED RATHER THAN DISCOVERED (M-13's
+ *     second half): am_memory_read16 runs its bus cycle BEFORE
+ *     path_word_read, so a disk word written during that cycle IS
+ *     VISIBLE to the outer CPU access of the same address. That was
+ *     impossible while the view was const. It is defensible - on
+ *     hardware the DMA slot precedes the granted cycle - and it is
+ *     stated here so nobody has to find it.
+ *
+ *   THE COST, stated once: FOURTEEN SIGNATURES lose their const
+ *   (ADR-0031 D9 enumerates them) across four translation units and
+ *   four public headers, and R0103's conclusion - "am_cpu_reset,
+ *   resolve_conditional_branch, and resolve_dbcc correctly remain
+ *   const am_memory_t * - they genuinely only read Memory" - is
+ *   RETIRED BY NAME, because after D9 those paths can, through
+ *   arbitration, cause a DMA write to chip RAM.
  *
  *   IT MAY BE NULL, and then NOTHING IS FETCHED - the bench posture, a
  *   chipset ticking with no machine around it, which is what several
@@ -1681,11 +2127,12 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  *
  * Params: chipset - must be initialized. timing - the machine's clock,
  *         non-NULL, already advanced to the CCK being announced.
- *         storage - the chip-storage view the fetch reads through, or
- *         NULL for the bench posture.
+ *         storage - the chip-storage view the engines reach through
+ *         (R0416: four of them read it, the disk engine also WRITES
+ *         it), or NULL for the bench posture.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
-                            const struct am_memory *storage);
+                            struct am_memory *storage);
 
 #endif /* AMINDS_AM_CHIPSET_H */

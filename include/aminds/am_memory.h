@@ -59,26 +59,67 @@
  * an immediate 2-CCK grant that still counts in cpu_word_cycles (U5).
  *
  * THE CONST CONTRACT, stated rather than left as an idiom (ADR-0015
- * Decision 2, obligation (b)), and RESTATED at R0406 (ADR-0022's own
- * Consequences; design Sec 9) now that the CIA windows are live:
+ * Decision 2, obligation (b)), RESTATED at R0406 (ADR-0022's own
+ * Consequences; design Sec 9) when the CIA windows went live, and
+ * REWRITTEN at R0416 (ADR-0031 Decision 9) because this release retires
+ * the half of it that was a TYPE property. Both earlier statements are
+ * kept below their update rather than deleted, the way R0326's
+ * quarantine trail is kept, because the first is still exactly true of
+ * every `const am_memory_t *` that remains:
  *
  *   `const am_memory_t *` promises THE STORAGE IS NOT MODIFIED. It has
  *   never promised that MACHINE TIME STANDS STILL, and it does not
  *   promise that a DEVICE WINDOW IS UNCHANGED BY A READ.
  *
- * A CPU read is a machine event: it occupies a bus slot and costs
- * colour clocks whether or not it changes a byte. C's const-qualification
- * of a pointer MEMBER protects the pointer, not the pointee, so the bus
- * reachable through a `const am_memory_t *` is fully usable while the
- * storage arrays remain fully protected - and the chipset reached
- * through the same idiom is too.
+ *   A CPU read is a machine event: it occupies a bus slot and costs
+ *   colour clocks whether or not it changes a byte. C's
+ *   const-qualification of a pointer MEMBER protects the pointer, not
+ *   the pointee, so the bus reachable through a `const am_memory_t *`
+ *   is fully usable while the storage arrays remain fully protected -
+ *   and the chipset reached through the same idiom is too.
  *
- * DEVICE WINDOWS MAY CARRY DOCUMENTED READ SIDE EFFECTS, and two of
- * them are live from this Release: reading a CIA's ICR clears its DATA
- * register and releases /IRQ, and reading TOD's MSB latches all three
- * TOD bytes (node0142, node013C). Those are the hardware's own
- * semantics, not a leak in this contract: the STORAGE promise - chip,
- * ROM and slow - stands exactly as it always did.
+ *   DEVICE WINDOWS MAY CARRY DOCUMENTED READ SIDE EFFECTS, and two of
+ *   them were live from R0406: reading a CIA's ICR clears its DATA
+ *   register and releases /IRQ, and reading TOD's MSB latches all three
+ *   TOD bytes (node0142, node013C). Those are the hardware's own
+ *   semantics, not a leak in this contract.
+ *
+ * WHAT R0416 CHANGES, exactly and once: THE SIX TIMED ACCESSORS BELOW
+ * ARE NO LONGER SPLIT BY CONSTNESS. am_memory_read8/16/32 join the
+ * three writes in taking `am_memory_t *`, because a timed READ can now
+ * cause a STORAGE WRITE: the cycle it asks the bus for advances machine
+ * time, machine time ticks the chipset, and the chipset's disk channel
+ * writes a word into chip RAM at its own DMA slot (ADR-0031 D3/D9 -
+ * the model's first memory-writing DMA channel). Three of the FOURTEEN
+ * signatures ADR-0031 D9 enumerates are here; the storage view threaded
+ * to the chipset is a fourth family of them.
+ *
+ * SO THE STORAGE PROMISE NOW HOLDS BY DISCIPLINE, NOT BY TYPE, and
+ * saying which is the whole point of rewriting this block rather than
+ * quietly deleting a `const`:
+ *
+ *   - No caller may hold a `const am_memory_t *` and perform a TIMED
+ *     access through it. That is now a compile error, which is the
+ *     strongest form the guarantee can still take.
+ *   - `am_memory_storage_write*` is called from ONE participant
+ *     translation unit, am_chipset.c, and from nowhere else in
+ *     src/machine/. tests/check_bus_discipline.sh's FOURTH check
+ *     enforces it (M-12: built, not promised).
+ *   - THE UNTIMED READ TRIO KEEPS ITS `const` UNCHANGED -
+ *     am_memory_storage_read8/16/32 never consult the bus, so no
+ *     amount of reading through them can move machine time or a DMA
+ *     channel. That is why the sextet's two halves are typed
+ *     differently and why observation (Sec 15.7) still has a
+ *     provably read-only path.
+ *   - AND THE NEW VISIBILITY IS DECLARED: am_memory_read16 performs
+ *     its bus cycle BEFORE its own storage read, so a disk word
+ *     written inside that cycle IS VISIBLE to the outer access of the
+ *     same address. Impossible while the view was const; defensible
+ *     because on hardware the DMA slot precedes the granted cycle; and
+ *     stated here so nobody has to discover it (ADR-0031 D9, M-13).
+ *
+ * R0103's conclusion is RETIRED BY NAME by the same decision - see this
+ * repository's CMakeLists.txt, where that release recorded it.
  */
 #ifndef AMINDS_AM_MEMORY_H
 #define AMINDS_AM_MEMORY_H
@@ -462,7 +503,7 @@ am_status_t am_memory_set_overlay(am_memory_t *memory, int active);
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer),
  *          AM_ERROR_NOT_INITIALIZED, or a propagated bus status.
  */
-am_status_t am_memory_read32(const am_memory_t *memory, uint32_t address,
+am_status_t am_memory_read32(am_memory_t *memory, uint32_t address,
                               uint32_t *out_value);
 
 /*
@@ -489,7 +530,7 @@ am_status_t am_memory_write32(am_memory_t *memory, uint32_t address,
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer),
  *          AM_ERROR_NOT_INITIALIZED, or a propagated bus status.
  */
-am_status_t am_memory_read16(const am_memory_t *memory, uint32_t address,
+am_status_t am_memory_read16(am_memory_t *memory, uint32_t address,
                               uint16_t *out_value);
 
 /*
@@ -512,7 +553,7 @@ am_status_t am_memory_write16(am_memory_t *memory, uint32_t address,
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT (NULL pointer),
  *          AM_ERROR_NOT_INITIALIZED, or a propagated bus status.
  */
-am_status_t am_memory_read8(const am_memory_t *memory, uint32_t address,
+am_status_t am_memory_read8(am_memory_t *memory, uint32_t address,
                              uint8_t *out_value);
 
 /*

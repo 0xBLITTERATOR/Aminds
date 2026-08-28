@@ -19425,13 +19425,25 @@ am_status_t am_cpu_set_a7(am_cpu_t *cpu, uint32_t value);
  *
  * Params: cpu - the CPU whose state is set by this sequence.
  *         memory - the Memory subsystem RESET reads the vector from.
- *                  const: RESET never writes to memory. Must already
- *                  be initialized.
+ *                  Must already be initialized.
+ *
+ *                  NON-CONST SINCE R0416 (ADR-0031 Decision 9), and the
+ *                  reason is worth one sentence because R0103 recorded
+ *                  the opposite in this repository's CMakeLists.txt and
+ *                  that note is now RETIRED BY NAME: this function
+ *                  still never writes memory ITSELF, but its two vector
+ *                  reads are TIMED bus cycles, and a timed cycle
+ *                  advances machine time, which ticks the chipset,
+ *                  whose disk channel can write a word into chip RAM at
+ *                  its own DMA slot. `const` would be describing this
+ *                  function's intent rather than what the call can
+ *                  cause, and the const contract in am_memory.h is a
+ *                  statement about STORAGE, not about intent.
  * Returns: AM_OK, or AM_ERROR_INVALID_ARGUMENT / AM_ERROR_NOT_INITIALIZED
  *          (propagated from either cpu or the memory read - see
  *          am_memory_read32).
  */
-am_status_t am_cpu_reset(am_cpu_t *cpu, const am_memory_t *memory);
+am_status_t am_cpu_reset(am_cpu_t *cpu, am_memory_t *memory);
 
 /*
  * Raises a real MC68000 exception (Motorola MC68000 Family

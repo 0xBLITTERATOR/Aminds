@@ -24,8 +24,18 @@
 # changed from "impossible" to "terminates" in the same release; this
 # check is what makes the new word true.
 
+# R0416 (ADR-0031) adds a FOURTH check, and like the third it guards a
+# property on the day it becomes breakable - but this time the property
+# is one the COMPILER used to hold. ADR-0026 Decision 4 typed the
+# chipset's threaded storage view `const`, so "no participant writes
+# storage" was a type fact. The disk controller is the model's first
+# memory-WRITING DMA channel, the view is non-const from this release
+# on, and the fact survives only as a discipline. Check (4) is that
+# discipline's whole enforcement.
+
 set -u
 FAIL=0
+CHECK4_FAIL=0
 
 echo "=== Checking bus-path structural discipline (ADR-0015 Decision 13) ==="
 
@@ -114,5 +124,70 @@ for participant_tu in src/machine/am_chipset.c src/machine/am_cia.c; do
         echo "         - the chipset reaches storage only through the untimed sextet"
     fi
 done
+
+# (4) ADR-0031 Decision 9's guard - the READ-ONLY-BY-DISCIPLINE residual.
+#
+# R0416 retires a TYPE property and keeps it as a DISCIPLINE, so the
+# discipline needs a guard on the day it becomes the only thing holding.
+# Until this release the chipset's threaded storage view was
+# `const struct am_memory *` (ADR-0026 Decision 4), and "no participant
+# writes storage" was enforced by the compiler. The disk controller is
+# the model's first memory-WRITING DMA channel; the view is now
+# non-const across FOURTEEN signatures, and any file in src/machine/
+# could call am_memory_storage_write* without the compiler objecting.
+#
+# WHAT IS FORBIDDEN: a CALL to am_memory_storage_write8/16/32 anywhere
+# in src/machine/ except am_chipset.c, which is where ADR-0031 D3 puts
+# the one licensed writer. am_bus.c and am_machine.c are inside this
+# sweep and that is the point of sweeping the DIRECTORY rather than the
+# participant list checks (2) and (3) use (M-19): the fold puts new
+# non-const storage views in exactly those two files, and a list would
+# have left them unguarded until someone remembered to add them.
+#
+# am_memory.c IS EXCLUDED, and the exclusion is not a loophole (M-25):
+# it is the DEFINING translation unit, and the three occurrences it
+# carries are the definitions of the sextet's write half. A guard that
+# fired on the definition of the thing it guards would have to be
+# deleted or defanged within a release.
+#
+# COMMENTS ARE STRIPPED and CALL SHAPE is matched, both exactly as
+# check (3) does and for its two reasons: am_chipset.h's and
+# am_memory.h's prose name these functions while explaining the
+# discipline, and this file's own reasoning would otherwise trip it. If
+# the stripper is unavailable the check FAILS LOUDLY rather than
+# passing on unstripped text (R0387's rule).
+for tu in src/machine/*.c; do
+    case "$tu" in
+        src/machine/am_memory.c) continue ;;   # the defining TU - M-25
+        src/machine/am_chipset.c) continue ;;  # the one licensed writer
+    esac
+    code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
+    if [ -z "$code" ]; then
+        echo "  [FAIL] could not strip comments from $tu with"
+        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+        echo "         is reported as failed rather than silently skipped"
+        FAIL=1
+        CHECK4_FAIL=1
+        continue
+    fi
+    if printf '%s\n' "$code" \
+            | grep -nE 'am_memory_storage_write(8|16|32)[[:space:]]*\('; then
+        echo "  [FAIL] $tu calls am_memory_storage_write* (see matches above) - after"
+        echo "         ADR-0031 Decision 9 the threaded storage view is NON-CONST, and"
+        echo "         'only the chipset writes storage' is held by THIS CHECK alone."
+        echo "         A second storage-writing participant re-argues D9; it does not"
+        echo "         simply appear"
+        FAIL=1
+        CHECK4_FAIL=1
+    fi
+done
+# Reported on CHECK (4)'s OWN result, never on the script's: a check
+# whose PASS line disappears because an unrelated check failed is a
+# check nobody can read the output of.
+if [ "$CHECK4_FAIL" -eq 0 ]; then
+    echo "  [PASS] src/machine/ outside am_chipset.c contains zero CODE calls to"
+    echo "         am_memory_storage_write* - the disk channel is still the model's"
+    echo "         only storage-writing participant (ADR-0031 Decision 9)"
+fi
 
 exit $FAIL

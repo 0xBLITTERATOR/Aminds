@@ -53,9 +53,29 @@ target_link_libraries(amcheck PRIVATE aminds_machine)
 # change - verified by the full pre-existing test suite passing with an
 # identical total check count before and after (Manifest Sec 7.2, "No
 # Magic": the old `const` no longer described any real call site).
-# am_cpu_reset, resolve_conditional_branch, and resolve_dbcc correctly
-# remain `const am_memory_t *` - they genuinely only read Memory. No new
-# ADR. See releases/R0103_CPU_Memory_Const_Correctness/specs/.
+# No new ADR. See releases/R0103_CPU_Memory_Const_Correctness/specs/.
+#
+# R0416 (ADR-0031 Decision 9) RETIRES THIS NOTE'S CONCLUSION BY NAME.
+# What stood here read: "am_cpu_reset, resolve_conditional_branch, and
+# resolve_dbcc correctly remain `const am_memory_t *` - they genuinely
+# only read Memory." It was true for 313 releases and is now false, and
+# the reason is architectural rather than a change of taste: R0416 gives
+# the model its FIRST MEMORY-WRITING DMA CHANNEL. A timed read asks the
+# bus for a cycle, the cycle advances machine time, machine time ticks
+# the chipset, and the chipset's disk channel writes a word into chip
+# RAM at its own DMA slot. So those three paths CAN, through
+# arbitration, cause a write to Memory - they no longer "genuinely only
+# read" it, and `const` there would describe the function's intent
+# rather than what calling it can cause.
+#
+# The correction is exactly R0103's own shape in reverse, and stayed
+# that small: FOURTEEN signatures across four translation units and four
+# public headers (ADR-0031 D9 enumerates every one), zero casts added,
+# zero behaviour changed - verified by the full pre-existing suite
+# passing with an identical check count before and after, which is the
+# same evidence R0103 offered for the same claim. The storage-write
+# discipline that replaces the lost type guarantee is guarded by
+# tests/check_bus_discipline.sh's FOURTH check.
 
 # R0355 (spec Sec 9, ADR-0016 B2/C10, condition P1-R4): am_memory_t is now
 # ~768 KiB, and host test suites keep machine instances on the stack, as
@@ -1518,6 +1538,36 @@ target_link_libraries(test_sprite_dma PRIVATE aminds_machine)
 add_executable(test_audio_dma tests/machine/test_audio_dma.c)
 target_link_libraries(test_audio_dma PRIVATE aminds_machine)
 
+# R0416 - Custom Chipset: DISK DMA (ADR-0031, Accepted subject to
+# ratification after four Gate 2 attempts). The fixed grid's DISK region
+# ($07/$09/$0B - R0414's corrected anchors) gets its first consumer, and
+# the model gets its FIRST MEMORY-WRITING DMA CHANNEL: Decision 9 makes
+# the threaded storage view non-const across fourteen signatures and
+# keeps "only the chipset writes storage" as a discipline guarded by
+# tests/check_bus_discipline.sh's fourth check.
+#
+# Nine groups, the design's own list: the seven decode rows with
+# DSKBYTR's live composition (DMAON's three-way AND walked bit by bit,
+# SRC-7) and DSKDATR's CC-27 divergence; node0192's five-step
+# double-write interlock asserted literally, plus BOTH re-arming cases;
+# read DMA end to end against the frozen slot grid, with the
+# absent-drive posture this release actually ships; WORDSYNC's
+# discard-until-match, the following-word start, the resync, and
+# DSKSYN's independence; DSKBYTR's read side effect through memory's
+# CONST read path; write DMA to the drive boundary's output side; THE
+# DISCLOSURE TESTS, which assert the two documented hardware bugs ABSENT
+# from the model so the divergence stays visible in the output; the two
+# interrupts through the R0407 backbone; and determinism over a whole
+# PAL frame with every engine live.
+#
+# The oracles are the manual's own words - node0192, node0193, node0194,
+# node0195, node0060, node0031, quoted at the assertions that rest on
+# them - and ADR-0031's own decisions. NO EXTERNAL ORACLE COVERS ANY OF
+# IT: SingleStepTests and MCL68 are CPU-only and never touch $DFF000 or
+# Paula.
+add_executable(test_disk_dma tests/machine/test_disk_dma.c)
+target_link_libraries(test_disk_dma PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1970,6 +2020,7 @@ add_test(NAME bitplane_dma COMMAND test_bitplane_dma)
 add_test(NAME copper COMMAND test_copper)
 add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME audio_dma COMMAND test_audio_dma)
+add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2259,6 +2310,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_sprite_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - audio DMA, the four request-driven channels and the third engine class - test suite..."
     COMMAND $<TARGET_FILE:test_audio_dma>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - disk DMA, the double-write arming interlock, the drive boundary and the first memory-writing DMA channel in the model - test suite..."
+    COMMAND $<TARGET_FILE:test_disk_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2345,5 +2398,5 @@ add_custom_target(verify
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
-            test_copper test_sprite_dma test_audio_dma
+            test_copper test_sprite_dma test_audio_dma test_disk_dma
 )

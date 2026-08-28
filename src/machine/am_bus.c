@@ -35,7 +35,7 @@
  * may be granted at the CCK just entered is the caller's step (3), and
  * an idle elapse has nothing pending to test.
  */
-static am_status_t enter_one_cck(am_bus_t *bus, const struct am_memory *storage)
+static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
 {
     am_status_t status;
 
@@ -52,7 +52,7 @@ static am_status_t enter_one_cck(am_bus_t *bus, const struct am_memory *storage)
  * participant that fails mid-settle leaves the REMAINING debt
  * outstanding rather than silently forgiving it.
  */
-static am_status_t settle_debt(am_bus_t *bus, const struct am_memory *storage)
+static am_status_t settle_debt(am_bus_t *bus, struct am_memory *storage)
 {
     am_status_t status;
 
@@ -223,7 +223,7 @@ am_status_t am_bus_reset(am_bus_t *bus)
 am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
                              int is_write, am_bus_width_t width,
                              am_bus_access_class_t cls,
-                             const struct am_memory *storage)
+                             struct am_memory *storage)
 {
     am_status_t status;
     uint16_t waits = 0u;
@@ -428,7 +428,7 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
     return AM_OK;
 }
 
-am_status_t am_bus_settle(am_bus_t *bus, const struct am_memory *storage)
+am_status_t am_bus_settle(am_bus_t *bus, struct am_memory *storage)
 {
     if (bus == NULL) {
         return AM_ERROR_INVALID_ARGUMENT;
@@ -440,7 +440,7 @@ am_status_t am_bus_settle(am_bus_t *bus, const struct am_memory *storage)
 }
 
 am_status_t am_bus_elapse(am_bus_t *bus, uint32_t cck,
-                          const struct am_memory *storage)
+                          struct am_memory *storage)
 {
     am_status_t status;
     uint32_t i;
@@ -556,7 +556,7 @@ am_status_t am_bus_trace_compare(const am_bus_trace_t *a,
 }
 
 am_status_t am_bus_instruction_boundary(am_bus_t *bus, uint16_t published_n,
-                                        const struct am_memory *storage)
+                                        struct am_memory *storage)
 {
     am_status_t status;
     uint32_t documented_cck;
