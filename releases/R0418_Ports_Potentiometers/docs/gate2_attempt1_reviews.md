@@ -274,3 +274,115 @@ primary sources. It also asked that any state-shape change in the
 repair be stated to Gate 3 explicitly rather than discovered.
 **Revision 3 contains one: the quadrature step moved out of the
 tick and into `am_chipset_joy_pins`.**
+
+---
+
+# Gate 2, attempt 3 — the two verdicts (2026-08-29)
+
+Two fresh-context Opus reviewers, parallel, no contact. **For the
+first time they diverged on severity** — and agreed on substance.
+
+## Verdicts
+
+- **Primary Architecture Review: FAIL** — one blocking, ten majors.
+- **Blind independent second review: SOUND WITH CONDITIONS** — eight
+  conditions, none requiring a model change.
+
+Both stated explicitly that the release should **not** return to
+Gate 0, and both verified the quadrature model correct: the blind
+reviewer walked all 16 `(q,p)` transitions and all eight of
+node0183's directions, pressed and released, and confirmed the
+invariant holds after every branch including the 3→0 wrap.
+
+## The blocking finding (primary B-1)
+
+The spec put the profile read in the POTGO write handler:
+`pot_resetline = (timing->standard == NTSC) ? 7 : 8`.
+`am_chipset_custom_write(am_chipset_t *, uint8_t reg, uint16_t value)`
+has **no `timing` in scope and can be given none** — the chipset
+holds no pointer, `init`/`reset` take no timing, and the write path
+is shared with the Copper under one signature. The two places in the
+chipset that see `timing->standard` are the tick and
+`am_chipset_beam_read`. And the tempting fix — caching the standard
+in `am_chipset_t` — is already forbidden by this file's own recorded
+reasoning for VPOSR ("no second place for the machine profile to be
+recorded (§15.6 — one owner)").
+
+Repair adopted (the reviewer's own recommendation (f), the smallest
+of three): the write stores `potgo` including START; the per-line
+stage consumes it, where `timing` is in scope. Side benefit: the
+consumed bit removes dead state that would otherwise have split two
+behaviourally identical machines under the determinism `memcmp`.
+
+## Where the two reviewers converged independently
+
+**CC-35's basis was wider than the real silence.** node0038's table
+shows a pair's two pins entering Denise on opposite clock phases
+(`M0V at CCK` / `M0V at CCK*`), so hardware *cannot* observe a
+simultaneous change: a delta-2 event always decomposes into two
+single-pin steps, net ±2, never 0. Both reviewers then worked the
+arithmetic and found that the chosen rule always equals one of the
+two physically realisable outcomes — so the convention narrows to
+*which pin was sampled first*, and the joystick observable is exact
+either way. Both flagged that the ADR was repeating the §6.4
+error-shape (a convention stated over a source that speaks) while
+having the stronger argument available and unused.
+
+**The C-13 amendment existed in two disagreeing copies.** ADR-0028's
+in-place annotation still carried revision 2's clause ("whose only
+author is an input pin") while ADR-0033 D8 carried a tightened one —
+and the tightened one was self-contradictory, since its own trailing
+clause admits JOYTEST, a CPU write, which falsifies "solely". Both
+reviewers independently ran the negative test against the entire
+Denise column (65 registers) and confirmed the *boundary* is right:
+only JOY0DAT/JOY1DAT/JOYTEST are admitted, DENISEID excluded for
+having no continuous author. The defect was the wording.
+
+**The Gate 0 record still reassigned a live convention number**
+(CC-33 naming the retired per-CCK sampling convention) — attempt 2's
+M-3, repeating because revision 3 fixed the instances it had been
+shown rather than sweeping the document. The blast-radius lesson,
+applied to a document instead of a codebase.
+
+## The finding neither attempt could have reached by sweeping
+
+**Figure 8-3 had never been opened.** `node0183` — a node marked
+USED through three Gate 0 passes — links Figure 8-3, "Joystick to
+Counter Connections", the gate-level schematic of the exact decode
+two Gate 2 rounds had failed on. Figure nodes contain nothing but a
+filename, so no text pattern can return them; they are reachable
+only by following links. The blind reviewer decoded it and found it
+**confirms** the model: an inverter and an XOR per axis, feeding the
+counter's two low cells directly. Vindication by luck, not method —
+so `A-iv-quater` was installed in the research protocol.
+
+## Other majors, all closed in rev 4
+
+Reset obligation stated for three fields where it must cover nine;
+suite 12 vacuous (with no seam calls and `pot_open` = $0F, nothing
+changed, so the memcmp proved 0 == 0); suite 14 named a placement
+pair that a correct implementation makes identical (a CPU write
+settles *after* the tick, so a boundary write and a mid-line write
+on the same line meet the same next boundary — the discriminator is
+the boundary clock versus the last clock of the previous line);
+SRC-10's "observationally identical" false in the default posture;
+no §17.6 row for the seam-driven step itself; the seam's four level
+arguments with no stated domain (the `serial_rx` "any nonzero stores
+1" convention applies); five residuals without owners or triggers;
+the fig8_5 "PAL figure" overclaim contradicting the record's own
+correction; the pattern closure dispositioning 2 of 20; NTSC 263 not
+264; the witness spelled as an address where the call site takes a
+12-bit offset; blast radius omitting `CMakeLists.txt` and the header.
+
+## One correction to a reviewer, recorded
+
+The primary framed the seam-driven step as unprecedented ("every
+other input seam sets a level the tick consumes"). That is false:
+`am_chipset_disk_input` performs a full state transition in the seam
+— WORDSYNC rule, four fields, an INTREQ bit, a re-derivation —
+because "its caller is the drive". The codebase carries both shapes;
+the blind reviewer identified the correct discriminator
+(`am_chipset_serial_rx`'s own comment: a model-side timebase must
+own consumption) and confirmed it selects the `disk_input` shape
+here, because the quadrature counter has no model timebase — the
+pins are its clock. Revision 4 argues it that way.

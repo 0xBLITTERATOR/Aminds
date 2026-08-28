@@ -1,7 +1,7 @@
 # R0418 — Ports/Potentiometers
 
-**Status:** OPEN, at Gate 2 (attempt 2) — **Date opened:**
-2026-08-28 — **New ADR:** ADR-0033 rev 2 (Proposed) — **Amends:**
+**Status:** OPEN, at Gate 2 (attempt 4) — **Date opened:**
+2026-08-28 — **New ADR:** ADR-0033 rev 4 (Proposed) — **Amends:**
 ADR-0028 C-13 (in-place annotation, pending ratification) — the
 Paula phase's LAST release.
 
@@ -63,7 +63,32 @@ content, no light-pen trigger.
   convention numbering, node0060's `*` column, SRC-10's third
   source, the pattern closure, the CIA-A fire-button conflict rowed
   for its future owner).
-- **Gate 2, attempt 3:** in progress, fresh reviewers.
+- **Gate 2, attempt 3 (2026-08-29): FAIL / SOUND WITH CONDITIONS.**
+  The two reviewers diverged on severity for the first time, and
+  agreed on everything that mattered: the quadrature model is
+  correct (the blind reviewer verified all 16 transitions and all
+  eight of node0183's directions, pressed and released), the Gate 0
+  record's substance is sound, and the release should NOT return to
+  Gate 0. The blocking finding was that the video-standard read sat
+  in the POTGO write handler, where `am_chipset_custom_write` has no
+  `timing` in scope and can be given none. Alongside: the C-13
+  clause existed in two disagreeing copies and was
+  self-contradictory over JOYTEST; the Gate 0 record still named a
+  live convention number for a retired convention and had
+  dispositioned 2 of the 20 nodes its own closure sweep returned;
+  two acceptance suites were wrong (one vacuous, one asserting a
+  difference correct code does not produce); five residuals lacked
+  owners or triggers; and **Figure 8-3 — the gate-level schematic of
+  the quadrature decode — had never been opened at any of three
+  Gate 0 passes**, because no text sweep can reach a figure node.
+  Reports recorded in `docs/`.
+- **Gate 1, rev 4 (2026-08-29):** ADR-0033 rev 4, spec rev 3, design
+  rev 4, Gate 0 record rev 3, and the C-13 clause reduced to one
+  wording applied in both ADRs. Protocol rule **A-iv-quater**
+  installed in `docs/guides/GATE0_RESEARCH_PROTOCOL.md` — follow the
+  links out of USED nodes and open every figure, because text-pattern
+  completeness cannot reach an image.
+- **Gate 2, attempt 4:** in progress, fresh reviewers.
 
 ## §7.7 — the one amendment to a frozen suite
 
@@ -76,6 +101,18 @@ offset still unclaimed after R0418, with a comment naming R0418 as
 the claimant. No historical behaviour regresses; a witness moves
 because the map legitimately grew, which is the same shape as
 R0416's witness move ($DFF008 → $DFF1F6).
+
+## Figure 8-3, read at last
+
+Decoded and read for revision 4 (node02E5, linked from node0183):
+per axis, an **inverter** and an **XOR gate** wired from the pin pair
+into the two low cells of the counter, under "MOUSE 0 Y counter /
+MOUSE 0 X counter, JOY0DAT DFF00A read only", with "JOY1DAT DFF00C is
+wired similarly". It is independent structural confirmation of
+D1 = NOT VQ, D0 = V XOR VQ and of D3's central claim that the low two
+bits are combinational from the pins rather than a stored sample.
+Three Gate 0 passes missed it; it vindicated the model rather than
+contradicting it, which is luck, not method — hence A-iv-quater.
 
 ## Instruments at open
 
