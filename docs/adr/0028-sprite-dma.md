@@ -69,6 +69,10 @@ are Denise's, on the named deferral list (F-SP11).
    per-slot gate is the precedent, and design group 5's
    "picks up at the current state" is this reading): gate-off is
    DISTINCT from denial**, which advances sequencing (below).
+   Primary-source support (N-8): node00BE — DMA turned off
+   mid-display "will continue to display the line of sprite data
+   that was most recently fetched": the registers are NOT cleared;
+   the freeze reading is the manual's own.
 
    **The machine is BEAM-DRIVEN (CC-20 rev 2, F-2's repair):**
    every comparison (VSTART, VSTOP) is a comparison against the
@@ -80,8 +84,20 @@ are Denise's, on the named deferral list (F-SP11).
    POSITIONS passing, never to fetch success. A slot denied by the
    bitplane engine (`bpl_claimed` — F-BP12) fetches nothing and
    advances no pointer, but the line's positional sequencing
-   proceeds — so **every channel always reaches its VSTOP transition and
-   leaves ACTIVE under theft** (the re-attempt's C-18 precision:
+   proceeds — so **every channel reaches its VSTOP transition and leaves
+   ACTIVE under theft — CONDITIONAL on the theft being gated by
+   the vertical display window** (the blind review's N-1: theft
+   exists only while `bpl_vertical_open` holds, and CC-21 puts the
+   control fetch on line 1, structurally above the manual's own
+   window at lines 44-243 — so the control pair normally loads
+   intact and VSTOP is real. The corner is DISCLOSED: a program
+   opening the window from line 0-1 (DIWSTRT's vertical start is
+   8-bit; 0 and 1 are legal) can deny the line-1 control fetch
+   itself, leaving CTL at reset 0 and the channel streaming one
+   stale word per line to the frame wrap — bounded by CC-21
+   clause (1), no memory written, nobody denied; a row, not a
+   hazard). Within the gated case (the re-attempt's C-18
+   precision:
    where only ONE slot of the pair is stolen — the flagship
    $37-only case — the control pair it then loads is SHIFTED by
    one word, so its subsequent behavior follows the sheared data;
@@ -100,7 +116,13 @@ are Denise's, on the named deferral list (F-SP11).
      never matches again this field — node00BD's own termination,
      no special case. Disclosed edge: a VSTART equal to the
      control-fetch line itself cannot match (the evaluation point
-     has passed); part of CC-21's row.
+     has passed); part of CC-21's row — **and the edge's one
+     visible cost is a case the hardware itself forbids** (the
+     blind review's N-9): node00C4 requires ≥1 blank scan line
+     between usages "because the sprite channel needs the time
+     during the blank line to fetch the control word describing
+     the next usage" — the strongest fidelity argument for the
+     slot-A evaluation point, made on the record.
    - **ACTIVE** — at slot A: evaluate `vpos == VSTOP` FIRST. If
      true (this includes the zero-height case VSTOP == VSTART, on
      the VERY line the WAIT matched — rev 1's "next line" wording
@@ -136,13 +158,20 @@ are Denise's, on the named deferral list (F-SP11).
      first control fetch lands at its line-1 slots — all eight
      from FRESH pointers. **Rejected
      rival, recorded: restart at (0,0)** — five of eight channels
-     in that same listing would fetch stale or half-updated
-     pointers (verified by the Gate 2 reviewer's slot-by-slot
-     table), and the null-sprite idiom (VSTART=VSTOP=0, node00C2's
-     required posture) would match at line 0 and stream data all
-     field. Under CC-21 + slot-A evaluation the null sprite is
-     safe twice over: control loads at line 1, and VSTART 0 is
-     below every later evaluation point. Pointers are NOT reloaded
+     in that same listing (3,4,5,6,7 — verified independently
+     twice, slot by slot) would fetch stale or half-updated
+     pointers. **That argument alone is decisive.** (Rev 2 also
+     claimed the null sprite would stream under (0,0); the blind
+     review's N-2 showed that clause was a rev-1 fossil — under
+     the BEAM-DRIVEN machine the null sprite is quiet under EITHER
+     convention, since slot-A evaluation postdates the control
+     load on any restart line; what (0,0) actually costs a
+     null-sprite channel is the stale-POINTER re-read past its
+     zero longword — a pointer consequence, not a VSTART one.
+     Corrected so a future reopening of CC-21 does not weigh a
+     phantom.) The null sprite under CC-21: control loads at line
+     1 from the fresh pointer, VSTART 0 is below every later
+     evaluation point — quiet all field, two fetches per field. Pointers are NOT reloaded
      by hardware — software rewrites them (F-SP7); a stale pointer
      re-reads whatever it points at.
    - NULL storage: no fetch, no pointer advance — but positional
@@ -202,6 +231,29 @@ are Denise's, on the named deferral list (F-SP11).
   (node00C8) — one write path, one semantics, or the two-spelling
   defect returns.
 
+## Future implications
+
+- **Denise depends on CC-20's gate-off freeze already:** node00BE's
+  DMA-off vertical bar (the last-fetched line kept displaying) is
+  renderable by the Denise release ONLY because gate-off leaves
+  `spr_data`/`spr_datb` intact — the freeze reading decided here is
+  load-bearing for that future release, stated so it is not
+  rediscovered (the blind review's N-4a).
+- **The blitter release inherits a structural constraint on
+  `spr_tick`:** it will need "was the odd slot REQUESTED"
+  (node012B's open-slot rule, C-15), which today's engine does not
+  record; adding a request/claim scalar then must not change
+  today's observable behavior (N-4b).
+- **I-9 moves three things together:** if the per-sprite slot
+  assignment ever inverts, the steal table AND the CC-21
+  demonstration move with it — they share the assignment (N-4c).
+- **Everything derived here is conditionally correct GIVEN R0395's
+  frozen parity reading of Figure 6-9** (fixed channels on the odd
+  positions, sprites at $19-$37 — F-13's settled resolution,
+  inherited not reopened). A future legible re-read of the figure
+  that moves the region moves this release's derived content
+  wholesale; nothing outside `am_chipset.c` would move (N-4d).
+
 ## Consequences
 
 - Blast radius: `am_chipset_t` (7 scalars ×8), the decode table's 48
@@ -250,8 +302,12 @@ are Denise's, on the named deferral list (F-SP11).
 - Rows at freeze: I-9 (slot order, INHERITING SRC-1's residual —
   C-11), CC-19 (FETCH_CONTROL = 0; trigger: hardware evidence; owner: the milestone release flow — the CC-17 shape, C-24), CC-20 rev 2 (beam-driven
   sequencing; denied slot = no fetch, no advance, sequencing
-  proceeds), CC-21 (the vpos 0→1 restart, its rejected rival, and
-  the VSTART-equal-to-fetch-line edge), SRC-1 closure, SRC-3
+  proceeds; trigger: hardware evidence on the denial
+  micro-consequence; owner: the milestone release flow — N-3),
+  CC-21 (the vpos 0→1 restart, its rejected rival, the
+  VSTART-equal-to-fetch-line edge; trigger: hardware evidence or a
+  primary statement of the actual fetch-start line; owner: the
+  milestone release flow — N-3), SRC-1 closure, SRC-3
   (the bit-3 disagreement), C-15's trace deferral, C-12's
   stored-not-consumed rows.
 - §16.2 trend, named honestly: `am_chipset.c` passes 2100 lines

@@ -1,6 +1,6 @@
 # Sprite DMA — Design Document (R0412, Gate 1)
 
-**Status:** design for ADR-0028 **revision 2** (rev 1 FAILED Gate 2
+**Status:** design for ADR-0028 **revision 3** (rev 1 FAILED Gate 2
 on F-1/F-2/F-3 — the report is archived beside this file). Ground
 truth: F-SP1…F-SP14.
 
@@ -119,7 +119,11 @@ Copper, or E-cycles — asserted (odd slots).
    re-derived from the frozen patterns; the rev-1 "$18 = whole
    region" claim was wrong and is corrected here):**
 
-   | mode/DDFSTRT | BPU | odd cells stolen | sprites hit |
+   *(both non-first columns are CUMULATIVE deltas — each row adds
+   to the rows above it within its mode/DDFSTRT block; "7 fully" at
+   BPU 3 leaves BPU 2's "6 slot B" standing — N-7)*
+
+   | mode/DDFSTRT | BPU | odd cells stolen (+) | sprites hit (+) |
    |---|---|---|---|
    | lores $30 | 1 | $37 | 7 (slot B) — node0089's sentence, every depth |
    | lores $30 | 2 | +$33 | +6 (slot B) |
@@ -138,9 +142,15 @@ Copper, or E-cycles — asserted (odd slots).
    (lores $18 BPU 4) leaves ACTIVE at its VSTOP line with POS/CTL
    unchanged and stays quiet; **the flagship HALF-denied channel
    (lores $30 BPU 1, $37 only) also leaves ACTIVE at VSTOP — and
-   the suite asserts the one-word SHEAR explicitly** (pointer
-   advanced by half, DATB stale, the loaded control pair shifted;
-   bounded by CC-21). Audio/disk/refresh untouchable at any DDF
+   the suite asserts the one-word SHEAR explicitly** (8 of 14
+   words read — N-1's precision, not "half"; DATB stale, the
+   loaded control pair shifted; bounded by CC-21). **The whole
+   table presupposes the vertical gate open (`bpl_vertical_open`)
+   — theft exists only inside the vertical display window (N-1);
+   the disclosed corner: a window opened from line 0-1 can deny
+   the line-1 CONTROL fetch, CTL stays reset-0 and the channel
+   streams stale words to the frame wrap, bounded by CC-21
+   clause (1) — asserted as its own suite row.** Audio/disk/refresh untouchable at any DDF
    program (the clamp corollary).
 8. Restart and null sprite: the node02D2 configuration end-to-end —
    Copper rewrites 16 pointer halves on line 0, all eight channels

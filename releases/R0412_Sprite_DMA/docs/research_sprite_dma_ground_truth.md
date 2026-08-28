@@ -62,7 +62,7 @@ fully enumerated.
 | node007B | CONSULTED, irrelevant here - dual-playfield priority |
 | node0082 | CONSULTED, irrelevant here - bitplane memory allocation |
 | node0085 | CONSULTED, irrelevant here - max window size |
-| node0088 | USED - its own NOTE "Fetching an extra word for scrolling will disable some sprites" joins F-SP12's convergent set (rev 2, the reviewer's C-1: this is one of the two sentences the Gate 0 protocol's B1 founding case names) |
+| node0088 | USED - its own NOTE "Fetching an extra word for scrolling will disable some sprites" corroborates F-SP12's law's SHAPE without discriminating which sprites, and is NOT counted (C-1/C-26/N-11 - one spelling with F-SP12's own body) |
 | node0089 | USED - SRC-1: DDFSTRT $30 "will disable sprite 7" |
 | node008E | CONSULTED, irrelevant here - playfield interactions pointer |
 | node0092 | CONSULTED, irrelevant here - playfield reg summary |
@@ -229,9 +229,11 @@ unread cache entry.
   (`$7280`); the reuse example's second structure `$8080,$8D00`;
   sprite_display.asm enables `DMACON = $83A0`
   (SET|DMAEN|BPLEN|COPEN|SPREN), parks unused channels on a NULL
-  sprite of one all-zero longword, and rewrites all eight pointers
-  from the Copper list — the null-sprite idiom node00C2 requires
-  ("an uninitialized sprite could cause spurious sprite video").
+  sprite of one all-zero longword (the FORM is node02D2's own —
+  N-6; node00C2 states the REQUIREMENT: "all eight sprite pointers
+  must be initialized to either a real sprite or a safe null
+  sprite", "an uninitialized sprite could cause spurious sprite
+  video"), and rewrites all eight pointers from the Copper list.
 - **F-SP11 — deferred Denise-side semantics, named:** serial output
   and horizontal comparison display, colors 16-31 and tables
   4-6/4-7, attach COLOR interpretation, sprite priority (fixed,
@@ -277,7 +279,11 @@ unread cache entry.
   reset statement (it was keyed on "sprite" and the register
   names); the node that would carry one is node0171 ("Reset and
   Early Startup Operation") — READ for this revision: it is SILENT
-  on custom-register reset state. What the sources DO state
+  on custom-register reset state. The corpus sweep in A-i's own
+  shape (N-10, executed by the blind reviewer and adopted here):
+  `power up|power-up|power on` across all 745 nodes returns eight
+  nodes outside the union — keyboard, disk connector and
+  AUTOCONFIG matter, none about custom-register reset. What the sources DO state
   adjacent (protocol A-v): node00C2's "An uninitialized sprite
   could cause spurious sprite video to appear" — the hardware does
   NOT promise a safe reset state — and node0022's "(reset on power
