@@ -21,8 +21,18 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0412** (sprite DMA — the eight
-fixed-slot channels on the odd $19-$37 pairs, beam-driven
+**Last frozen release: R0414** (the GRID ANCHOR CORRECTIVE —
+Figure 6-9 read for the first time: refresh $01-$05 + CC-24, disk
+$07-$0B, audio $0D-$13, sprites $15-$33 ($15+4n/$17+4n), $35/$37
+free; the clamp INVARIANT — refresh, disk, audio AND sprite 0
+structurally beyond any DDF program; verify **26,614/0**, twelve
+unrelated suites byte-identical; Gate 2 PASS WITH CONDITIONS with
+the reading independently confirmed and the counter-hypothesis
+killed six ways; **ADR-0030 awaits Francesco's ratification**;
+ADR-0028 and ADR-0025 amended IN PLACE). Before it: R0412 sprite
+DMA — the eight fixed-slot channels on what R0412 believed were
+the odd $19-$37 pairs *(corrected to $15-$33 by R0414 — this
+sentence kept with its erratum note per C-10)*, beam-driven
 (CC-20 rev 2), CC-21's two-clause field restart, 48 selects in the
 one decode table, SRC-1 discharged by BPU-parameterized derivation;
 verify **26,605/0**; Gate 2 FAIL → PASS WITH CONDITIONS, plus an
@@ -157,7 +167,18 @@ PASS WITH CONDITIONS, diff-verified); Gate 3 on Opus with the
 casualty sweep attributed and five mutation checks; Gate 4 confirmed
 independently. **ADR-0025 awaits Francesco's ratification.**
 
-**Next action: PAULA** (component order position 5 — audio and
+**Next action: RESUME R0413 (audio DMA)** on the corrected grid —
+apply its Gate 2 attempt-1 findings (F-1 napnav inversion, F-2 the
+exit-arc literal transcription, F-4 the interrupt-derivation
+decision, F-5 the attach delivery instant, F-6 the binding arc
+table into a spec, F-8 the three B-ii resolutions, and the rest),
+correct its design's audio slots to $0D+2x, then re-attempt Gate 2.
+**ADR-0030 (the grid corrective) awaits Francesco's ratification**;
+the two suspended decisions (Exec-Architecture §25; the ADR-0008
+re-pointing acknowledgment) remain his, flagged.
+
+*(The original PAULA next-action framing, kept:)* PAULA (component
+order position 5 — audio and
 disk DMA on the fixed grid's audio/disk slots, the ADR-0008
 Exec-Architecture principle ratification due no later than its
 Gate 2 per §3's owed list). Under the Gate 0 Research Protocol:
@@ -168,11 +189,14 @@ label was wrong against the enumeration below, where position 4 is
 the Copper and 5 is Paula). **ADR-0028 RATIFIED 2026-08-28** — no ADR ratification is
 currently owed.
 
-*(Superseded R0412 next-action text, kept for context:)* the eight
+*(Superseded R0412 next-action text, kept for context; its slot
+identities were computed on the pre-R0414 anchors:)* the eight
 sprite DMA channels, inheriting SRC-1 and the fetch-vs-fixed-grid
 overlap rows — both DISCHARGED at R0412: SRC-1 closed by the
-BPU-parameterized derivation (I-9 inherits its residual), the
-overlap row modelled as CC-20 rev 2's denial semantics.
+BPU-parameterized derivation (under R0414's corrected map the
+closure SIMPLIFIES: node0089 exact from BPU≥2, sprite 6 never
+touched by a $30 window), the overlap row modelled as CC-20 rev
+2's denial semantics.
 
 *(Superseded R0411 next-action text, kept for context:)* the
 MOVE/WAIT/SKIP instruction set (ch. 2, fully cached), its odd-cycle
@@ -241,7 +265,7 @@ range is not an enumeration** — every live item is listed.
 | **H-M4** (CIA pages UNCONDITIONED) | **DISCHARGED at R0408**: the windows are ESYNC (5..9 CCK by E phase, transfer at the anchor); best 10 / worst 19 clocks sourced (Figure 10-6 text layer + Appendix B read) | residuals live in ADR-0024: I-5's half-clock, CC-12's ordering, CC-11's parity |
 | **H-M5/M6** (ROM write / overlay width) | open | Historical Boot |
 | **H-M7** (custom-reg ARBITRATED, has a failing observable) | open — **promoted at R0407** from unobservable inference to the live timing class of four registers (ADR-0023 D7's rider: interrupt suites assert ordering, never CCK totals resting on it) | Agnus work exercises the 3-CCK pin |
-| **H-M8** (disk slots, three lowest odd) | open convention | Paula disk work |
+| **H-M8** | **RETIRED at R0414 — its own trigger fired** ("a legible reading of Figure 6-9 at that region"): the figure shows disk's three cells at $07/$09/$0B inside its own DISK DMA TIME arrow — the convention's QUESTION (which odd position of $08-$0F is unused) was mooted, not answered: disk is not inside $08-$0F at all. The old grid's free $0F was an artifact of the wrong anchors (it is audio channel 1's slot) | retired |
 | **DS-1** (prefetch) | decided: implement **before the Blitter** | its own release + ADR + Gate 2 |
 | **DS-2** (TAS lock) | **disposed at R0410**: the first DMA participant exists, the ADR-0015 D12 trigger fired; resolved as no-lock-by-platform-doctrine (third independent TAS source — node012B: the indivisible RMW "will not fit into a DMA memory access slot") | residue: TAS's RMW timing against slot theft — the bus-trace/blitter evidence track |
 | **DS-3/DS-4** | prefetch class | discharge with DS-1 |
@@ -257,12 +281,13 @@ range is not an enumeration** — every live item is listed.
 | **CC-7 scoped exception** (R0411: the STROBE class is excluded — a strobe holds no value to have half of, so a byte write to $088/$089 strobes once; every value-holding register keeps CC-7 unchanged; sourced F-CP12 any-access) | recorded in ADR-0027 and `am_memory.c` | trigger: any release adding a strobe register re-applies the same reasoning; owner: the milestone release flow |
 | **SRC-2** (Copper destination ranges — node0052 modelled: <$40 blocked, $40-$7E CDANG-gated, ≥$80 free; node004A and node00AC print different boundaries, recorded not modelled) | node0052 is the modelled source, R0411 | trigger: hardware evidence; owner: the milestone release flow |
 | **Unbounded denial under a Copper MOVE run** (§24.3, ADR-0027 — R0410's bounded-denial guarantee RETIRED; faithful non-termination is the adopted posture; **demonstrated at Gate 3**: `test_agnus_skeleton`'s own COPEN writes hung it, repaired with the manual's stop idiom) | impact: a guest bug hangs ARBITRATED accesses, presenting as a CPU/memory defect during Historical Boot; a DIAGNOSTIC step budget (debug aid, not semantics) is the named option | trigger: Historical Boot's first encounter, or Francesco's request; owner: the milestone release flow |
-| **SRC-1** | **CLOSED at R0412** by derivation: node0089's "sprite 7" true at EVERY depth (plane 1's cell is $37), BPU≥2 adds sprite 6 — node012B's "one or more"; the three sources converge parameterized | residual migrated to I-9's row |
-| **I-9** (per-sprite slot order: sprite 0 lowest pair … sprite 7 = $35/$37) | interpretation, R0412 — corroborated by node0089 (the $30 window steals from the TOP); **inherits SRC-1's residual**: every "which sprite" answer rests on this assignment; the steal table and the CC-21 demonstration move with it | trigger: hardware evidence or a legible Figure 6-9 re-read at the region; owner: the milestone release flow |
+| **SRC-1** | **CLOSED at R0412, closure REWRITTEN at R0414** (the R0412 sentence was computed on the wrong anchors): under Figure 6-9 as read, node0089's "this will disable sprite 7" is EXACT and EXHAUSTIVE from BPU≥2 and vacuous at BPU 1 — a $30 window can never reach sprite 6; node012B's "one or more" covers wider windows. No parameterization needed | closed; the residual I-9 carried is DISCHARGED (below) |
+| **I-9** | **DISCHARGED at R0414 — its own trigger fired**: Figure 6-9 read legibly at the region; the in-order assignment is a TRANSCRIPTION (pairs 0-7 printed beneath the cells), the anchors corrected to $15+4n/$17+4n (sprite 7 = $31/$33). SRC-1's inherited residual discharges with it | closed |
 | **Fetch-vs-fixed-grid overlap** | **MODELLED at R0412** as CC-20 rev 2's denial semantics (bitplane claim → sprite slot fetches nothing, sequencing proceeds); the full steal table published in the design | further discharge: hardware evidence on the denial micro-consequence |
 | **CC-19** (sprite reset: FETCH_CONTROL pinned = 0; F-SP14's shown silence — node0171 silent, CC-13's reasoning supplies zero) | convention, R0412 | trigger: hardware evidence; owner: the milestone release flow |
 | **CC-20 rev 2** (beam-driven sequencing: transitions bind to slot positions; denied slot / NULL storage = no fetch, no advance, sequencing proceeds; gate-off = channel frozen entirely, node00BE-supported — DISTINCT from denial; termination-under-theft conditional on the vertical gate, the DIWSTRT-0/1 corner disclosed and suite-rowed) | convention, R0412 | trigger: hardware evidence on the denial micro-consequence; owner: the milestone release flow |
 | **CC-21** (field restart: two clauses — FETCH_CONTROL at the vpos 0→1 boundary, UNGATED by DMACON on the Copper-reload precedent; no engine fetch on line 0 regardless of state; rejected rival (0,0) breaks node02D2's own listing 5-of-8; edge: VSTART equal to the control-fetch line cannot match — a case node00C4's blank-line rule forbids anyway) | convention, R0412 | trigger: hardware evidence or a primary statement of the actual fetch-start line; owner: the milestone release flow |
+| **CC-24** (the fourth refresh cycle, unplaced: the figure draws it IN FRAME at CCK −1 under its own "adjusted chart" footnote; node0042 states "four refresh time slots" in text; $35/$37 positively excluded — the figure's −2 fetch block covers $34-$37 as bitplane DMA) | convention, R0414 | trigger: modelling the Agnus strobe registers (the Denise/beam work), or a source placing it; owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
 | **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
 | **Sprite trace gap** (no bus-trace representation; steal_wait cannot carry it — sprites never contend with the CPU) | deferred at R0412 (ADR-0028 C-15) | trigger: the blitter release needs "was the odd slot REQUESTED" (node012B's open-slot rule) and owns the request-scalar decision; owner: the blitter release |
@@ -287,7 +312,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(26,605 PASS / 132 suites since R0412); the corpus sweep via
+(26,614 PASS / 132 suites since R0414); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -305,4 +330,5 @@ two corpus properties worth not rediscovering.
 | **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
 | **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |
 | **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
-| **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28 |
+| **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28, then AMENDED by ADR-0030 (the anchors: $15+4n/$17+4n) |
+| **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 awaits ratification |

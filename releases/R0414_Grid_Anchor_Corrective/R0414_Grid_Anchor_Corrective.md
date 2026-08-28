@@ -1,6 +1,6 @@
 # R0414 — Grid Anchor Corrective
 
-**Status:** OPEN, at Gate 2 conditions — **Date:** 2026-08-28 —
+**Status:** FROZEN — **Date:** 2026-08-28 —
 **New ADR:** ADR-0030 (Proposed; amends ADR-0028 and ADR-0025 D6) —
 **Authorized by Francesco in writing** ("Procedi con la release
 correttiva come proposta. Tratta test_chipset_slot_grid.c come test
@@ -75,3 +75,22 @@ anchors.
   node0042 states the four refresh slots IN TEXT (C-9); two live
   register texts need rewriting (C-10); three precision items
   (C-11). All applied. Report archived verbatim.
+
+- **Gate 3 (2026-08-28, main session per rule 11 — recorded):**
+  implemented per S-1…S-6 + S-4b/S-4c. `test_chipset_slot_grid.c`
+  rewritten FIRST (15 static + 8 per-pair checks: every position,
+  the sub-sprite fullness, the clamp invariant, CC-24's
+  three-not-four with the why); the grid function and its history
+  comment corrected; the sprite constants re-anchored;
+  `test_sprite_dma` re-based exactly per S-4b (the reviewer's
+  pre-verified coordinates — all expected values unchanged);
+  CMakeLists' comment; the guide's fifth case; the evidence
+  decoder's interlace assertion.
+- **Gate 4 (2026-08-28, independent confirmation):** `verify`
+  **26,614 PASS / 0 FAIL** (+9, all in the rewritten grid suite;
+  test_sprite_dma at its same 180); `check_bus_discipline.sh`
+  exit 0; the working diff touched exactly the seven in-scope
+  files. The twelve-suite byte-identity was proven IN ADVANCE by
+  the Gate 2 reviewer's build-and-diff.
+- **Gate 5 (2026-08-28): FROZEN.** ADR-0030 awaits Francesco's
+  ratification; R0413 resumes on the corrected grid.

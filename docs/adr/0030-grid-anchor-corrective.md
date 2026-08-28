@@ -1,6 +1,11 @@
 # ADR-0030 — The Grid Anchor Corrective
 
-- **Status:** **Proposed** (2026-08-28). R0414 — authorized by
+- **Status:** **Accepted subject to ratification** (2026-08-28;
+  Gate 2 PASS WITH CONDITIONS, all eleven applied — the reading
+  independently confirmed by the reviewer's own decode,
+  calibration and measurement, the counter-hypothesis killed six
+  ways, every F-GC3 row reproduced, twelve suites proven
+  byte-identical by build-and-diff). R0414 — authorized by
   Francesco in writing the same day ("Procedi con la release
   correttiva come proposta. Tratta test_chipset_slot_grid.c come
   test case primario del Gate 3").
