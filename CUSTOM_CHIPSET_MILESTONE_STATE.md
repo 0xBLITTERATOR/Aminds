@@ -178,6 +178,8 @@ on the sources; the sweep corrective authored-not-executed — then
 PASS WITH CONDITIONS, diff-verified); Gate 3 on Opus with the
 casualty sweep attributed and five mutation checks; Gate 4 confirmed
 independently. **ADR-0025 awaits Francesco's ratification.**
+*(Historical text as written at R0409's freeze; ADR-0025 was
+RATIFIED 2026-08-28 — the ledger row is authoritative.)*
 
 **Next action: DISK DMA** (the Paula phase's second release, per
 R0413's Gate-0 decomposition): DSKPT/DSKLEN (the double-write
