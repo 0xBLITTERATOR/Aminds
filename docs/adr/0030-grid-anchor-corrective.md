@@ -1,6 +1,8 @@
 # ADR-0030 — The Grid Anchor Corrective
 
-- **Status:** **Accepted subject to ratification** (2026-08-28;
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+  ("ok ratifico ADR-0030."). Previously: Accepted subject to
+  ratification (2026-08-28;
   Gate 2 PASS WITH CONDITIONS, all eleven applied — the reading
   independently confirmed by the reviewer's own decode,
   calibration and measurement, the counter-hypothesis killed six

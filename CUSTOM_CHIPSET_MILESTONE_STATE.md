@@ -28,7 +28,7 @@ free; the clamp INVARIANT — refresh, disk, audio AND sprite 0
 structurally beyond any DDF program; verify **26,614/0**, twelve
 unrelated suites byte-identical; Gate 2 PASS WITH CONDITIONS with
 the reading independently confirmed and the counter-hypothesis
-killed six ways; **ADR-0030 awaits Francesco's ratification**;
+killed six ways; **ADR-0030 RATIFIED 2026-08-28**;
 ADR-0028 and ADR-0025 amended IN PLACE). Before it: R0412 sprite
 DMA — the eight fixed-slot channels on what R0412 believed were
 the odd $19-$37 pairs *(corrected to $15-$33 by R0414 — this
@@ -173,9 +173,9 @@ exit-arc literal transcription, F-4 the interrupt-derivation
 decision, F-5 the attach delivery instant, F-6 the binding arc
 table into a spec, F-8 the three B-ii resolutions, and the rest),
 correct its design's audio slots to $0D+2x, then re-attempt Gate 2.
-**ADR-0030 (the grid corrective) awaits Francesco's ratification**;
-the two suspended decisions (Exec-Architecture §25; the ADR-0008
-re-pointing acknowledgment) remain his, flagged.
+**ADR-0030 RATIFIED 2026-08-28.** The two suspended decisions
+(Exec-Architecture §25; the ADR-0008 re-pointing acknowledgment)
+remain his, flagged.
 
 *(The original PAULA next-action framing, kept:)* PAULA (component
 order position 5 — audio and
@@ -331,4 +331,4 @@ two corpus properties worth not rediscovering.
 | **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |
 | **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
 | **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28, then AMENDED by ADR-0030 (the anchors: $15+4n/$17+4n) |
-| **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 awaits ratification |
+| **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |
