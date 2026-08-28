@@ -188,9 +188,9 @@ stored), the three disk slots $07/$09/$0B (R0414's corrected
 anchors), the disk interrupt (INTREQ bit 1, backbone in place).
 Under the Gate 0 Research Protocol, with the R0413 lesson in
 force: figures fetched AND read, arcs transcribed literally,
-derivations executed before they bind. **ADR-0029 RATIFIED 2026-08-28.** The two suspended decisions
-(Exec-Architecture §25; the ADR-0008 re-pointing acknowledgment)
-remain his, flagged.
+derivations executed before they bind. **ADR-0029 RATIFIED 2026-08-28.** Both formerly-suspended decisions
+are CLOSED 2026-08-28: §25 RATIFIED; the ADR-0008 re-pointing
+ACKNOWLEDGED (noted in place in ADR-0008).
 
 *(The original PAULA next-action framing, kept:)* PAULA (component
 order position 5 — audio and
@@ -328,7 +328,7 @@ file.
 | **L1-d** license decision | Francesco | a date or event he names |
 | **L2-d** Kickstart acquisition path | Francesco | before Historical Boot opens |
 | Roadmap **v1.4 approval** | Francesco | at his leisure — the proposal is complete |
-| Exec-Architecture **principle ratification** | Francesco | no later than ADR-0008's Gate 2 at Paula |
+| ~~Exec-Architecture principle ratification~~ | — | **RATIFIED 2026-08-28** (§25 noted in place; the Paula schedule mark discharged) |
 | ~~P1-f~~ | — | **resolved at R0404** (absorbed as this milestone's Gate 0) |
 
 ## 4. Instruments and how to run them

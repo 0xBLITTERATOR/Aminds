@@ -1863,6 +1863,11 @@ Those decisions remain subject to their own Release specifications and, where ar
 
 # 25. Architectural Decision
 
+> **RATIFIED by Francesco, in writing, 2026-08-28** ("OK ratifico il
+> principio Exec-Architecture (v1.4 §25)") — the schedule mark "no
+> later than ADR-0008's Gate 2 at Paula" is discharged; recorded
+> here in place and in the milestone state file.
+
 The proposed architectural decision is:
 
 > **Aminds shall use a single authoritative deterministic machine execution domain. Multi-core ARM64 execution may accelerate or offload derived presentation, peripheral and diagnostic work, but no secondary core may independently advance machine time or become an alternative authority for historical machine state.**

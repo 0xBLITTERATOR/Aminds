@@ -90,6 +90,15 @@ of not scaffolding structure ahead of genuine need).
 
 ## Future Implications
 
+> **Trigger RE-POINTED by ADR-0029 D8 (2026-08-28), acknowledged by
+> Francesco in writing the same day:** R0413 (Paula's audio DMA) did
+> NOT fire this section's revisit trigger — it gives audio no output
+> and calls no platform service (the DAC path is
+> stored-not-consumed). The deferred abstract HAL interface's
+> design point now anchors to the release that gives audio a
+> PHYSICAL output (the bare-metal audio-output work), paired with
+> SRC-4's stereo-side resolution, which that release also owns.
+
 Revisit this decision no later than the first Release that gives a real
 emulation-core component (most likely Paula's audio output in the
 Custom Chipset milestone, or a hardware tick source in the Machine
