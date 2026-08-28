@@ -31,7 +31,7 @@ DiagROM's exact btst idiom: 25/25 characters decoded; **DiagROM
 itself refuses on the ratified map — 512 KB @ $F80000 vs
 ADR-0016's 256 KB @ $FC0000: FRANCESCO'S question, open**);
 verify **27,136/0**; three Gate 2 attempts + the pasted-sweep
-process condition; **ADR-0032 awaits Francesco's ratification**).
+process condition; **ADR-0032 RATIFIED 2026-08-28, TX+RX confirmed**).
 Before it: R0416 (DISK DMA — the model's FIRST
 memory-WRITING channel: the fourteen-signature de-const fold
 (ADR-0026 D4 / ADR-0015 D2(b) / ADR-0022 amended in place, the
@@ -209,7 +209,7 @@ closing the phase, after which the component order moves to the
 BLITTER (which inherits: DS-1 prefetch FIRST by Francesco's
 standing decision; the odd free slots $35/$37; the slot-request
 scalar question; BLTDDAT's ER class membership; BFD/I-7).
-**ADR-0032 (serial UART) awaits Francesco's ratification**, and
+**ADR-0032 RATIFIED 2026-08-28 (TX+RX confirmed).** And
 **the DiagROM map question is HIS**: support requires widening
 the ROM window to 512 KB @ $F80000 — a map ADR amending ADR-0016
 (H-M2's own row: "any widening belongs to a map ADR").
@@ -393,6 +393,6 @@ two corpus properties worth not rediscovering.
 | **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
 | **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28, then AMENDED by ADR-0030 (the anchors: $15+4n/$17+4n) |
 | **R0413** | AUDIO DMA (frozen AFTER R0414, which its own Gate 2 spawned): the third engine class — Figure 5-8 transcribed arc by arc at up to 16×, D9's pipelined cadence (SRC-6), the reconciled block-done instant, attach at the pbufld instants (SRC-5 literal), sq2-0 encoding, fourteen fields ×4; four Gate 2 attempts, two independent simulators agreeing event-for-event, mutation-tested; verify 26,908/0; ADR-0029 RATIFIED 2026-08-28 |
-| **R0417** | SERIAL UART: the bit-serial engine (three transcribed nonzero resets, the literal TSRE predicate, CC-28/29, SRC-8/9 resolved), the RXD/TXD seam, the DiagROM harness proven end-to-end via a synthetic ROM (DiagROM itself blocked on the map — Francesco's question); three Gate 2 attempts, the pasted-sweep condition; verify 27,136/0; ADR-0032 awaits ratification |
+| **R0417** | SERIAL UART: the bit-serial engine (three transcribed nonzero resets, the literal TSRE predicate, CC-28/29, SRC-8/9 resolved), the RXD/TXD seam, the DiagROM harness proven end-to-end via a synthetic ROM (DiagROM itself blocked on the map — Francesco's question); three Gate 2 attempts, the pasted-sweep condition; verify 27,136/0; ADR-0032 RATIFIED 2026-08-28 |
 | **R0416** | DISK DMA: the first memory-writing channel — the fourteen-signature fold (three ratified ADRs amended in place, check (4) added), the arming interlock, WORDSYNC sync-markers, READ_EFFECT class, ten scalars; four Gate 2 attempts (the cascade measured 5→7→14 by compiler; two guide rules installed); verify 27,017/0; ADR-0031 RATIFIED 2026-08-28 |
 | **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |

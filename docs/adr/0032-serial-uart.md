@@ -1,6 +1,9 @@
 # ADR-0032 — The Serial UART
 
-- **Status:** **Accepted subject to ratification** (2026-08-28,
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+  ("Ratifico ADR-0032, TX+RX confermato" — the TX-only override
+  explicitly declined by him, closing the scope question).
+  Previously: Accepted subject to ratification (2026-08-28,
   revision 3 + the attempt-3 condition pass, flattened-sweep-
   verified zero survivors). Attempt 2
   FAILED revision 2 on B-15 (the research record never opened —
