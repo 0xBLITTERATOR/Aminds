@@ -17,10 +17,13 @@ decomposition decided at Gate 0: audio → disk → serial → ports.
 - **Gate 0 (2026-08-28):** research record under the protocol —
   209-node union dispositioned; **Figure 5-8 fetched (a GIF
   invisible to the text layer — A-iv's first live catch since the
-  guide) and transcribed arc by arc**, the one print ambiguity
-  (the 011→000 exit) resolved at 3× magnification on
-  complementarity + prose; SRC-4 recorded (web/print stereo-side
-  conflict); F-AU1…F-AU12.
+  guide) and transcribed arc by arc** *(the clause that stood here
+  — "the one print ambiguity resolved at 3× on complementarity +
+  prose" — was WITHDRAWN by Gate 2 attempt 1's F-2: the figure
+  prints the exit literally and rev 1 misread its own evidence;
+  retraction marked at the point of statement per attempt 2's
+  M-5)*; SRC-4 recorded (web/print stereo-side conflict);
+  F-AU1…F-AU12.
 - **Gate 1 (2026-08-28):** ADR-0029 + design (the third engine
   class; CC-22's disclosed timing compression; attach as
   register-observable dataflow; the manual-mode entry inside the

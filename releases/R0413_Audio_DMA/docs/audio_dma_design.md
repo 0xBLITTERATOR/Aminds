@@ -3,9 +3,9 @@
 **Status:** design for ADR-0029 **revision 2** (rev 1 FAILED Gate 2
 on four blockers — report archived beside this file). Ground truth:
 F-AU1…F-AU15 + R0414's ratified anchors. **The BINDING arc spelling
-is ADR-0029 D2's table** (the F-6 repair — rev 1 delegated it to
-the research record, outside §11.1's chain); this design cites it
-and does not restate it.
+is ADR-0029 D2's table** (the F-6 repair, completed at rev 3 —
+attempt 2's M-1 found the delegation clause still alive at rev 2);
+this design cites the table and restates nothing.
 
 ## 1. State (per channel ×4; every reset line explicit; all reset 0)
 
@@ -34,7 +34,7 @@ latch reload otherwise). ADKCON $09E (SET/CLR), ADKCONR $010
 
 Per channel, per CCK, Figure 5-8 verbatim (F-AU5's transcription is
 the specification — the arcs, causes and actions are not restated
-here to keep ONE spelling; the record is normative):
+here to keep ONE spelling; ADR D2's table is normative):
 - percount in OUT_HI/OUT_LO every CCK; perfin at value 1; percntrld
   from `aud_per` at the transcribed reload points.
 - AUDxON = DMAEN & AUDxENx; AUDxIP = INTREQ bit (7+x) live;
@@ -71,16 +71,23 @@ repeat the buffer (falls out of the machine — no clamp invented).
    SET/CLR + ADKCONR readback; W-only placeholders; AUDxDAT
    CPU-write reaches the latch.
 2. The DMA start sequence (F-AU3/00E5's a-d): enable → 001 →
-   request → fetch at the channel's OWN slot (asserted: $11 for
-   ch0 … $17 for ch3, against `am_chipset_slot_class`) → the
+   request → fetch at the channel's OWN slot (asserted against the
+   engine's own fetch CCKs: $0D for ch0 … $13 for ch3 — B-4) → the
    LATCH INTERRUPT (INTREQ bit 7+x) fires on the FIRST arrival —
    the keep-one-step-ahead idiom asserted: rewriting LC/LEN after
-   the interrupt does not disturb the running block.
-3. The pipelining discard: the first word is fetched and consumed
-   by no output (pointer cadence asserted: block of length N costs
-   N+1 fetches on the first pass? — NO: derive the exact cadence
-   from the machine in the spec, assert what it derives; the
-   discard is the 001→101 word).
+   the interrupt does not disturb the running block. Slot
+   identities asserted against the ENGINE'S OWN FETCH CCKs
+   (**$0D for ch0 … $13 for ch3** — B-4's repair; the class
+   function returns the class, never the channel).
+3. The pipelining discard and D9's cadence: the first word is
+   fetched and consumed by no output; the suite asserts ADR D9's
+   DERIVED pointer observables — A, A+2 … A+2(N−1), then A again
+   at the restart fetch; the first pass outputs words 2…N only;
+   the length counter's discard decrement; block-done at the
+   boundary where the last word starts output. (The binding
+   implementation spec is written at the ADR's acceptance, per the
+   R0411/R0412 precedent — this design and ADR D2/D9 are its
+   sources.)
 4. The main loop: period countdown at CCK rate (447-period worked
    example — node00DF's own number); OUT_HI/OUT_LO alternation;
    lencount per word; block wrap (ptr := lc, lencntrld) with
@@ -99,8 +106,8 @@ repeat the buffer (falls out of the machine — no clamp invented).
    at a word boundary = two sampling periods — the machine's own
    granularity, no timer invented.
 7. Direct (non-DMA) mode: AUDxDAT write with /ON·/IP enters
-   OUT_HI; per-WORD interrupts (011→010 with /napnav·/ON per the
-   arcs); not-cleared-in-time → IDLE (the resolved exit); the
+   OUT_HI; per-WORD interrupts (011→010 with napnav·/ON — ADR D2's
+   table, B-3's repair); not-cleared-in-time → IDLE (the literal exit); the
    last value persists (outbuf unchanged — stored).
 8. Attach: ATVOL0 — channel 0's words land in channel 1's
    `aud_vol` AT CHANNEL 0's pbufld1 INSTANTS (011→010 — the

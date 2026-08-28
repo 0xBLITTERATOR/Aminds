@@ -15,7 +15,7 @@ there) → serial UART → controller ports/potentiometers.
 `audio` = 99; `disk` = 86; `paula` = 69 (inflated: the Appendix A
 chip-column legend prints "Paula" in every register node);
 `AUD.{0,2}LC` 12, `AUD.{0,2}LEN` 10, `AUD.{0,2}PER` 11,
-`AUD.{0,2}VOL` 8, `AUD.{0,2}DAT` 5, `ADKCON` 14,
+`AUD.{0,2}VOL` 8, `AUD.{0,2}DAT` 7, `ADKCON` 14,
 `DSK.{0,2}PT` 10, `DSKLEN` 11, `DSKDAT` 4, `DSKSYNC` 16,
 `DSKBYTR` 9, `SERDAT|SERPER` 13, `POTGO|POTINP|POT.{0,2}DAT` 18.
 **Union of all patterns: 209 nodes**, every one dispositioned below.
@@ -276,8 +276,9 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
   (fires as the last word of the block starts output, node00F2);
   buffer-ready per WORD in manual/direct mode (node00EF: interrupt
   after one data word has been output).
-- **F-AU5 — THE STATE MACHINE (node00F2 + Figure 5-8, fetched and
-  READ this release — the figure exists only as node02DC.gif,
+- **F-AU5 — THE STATE MACHINE (node00F2 + Figure 5-8; THE BINDING
+  SPELLING of the arc table is ADR-0029 D2 — this finding is the
+  reading's provenance and cites the table, per §11.1 (rev 3, M-1) — the figure exists only as node02DC.gif,
   invisible to the text layer: the A-iv duty fired and was
   discharged with a purpose-written GIF87a→PNG decoder in the
   scratchpad; the image read at full resolution).** Eight states
@@ -296,14 +297,14 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
   - 010 self: [percount], [penhi] (high byte to DAC).
   - 010→011 (perfin): [pbufld2 if AUDxAP; AUDxDR if (AUDxAP &
     AUDxON); percntrld; AUDxIR if intreq2 occurred & AUDxAP &
-    AUDxON; AUDxIR if (AUDxAP & /AUDxON)] — attach-period requests
+    AUDxON; AUDxIR if (AUDxAP & AUDxON) — the literal print (B-1/SRC-5; rev 2 wrote /AUDxON by symmetry)] — attach-period requests
     ride this transition.
   - 011 self: [percount], [/penhi] (low byte).
   - 011→010 (perfin · napnav-family): [lencntrld if (lenfin &
     AUDxON & AUDxDAT); lencount if (/lenfin & AUDxON & AUDxDAT);
     intreq2 if (lenfin & AUDxON & AUDxDAT); pbufld1; AUDxDR if
     (AUDxON & napnav); percntrld; AUDxIR if intreq2 occurred &
-    AUDxON & napnav; AUDxIR if (/napnav & /AUDxON)] — **AUDxIR if (napnav · /AUDxON)** — the Gate 2 review's F-1: rev
+    AUDxON & napnav; AUDxIR if (napnav & /AUDxON)] (corrected in place, rev 3 — F-1) — **AUDxIR if (napnav · /AUDxON)** — the Gate 2 review's F-1: rev
     1 transcribed /napnav here, inverting the everyday manual-mode
     word interrupt; the reviewer proved napnav is NOT overlined
     (16× crop, archived in the review) and the glossary agrees

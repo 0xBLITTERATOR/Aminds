@@ -69,9 +69,9 @@ storage reads, counters, interrupts, and the attach dataflow.
    | 101→000 | (/AUDxON) | — |
    | 101→010 | (AUDxON·AUDxDAT) | [volcntrld, percntrld, pbufld1, AUDxDR if napnav] |
    | 010 self | — | [percount], [penhi] |
-   | 010→011 | (perfin) | [pbufld2 if AUDxAP; AUDxDR if (AUDxAP·AUDxON); percntrld; AUDxIR if intreq2-occurred·AUDxAP·AUDxON; AUDxIR if (AUDxAP·/AUDxON)] |
+   | 010→011 | (perfin — DERIVED, not printed: no cause appears on this arc; node00F2's "transitions … occur whenever the period counter counts down to one" supplies it, M-2a) | [pbufld2 if AUDxAP; AUDxDR if (AUDxAP·AUDxON); percntrld; AUDxIR if intreq2-occurred·AUDxAP·AUDxON; **AUDxIR if (AUDxAP·AUDxON)** — the LITERAL print (attempt 2's B-1: AUDxON is NOT overlined here, proven three ways; rev 2 wrote /AUDxON by symmetry with the 011→010 manual arc — **SRC-5**, the recorded divergence: the literal print wins per §6.4, the symmetry question and node00F2's silence on manual-mode attach interrupts are the residual; trigger: hardware evidence; owner: the milestone release flow)] |
    | 011 self | — | [percount], [/penhi] |
-   | 011→010 | (perfin·(AUDxON + /AUDxIP)) | [lencntrld if (lenfin·AUDxON·AUDxDAT); lencount if (/lenfin·AUDxON·AUDxDAT); intreq2 if (lenfin·AUDxON·AUDxDAT); pbufld1; AUDxDR if (AUDxON·napnav); percntrld; AUDxIR if intreq2-occurred·AUDxON·napnav; **AUDxIR if (napnav·/AUDxON)** — F-1's correction, napnav NOT negated |
+   | 011→010 | (perfin·(AUDxON + /AUDxIP)) | [lencntrld if (lenfin·AUDxON·AUDxDAT); lencount if (/lenfin·AUDxON·AUDxDAT); intreq2 if (lenfin·AUDxON·AUDxDAT); pbufld1 (the print is bare `pbufld`; the 1 is DERIVED from the glossary — pbufld2 is defined as 010→011-only — M-2b); AUDxDR if (AUDxON·napnav); percntrld; AUDxIR if intreq2-occurred·AUDxON·napnav; **AUDxIR if (napnav·/AUDxON)** — F-1's correction, napnav NOT negated |
    | 011→000 | (perfin·**/(AUDxON + /AUDxIP)**) = perfin·/AUDxON·AUDxIP — the literal transcription, one De Morgan step (F-2) | — |
    | 000→010 | (AUDxDAT-write·/AUDxON·/AUDxIP) | [volcntrld, percntrld, pbufld1, AUDxIR] — direct mode, the same machine |
 
@@ -90,7 +90,9 @@ storage reads, counters, interrupts, and the attach dataflow.
    slot.
 4. **Attach (F-5's repair — the delivery INSTANT is the modulator's
    PERIOD TIMEOUT, node00E7's own sentence, NOT the fetch
-   arrival):** attach volume delivers at **pbufld1 (011→010)**;
+   arrival):** attach volume delivers at **pbufld1 — all three of its sites:
+   011→010 (the steady cadence), 101→010 and 000→010 (the entry
+   loads; attempt 2's m-4)**;
    attach period at **pbufld2 (010→011)**; the delivered word goes
    into the NEXT channel's `aud_vol` / `aud_per` back-up latches
    through the write path's own stores (the glossary's percntrld:
@@ -120,8 +122,17 @@ storage reads, counters, interrupts, and the attach dataflow.
    by the machine at N+1 — the same N+1 shape as the sprite
    engine's register contract. Audio needs no `bpl_claimed` (its
    slots are structurally un-claimable, D6), so running before
-   `bpl_tick` disturbs nothing; `spr_tick`/`cop_tick` never touch
-   audio state.
+   `bpl_tick` disturbs nothing. **The REGISTER half of the
+   contract (attempt 2's M-3 — rev 2's "cop_tick never touches
+   audio state" was FALSE: a Copper MOVE reaches AUDxLC/LEN/PER/
+   VOL/DAT, DMACON and ADKCON through the write path):** a Copper
+   or CPU write to any audio register at CCK N lands AFTER
+   `aud_tick`'s point in the tick, so the machine first sees it at
+   N+1 — the same shape as the sprite and Copper contracts.
+   **AUDxIP's sampling (M-4): read LIVE, once per channel per arc
+   evaluation, at `aud_tick`'s point**; the four channels touch
+   disjoint INTREQ bits (7+x) and disjoint state, so their order
+   among themselves is FREE — stated, not accidental.
 8. **ADR-0008's HAL disposition (F-7 — the review half, discharged
    at rev 1's Gate 2 and recorded here):** the trigger ("a real
    reason to call a platform service") has NOT fired — this
@@ -131,6 +142,32 @@ storage reads, counters, interrupts, and the attach dataflow.
    PAIRED with SRC-4's stereo-side resolution which that release
    also owns. Francesco's acknowledgment of this re-pointing is
    suspended at his instruction, flagged in the state file.
+
+9. **THE SECOND WORD'S REQUEST — the Agnus pipeline decision
+   (attempt 2's B-2; without it the machine never leaves 101):**
+   node00F2: "State 101 is entered as soon as this word arrives;
+   **a request for the next data word has already gone out**."
+   Decision: **serving a fetch while the machine is in state 001
+   RE-RAISES `aud_dr` immediately** — the model form of the
+   pipeline's one-deep request-ahead; in every other state,
+   requests are raised only by the arcs' own AUDxDR actions. The
+   resulting cadence, DERIVED ONCE (LEN = N ≥ 2, LC = A):
+   R1 (000→001, with dmasen) → serve: ptr := A (DSR), fetch W1 =
+   M[A], ptr := A+2, RE-RAISE R2 → W1 arrival → 101 [latch
+   interrupt, lencount N→N−1 — **the discard consumes a length
+   count**] → serve R2: W2 = M[A+2] (no re-raise) → W2 arrival →
+   010 [pbufld1: W2 to the output buffer, AUDxDR → R3] → steady
+   state: at word W(k)'s boundary, load W(k+1), request W(k+2) —
+   the buffer one deep. lenfin lands at W(N−1)'s boundary
+   (N−1 decrements from N: one at the discard, one per boundary
+   from W2's on): [lencntrld, intreq2, AUDxDR·dmasen → the
+   RESTART request, ptr := A]. **Consequences, stated for the
+   suite:** the FIRST pass outputs words 2…N only (M[A] is
+   discarded, never output — the pipeline's real cost); every
+   later pass outputs all N; block-done (intreq2 → AUDxIR) fires
+   at the next boundary, as the last word starts output
+   (F-AU14b); pointer observables: A, A+2, …, A+2(N−1), then A
+   again at the restart fetch — what acceptance item 3 asserts.
 
 ## Alternatives rejected
 
@@ -162,7 +199,7 @@ storage reads, counters, interrupts, and the attach dataflow.
   INTENA/INTREQ change; ADR-0023 D3 survives unamended, D7).
 - The ELEVEN `machine_state_equal` memcmps cover the new state
   automatically. **The casualty, named precisely (F-15/F-17):**
-  `test_agnus_skeleton.c:836` writes DMACON $87FF (AUD3-0 set) and
+  `test_agnus_skeleton.c:837` writes DMACON $87FF (AUD3-0 set) and
   line 848 asserts `INTREQR == VERTB` EXACTLY — after this release
   each channel runs 000→001→(fetch at its slot from address 0)→101
   raising AUDxIR, so INTREQ bits 7-10 latch and THAT ASSERTION
@@ -172,8 +209,9 @@ storage reads, counters, interrupts, and the attach dataflow.
   true of the machine — its predicate survives, its comment is
   amended. **LEN=0/PER=0, stated (F-17):** counters loaded with 0
   wrap to $FFFF and run 65,536 counts (lenfin/perfin fire at 1) —
-  the casualty machines are TAME (one sample per ~65,535 CCK after
-  two fetches), derived here so Gate 3 does not discover it.
+  the casualty machines are TAME (one sample per 65,536 CCK — the
+  value 1 counted as a tick, F-AU14c's own convention), derived
+  here so Gate 3 does not discover it.
 - Rows at freeze, each with owner and trigger (F-18): CC-22 (both
   readings; trigger: bus-trace-level audio evidence; owner: the
   milestone release flow), CC-23 (IDLE=0; trigger: hardware
