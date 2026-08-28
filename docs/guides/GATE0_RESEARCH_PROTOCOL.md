@@ -104,6 +104,13 @@ can check them without trusting prose:**
   count says it contains, not what its text layer surrenders; pages
   with no text layer are named as such and read as images or
   decoded (the R0408 corrective).
+- [ ] **A-iv-bis (operational, installed after R0416's B-8):**
+  corpus CONTENT sweeps run with `LC_ALL=C /bin/grep -a` — this
+  environment's default `grep` (an ugrep wrapper) SILENTLY returns
+  nothing for content matches inside the AHRM's ISO-8859 nodes
+  (file-list sweeps are unaffected; the defect cost the project a
+  legend it owned: node0060's own definition of "ER"). A silent
+  tool failure is a Family-A miss wearing a working tool's clothes.
 - [ ] **A-v.** The record never writes "the sources do not state X"
   without stating what they DO state adjacent to X (the R0407
   corrective).
