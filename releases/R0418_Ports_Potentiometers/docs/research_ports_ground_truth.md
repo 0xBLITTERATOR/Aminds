@@ -46,7 +46,26 @@ $ cd ahrm_full && LC_ALL=C /bin/grep -la -iE \
 ADDS node010C, node017F, node0181, node0207, node023C, node0272,
 node0285, node0286 and drops nothing.
 
-## Dispositions (all 56, each node opened)
+## Pattern closure (A-i residual, closed 2026-08-29)
+
+Gate 2 attempt 2 observed that the 56-node pattern still omits
+names ADJACENT to what this ADR decides. Re-run with `light pen`,
+`fire button`, `controller port` and `gameport` added, the sweep
+returns two further on-topic nodes, both opened:
+
+- **node018A** — "8 / / Reading A Light Pen / Reading the Light Pen
+  Registers": VPOSR/VHPOSR latch mechanics and the two-read
+  detection method. Entirely the light-pen TRIGGER half, which D9
+  defers. **No decision changes.**
+- **node0117** — "E / Port Signal Assignments for 8520 CIAS"
+  (with its parent node014A): `PA7..game port 1, pin 6 (fire
+  button*)`, `PA6..game port 0, pin 6`. CIA-A adjacency, already
+  carried by node010C/0182/0183; ADR-0022 territory, not this
+  release's. **No decision changes** — but see the Family B row
+  below, because it is a tiebreaker.
+
+## Dispositions (all 56 swept nodes, each opened; node023D carried
+over from rev 1 and re-verified, plus the two figures)
 
 | Node | Title | Disposition |
 |---|---|---|
@@ -56,9 +75,9 @@ node0285, node0286 and drops nothing.
 | node0011 | A Register Summary (alphabetical list) | CONSULTED — index of the summary pages; the pages themselves dispositioned individually. |
 | node0038 | A / JOY0DAT, JOY1DAT | USED — offsets $00A/$00C, chip column D; y15-8/x7-0; the detection table (Forward=9⊕8, Left=9, Back=1⊕0, Right=1); "active high" for LEFT/RIGHT on Y1/X1; the Denise CCK/CCK* sampling multiplex table, self-described "for reference only". |
 | node0039 | A / JOYTEST | USED — offset $036, write, both ports' counters at once, bits 7-2 of each counter writable, low two not. |
-| node003A | A / POT0DAT, POT1DAT | USED — offsets $012/$014, chip column P(E); y15-8/x7-0; the Paula pin table (pins 36/35/33/32). |
+| node003A | A / POT0DAT, POT1DAT | USED — offsets $012/$014, chip column P(E); y15-8/x7-0; the Paula pin table (pins 36/35/33/32); **and "The counters are STOPPED by signals from two controller connectors (left-right) with two pins each"** — SRC-10's third witness for the stop reading, missed by rev 2. |
 | node003B | A / POTGO, POTGOR | USED — $034 W / $016 R; "Bits 7-1 ... presently 0" (chip revision); START bit 0. |
-| node0060 | (register summary legend) | USED — the chip-column letters and the "(E) = changed in ECS" legend. |
+| node0060 | (register summary legend) | USED — the chip-column letters; the "(E) = changed in ECS" legend; **and the `*` column, "Address not writable by the Copper", which ALL SEVEN of this release's offsets carry** (rev 2 extracted the first two and stopped — an extraction miss inside a node correctly marked USED; it produced a false clause in ADR-0033 rev 2's D7). |
 | node00AC | C / ECS Interpretational Differences | USED (row only) — with ECS programmable scan rates "the values read from these registers will differ": confirms the count quantum is the scan line; OCS scope unaffected. |
 | node00AD | C / ECS Registers | CONSULTED — lists "012 POT0DAT chg R P"; ECS out of Roadmap §12 scope; feeds the (E) row only. |
 | node00DD | 5 / Data Output Rate | CONSULTED, irrelevant — "inversely proportional" (audio prose). |
@@ -107,7 +126,7 @@ node0285, node0286 and drops nothing.
 | node027D | POTGO/POTINP Index | CONSULTED — index page. |
 | node0285 | T,U,V,W,Z Index | CONSULTED — index page. |
 | node0286 | Trackball Index | CONSULTED — index page (empty stub). |
-| fig8_5 (node02E6 gif) | Figure 8-5: Effects of Resistance on Charging Rate | USED — decoded to PNG and read: three charge curves vs the internal reference; caption text "starts eight horizontal lines after POTGO is written" (the PAL figure — corroborates node010D's 8-PAL) and "each pot counter stops when voltage reaches this value" (feeds SRC-10). |
+| fig8_5 (node02E6 gif) | Figure 8-5: Effects of Resistance on Charging Rate | USED — decoded to PNG and read: three charge curves vs the internal reference; caption text "starts eight horizontal lines after POTGO is written" — the figure carries NO video standard anywhere on it, so it corroborates node010D's *eight* without discriminating which profile it draws, and calling it "the PAL figure" would assume what it is cited to prove — and "each pot counter stops when voltage reaches this value" (feeds SRC-10). |
 | fig8_6 (node02E7 gif) | Figure 8-6: Potentiometer Charging Circuit | USED — decoded and read: the charging circuit (470K/47nF) WITH the register pictures embedded; the POTGO write row carries DATRY/DATRX/DATLY/DATLX + OUT bits + START; **the POTINP read row's four live cells are labelled RY/RX/LY/LX — the PIN names — fed from the pin buffers, zeros in every other position including 7-1**. Rev 1 mis-framed this figure as "the POTGO/POTGOR bit picture" and its disposition ("POTINP reads the DAT bits") contradicted its own F-PT5; the read row shows PINS. |
 
 *(node023D appears above for continuity; it and the seven summary/legend
@@ -188,7 +207,7 @@ input). POTGOR's read picture (fig8_6's POTINP row): pin levels at
 14/12/10/8, ZEROS everywhere else — OUT positions, START and the ID
 bits 7-1 all read 0 ("presently 0", node003B). OUT=1 additionally
 disconnects the pot control circuitry from that pin (counter fate
-unstated → convention CC-30); OUT=0 reconnects ("bits set as inputs
+unstated → convention **CC-31**); OUT=0 reconnects ("bits set as inputs
 will be connected to the proportional counters"). Line settle after a
 driven change: "up to 300 microseconds" (recorded, not modeled — the
 model's read is immediate; disclosed with the observable named).
@@ -232,8 +251,13 @@ JOYxDAT/JOYTEST only.
 the read values (node00AC) — which independently confirms the count
 quantum is the scan line. OCS scope (Roadmap §12): row only.
 
-**F-PT11 — Port naming, pinned once.** The manual's 1-based prose
-("port 1"/"port 2", node0187/018B) maps: port 1 = LEFT = J12 =
+**F-PT11 — Port naming, pinned once.** The manual uses BOTH
+conventions and the wiring is unambiguous either way: 1-based prose
+in node0187/node018B ("port 1"/"port 2"), 0-based in node0038
+("0=left controller pair, 1=right controller pair (four counters
+total)" — the cleanest single statement), node0183 ("the fire
+buttons for ports 0 and 1"), node0117 and Figure 8-6's own
+connector label. The mapping: port 1 = LEFT = J12 =
 JOY0DAT/POT0DAT = our index 0; port 2 = RIGHT = J11 = JOY1DAT/
 POT1DAT = our index 1. Table 8-4's L bits (10/8) are therefore our
 port 0, R bits (14/12) our port 1.
@@ -249,9 +273,20 @@ port 0, R bits (14/12) our port 1.
 2. **SRC-10 stop-vs-latch:** see F-PT4. Resolved (stop reading), both
    sources recorded.
 3. **node0038's sampling table** is self-described "for reference
-   only and should not be needed by the programmer" — used for the
-   sampling-phase context only; the programmer-facing decode
-   authority is node017F/node0183/node010B, which agree exactly.
+   only and should not be needed by the programmer" — used for
+   context only; the programmer-facing decode authority is
+   node017F/node0183/node010B, which agree exactly.
+4. **The CIA-A fire-button bit assignment — recorded UNRESOLVED,
+   for the release that owns it.** node010C says `PRA0 bit 7 =
+   Fire* left controller port` / `bit 6 = ... right`; node0182
+   ("Port 1 uses bit 6 and port 2 uses bit 7"), node0183 ("the fire
+   buttons for ports 0 and 1 are connected to bits 6 and 7") and
+   node0117 (`PA7..game port 1`, `PA6..game port 0`) all put the
+   LEFT/first port on bit 6. Three sources to one, and node010C is
+   the outlier. R0418 models none of this — the fire buttons are
+   ADR-0022's CIA-A PRA — so the conflict is rowed here rather
+   than resolved here, with its evidence, so the CIA/ports release
+   inherits a decided question instead of rediscovering it.
 
 ## Scope handed to Gate 1 (rev 2)
 
@@ -260,8 +295,9 @@ arrays); the pot per-line machine with profile-keyed 7/8 window; the
 full-8-bit JOY quadrature counters with the Figure 8-2 composition;
 the wired-AND I/O port with the pull-up button idiom; the paddle/
 mouse-button observables; the C-13 amendment (declared in ADR-0033,
-annotated in ADR-0028); conventions CC-30..CC-34 rowed with owners
-and triggers; SRC-10 rowed. NO interrupts (F-PT8), no DMA, no
+annotated in ADR-0028); conventions **CC-31, CC-32, CC-33, CC-35 and CC-36** rowed with
+owners and triggers (CC-30 and CC-34 retired unused and never
+reassigned — see ADR-0033); SRC-10 rowed. NO interrupts (F-PT8), no DMA, no
 arbiter surface, no CIA content, no light-pen trigger. NEW ADR
 (ADR-0033 rev 2); `specs/ports_implementation.md` REQUIRED at Gate 1
 (rev 1 shipped none — a §11.1 gap); Gate 2 re-attempt with fresh

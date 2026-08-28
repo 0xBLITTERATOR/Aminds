@@ -1,77 +1,109 @@
-# Ports/Potentiometers — Design Document (R0418, Gate 1, rev 2)
+# Ports/Potentiometers — Design Document (R0418, Gate 1, rev 3)
 
-Revision 2 (2026-08-29), against ADR-0033 rev 2 and the Gate 0
-record rev 2. Revision 1 is superseded: it deferred its binding
-spellings to an ADR that had three of them wrong, and shipped no
-implementation specification. The spellings now live in
-`specs/ports_implementation.md`; this document covers the shape and
-the acceptance surface.
+Revision 3 (2026-08-29), against ADR-0033 rev 3 and
+`specs/ports_implementation.md` rev 2. Revision 2's suite list is
+superseded: suite 7 asked for acceptance vectors the manual's own
+arithmetic cannot supply, suite 12 could have been written in a way
+that tested nothing, and six surfaces the project's own standing
+discipline requires were missing.
 
 ## 1. Shape
 
-Nine state members, seven decode rows, three seams, two engine
-stages at two granularities (per-CCK quadrature; per-line pots at
-the existing `hpos == 0` boundary). No interrupt state, no DMA, no
-arbiter surface, no pointer. See ADR-0033 D1-D7 and the spec.
+Nine state members, seven decode rows, three seams returning
+`am_status_t`, **one** in-tick stage (the per-line pot machine at
+the existing `hpos == 0` boundary) — the quadrature step lives in
+`am_chipset_joy_pins`, because the seam call *is* the pin-change
+event. No interrupt state, no DMA, no arbiter surface, no pointer.
 
 ## 2. Acceptance suites — new `tests/machine/test_ports.c`
 
 1. **Registers.** The seven selects decode with the right classes;
    the executed probe sweep of all seven against every existing
-   suite is pasted in the release's Gate 3 notes; write-only
-   addresses read back the window placeholder.
-2. **The discharge window, both profiles.** After POTGO START, no
-   count for exactly 7 lines on NTSC and 8 on PAL, counting from the
-   line after the write lands (D7's N+1); the first increment on the
-   next line. Asserted against `am_machine_profile_a500_ntsc` and
-   `_pal` by name, not against a literal.
-3. **The per-line machine.** Increment below target; hold at target;
-   held across the rest of the frame until the next START; a second
-   START re-zeroes and re-arms (node0187).
-4. **Full scale and wrap, split per ADR D2.** (a) a legal target
-   within the profile's countable-line budget never wraps in-screen,
-   both profiles; (b) NTSC full scale: target 255 is reached exactly
-   at the last countable line (262 − 7 = 255) and holds — the
-   representability the in-band target buys; (c) the OPEN input
-   (`pot_open`) wraps in-screen on PAL (304 countable lines), named
-   in the test as a disclosed out-of-spec consequence, not a
+   suite pasted in the Gate 3 notes; write-only addresses read back
+   the window placeholder; **wrong-direction access** — a write to
+   each of the five read rows vanishes without disturbing state
+   (the assertion `test_serial_uart.c` makes for its own read row).
+2. **Reset and init enumeration.** Every one of the nine fields
+   asserted after `am_chipset_reset` — the standing discipline
+   `am_chipset.c` states in its own reset comment ("a field left
+   out here is a field that keeps its pre-reset value"). Then the
+   same nine after `am_chipset_init` **without** a reset, which
+   `am_machine_init` reaches: the three nonzero fields must already
+   hold $0F/$0F/$FF, and `joy_cnt & 3` must agree with the phase
+   `joy_pins` decodes to.
+3. **The discharge window, both profiles.** After a CPU POTGO
+   START, no count for exactly 7 line boundaries on NTSC and 8 on
+   PAL, counted from the boundary after the write lands; the first
+   increment on the next. Asserted against
+   `am_machine_profile_a500_ntsc` and `_pal` by name.
+4. **The per-line machine.** Increment below target; hold at
+   target; held for the rest of the frame until the next START; a
+   second START re-zeroes and re-arms (node0187); target 0 stops on
+   the first countable line.
+5. **Full scale and wrap.** (a) a legal target within the profile's
+   countable budget never wraps in-screen, both profiles; (b) NTSC:
+   target 255 is reached exactly 262 line boundaries after the
+   write — one frame later, the instant node0187 says the guest
+   reads — and holds; (c) the OPEN input wraps in-screen on PAL
+   (8 + 256 = 264 < 312) and does not on NTSC (264 > 262), named in
+   the test as the out-of-spec consequence it is, not as a
    violation of node0186.
-5. **The I/O port, all three documented configurations** (D4):
-   OUT=0 senses the external level; OUT=1/DAT=1 is the pull-up
-   idiom and reads **0 when the button is pressed**, 1 when not
-   (node018B verbatim in the CHECK message); OUT=1/DAT=0 drives low.
-   Plus: POTGOR's OUT bits 15/13/11/9, START bit 0 and ID bits 7-1
-   all read 0; setting OUT clears that channel's running bit and
-   clearing OUT does not resume it (CC-31).
-6. **Figure 8-2 as four direct rows.** (V,VQ) → (D1,D0) = (1,0),
-   (0,1), (1,1), (0,0), asserted as the truth table it is.
-7. **Quadrature stepping.** A full Case-1 pin sequence increments
+6. **The I/O port, all three documented configurations.** OUT=0
+   senses the external level; OUT=1/DAT=1 is the pull-up idiom and
+   reads **0 when the button is pressed**, 1 when not (node018B
+   verbatim in the CHECK message); OUT=1/DAT=0 drives low. Plus:
+   POTGOR's OUT bits 15/13/11/9, START bit 0 and ID bits 7-1 all
+   read 0; setting OUT clears that channel's running bit and
+   clearing OUT does not resume it (CC-31); **CC-33 witnessed** — a
+   pot-connected pin sensed with OUT clear reads its `pot_pin`
+   level unchanged throughout charge and discharge, which is the
+   convention, asserted as such.
+7. **Figure 8-2 as four direct rows.** (V,VQ) → (D1,D0) = (1,0),
+   (0,1), (1,1), (0,0) — the truth table, asserted as a table.
+8. **Quadrature stepping.** A full Case-1 pin sequence increments
    four times; Case 2 decrements four times; the direction
-   convention bound to node010A by name (right/down increment,
-   left/up decrement); wrap in both directions (node0181); Table
-   8-2's four worked examples as decode vectors; the illegal
-   transition leaves the count unchanged (CC-35).
-8. **Table 8-3 decodes and the idle read.** Idle JOYxDAT = $0000
-   (not $0303); Right = bit1, Left = bit9, Back = 1⊕0, Forward =
-   9⊕8, each asserted by pulling the right pin; the paddle-button
-   reading of the same pins named in a comment (F-PT7).
-9. **JOYTEST.** Writes bits 7-2 of all four counters at once; the
-   low two bits survive and still track the pins afterwards.
-10. **Determinism and the null posture.** Two machines, all engines,
-    equal by `machine_state_equal` over a frame; with no seam calls
-    at all the model runs the absent postures (all pots open, pins
-    idle high) and stays deterministic.
-11. **No interrupt surface.** A full frame of port activity —
+   convention bound to node010A by name; wrap in both directions
+   (node0181 — sourced from its sentence, **not** from Table 8-2,
+   whose worked examples use the manual's own modulo-255 arithmetic
+   and would assert a one-count error against a real 8-bit
+   counter).
+9. **Table 8-3 decodes, including the diagonals.** Idle JOYxDAT =
+   $0000; Right = bit1, Left = bit9, Back = 1⊕0, Forward = 9⊕8,
+   each by pulling the documented pin; **and the two same-pair
+   diagonals** — forward+left and back+right, pressed AND released
+   — which change both pins of a pair at once and are where
+   revision 2's defect lived. The paddle-button reading of the same
+   pins named in a comment (F-PT7).
+10. **JOYTEST.** Writes bits 7-2 of all four counters at once; the
+    low two survive; a pin transition immediately afterwards still
+    decodes correctly against the written value.
+11. **The three seams' contracts.** NULL chipset; uninitialised
+    chipset; `i > 3`; `port > 1`; `levels > $0F`; a `count` that is
+    neither 0…255 nor `AM_CHIPSET_POT_OPEN` — each returning the
+    documented status and leaving state untouched. Plus the
+    canonicalisation: setting a channel open zeroes its target, so
+    two machines that differ only in a stale target compare equal.
+12. **Determinism and the null posture.** Two machines, all
+    engines, equal by `machine_state_equal` over a frame; with no
+    seam calls at all the model runs the absent postures and stays
+    deterministic.
+13. **No interrupt surface.** A full frame of port activity —
     START, crossings, quadrature steps, JOYTEST — leaves INTREQ and
     INTENA bit-identical (D6).
-12. **The N+1 contract.** A POTGO START landing exactly at a line
-    boundary is first seen on the following line, asserted as the
-    stated contract rather than discovered (D7).
+14. **The N+1 contract, by difference.** Two identical machines; in
+    one, a **CPU** POTGO START lands at the line boundary, in the
+    other mid-line. The first is held one boundary longer. Asserted
+    as the difference, not as a single number, so the test can
+    distinguish N+1 from N. **Written as a CPU write, never a
+    Copper MOVE** — `cop_move_allowed` suppresses every offset
+    below $040, so a MOVE-based test would pass while testing
+    nothing (node0060's `*`).
 
 ## 3. The one amendment to a frozen suite
 
 `tests/machine/test_serial_uart.c:513` asserts $034 decodes
 CLASS_NONE (R0417's no-mirrors evidence). $034 is POTGO. The
-assertion is re-pointed at an offset still unclaimed after R0418,
-with a comment naming R0418 as the claimant and preserving R0417's
-original point. §7.7 justification recorded in the Release Document.
+assertion is re-pointed at **$DFF1F8**, a permanently unlisted
+offset (node0060 lists nothing between $1E4 and $1FE), with a
+comment naming R0418 as the claimant. §7.7 justification in the
+Release Document.

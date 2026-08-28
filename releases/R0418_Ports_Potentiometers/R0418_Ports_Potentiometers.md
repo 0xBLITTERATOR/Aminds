@@ -39,7 +39,31 @@ content, no light-pen trigger.
   F-PT1…F-PT11.
 - **Gate 1, rev 2 (2026-08-29):** ADR-0033 rev 2, design rev 2, and
   `specs/ports_implementation.md` (rev 1's §11.1 gap closed).
-- **Gate 2, attempt 2:** in progress, fresh reviewers.
+- **Gate 2, attempt 2 (2026-08-29): FAIL.** Both fresh reviewers
+  again reached the same conclusion independently, this time on a
+  SINGLE blocking finding: revision 2's CC-35 left the whole
+  quadrature counter unchanged on a delta-2 pin sample, so a held
+  forward-left or back-right — two of node0183's eight documented
+  joystick directions — read as no direction pressed at all, and
+  D1's own justification for having no previous-phase field was
+  falsified. Both confirmed that revision 2 had genuinely repaired
+  all three of revision 1's model errors and that the Gate 0 record
+  was now sound; both said the release should NOT return to Gate 0.
+  Majors alongside: D7 claimed a Copper write path that node0060's
+  `*` column and `cop_move_allowed` both forbid; the §7.7 witness
+  offset was left for Gate 3 to choose (a verbatim repeat of
+  R0416's own Gate 2 finding B-9); the Gate 0 record still carried
+  revision 1's convention numbers; the binding spec carried an
+  unimplementable fragment; `am_chipset_init`'s obligation was
+  unstated; Table 8-2 was made an acceptance vector despite the
+  manual's own modulo-255 arithmetic; six acceptance surfaces were
+  missing. Reports recorded in `docs/`.
+- **Gate 1, rev 3 (2026-08-29):** ADR-0033 rev 3, spec rev 2,
+  design rev 3, and targeted corrections to the Gate 0 record (the
+  convention numbering, node0060's `*` column, SRC-10's third
+  source, the pattern closure, the CIA-A fire-button conflict rowed
+  for its future owner).
+- **Gate 2, attempt 3:** in progress, fresh reviewers.
 
 ## §7.7 — the one amendment to a frozen suite
 
