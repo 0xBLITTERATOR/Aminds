@@ -21,10 +21,17 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0410** (bitplane DMA — the fetch engine,
-the theft, the threaded storage path; verify **26,299/0**; four
-Gate 2 attempts, all archived — the physics closed at the third;
-**ADR-0026 RATIFIED 2026-08-29**). Before it: R0409
+**Last frozen release: R0411** (the Copper — the second DMA
+claimant on the EVEN class, the chipset-owned decode table, the
+STROBE-on-any-access class, CC-18 suppress-and-continue, R0410's
+bounded-denial guarantee RETIRED and the retirement demonstrated on
+day one by `test_agnus_skeleton`'s own COPEN writes; verify
+**26,425/0**; two-attempt Gate 2 — rev 1 FAILED on five blockers,
+the decisive two being the WAIT mask zeroing the unmaskable VP7 and
+the slot parity REVERSED against the code's own even-free grid;
+both reports archived in the release's docs/; **ADR-0027 awaits
+Francesco's ratification**). Before it: R0410 bitplane DMA
+(ADR-0026 ratified), R0409
 Agnus skeleton, R0408 E-synchronized access (H-M4 discharged),
 R0407 interrupt backbone, R0406 CIA implementation, R0405 CIA
 architecture, R0404 the milestone's Gate 0 research. **The CIA
@@ -142,13 +149,22 @@ PASS WITH CONDITIONS, diff-verified); Gate 3 on Opus with the
 casualty sweep attributed and five mutation checks; Gate 4 confirmed
 independently. **ADR-0025 awaits Francesco's ratification.**
 
-**Next action: the COPPER** (component order position 3): the
+**Next action: the SPRITES** (component order position 4): the
+eight sprite DMA channels on the fixed grid's own slots, inheriting
+TWO constraint rows from this register — **SRC-1** (node0089's
+DDFSTRT-$30 discrepancy CONSTRAINS the region derivation) and
+**fetch-vs-fixed-grid overlap** (bitplane precedence, F-BP12
+sourced). Own ADR, Gate 2 before freeze, the sweep executed AND
+SHOWN. **ADR-0027 (the Copper) awaits Francesco's ratification** —
+the freeze does not discharge it.
+
+*(Superseded R0411 next-action text, kept for context:)* the
 MOVE/WAIT/SKIP instruction set (ch. 2, fully cached), its odd-cycle
 bus requests (node0048 — R0395's F-13 outlier, whose dissent the
-Copper release directly inherits), COPEN becoming load-bearing, WAIT
-consuming R0409's beam counters. Own ADR, Gate 2 before freeze, the
-sweep executed AND SHOWN. **No ADR ratification is currently owed** (ADR-0026 ratified
-2026-08-29).
+Copper release directly inherited: the outlier LOST — the Copper
+rides the EVEN class, and rev 1's odd-parity reading was a Gate 2
+blocker), COPEN becoming load-bearing, WAIT consuming R0409's beam
+counters.
 
 *(Superseded original next-action text follows for context:)* The source problem
 is SOLVED in advance: on 2026-08-27 the session fetched **the
@@ -198,8 +214,8 @@ range is not an enumeration** — every live item is listed.
 | item | state | this milestone's involvement |
 |---|---|---|
 | **H-1** (NTSC long-line phase) | open; the LENGTHS were sourced at R0325 (`am_timing.c` quotes node004C verbatim) and **re-confirmed by R0409's record (F-AG11)**; the PHASE remains conventional, and the beam suite derives expectations from `am_timing_line_length()`, never asserting the phase as fact | phase: primary-source statement or hardware evidence |
-| **H-2** (intra-instruction bus placement) | open; **first real competitor exists since R0410** (bitplane theft) | bus-trace evidence; the trace discriminates steal_wait from waits |
-| **H-3** (CPU slot phase / mis-phase wait) | open; **stressed since R0410** — the fetch engine denies real slots; `waits` keeps meaning mis-phase alone (steal_wait is the sibling) | bus-trace evidence on the two discriminated counters |
+| **H-2** (intra-instruction bus placement) | open; **first real competitor exists since R0410** (bitplane theft), **second since R0411** (the Copper) | bus-trace evidence; the trace discriminates steal_wait from waits |
+| **H-3** (CPU slot phase / mis-phase wait) | open; **stressed since R0410** — the fetch engine denies real slots; `waits` keeps meaning mis-phase alone (steal_wait is the sibling, WIDENED at R0411 to count EITHER Agnus claimant; per-thief attribution deferred, named in ADR-0027) | bus-trace evidence on the two discriminated counters |
 | **H-6** (IACK duration + E phase) | **data-access half discharged at R0408** (per-phase table sourced: best 10 / worst 19 clocks, Appendix B read); **IACK half source-answered** (F-ES6: the vector fetch IS an E-synchronized cycle) with the model keeping X-C7's printed 44(5/3) as a **disclosed §24.3 deviation** (ADR-0024 D5) | resolution: a dedicated entry-timing release reusing the ESYNC mechanism — **the model runs SHORT by 6..15 clocks (3..7.5 CCK) per autovectored entry, one-sided, accumulating** (ADR-0024 D5); trigger: **no later than the Historical Boot milestone opens** (interrupt-heavy Kickstart code is where the bias accumulates); owner: the milestone release flow |
 | **H-7** (IPL sample point) | open; consequential since R0407; the boundary-poll convention stands; **R0408 disposed of it explicitly** (ADR-0024 D7): the ESYNC change alters cycle durations, not sampling granularity | Figure 5-11 re-read moves to the bus-trace/Visual68000 track, where intra-instruction evidence first exists |
 | **H-8** (pre-fault clocks) | open | bus-trace evidence |
@@ -220,6 +236,11 @@ range is not an enumeration** — every live item is listed.
 | **CC-14** (BPU=111 fetches nothing; clamp-to-6 weighed and rejected) | open | trigger: hardware evidence; owner: the milestone release flow; **the mid-line-BPU=7 edge clarified at ratification**: stops fetching at the next slot, the per-slot gate pattern |
 | **CC-15** (DDF windows inverted AFTER the hardware clamp claim nothing) | open | trigger: hardware evidence; owner: the milestone release flow |
 | **CC-16** (HIRES with BPU=5/6 — unsourced) | planes 1-4 only (the hires pattern's own cells) | trigger: hardware evidence; owner: the milestone release flow |
+| **CC-17** (Copper reset: FETCH1 pinned = 0, COPCON reset-0 sourced node0029) | convention, R0411 | trigger: hardware evidence; owner: the milestone release flow |
+| **CC-18** (blocked MOVE = SUPPRESS-AND-CONTINUE; the suppressed MOVE still costs its two slots — the gate blocks the destination, never the cycle; rev 1's halt is the recorded rival, rejected on node0052's FULL sentence) | convention, R0411 | trigger: hardware evidence; owner: the milestone release flow |
+| **CC-7 scoped exception** (R0411: the STROBE class is excluded — a strobe holds no value to have half of, so a byte write to $088/$089 strobes once; every value-holding register keeps CC-7 unchanged; sourced F-CP12 any-access) | recorded in ADR-0027 and `am_memory.c` | trigger: any release adding a strobe register re-applies the same reasoning; owner: the milestone release flow |
+| **SRC-2** (Copper destination ranges — node0052 modelled: <$40 blocked, $40-$7E CDANG-gated, ≥$80 free; node004A and node00AC print different boundaries, recorded not modelled) | node0052 is the modelled source, R0411 | trigger: hardware evidence; owner: the milestone release flow |
+| **Unbounded denial under a Copper MOVE run** (§24.3, ADR-0027 — R0410's bounded-denial guarantee RETIRED; faithful non-termination is the adopted posture; **demonstrated at Gate 3**: `test_agnus_skeleton`'s own COPEN writes hung it, repaired with the manual's stop idiom) | impact: a guest bug hangs ARBITRATED accesses, presenting as a CPU/memory defect during Historical Boot; a DIAGNOSTIC step budget (debug aid, not semantics) is the named option | trigger: Historical Boot's first encounter, or Francesco's request; owner: the milestone release flow |
 | **SRC-1** (SouRce Conflict, coined at R0410: the DDFSTRT-$30 fetch/sprite discrepancy — figures+grid silence TWO sprites, node0089 says sprite 7 alone) | node0089 CONSTRAINS the sprite release's region derivation | trigger: that derivation, or hardware evidence; owner: the milestone release flow |
 | **Fetch-vs-fixed-grid overlap** | bitplane DMA takes precedence over sprite DMA (F-BP12, sourced); modelled when both requesters exist | trigger: the sprite release; owner: the milestone release flow |
 | **Light-pen latch** (VPOSR freeze under BPLCON0 LPEN, F-AG10/15) | deferred — no pen device in the reference configuration; LPEN stored, reset-0 sourced | trigger: a light-pen device entering Roadmap scope; owner: **Francesco** |
@@ -242,7 +263,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(26,299 PASS / 130 suites since R0410); the corpus sweep via
+(26,425 PASS / 131 suites since R0411); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -259,3 +280,4 @@ two corpus properties worth not rediscovering.
 | **R0408** | E-synchronized access: ESYNC class, transfer at the anchor, Appendix B decoded and read (G4 decoder in docs/); H-M4 discharged; verify 26,040/0; ADR-0024 RATIFIED 2026-08-28 |
 | **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
 | **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |
+| **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 awaits ratification |
