@@ -387,3 +387,88 @@ fixed-slot DMA with internal counters) — Gate 2 independent review
 before freeze, Gate 3 escalation per rule 13. **The ADR-0008
 Exec-Architecture principle ratification is due no later than this
 release's Gate 2 (§3's owed list) — flagged for the handoff.**
+
+---
+
+## ERRATUM CANDIDATE (found 2026-08-28, executing the Gate 2 F-3 repair): THE GRID ANCHORS
+
+**Status: reported to Francesco, work HALTED pending his decision —
+this touches ratified content (§6.3).**
+
+Executing Gate 2 attempt 1's F-3 ("fetch and read Figure 6-9"), all
+NINETEEN image-only nodes of the corpus were fetched (the full
+`Hard_Pics` set — the corpus is now source-complete, not merely
+text-complete) and **Figure 6-9 (node02D4, 2400×400) was read at
+full resolution and at 3-4× crops, with the axis calibrated
+programmatically** (ticks extracted by pixel scan: $0 at x=39, then
+exactly 20 px/CCK through $27 — $8=199, $10=359, $18=519, $20=679 —
+the figure's own "adjusted chart" footnote applies beyond ~$28).
+Cell rectangles extracted the same way. The evidence crops and the
+decoder are archived in `evidence/`.
+
+**What the figure actually shows (left half, calibration clean):**
+
+- **DISK DMA TIME: three cells at $07, $09, $0B** (cell starts
+  x=179/219/259 = CCK 7/9/11 exactly), inside the figure's own
+  labeled arrow.
+- **AUDIO DMA TIME: four cells at $0D, $0F, $11, $13, printed
+  channel numbers 0 1 2 3 beneath them** — the per-channel
+  assignment is SOURCED, not interpreted (what I-10 hypothesized,
+  and two positions lower than the frozen grid's $11-$17).
+- **SPRITE DMA TIME: eight PAIRS numbered 0-7 beneath, sprite 0 =
+  ($15, $17) — BEFORE the $18 clamp arrow** — region ending right
+  after pair 7 = ($31, $33), where the figure's arrow terminates
+  (~$34); pairs 5-7 drawn under the wide-display steal
+  illustration.
+- **The $18-clamp caption corroborates the shifted layout in its
+  own words:** "Data fetch cannot begin any sooner than cycle $18.
+  This allows the user to wipe out MOST of the sprites … but
+  leaves the audio and disk DMA untouched." Under the frozen grid
+  (sprites $19-$37) a $18 window reaches ALL EIGHT sprites —
+  "most" would be false; under the figure's layout sprite 0
+  ($15/$17) is untouchable — "most" (7 of 8) is exact. Audio at
+  $0D-$13 untouched ✓.
+- **node0089 re-derived under the figure's layout:** DDFSTRT $30
+  lores claims odd plane cells $31=P4, $33=P2, $35=P3, $37=P1
+  (R0410's frozen pattern, unchanged); sprite 7 = ($31,$33) is
+  damaged from BPU≥2 and fully from BPU≥4; **sprite 6 ($2D,$2F)
+  is NEVER touched by a $30 window at any depth** — "this will
+  disable sprite 7" becomes exact and exhaustive without
+  BPU-parameterization. (R0412's dissolution argument survives in
+  SHAPE — wider windows reach lower sprites, node012B's "one or
+  more" — but its slot identities were computed on the shifted
+  grid.)
+
+**What this contradicts (the erratum's blast radius):**
+
+1. **R0395's frozen grid** (`am_chipset_slot_class`): disk
+   $09-$0D (H-M8), audio $11-$17, sprite $19-$37 → the figure
+   says $07-$0B, $0D-$13, $15-$33. Refresh: the figure draws its
+   cells at ~$01/$03/$05 with the fourth adjusted out of frame
+   (its own footnote) — the refresh count survives, disk's
+   H-M8 convention DISSOLVES (the figure legibly shows the three
+   positions — H-M8's own trigger, fired and answered).
+2. **ADR-0028 (RATIFIED)**: the slot formula $19+4n/$1B+4n, the
+   steal table's slot identities, I-9's row. The in-order
+   assignment is CONFIRMED (numbers 0-7 printed); the anchor
+   moves −4.
+3. **R0412's frozen suite assertions** (sixteen positions, the
+   steal table, group 7) and **R0413's design** (audio slots).
+4. The R0395 H-5 note "discharged by arithmetic, without the
+   figure being read again": the arithmetic settled the COUNTS
+   correctly; the region ANCHORS were taken from the axis labels
+   nearest the regions and are wrong by −2 (disk) and −4
+   (audio/sprite).
+
+**What was verified UNCHANGED:** the odd-parity rule (every cell
+sits on an odd CCK — confirmed cell by cell); the counts (4/3/4/16);
+the in-order assignments (now sourced); R0410's bitplane pattern is
+NOT reopened by this reading (its own evidence chain stands; the
+$38+ cells' parity is not legible enough at this scan to re-derive,
+and nothing here contradicts it).
+
+**Not decided here.** Re-anchoring the grid amends ratified ADRs
+and frozen releases — Francesco's alone (§6.3, §11.1). The
+recommendation carried to him: a dedicated corrective release
+(grid re-anchor + R0412 corrective sweep + rows), then R0413
+resumes on the corrected grid.
