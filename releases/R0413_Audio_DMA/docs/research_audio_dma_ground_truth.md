@@ -240,13 +240,18 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
 
 ## Findings
 
-- **F-AU1 — the four channels and their slots.** Four audio DMA
-  channels, "4 cycles for audio DMA (2 bytes per channel)"
-  (node012B) — the frozen grid's AUDIO region: odd positions
-  $11/$13/$15/$17, channels 0-3 in order (R0395). One slot per
-  channel per line (node00DE); a channel retrieves at most two
-  samples (one word) per line. Odd slots: never CPU/Copper-eligible
-  — audio DMA denies nobody (the R0412 structural argument).
+- **F-AU1 — the four channels and their slots (anchors CORRECTED
+  by R0414).** Four audio DMA channels, "4 cycles for audio DMA
+  (2 bytes per channel)" (node012B) — the grid's AUDIO region:
+  odd positions **$0D/$0F/$11/$13, channel x at $0D+2x**. Since
+  R0414 this is a TRANSCRIPTION — the channel numbers 0-3 are
+  PRINTED beneath the figure's cells — so **I-10 is DISCHARGED**
+  (rev 1 grounded it in an unsourced header comment; the Gate 2
+  F-3 repair forced the figure's reading, which became R0414).
+  One slot per channel per line (node00DE); at most one word per
+  line per channel. Odd slots: never CPU/Copper-eligible — audio
+  denies nobody; and under R0414's clamp invariant audio is also
+  structurally beyond any DDF program ($13 < $18).
 - **F-AU2 — the register map** (node0060/App A): per channel x,
   base $0A0+16x: AUDxLCH/LCL (18-bit LOCATION, A column, "not a
   pointer register" — node0014), AUDxLEN ($A4+16x, words, P),
@@ -298,22 +303,29 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
     AUDxON & AUDxDAT); lencount if (/lenfin & AUDxON & AUDxDAT);
     intreq2 if (lenfin & AUDxON & AUDxDAT); pbufld1; AUDxDR if
     (AUDxON & napnav); percntrld; AUDxIR if intreq2 occurred &
-    AUDxON & napnav; AUDxIR if (/napnav & /AUDxON)] — interrupts
-    are generated on every word transition 011→010 in
+    AUDxON & napnav; AUDxIR if (/napnav & /AUDxON)] — **AUDxIR if (napnav · /AUDxON)** — the Gate 2 review's F-1: rev
+    1 transcribed /napnav here, inverting the everyday manual-mode
+    word interrupt; the reviewer proved napnav is NOT overlined
+    (16× crop, archived in the review) and the glossary agrees
+    (napnav = "condition for NORMAL DMA and interrupt requests").
+    Interrupts are generated on every word transition 011→010 in
     interrupt-driven operation.
   - **011→010 CAUSE, read at 3× magnification:
     (perfin · (AUDxON + /AUDxIP))** — continue while DMA is on, OR
     (manual mode) while the interrupt was cleared in time.
-  - **011→000 exit = perfin · /AUDxON · AUDxIP** — the
-    interrupt-NOT-cleared-in-time exit. Print note, resolved on the
-    record (B-ii): the exit label's apparent second overline-plus
-    ("+ /AUDxIP") is the ARC LINE passing above the rotated text;
-    the reading is fixed by COMPLEMENTARITY with the continue
-    cause (legible beyond doubt at 3×) and by the node's own prose
-    ("As long as the interrupt is cleared by the processor in
-    time, the machine remains in the main loop. Otherwise, it
-    enters the idle state") — two independent anchors, no
-    counting.
+  - **011→000 exit, transcribed LITERALLY (the Gate 2 review's
+    F-2 — rev 1's "arc line artifact" story was wrong and is
+    withdrawn):** the figure prints `perfin · ‾(AUDxON + ‾AUDxIP‾)‾`
+    — a GRAND negation bar spanning the whole parenthesis plus an
+    inner bar over AUDxIP, with a `+` glyph identical to the
+    continue arc's (the reviewer de-rotated the label at 46° and
+    7-14×; crops archived with the review). One De Morgan step:
+    `perfin · /(AUDxON + /AUDxIP)` = **perfin · /AUDxON · AUDxIP**
+    — the exit is the LITERAL COMPLEMENT of the continue cause as
+    the draftsman wrote it. The answer rev 1 reached was right;
+    its stated evidence was not. The node's prose agrees ("as long
+    as the interrupt is cleared in time … remains in the main
+    loop; otherwise … idle").
   - 000→010 DIRECT (AUDxDAT · /AUDxON · /AUDxIP): [volcntrld,
     percntrld, pbufld1, AUDxIR] — the interrupt-driven (manual)
     entry: a processor AUDxDAT write with DMA off enters the main
@@ -373,6 +385,48 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
   register-observable), ADKCON state. The DAC sample stream
   (penhi's byte selection, volume application) is
   stored-not-consumed — the I-6/LACE shape.
+
+- **F-AU13 (the Gate 2 F-3 repair, completed via R0414):** the
+  corpus's 19 image-only nodes are ALL fetched now (R0414's work —
+  the corpus is source-complete). The audio chapter's four other
+  figures, read and dispositioned: node02D7 (Fig 5-1, a sine
+  waveform illustration — theory, no register content), node02D8
+  (Fig 5-2, digitized amplitude values — matches the in-text
+  table), node02DA (Fig 5-3, the example sine wave — matches
+  node00DF's sample list), node02DB (Fig 5-4, joined tones —
+  illustration). None bears on a decision. Figure 6-9's reading
+  became R0414 (the grid anchor corrective, RATIFIED); this
+  release inherits the corrected audio anchors from it.
+- **F-AU14 — the three B-ii resolutions (the Gate 2 review's
+  F-8):** (a) THE LATCH INTERRUPT'S INSTANT — node00E5 puts it at
+  step c (before data retrieval), the figure on 001→101 (the
+  first arrival). The figure WINS (a state diagram over a
+  programming narrative), and the two RECONCILE: AUDxDSR =
+  AUDxDR·dmasen means the back-up location copy happens AT that
+  first restart fetch — "immediately after the copy" and "on the
+  first arrival" are one instant told two ways. (b) THE
+  BLOCK-DONE INSTANT — node016B says "has been accessed",
+  node00F2 says the request goes out "just as the last word …
+  starts its output". node00F2 WINS (the timing section over the
+  register-summary gloss). (c) THE TERMINAL COUNT — node00DD says
+  "counts down to 0", the glossary says perfin at VALUE 1. The
+  manual's own arithmetic decides (node00DE: 3,579,545/28,867 =
+  124 ticks at minimum period 124): the effective interval must
+  be exactly PER clocks, which perfin-at-1 delivers with the
+  value 1 itself counted as one tick — the off-by-one that makes
+  the 447 vector pass or fail, stated.
+- **F-AU15 — CC-22's second reading (the review's F-9):** the "14
+  clock cycles" sentence may describe request-transfer→slot
+  latency: a per-line transfer near the line's head plus ~14 CCK
+  lands ON the audio slots ($0D-$13 = 13-19) — under that reading
+  the model's serve-at-slot is EXACT and nothing is compressed.
+  The row is kept CONSERVATIVE (the source is ambiguous between
+  the two readings), with the observable sharpened: only the
+  AUDxDAT-arrival CCK relative to the slot could differ, and no
+  software-visible interval depends on it.
+- **Sweep correction (the review's F-18):** `AUD.{0,2}DAT` = 7
+  (rev 1 printed 5; the two extra are node0011 and node01AC, both
+  already dispositioned — the union unaffected).
 
 ## Scope handed to Gate 1
 
