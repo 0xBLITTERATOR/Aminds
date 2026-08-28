@@ -1,7 +1,9 @@
 # ADR-0028 — Sprite DMA: the eight fixed-slot channels
 
-- **Status:** **Accepted subject to ratification** (2026-08-28,
-  revision 3 + the blind review's notes pass). The Gate 2
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
+  ("OK RATIFICO ADR-0028"). Previously: Accepted subject to
+  ratification (2026-08-28, revision 3 + the blind review's notes
+  pass). The Gate 2
   re-attempt returned **PASS WITH CONDITIONS** (eleven, C-16…C-26,
   all applied and diff-verifiable; all three attempt-1 blockers
   verified repaired by the reviewer's own execution — the slot map

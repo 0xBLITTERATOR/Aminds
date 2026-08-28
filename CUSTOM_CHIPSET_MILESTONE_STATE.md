@@ -28,7 +28,7 @@ one decode table, SRC-1 discharged by BPU-parameterized derivation;
 verify **26,605/0**; Gate 2 FAIL → PASS WITH CONDITIONS, plus an
 independent BLIND review CONCUR WITH NOTES — three reports archived
 in the release's docs/, every check re-executed from sources;
-**ADR-0028 awaits Francesco's ratification**). Before it: R0411 the
+**ADR-0028 RATIFIED 2026-08-28**). Before it: R0411 the
 Copper — the second DMA
 claimant on the EVEN class, the chipset-owned decode table, the
 STROBE-on-any-access class, CC-18 suppress-and-continue, R0410's
@@ -165,8 +165,8 @@ sweep shown, dispositions complete, weighting per family B. Note
 the sprite release consumed the SPRITES step (it was Agnus-side
 machinery, not a component of its own — the rev-1 "position 4"
 label was wrong against the enumeration below, where position 4 is
-the Copper and 5 is Paula). **ADR-0028 (sprite DMA) awaits
-Francesco's ratification** — the freeze does not discharge it.
+the Copper and 5 is Paula). **ADR-0028 RATIFIED 2026-08-28** — no ADR ratification is
+currently owed.
 
 *(Superseded R0412 next-action text, kept for context:)* the eight
 sprite DMA channels, inheriting SRC-1 and the fetch-vs-fixed-grid
@@ -305,4 +305,4 @@ two corpus properties worth not rediscovering.
 | **R0409** | Agnus skeleton: beam readable (chip ID per profile), DMACON, VERTB wired; three-attempt Gate 2; verify 26,151/0; ADR-0025 RATIFIED 2026-08-28 |
 | **R0410** | Bitplane DMA: fetch engine (8/4-CCK units, hardware mask+clamp), the theft with steal_wait discrimination, the threaded storage path; four-attempt Gate 2; verify 26,299/0; ADR-0026 RATIFIED 2026-08-29 |
 | **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
-| **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 awaits ratification |
+| **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28 |
