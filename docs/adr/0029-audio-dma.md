@@ -42,7 +42,17 @@ storage reads, counters, interrupts, and the attach dataflow.
 
 ## Decisions
 
-1. **State (per channel ×4, THIRTEEN fields — F-12):** software
+1. **State (per channel ×4, FOURTEEN fields — F-12, amended at
+   Gate 4):** the fourteenth, `aud_datpend` u8, was found
+   STRUCTURALLY REQUIRED at Gate 3: D2 uses AUDxDAT both as a
+   CAUSE (001→101, 101→010) and as a GATE (011→010's triple),
+   meaning "a word has arrived and not been consumed" — a fact
+   that must survive across colour clocks and that none of the
+   thirteen can carry (`aud_dat` holds the datum with every value
+   legal; `aud_dr` is non-complementary under D9's re-raise).
+   Corroboration: the attempt-4 reviewer's independent simulator
+   required the same field (`dat_pending`). The blast radius
+   becomes 14 fields ×4 + adkcon. software
    registers `aud_lc` u32 (LOCATION, composed under
    `AM_CHIPSET_BPL_PT_MASK` — bits 18:1, bit 0 forced, the one
    frozen spelling of the chip-pointer shape, F-14), `aud_len` u16,
@@ -258,7 +268,8 @@ storage reads, counters, interrupts, and the attach dataflow.
 
 ## Consequences
 
-- Blast radius: `am_chipset_t` (13 fields ×4 + adkcon), 26 decode
+- Blast radius: `am_chipset_t` (14 fields ×4 + adkcon — the
+  fourteenth amended in at Gate 4), 26 decode
   rows, `aud_tick` + its call BEFORE the derive block. The
   interrupt backbone is REUSED (bits 7-10, level 4 — no
   INTENA/INTREQ change; ADR-0023 D3 survives unamended, D7).
@@ -290,7 +301,16 @@ storage reads, counters, interrupts, and the attach dataflow.
   hardware evidence; owner: flow — attempt 3's M-7), **SRC-6**
   (the arrival-counting rule: prose over arc silence; trigger:
   hardware evidence; owner: flow), I-10 DISCHARGED at R0414 (row
-  closes). B-6's question DISSOLVED (the sources reconcile — no
+  closes), **the BOTH-ATTACHED length accounting (Gate 3's
+  finding, adjudicated at Gate 4): with ATVOL+ATPER on one
+  channel, two words arrive per word period but only the 011→010
+  arc counts — the pass reads ONE word past the block before the
+  restart. No source derives this configuration (D9's derivation
+  and both simulators ran napnav=1); the model implements D2's
+  table LITERALLY and the suite asserts the observable as
+  disclosed-measured-not-sourced; trigger: hardware evidence or a
+  primary source on both-attached length counting; owner: the
+  milestone release flow**. B-6's question DISSOLVED (the sources reconcile — no
   row needed, the reconciliation recorded in D9).
 - Gate 2: re-attempt before freeze. Gate 3: Opus per rule 13 (a
   third engine class). **The Exec-Architecture §25 ratification

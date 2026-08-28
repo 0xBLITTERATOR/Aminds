@@ -437,6 +437,18 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
   (rev 1 printed 5; the two extra are node0011 and node01AC, both
   already dispositioned — the union unaffected).
 
+- **F-AU16 (folded in at Gate 4 — transcribed at Gate 3 under
+  §6.4 rather than guessed):** the ADKCON attach bit POSITIONS,
+  which D4 and item 8 named by function but no artifact gave by
+  number — node0012: **bit 4+x = USE(x)P(x+1)** (period), **bit
+  x = USE(x)V(x+1)** (volume), channel 3's two bits "modulate
+  nothing" (output disable only). This confirms the ADR's
+  non-audio ownership split exactly (14-13/12/10/9/8 disk, 11
+  serial). Also transcribed at Gate 3 into the suite's comments:
+  node00E0's Table 5-3 (DMACON bit x = AUDxEN), Table 5-4's
+  alternation, node00E1, node00DF's 447, node00DA's table,
+  node02D9's sinewave.asm.
+
 ## Scope handed to Gate 1
 
 The four-channel audio engine per F-AU5's transcribed machine:

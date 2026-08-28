@@ -1995,13 +1995,25 @@ static void test_group9_priority_and_determinism(void)
     /*
      * THE CASUALTY SWEEP'S OWN SHAPE, kept as a regression guard
      * (ADR-0028's C-7 prediction, measured at Gate 3). Arming eight
-     * channels on pointer 0 while the beam is still on LINE 0 - which
-     * is what test_agnus_skeleton's two live DMACON sites do - moves
-     * `spr_state` and NOTHING ELSE, because CC-21 clause (2) suppresses
-     * every fetch there. No pointer moves, no register is written, no
-     * memory is read into anything. That is why the sweep needed no
-     * repair, and this assertion is what would notice if it ever
-     * stopped being true.
+     * SPRITE channels on pointer 0 while the beam is still on LINE 0 -
+     * which is what test_agnus_skeleton's two live DMACON sites do -
+     * moves `spr_state` and no other SPRITE state, because CC-21 clause
+     * (2) suppresses every fetch there. No sprite pointer moves, no
+     * sprite register is written, no memory is read into a sprite
+     * latch. That is why the sweep needed no repair, and this assertion
+     * is what would notice if it ever stopped being true.
+     *
+     * THE COMMENT IS AMENDED AT R0413 AND THE PREDICATE IS NOT, because
+     * only the comment's scope was ever wrong. It used to say `spr_state`
+     * moves "and NOTHING ELSE", which was a claim about the whole
+     * machine and stopped being true the moment audio DMA existed:
+     * DMACON := $FFFF also sets AUD3-AUD0, so on this very line the four
+     * audio channels leave idle, are served at their own slots
+     * ($0D-$13, all below the sprite region), read a word from address 0
+     * each, advance four pointers, write four AUDxDAT latches and raise
+     * four latch interrupts (INTREQ bits 7-10). None of that is sprite
+     * state, which is what the loop below inspects and all this
+     * assertion ever meant.
      */
     {
         unsigned q;
@@ -2027,10 +2039,10 @@ static void test_group9_priority_and_determinism(void)
             CHECK(quiet && moved > 0,
                   "*** DMACON := $FFFF ON LINE 0 - the shape of the two live DMACON "
                   "sites in test_agnus_skeleton - arms all eight channels on pointer 0 "
-                  "and moves ONLY `spr_state`: not one pointer, not one register, not "
-                  "one byte of memory. CC-21 clause (2) is what makes the predicted "
-                  "casualty a state transition instead of eight channels walking chip "
-                  "RAM from address 0");
+                  "and moves ONLY `spr_state`: not one sprite pointer, not one sprite "
+                  "register, not one byte of memory into a sprite latch. CC-21 clause "
+                  "(2) is what makes the predicted casualty a state transition instead "
+                  "of eight channels walking chip RAM from address 0");
         } else {
             CHECK(0, "the machine reached hpos $40 on line 0");
         }

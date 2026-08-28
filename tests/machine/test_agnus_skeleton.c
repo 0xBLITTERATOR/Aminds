@@ -120,6 +120,12 @@ static int g_failures = 0;
  * oracle from the implementation proves nothing. */
 #define VERTB_BIT     0x0020u
 
+/* R0413's casualty repair, below at test_vertb_chain: AUD0-AUD3 are
+ * INTREQ bits 7-10 (node016B / F-II5's level-4 row). Spelled as a
+ * literal for VERTB_BIT's own reason - a test that takes its oracle
+ * from the implementation proves nothing. */
+#define AUD_BITS      0x0780u
+
 /* --- Bus-path helpers, as R0407's suite spells them ---------------------- *
  *
  * Every probe is a TIMED access (ADR-0015 Decision 3): the custom
@@ -841,13 +847,36 @@ static void test_vertb_chain(void)
           "*** the next frame wrap latches VERTB again with DMACON at $07FF - enabled "
           "or disabled, the beam counter wraps either way");
 
-    /* A latch has many writers (ADR-0025 D5): the software route to
-     * bit 5 is a CAPABILITY, verified once, not a second source. */
+    /*
+     * A latch has many writers (ADR-0025 D5): the software route to
+     * bit 5 is a CAPABILITY, verified once, not a second source.
+     *
+     * R0413's PREDICTED CASUALTY, REPAIRED HERE AND REPORTED. ADR-0029's
+     * Consequences named this exact assertion in advance (F-15), and it
+     * is the only one in the corpus that broke. The CHECK above enables
+     * EVERY DMA channel, which since R0413 includes AUD3-AUD0: the four
+     * audio channels arm on their zeroed registers, leave idle, fetch
+     * from address 0 at their own slots ($0D-$13) and each raises its
+     * LATCH INTERRUPT - INTREQ bits 7-10 - during the frame that CHECK
+     * elapses. Nothing about VERTB changed.
+     *
+     * THE REPAIR MASKS THE EXPECTATION RATHER THAN PARKING THE
+     * CHANNELS, and the choice is the smaller of the two: parking would
+     * have to undo the "every DMA channel is enabled" premise that the
+     * assertion above deliberately establishes and tests, whereas the
+     * exact equality here was never this assertion's subject - bit 5
+     * is. Bits 0-6 and 11-13 are still asserted clear, so the
+     * capability being verified is verified exactly as before, and the
+     * check count is unchanged.
+     */
     CHECK(bus_write16(&m, REG_INTREQ, VERTB_BIT) == AM_OK
               && bus_write16(&m, REG_INTREQ, (uint16_t)(0x8000u | VERTB_BIT)) == AM_OK
-              && bus_read16(&m, REG_INTREQR) == VERTB_BIT,
+              && (uint16_t)(bus_read16(&m, REG_INTREQR) & (uint16_t)~AUD_BITS)
+                     == VERTB_BIT,
           "a SOFT-style INTREQ write can set bit 5 too - a capability of the latch, "
-          "not a second hardware source");
+          "not a second hardware source (R0413: bits 7-10 masked out of the "
+          "expectation - every DMA channel is enabled above, so the four audio "
+          "channels latch their own)");
 
     /* THE WHOLE CHAIN, through the CPU. */
     {

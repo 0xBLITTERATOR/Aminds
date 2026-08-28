@@ -1488,6 +1488,36 @@ target_link_libraries(test_copper PRIVATE aminds_machine)
 add_executable(test_sprite_dma tests/machine/test_sprite_dma.c)
 target_link_libraries(test_sprite_dma PRIVATE aminds_machine)
 
+# R0413 - Custom Chipset: AUDIO DMA (ADR-0029, Accepted subject to
+# ratification after four Gate 2 attempts). The machine's THIRD ENGINE
+# CLASS: four state machines that RAISE A REQUEST, are served at one
+# fixed odd slot per line each ($0D + 2x), count their own period and
+# length at colour-clock rate, and are the first clients to both WRITE
+# and READ the interrupt latch.
+#
+# Nine groups, the design's own list: the 26 decode rows and ADKCON's
+# SET/CLR; node00E5's start sequence with the LATCH INTERRUPT on the
+# first arrival; the pipelining discard and D9's re-derived CADENCE
+# (with the LEN 2 edge as its own disclosed case); the main loop with
+# BOTH manual vectors kept separate - node02D9's sinewave.asm end to end
+# and node00DA's sixteen-word table at its own rate; node00E4's block
+# chaining; the enable/disable pair whose main-loop half does NOT exit
+# on /AUDxON alone; direct mode with its per-word interrupt and the
+# literal exit; the attach dataflow at all three pbufld1 sites plus
+# SRC-5's per-word attach interrupt; and determinism over a whole
+# audio-active PAL frame.
+#
+# The oracles are the ADR's own arc table and cadence derivation, the
+# manual's own printed numbers, and - cross-checked at Gate 3, event for
+# event over fourteen vectors - the Gate 2 attempt-4 reviewer's
+# independent simulator, archived in the release as
+# docs/evidence/sim4.py.
+#
+# No external oracle covers any of it: SingleStepTests and MCL68 are
+# CPU-only and never touch $DFF000 or Paula.
+add_executable(test_audio_dma tests/machine/test_audio_dma.c)
+target_link_libraries(test_audio_dma PRIVATE aminds_machine)
+
 # R0365 (ADR-0018): the direct dispatch index. Proves the indexed
 # dispatcher observably identical to the linear scan it replaces over
 # ALL 65,536 opcodes, and owns the whole-table disjointness and
@@ -1939,6 +1969,7 @@ add_test(NAME agnus_skeleton COMMAND test_agnus_skeleton)
 add_test(NAME bitplane_dma COMMAND test_bitplane_dma)
 add_test(NAME copper COMMAND test_copper)
 add_test(NAME sprite_dma COMMAND test_sprite_dma)
+add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2226,6 +2257,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_copper>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - sprite DMA, the eight fixed-slot channels and the first fixed-grid DMA client - test suite..."
     COMMAND $<TARGET_FILE:test_sprite_dma>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - audio DMA, the four request-driven channels and the third engine class - test suite..."
+    COMMAND $<TARGET_FILE:test_audio_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2312,5 +2345,5 @@ add_custom_target(verify
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
-            test_copper test_sprite_dma
+            test_copper test_sprite_dma test_audio_dma
 )

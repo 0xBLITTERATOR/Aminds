@@ -51,6 +51,20 @@
  * fifty-six more scalars, and a three-state BEAM-DRIVEN machine per
  * channel. There is still no Denise: the observables are the fetches,
  * the registers, the pointers and the armed flag, not sprite pixels.
+ *
+ * R0413 - Audio DMA (ADR-0029) puts the machine's THIRD ENGINE CLASS
+ * behind the boundary: the four audio channels, each one Figure 5-8's
+ * own state machine clocked at CCK, each owning one ODD slot per line
+ * ($0D+2x - R0414's transcription). They are the first clients that
+ * RAISE A REQUEST and wait for it to be served, the first to count
+ * period and length internally, and the FIRST TO BOTH WRITE AND READ
+ * the interrupt latch (AUDxIR out on bits 7-10, AUDxIP in). Twenty-six
+ * more addresses (six per channel plus ADKCON/ADKCONR), fifty-seven
+ * more scalars, and the tick's first stage that runs BEFORE the
+ * interrupt derivation instead of after it (ADR-0029 D7). There is no
+ * audio OUTPUT device: the observables are the slot fetches, the
+ * pointer cadence, the counters, the interrupts and the attach
+ * dataflow - not sound.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -262,7 +276,67 @@ enum {
     AM_CHIPSET_CUSTOM_SPR7POS  = 84,   /* $DFF178 */
     AM_CHIPSET_CUSTOM_SPR7CTL  = 85,   /* $DFF17A */
     AM_CHIPSET_CUSTOM_SPR7DATA = 86,   /* $DFF17C */
-    AM_CHIPSET_CUSTOM_SPR7DATB = 87    /* $DFF17E */
+    AM_CHIPSET_CUSTOM_SPR7DATB = 87,   /* $DFF17E */
+
+    /*
+     * R0413 (ADR-0029 Decision 5) adds TWENTY-SIX - the whole of
+     * F-AU2's audio map plus Paula's audio/disk/UART control register in
+     * both directions. Twenty-four join the direct-register class of
+     * am_chipset_custom_write for the reason R0410's twenty-five and
+     * R0412's forty-eight did (one window, one write entry point,
+     * Manifest Sec 14.2); ADKCON joins the SET/CLR class, and ADKCONR is
+     * the FIRST READ SELECT this window has gained since R0409.
+     *
+     * THE TWENTY-FOUR ARE CONTIGUOUS AND GROUPED IN SIXES - LCH, LCL,
+     * LEN, PER, VOL, DAT for channel 0, then channel 1, and so on -
+     * which is exactly F-AU2's own address order ($0A0 + 16x, then +2,
+     * +4, +6, +8, +10). The channel is (select - AUD0LCH) / 6 and the
+     * register is (select - AUD0LCH) % 6, and the audio engine composes
+     * a select from that same arithmetic when it delivers a fetched
+     * word: one dispatch, three writers (ADR-0029 D5, R0412 D3's
+     * precedent).
+     *
+     * THE TWO POINTER HALVES PER CHANNEL COMPOSE in BPLxPT's exact
+     * shape (F-AU2/F-14, ADR-0029 D1): LCH bits 18:16, LCL bits 15:1,
+     * bit 0 forced 0 - the same spelling for the fourth time, which is
+     * what lets sinewave.asm's own `MOVE.L a1,AUD0LCH(a0)` long-word
+     * idiom (node02D9) work through the existing two-word path with no
+     * new mechanism.
+     *
+     * AUDxDAT IS NOT AN ORDINARY STORE, and that is the release's
+     * central write-path decision (ADR-0029 D5, the SPRxCTL/SPRxDATA
+     * precedent): a write to it is THE MACHINE'S OWN EVENT - it reloads
+     * the holding latch, and with the channel idle and its interrupt
+     * clear it ENTERS THE MAIN LOOP (the 000->010 arc, direct mode).
+     * The DMA engine's own delivered words go through the same case, so
+     * CPU, Copper and DMA share one spelling.
+     */
+    AM_CHIPSET_CUSTOM_AUD0LCH = 88,    /* $DFF0A0 */
+    AM_CHIPSET_CUSTOM_AUD0LCL = 89,    /* $DFF0A2 */
+    AM_CHIPSET_CUSTOM_AUD0LEN = 90,    /* $DFF0A4 */
+    AM_CHIPSET_CUSTOM_AUD0PER = 91,    /* $DFF0A6 */
+    AM_CHIPSET_CUSTOM_AUD0VOL = 92,    /* $DFF0A8 */
+    AM_CHIPSET_CUSTOM_AUD0DAT = 93,    /* $DFF0AA */
+    AM_CHIPSET_CUSTOM_AUD1LCH = 94,    /* $DFF0B0 */
+    AM_CHIPSET_CUSTOM_AUD1LCL = 95,    /* $DFF0B2 */
+    AM_CHIPSET_CUSTOM_AUD1LEN = 96,    /* $DFF0B4 */
+    AM_CHIPSET_CUSTOM_AUD1PER = 97,    /* $DFF0B6 */
+    AM_CHIPSET_CUSTOM_AUD1VOL = 98,    /* $DFF0B8 */
+    AM_CHIPSET_CUSTOM_AUD1DAT = 99,    /* $DFF0BA */
+    AM_CHIPSET_CUSTOM_AUD2LCH = 100,   /* $DFF0C0 */
+    AM_CHIPSET_CUSTOM_AUD2LCL = 101,   /* $DFF0C2 */
+    AM_CHIPSET_CUSTOM_AUD2LEN = 102,   /* $DFF0C4 */
+    AM_CHIPSET_CUSTOM_AUD2PER = 103,   /* $DFF0C6 */
+    AM_CHIPSET_CUSTOM_AUD2VOL = 104,   /* $DFF0C8 */
+    AM_CHIPSET_CUSTOM_AUD2DAT = 105,   /* $DFF0CA */
+    AM_CHIPSET_CUSTOM_AUD3LCH = 106,   /* $DFF0D0 */
+    AM_CHIPSET_CUSTOM_AUD3LCL = 107,   /* $DFF0D2 */
+    AM_CHIPSET_CUSTOM_AUD3LEN = 108,   /* $DFF0D4 */
+    AM_CHIPSET_CUSTOM_AUD3PER = 109,   /* $DFF0D6 */
+    AM_CHIPSET_CUSTOM_AUD3VOL = 110,   /* $DFF0D8 */
+    AM_CHIPSET_CUSTOM_AUD3DAT = 111,   /* $DFF0DA */
+    AM_CHIPSET_CUSTOM_ADKCON  = 112,   /* $DFF09E, write - Paula (R0413) */
+    AM_CHIPSET_CUSTOM_ADKCONR = 113    /* $DFF010, read  - Paula (R0413) */
 };
 
 /*
@@ -375,6 +449,53 @@ enum {
  * fetched", so the registers are not cleared and nothing sequences).
  */
 #define AM_CHIPSET_DMACON_SPREN ((uint16_t)0x0020u)  /* bit 5, sprites */
+/*
+ * R0413 (ADR-0029 Decision 3): the FIFTH enable family to become
+ * load-bearing, and the first that is FOUR bits rather than one. F-AG5's
+ * Table 7-6 assigns AUD3-AUD0 to bits 3-0, and the audio chapter prints
+ * the same assignment a second time in its own Table 5-3 (node00E0:
+ * "3 AUD3EN ... 0 AUD0EN"), so CHANNEL x IS BIT x is a transcription
+ * that two independent tables agree on rather than an ordering this
+ * model chose. AUDxON = DMAEN AND AUDxEN - node00E0's own sentence
+ * ("When both DMAEN and AUDxEN are set, the DMA will start for channel
+ * x"), DMAEN's same documented master role BPLEN/COPEN/SPREN already
+ * carry.
+ */
+#define AM_CHIPSET_DMACON_AUD0  ((uint16_t)0x0001u)  /* bit 0; channel x = bit x */
+
+/*
+ * R0413 (ADR-0029 Decision 1): AUD0-AUD3 are INTREQ bits 7-10, level 4
+ * in F-II5's map - wired since R0407, named here because this is the
+ * release that gives them a hardware source. Channel x is bit 7+x
+ * (node016B). They are the FIRST interrupt bits the chipset both SETS
+ * and READS: AUDxIR is the engine's output, AUDxIP the same bit read
+ * back live as an input to two of Figure 5-8's own arcs (ADR-0029 D7).
+ */
+#define AM_CHIPSET_INT_AUD0    ((uint16_t)0x0080u)  /* bit 7; channel x = bit 7+x */
+
+/*
+ * ADKCON's STORED WIDTH (R0413, ADR-0029 Decision 1). node0012's table
+ * assigns bits 14-0 and nothing else - PRECOMP1-0 (14-13), MFMPREC
+ * (12), UARTBRK (11), WORDSYNC (10), MSBSYNC (9), FAST (8), and the
+ * eight attach bits (7-0). Bit 15 is the SET/CLR protocol bit, which is
+ * never stored - CC-8's precedent, satisfied by this mask exactly as
+ * INTENA's and DMACON's are.
+ *
+ * WHAT THIS RELEASE CONSUMES is bits 7-0 and nothing else: bits 14-13,
+ * 12, 10, 9 and 8 are STORED FOR THE DISK RELEASE and bit 11 (UARTBRK)
+ * FOR THE SERIAL RELEASE - two rows with two different owners, split
+ * because the register's own title is "Audio, disk, UART control"
+ * (node0012) and a row whose owner is wrong will not fire.
+ *
+ * THE ATTACH BITS, node0012's own table transcribed: bit 4+x is
+ * USE(x)P(x+1) - "use audio channel x to modulate PERIOD of channel
+ * x+1" - and bit x is USE(x)V(x+1), the same for VOLUME. Channel 3's
+ * two bits are printed "modulate nothing", which is why the delivery
+ * below has no channel-3 case rather than a wrapping one.
+ */
+#define AM_CHIPSET_ADKCON_MASK   ((uint16_t)0x7FFFu)
+#define AM_CHIPSET_ADKCON_ATVOL0 ((uint16_t)0x0001u)  /* bit 0 USE0V1; channel x = bit x */
+#define AM_CHIPSET_ADKCON_ATPER0 ((uint16_t)0x0010u)  /* bit 4 USE0P1; channel x = bit 4+x */
 
 /*
  * COPCON's STORED WIDTH (R0411, ADR-0027 Decision 1). node0029: COPCON
@@ -439,6 +560,51 @@ enum {
     AM_CHIPSET_SPR_WAIT_VSTART,       /* comparing vpos with VSTART at slot A */
     AM_CHIPSET_SPR_ACTIVE             /* fetching DATA/DATB until VSTOP */
 };
+
+/*
+ * AN AUDIO CHANNEL'S EXECUTION STATE (R0413, ADR-0029 Decision 1) - and
+ * unlike the two enumerations above, THESE ARE NOT THIS MODEL'S NUMBERS.
+ * They are Figure 5-8's own sq2-0 state codes, transcribed (F-11):
+ * `aud_state` IS the hardware's state register, not an index that stands
+ * in for one.
+ *
+ * The three unused codes - 4 (100), 6 (110) and 7 (111) - are therefore
+ * UNREACHABLE rather than unrepresented, which is a stronger statement
+ * than an enum of five sequential values could make: the figure's own
+ * text says the unused states go to 000, and no arc in D2's table can
+ * produce them, so nothing in this model has to defend against a state
+ * that the encoding itself cannot express.
+ *
+ * IDLE IS PINNED AT 0 - convention CC-23, the CC-17/CC-19 pattern for
+ * the third time and load-bearing for the same reason: am_chipset_init
+ * memsets the whole struct and am_chipset_reset writes every field
+ * explicitly, and the two agree about aud_state only because the reset
+ * state IS the zero one. Here the pin costs nothing extra to argue,
+ * because 000 is the figure's own idle code.
+ */
+enum {
+    AM_CHIPSET_AUD_IDLE          = 0, /* 000 - PINNED 0, CC-23 */
+    AM_CHIPSET_AUD_DMA_START     = 1, /* 001 - request out, waiting for word 1 */
+    AM_CHIPSET_AUD_OUT_HI        = 2, /* 010 - high byte to the DAC (penhi) */
+    AM_CHIPSET_AUD_OUT_LO        = 3, /* 011 - low byte to the DAC (/penhi) */
+    AM_CHIPSET_AUD_FIRST_DISCARD = 5  /* 101 - the pipelining discard */
+};
+
+/*
+ * THE FOUR AUDIO SLOTS (R0413, ADR-0029 Decision 3): channel x is served
+ * at hpos $0D + 2x - $0D, $0F, $11, $13 - which is exactly the four
+ * positions R0395's frozen grid classes AM_SLOT_CLASS_AUDIO since
+ * R0414's corrective read the channel numbers PRINTED under Figure 6-9's
+ * own cells. I-10 is DISCHARGED: the assignment is a transcription.
+ *
+ * ARITHMETIC, NOT A TABLE, for the reason spr_slot_owner gives: a
+ * four-entry table would be derived from this closed form anyway, and
+ * two spellings of one map is how the two would eventually disagree.
+ * The acceptance suite asserts all four positions against
+ * am_chipset_slot_class - the frozen function, not this release's
+ * formula.
+ */
+#define AM_CHIPSET_AUD_SLOT0     ((uint16_t)0x000Du)  /* channel x at $0D + 2x */
 
 /*
  * BPLCON0's two consumed fields (F-BP1, node0068). The remaining
@@ -743,6 +909,107 @@ typedef struct am_chipset {
     uint8_t  spr_state[8];
 
     /*
+     * R0413 (ADR-0029 Decision 1) - THE FOUR AUDIO CHANNELS, FOURTEEN
+     * ARRAYS OF FOUR plus one register, and every one of them a SCALAR
+     * ARRAY under the standing constraint the CIA block below states:
+     * no pointer may ever enter am_chipset_t. The channels' fetch reads
+     * chip storage through the view am_chipset_tick is HANDED (R0410's
+     * threaded argument, consumed unchanged for the fourth time), so
+     * nothing here points anywhere and the eleven cross-instance memcmp
+     * suites cover all fifty-seven fields for nothing.
+     *
+     * EVERY ARRAY HAS ITS OWN FOUR LINES IN am_chipset_reset, for the
+     * reason the three blocks above give - a field left out keeps its
+     * pre-reset value, and one omission is a non-deterministic machine.
+     *
+     * ADR-0029 D1 ENUMERATES THIRTEEN PER CHANNEL, AND THIS BLOCK HAS
+     * FOURTEEN. The extra one is `aud_datpend`, and it is a DEVIATION
+     * recorded rather than absorbed (Manifest Sec 6.4/7.2, the rule-14
+     * shape): D2's arc table uses `AUDxDAT` as a CAUSE (001->101,
+     * 101->010) and as a GATE (the 011->010 triple), and that signal
+     * means "a word has arrived in the holding latch and the machine has
+     * not consumed it yet" - a condition that MUST survive across colour
+     * clocks, because a word fetched at the channel's slot is consumed
+     * at a word boundary up to a whole period later. None of D1's
+     * thirteen can carry it: `aud_dat` holds the datum (every 16-bit
+     * value is legal, so no sentinel exists), and `aud_dr` is the
+     * REQUEST, which D9's re-raise rule makes non-complementary. The
+     * Gate 2 attempt-4 reviewer's independent simulator
+     * (releases/R0413_Audio_DMA/docs/evidence/sim4.py) reached the same
+     * conclusion mechanically: its `dat_pending` is this field. D1's
+     * count is the one thing in the ADR this implementation does not
+     * satisfy literally; Gate 4 owns the amendment.
+     *
+     * aud_lc     - LOCATION, 18-bit, composed from LCH/LCL exactly as
+     *              BPLxPT is (F-14). "Not a pointer register"
+     *              (node0014): the channel NEVER advances it, and
+     *              re-reads it at every block restart (node00DB).
+     * aud_len    - length in WORDS, the software register.
+     * aud_per    - period in colour clocks (node00DD/00DE's own unit).
+     * aud_vol    - RAW store. node0017's 65-level encoding (bit 6
+     *              forces maximum, bits 5-0 the 64 levels) is DAC-side
+     *              and this release has no DAC, so the word is kept
+     *              whole and consumed by nobody (the C-12/I-6
+     *              stored-not-consumed shape).
+     * aud_dat    - the holding latch. Written by the channel's own DMA
+     *              and by the processor (F-AU2's P column), through the
+     *              one write path.
+     * aud_ptr    - the WORKING pointer, the figure's back-up location.
+     *              18-bit, MASKED AFTER EVERY UPDATE, reloaded from
+     *              aud_lc at a restart fetch (AUDxDSR).
+     * aud_lencnt /
+     * aud_percnt - the working counters. TERMINAL COUNT AT VALUE 1
+     *              (F-AU14c): lenfin/perfin are true when the counter
+     *              READS 1, the value itself counted as one tick - the
+     *              manual's own 124-ticks arithmetic requires it.
+     * aud_outbuf - pbufld's target, STORED AND NOT CONSUMED: the DAC
+     *              path (penhi's byte selection, the volume
+     *              application) is the audio-output release's.
+     * aud_state  - one of the five AM_CHIPSET_AUD_* sq2-0 codes above.
+     * aud_dr     - AUDxDR, the pending data request.
+     * aud_dmasen - the RESTART-request flag, a FIELD and not a
+     *              derivation (ADR-0029 Alternative E): the 000->001 arc
+     *              sets it OUTSIDE the lenfin case, by the figure's own
+     *              NOTE, so deriving it from lenfin would special-case
+     *              exactly where the source does not. Set at 000->001
+     *              and whenever lenfin holds at a request-raising arc;
+     *              cleared when the request is served. AUDxDSR =
+     *              AUDxDR AND dmasen.
+     * aud_intreq2 - the ONE-WORD-PERIOD interrupt pipeline: set at the
+     *              lenfin boundary, consumed at the next 011->010, which
+     *              is where AUDxIR actually goes out (the glossary:
+     *              "Request comes out after the next 011->010
+     *              transition"). This is what puts block-done one full
+     *              word period after the last word begins output.
+     * aud_datpend - the deviation above: AUDxDAT as the arcs' own
+     *              cause/gate.
+     */
+    uint32_t aud_lc[4];
+    uint16_t aud_len[4];
+    uint16_t aud_per[4];
+    uint16_t aud_vol[4];
+    uint16_t aud_dat[4];
+    uint32_t aud_ptr[4];
+    uint16_t aud_lencnt[4];
+    uint16_t aud_percnt[4];
+    uint16_t aud_outbuf[4];
+    uint8_t  aud_state[4];
+    uint8_t  aud_dr[4];
+    uint8_t  aud_dmasen[4];
+    uint8_t  aud_intreq2[4];
+    uint8_t  aud_datpend[4];
+
+    /*
+     * R0413 (ADR-0029 Decision 1): Paula's "Audio, disk, UART control"
+     * register (node0012), the SET/CLR idiom's fourth subject and
+     * ADKCONR's only content. Stored width AM_CHIPSET_ADKCON_MASK;
+     * reset 0 - convention CC-13's shape over the same node0171
+     * silence, and here the value has an immediate meaning that makes
+     * it the deterministic choice: no channel is attached.
+     */
+    uint16_t adkcon;
+
+    /*
      * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
      * instantiated twice - the A500 carries two identical parts and
      * every difference between them is board wiring, so the wiring is
@@ -1043,8 +1310,37 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level);
  * is the source's own statement that the semantics belong to the write
  * path.
  *
- * `chipset` is const on the read: reading INTENAR, INTREQR or DMACONR
- * has no documented side effect, unlike an 8520 ICR read.
+ * R0413 (ADR-0029 Decision 5) adds TWENTY-SIX, and with them the
+ * direct-register class's THIRD side effect and this window's FIRST NEW
+ * READ SELECT since R0409:
+ *
+ *   - the eight audio pointer halves COMPOSE, in BPLxPT's exact shape
+ *     for the fourth time - LCH bits 18:16, LCL bits 15:1, bit 0
+ *     forced 0;
+ *   - AUDxLEN, AUDxPER and AUDxVOL STORE the written word whole (the
+ *     volume's 65-level encoding is DAC-side and this release has no
+ *     DAC, so nothing consumes it);
+ *   - an AUDxDAT write stores the word AND IS THE MACHINE'S OWN EVENT:
+ *     with the channel idle, its DMA off and its interrupt clear it
+ *     takes Figure 5-8's 000->010 arc - direct mode, entering the main
+ *     loop with [volcntrld, percntrld, pbufld1, AUDxIR]; otherwise it
+ *     is a holding-latch reload, which is what the arcs read as their
+ *     `AUDxDAT` cause. The channel's OWN DMA delivers its fetched word
+ *     through this same case: one dispatch, three writers, exactly as
+ *     ADR-0028 D3 established for SPRxPOS/SPRxCTL.
+ *   - ADKCON $09E is in the SET/CLR class beside INTENA/INTREQ/DMACON
+ *     (node0166's one protocol, transcribed once); ADKCONR $010 reads
+ *     the stored word back and is CLASS_READ.
+ *
+ * A DIRECT-MODE AUDxDAT WRITE THEREFORE RE-DERIVES THE PRESENTED LEVEL,
+ * because its arc raises AUDxIR. That is a NEW CALLER of ADR-0023
+ * Decision 3's second derivation point - the write path's tail - and
+ * NOT a third point, exactly as R0409 said of DMACON; the difference is
+ * only that this one reaches the derivation on a route of its own,
+ * because it does not use the SET/CLR tail.
+ *
+ * `chipset` is const on the read: reading INTENAR, INTREQR, DMACONR or
+ * ADKCONR has no documented side effect, unlike an 8520 ICR read.
  *
  * Params: chipset - must be initialized. reg - a select of the matching
  *         direction; anything else is a caller routing defect.
@@ -1299,6 +1595,48 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  *   is delivered through am_chipset_custom_write with a select this
  *   file composes, whose only failure mode is a select it cannot
  *   produce.
+ *
+ *   R0413 (ADR-0029 Decisions 3 and 7) adds THE FOUR AUDIO CHANNELS,
+ *   and it is the FIRST STAGE THAT DOES NOT GO LAST. Manifest Sec 16.4
+ *   asks for both halves of the ordering; here one half is a genuine
+ *   constraint and the other is genuinely free:
+ *
+ *     BEFORE THE CIA/VERTB DERIVE BLOCK IS A CONSTRAINT, and it is the
+ *     whole of ADR-0029 D7. The audio channels are the first source
+ *     that both WRITES and READS the interrupt latch. Writing: an
+ *     AUDxIR raised at colour clock N must enter the SAME colour
+ *     clock's derived IPL, so aud_tick has to run while `changed` is
+ *     still open - which keeps ADR-0023 Decision 3's "exactly two
+ *     derivation points" TRUE AND UNAMENDED, because audio feeds the
+ *     first point instead of adding a third. Reading: AUDxIP is the
+ *     live INTREQ bit at aud_tick's own point, so a Copper MOVE into
+ *     INTREQ (which lands later in the colour clock, through the write
+ *     path after cop_tick) or a CPU write is first seen by the machine
+ *     at N+1 - the same N+1 shape the sprite and Copper register
+ *     contracts already have, and it applies to every audio register
+ *     too.
+ *
+ *     RELATIVE TO THE CIA STREAMS AND THE VERTB LATCH IT IS FREE: the
+ *     channels touch INTREQ bits 7-10 only, and the CIA edges touch
+ *     bits 3 and 13 and the frame wrap bit 5 - disjoint bits, disjoint
+ *     state, and audio reads no CIA field. Placed after them because
+ *     that keeps the frame-wrap block whole, not because it must be.
+ *
+ *   It needs no `bpl_claimed`, and that absence is D6 rather than an
+ *   oversight: the audio slots are the four ODD positions $0D-$13,
+ *   which the 68000 and the Copper never had (F-6/F-CP11) and which sit
+ *   structurally below any DDF program's first fetch cell ($13 < $18 -
+ *   R0414's clamp invariant), so no bitplane claim can ever reach them
+ *   and running before bpl_tick disturbs nothing.
+ *
+ *   Infallibility holds on the same three arguments as its three
+ *   predecessors: the arcs, the counters and the slot arithmetic are
+ *   arithmetic on this struct's own fields and the clock's; the fetch
+ *   is ONE am_memory_storage_read16 on a pointer masked to
+ *   AM_CHIPSET_BPL_PT_MASK, on a view already tested for NULL (a NULL
+ *   view leaves the request PENDING rather than inventing a word); and
+ *   the delivery is am_chipset_custom_write on a select this file
+ *   composes.
  *
  * `timing` is the clock the machine has just arrived at, const because
  * a participant reads machine time and never advances it (ADR-0013
