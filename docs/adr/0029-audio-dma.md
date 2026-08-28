@@ -1,167 +1,200 @@
 # ADR-0029 — Audio DMA: the four-channel state machines
 
-- **Status:** **Proposed** (2026-08-28). R0413, Gate 1 — the Paula
-  phase's first release.
-- **Ground truth:** R0413's research record F-AU1…F-AU12 (209-node
-  union dispositioned; Figure 5-8 fetched as a GIF invisible to the
-  text layer — A-iv fired and discharged — and transcribed arc by
-  arc, with the one print ambiguity resolved on complementarity
-  plus prose); the frozen grid's AUDIO region (R0395); R0407's
-  interrupt backbone; R0412's engine precedents.
+- **Status:** **Proposed, revision 2** (2026-08-28). Revision 1
+  FAILED Gate 2 on four blockers (report archived in the release's
+  docs/): F-1 a napnav inversion in the arc transcription (proven
+  at 16×); F-2 the exit arc's provenance false — the figure
+  literally prints `perfin · /(AUDxON + /AUDxIP)` and rev 1 invented
+  a print-artifact story around the same De-Morgan-equal answer;
+  F-3 Gate 0 reopened — the corpus was text-complete, not
+  source-complete, Figure 6-9 had never been read, and I-10 rested
+  on an unsourced comment (the repair became R0414, the grid anchor
+  corrective, RATIFIED — audio anchors $0D-$13, the assignment now
+  a transcription, I-10 discharged); F-4 the interrupt derivation
+  and tick ordering undecided. Rev 2 carries the BINDING arc table
+  in this document (F-6), decides the derivation route (D7), fixes
+  the attach delivery instant (F-5), the state encoding (F-11), the
+  thirteenth field (F-12), and the ADR-0008 disposition (F-7).
+- **Ground truth:** R0413's record F-AU1…F-AU15 (as repaired) +
+  R0414's ratified reading; Figure 5-8 read at up to 16× (both
+  Gate 2 crops archived); R0407's interrupt backbone; R0412's
+  engine precedents.
 
 ## Context
 
-The audio channels are a THIRD engine class: not window-derived
-(bitplane), not instruction-driven (Copper), not beam-positional
-(sprites) — four independent per-channel state machines (Figure
-5-8, one per channel, clocked at CCK) that RAISE REQUESTS, consume
-one fixed odd slot per line each, and count period/length
-internally. No audio output device exists in the reference model:
-the observables are slots, storage reads, counters, interrupts, and
-the attach dataflow (F-AU12).
+The audio channels are a THIRD engine class: four per-channel state
+machines (Figure 5-8, one per channel, clocked at CCK) that RAISE
+REQUESTS, consume one fixed odd slot per line each ($0D+2x — R0414's
+transcription), and count period/length internally. The first engine
+that both WRITES and READS the interrupt latch (AUDxIR out, AUDxIP
+in). No audio output device exists: the observables are slots,
+storage reads, counters, interrupts, and the attach dataflow.
 
 ## Decisions
 
-1. **State (per channel ×4, in `am_chipset_t`):** software
-   registers `aud_lc` u32 (LOCATION, 18-bit composing pair — NOT a
-   pointer: never advanced), `aud_len` u16, `aud_per` u16,
-   `aud_vol` u16 (raw store; bit 6 forces max — the 65-level
-   encoding is Denise-. no: DAC-side, stored), `aud_dat` u16 (the
-   holding latch, processor-writable); working state `aud_ptr` u32
-   (the back-up location/working pointer), `aud_lencnt` u16,
-   `aud_percnt` u16, `aud_state` u8 (**IDLE pinned = 0 — CC-23**,
-   the CC-17/CC-19 pattern; enum IDLE/DMA_START(001)/
-   FIRST_DISCARD(101)/OUT_HI(010)/OUT_LO(011) — the three unused
-   states of the figure are not represented: they only transfer to
-   idle, a documented non-representation, not a silent one),
-   `aud_dr` u8 (request pending), `aud_intreq2` u8 (the pipelined
-   interrupt flag, the figure's own signal). ADKCON: one u16
-   (`adkcon`), reset 0; audio bits 0-7 LIVE (attach dataflow),
-   disk bits 8-14 STORED-not-consumed (the disk release's — row).
-   Plus `aud_outbuf` u16 (pbufld1/2's output buffer — the DAC-side
-   sample pair, stored-not-consumed).
-2. **The engine (`aud_tick`, in `am_chipset_tick` after
-   `spr_tick`; ordering relative to bpl/cop/spr FREE — audio slots
-   never intersect even slots, bitplane cells at $11-$17 are
-   impossible (the DDF clamp $18 — R0412's corollary now protects
-   audio BY THE SAME ARITHMETIC), stated per §16.4):** per channel,
-   Figure 5-8's machine transcribed:
-   - The state machine CLOCKS at CCK (percount in OUT_HI/OUT_LO
-     each CCK; perfin = counter at 1).
-   - `AUDxON` = DMACON DMAEN & AUDxEN (bits 3-0). `AUDxIP` = the
-     channel's INTREQ bit (7+x) — read from the live register.
-   - **The fetch:** a pending `aud_dr` is SERVED at the channel's
-     own grid slot ($11+2x — I-10, the per-channel order, R0395's
-     "channels 0-3 in order" reading, the audio analogue of I-9)
-     IF AUDxON: `am_memory_storage_read16(aud_ptr)` → the AUDxDAT
-     arrival event; `aud_ptr += 2` masked; `aud_dr := 0`. With
-     `dmasen` (restart) pending: `aud_ptr := aud_lc` FIRST
-     (AUDxDSR = AUDxDR · dmasen — the figure's NOTE). NULL storage:
-     no fetch, request stays pending (bench posture).
-   - Transitions per F-AU5's transcription, verbatim — including:
-     000→001 on AUDxON [lencntrld, AUDxDR, dmasen, percntrld];
-     001→101 on data arrival [AUDxIR — **the latch interrupt**,
-     lencount if /lenfin] (the PIPELINING DISCARD: the word is
-     consumed by no output — historically faithful); 101→010 on
-     next arrival [volcntrld, percntrld, pbufld1, AUDxDR if
-     napnav]; the main loop OUT_HI↔OUT_LO on perfin with the
-     transcribed action sets (lencntrld/lencount/intreq2 on the
-     word transition with AUDxON & data; AUDxIR on intreq2, i.e.
-     block-done fires as the LAST word begins output — F-AU4);
-     **continue = perfin · (AUDxON + /AUDxIP); exit to idle =
-     perfin · /AUDxON · AUDxIP** (the resolved reading);
-     the manual entry 000→010 on (AUDxDAT-write · /AUDxON ·
-     /AUDxIP) [volcntrld, percntrld, pbufld1, AUDxIR] — direct
-     mode drops out of the same machine, no special path (F-AU5).
-   - **Attach (ADKCON bits 0-7, F-AU8):** a modulator channel's
-     arriving data word is DELIVERED to the NEXT channel's
-     volume latch (ATVOLx) / period latch (ATPERx) instead of its
-     own output path — through the write path's own stores
-     (register-observable); both-attached alternates volume then
-     period; channel 3 modulates nothing (output disabled only).
-     Request timing per the figure's own AUDxAP arcs (pbufld2 on
-     010→011).
-3. **Registers:** 24 audio selects + ADKCON + ADKCONR join the ONE
-   decode table: AUDxLCH/LCL composing pairs (the BPLxPT shape);
-   AUDxLEN/PER/VOL direct stores; **AUDxDAT's write is the
-   machine's own event** (the manual-mode entry and the holding
-   latch — the write path carries the semantics, the R0412
-   precedent); ADKCON SET/CLR (the DMACON idiom), ADKCONR read.
-4. **No arbiter, trace, bus or router change** — structural (odd
-   slots; the delegation routes by offset).
-5. **Timing simplification, disclosed — CC-22:** the source's
-   "data comes back about 14 clock cycles later" (F-AU6) is
-   APPROXIMATE and analog-pipelined; the model serves the request
-   AT the channel's grid slot and delivers the word THE SAME CCK.
-   Every inter-word interval the software can observe is governed
-   by the period counter, not by the 14-clock skew; the skew's one
-   observable (the exact CCK of the AUDxDAT-arrival transitions
-   relative to the slot) is disclosed as compressed. Row: trigger
-   = hardware evidence or a bus-trace-level source; owner = the
-   milestone release flow.
-6. **Deferred, named:** the DAC sample path (penhi byte selection,
-   volume application, the output pins) — stored-not-consumed
-   (`aud_outbuf`, `aud_vol`), consumed by the future bare-metal
-   audio output work; **SRC-4** (web says channels 0-3 = R-L-L-R,
-   the printed 1st edition L-R-R-L "identical [to] the real
-   hardware") — recorded, no model impact until an output device
-   exists, resolved by that release; the disk bits of ADKCON → the
-   disk release; the <2-period resume indeterminacy (F-AU9) falls
-   out of the machine's own state (no invented timer — a channel
-   still in its main loop continues; one past it restarts).
+1. **State (per channel ×4, THIRTEEN fields — F-12):** software
+   registers `aud_lc` u32 (LOCATION, composed under
+   `AM_CHIPSET_BPL_PT_MASK` — bits 18:1, bit 0 forced, the one
+   frozen spelling of the chip-pointer shape, F-14), `aud_len` u16,
+   `aud_per` u16, `aud_vol` u16 (raw store; the 65-level encoding
+   is DAC-side, stored), `aud_dat` u16 (holding latch,
+   CPU-writable); working state `aud_ptr` u32 (the back-up
+   location), `aud_lencnt` u16, `aud_percnt` u16, `aud_outbuf` u16
+   (pbufld's target, stored-not-consumed), `aud_state` u8,
+   `aud_dr` u8, `aud_dmasen` u8 (the restart-request flag — the
+   figure's own `dmasen` signal, a field NOT derived from lenfin
+   because the 000→001 arc sets it outside the lenfin case),
+   `aud_intreq2` u8. **The state ENCODING is the figure's own
+   sq2-0 codes (F-11): IDLE=0 (000 — CC-23's pin), DMA_START=1
+   (001), OUT_HI=2 (010), OUT_LO=3 (011), FIRST_DISCARD=5 (101)**
+   — `aud_state` IS the hardware's state register, and the three
+   unused codes (4, 6, 7) are UNREACHABLE rather than
+   unrepresented. Plus `adkcon` u16 (reset 0; SET/CLR idiom;
+   ADKCONR reads it): audio bits 0-7 live in the attach dataflow;
+   bits 14-13/12/10/9/8 stored for THE DISK release; **bit 11
+   (UARTBRK) stored for THE SERIAL release (F-13** — rev 1
+   mis-owned it to disk**)**.
+2. **THE BINDING ARC TABLE (F-6 — this table, not the research
+   record, is the normative spelling; the record cites it).**
+   Parentheses = cause, brackets = action; all signals per the
+   figure's glossary; verified jointly by two independent reads
+   (the release's and its Gate 2 reviewer's, at up to 16×):
+
+   | arc | cause | actions |
+   |---|---|---|
+   | 000 self | — | [percntrld] |
+   | 000→001 | (AUDxON) | [lencntrld, AUDxDR, dmasen, percntrld] — the figure's NOTE: except here, dmasen is true only when lenfin=1; **AUDxDSR = AUDxDR·dmasen** |
+   | 001→000 | (/AUDxON) | — |
+   | 001→101 | (AUDxON·AUDxDAT) | [AUDxIR — the latch interrupt (F-AU14a: fires on the FIRST arrival, which IS "immediately after the copy" — one instant, two tellings), lencount if /lenfin] — the PIPELINING DISCARD |
+   | 101→000 | (/AUDxON) | — |
+   | 101→010 | (AUDxON·AUDxDAT) | [volcntrld, percntrld, pbufld1, AUDxDR if napnav] |
+   | 010 self | — | [percount], [penhi] |
+   | 010→011 | (perfin) | [pbufld2 if AUDxAP; AUDxDR if (AUDxAP·AUDxON); percntrld; AUDxIR if intreq2-occurred·AUDxAP·AUDxON; AUDxIR if (AUDxAP·/AUDxON)] |
+   | 011 self | — | [percount], [/penhi] |
+   | 011→010 | (perfin·(AUDxON + /AUDxIP)) | [lencntrld if (lenfin·AUDxON·AUDxDAT); lencount if (/lenfin·AUDxON·AUDxDAT); intreq2 if (lenfin·AUDxON·AUDxDAT); pbufld1; AUDxDR if (AUDxON·napnav); percntrld; AUDxIR if intreq2-occurred·AUDxON·napnav; **AUDxIR if (napnav·/AUDxON)** — F-1's correction, napnav NOT negated |
+   | 011→000 | (perfin·**/(AUDxON + /AUDxIP)**) = perfin·/AUDxON·AUDxIP — the literal transcription, one De Morgan step (F-2) | — |
+   | 000→010 | (AUDxDAT-write·/AUDxON·/AUDxIP) | [volcntrld, percntrld, pbufld1, AUDxIR] — direct mode, the same machine |
+
+   Block-done timing (F-AU14b): AUDxIR goes out as the LAST word
+   STARTS output (node00F2 over node016B's gloss). Terminal count
+   (F-AU14c): perfin at VALUE 1, the value itself counted — the
+   manual's own 124-ticks arithmetic requires it.
+3. **The fetch:** a pending `aud_dr` is SERVED at the channel's own
+   slot ($0D+2x) if AUDxON: with `aud_dmasen` pending, `aud_ptr :=
+   aud_lc` (masked) FIRST — AUDxDSR; then
+   `am_memory_storage_read16(aud_ptr)` → the AUDxDAT-arrival event,
+   `aud_ptr += 2` masked, flags cleared. NULL storage: request
+   stays pending (bench posture). CC-22 (the disclosed timing
+   posture, with BOTH readings of the "14 clocks" sentence on the
+   record — F-AU15): the word is delivered the same CCK as the
+   slot.
+4. **Attach (F-5's repair — the delivery INSTANT is the modulator's
+   PERIOD TIMEOUT, node00E7's own sentence, NOT the fetch
+   arrival):** attach volume delivers at **pbufld1 (011→010)**;
+   attach period at **pbufld2 (010→011)**; the delivered word goes
+   into the NEXT channel's `aud_vol` / `aud_per` back-up latches
+   through the write path's own stores (the glossary's percntrld:
+   "can also be written by attach mode"). Both-attached alternates
+   per the arcs. Channel 3 attaches to nothing (output disabled
+   only). "Register-observable" means observable in MODEL state —
+   AUDxVOL/AUDxPER are W-only to the program.
+5. **Registers:** 24 audio selects + ADKCON + ADKCONR join the ONE
+   decode table: AUDxLCH/LCL composing pairs; LEN/PER/VOL direct
+   stores; **AUDxDAT's write is the machine's own event** (manual
+   entry; holding-latch reload); ADKCON SET/CLR, ADKCONR read.
+6. **No arbiter, trace, bus or router change** — structural (odd
+   slots; the delegation routes by offset; audio slots sit below
+   the DDF clamp, so not even the bitplane engine can touch them —
+   R0414's invariant covers audio).
+7. **The interrupt derivation and the tick order — DECIDED (F-4):
+   `aud_tick` runs BEFORE the CIA/VERTB derive block in
+   `am_chipset_tick`, feeding the same `changed` path.** ADR-0023
+   D3's "exactly two derivation points" SURVIVES UNAMENDED: an
+   AUDxIR raised at CCK N enters the SAME CCK's derived IPL (the
+   derive block follows), and the write-path tail remains the
+   second point. The ordering contract, both directions (§16.4):
+   OUT — audio's interrupt is derived the same CCK it is raised;
+   IN — `AUDxIP` reads the live INTREQ at `aud_tick`'s point, so a
+   Copper MOVE into INTREQ (which lands later in the CCK, via the
+   write-path tail after `cop_tick`) or a CPU write is first seen
+   by the machine at N+1 — the same N+1 shape as the sprite
+   engine's register contract. Audio needs no `bpl_claimed` (its
+   slots are structurally un-claimable, D6), so running before
+   `bpl_tick` disturbs nothing; `spr_tick`/`cop_tick` never touch
+   audio state.
+8. **ADR-0008's HAL disposition (F-7 — the review half, discharged
+   at rev 1's Gate 2 and recorded here):** the trigger ("a real
+   reason to call a platform service") has NOT fired — this
+   release gives audio no output; the DAC path is
+   stored-not-consumed. The trigger RE-POINTS, explicitly, to the
+   release that gives audio a physical output (bare-metal audio),
+   PAIRED with SRC-4's stereo-side resolution which that release
+   also owns. Francesco's acknowledgment of this re-pointing is
+   suspended at his instruction, flagged in the state file.
 
 ## Alternatives rejected
 
-- **(A) A simplified "block player"** (fetch per period directly,
-  no state machine) — rejected: the figure IS the source's own
-  presentation (the R0410 Alternative-E argument); the latch
-  interrupt, the pipelining discard, direct mode and attach all
-  fall out of the machine and would each need ad-hoc patches on a
-  block player.
-- **(B) Representing the three unused states** — rejected: they
-  transfer to idle with no action; representing them adds dead
-  states the enum would have to name; their absence is DOCUMENTED
-  at the enum (this ADR), which is the No-Magic requirement.
-- **(C) Serving requests per-line at a fixed internal point
-  instead of at the grid slot** — rejected: the grid slot is
-  frozen data (R0395) and the fetch's CCK is observable in the
-  slot/storage stream; a floating fetch point would be a second
-  spelling of the allocation.
-- **(D) Modelling the 14-clock return skew** — rejected this
-  release (CC-22): no primary source gives the exact per-state
-  CCK placement; inventing one would violate §6.4. The disclosed
-  compression keeps every software-visible interval correct.
+- **(A) A simplified "block player"** — rejected: the figure IS the
+  source's own presentation; the latch interrupt, the discard,
+  direct mode and attach all fall out of the machine.
+- **(B) A sequential state enum with the codes as annotation** —
+  rejected at rev 2 (F-11): the figure's sq2-0 codes cost nothing,
+  make `aud_state` the hardware's own register (Historical
+  Fidelity), and turn the three unused states from "unrepresented"
+  into UNREACHABLE — a stronger statement. (Rev 1's alternative —
+  representing the unused states — is moot under the encoding.)
+- **(C) Serving requests at a floating per-line point** — rejected:
+  the grid slot is frozen data; the fetch CCK is observable.
+- **(D) Modelling the 14-clock return skew** — rejected (CC-22):
+  the source is ambiguous between skew-after-slot and
+  transfer-to-slot latency (F-AU15 records both readings); no
+  primary source gives per-state CCK placement; §6.4.
+- **(E) Deriving dmasen from lenfin instead of a field** — rejected
+  (F-12): the 000→001 arc sets dmasen OUTSIDE the lenfin case (the
+  figure's own NOTE), so a derivation would special-case exactly
+  where the source doesn't.
 
 ## Consequences
 
-- Blast radius: `am_chipset_t` (12 fields ×4 + adkcon), 26 decode
-  rows, `aud_tick` + its call. The interrupt backbone is REUSED
-  (bits 7-10 exist since R0407 — no INTENA/INTREQ change).
+- Blast radius: `am_chipset_t` (13 fields ×4 + adkcon), 26 decode
+  rows, `aud_tick` + its call BEFORE the derive block. The
+  interrupt backbone is REUSED (bits 7-10, level 4 — no
+  INTENA/INTREQ change; ADR-0023 D3 survives unamended, D7).
 - The ELEVEN `machine_state_equal` memcmps cover the new state
-  automatically. Casualty sweep: `test_agnus_skeleton`'s $FFFF/
-  $83FF DMACON writes now also set AUDxEN — channels enter 001
-  raising requests; with pointers/length zero they will FETCH from
-  address 0 at their slots (unlike sprites, no line-0 suppression
-  exists) — state churn AND storage reads; Gate 3 sweeps and
-  reports; the interrupt bits those runs raise (AUD block-done)
-  land in INTREQ, observable — the sweep must check the interrupt
-  suites too.
-- Rows at freeze: I-10 (per-channel slot order), CC-22 (the
-  14-clock compression), CC-23 (IDLE = 0), SRC-4 (stereo sides),
-  ADKCON disk bits stored-not-consumed, the DAC-path
-  stored-not-consumed bundle.
-- Gate 2: independent review before freeze; **the ADR-0008
-  Exec-Architecture principle ratification is DUE at this Gate 2
-  per the owed list — the handoff to Francesco must carry it.**
-  Gate 3: Opus per rule 13 (a third engine class).
+  automatically. **The casualty, named precisely (F-15/F-17):**
+  `test_agnus_skeleton.c:836` writes DMACON $87FF (AUD3-0 set) and
+  line 848 asserts `INTREQR == VERTB` EXACTLY — after this release
+  each channel runs 000→001→(fetch at its slot from address 0)→101
+  raising AUDxIR, so INTREQ bits 7-10 latch and THAT ASSERTION
+  BREAKS; the repair (park or expectation update) is Gate 3's,
+  minimal and reported. `test_sprite_dma.c:2000`'s churn-guard
+  comment ("no memory is read into anything") also stops being
+  true of the machine — its predicate survives, its comment is
+  amended. **LEN=0/PER=0, stated (F-17):** counters loaded with 0
+  wrap to $FFFF and run 65,536 counts (lenfin/perfin fire at 1) —
+  the casualty machines are TAME (one sample per ~65,535 CCK after
+  two fetches), derived here so Gate 3 does not discover it.
+- Rows at freeze, each with owner and trigger (F-18): CC-22 (both
+  readings; trigger: bus-trace-level audio evidence; owner: the
+  milestone release flow), CC-23 (IDLE=0; trigger: hardware
+  evidence; owner: flow), SRC-4 (stereo sides; trigger: the
+  bare-metal audio-output release; owner: that release), the DAC
+  stored-not-consumed bundle (aud_outbuf/aud_vol consumption;
+  trigger: the same output release; owner: that release), ADKCON
+  disk bits (trigger: the disk release; owner: it), ADKCON bit 11
+  (trigger: the serial release; owner: it), I-10 DISCHARGED at
+  R0414 (row closes).
+- Gate 2: re-attempt before freeze. Gate 3: Opus per rule 13 (a
+  third engine class). **The Exec-Architecture §25 ratification
+  remains suspended at Francesco's instruction.**
 
 ## Future implications
 
-- The disk release reuses ADKCON (bits 8-14 already stored) and
-  the request-driven fetch shape on the disk slots (H-M8's
-  trigger fires there).
-- Attach delivers INTO period/volume latches that the DAC path
-  will later consume — the modulation dataflow is decided HERE;
-  Denise-era audio output must not re-decide it.
-- CC-22's compression is the audio analogue of H-M7's 3-CCK pin:
-  any future bus-trace-level audio evidence reopens both together.
+- The disk release reuses ADKCON (bits stored) and the
+  request-driven fetch shape on the disk slots ($07-$0B since
+  R0414).
+- Attach delivers INTO latches the DAC path will later consume —
+  decided here; the audio-output release must not re-decide it,
+  and it inherits SRC-4 and the ADR-0008 HAL trigger together.
+- CC-22 pairs with H-M7's 3-CCK pin: bus-trace-level evidence
+  reopens both.
