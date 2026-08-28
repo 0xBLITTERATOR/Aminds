@@ -13,7 +13,7 @@ map delta and the acceptance shape, restating no mechanism.
 | `dsk_len` | uint16 | raw last DSKLEN write (DMAEN 15 / WRITE 14 / LENGTH 13-0) |
 | `dsk_sync`, `dsk_dat` | uint16 | DSKSYNC; the data buffer |
 | `dsk_lencnt` | uint16 | working length, latched at arming |
-| `dsk_armed`, `dsk_active`, `dsk_synced` | uint8 | the interlock / running / WORDSYNC state |
+| `dsk_active`, `dsk_synced` | uint8 | the interlock's product (M-4 merged rev 1's twin) / WORDSYNC state |
 | `dsk_byt`, `dsk_bytdata` | uint8 | DSKBYT (cleared on DSKBYTR read) + DATA byte |
 
 ## 2. Register decode delta (7 rows + one consumption)
@@ -65,11 +65,14 @@ engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
 8. Interrupt levels: DSKBLK level 1, DSKSYN level 5 through the
    R0407 backbone (derived IPL asserted); ordering vs the audio
    engine free (disjoint bits — a combined run asserts both).
-9. Determinism (two machines, one frame, disk + audio + display +
-   Copper + sprites all live); no existing suite regression
-   (VERIFIED at Gate 1: no test writes DSKLEN — the sweep found
-   zero hits — so the interlock keeps every existing DMACON.DSKEN
-   write inert BY CONSTRUCTION, the interlock's own point).
+9. Determinism (two machines, one frame, all engines live); the
+   casualty per B-5: the $DFF008 witness in test_agnus_skeleton
+   MOVED to a still-unclaimed address with its label corrected
+   (the old line was silent-rot: passing while false); DSKLEN
+   writes verified zero, DMACON.DSKEN writes inert by the
+   interlock; mid-transfer DMACON clears suspend-and-resume
+   (B-3, asserted); the ungated input path (M-6, asserted:
+   DSKBYT/DSKSYN fire with DMA off).
 
 ## 5. Accuracy classification (§17.6)
 
@@ -78,6 +81,9 @@ engine, DSKBLK at lencnt 0). One word per fixed slot $07/$09/$0B.
 | Slot cadence | cycle-accurate in machine time | one word per fixed slot, R0414 anchors |
 | The interlock | behaviorally sourced (node0192's five steps) | the armed-once state |
 | Sync/resync/DSKSYN | behaviorally sourced (node0195) | independence asserted |
-| CC-25 word-granular feed | convention | row; trigger: the drive layer |
+| CC-25 word-granular feed + WORDEQUAL's stable rendering (M-8) | convention | row; trigger: the drive layer |
+| SRC-7 (DMAON: ch.8 three-way vs App A two-way) | three-way modelled | row |
+| CC-26 (input overrun: a word arriving before the buffered one moves OVERWRITES it — data loss, disclosed; M-5) | convention | row; trigger: the drive layer |
+| CC-27 (DSKDATR reads `dsk_dat` — "ER" undefined anywhere) | convention | row |
 | The two hardware bugs | recorded, not modeled | rows; §6.4 against invented timing |
 | ADKCON MSBSYNC/FAST/PRECOMP/MFMPREC | stored-not-consumed | rows; drive-side |

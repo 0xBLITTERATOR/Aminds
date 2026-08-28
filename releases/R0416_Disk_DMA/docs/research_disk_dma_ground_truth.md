@@ -170,6 +170,25 @@ owning releases).
   I-6/LACE stored-not-consumed shape) or via the bench stream —
   Gate 1 decides the write-side observable.
 
+- **F-DK9 (rev 2, the attempt-1 record repairs):** (m-3) the ch. 8
+  image-only figures, named and dispositioned individually:
+  node02E4 = 8-1 (controller plug/connector), node02E5 = 8-3
+  (joystick counter), node02E6 = 8-5 (paddle charge), node02E7 =
+  8-6 (potentiometer circuit), node02E8 = 8-10 (A1000 keyboard
+  matrix) — NONE is a disk figure; the disk figures 8-7/8-8/8-9
+  are ASCII inside node018E, deferred on the manual's own warning.
+  (m-4) the RKM's disk content is the Disk Resource and Trackdisk
+  Device — software layers, out of a controller model's scope.
+  (m-5) the alias sweeps run at attempt 1 (DMAON, WORDEQUAL,
+  PRECOMP, MSBSYNC, 4489, floppy, diskette, DSKBLK, DSKSYN,
+  "index sensor", 8520, nybble) add nothing on-topic — recorded so
+  the next reviewer need not re-run them. (m-6) node0196 spells
+  "DSKSYNC (level 5, INTREQ bit 12)"; node016D spells "DSKSYN" —
+  the register is DSKSYNC, the INTREQ bit's mnemonic DSKSYN.
+  (M-5→CC-26) the overrun policy: the single-word buffer
+  OVERWRITES on a new arrival — data loss, matching the hardware's
+  own overrun reality in shape, disclosed as convention.
+
 ## Scope handed to Gate 1
 
 The disk controller as Paula-side machinery on the three fixed
