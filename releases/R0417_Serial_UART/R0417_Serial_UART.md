@@ -1,6 +1,6 @@
 # R0417 — Serial UART
 
-**Status:** OPEN, at Gate 2 — **Date:** 2026-08-28 — **New ADR:**
+**Status:** FROZEN — **Date:** 2026-08-28 — **New ADR:**
 ADR-0032 (Proposed) — Gate 2 via `gate-architecture-review`;
 Gate 3 escalation per rule 13 (bit-serial timing, a new engine
 class).
@@ -66,3 +66,36 @@ DMA, no slots, no arbiter surface.
   (`docs/gate2_review_attempt3.md`). ADR-0032: **Accepted subject
   to ratification** pending the condition-pass verification
   below.
+
+- **Gate 3 (2026-08-28, Opus via `gate-new-mechanism-implementation`):**
+  implemented per S-1…S-7, no unimplementable lines. The four TX
+  anchors measured from the pin, all exact; a FALSE GREEN caught
+  in the suite's own authoring (the PAL/NTSC trace aliasing —
+  recorded in code); the harness's decoder bug caught by the
+  synthetic-ROM run and fixed with its reasoning in place. Two
+  declared additions beyond S-6's list: `tests/execution/
+  am_diagrom_run.c` + its CMake target (a Python script cannot
+  load a ROM into a C model — the am68k_host_run shape), and the
+  driver samples TXD at instruction boundaries WITH a
+  largest-gap guard that refuses to decode if sampling could miss
+  a bit (D5's per-CCK contract asserted in the suite, which
+  drives the clock directly). **THE INSTRUMENT PROVEN END TO END:
+  a synthetic $FC0000 ROM using DiagROM's exact polling idiom
+  (btst #5,$dff018) decoded 25/25 characters** — reset, OVL, ROM
+  execution, the byte lane, SRC-8's TBE level and the whole
+  transmitter exercised by guest code. **DiagROM itself REFUSES
+  on the ratified map** (512 KB @ $F80000 vs ADR-0016's 256 KB @
+  $FC0000) — an ADR-0016/Roadmap question, Francesco's, recorded
+  (R0415's record had the fact and never reconciled it).
+  Tooling findings recorded: check_no_dynamic_allocation is
+  comment-blind (trigger rowed); verify echo lines cannot carry
+  apostrophes.
+- **Gate 4 (2026-08-28, independent confirmation):** `verify`
+  re-run: **27,136 PASS / 0 FAIL** (27,017 + 119); four
+  discipline checks green; the perimeter exactly the eight
+  in-scope files. The deviations adjudicated and ACCEPTED: the
+  C driver addition (necessary, declared, not in verify); the
+  instruction-boundary sampling with its checked gap guard; the
+  const pin-read shape (the am_cia_port_a_pin precedent).
+- **Gate 5 (2026-08-28): FROZEN.** ADR-0032 awaits Francesco's
+  ratification; the DiagROM map question handed to him.
