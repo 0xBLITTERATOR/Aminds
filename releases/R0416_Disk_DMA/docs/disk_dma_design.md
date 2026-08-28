@@ -23,8 +23,9 @@ arming per ADR D1/D6 — the interlock lives in the store, one
 spelling for CPU and Copper); DSKDAT $026 (store); DSKSYNC $07E
 (store); DSKBYTR $01A (the STROBE-SHAPED non-const read entry —
 B-2, the R0411 COPJMP precedent; composition per D1 with SRC-7's
-three-way DMAON); DSKDATR $008 (READ: `dsk_dat` — CC-27, an
-unsourced convention, rowed).
+three-way DMAON); DSKDATR $008 (READ: `dsk_dat` — CC-27 as
+REWRITTEN at ADR rev 3: a modelled divergence from node0060's own
+ER legend, rowed).
 ADKCON.WORDSYNC consumed; MSBSYNC/FAST/PRECOMP/MFMPREC stay
 stored (rows).
 
