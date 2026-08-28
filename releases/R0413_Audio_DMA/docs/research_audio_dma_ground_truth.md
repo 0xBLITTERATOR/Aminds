@@ -301,8 +301,19 @@ at its own Gate 0 — the R0412 precedent), not unread cache entries.
     AUDxON & napnav; AUDxIR if (/napnav & /AUDxON)] — interrupts
     are generated on every word transition 011→010 in
     interrupt-driven operation.
-  - 011→000 (perfin · (/AUDxON + /AUDxIP)) — the
-    interrupt-not-cleared-in-time exit.
+  - **011→010 CAUSE, read at 3× magnification:
+    (perfin · (AUDxON + /AUDxIP))** — continue while DMA is on, OR
+    (manual mode) while the interrupt was cleared in time.
+  - **011→000 exit = perfin · /AUDxON · AUDxIP** — the
+    interrupt-NOT-cleared-in-time exit. Print note, resolved on the
+    record (B-ii): the exit label's apparent second overline-plus
+    ("+ /AUDxIP") is the ARC LINE passing above the rotated text;
+    the reading is fixed by COMPLEMENTARITY with the continue
+    cause (legible beyond doubt at 3×) and by the node's own prose
+    ("As long as the interrupt is cleared by the processor in
+    time, the machine remains in the main loop. Otherwise, it
+    enters the idle state") — two independent anchors, no
+    counting.
   - 000→010 DIRECT (AUDxDAT · /AUDxON · /AUDxIP): [volcntrld,
     percntrld, pbufld1, AUDxIR] — the interrupt-driven (manual)
     entry: a processor AUDxDAT write with DMA off enters the main
