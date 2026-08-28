@@ -312,6 +312,27 @@ are Denise's, on the named deferral list (F-SP11).
   Agnus writer (BPLCON1/2, CLXCON/CLXDAT) stays deferred. §15.6
   ownership: the chipset owns all 56 new fields; Denise, when it
   arrives, is a READER, never a second owner.
+
+  > **AMENDED IN PLACE by ADR-0033 D8 (R0418, 2026-08-29 —
+  > PROPOSED, pending Francesco's ratification).** C-13's admission
+  > test above ("Agnus's own DMA writes it") does not admit
+  > JOY0DAT/JOY1DAT/JOYTEST, which R0418 must model: they are
+  > Denise-column registers (node0060), their quadrature pins enter
+  > Denise physically (node023C), and no Agnus DMA writes them.
+  > R0418 therefore adds a SECOND admission clause rather than
+  > arguing that C-13's spirit survives: *a register housed in
+  > Denise with no Agnus writer and no display semantics, whose
+  > only author is an input pin, is modelled with the port it
+  > serves rather than with the chip that houses it.* Grounds: the
+  > manual's own functional roster groups JOY0DAT/JOY1DAT with the
+  > Paula port registers as the controller-port registers
+  > (node017E); node0038's Denise sampling table is self-described
+  > "for reference only and should not be needed by the
+  > programmer"; and no corpus node ties them to any display
+  > function. C-13's last sentence is unchanged and still governs:
+  > exactly one owner, Denise a READER when it arrives.
+  > BPLCON1/2 and CLXCON/CLXDAT stay deferred exactly as before —
+  > they are display control, which the new clause excludes.
 - **Why 48 explicit decode rows (C-14):** the sprite range would
   decode arithmetically in four lines, but explicit rows are the
   table's own idiom (greppable, uniform with the existing 40, the
