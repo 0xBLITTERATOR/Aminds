@@ -15,6 +15,7 @@ def gif_decode(path):
         else: raise SystemExit(f"unexpected block {data[pos]:02x}")
     ix, iy, iw, ih = struct.unpack('<HHHH', data[pos+1:pos+9])
     lflags = data[pos+9]; pos += 10
+    assert not (lflags & 0x40), 'interlaced GIF: this decoder does not de-interlace'
     if lflags & 0x80:
         lct = 2 ** ((lflags & 7) + 1)
         palette = [tuple(data[pos+3*i:pos+3*i+3]) for i in range(lct)]

@@ -64,6 +64,24 @@ R0408, and was corrected in R0409's release document):**
    completeness family's FOURTH occurrence");
    `releases/R0409_Agnus_Beam_And_Arbiter/docs/gate2_review_attempt1.md`
    F-1, verbatim.
+5. **R0395/R0414 the unread figure (mechanism A2 at corpus scale,
+   the FIFTH occurrence):** the AHRM cache was text-complete but
+   not source-complete — nineteen nodes exist only as images, and
+   Figure 6-9, the source of the fixed DMA slot grid, was never
+   opened; R0395 anchored the grid's regions from axis-label
+   proximity ("discharged by arithmetic" settled the COUNTS, never
+   the anchors), and three releases were built on anchors off by
+   two to four colour clocks before R0413's Gate 2 forced the
+   figure to be fetched and read. Two corollary lessons: (a) a
+   consistency guard between two spellings of one value (R0412's
+   formula-vs-grid assertion) catches DRIFT and is BLIND to a
+   common-mode error both spellings inherit from the same unread
+   source; (b) a BLAST-RADIUS inventory is itself a completeness
+   problem — sweep the repository for the affected values in every
+   spelling and disposition every hit; "the releases known to have
+   touched it" is this family's A3 mechanism wearing different
+   clothes. Citations: ADR-0030; `releases/R0414_Grid_Anchor_Corrective/`
+   (the calibrated reading and both sweeps in `docs/evidence/`).
 
 **Operational checklist — the record must CONTAIN these, so Gate 2
 can check them without trusting prose:**

@@ -1479,7 +1479,8 @@ target_link_libraries(test_copper PRIVATE aminds_machine)
 # through the live engine's own recorded claim, twelve rows, each row's
 # CUMULATIVE cell list spelled out; and both grades of theft have their
 # own rows - the fully-denied channel that stays quiet, and the
-# flagship half-denied one (lores $30, BPU 1, $37 only) whose one-word
+# flagship half-denied one (lores $30, BPU 2, $33 only - re-based by
+# ADR-0030: at BPU 1 the corrected grid steals nothing) whose one-word
 # shear is priced exactly: 8 of the structure's 14 words.
 #
 # No oracle covers any of it: SingleStepTests and MCL68 are CPU-only and

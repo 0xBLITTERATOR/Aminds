@@ -45,25 +45,18 @@
  * every individual index (that is hypothesis H-5). Combining the count
  * with the parity rule settles three regions outright:
  *
- *   refresh  four slots in $00-$07 -> the four odd positions exactly.
- *            H-5 is answered by arithmetic, not by reading the figure
- *            again: four slots, four odd positions, no freedom left.
- *   audio    four slots in $10-$17 -> the four odd positions exactly.
- *   sprite   sixteen slots in $18-$37 -> the sixteen odd positions.
- *
- * and leaves ONE genuinely open:
- *
- *   disk     THREE slots among FOUR odd positions in $08-$0F. Parity
- *            does not say which one is unused. CONVENTION H-M8: the
- *            three lowest odd positions, $09/$0B/$0D, leaving $0F
- *            free. Adopted so behaviour is deterministic and testable,
- *            NOT claimed as read from the figure. Trigger: a legible
- *            reading of Figure 6-9 at that region, or the Custom
- *            Chipset release that implements disk DMA.
- *
- * The honest shape of this is worth keeping: three regions fell out of
- * the sources, one did not, and the one that did not is labelled a
- * convention rather than quietly rounded into the pattern.
+ * R0414 (ADR-0030) CORRECTED THIS BLOCK's original reasoning: the
+ * count-plus-parity arithmetic settled the COUNTS (4/3/4/16, all
+ * odd) and was silent on the ANCHORS, which R0395 took from
+ * axis-label proximity - the figure itself had never been opened
+ * (it exists only as an image). Read at R0414: the regions sit at
+ * $01-$05 / $07-$0B / $0D-$13 / $15-$33, the channel and sprite
+ * numbers are PRINTED under the cells, and the H-M8 convention's
+ * question (which odd position of $08-$0F is unused) was mooted -
+ * disk is not inside $08-$0F. The honest shape survives inverted:
+ * what was labelled a convention dissolved, and what was labelled
+ * checked had never been read - the lesson is in the Gate 0
+ * Research Protocol's Family A, fifth founding case.
  */
 am_status_t am_chipset_slot_class(uint16_t cck, am_slot_class_t *out_class)
 {
@@ -78,17 +71,39 @@ am_status_t am_chipset_slot_class(uint16_t cck, am_slot_class_t *out_class)
         return AM_OK;
     }
 
-    if (cck <= 0x07u) {
-        *out_class = AM_SLOT_CLASS_REFRESH;   /* $01 $03 $05 $07 */
-    } else if (cck <= 0x0Fu) {
-        /* CONVENTION H-M8: three of the four odd positions. */
-        *out_class = (cck <= 0x0Du) ? AM_SLOT_CLASS_DISK : AM_SLOT_CLASS_FREE;
-    } else if (cck <= 0x17u) {
-        *out_class = AM_SLOT_CLASS_AUDIO;     /* $11 $13 $15 $17, channels 0-3 */
-    } else if (cck <= 0x37u) {
-        *out_class = AM_SLOT_CLASS_SPRITE;    /* sixteen slots, sprites 0-7 */
+    /*
+     * R0414 (ADR-0030): the anchors below are FIGURE 6-9 AS READ -
+     * node02D4 decoded and measured (the evidence crops and the
+     * calibration argument live in R0414's docs/evidence/), region
+     * delimiters at CCK -1/7/13/21/52, channel numbers 0-3 printed
+     * under the audio cells, sprite pairs 0-7 printed under the
+     * sprite cells. R0395's original anchors ($09-$0D disk,
+     * $11-$17 audio, $19-$37 sprite) came from axis-label proximity
+     * with the figure never opened - the completeness family's
+     * fifth occurrence - and are corrected here. H-M8 is RETIRED
+     * (disk's three positions are legible: $07/$09/$0B - not a
+     * choice among $08-$0F's odd positions at all).
+     *
+     * CC-24: the figure draws FOUR refresh cells, the fourth at
+     * CCK -1, disclaimed by its own "adjusted chart" footnote;
+     * node0042 states "four refresh time slots" in text (the
+     * strobes ride them). The model names THREE and discloses the
+     * fourth as unplaced ($35/$37 positively excluded: the figure's
+     * own wide-display fetch block covers $34-$37 as bitplane DMA).
+     * Trigger: modelling the Agnus strobe registers.
+     */
+    if (cck <= 0x05u) {
+        *out_class = AM_SLOT_CLASS_REFRESH;   /* $01 $03 $05 (CC-24: the 4th at -1, unplaced) */
+    } else if (cck <= 0x0Bu) {
+        *out_class = AM_SLOT_CLASS_DISK;      /* $07 $09 $0B - legible in the figure */
+    } else if (cck <= 0x13u) {
+        *out_class = AM_SLOT_CLASS_AUDIO;     /* $0D $0F $11 $13, channels 0-3 - the printed numbers */
+    } else if (cck <= 0x33u) {
+        *out_class = AM_SLOT_CLASS_SPRITE;    /* $15-$33, sprite n at $15+4n/$17+4n - the printed pairs */
     } else {
-        /* $38 and beyond: nothing is FIXED here. Conditional bitplane
+        /* $35/$37: the first FREE odd positions - nobody's until the
+         * blitter (the SPRITE arrow ends at $34; inference, labeled).
+         * $38 and beyond: nothing is FIXED here. Conditional bitplane
          * DMA lives in this range and is Agnus's, not this table's. */
         *out_class = AM_SLOT_CLASS_FREE;
     }
@@ -1926,8 +1941,8 @@ static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
  * Returns 1 when `hpos` is a sprite slot, with the channel in
  * *out_channel and *out_slot_b set for the pair's SECOND word.
  */
-#define AM_CHIPSET_SPR_SLOT_FIRST 0x0019u   /* sprite 0's slot A */
-#define AM_CHIPSET_SPR_SLOT_LAST  0x0037u   /* sprite 7's slot B */
+#define AM_CHIPSET_SPR_SLOT_FIRST 0x0015u   /* sprite 0's slot A (Figure 6-9 as read, ADR-0030) */
+#define AM_CHIPSET_SPR_SLOT_LAST  0x0033u   /* sprite 7's slot B - $35/$37 are FREE */
 
 static int spr_slot_owner(uint16_t hpos, unsigned *out_channel, int *out_slot_b)
 {
@@ -1940,7 +1955,7 @@ static int spr_slot_owner(uint16_t hpos, unsigned *out_channel, int *out_slot_b)
     if ((delta & 1u) != 0u) {
         return 0;       /* an EVEN hpos: never a fixed channel's (F-6) */
     }
-    *out_channel = (unsigned)(delta >> 2);          /* $19+4n / $1B+4n */
+    *out_channel = (unsigned)(delta >> 2);          /* $15+4n / $17+4n (ADR-0030) */
     *out_slot_b = (int)((delta >> 1) & 1u);
     return 1;
 }

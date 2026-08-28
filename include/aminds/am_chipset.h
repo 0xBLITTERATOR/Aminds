@@ -44,7 +44,7 @@
  *
  * R0412 - Sprite DMA (ADR-0028) adds the machine's FIRST FIXED-GRID DMA
  * client: the eight sprite channels, two ODD slots each in the frozen
- * $18-$37 region (sprite n at $19+4n and $1B+4n - slots the CPU and the
+ * $15-$33 region (sprite n at $15+4n and $17+4n, ADR-0030 - slots the CPU and the
  * Copper never had, so the channels deny nobody and only the bitplane
  * engine denies THEM). Forty-eight more addresses (the eight 18-bit
  * pointer pairs, and SPRxPOS/SPRxCTL/SPRxDATA/SPRxDATB per channel),
@@ -819,10 +819,13 @@ typedef struct am_chipset {
 typedef enum am_slot_class {
     AM_SLOT_CLASS_FREE = 0,   /* Figure 6-9's open boxes: "Slots available
                                  for Blitter, Copper and 68000" */
-    AM_SLOT_CLASS_REFRESH,    /* $00-$07, four slots */
-    AM_SLOT_CLASS_DISK,       /* $08-$0F, three slots */
-    AM_SLOT_CLASS_AUDIO,      /* $10-$17, four slots, channels 0-3 in order */
-    AM_SLOT_CLASS_SPRITE      /* $18-$37, sixteen slots, sprites 0-7, two words each */
+    AM_SLOT_CLASS_REFRESH,    /* $01-$05; the fourth at CCK -1, unplaced (CC-24, ADR-0030) */
+    AM_SLOT_CLASS_DISK,       /* $07-$0B, legible in Figure 6-9 (H-M8 retired, ADR-0030) */
+    AM_SLOT_CLASS_AUDIO,      /* $0D-$13, four slots, channels 0-3 in order - the
+                                 * numbers PRINTED under the figure's cells (ADR-0030;
+                                 * this line was an unsourced editorial before R0414) */
+    AM_SLOT_CLASS_SPRITE      /* $15-$33, sixteen slots, sprite n at $15+4n/$17+4n -
+                                 * the pairs printed under the cells; $35/$37 FREE */
 } am_slot_class_t;
 
 /*
@@ -1285,7 +1288,7 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  *       the other way round they would consult last clock's answer.
  *     - RELATIVE TO cop_tick, free: the Copper acts only on EVEN
  *       colour clocks (F-CP11) and a sprite channel only on the sixteen
- *       ODD positions of $18-$37, so within one colour clock at most
+ *       ODD positions of $15-$33, so within one colour clock at most
  *       one of them can act at all. Placed after it because that is
  *       where the last-added engine goes, not because it must be.
  *   Infallibility holds on the same three arguments as its two

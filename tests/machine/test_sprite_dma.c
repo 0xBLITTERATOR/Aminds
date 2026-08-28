@@ -147,8 +147,8 @@ static int g_failures = 0;
  * asserts these sixteen positions against am_chipset_slot_class - the
  * FROZEN R0395 function - so the formula and the grid cannot part
  * company silently. */
-#define SLOT_A(n)     ((uint16_t)(0x0019u + 4u * (unsigned)(n)))
-#define SLOT_B(n)     ((uint16_t)(0x001Bu + 4u * (unsigned)(n)))
+#define SLOT_A(n)     ((uint16_t)(0x0015u + 4u * (unsigned)(n)))   /* ADR-0030: Figure 6-9 as read */
+#define SLOT_B(n)     ((uint16_t)(0x0017u + 4u * (unsigned)(n)))
 
 /* Chip-RAM layout: sprite structures, the Copper list, and a probe
  * word far from all of them. */
@@ -626,7 +626,7 @@ static void test_group2_slots_and_control_fetch(void)
      * The sixteen assertions the design asks for by name. They compare
      * THIS TEST'S transcription of interpretation I-9 ($19+4n, $1B+4n)
      * against am_chipset_slot_class - R0395's frozen function, which
-     * knows only that the sixteen odd positions of $18-$37 are the
+     * knows only that the sixteen odd positions of $15-$33 are the
      * sprite region and nothing about which channel owns which. The
      * point of asserting them is F-1, the blocker that failed ADR-0028
      * revision 1 at Gate 2: its closed form put sprites 4-7 OUTSIDE the
@@ -654,7 +654,7 @@ static void test_group2_slots_and_control_fetch(void)
         unsigned covered = 0u;
         uint16_t hpos;
 
-        for (hpos = 0x0018u; hpos <= 0x0037u; hpos++) {
+        for (hpos = 0x0014u; hpos <= 0x0037u; hpos++) {   /* the whole $14-$37 span: $15-$33 sprite, $35/$37 free (ADR-0030) */
             am_slot_class_t cls = AM_SLOT_CLASS_FREE;
 
             (void)am_chipset_slot_class(hpos, &cls);
@@ -672,7 +672,7 @@ static void test_group2_slots_and_control_fetch(void)
         }
         CHECK(covered == 16u,
               "*** and the map is EXHAUSTIVE AND EXACT: the eight pairs cover all "
-              "sixteen AM_SLOT_CLASS_SPRITE positions of $18-$37 and claim not one "
+              "sixteen AM_SLOT_CLASS_SPRITE positions of $15-$33 and claim not one "
               "position outside them - F-SP1's \"16 cycles for sprite DMA (2 words per "
               "channel)\", node012B's own figure");
     }
@@ -1446,38 +1446,46 @@ typedef struct steal_row {
 } steal_row_t;
 
 static const steal_row_t k_steal_table[12] = {
-    { 0, 1u, 0x0030u, 1u, { 0x37u },
-      "lores $30, BPU 1: $37 alone - sprite 7 loses SLOT B, and node0089's sentence is "
-      "true at every depth because plane 1 always sits on that cell" },
-    { 0, 2u, 0x0030u, 2u, { 0x37u, 0x33u },
-      "lores $30, BPU 2: + $33 - sprite 6 loses slot B too, which is node012B's \"one "
-      "or more of the highest-numbered sprites\"" },
-    { 0, 3u, 0x0030u, 3u, { 0x37u, 0x33u, 0x35u },
-      "lores $30, BPU 3: + $35 - sprite 7 fully, and sprite 6's slot B still stands "
-      "(the set is CUMULATIVE)" },
-    { 0, 4u, 0x0030u, 4u, { 0x37u, 0x33u, 0x35u, 0x31u },
-      "lores $30, BPU 4: + $31 - sprites 6 and 7 both fully stolen" },
-    { 0, 1u, 0x0018u, 4u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u },
-      "lores $18, BPU 1: $1F,$27,$2F,$37 - sprites 1,3,5,7 lose slot B, because the "
-      "window now starts at the region's own first colour clock" },
-    { 0, 2u, 0x0018u, 8u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u },
-      "lores $18, BPU 2: ALL EIGHT channels lose slot B" },
-    { 0, 3u, 0x0018u, 12u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
-                             0x1Du, 0x25u, 0x2Du, 0x35u },
-      "lores $18, BPU 3: sprites 1,3,5,7 fully, the rest still losing slot B" },
-    { 0, 4u, 0x0018u, 16u, { 0x1Fu, 0x27u, 0x2Fu, 0x37u, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
-                             0x1Du, 0x25u, 0x2Du, 0x35u, 0x19u, 0x21u, 0x29u, 0x31u },
-      "lores $18, BPU 4: THE WHOLE REGION - all sixteen slots, all eight channels" },
-    { 1, 1u, 0x0030u, 2u, { 0x33u, 0x37u },
-      "hires $30, BPU 1: $33,$37 - sprites 6 and 7 lose slot B, the 4-CCK unit putting "
-      "plane 1 on both" },
-    { 1, 2u, 0x0030u, 4u, { 0x33u, 0x37u, 0x31u, 0x35u },
-      "hires $30, BPU 2: sprites 6 and 7 fully" },
-    { 1, 1u, 0x0018u, 8u, { 0x1Bu, 0x1Fu, 0x23u, 0x27u, 0x2Bu, 0x2Fu, 0x33u, 0x37u },
-      "hires $18, BPU 1: every 4k+$1B - ALL EIGHT channels lose slot B on ONE plane" },
-    { 1, 2u, 0x0018u, 16u, { 0x19u, 0x1Bu, 0x1Du, 0x1Fu, 0x21u, 0x23u, 0x25u, 0x27u,
-                             0x29u, 0x2Bu, 0x2Du, 0x2Fu, 0x31u, 0x33u, 0x35u, 0x37u },
-      "hires $18, BPU 2: THE WHOLE REGION - two hires planes take every odd cell of it" }
+    { 0, 1u, 0x0030u, 0u, { 0u },
+      "*** lores $30, BPU 1: THE EMPTY SET - plane 1's cell $37 is a FREE odd "
+      "position under the corrected grid, so no sprite slot is stolen at all. "
+      "node0089's sentence is VACUOUS at this depth (ADR-0030's qualifier)" },
+    { 0, 2u, 0x0030u, 1u, { 0x33u },
+      "*** lores $30, BPU 2: $33 alone - sprite 7 loses SLOT B, and from this "
+      "depth up node0089's \"this will disable sprite 7\" is EXACT and "
+      "EXHAUSTIVE: a $30 window can never reach sprite 6 ($2D/$2F) at any depth" },
+    { 0, 3u, 0x0030u, 1u, { 0x33u },
+      "lores $30, BPU 3: THE SAME SET as BPU 2 - plane 3's cell $35 is free; "
+      "the table's shape changed here and the duplicate row is deliberate "
+      "(the Gate 2 C-2 statement)" },
+    { 0, 4u, 0x0030u, 2u, { 0x33u, 0x31u },
+      "lores $30, BPU 4: + $31 - sprite 7 fully stolen; sprite 6 still untouched" },
+    { 0, 1u, 0x0018u, 3u, { 0x1Fu, 0x27u, 0x2Fu },
+      "lores $18, BPU 1: $1F,$27,$2F - sprites 2,4,6 lose slot B ($37 is free); "
+      "the window starts at the clamp, INSIDE the sprite region" },
+    { 0, 2u, 0x0018u, 7u, { 0x1Fu, 0x27u, 0x2Fu, 0x1Bu, 0x23u, 0x2Bu, 0x33u },
+      "lores $18, BPU 2: sprites 1-7 ALL lose slot B - and sprite 0 ($15/$17) "
+      "sits below the clamp, structurally untouchable" },
+    { 0, 3u, 0x0018u, 10u, { 0x1Fu, 0x27u, 0x2Fu, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
+                             0x1Du, 0x25u, 0x2Du },
+      "lores $18, BPU 3: sprites 2,4,6 fully, the odd-numbered still losing B" },
+    { 0, 4u, 0x0018u, 14u, { 0x1Fu, 0x27u, 0x2Fu, 0x1Bu, 0x23u, 0x2Bu, 0x33u,
+                             0x1Du, 0x25u, 0x2Du, 0x19u, 0x21u, 0x29u, 0x31u },
+      "*** lores $18, BPU 4: sprites 1-7 FULLY stolen and SPRITE 0 UNTOUCHED - "
+      "the caption's own arithmetic, exact: 'wipe out most of the sprites' is "
+      "7 of 8, and $35/$37 (free) plus $15/$17 (below the clamp) never appear" },
+    { 1, 1u, 0x0030u, 1u, { 0x33u },
+      "hires $30, BPU 1: $33 - sprite 7 loses slot B ($37 free)" },
+    { 1, 2u, 0x0030u, 2u, { 0x33u, 0x31u },
+      "hires $30, BPU 2: sprite 7 fully; sprite 6 never" },
+    { 1, 1u, 0x0018u, 7u, { 0x1Bu, 0x1Fu, 0x23u, 0x27u, 0x2Bu, 0x2Fu, 0x33u },
+      "hires $18, BPU 1: sprites 1-7 lose slot B on ONE plane ($37 free); "
+      "sprite 0 untouchable" },
+    { 1, 2u, 0x0018u, 14u, { 0x19u, 0x1Bu, 0x1Du, 0x1Fu, 0x21u, 0x23u, 0x25u,
+                             0x27u, 0x29u, 0x2Bu, 0x2Du, 0x2Fu, 0x31u, 0x33u },
+      "*** hires $18, BPU 2: sprites 1-7 FULLY - fourteen slots, and the "
+      "figure's own caption priced it: a wide display wipes out MOST of the "
+      "sprites, 7 of 8, never sprite 0" }
 };
 
 static void configure_display(am_machine_t *m, int hires, uint16_t bpu,
@@ -1525,8 +1533,8 @@ static void test_group7_the_steal_table(void)
         CHECK(compose(&g_m) == AM_OK, "a machine composes");
         configure_display(&g_m, 0, 6u, 0x0030u, 0x00D0u);
         (void)scan_stolen_slots(&g_m, 100u, seen6);
-        CHECK(stolen_matches(seen5, k_steal_table[3].cells, 4u)
-                  && stolen_matches(seen6, k_steal_table[3].cells, 4u),
+        CHECK(stolen_matches(seen5, k_steal_table[3].cells, 2u)
+                  && stolen_matches(seen6, k_steal_table[3].cells, 2u),
               "*** a fifth and a sixth lores plane add EVEN cells only, so they steal "
               "from the 68000 and take nothing further from the sprites - the two "
               "thefts are on different parity classes and do not compound");
@@ -1558,8 +1566,10 @@ static void test_group7_the_steal_table(void)
     }
 
     /*
-     * THE FLAGSHIP HALF-THEFT (the Gate 2 re-attempt's C-18): lores
-     * $30, BPU 1, which takes $37 and nothing else - sprite 7's SLOT B.
+     * THE FLAGSHIP HALF-THEFT (the Gate 2 re-attempt's C-18; re-based
+     * to BPU 2 by ADR-0030/S-4b - at BPU 1 the corrected grid steals
+     * nothing): lores $30, BPU 2, which takes $33 and nothing else in
+     * the sprite region - sprite 7's SLOT B.
      * The channel is starved of one word per line, and the suite
      * asserts the SHEAR precisely rather than describing it as "half".
      */
@@ -1576,7 +1586,7 @@ static void test_group7_the_steal_table(void)
         put(&g_m, STRUCT1 + 24u, 0x0000u);
         put(&g_m, STRUCT1 + 26u, 0x0000u);
         set_pointer(&g_m, 7u, STRUCT1);
-        configure_display(&g_m, 0, 1u, 0x0030u, 0x00D0u);
+        configure_display(&g_m, 0, 2u, 0x0030u, 0x00D0u);
 
         if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(7) + 1u))) {
             CHECK(g_m.chipset.spr_pos[7] == 0x6D60u && g_m.chipset.spr_ctl[7] == 0x7200u,
@@ -1595,7 +1605,7 @@ static void test_group7_the_steal_table(void)
             CHECK(g_m.chipset.spr_pt[7] == STRUCT1 + 16u,
                   "*** THE SHEAR, PRICED EXACTLY: 8 of the structure's 14 words are read "
                   "- 2 control (above the window) + 5 slot-A data + 1 slot-A control - "
-                  "and the missing six are the six slot-B words $37 took");
+                  "and the missing six are the six slot-B words $33 took");
             CHECK(g_m.chipset.spr_datb[7] == 0x0000u,
                   "...DATB is STALE, never written once in the sprite's whole life");
             CHECK(g_m.chipset.spr_pos[7] == 0xB300u && g_m.chipset.spr_ctl[7] == 0x7200u,
@@ -1618,31 +1628,33 @@ static void test_group7_the_steal_table(void)
     }
 
     /*
-     * THE FULLY-DENIED CHANNEL, the other grade (C-18's first half):
-     * lores $18 BPU 4 takes the whole region, so sprite 0 gets nothing
-     * at all. It must still leave ACTIVE at VSTOP, and it must stay
-     * quiet.
+     * THE FULLY-DENIED CHANNEL, the other grade (C-18's first half;
+     * re-based to SPRITE 1 by ADR-0030/S-4b - sprite 0 is now
+     * STRUCTURALLY UNDENIABLE, below the clamp, and can no longer host
+     * this demonstration): lores $18 BPU 4 takes sprites 1-7 fully, so
+     * sprite 1 gets nothing inside the window. It must still leave
+     * ACTIVE at VSTOP, and it must stay quiet.
      */
     {
         CHECK(compose(&g_m) == AM_OK, "a machine composes");
         put(&g_m, STRUCT1 + 0u, 0x6D60u);
         put(&g_m, STRUCT1 + 2u, 0x7200u);
-        set_pointer(&g_m, 0u, STRUCT1);
+        set_pointer(&g_m, 1u, STRUCT1);
         configure_display(&g_m, 0, 4u, 0x0018u, 0x00D0u);
-        if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(0) + 1u))) {
-            CHECK(g_m.chipset.spr_pos[0] == 0x6D60u
-                      && g_m.chipset.spr_state[0]
+        if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(1) + 1u))) {
+            CHECK(g_m.chipset.spr_pos[1] == 0x6D60u
+                      && g_m.chipset.spr_state[1]
                          == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART,
                   "a FULLY-denied configuration still loads its control pair at line 1, "
                   "above the window");
         } else {
             CHECK(0, "the machine reached line 1");
         }
-        if (drive_to(&g_m, 114u, (uint16_t)(SLOT_B(0) + 1u))) {
-            CHECK(g_m.chipset.spr_state[0] == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART
-                      && g_m.chipset.spr_pos[0] == 0x6D60u
-                      && g_m.chipset.spr_ctl[0] == 0x7200u
-                      && g_m.chipset.spr_pt[0] == STRUCT1 + 4u,
+        if (drive_to(&g_m, 114u, (uint16_t)(SLOT_B(1) + 1u))) {
+            CHECK(g_m.chipset.spr_state[1] == (uint8_t)AM_CHIPSET_SPR_WAIT_VSTART
+                      && g_m.chipset.spr_pos[1] == 0x6D60u
+                      && g_m.chipset.spr_ctl[1] == 0x7200u
+                      && g_m.chipset.spr_pt[1] == STRUCT1 + 4u,
                   "*** A FULLY-DENIED CHANNEL LEAVES ACTIVE AT ITS VSTOP LINE WITH "
                   "POS/CTL UNCHANGED and stays completely quiet - not one word read "
                   "inside the window, not one pointer byte moved, and the state machine "
@@ -1674,7 +1686,7 @@ static void test_group7_the_steal_table(void)
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x3C41u);
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DDFSTRT, 0x0030u);
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DDFSTOP, 0x00D0u);
-        chip_write(&g_m, AM_CHIPSET_CUSTOM_BPLCON0, BPU(1));
+        chip_write(&g_m, AM_CHIPSET_CUSTOM_BPLCON0, BPU(2));   /* re-based: BPU 1 steals nothing now (S-4b) */
         chip_write(&g_m, AM_CHIPSET_CUSTOM_DMACON,
                    (uint16_t)(DMACON_SET | DMACON_DMAEN | DMACON_BPLEN | DMACON_SPREN));
         if (drive_to(&g_m, 1u, (uint16_t)(SLOT_B(7) + 1u))) {
