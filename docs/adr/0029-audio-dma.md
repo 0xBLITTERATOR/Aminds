@@ -47,8 +47,12 @@ storage reads, counters, interrupts, and the attach dataflow.
    location), `aud_lencnt` u16, `aud_percnt` u16, `aud_outbuf` u16
    (pbufld's target, stored-not-consumed), `aud_state` u8,
    `aud_dr` u8, `aud_dmasen` u8 (the restart-request flag — the
-   figure's own `dmasen` signal, a field NOT derived from lenfin
-   because the 000→001 arc sets it outside the lenfin case),
+   figure's own `dmasen` signal; **its RULE, stated (m-11): set at
+   000→001 and whenever lenfin holds at a request-raising arc,
+   cleared when the request is served** — node00F2's "a DMA restart
+   request goes to Agnus along with the regular DMA request"; a
+   field, not derived from lenfin, because 000→001 sets it outside
+   the lenfin case),
    `aud_intreq2` u8. **The state ENCODING is the figure's own
    sq2-0 codes (F-11): IDLE=0 (000 — CC-23's pin), DMA_START=1
    (001), OUT_HI=2 (010), OUT_LO=3 (011), FIRST_DISCARD=5 (101)**
@@ -72,7 +76,7 @@ storage reads, counters, interrupts, and the attach dataflow.
    | 001→000 | (/AUDxON) | — |
    | 001→101 | (AUDxON·AUDxDAT) | [AUDxIR — the latch interrupt (F-AU14a: fires on the FIRST arrival, which IS "immediately after the copy" — one instant, two tellings), lencount if /lenfin] — the PIPELINING DISCARD |
    | 101→000 | (/AUDxON) | — |
-   | 101→010 | (AUDxON·AUDxDAT) | [volcntrld, percntrld, pbufld1, AUDxDR if napnav] |
+   | 101→010 | (AUDxON·AUDxDAT) | [volcntrld, percntrld, pbufld1, AUDxDR if napnav; **lencount if (/lenfin·AUDxDAT) — NOT printed on the figure's arc: SRC-6's divergence, the prose's per-arrival rule (D9); without it every first pass reads one word past the block**] |
    | 010 self | — | [percount], [penhi] |
    | 010→011 | (perfin — DERIVED, not printed: no cause appears on this arc; node00F2's "transitions … occur whenever the period counter counts down to one" supplies it, M-2a) | [pbufld2 if AUDxAP; AUDxDR if (AUDxAP·AUDxON); percntrld; AUDxIR if intreq2-occurred·AUDxAP·AUDxON; **AUDxIR if (AUDxAP·AUDxON)** — the LITERAL print (attempt 2's B-1: AUDxON is NOT overlined here, proven three ways; rev 2 wrote /AUDxON by symmetry with the 011→010 manual arc — **SRC-5**, the recorded divergence: the literal print wins per §6.4, the symmetry question and node00F2's silence on manual-mode attach interrupts are the residual; trigger: hardware evidence; owner: the milestone release flow)] |
    | 011 self | — | [percount], [/penhi] |
@@ -80,8 +84,16 @@ storage reads, counters, interrupts, and the attach dataflow.
    | 011→000 | (perfin·**/(AUDxON + /AUDxIP)**) = perfin·/AUDxON·AUDxIP — the literal transcription, one De Morgan step (F-2) | — |
    | 000→010 | (AUDxDAT-write·/AUDxON·/AUDxIP) | [volcntrld, percntrld, pbufld1, AUDxIR] — direct mode, the same machine |
 
-   Block-done timing (F-AU14b): AUDxIR goes out as the LAST word
-   STARTS output (node00F2 over node016B's gloss). Terminal count
+   > **RETRACTED at rev 4 (attempt 4's B-7):** this paragraph's
+   > original first sentence — "AUDxIR goes out as the LAST word
+   > STARTS output" — was rev 2's F-AU14b reading, withdrawn by
+   > D9's resolution: AUDxIR fires ONE WORD PERIOD LATER, at the
+   > boundary where the last word has been USED (the intreq2
+   > pipeline; node0013's "words outputted = length" — the
+   > load-bearing clause, m-13). What fires as the last word
+   > starts output is the RESTART request.
+
+   Terminal count
    (F-AU14c): perfin at VALUE 1, the value itself counted — the
    manual's own 124-ticks arithmetic requires it.
 3. **The fetch:** a pending `aud_dr` is SERVED at the channel's own
@@ -170,19 +182,23 @@ storage reads, counters, interrupts, and the attach dataflow.
    table's literal reading would make every first pass read ONE
    WORD PAST the block's end — an unsourced observable no document
    describes. The model therefore adds the 101→010 arrival's
-   decrement. Divergence recorded: winner the prose, on the three
+   decrement, **gated as the sibling rows are: lencount if
+   (/lenfin · AUDxDAT)** (attempt 4's M-13 — ungated, LEN=2 drives
+   the counter through 0 and no block-done ever fires). Divergence recorded: winner the prose, on the three
    grounds above; trigger: hardware evidence; owner: the milestone
    release flow.
 
-   **The cadence, RE-DERIVED under SRC-6 and CONFIRMED by the
-   attempt-3 reviewer's own CCK-level simulation** (LEN = N ≥ 2,
-   LC = A): first pass fetches exactly N words — A, A+2, …,
+   **The cadence, RE-DERIVED under SRC-6 and CONFIRMED by two
+   independently written CCK-level simulators** (LEN = **N ≥ 3**,
+   LC = A — attempt 4's M-14 narrowed the range; the attempt-4
+   simulator is archived as `docs/evidence/sim4.py`, m-15): first pass fetches exactly N words — A, A+2, …,
    A+2(N−1) — then A again at the restart fetch; W1 = M[A] is
    DISCARDED (and consumes a length count); the first pass OUTPUTS
    words 2…N (N−1 words); every later pass outputs all N.
    **lenfin lands at W(N)'s boundary — the boundary where the LAST
-   word starts output** — where [lencntrld, intreq2, AUDxDR·dmasen
-   → the RESTART request, ptr := A] fire.
+   word starts output** — where [lencntrld, intreq2, AUDxDR·dmasen → the RESTART request]
+   fire — **ptr := A happens at the request's SERVICE, the next
+   slot, not at the boundary** (m-16; items 4/5 already say it).
 
    **The block-done instant, RESOLVED (B-6 — F-AU14b re-opened
    with node0013 in the tiebreak, and the sources RECONCILE):**
@@ -191,8 +207,9 @@ storage reads, counters, interrupts, and the attach dataflow.
    comes out after the next 011→010 transition") puts **AUDxIR one
    full word period AFTER the last word begins output — at the
    boundary where the last word has been USED**, which is
-   node0013's own wording ("words outputted=length AND the data in
-   this register has been used") and node016B's ("has been
+   node0013's own wording — **its load-bearing clause "words
+   outputted = length"** (m-13: "has been used" alone could name
+   the earlier pbufld; the count condition cannot) and node016B's ("has been
    accessed"). node00F2's "The request goes out just as the last
    word of the waveform starts its output" refers to the **DMA
    RESTART request** — which, under this cadence, goes out at
@@ -200,6 +217,17 @@ storage reads, counters, interrupts, and the attach dataflow.
    the figure agree; no residual divergence remains. Rev 2's
    F-AU14b resolution (which read the sentence as AUDxIR's
    instant) is RETRACTED.
+
+   **The N = 2 edge, DERIVED (M-14, F-17's style — so Gate 3 does
+   not discover it):** at LEN = 2 the counter reaches 1 at the
+   DISCARD, so lenfin holds already at 101→010 — an arc printing
+   neither lencntrld nor intreq2. Executed consequence: AUDxIR
+   arrives TWO word periods after W(2) starts output; two
+   consecutive restart fetches both read A; the pass after lenfin
+   outputs W1 twice before settling into the correct steady
+   cadence. A property of the figure's own table, not of SRC-6;
+   disclosed; no named vector uses LEN = 2. N = 1/N = 0 remain
+   covered by F-17's wrap derivation.
 
 ## Alternatives rejected
 

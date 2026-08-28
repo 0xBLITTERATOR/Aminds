@@ -33,8 +33,8 @@ latch reload otherwise). ADKCON $09E (SET/CLR), ADKCONR $010
 ## 3. The engine (`aud_tick`, BEFORE the CIA/VERTB derive block — ADR D7: AUDxIR derived the same CCK; AUDxIP sees CPU/Copper INTREQ writes at N+1; ADR-0023 D3 survives unamended)
 
 Per channel, per CCK, Figure 5-8 verbatim (**ADR-0029 D2's table is
-the specification** (m-7) — the arcs, causes and actions are not restated
-here to keep ONE spelling; ADR D2's table is normative):
+the specification** — the arcs, causes and actions are not
+restated here, one spelling; m-7/m-14):
 - percount in OUT_HI/OUT_LO every CCK; perfin at value 1; percntrld
   from `aud_per` at the transcribed reload points.
 - AUDxON = DMAEN & AUDxENx; AUDxIP = INTREQ bit (7+x) live;
@@ -43,8 +43,13 @@ here to keep ONE spelling; ADR D2's table is normative):
   R0414's transcription; I-10 discharged), a pending `aud_dr` with
   AUDxON: restart first if `aud_dmasen` (ptr := lc masked under
   `AM_CHIPSET_BPL_PT_MASK`), then storage_read16(ptr) → the
-  DATA-ARRIVAL event, ptr += 2 masked. NULL storage: request stays
-  pending.
+  DATA-ARRIVAL event, ptr += 2 masked. **D9's SERVICE RULE
+  (attempt 4's M-15): a fetch served while the machine is in state
+  001 — the state AT THE MOMENT OF SERVICE, before any
+  arrival-driven transition of the same CCK (M-10's pin) —
+  RE-RAISES `aud_dr` immediately (the Agnus pipeline); in every
+  other state, requests come only from the arcs.** NULL storage:
+  request stays pending.
 - Transitions, causes and actions: **ADR-0029 D2's table,
   verbatim** — including F-1's corrected manual-mode word
   interrupt (AUDxIR if napnav·/AUDxON) and F-2's literal exit
@@ -77,8 +82,8 @@ repeat the buffer (falls out of the machine — no clamp invented).
    the keep-one-step-ahead idiom asserted: rewriting LC/LEN after
    the interrupt does not disturb the running block.
 3. The pipelining discard and D9's cadence (as RE-DERIVED at rev
-   4 under SRC-6, confirmed by the attempt-3 reviewer's own
-   simulation): first pass fetches exactly N words A…A+2(N−1) then
+   4 under SRC-6, confirmed by two independent simulators; the
+   attempt-4 one archived as `../docs/evidence/sim4.py`, m-15): first pass fetches exactly N words A…A+2(N−1) then
    A at the restart; W1 discarded (its length count included; the
    101→010 arrival's decrement per SRC-6); first pass outputs
    words 2…N; **lenfin + the RESTART request at W(N)'s boundary —
