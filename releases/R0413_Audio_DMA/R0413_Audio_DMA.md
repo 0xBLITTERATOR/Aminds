@@ -78,5 +78,18 @@ decomposition decided at Gate 0: audio → disk → serial → ports.
   request, and all sources reconcile**. Plus M-7…M-11, m-7…m-10.
   All applied as rev 4. Report archived
   (`docs/gate2_review_attempt3.md`).
-- **Gate 2, attempt 4 (scoped: D9's cadence, the instant, items
-  3/4/5/8):** in progress.
+- **Gate 2, attempt 4 (2026-08-28, scoped): PASS WITH
+  CONDITIONS.** Both arithmetic blockers verified repaired by a
+  SECOND independently written CCK simulator (archived as
+  `docs/evidence/sim4.py`) agreeing event-for-event with attempt
+  3's; the B-6 reconciliation judged "stronger than the ADR
+  argues" (every non-self-contradictory reading of node00F2's
+  paragraph yields the same instant); item 5's chaining executed
+  and exact. Six editorial conditions, applied: B-7 the retracted
+  block-done sentence marked at the point of statement inside D2;
+  M-12 SRC-6 recorded in the normative 101→010 row itself; M-13
+  the /lenfin·AUDxDAT gate; M-14 the cadence narrowed to N≥3 with
+  the N=2 edge derived in F-17's style; M-15 D9's service rule
+  carried into the design's §3; m-11…m-16. ADR-0029: **Accepted
+  subject to ratification**.
+- **Gate 3 (Opus, rule 13):** next.

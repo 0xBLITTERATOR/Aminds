@@ -1,6 +1,11 @@
 # ADR-0029 — Audio DMA: the four-channel state machines
 
-- **Status:** **Proposed, revision 4** (2026-08-28). Revision 3
+- **Status:** **Accepted subject to ratification** (2026-08-28,
+  revision 4 + the attempt-4 condition pass; Gate 2 attempt 4
+  returned PASS WITH CONDITIONS — both arithmetic blockers verified
+  repaired by a second, independently written simulator agreeing
+  event-for-event; six editorial conditions, all applied).
+  Revision 3
   applied attempt 2's four blockers (B-1's literal print with
   SRC-5; D9; the acceptance-item survivals); revision 4 applies
   attempt 3's two (B-5: SRC-6 and the re-derived cadence; B-6: the
