@@ -21,7 +21,18 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0413** (AUDIO DMA — the Paula phase's
+**Last frozen release: R0416** (DISK DMA — the model's FIRST
+memory-WRITING channel: the fourteen-signature de-const fold
+(ADR-0026 D4 / ADR-0015 D2(b) / ADR-0022 amended in place, the
+read-only property now a DISCIPLINE guarded by the new
+check (4)), the double-write arming interlock, WORDSYNC/resync as
+sync-markers, DSKBYTR's READ_EFFECT class, the drive boundary as
+this release's test seam, TEN scalars; verify **27,017/0**; FOUR
+Gate 2 attempts — the reviews measured the cascade to the truth
+(5→7→14, compiler-proven) and installed TWO permanent guide rules
+(A-iv-bis the silent ISO-8859 grep, A-iv-ter the hard-wrap-blind
+grep); **ADR-0031 awaits Francesco's ratification**). Before it:
+R0413 (AUDIO DMA — the Paula phase's
 first release, the THIRD engine class: four per-channel state
 machines transcribed arc by arc from Figure 5-8, D9's pipelined
 request cadence, the delayed block-done instant (all sources
@@ -181,14 +192,13 @@ independently. **ADR-0025 awaits Francesco's ratification.**
 *(Historical text as written at R0409's freeze; ADR-0025 was
 RATIFIED 2026-08-28 — the ledger row is authoritative.)*
 
-**Next action: DISK DMA** (the Paula phase's second release, per
-R0413's Gate-0 decomposition): DSKPT/DSKLEN (the double-write
-arming), DSKSYNC/DSKBYTR/DSKDAT, ADKCON's disk bits (already
-stored), the three disk slots $07/$09/$0B (R0414's corrected
-anchors), the disk interrupt (INTREQ bit 1, backbone in place).
-Under the Gate 0 Research Protocol, with the R0413 lesson in
-force: figures fetched AND read, arcs transcribed literally,
-derivations executed before they bind. **ADR-0029 RATIFIED 2026-08-28.** Both formerly-suspended decisions
+**Next action: THE SERIAL RELEASE** (the Paula phase's third item
+per R0413's decomposition): SERDAT/SERDATR/SERPER — TX first,
+which unlocks R0415's DiagROM slice (the external oracle's early
+serial dump against `am_memory_load_rom` + reset); ADKCON bit 11
+(UARTBRK) finds its owner. Then the ports/potentiometers item
+closes the phase. **ADR-0031 (disk DMA) awaits Francesco's
+ratification.** **ADR-0029 RATIFIED 2026-08-28.** Both formerly-suspended decisions
 are CLOSED 2026-08-28: §25 RATIFIED; the ADR-0008 re-pointing
 ACKNOWLEDGED (noted in place in ADR-0008).
 
@@ -309,6 +319,13 @@ range is not an enumeration** — every live item is listed.
 | **SRC-6** (the length counter counts ARRIVALS: node00F2's prose over the figure's arc silence on 101→010 — three grounds; without it every first pass reads one word past the block) | the prose modelled, the divergence in D2's own normative row, R0413 | trigger: hardware evidence; owner: the milestone release flow |
 | **Both-attached length accounting** (ATVOL+ATPER on one channel: two arrivals per word period, one lencount — the pass reads one word past the block; NO source derives this configuration) | implemented literally from D2's table; the observable asserted as disclosed-measured-not-sourced, R0413 | trigger: hardware evidence or a primary source on both-attached counting; owner: the milestone release flow |
 | **Audio stored-not-consumed bundle** (`aud_outbuf`, `aud_vol`'s DAC application, the output pins; the ADKCON disk bits 14-13/12/10/9/8 → the disk release; bit 11 UARTBRK → the serial release) | stored at R0413, the LACE/I-6 shape | triggers: the owning releases named per item |
+| **CC-25** (disk feed word-granular; WORDEQUAL stable-between-feeds where hardware is deliberately brief) | convention, R0416 | trigger: the drive layer or byte-level need; owner: the milestone release flow |
+| **CC-26** (input overrun overwrites; suspend keeps input live — unmoved words lost, disclosed; dsk_synced survives suspend) | convention, R0416 | trigger: the drive layer or hardware evidence; owner: the milestone release flow |
+| **CC-27** (DSKDATR: CPU reads return dsk_dat — a MODELLED DIVERGENCE from node0060's ER legend, "used by DMA channel only", which states no CPU-read behavior; BLTDDAT $000 is the class's second member, the blitter release's) | R0416 | trigger: hardware evidence of a CPU read of $008; owner: the milestone release flow |
+| **SRC-7** (DSKBYTR.DMAON: ch.8's three-way AND vs App A's two-way mirror omitting DSKEN — the chapter's dedicated table wins) | three-way modelled, R0416 | trigger: hardware evidence; owner: the milestone release flow |
+| **The two documented disk hardware bugs** (last 3 written bits lost — below word granularity; last read word "may not come in" — nondeterministic; the model transfers exactly LENGTH and ALWAYS fires DSKBLK where hardware may withhold it) | recorded, not modeled, R0416 | trigger: the drive layer or hardware evidence; owner: the milestone release flow |
+| **Read-only-by-discipline** (the storage view is non-const since R0416; every engine but dsk_tick still only reads — GUARDED by check_bus_discipline check (4)) | the D9 residual, R0416 | trigger: any second storage-writing participant (the blitter) re-argues D9; owner: the milestone release flow |
+| **The $DFF180 witness** (test_agnus_skeleton:1073's COLOR00 "unclaimed" probe will rot when Denise's colour registers land) | named at R0416 (m-20) | trigger: the Denise release applies the permanent-witness convention ($DFF1F6's RESERVED-block precedent); owner: the Denise release |
 | **CC-24** (the fourth refresh cycle, unplaced: the figure draws it IN FRAME at CCK −1 under its own "adjusted chart" footnote; node0042 states "four refresh time slots" in text; $35/$37 positively excluded — the figure's −2 fetch block covers $34-$37 as bitplane DMA) | convention, R0414 | trigger: modelling the Agnus strobe registers (the Denise/beam work), or a source placing it; owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
 | **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
@@ -334,7 +351,7 @@ file.
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(26,908 PASS / 133 suites since R0413); the corpus sweep via
+(27,017 PASS / 134 suites since R0416); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the
@@ -354,4 +371,5 @@ two corpus properties worth not rediscovering.
 | **R0411** | The Copper: EVEN-class second DMA claimant (F-13's outlier LOST — rev 1's odd parity was a Gate 2 blocker), chipset-owned decode table, STROBE-on-any-access, corrected WAIT mask (VP7 unmaskable), CC-18 suppress-and-continue, bounded-denial guarantee RETIRED and demonstrated; two-attempt Gate 2, Gate 3 on Opus; verify 26,425/0; ADR-0027 RATIFIED 2026-08-28 |
 | **R0412** | Sprite DMA: eight fixed-slot channels ($19+4n/$1B+4n), beam-driven CC-20 rev 2, CC-21 two-clause ungated restart, SRC-1 closed by derivation, 48 selects in the one table; first release under GATE0_RESEARCH_PROTOCOL (its checklists caught five record repairs at Gate 2); FAIL → PASS WITH CONDITIONS + blind CONCUR WITH NOTES; Gate 3 on Opus; verify 26,605/0; ADR-0028 RATIFIED 2026-08-28, then AMENDED by ADR-0030 (the anchors: $15+4n/$17+4n) |
 | **R0413** | AUDIO DMA (frozen AFTER R0414, which its own Gate 2 spawned): the third engine class — Figure 5-8 transcribed arc by arc at up to 16×, D9's pipelined cadence (SRC-6), the reconciled block-done instant, attach at the pbufld instants (SRC-5 literal), sq2-0 encoding, fourteen fields ×4; four Gate 2 attempts, two independent simulators agreeing event-for-event, mutation-tested; verify 26,908/0; ADR-0029 RATIFIED 2026-08-28 |
+| **R0416** | DISK DMA: the first memory-writing channel — the fourteen-signature fold (three ratified ADRs amended in place, check (4) added), the arming interlock, WORDSYNC sync-markers, READ_EFFECT class, ten scalars; four Gate 2 attempts (the cascade measured 5→7→14 by compiler; two guide rules installed); verify 27,017/0; ADR-0031 awaits ratification |
 | **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |
