@@ -208,7 +208,6 @@ static void present(am_kbd_model_t *m, uint8_t logical)
          * silently. Naming the invariant is what keeps that from
          * happening quietly.
          */
-        m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
     }
 }
 
@@ -485,7 +484,6 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
             (void)am_cia_serial_input(m->cia, 0, 0);
             (void)am_cia_serial_input(m->cia, 0, 1);
             (void)am_cia_serial_input(m->cia, 1, 1);   /* release, node0173 */
-            m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
             if (am_cia_serial_phase(m->cia) == 0u) {
                 m->current_sdr = 0x00u;
                 m->sp_pending = true;
@@ -545,12 +543,17 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
      * any one of them.
      */
     if (m->cia != NULL) {
-        uint8_t level = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
-
-        if (m->hs_prev != 0u && level == 0u) {
-            handshake_ack(m);          /* the latched pulse */
+        /*
+         * THE HANDSHAKE, TAKEN FROM THE OWNER'S LATCH (D9.7). node0173
+         * makes 1 us the floor the keyboard must detect, and a sampled
+         * edge - four revisions of this model - lost anything narrower
+         * than a tick, deadlocking the keyboard when a guest's two CRA
+         * writes were adjacent. am_cia owns the pin and sees every
+         * write; this takes its latch, however narrow the pulse.
+         */
+        if (am_cia_sp_pulse_take(m->cia)) {
+            handshake_ack(m);
         }
-        m->hs_prev = level;
 
         /*
          * THE SYNC CLOCKING (D9.4/D9.5), and it is node0176 and

@@ -360,6 +360,26 @@ int am_cia_sp_pin(const am_cia_t *cia)
     return (cia->sp_ext != 0u && cia->sp_drive_low == 0u) ? 1 : 0;
 }
 
+int am_cia_sp_pulse_take(am_cia_t *cia)
+{
+    /*
+     * TAKE-AND-CLEAR, SINGLE CONSUMER. Returns 1 exactly once per
+     * guest-driven SP low pulse, however narrow, then clears - so the
+     * keyboard model, the one consumer, cannot see a stale pulse
+     * twice. The single-consumer contract is normative (ADR-0034 D9.7):
+     * a second consumer would STEAL the pulse, so if one is ever needed
+     * this becomes a non-destructive read with an explicit clear.
+     */
+    if (cia == NULL || !cia->initialized) {
+        return 0;
+    }
+    if (cia->sp_pulse != 0u) {
+        cia->sp_pulse = 0u;
+        return 1;
+    }
+    return 0;
+}
+
 uint8_t am_cia_serial_phase(const am_cia_t *cia)
 {
     if (cia == NULL || !cia->initialized) {
@@ -633,7 +653,34 @@ am_status_t am_cia_write(am_cia_t *cia, uint8_t reg, uint8_t value)
          * measurement for the level when no transmission has run.
          * (R0419 Gate 2, F-4.)
          */
-        cia->sp_drive_low = ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) ? 1u : 0u;
+        {
+            uint8_t drive = ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) ? 1u : 0u;
+
+            /*
+             * The falling edge of the guest's handshake, LATCHED at the
+             * write that causes it, not discovered later by comparing
+             * samples (node0173: the keyboard "must be able to detect
+             * pulses greater than or equal to 1 microsecond", and its
+             * detection "will typically use a hardware latch"; R0420
+             * Gate 2 attempts 5-6, the sampled edge lost any pulse
+             * narrower than a model tick and adjacent CRA writes
+             * deadlocked the keyboard in SYNC forever).
+             *
+             * Armed only on THIS chip's own SPMODE 0->1 drive, NOT on an
+             * external sp_ext falling: on the wire KDAT is one line and
+             * the keyboard cannot tell the computer's low from a third
+             * party's, so a real keyboard would latch either - but under
+             * solution B only the guest handshakes (there is no wire and
+             * no external device on this pin), so arming on the external
+             * low would be modelling a stimulus that never arrives. If a
+             * genuine external driver on SP is ever added (the node0141
+             * multi-8520 bus), this is where it arms too.
+             */
+            if (cia->sp_drive_low == 0u && drive != 0u) {
+                cia->sp_pulse = 1u;
+            }
+            cia->sp_drive_low = drive;
+        }
         return AM_OK;
     case AM_CIA_REG_CRB:
         if ((value & AM_CIA_CR_LOAD) != 0u) {
