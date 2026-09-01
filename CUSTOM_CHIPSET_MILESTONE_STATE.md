@@ -488,16 +488,48 @@ Gate 0, Gate 1, Gate 3 and Gate 4 are complete; **Gate 2 is owed**
   started is unsourced; the model drives low on SPMODE=1 because both
   sources agree on the observable. Owner: the milestone release flow.
   Trigger: a source or measurement for the idle output level.
-- **Gate 2 NOT RUN.** Both review subagents launched in this session
-  terminated on an account weekly limit (resets Sep 1, 12:00
-  Europe/Rome) before R0419 opened. R0419 is **not frozen** and must
-  not be, until its Architecture Review runs. The same limit left
-  **R0418 stalled at Gate 2 attempt 4**.
+- **Gate 2 (2026-08-29): PASS WITH CONDITIONS, all nine applied.**
+  The reviewer re-derived every load-bearing claim itself and found
+  the model correct throughout; the encoding knob it judged **better
+  sourced than the record claimed**. No finding overturned a modelled
+  behaviour. What it did catch was real and mine: the `am_cia_e_tick`
+  comment still asserting "no CNT driver exists" that R0419 itself
+  falsified (F-1); a Gate 0 sweep that returned 35 nodes while the
+  record said 34, leaving four undispositioned (F-2); an
+  A-iv-quater discharge stated more broadly than verified, with
+  Figure 8-10 reachable one hop out and unopened (F-3); a CC-37
+  silence premise that node0140 contradicts (F-4); a header
+  contradicting ADR-0034 D2 and hardcoding the buffer depth Gate 0
+  had already corrected (F-5); and an MSB-first assertion using a
+  palindromic byte that could not test the property (F-7).
+  All applied; ADR-0022 amended in place (SDR shifting and the SP
+  interrupt source **discharged for input**; CNT edge input
+  **restated** as an active divergence); ADR-0034 → rev 3; the Gate 0
+  record → rev 2, which gained node0174's **worked example** and
+  three further sources.
+- **Residual rowed (F-1):** CNT edges now arrive at CIA-A and are
+  deliberately not routed into Timer A, so a guest setting CRA5
+  INMODE=1 while the keyboard clocks sees a timer that should count
+  and does not. Before R0419 this was true by absence; it is now an
+  active divergence. Owner: the milestone release flow. Trigger: a
+  consumer that needs CNT-clocked timers, or software found to count
+  keyboard CNT edges.
+- **CC-38 (from F-4's narrowing), owner Francesco:** node0140 states
+  SP's level only for a COMPLETED transmission ("the level of the
+  last data bit transmitted"). The model drives SP low on SPMODE=1
+  independently of SDR. Trigger: a source for the level when no
+  transmission has run.
+- **R0418 remains stalled at Gate 2 attempt 4** — its two reviewers
+  terminated on the same weekly limit before R0419 opened.
 
-**Next action:** run **R0419's Gate 2** (and R0418's attempt 4) once
-review capacity is available; then **R-b — Keyboard Receive Model**,
+**Next action:** re-run **R0418's Gate 2 attempt 4**; then **R-b —
+Keyboard Receive Model**,
 whose acceptance is `test_am_kbd_model.c` green against the real
-model rather than the reference. R-b inherits three things from this
-record: the ten-keycode buffer depth, the unsourced drop policy to row
-as a convention, and D3.6's A500 gap — which is Francesco's, not
-R-b's, to close.
+model rather than the reference. R-b inherits four things from this
+record: the ten-keycode buffer depth (now enforced in the header), the
+unsourced **drop policy** to row as a convention, the oracle's **reset
+conventions** (node0179 sources the power-up replay; clearing the
+queue is a modelling choice), and D3.6's **A500 gap** — which is
+Francesco's, not R-b's, to close. R0419's Gate 2 recommends R-b's own
+Gate 3 escalate to **Opus** under rule 13, and that R-b's Gate 0 make
+that call explicitly rather than inherit it.
