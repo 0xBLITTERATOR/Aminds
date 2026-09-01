@@ -575,8 +575,8 @@ and ADR D2). Per §11.2 its artifacts are never edited again.
 
 ### R-b EXECUTED — **R0420 — Keyboard Receive Model** (2026-08-29)
 
-Gates 0, 1, 3 and 4 complete; **Gate 2 FAILED FIVE TIMES and is at
-attempt 6**, each failure catching a repair verified only on the path
+Gates 0, 1, 3 and 4 complete; **Gate 2 FAILED SIX TIMES and is at
+attempt 7**, each failure catching a repair verified only on the path
 the harness walks. The series: (1) transmitted before synchronizing →
 permanent deadlock on the ordinary boot path; **ADR-0034 D9 drafted
 and ratified from it**. (2) The deadlock still reproducible — the
@@ -594,6 +594,10 @@ not latched — any pulse narrower than a tick was lost and adjacent
 CRA writes deadlocked the keyboard, while three artifacts claimed
 node0173's hardware latch; repaired in the owner (`sp_pulse`,
 `am_cia_sp_pulse_take`) — **D9.7 PROPOSED, Francesco's to ratify**.
+(6) That latch repair had been silently REVERTED before commit by a
+`git checkout` during mutation testing, and shipped as a dangling
+declaration over a live deadlock; now actually implemented and
+committed, with a regression that fails 39 assertions without it.
 All rounds recorded in the Release Document. Folder:
 `releases/R0420_Keyboard_Receive_Model/`.
 
@@ -639,9 +643,11 @@ adjacent Family-A evidence (node0178's "syncing up any pending transmit
 operations") is an Architectural-Authority call under §6.3, not a
 convention the release flow may set for itself) rowed. *The model CLEARS the
   queue, the in-flight byte and the pending interrupt — which is a
-  stated DEPARTURE from node0178, not a gap-filling, on the ground
-  that node0178's whole feature is carved out for the A500.*
-- **Instruments:** `verify` green at **27,329**.
+  stated DEPARTURE from node0178's queue-handling sentence, which DOES
+  apply; the ground is conservatism — a code surviving a
+  user-requested reset would be a stale keystroke in the reborn
+  machine.*
+- **Instruments:** `verify` green at **27,336**.
 
 **Both R0419 and R0420 sit at Gate 5 awaiting Francesco's approval**
 — R0419 with its Gate 2 conditions all applied, R0420 once its Gate 2

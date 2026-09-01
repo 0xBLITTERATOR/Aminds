@@ -712,8 +712,97 @@ static void test_the_six_unpinned_mechanisms(void)
      * the faithful posture (a low line IS the handshake arriving), not
      * as a testable mechanism. Stated here so the survivor is DISCLOSED
      * rather than silent. */
-    printf("  [PASS] M22: disclosed equivalent - the line guard's observable was the "
-           "mirror's drift, which the owner-read repair removed\n");
+    /* M22 is a DISCLOSED EQUIVALENT MUTANT, not a passing check: with the
+     * phase read from its owner, removing the sync-path line guard has no
+     * observable (the CIA's SPMODE gate discards the edges and the padding
+     * self-corrects). It is noted, NOT counted - an earlier spelling
+     * printed a synthetic [PASS] with no assertion behind it, which
+     * inflated the check count (Gate 2 attempt 6, Sev-4). */
+    printf("  [note] M22 disclosed equivalent (no observable; not asserted, "
+           "not counted)\n");
+}
+
+/* ------------------------------------------------------------------ */
+/* The handshake pulse latch (D9.7) - the path the harness had avoided. */
+/* ------------------------------------------------------------------ */
+static void test_handshake_latch(void)
+{
+    am_kbd_model_t k;
+    am_cia_t c;
+    int n;
+    int i;
+
+    printf("regression: the handshake is LATCHED, not sampled (D9.7):\n");
+
+    /*
+     * THE DEADLOCK, DIRECTLY. A guest whose two CRA writes are ADJACENT -
+     * DiagROM's bset #6 / bclr #6, with no model tick between them - drove
+     * a pulse the sampled detector could not see, and the keyboard hung
+     * in SYNC forever (six Gate 2 attempts). The latch, owned by the pin's
+     * owner, catches it however narrow.
+     */
+    bind_fresh(&k, &c);
+    for (i = 0; i < 400000; i++) {
+        am_kbd_model_tick(&k, 10u);
+        if ((rd(&c, AM_CIA_REG_ICR) & AM_CIA_ICR_SP) != 0u) {
+            (void)rd(&c, AM_CIA_REG_SDR);
+            (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);
+            (void)am_cia_write(&c, AM_CIA_REG_CRA, 0x00u);   /* NO tick between */
+        }
+    }
+    CHECK(k.state != AM_KBD_SYNC,
+          "*** adjacent CRA writes (no tick between) are DETECTED - the keyboard "
+          "leaves SYNC. This is the deadlock that failed six attempts");
+
+    /* A key then flows normally through the same adjacent-pulse guest. */
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
+    n = 0;
+    for (i = 0; i < 4000 && n == 0; i++) {
+        am_kbd_model_tick(&k, 10u);
+        if ((rd(&c, AM_CIA_REG_ICR) & AM_CIA_ICR_SP) != 0u) {
+            uint8_t sd = rd(&c, AM_CIA_REG_SDR);
+            n = (int)(uint8_t)~(uint8_t)((sd >> 1) | (uint8_t)(sd << 7));
+            (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);
+            (void)am_cia_write(&c, AM_CIA_REG_CRA, 0x00u);
+        }
+    }
+    CHECK(n == 0x35,
+          "and a keystroke flows through the adjacent-pulse guest, byte-aligned");
+
+    /* The latch is take-and-CLEAR: a second take without a new pulse is 0. */
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, 0x00u);
+    CHECK(am_cia_sp_pulse_take(&c) == 1, "one pulse, one take: the first take sees it");
+    CHECK(am_cia_sp_pulse_take(&c) == 0,
+          "and the second take without a new pulse is 0 - take-and-clear, single "
+          "consumer (D9.7)");
+
+    /* Two pulses between takes COALESCE to one - correct: the keyboard's
+     * latch records THAT a handshake happened, not how many. */
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, 0x00u);
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, 0x00u);
+    CHECK(am_cia_sp_pulse_take(&c) == 1 && am_cia_sp_pulse_take(&c) == 0,
+          "two pulses between takes coalesce to one - the latch records THAT a "
+          "handshake occurred, not a count");
+
+    /* Totality, and the initialised precondition. */
+    CHECK(am_cia_sp_pulse_take(NULL) == 0, "take(NULL) is 0, not a crash");
+    {
+        am_cia_t raw;
+        memset(&raw, 0, sizeof(raw));
+        CHECK(am_cia_sp_pulse_take(&raw) == 0,
+              "take on an uninitialised CIA is 0 - the accessor is total");
+    }
+
+    /* Across am_cia_reset: the pulse is cleared (reset delegates to init's
+     * memset; node0153's "all internal registers reset" covers it). */
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);
+    (void)am_cia_reset(&c);
+    CHECK(am_cia_sp_pulse_take(&c) == 0,
+          "a CIA reset clears any pending pulse - D9.7's reset disposition, "
+          "argued from node0153");
 }
 
 int main(void)
@@ -730,6 +819,7 @@ int main(void)
     test_sync_cadence_and_line_respect();
     test_alignment_survives_any_bind_and_reset_order();
     test_the_six_unpinned_mechanisms();
+    test_handshake_latch();
     test_an_event_inside_the_handshake_pulse_is_not_lost();
 
     if (g_failures == 0) {

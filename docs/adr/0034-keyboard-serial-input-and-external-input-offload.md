@@ -323,10 +323,14 @@ violated at two of three call sites, and both suites stayed green:
      directions (node0173), and the CIA correctly ignores CNT edges
      while SPMODE selects output — so transmitting into a held line
      discards all eight bits silently.
-  3. **Line-level tracking, normative.** The model's record of the SP
-     level is always **sampled**, never assumed. Asserting a level it
-     has not read let the model fabricate a handshake edge and
-     acknowledge a byte the guest never received.
+  3. **The model keeps NO record of the SP level (amended by D9.7).**
+     Rev 1-4 sampled the pin and derived the handshake edge from two
+     samples a tick apart, which lost any pulse narrower than a tick
+     (the deadlock D9.7 fixes). Under D9.7 the handshake is taken from
+     the owner's pulse latch and the transmit precondition reads the
+     live pin at the moment of use, so there is no stored level to go
+     stale. The original "always sampled, never assumed" rule is
+     retired: the model holds nothing to sample.
   4. **The power-up synchronization phase, normative and sourced —
      AMENDED 2026-09-02, option (a) ratified by Francesco: the phase's
      completion obligation IS receiver byte-alignment.** "Achieving
@@ -366,6 +370,42 @@ violated at two of three call sites, and both suites stayed green:
      the void. Init-then-bind (D9.1) makes this unreachable in any
      documented sequence.**
 
+     *Original normative body, restored (Gate 2 attempt 6: clause 7 had
+     been spliced into the middle of this clause, orphaning the ratified
+     obligation beneath an unratified proposal).* After power-on or restart the keyboard **transmits nothing**
+     until the guest has acknowledged once. node0177: *"it must not
+     transmit anything until it has achieved synchronization with the
+     computer. The way it does this is by slowly clocking out 1 bits
+     ... until it receives a handshake pulse."* The manual's own
+     justification is decisive and is the exact case that broke
+     R0420 rev 1: *"the keyboard may continue this process for
+     several minutes as the computer struggles to boot up and get
+     running. The keyboard must continue clocking out 1s for however
+     long is necessary."* A model that presents `$FD` at t=0 and
+     gives up 143 ms later deadlocks the keyboard permanently on
+     every real boot.
+
+
+  5. **Resync must be escapable.** `RESYNC` may not be a state only
+     the guest can leave when the guest has no stimulus to act on. The
+     sync bits are modelled — they are bits through the existing seam,
+     not wire timing — and their documented observable falls out
+     exactly: eight logical 1s are eight electrical LOWS (KDAT is
+     active low), assembling to SDR `$00`, which the guest's
+     complement-and-rotate turns into `$FF`, *"a key release, which is
+     less dangerous than a key hit"* (node0176, verbatim).
+  6. **CC-40 is restated against node0178.** The corpus is not silent
+     on what a reset request does to pending transmits: the documented
+     keyboards *"[sync] up any pending transmit operations."* R0420
+     departs from that sentence — which DOES apply: node0178's A500
+     carve-out covers the Reset Warning FEATURE, not its queue-handling
+     sentence — on a conservatism argument: a code that survived a
+     user-requested reset would be a stale keystroke delivered into the
+     reborn machine. An argument, not a citation. Owner:
+     **Francesco**, because a departure from the only adjacent
+     Family-A evidence is an Architectural-Authority call (§6.3), not
+     a convention the release flow may set for itself.
+
   7. **The handshake pulse latch (PROPOSED 2026-09-02, after Gate 2
      attempt 5; requires Francesco's ratification).** node0173: the
      computer "must pulse KDAT low for at least 1 (one) microsecond",
@@ -386,35 +426,6 @@ violated at two of three call sites, and both suites stayed green:
      node0173 explicitly permits down to 1 µs.)* The rejected
      alternative (the misalignment as genuine hardware behaviour,
      rowed and asserted) is reopenable on hardware evidence.
-     The original clause follows.**
-     After power-on or restart the keyboard **transmits nothing**
-     until the guest has acknowledged once. node0177: *"it must not
-     transmit anything until it has achieved synchronization with the
-     computer. The way it does this is by slowly clocking out 1 bits
-     ... until it receives a handshake pulse."* The manual's own
-     justification is decisive and is the exact case that broke
-     R0420 rev 1: *"the keyboard may continue this process for
-     several minutes as the computer struggles to boot up and get
-     running. The keyboard must continue clocking out 1s for however
-     long is necessary."* A model that presents `$FD` at t=0 and
-     gives up 143 ms later deadlocks the keyboard permanently on
-     every real boot.
-  5. **Resync must be escapable.** `RESYNC` may not be a state only
-     the guest can leave when the guest has no stimulus to act on. The
-     sync bits are modelled — they are bits through the existing seam,
-     not wire timing — and their documented observable falls out
-     exactly: eight logical 1s are eight electrical LOWS (KDAT is
-     active low), assembling to SDR `$00`, which the guest's
-     complement-and-rotate turns into `$FF`, *"a key release, which is
-     less dangerous than a key hit"* (node0176, verbatim).
-  6. **CC-40 is restated against node0178.** The corpus is not silent
-     on what a reset request does to pending transmits: the documented
-     keyboards *"[sync] up any pending transmit operations."* R0420
-     departs from that, on the ground that node0178's whole feature is
-     carved out for this machine — an argument, not a citation. Owner:
-     **Francesco**, because a departure from the only adjacent
-     Family-A evidence is an Architectural-Authority call (§6.3), not
-     a convention the release flow may set for itself.
 
 *Alternatives considered and rejected:* folding the keyboard model
 into `am_cia.c` (destroys the transport-agnosticism D2 exists to

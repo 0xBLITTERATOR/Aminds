@@ -1,7 +1,7 @@
 # R0420 — Keyboard Receive Model (R-b)
 
-**Status:** rev 4, implemented, suites green, **awaiting Gate 2
-attempt 5** — **Date opened:** 2026-08-29; rev 4: 2026-09-02 — **ADR:** ADR-0034 (RATIFIED
+**Status:** rev 5, implemented, suites green, **awaiting Gate 2
+attempt 7** — **Date opened:** 2026-08-29; rev 4: 2026-09-02 — **ADR:** ADR-0034 (RATIFIED
 2026-08-29, **including D9**, which this release's own Gate 2 forced
 into existence) — R-b of `release_plan_input.md` §2.
 
@@ -39,7 +39,7 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   model, in the production tree. The reference stays in `tests/`,
   which is what the spec's §5 requires ("not shipped into the
   emulator — it is the golden model").
-- **Gate 4 (2026-08-29):** full `verify` green — **27,329 checks**.
+- **Gate 4 (2026-08-29):** full `verify` green — **27,336 checks**.
 - **Gate 2, attempt 1 (2026-08-29): FAIL.** Three blocking findings.
   The worst: the model transmitted before synchronizing, and the
   ordinary boot path **deadlocked the keyboard permanently** — a guest
@@ -116,7 +116,28 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   across all four artifacts; R0419's spec given the two accessors
   R0420 added to its module; ADR-0034's revision history brought to
   rev 4.
-- **Gate 2, attempt 6:** pending.
+- **Gate 2, attempt 6 (2026-09-02): FAIL** — and it caught a serious
+  process error of mine: **the attempt-5 latch repair did not exist in
+  the committed tree.** `am_cia_sp_pulse_take` was declared but never
+  defined, `sp_pulse` never written, `hs_prev` never removed, and the
+  sampled-edge deadlock was live — while six artifacts asserted the
+  latch. Cause: during attempt 5's mutation testing I reverted
+  mutations with `git checkout` on `am_cia.c`/`am_kbd_model.c` while
+  the real latch was uncommitted in the working tree; the checkout
+  restored HEAD, and `git add -A` committed the reverted files plus a
+  dangling header declaration. `verify` stayed green because the model
+  was back on the sampled detector and the integration helper ticks
+  between its two CRA writes — the path that hides the defect. Now
+  actually implemented (the deadlock probe reaches IDLE; R0419's own
+  `test_cia_serial`/`test_cia_core` pass). Also from attempt 6: D9's
+  clauses were re-ordered 1-7 (clause 7 had been spliced into clause 4,
+  orphaning a ratified obligation under an unratified proposal); D9.3
+  retired; the CC-40 ground reconciled to conservatism across all four
+  artifacts; a synthetic `[PASS]` demoted to a note; a regression added
+  that walks the previously-avoided path (adjacent CRA writes, 1 µs
+  pulse, coalescing, reset) and fails 39 assertions when the latch is
+  removed.
+- **Gate 2, attempt 7:** pending.
 - **Gate 5:** not reached.
 
 ## Acceptance
@@ -187,10 +208,11 @@ Trigger: a guest observed to depend on the garbage character.
   keyboard *"responds to this input by **syncing up any pending
   transmit operations**"* — the opposite of what this model does.
   Modelled anyway: the queue, the in-flight byte and the pending
-  interrupt are cleared, as a **stated departure**, on the ground that
-  node0178's whole feature is carved out for this machine ("available
-  on some A1000 and A2000 keyboards") so its sequence is one the A500
-  does not run. That is an argument, not a citation. Owner:
+  interrupt are cleared, as a **stated departure from a sentence that
+  DOES apply** — node0178's A500 carve-out covers the Reset Warning
+  feature, not its queue-handling sentence. The ground is
+  conservatism: a code surviving a user-requested reset would be a
+  stale keystroke delivered into the reborn machine. Owner:
   **Francesco**, because a departure from the only
 adjacent Family-A evidence (node0178's "syncing up any pending transmit
 operations") is an Architectural-Authority call under §6.3, not a
