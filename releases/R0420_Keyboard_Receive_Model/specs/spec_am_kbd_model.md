@@ -160,7 +160,7 @@ confirm, from the **Authorized Technical Ground Truth**:
 ## 6. Build & run (no Pico SDK, no Pi SDK)
 
 ```
-cc -std=c11 -Wall -Wextra test_am_kbd_model.c am_kbd_model_ref.c -o am_kbd_model_test
+cc -std=c11 -Wall -Wextra test_am_kbd_model.c am_kbd_model_ref.as_supplied.c -o am_kbd_model_test
 ./am_kbd_model_test
 ```
 

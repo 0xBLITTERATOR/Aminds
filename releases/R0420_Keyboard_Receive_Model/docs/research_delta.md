@@ -112,13 +112,31 @@ $ cd ahrm_full && LC_ALL=C /bin/grep -la -iE \
     "resync|out of sync|lost sync|synchroniz|handshake" *.html   |  37 nodes
 ```
 
-Thirty-seven, of which the keyboard-relevant set is **node0173,
-node0176, node0177, node0178, node0198** — every one already USED by
-R0419's record and by this delta. The remaining thirty-two are the
-blitter's descending mode, the disk's own sync word (node0193/0195,
-DSKSYNC — a different mechanism with the same English name), beam
-synchronization, genlock, index pages and the glossary. **No
-unconsulted source exists for this mechanism.**
+Thirty-seven, **each enumerated with its disposition (A-ii — a count
+plus a prose bucket is not a record, and revision 3's bucket was also
+FALSE for two nodes, which attempt 4 caught after attempt 3 had
+already reported it once)**:
+
+| Node | Title | Disposition |
+|---|---|---|
+| node0173 | G / Keyboard Communications | USED (F-KB1/2/6) |
+| node0176 | G / Out-of-Sync Condition | USED (F-KB7; the 143 ms cadence) |
+| node0177 | G / Power-Up Sequence | USED (F-KB8; the sync phase; the alignment question) |
+| node0178 | G / Reset Warning | USED (CC-40's adjacent evidence) |
+| node017B | G / Special Codes | **USED (F-KB5)** — rev 3's bucket mis-filed it; it matches on "out of sync" in its $F9 row and is a KEYBOARD node |
+| node0198 | 8 / How the Keyboard Data is Received | USED (F-KB4/6/11) |
+| node0141 | F / SDR / Bidirectional Feature | **USED by this very ADR** (the open-drain wired AND) — rev 3's bucket mis-filed it too; it matches on "handshake lines" |
+| node0012, node0034, node0193, node0194, node0195, node018C, node018E | ADKCON/DSKSYNC/disk subsystem | CONSULTED — the DISK sync word, a different mechanism with the same English name |
+| node0004, node0008, node0061, node0068, node0069, node0092, node00A6, node0022 | intro/playfield/ECS | CONSULTED — display/genlock synchronization |
+| node0102, node011D, node012B | parallel port, function generator, blitter | CONSULTED — handshake/sync in other subsystems |
+| node015E, node015F | beam position detection | CONSULTED — light-pen adjacency, deferred with D3.6 |
+| node01D8 | Glossary / copper | CONSULTED — glossary |
+| node0243, node0261, node026D, node0288 | index pages | CONSULTED — indices |
+| node0291, node0294, node02A5, node02AA, node02B5 | Zorro bus | CONSULTED — bus synchronization, out of scope |
+
+**No unconsulted source exists for this mechanism** — the conclusion
+survives its third statement, now with the enumeration that makes it
+checkable.
 
 **And one finding it produced.** node0177's own hypertext settles what
 rev 2 called a convention:

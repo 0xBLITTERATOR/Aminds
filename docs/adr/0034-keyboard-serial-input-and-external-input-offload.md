@@ -336,10 +336,26 @@ violated at two of three call sites, and both suites stayed green:
      On a slow cold boot the guest answers a STALE SP latch while sync
      bits kept arriving, so nothing in the corpus states what
      re-aligns the receiver; the ratified answer is that the model
-     GUARANTEES it, which it can do without hidden coupling because
-     D9.1 makes it the pin's only driver — its own count of clocked
-     bits IS the receiver's phase, and it pads the in-flight character
-     to a boundary before presenting any byte. The rejected
+     GUARANTEES it. **Mechanism clause (2026-09-02, after Gate 2
+     attempt 4): the model discharges the obligation by ASKING THE
+     OWNER — `am_cia_serial_phase`, a narrow read-only accessor on the
+     receiver — and padding the in-flight character against the
+     receiver's ACTUAL phase before presenting any byte.** The first
+     mechanism kept a model-side count and reasoned that D9.1's
+     sole-driver rule made the mirror safe; attempt 4 found the two
+     ways a mirror drifts — it counted bits clocked while no receiver
+     was bound (D9.1 mandates init-then-bind ORDER, not simultaneity),
+     and a model reset zeroed it while the receiver kept its phase —
+     and either drift tore every subsequent byte permanently. §15.6:
+     the receiver's bit phase has ONE authoritative owner, `am_cia_t`,
+     and everyone else reads it through the interface. The guarantee
+     therefore has NO preconditions: it holds for any bind time, any
+     unbind/rebind, and any reset ordering between the two components.
+     *(Considered and rejected: splitting the mirror into a clocked-
+     edges-only counter preserved across resets — it closes the two
+     known drifts but keeps the duplicated state and the §15.6
+     exposure, and four attempts of this release teach that the paths
+     nobody thought of are the ones that bite.)* The rejected
      alternative (the misalignment as genuine hardware behaviour,
      rowed and asserted) is reopenable on hardware evidence.
      The original clause follows.**
@@ -449,7 +465,7 @@ framing (F-KB8), Caps Lock (F-KB9), the CIA leaves the model names
 | The A500 `/KBRST` mechanism | **source gap** — Appendix G excludes the A500 from the path it documents (F-KB10) | Francesco; an A500 schematic or a decision to adopt the A1000/A2000 sequence as a recorded divergence |
 | Overflow **drop policy** (which entry is lost, whether `$FA` displaces or follows the queue) | unsourced; depth itself is sourced at ten | a convention for **R-b** to row with owner and trigger |
 | SP's level in output mode with no transmission started | node0140 states the level after a COMPLETED transmission ("the last data bit transmitted"); this case is unaddressed | **CC-37**, rowed at R0419, and narrowed at rev 3 to the handshake |
-| The oracle's reset semantics (`post_reset` clears the queue; `model_reset` replays `{$FD,$FE}`) | node0179's "The keyboard must resend the powerup key stream!" sources the REPLAY; clearing the queue is a modelling choice | conventions for **R-b** to row with owner and trigger; they sit inside the region D3.6 refuses to decide for the A500 |
+| The oracle's reset semantics (`post_reset` clears the queue; `model_reset` replays the stream) | node0179 sources the REPLAY; what a reset does to work in flight is decided AGAINST node0178's "syncing up any pending transmit operations" as a stated departure | **CC-39/CC-40, rowed.** CC-40's owner is Francesco because departing from the only adjacent Family-A evidence is an Architectural-Authority call (§6.3) — *justification corrected 2026-09-02; an earlier row cited D3.6's carve-out, which does not apply* |
 
 ## Accuracy note added by Gate 0
 

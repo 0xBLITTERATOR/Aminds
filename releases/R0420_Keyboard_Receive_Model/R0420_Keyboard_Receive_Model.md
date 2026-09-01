@@ -1,7 +1,7 @@
 # R0420 — Keyboard Receive Model (R-b)
 
-**Status:** rev 3, implemented, suites green, **awaiting Gate 2
-attempt 3** — **Date:** 2026-08-29 — **ADR:** ADR-0034 (RATIFIED
+**Status:** rev 4, implemented, suites green, **awaiting Gate 2
+attempt 5** — **Date opened:** 2026-08-29; rev 4: 2026-09-02 — **ADR:** ADR-0034 (RATIFIED
 2026-08-29, **including D9**, which this release's own Gate 2 forced
 into existence) — R-b of `release_plan_input.md` §2.
 
@@ -39,7 +39,7 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   model, in the production tree. The reference stays in `tests/`,
   which is what the spec's §5 requires ("not shipped into the
   emulator — it is the golden model").
-- **Gate 4 (2026-08-29):** full `verify` green — **27,300 checks**.
+- **Gate 4 (2026-08-29):** full `verify` green — **27,317 checks**.
 - **Gate 2, attempt 1 (2026-08-29): FAIL.** Three blocking findings.
   The worst: the model transmitted before synchronizing, and the
   ordinary boot path **deadlocked the keyboard permanently** — a guest
@@ -78,7 +78,23 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   Implemented, mutation-tested, and asserted across eleven silences
   spanning every phase of the sync character plus three virtual
   minutes.
-- **Gate 2, attempt 4:** pending.
+- **Gate 2, attempt 4 (2026-09-02): FAIL** — and the finding was the
+  sharpest of the series: `sync_bits` was a **mirror** of the phase
+  whose authoritative owner is `am_cia_t.sdr_bits` (§15.6), and it
+  drifted in the two ways mirrors do — counting bits clocked while no
+  receiver was bound, and being zeroed by a model reset while the
+  receiver kept its phase. Either drift tore every byte permanently.
+  Repaired by ASKING THE OWNER: `am_cia_serial_phase`, a narrow
+  read-only accessor, and padding against the receiver's actual
+  phase — a guarantee with no preconditions, for any bind time and
+  any reset ordering. Also from attempt 4: `post_reset` now enters
+  SYNC (a key posted between `/KBRST` and the machine reset queues
+  but does not transmit — node0179 makes the window an internal cold
+  power-on); phase 7 added to the silence sweep; the 37-node sync
+  sweep enumerated per A-ii with the two mis-bucketed nodes
+  corrected; the retired CC-40 justification removed from the ADR's
+  own outcome table, verifiably this time.
+- **Gate 2, attempt 5:** pending.
 - **Gate 5:** not reached.
 
 ## Acceptance

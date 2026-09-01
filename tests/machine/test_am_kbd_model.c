@@ -218,7 +218,10 @@ int main(void) {
     am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x20}); // in flight-ish
     am_kbd_post_reset(&m);
     CHECK(am_kbd_reset_asserted(&m), "reset: /KBRST must be asserted\n");
-    CHECK(am_kbd_idle_empty(&m), "reset: pending input must be cleared\n");
+    // post_reset enters SYNC (the keyboard is restarting - node0179's internal
+    // cold power-on), so idle_empty is legitimately false; assert the CLEARING.
+    CHECK(m.head == m.tail && !am_kbd_sp_pending(&m),
+          "reset: pending input must be cleared\n");
     am_kbd_model_reset(&m);                       // machine completes the reset
     CHECK(!am_kbd_reset_asserted(&m), "reset: /KBRST released after machine reset\n");
     n = drain(&m, out, 64);

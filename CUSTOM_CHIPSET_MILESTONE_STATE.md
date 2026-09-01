@@ -575,14 +575,21 @@ and ADR D2). Per §11.2 its artifacts are never edited again.
 
 ### R-b EXECUTED — **R0420 — Keyboard Receive Model** (2026-08-29)
 
-Gates 0, 1, 3 and 4 complete; **Gate 2 FAILED TWICE and is at attempt
-3**. Attempt 1 found that the model transmitted before synchronizing
-and deadlocked the keyboard permanently on the ordinary boot path
-(node0177 permits a computer minutes to boot); **ADR-0034 D9 was
-drafted from it and ratified**. Attempt 2 found the deadlock **still
-reproducible** — repaired only on the path the test helper walked —
-plus two tautological depth assertions and a false mutation claim in a
-commit message. Both rounds are recorded in the Release Document. Folder:
+Gates 0, 1, 3 and 4 complete; **Gate 2 FAILED FOUR TIMES and is at
+attempt 5**, each failure catching a repair verified only on the path
+the harness walks. The series: (1) transmitted before synchronizing →
+permanent deadlock on the ordinary boot path; **ADR-0034 D9 drafted
+and ratified from it**. (2) The deadlock still reproducible — the
+sync entry was conditional on a binding D9.1 makes NULL at init;
+RESYNC terminal unbound. (3) The sync phase clocked bits but never
+established BYTE ALIGNMENT — any boot beyond 1.144 s left the CIA
+mid-byte and every keystroke permanently torn; **Francesco closed the
+question 2026-09-02, option (a): the phase's completion obligation IS
+alignment (D9.4 amended)**. (4) The first alignment mechanism was a
+MIRROR of the receiver's phase (§15.6 — two owners), and it drifted
+through unbound time and through reset ordering; repaired by ASKING
+THE OWNER (`am_cia_serial_phase`), a guarantee with no preconditions.
+All rounds recorded in the Release Document. Folder:
 `releases/R0420_Keyboard_Receive_Model/`.
 
 - **Gate 0 is a DELTA, not a re-sweep** (`docs/research_delta.md`).
@@ -598,8 +605,8 @@ commit message. Both rounds are recorded in the Release Document. Folder:
   gone, and the A500 `/KBRST` `[G0]` does not close. §11.1 ranks
   specs above tests, so a stale one is a hazard.
 - **The real model** is `src/machine/am_kbd_model.c`, inside
-  `aminds_machine`; the golden reference stays in `tests/`, which is
-  what the spec's own §5 requires.
+  `aminds_machine`. The golden reference was RETIRED at attempt 2/3
+  and is preserved as-supplied under the release's `tests/host/`.
 - **Acceptance** — `test_am_kbd_real` (the oracle against the real
   model) and `test_kbd_cia_integration` (the bound path, a guest that
   reads the way DiagROM reads, node0174's worked example end to end).
@@ -629,7 +636,7 @@ convention the release flow may set for itself) rowed. *The model CLEARS the
   queue, the in-flight byte and the pending interrupt — which is a
   stated DEPARTURE from node0178, not a gap-filling, on the ground
   that node0178's whole feature is carved out for the A500.*
-- **Instruments:** `verify` green at **27,300**.
+- **Instruments:** `verify` green at **27,317**.
 
 **Both R0419 and R0420 sit at Gate 5 awaiting Francesco's approval**
 — R0419 with its Gate 2 conditions all applied, R0420 once its Gate 2

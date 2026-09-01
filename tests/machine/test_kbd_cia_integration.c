@@ -258,7 +258,10 @@ static void test_reset_is_out_of_band(void)
 
     (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_RESET, 0x00u });
     CHECK(am_kbd_reset_asserted(&k), "/KBRST is asserted by the RESET event");
-    CHECK(am_kbd_idle_empty(&k), "and pending work is cleared (CC-40)");
+    CHECK(k.head == k.tail && !am_kbd_sp_pending(&k) && !k.pending_fa,
+          "and pending work is cleared (CC-40) - the state is SYNC, not IDLE, "
+          "because the keyboard is restarting (node0179) and must re-synchronize "
+          "before it may transmit again");
 
     n = guest_run(&k, &c, out, 8, 200);
     CHECK(n == 0,
@@ -351,7 +354,7 @@ static void test_a_slow_guest_does_not_wedge_the_keyboard(void)
      * cold-boot case is the mis-reading that hid the defect.)
      */
     static const uint32_t k_silence_ms[] = {
-        200u, 1200u, 1300u, 1450u, 1600u, 1750u, 1900u, 2050u, 2100u,
+        200u, 1200u, 1300u, 1450u, 1600u, 1750u, 1900u, 2050u, 2100u, 2200u,
         3000u, 180000u
     };
     unsigned t;
@@ -490,6 +493,73 @@ static void test_an_event_inside_the_handshake_pulse_is_not_lost(void)
           "released - not clocked into a line the guest was holding, and not lost");
 }
 
+/* ------------------------------------------------------------------ */
+/* Ownership regressions: the two ways a phase MIRROR drifts (attempt 4)*/
+/* ------------------------------------------------------------------ */
+static void test_alignment_survives_any_bind_and_reset_order(void)
+{
+    am_kbd_model_t k;
+    am_cia_t c;
+    uint8_t out[8];
+    int n;
+    unsigned i;
+
+    printf("regression: alignment is the OWNER's answer, not a mirror:\n");
+
+    /*
+     * B-1's path: init, elapse UNBOUND time (three sync intervals), THEN
+     * bind - D9.1 mandates the order, not simultaneity. A model-side
+     * phase mirror counted those unbound intervals and padded to the
+     * wrong boundary forever; asking am_cia_serial_phase cannot.
+     */
+    (void)am_cia_init(&c);
+    am_kbd_model_init(&k);
+    for (i = 0u; i < 42900u; i++) {
+        am_kbd_model_tick(&k, 10u);
+    }
+    am_kbd_bind(&k, &c);
+    n = sync_and_drain(&k, &c, out, 8);
+    CHECK(n >= 2 && out[n - 2] == AM_KBD_SP_POWERUP_BEG
+              && out[n - 1] == AM_KBD_SP_POWERUP_END,
+          "*** binding AFTER unbound elapsed time still boots clean - the phase "
+          "is read from its owner, so time the receiver never saw cannot skew it");
+
+    /*
+     * B-2's path: /KBRST lands mid-sync-character and the machine resets
+     * the MODEL ONLY. The mirror zeroed itself while the receiver kept
+     * its phase; the owner's answer self-heals whatever the caller's
+     * reset ordering is - no unstated third-party invariant (Sec 16.3).
+     */
+    (void)am_cia_init(&c);
+    am_kbd_model_init(&k);
+    am_kbd_bind(&k, &c);
+    for (i = 0u; i < 42900u; i++) {
+        am_kbd_model_tick(&k, 10u);
+    }
+    (void)am_kbd_post_reset(&k);
+    am_kbd_model_reset(&k);
+    n = sync_and_drain(&k, &c, out, 8);
+    CHECK(n >= 2 && out[n - 2] == AM_KBD_SP_POWERUP_BEG
+              && out[n - 1] == AM_KBD_SP_POWERUP_END,
+          "*** /KBRST mid-character, model reset WITHOUT a CIA reset: the replayed "
+          "stream is still clean - alignment asks the owner, so reset order between "
+          "components is not a correctness precondition");
+
+    /* C-8: a key posted between the RESET event and the machine's reset
+     * queues but does NOT transmit - the keyboard is restarting and
+     * node0179 makes that an internal cold power-on. */
+    (void)am_cia_init(&c);
+    am_kbd_model_init(&k);
+    am_kbd_bind(&k, &c);
+    (void)sync_and_drain(&k, &c, out, 8);
+    (void)am_kbd_post_reset(&k);
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
+    n = guest_run(&k, &c, out, 8, 2000);
+    CHECK(n == 0,
+          "a key posted between /KBRST and the machine reset does NOT transmit - "
+          "the keyboard is restarting (node0179), and D9.4 forbids pre-sync bytes");
+}
+
 int main(void)
 {
     printf("R0420 host validation: the keyboard model bound to CIA-A\n\n");
@@ -502,6 +572,7 @@ int main(void)
     test_overflow_announces_itself();
     test_a_slow_guest_does_not_wedge_the_keyboard();
     test_sync_cadence_and_line_respect();
+    test_alignment_survives_any_bind_and_reset_order();
     test_an_event_inside_the_handshake_pulse_is_not_lost();
 
     if (g_failures == 0) {

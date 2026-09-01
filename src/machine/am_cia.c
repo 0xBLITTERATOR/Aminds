@@ -360,6 +360,14 @@ int am_cia_sp_pin(const am_cia_t *cia)
     return (cia->sp_ext != 0u && cia->sp_drive_low == 0u) ? 1 : 0;
 }
 
+uint8_t am_cia_serial_phase(const am_cia_t *cia)
+{
+    if (cia == NULL || !cia->initialized) {
+        return 0u;
+    }
+    return cia->sdr_bits;
+}
+
 int am_cia_cnt_pin(const am_cia_t *cia)
 {
     if (cia == NULL || !cia->initialized) {

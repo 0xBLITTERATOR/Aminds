@@ -51,6 +51,17 @@ static bool fifo_push(am_kbd_model_t *m, uint8_t b)
 
 static bool fifo_push_front(am_kbd_model_t *m, uint8_t b)
 {
+    /*
+     * BOUNDED BY THE RING (15), NOT BY AM_KBD_FIFO_DEPTH - and that is
+     * a decision, not an oversight (Gate 2 attempt 4, C-9): node0198's
+     * ten-keycode limit is the TYPE-AHEAD buffer, the queue of keys
+     * not yet accepted. What comes through here is the transmit
+     * machinery's own traffic - a retransmit of a byte that had
+     * already LEFT the buffer, and $F9, a status code - neither of
+     * which the type-ahead limit describes. Two stacked timeouts can
+     * therefore briefly hold depth+2 entries, which is the transmit
+     * state riding the same storage, not an eleventh key.
+     */
     uint32_t prev = (m->tail - 1u) & AM_KBD_FIFO_MASK;
 
     if (prev == m->head) {
@@ -117,11 +128,26 @@ static void present(am_kbd_model_t *m, uint8_t logical)
          * the guest can observe it, so the ONLY observable of this
          * loop is the guarantee itself.
          */
-        while (m->sync_bits != 0u) {
-            (void)am_cia_serial_input(m->cia, 0, 1);
-            (void)am_cia_serial_input(m->cia, 0, 0);
-            (void)am_cia_serial_input(m->cia, 0, 1);
-            m->sync_bits = (uint8_t)((m->sync_bits + 1u) & 7u);
+        /*
+         * MECHANISM (amended after Gate 2 attempt 4): pad against the
+         * RECEIVER'S OWN phase, read through am_cia_serial_phase - not
+         * against a model-side mirror. The first mechanism kept its
+         * own count and reasoned that D9.1's sole-driver rule made the
+         * mirror safe; attempt 4 found the two ways it drifts (bits
+         * counted while unbound; a model reset zeroing the mirror
+         * while the receiver kept its phase), and either one tore
+         * every subsequent byte permanently. Asking the owner cannot
+         * drift through ANY path, including ones nobody has thought
+         * of yet - which is the lesson of four attempts.
+         */
+        {
+            uint8_t guard = 0u;
+
+            while (am_cia_serial_phase(m->cia) != 0u && guard++ < 8u) {
+                (void)am_cia_serial_input(m->cia, 0, 1);
+                (void)am_cia_serial_input(m->cia, 0, 0);
+                (void)am_cia_serial_input(m->cia, 0, 1);
+            }
         }
 
         /*
@@ -401,7 +427,15 @@ void am_kbd_post_reset(am_kbd_model_t *m)
     m->retransmit_valid = false;
     m->pending_fa = false;
     m->sp_pending = false;
-    m->state = AM_KBD_IDLE;
+    /*
+     * NOT IDLE (Gate 2 attempt 4, C-8): between this event and the
+     * machine's am_kbd_model_reset, the keyboard is restarting -
+     * node0179: "the keyboard jumps to its start-up code (internal
+     * RESET). This will initialize the keyboard in the same way as
+     * cold power-on" - and D9.4 forbids transmitting before sync. A
+     * key posted in that window queues; it does not transmit.
+     */
+    enter_sync(m);
 }
 
 /* --- time / service ----------------------------------------------- */
@@ -435,23 +469,37 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
     if ((m->state == AM_KBD_SYNC || m->state == AM_KBD_RESYNC)
             && line_is_free(m)
             && (m->now_us - m->sync_us) >= AM_KBD_HANDSHAKE_TIMEOUT_US) {
+        m->sync_us = m->now_us;
         if (m->cia != NULL) {
+            /*
+             * BOUND: the character-complete instant is the RECEIVER's,
+             * read from the owner - phase 0 after a clocked bit means
+             * the eighth pulse just transferred and the CIA raised its
+             * own SP. sync_bits plays no part here; it is UNBOUND-ONLY
+             * state (below), which is what makes bind-at-any-time and
+             * reset-in-any-order safe: bound alignment never depends
+             * on model-side memory.
+             */
             (void)am_cia_serial_input(m->cia, 0, 1);
             (void)am_cia_serial_input(m->cia, 0, 0);
             (void)am_cia_serial_input(m->cia, 0, 1);
             (void)am_cia_serial_input(m->cia, 1, 1);   /* release, node0173 */
             m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
-        }
-        m->sync_us = m->now_us;
-        m->sync_bits = (uint8_t)(m->sync_bits + 1u);
-        if (m->sync_bits >= 8u) {
-            /* The garbage character is complete and the guest can see
-             * it. Bound, the CIA raised its own SP on the eighth pulse;
-             * this is the model's own flag, which is what an unbound
-             * caller reads. */
-            m->sync_bits = 0u;
-            m->current_sdr = 0x00u;
-            m->sp_pending = true;
+            if (am_cia_serial_phase(m->cia) == 0u) {
+                m->current_sdr = 0x00u;
+                m->sp_pending = true;
+            }
+        } else {
+            /* UNBOUND: there is no receiver, so the model's own
+             * counter is not a mirror of anything - it IS the only
+             * counter, and it delivers the garbage character to the
+             * caller-as-guest. */
+            m->sync_bits = (uint8_t)(m->sync_bits + 1u);
+            if (m->sync_bits >= 8u) {
+                m->sync_bits = 0u;
+                m->current_sdr = 0x00u;
+                m->sp_pending = true;
+            }
         }
     }
 

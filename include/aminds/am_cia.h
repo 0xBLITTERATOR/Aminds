@@ -233,4 +233,18 @@ am_status_t am_cia_serial_input(am_cia_t *cia, int sp_level, int cnt_level);
 int am_cia_sp_pin(const am_cia_t *cia);
 int am_cia_cnt_pin(const am_cia_t *cia);
 
+/*
+ * R0420 (ADR-0034 D9.4, mechanism clause): the serial receiver's bit
+ * phase - how many CNT rising edges have accumulated since the last
+ * eighth-pulse transfer (0..7). Read-only, total (NULL/uninitialised
+ * reads 0). This exists so the keyboard model can discharge its
+ * alignment obligation by ASKING THE OWNER of the phase rather than
+ * mirroring it: R0420's first mechanism kept a model-side copy of this
+ * count, and Gate 2 attempt 4 found the two ways a mirror drifts - it
+ * counted bits clocked while no receiver was bound, and a model reset
+ * zeroed it while the receiver kept its phase. Sec 15.6: one
+ * authoritative owner; everyone else reads through the interface.
+ */
+uint8_t am_cia_serial_phase(const am_cia_t *cia);
+
 #endif /* AMINDS_AM_CIA_H */
