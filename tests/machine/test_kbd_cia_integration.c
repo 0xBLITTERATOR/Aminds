@@ -74,10 +74,14 @@ static void bind_fresh(am_kbd_model_t *k, am_cia_t *c)
 {
     (void)am_cia_init(c);
     am_kbd_model_init(k);          /* init FIRST - it zeroes the binding */
-    am_kbd_bind(k, c);             /* THEN bind */
-    /* Re-run the power-up now that the wire exists, so the model
-     * enters the synchronization phase against a real line. */
-    am_kbd_model_reset(k);
+    am_kbd_bind(k, c);             /* THEN bind. And NOTHING ELSE: earlier
+                                    * revisions called am_kbd_model_reset
+                                    * here - the MACHINE-reset entry point
+                                    * as a power-on workaround - which is
+                                    * how two Gate 2 attempts' repairs
+                                    * were verified on a path no caller
+                                    * has. This helper now walks the
+                                    * documented sequence, full stop. */
 }
 
 /*
@@ -330,46 +334,119 @@ static void test_overflow_announces_itself(void)
 
 static void test_a_slow_guest_does_not_wedge_the_keyboard(void)
 {
+    /*
+     * THE PHASE SWEEP. Earlier revisions tested one silence - 200 ms -
+     * which sits inside the single safe window shorter than one sync
+     * character (8 x 143 ms = 1.144 s), and that is exactly where the
+     * alignment defect hid: any longer boot answered a STALE SP latch
+     * at an arbitrary receiver phase, and every later byte landed torn,
+     * permanently. At 2.1 s an ordinary keypress reached the guest as
+     * $FA. So this regression sweeps silences ACROSS the sync
+     * character's period, one per phase, plus the manual's own scale:
+     * node0177's cold-boot branch says "the keyboard may continue this
+     * process for SEVERAL MINUTES", so one trial waits three virtual
+     * minutes. (Its hot-plug branch - "no more than eight clocks will
+     * be needed" - is about a RUNNING computer answering promptly, and
+     * is what defines sync as byte framing; quoting it for the
+     * cold-boot case is the mis-reading that hid the defect.)
+     */
+    static const uint32_t k_silence_ms[] = {
+        200u, 1200u, 1300u, 1450u, 1600u, 1750u, 1900u, 2050u, 2100u,
+        3000u, 180000u
+    };
+    unsigned t;
+
+    printf("regression: slow guests at EVERY phase of the sync character:\n");
+
+    for (t = 0u; t < sizeof(k_silence_ms) / sizeof(k_silence_ms[0]); t++) {
+        am_kbd_model_t k;
+        am_cia_t c;
+        uint8_t out[8];
+        int n;
+        uint32_t ms;
+
+        bind_fresh(&k, &c);
+        (void)rd(&c, AM_CIA_REG_ICR);            /* CIA setup clears ICR */
+        for (ms = 0u; ms < k_silence_ms[t]; ms++) {
+            unsigned u;
+            for (u = 0u; u < 10u; u++) {
+                am_kbd_model_tick(&k, 100u);     /* 1 ms per outer step */
+            }
+        }
+        n = sync_and_drain(&k, &c, out, 8);
+        if (!(n >= 2 && out[n - 2] == AM_KBD_SP_POWERUP_BEG
+                  && out[n - 1] == AM_KBD_SP_POWERUP_END)) {
+            printf("  [FAIL] silence %u ms: stream does not end {FD,FE} (n=%d)\n",
+                   (unsigned)k_silence_ms[t], n);
+            g_failures++;
+            continue;
+        }
+        (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
+        n = guest_run(&k, &c, out, 8, 4000);
+        if (!(n == 1 && out[0] == 0x35u)) {
+            printf("  [FAIL] silence %u ms: key $35 arrived as $%02X - MISALIGNED\n",
+                   (unsigned)k_silence_ms[t], n ? out[0] : 0u);
+            g_failures++;
+            continue;
+        }
+        printf("  [PASS] silence %u ms: stream ends {FD,FE} and $35 arrives as $35\n",
+               (unsigned)k_silence_ms[t]);
+    }
+}
+
+/*
+ * The two conventions Gate 2 attempt 3 found unpinned from below.
+ */
+static void test_sync_cadence_and_line_respect(void)
+{
     am_kbd_model_t k;
     am_cia_t c;
-    uint8_t out[8];
-    int n;
-    int i;
 
-    printf("regression: a guest slower than 143 ms must not wedge the keyboard:\n");
+    printf("regression: the sync cadence, pinned from BELOW, and the held line:\n");
 
     bind_fresh(&k, &c);
+    /* 143 ms is sourced (node0177's "slowly" hyperlinks node0176#line8).
+     * A mutant that clocks FASTER - 50 ms, say - previously survived
+     * every suite: nothing pinned the interval from below. */
+    am_kbd_model_tick(&k, 142000u);
+    CHECK(c.sdr_bits == 0u,
+          "no sync bit before 143 ms have elapsed - the cadence is node0176's, "
+          "pinned from below");
+    am_kbd_model_tick(&k, 2000u);
+    CHECK(c.sdr_bits == 1u, "and the first bit lands once they have");
 
     /*
-     * The guest does what every guest does during CIA setup - it
-     * clears pending interrupts by reading ICR - and then takes 200 ms
-     * to become responsive. node0177 permits far worse than that:
-     * "the keyboard may continue this process for SEVERAL MINUTES as
-     * the computer struggles to boot up and get running. The keyboard
-     * must continue clocking out 1s for however long is necessary."
-     *
-     * Before the synchronization phase existed, this deadlocked the
-     * keyboard PERMANENTLY: the model presented $FD at t=0, gave up
-     * 143 ms later into a resync state it had no way to leave, and no
-     * keystroke ever reached the guest again for the rest of the
-     * session. It was not a corner case - it was every real boot.
+     * D9.2 covers the sync path too - and the ASSERTABLE consequence is
+     * phase agreement, not the guard itself. A first spelling of this
+     * test asserted sdr_bits directly and the guard's removal SURVIVED
+     * it: the CIA's own SPMODE gate discards edges either way, so the
+     * register looks identical. What the guard actually protects is
+     * the model's phase BOOKKEEPING - without it, sync_bits counts
+     * bits the CIA never saw, the two counters diverge, and the
+     * alignment padding then pads to the WRONG phase: torn bytes
+     * return through the very mechanism built to prevent them. So:
+     * hold the line across two sync intervals mid-character, release,
+     * finish the boot, and assert a real key still arrives intact.
      */
-    (void)rd(&c, AM_CIA_REG_ICR);
-    for (i = 0; i < 20000; i++) {
-        am_kbd_model_tick(&k, 10u);
+    {
+        uint8_t out[8];
+        int n;
+
+        (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);
+        am_kbd_model_tick(&k, 400000u);           /* 2-3 intervals, held */
+        (void)am_cia_write(&c, AM_CIA_REG_CRA, 0x00u);
+        n = sync_and_drain(&k, &c, out, 8);
+        CHECK(n >= 2 && out[n - 2] == AM_KBD_SP_POWERUP_BEG
+                  && out[n - 1] == AM_KBD_SP_POWERUP_END,
+              "after a line held across sync intervals, the boot still completes "
+              "{...,FD,FE}");
+        (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
+        n = guest_run(&k, &c, out, 8, 4000);
+        CHECK(n == 1 && out[0] == 0x35u,
+              "and a key still arrives INTACT - the model's phase count and the "
+              "CIA's agree, because sync bits are clocked only into a line the "
+              "guest has released (D9.2 on the sync path)");
     }
-
-    n = sync_and_drain(&k, &c, out, 8);
-    CHECK(n == 3 && out[1] == AM_KBD_SP_POWERUP_BEG && out[2] == AM_KBD_SP_POWERUP_END,
-          "*** after a 200 ms boot the guest still receives its power-up stream - the "
-          "keyboard waited, as node0177 requires, instead of giving up");
-
-    /* And the keyboard is genuinely alive afterwards, not merely past
-     * one stream. */
-    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
-    n = guest_run(&k, &c, out, 8, 4000);
-    CHECK(n == 1 && out[0] == 0x35u,
-          "and a keystroke pressed afterwards arrives normally");
 }
 
 static void test_an_event_inside_the_handshake_pulse_is_not_lost(void)
@@ -424,6 +501,7 @@ int main(void)
     test_reset_is_out_of_band();
     test_overflow_announces_itself();
     test_a_slow_guest_does_not_wedge_the_keyboard();
+    test_sync_cadence_and_line_respect();
     test_an_event_inside_the_handshake_pulse_is_not_lost();
 
     if (g_failures == 0) {

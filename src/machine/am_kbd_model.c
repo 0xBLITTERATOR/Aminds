@@ -97,6 +97,34 @@ static void present(am_kbd_model_t *m, uint8_t logical)
 
     if (m->cia != NULL) {
         /*
+         * THE ALIGNMENT OBLIGATION (D9.4 as amended - option (a),
+         * ratified by Francesco 2026-09-02). "Achieving sync" MEANS
+         * the receiver's byte framing is established: node0177's own
+         * hot-plug sentence - "no more than eight clocks will be
+         * needed to achieve sync" - is only true of a mechanism that
+         * ends at a byte boundary. On a slow cold boot the guest
+         * answers a STALE SP latch while sync bits kept arriving, so
+         * the receiver can be mid-character here; without this
+         * padding every subsequent byte lands torn, permanently -
+         * at 2.1 s of boot silence an ordinary keypress reached the
+         * guest as $FA (Gate 2 attempt 3, reproduced).
+         *
+         * The model can guarantee the property without reaching into
+         * the CIA, because D9.1 makes it the pin's ONLY driver: its
+         * own count of clocked bits IS the receiver's phase. The
+         * padding bits are sync 1s (electrical low); the character
+         * they complete is overwritten by the real byte below before
+         * the guest can observe it, so the ONLY observable of this
+         * loop is the guarantee itself.
+         */
+        while (m->sync_bits != 0u) {
+            (void)am_cia_serial_input(m->cia, 0, 1);
+            (void)am_cia_serial_input(m->cia, 0, 0);
+            (void)am_cia_serial_input(m->cia, 0, 1);
+            m->sync_bits = (uint8_t)((m->sync_bits + 1u) & 7u);
+        }
+
+        /*
          * BOUND: clock the encoded byte through R0419's receiver, MSB
          * first, one CNT pulse per bit exactly as node0173 describes
          * the keyboard doing it ("the keyboard starts the transmission

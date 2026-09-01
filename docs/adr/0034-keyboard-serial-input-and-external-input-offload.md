@@ -327,7 +327,22 @@ violated at two of three call sites, and both suites stayed green:
      level is always **sampled**, never assumed. Asserting a level it
      has not read let the model fabricate a handshake edge and
      acknowledge a byte the guest never received.
-  4. **The power-up synchronization phase, normative and sourced.**
+  4. **The power-up synchronization phase, normative and sourced —
+     AMENDED 2026-09-02, option (a) ratified by Francesco: the phase's
+     completion obligation IS receiver byte-alignment.** "Achieving
+     sync" means the framing is established — node0177's own hot-plug
+     sentence, "no more than eight clocks will be needed to achieve
+     sync", is only true of a mechanism that ends at a byte boundary.
+     On a slow cold boot the guest answers a STALE SP latch while sync
+     bits kept arriving, so nothing in the corpus states what
+     re-aligns the receiver; the ratified answer is that the model
+     GUARANTEES it, which it can do without hidden coupling because
+     D9.1 makes it the pin's only driver — its own count of clocked
+     bits IS the receiver's phase, and it pads the in-flight character
+     to a boundary before presenting any byte. The rejected
+     alternative (the misalignment as genuine hardware behaviour,
+     rowed and asserted) is reopenable on hardware evidence.
+     The original clause follows.**
      After power-on or restart the keyboard **transmits nothing**
      until the guest has acknowledged once. node0177: *"it must not
      transmit anything until it has achieved synchronization with the

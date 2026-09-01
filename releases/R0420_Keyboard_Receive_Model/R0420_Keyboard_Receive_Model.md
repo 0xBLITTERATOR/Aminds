@@ -59,7 +59,26 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   both new depth assertions were tautologies written in terms of the
   constant they existed to pin, and a commit message had claimed a
   mutation failed when it had passed.
-- **Gate 2, attempt 3:** pending.
+- **Gate 2, attempt 3 (2026-09-01): FAIL.** Its central finding was
+  the deepest of the series: **the sync phase clocked bits but never
+  established BYTE ALIGNMENT.** Any boot silence longer than one sync
+  character (1.144 s) left the CIA mid-byte when the guest answered
+  the stale SP latch, and every keystroke afterwards was permanently
+  torn — at 2.1 s an ordinary keypress arrived as `$FA`. The suite
+  could not see it: its slow-guest regression stopped at 200 ms,
+  inside the single safe window, and `bind_fresh` still walked the
+  machine-reset path. Third consecutive attempt in which a repair had
+  been verified only on the path the harness walks. Also: the
+  "as-supplied" reference copy was not as supplied; the spec's
+  annotation claimed body corrections it had not made; an orphaned
+  `verify` banner; four undisclosed mutation survivors.
+- **The alignment question — Francesco's, decided 2026-09-02: option
+  (a).** The phase's completion obligation IS alignment (D9.4 as
+  amended), guaranteed by the model as the pin's only driver.
+  Implemented, mutation-tested, and asserted across eleven silences
+  spanning every phase of the sync character plus three virtual
+  minutes.
+- **Gate 2, attempt 4:** pending.
 - **Gate 5:** not reached.
 
 ## Acceptance

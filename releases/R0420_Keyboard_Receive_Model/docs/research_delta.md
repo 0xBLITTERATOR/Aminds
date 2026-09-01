@@ -184,8 +184,16 @@ candidates, neither derivable from the swept corpus:
    owner, a trigger, and an oracle scenario that ASSERTS it.
 
 Either answer amends ratified D9.4/D9.5, which neither this record
-nor any Gate may do. **Owner: Francesco. This is R0420's one open
-blocking question.**
+nor any Gate may do.
+
+**CLOSED by Francesco, in writing, 2026-09-02: option (a).** The sync
+phase's completion obligation IS alignment, and the model guarantees
+it — implemented as padding of the in-flight character in `present()`,
+mutation-tested (removing the padding fails nine assertions of the
+phase sweep), and asserted across eleven boot silences spanning every
+phase of the sync character plus node0177's own "several minutes"
+scale. Option (b) — the misalignment as genuine hardware behaviour —
+remains reopenable on hardware evidence.
 
 ### A naming gap, recorded because every artifact has been silently assuming it
 **`/KBRST` does not appear anywhere in the 745-node corpus:**
