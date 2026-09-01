@@ -1,3 +1,12 @@
+/*
+ * THE REFERENCE EXACTLY AS FRANCESCO SUPPLIED IT - restored from commit
+ * 883390f at R0420's Gate 2 attempt 3, because the copy previously saved
+ * under this name had been edited twice (the eager present, the depth cap)
+ * to track the real model, while the filename and two artifacts claimed it
+ * was unmodified. A claim of provenance the repository contradicts is the
+ * same defect class as a false mutation claim in a commit message, and it
+ * got the same treatment: restored to the truth, on the record.
+ */
 // ============================================================================
 // Aminds - Virtual CIA-A keyboard-receive model (Solution B)
 // File : am_kbd_model_ref.c
@@ -15,13 +24,9 @@
 #include "am_kbd_model.h"
 
 // --- FIFO of logical bytes awaiting transmission ----------------------------
-static uint32_t fifo_count(const am_kbd_model_t *m) {
-    return (m->head - m->tail) & AM_KBD_FIFO_MASK;
-}
 static bool fifo_push(am_kbd_model_t *m, uint8_t b) {
     uint32_t next = (m->head + 1u) & AM_KBD_FIFO_MASK;
-    if (next == m->tail) return false;                 // ring exhausted
-    if (fifo_count(m) >= AM_KBD_FIFO_DEPTH) return false;  // node0198: ten
+    if (next == m->tail) return false;          // full
     m->fifo[m->head] = b;
     m->head = next;
     return true;
@@ -88,30 +93,15 @@ bool am_kbd_post_event(am_kbd_model_t *m, am_kbd_event_t ev) {
     switch (ev.kind) {
         case AM_KBD_EV_MAKE:    logical = (uint8_t)(ev.code & 0x7Fu);                    break;
         case AM_KBD_EV_BREAK:   logical = (uint8_t)((ev.code & 0x7Fu) | AM_KBD_UP_FLAG); break;
-        case AM_KBD_EV_RESET:   am_kbd_post_reset(m); return true;
-        case AM_KBD_EV_STATUS:
-            /* Detach implies release-all. The model has no key-state
-             * table (it is transport-agnostic and receives already-
-             * serialized events), so there is nothing to release here;
-             * R-b decides whether release-all is the boundary's job or
-             * the model's. Attach is a no-op. */
-            return true;
+        case AM_KBD_EV_SPECIAL: logical = ev.code;                                       break;
         default: return false;
     }
     if (!fifo_push(m, logical)) {
-        // Buffer overflow: the keyboard announces $FA (D3.3). The overflowing
-        // event is dropped and $FA goes ahead of the survivors (CC-39).
+        // Buffer overflow: the keyboard announces $FA (D3.3). Overflowed event
+        // is dropped (drop-policy is a [G0]/spec detail).
         m->pending_fa = true;
-        try_present(m);
         return false;
     }
-    // BROUGHT INTO AGREEMENT WITH THE REAL MODEL at R0420's Gate 2. This
-    // sketch presented lazily, at the next tick; the real model presents on
-    // arrival. The difference is guest-visible in exactly one place and the
-    // strengthened oracle found it: the keyboard's capacity is the 10-keycode
-    // type-ahead buffer (node0198) PLUS whatever is already being transmitted,
-    // so eleven events are accepted, not ten. Presenting lazily loses that one.
-    try_present(m);
     return true;
 }
 

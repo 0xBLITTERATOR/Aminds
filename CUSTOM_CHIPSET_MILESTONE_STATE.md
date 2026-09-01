@@ -600,12 +600,12 @@ commit message. Both rounds are recorded in the Release Document. Folder:
 - **The real model** is `src/machine/am_kbd_model.c`, inside
   `aminds_machine`; the golden reference stays in `tests/`, which is
   what the spec's own §5 requires.
-- **Acceptance — one contract, two implementations, one wired path.**
-  The same oracle SOURCE FILE runs against the reference
-  (`test_am_kbd_model`) and against the real model
-  (`test_am_kbd_real`); `test_kbd_cia_integration` drives the bound
-  path with a guest that reads the way DiagROM reads, and carries
-  node0174's worked example end to end (`{$35,$B5}`).
+- **Acceptance** — `test_am_kbd_real` (the oracle against the real
+  model) and `test_kbd_cia_integration` (the bound path, a guest that
+  reads the way DiagROM reads, node0174's worked example end to end).
+  The supplied reference was RETIRED at Gate 2 attempt 2/3: it
+  predates three ratified D9 clauses and keeping it green had made it
+  a mirror; preserved as-supplied under the release.
 - **Three defects the oracle could not have found**, all in the
   wiring: init preserving the CIA binding across its memset (garbage
   pointer on a fresh struct); the keyboard never releasing SP after

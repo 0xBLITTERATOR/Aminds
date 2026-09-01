@@ -87,13 +87,13 @@ ordinary make/break of `0x62` with the lock state in the up/down flag.
 ## 2. State (the model struct)
 
 A small ring FIFO of **logical bytes** awaiting transmission, plus the
-transmit/handshake state machine (`IDLE`, `WAIT_HS`, `RESYNC`), a virtual clock
+transmit/handshake state machine (`IDLE`, `WAIT_HS`, `SYNC`, `RESYNC`), a virtual clock
 (`now_us`/`present_us` — host-testable time, no wall clock), the in-flight byte,
 the guest-visible `current_sdr`/`sp_pending`, a held byte for lost-sync resend,
 an overflow-owed flag, and the `/KBRST` line. Full layout in `am_kbd_model.h`.
 
 A **logical byte** is: an Amiga raw key code `0x00..0x7F` for a make; the same
-`| 0x80` for a break; or a special code (`0x78/0xF9/0xFA/0xFD/0xFE`) as-is. The
+`| 0x80` for a break; or a special code (`0xF9/0xFA/0xFD/0xFE` — `0x78` struck: D3.6 refuses it for the A500) as-is. The
 value the guest sees in SDR is `am_kbd_wire_encode(logical)`.
 
 ---
@@ -149,11 +149,11 @@ confirm, from the **Authorized Technical Ground Truth**:
   `am_kbd_model_tick` ↔ the machine time feed — become the real CIA register
   semantics (ICR read clears SP, etc.).
 - **R-b — keyboard receive model.** Implements the FIFO + state machine +
-  special stream behind the event boundary, fed by Ordered Input Events. The
-  reference `am_kbd_model_ref.c` is its behavioural spec; the real code must
-  pass this same `test_am_kbd_model.c`.
-- The reference file is **not** shipped into the emulator — it is the golden
-  model, in the R0415/MCL68 external-oracle tradition.
+  special stream behind the event boundary, fed by Ordered Input Events.
+  *(Updated at Gate 2 attempt 3: the reference was RETIRED — it predates
+  three ratified D9 clauses and had become a mirror. The real model's
+  acceptance is the oracle plus the CIA-bound integration suite. The
+  reference survives as-supplied beside this spec, as history.)*
 
 ---
 

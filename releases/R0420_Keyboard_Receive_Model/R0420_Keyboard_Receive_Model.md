@@ -70,7 +70,7 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
    phase, and keeping it green had required editing it twice to track
    the real model — which made it a mirror, not an independent check.
    Preserved unmodified under this release's `tests/host/`.
-3. **`test_kbd_cia_integration`** — the bound path, which the oracle
+2. **`test_kbd_cia_integration`** — the bound path, which the oracle
    cannot reach: a guest that polls ICR bit 3, reads SDR,
    recovers the code with `~ror(SDR,1)` exactly as DiagROM does, and
    handshakes by toggling SPMODE. It carries the manual's own worked

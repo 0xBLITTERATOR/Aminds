@@ -1617,11 +1617,6 @@ target_link_libraries(test_ports PRIVATE aminds_machine)
 add_executable(test_cia_serial tests/machine/test_cia_serial.c)
 target_link_libraries(test_cia_serial PRIVATE aminds_machine)
 
-# R0419: the keyboard-model host oracle (ADR-0034 D6). It is the CONFORMANCE
-# CONTRACT the R-b keyboard model must pass; am_kbd_model_ref.c is the golden
-# reference implementation that makes it executable today. It links no
-# emulator code on purpose - it is a pure behavioural contract, and it is in
-# `verify` so the contract cannot drift while R-b is built against it.
 # R0420 Gate 2 attempt 2: THE GOLDEN REFERENCE IS RETIRED FROM `verify`.
 #
 # It was Francesco's supplied pre-Gate-0 behavioural sketch, kept here so the
@@ -1636,9 +1631,10 @@ target_link_libraries(test_cia_serial PRIVATE aminds_machine)
 #   - a common-mode error in the shared header was invisible to both anyway,
 #     which attempt 1 demonstrated by mutation.
 #
-# It is preserved unmodified-as-supplied at
-# releases/R0420_Keyboard_Receive_Model/tests/host/am_kbd_model_ref.as_supplied.c
-# for the record. The oracle's correctness is now checked by something
+# It is preserved AS-SUPPLIED (restored from commit 883390f at attempt 3 -
+# the copy first saved under that name had itself been edited, which attempt 3
+# caught) at
+# releases/R0420_Keyboard_Receive_Model/tests/host/am_kbd_model_ref.as_supplied.c. The oracle's correctness is now checked by something
 # stronger than a mirror: the integration suite drives the real CIA with a
 # guest written the way DiagROM writes one, and every mechanism is
 # mutation-tested. Reversible if Francesco wants the second reading back.
@@ -2437,7 +2433,6 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_ports>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
     COMMAND $<TARGET_FILE:test_cia_serial>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard-model host oracle, the conformance contract for the R-b receive model - test suite..."
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard-model oracle against the real model - test suite..."
     COMMAND $<TARGET_FILE:test_am_kbd_real>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard model bound to CIA-A, the whole documented path - test suite..."

@@ -5,10 +5,9 @@
 //
 // STATUS: the CONFORMANCE CONTRACT for the R-b keyboard-receive model, scoped
 // IN by R0419 and registered in `verify` so it cannot drift while R-b is built
-// against it. Host-buildable (no Pico SDK, no Pi SDK). am_kbd_model_ref.c is a
-// REFERENCE implementation that makes the contract executable today; R-b's real
-// model must pass the SAME oracle and then replaces the reference as the thing
-// under test.
+// against it. Host-buildable (no Pico SDK, no Pi SDK). the real model
+// (src/machine/am_kbd_model.c) is the thing under test; the supplied reference
+// was retired at R0420's Gate 2 and survives as-supplied in the release folder.
 //
 // ADR-0034 is RATIFIED (2026-08-29), D1 and D9 included. Where this header and
 // the ADR disagree, THE ADR WINS and this file is the defect - which is how

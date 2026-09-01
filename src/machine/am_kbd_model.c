@@ -159,7 +159,7 @@ static void present(am_kbd_model_t *m, uint8_t logical)
 }
 
 /*
- * THE TRANSMIT PRECONDITION (ADR-0034 D9.2, proposed). A byte may be
+ * THE TRANSMIT PRECONDITION (ADR-0034 D9.2, RATIFIED 2026-08-29). A byte may be
  * presented only into a line the guest has released. It is enforced
  * HERE, in the one function every presentation path goes through -
  * rev 1 guarded only the tick, and the two unguarded paths

@@ -154,6 +154,39 @@ does to drives, not the keyboard's own path. Recorded because it is the
 closest thing to A500 reset evidence in the corpus, and the light-pen /
 `/KBRST` owner will want it. Owner: Francesco, with D3.6's gap.
 
+### node0177's "eight clocks" sentence — dispositioned in its own branch, and it opens the question only Francesco can close
+
+node0177 has two branches, and revision 3's suite quoted the wrong one:
+
+- **Cold boot** ("plugged in before power-up"): *"the keyboard may
+  continue this process for several minutes as the computer struggles
+  to boot up"* — clocking is UNBOUNDED.
+- **Hot plug** ("plugged in after power-up"): *"no more than eight
+  clocks will be needed to achieve sync"* — because a RUNNING computer
+  handshakes promptly in response to SP, before the next 143 ms bit
+  arrives, so the receiver is at a byte boundary when the keyboard
+  stops.
+
+The hot-plug sentence is the one that says what *achieving sync*
+MEANS: the framing is established. And it exposes the open question
+Gate 2 attempt 3 found reproducibly: on a **slow cold boot**, the
+guest's first handshake answers a stale SP latch at an arbitrary
+receiver phase — sync bits kept arriving after the latch was set — and
+nothing in the corpus states what re-establishes byte alignment. The
+candidates, neither derivable from the swept corpus:
+
+1. **The sync phase's completion obligation IS alignment** — the model
+   guarantees the receiver sits at a byte boundary when sync
+   completes (it can: it is the pin's only driver, D9.1, so its own
+   bit count IS the receiver's phase).
+2. **The misalignment is genuine hardware behaviour** and recovery is
+   the guest driver's job — in which case it must be rowed with an
+   owner, a trigger, and an oracle scenario that ASSERTS it.
+
+Either answer amends ratified D9.4/D9.5, which neither this record
+nor any Gate may do. **Owner: Francesco. This is R0420's one open
+blocking question.**
+
 ### A naming gap, recorded because every artifact has been silently assuming it
 **`/KBRST` does not appear anywhere in the 745-node corpus:**
 
