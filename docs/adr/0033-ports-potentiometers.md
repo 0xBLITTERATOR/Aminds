@@ -1,7 +1,20 @@
 # ADR-0033 — Controller Ports and Potentiometers
 
-- **Status:** **Proposed — revision 4** (2026-08-29). Revisions 1
-  and 2 were both rejected at Gate 2 (attempt 1: FAIL / UNSOUND;
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-29** —
+  revision 4, together with R0418 as a whole.
+  **Gate 2 is thereby closed by the final authority** (Manifest,
+  *Human and AI Collaboration*: Gate 2's verdict is a recommendation;
+  the decision is Francesco's).
+  **One thing this ratification does not have, and the record says so
+  plainly:** revision 4 has never been reviewed. Attempt 4's two
+  reviewers both terminated on an account limit before running, and
+  rev 4's central repair — moving the quadrature step out of the tick
+  and into the seam — is a design change no reviewer has seen. Each of
+  the three previous repairs introduced a new defect that the next
+  review caught. That history is why an attempt-4 review is being run
+  anyway, as a check on the implementation rather than as a gate:
+  a defect found now is cheaper than one found at Gate 4.
+  Revisions 1 and 2 were both rejected at Gate 2 (attempt 1: FAIL / UNSOUND;
   attempt 2: FAIL / UNSOUND on a single blocking finding both
   reviewers reached independently; attempt 3: FAIL / SOUND WITH
   CONDITIONS — the reviewers diverged on severity but agreed the

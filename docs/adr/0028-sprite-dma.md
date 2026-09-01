@@ -313,8 +313,8 @@ are Denise's, on the named deferral list (F-SP11).
   ownership: the chipset owns all 56 new fields; Denise, when it
   arrives, is a READER, never a second owner.
 
-  > **AMENDED IN PLACE by ADR-0033 D8 (R0418, 2026-08-29 —
-  > PROPOSED, pending Francesco's ratification).** C-13's admission
+  > **AMENDED IN PLACE by ADR-0033 D8 (R0418) — RATIFIED by
+  > Francesco, in writing, 2026-08-29, together with R0418.** C-13's admission
   > test above ("Agnus's own DMA writes it") does not admit
   > JOY0DAT/JOY1DAT/JOYTEST, which R0418 must model: they are
   > Denise-column registers (node0060), their quadrature pins enter

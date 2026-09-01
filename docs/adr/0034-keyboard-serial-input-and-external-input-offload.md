@@ -1,13 +1,18 @@
 # ADR-0034 — Keyboard Serial Input and the External-Input Offload
 
-- **Status:** **Proposed — rev 3** (2026-08-29). R0419's Gate 2 returned **PASS WITH CONDITIONS**; this revision applies the ones that touch the ADR (7, and the D2/D3.6 wording of 9). rev 1 was a
-  pre-Gate-0 draft; **the Gate 0 primary-source record now exists**
-  (`releases/R0419_CIA_A_Serial_Shift/docs/research_keyboard_serial_ground_truth.md`,
-  findings F-KB1…F-KB11) and every `[G0]` tag below is discharged
-  against it or explicitly recorded as an open source gap. **One thing
-  still gates ratification: Francesco's approval of the D1 variant
-  decision** — an Architectural-Authority call (§6.3) that is his
-  alone and that no Gate can make.
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-29** — rev 3.
+  **D1 (variant B: the RP2040 decodes HID and emits an event stream;
+  the Pi consumes events, never a bit-level wire) is ratified**, which
+  was the Architectural-Authority decision (§6.3) no Gate could make.
+  The Gate 0 primary-source record exists
+  (`releases/R0419_CIA_A_Serial_Shift/docs/research_keyboard_serial_ground_truth.md`
+  rev 2, findings F-KB1…F-KB11); every `[G0]` tag is discharged against
+  it or recorded as an open source gap. R0419's Gate 2 returned PASS
+  WITH CONDITIONS and rev 3 applies the conditions touching this ADR.
+  **What ratification does NOT close**, and is listed so it is not
+  mistaken for closed: the A500 `/KBRST` source gap (D3.6 — owner
+  Francesco), the overflow drop policy (a convention for R-b), and the
+  oracle's reset conventions.
 - **ADR number:** **0034, definitive.** The Input milestone's first
   release (R0419) claims it, per rev 1's own provision.
 - **Release:** the first release of the **Input milestone**, which this
@@ -103,14 +108,16 @@ contest is **fidelity + determinism + risk**.
 
 ## Decision
 
-**D1 — Adopt variant B.** The external USB keyboard is handled by an
+**D1 — Adopt variant B. RATIFIED 2026-08-29.** The external USB keyboard is handled by an
 RP2040 that decodes HID and emits a fixed-format **event** stream; the
 Pi consumes events, not a bit-level wire. Rationale: indistinguishability
 is decided at the CIA-A model, which B feeds most cleanly and
 deterministically; A's and C's wire fidelity is not guest-observable
 and costs real-time risk; B is the only candidate that natively solves
-USB. This is the Architectural-Authority decision that requires
-Francesco's ratification.
+USB. This was the Architectural-Authority decision reserved to Francesco
+(§6.3), and he ratified it in writing on 2026-08-29. The variant is
+now fixed: R-c consumes packets, R-d produces them, and no release may
+reintroduce wire-level sampling on the Pi without reopening this ADR.
 
 **D2 — Layering and invariant.** The path is fixed as:
 `USB keyboard → [RP2040: HID decode + keymap + packetizer] → UART/SPI

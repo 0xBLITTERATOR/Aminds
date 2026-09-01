@@ -522,7 +522,31 @@ Gate 0, Gate 1, Gate 3 and Gate 4 are complete; **Gate 2 is owed**
 - **R0418 remains stalled at Gate 2 attempt 4** — its two reviewers
   terminated on the same weekly limit before R0419 opened.
 
-**Next action:** re-run **R0418's Gate 2 attempt 4**; then **R-b —
+### RATIFICATIONS, 2026-08-29 (Francesco, in writing)
+
+- **ADR-0034 D1 — variant B — RATIFIED.** The transport is fixed: the
+  RP2040 decodes HID and emits an event stream; the Pi consumes
+  events, never a bit-level wire. No later release may reintroduce
+  wire sampling on the Pi without reopening ADR-0034. Still open and
+  NOT closed by this: the A500 `/KBRST` source gap (D3.6, owner
+  Francesco), the overflow drop policy, and the oracle's reset
+  conventions.
+- **R0418 — RATIFIED**, with ADR-0033 rev 4 and the ADR-0028 C-13
+  amendment. **Gate 2 is closed by the final authority.** R0418 may
+  proceed to Gate 3.
+  **Recorded plainly, because it is the one thing the ratification
+  does not supply:** rev 4 has never been reviewed by anyone. Attempt
+  4's reviewers both died on an account limit before running, and rev
+  4's central repair — the quadrature step moving out of the tick and
+  into the seam — is a design change no reviewer has seen. Each of the
+  three prior repairs introduced a new defect the next review caught.
+  An attempt-4 review is therefore being run **as an implementation
+  check, not as a gate**: it cannot block a ratified release, and a
+  defect found now costs less than one found at Gate 4.
+
+**Next action:** **R0418's Gate 3** (Opus, per rule 13 and its own
+Gate 2 recommendation), with the attempt-4 review folded in as it
+returns; then **R-b —
 Keyboard Receive Model**,
 whose acceptance is `test_am_kbd_model.c` green against the real
 model rather than the reference. R-b inherits four things from this
