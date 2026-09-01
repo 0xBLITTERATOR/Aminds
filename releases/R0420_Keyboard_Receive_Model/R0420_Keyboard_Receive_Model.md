@@ -1,7 +1,8 @@
 # R0420 — Keyboard Receive Model (R-b)
 
-**Status:** rev 5, implemented, suites green, **awaiting Gate 2
-attempt 7** — **Date opened:** 2026-08-29; rev 4: 2026-09-02 — **ADR:** ADR-0034 (RATIFIED
+**Status:** rev 5, **Gate 2 PASSED WITH CONDITIONS (attempt 7,
+2026-09-02, both conditions discharged)** — awaiting Francesco's
+ratification of D9.7 and his Gate 5 freeze — **Date opened:** 2026-08-29; rev 4: 2026-09-02 — **ADR:** ADR-0034 (RATIFIED
 2026-08-29, **including D9**, which this release's own Gate 2 forced
 into existence) — R-b of `release_plan_input.md` §2.
 
@@ -137,7 +138,16 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   that walks the previously-avoided path (adjacent CRA writes, 1 µs
   pulse, coalescing, reset) and fails 39 assertions when the latch is
   removed.
-- **Gate 2, attempt 7:** pending.
+- **Gate 2, attempt 7 (2026-09-02): PASS WITH CONDITIONS.** The
+  reviewer verified against the compiled binaries, not the prose:
+  re-ran the deadlock probe (leaves SYNC, key byte-aligned), mutated
+  the latch itself (39 assertions fall), confirmed R0419's CIA suites
+  pass on the changed CRA handler, and found the seam-ownership
+  pattern clean under §15.6/§16.3. Two conditions, both artifact
+  completeness and neither on the code: a rev-4 revision-history entry
+  for ADR-0034 (the Status header claimed rev 4 while the history
+  stopped at rev 3), and disclosure of the trailing-edge equivalent
+  mutant for parity with the M22 discipline. **Both discharged.**
 - **Gate 5:** not reached.
 
 ## Acceptance
@@ -236,6 +246,31 @@ made now and on the record: **it is not added**, because the model
 references no `am_cpu`, `am_bus_*` or `am_memory_*` symbol — verified by
 sweep — and reaches the machine only through `am_cia_*`. It becomes a
 participant the moment it touches the bus, which it must not.
+
+## What the freeze record must carry
+
+Gate 2 attempt 7 (PASS WITH CONDITIONS) named the items a freeze must
+carry forward explicitly:
+
+- **D9.7 (the handshake pulse latch) is PROPOSED, not yet ratified** —
+  Francesco's, and the freeze cannot precede it. D9.4 option (a) is
+  already ratified (2026-09-02).
+- **`am_cia_serial_phase` and `am_cia_sp_pulse_take` extend R0419's
+  still-unfrozen serial surface**; R0419's spec §4 already lists both,
+  and R0419 must freeze with them present.
+- **The CC-40 `/KBRST` departure remains Francesco's Architectural-
+  Authority call** (§6.3), on the conservatism ground.
+- **Two disclosed EQUIVALENT mutants**, named so a future reader does
+  not mistake either for missing coverage: **M22** (the sync-path line
+  guard — no observable once the phase is read from its owner) and
+  **the latch's arming edge** (leading vs trailing: acknowledgement
+  has no consequence until `try_present`, which is gated on
+  `line_is_free` regardless of which edge armed the latch, so the two
+  are observationally indistinguishable for any low-then-high
+  handshake; the code implements node0173's faithful leading edge).
+- **The accuracy-classified divergences**: no physical wire under
+  solution B; the whole original code delivered on recovery where
+  hardware sends garbage; the CNT-edge-counting corner.
 
 ## Bare-metal validation
 

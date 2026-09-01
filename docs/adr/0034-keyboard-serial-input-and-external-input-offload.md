@@ -516,6 +516,24 @@ route its edges into Timer A, so the classification stands as written
 
 ## Revision history
 
+*(Newest first below rev 0. Attempt 6 found the Status header claiming
+rev 4 while this section stopped at rev 3; this entry closes that gap.)*
+
+- **rev 4, 2026-09-02** — the three 2026-09-02 amendments plus the
+  attempt-6 clause repairs, all from R0420's Gate 2 series and all
+  Francesco's: **D9.4 option (a)** — the sync phase's completion
+  obligation IS receiver byte-alignment (ratified 2026-09-02);
+  **D9.4's mechanism clause** — alignment discharged by asking the
+  owner (`am_cia_serial_phase`) after the model-side mirror drifted
+  through unbound time and reset ordering; **D9.7 PROPOSED** — the
+  handshake pulse latch in the owner (`am_cia_t.sp_pulse`,
+  `am_cia_sp_pulse_take`) after the sampled edge lost pulses narrower
+  than a model tick. Also: D9's clauses re-ordered 1-7 (clause 7 had
+  been spliced into clause 4, orphaning a ratified obligation beneath
+  an unratified proposal); D9.3 retired (the model keeps no SP level
+  to sample); the CC-40 departure ground reconciled to conservatism
+  across all four artifacts; the Gate-0 outcome table's CC-40 row
+  corrected. **D9.7 remains PROPOSED and awaits ratification.**
 - **rev 0** — initial draft for Francesco's review.
   Not yet submitted to Gate 0/2.
 - **rev 3, 2026-08-29** — applies R0419's Gate 2 conditions that

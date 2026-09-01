@@ -575,8 +575,15 @@ and ADR D2). Per §11.2 its artifacts are never edited again.
 
 ### R-b EXECUTED — **R0420 — Keyboard Receive Model** (2026-08-29)
 
-Gates 0, 1, 3 and 4 complete; **Gate 2 FAILED SIX TIMES and is at
-attempt 7**, each failure catching a repair verified only on the path
+Gates 0, 1, 3 and 4 complete; **Gate 2 PASSED WITH CONDITIONS at
+attempt 7** (2026-09-02), after six failures each catching a repair
+verified only on the harness path — the last of them a repair that had
+been silently reverted by a `git checkout` before commit and shipped as
+a dangling declaration over a live deadlock. Attempt 7's reviewer
+verified against the compiled binaries; both conditions (an ADR rev-4
+history entry, and disclosure of an equivalent mutant) are discharged.
+**R0420 awaits Francesco's ratification of D9.7 (the handshake pulse
+latch, PROPOSED) and his Gate 5 freeze**, each failure catching a repair verified only on the path
 the harness walks. The series: (1) transmitted before synchronizing →
 permanent deadlock on the ordinary boot path; **ADR-0034 D9 drafted
 and ratified from it**. (2) The deadlock still reproducible — the
