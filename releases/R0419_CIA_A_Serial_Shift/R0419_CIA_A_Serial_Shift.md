@@ -1,6 +1,8 @@
 # R0419 — CIA-A Serial Shift (SDR / CNT / SP)
 
-**Status:** implemented, suites green, **awaiting Gate 2** —
+**Status:** implemented, suites green, **Gate 2 PASSED WITH
+CONDITIONS — all nine applied**; awaiting Francesco's approval and
+Gate 5 freeze —
 **Date:** 2026-08-29 — **ADR:** ADR-0034 rev 2 (Proposed, at Gate 2;
 D1 awaits Francesco's ratification) — the **first release of the
 Input milestone**, and R-a of `release_plan_input.md` §2.
@@ -33,13 +35,70 @@ stays deferred with its own note in the SDR write handler.
   in), `specs/cia_serial_receiver.md`, this document.
 - **Gate 3 (2026-08-29):** implemented in `am_cia.c`/`.h`;
   `tests/machine/test_cia_serial.c` written and green.
-- **Gate 4 (2026-08-29):** full `verify` green — **27,183 checks**,
-  up from 27,136 at R0417's freeze. Both new suites run inside it.
-- **Gate 2:** **pending.** Not yet run: the session's two review
-  subagents both terminated on an account weekly limit before this
-  release was opened. Gate 2 is owed before freeze, and this document
-  will not claim a verdict it does not have.
-- **Gate 5:** not reached.
+- **Gate 4 (2026-08-29):** full `verify` green — **27,187 checks**
+  after the Gate 2 repairs, up from 27,136 at R0417's freeze. Both new
+  suites run inside it.
+- **Gate 2 (2026-08-29): PASS WITH CONDITIONS** — one fresh-context
+  Opus reviewer, which independently re-derived every load-bearing
+  claim and ran `verify` itself. It confirmed the model correct
+  throughout: shift semantics, the eighth-pulse transfer, the
+  separation of shift register from SDR, MSB-first, rising-edge-only,
+  ICR bit 3 with its mask gate and read-to-clear, the open-drain
+  wired AND, and the encoding knob — which it judged **better sourced
+  than the record claimed, not worse**. No finding overturned a
+  modelled behaviour. Nine conditions, **all applied**:
+
+  1. **F-1** — the `am_cia_e_tick` INMODE comment still said "no CNT
+     driver exists this milestone ... no edge ever arrives". R0419 is
+     what made that false. Rewritten to state the divergence it
+     created; ADR-0022's deferred list amended in place (SDR shifting
+     and the SP interrupt source **discharged for the input
+     direction**, CNT edge input **restated, not discharged**); the
+     pull-up re-attributed to node0172, which states it outright
+     where the code had recorded an inference.
+  2. **F-2** — the Gate 0 record's own sweep returns **35** nodes, not
+     34, and node019A-node019D were undispositioned. Record → rev 2:
+     all four dispositioned, node0117 promoted (it is the node chapter
+     8 hyperlinks under "the CNT line" and "the SP line"), the false
+     blanket "none carries keyboard-serial content" retracted, node0172
+     and node0153 added. **node019C now sources `0x62`/`0x63`/`0x66`/
+     `0x67`** — codes three artifacts asserted with no citation.
+  3. **F-3** — the A-iv-quater discharge was stated more broadly than
+     verified. Restated with the command pasted, including the
+     case-sensitivity trap (`href`, not `HREF`). One hop out,
+     **Figure 8-10 was reachable and unopened**; it is now opened and
+     read (it cross-checks node0174's worked example: the B key is
+     printed `35`). Figure 8-11's GIF is not in the cache — named as
+     owed at R-d, where a key layout is load-bearing.
+  4. **F-4** — CC-37 claimed a silence that is not there. node0140
+     *does* address output-mode SP: "SP will remain at the level of
+     the last data bit transmitted". Rewritten in the code, the spec
+     and this document, narrowed to the handshake case both families
+     document, and stating that the model makes SP's level
+     SDR-independent.
+  5. **F-7** — the assertion named for MSB-first used `0x81`, which
+     is its own bit-reverse and could not test the property. Replaced
+     with `0xB2` and re-mutation-tested: under an LSB-first
+     implementation the assertion now fails **on its own**.
+  6. **F-5** — `am_kbd_model.h` contradicted ADR-0034 D2 (it carried
+     an `AM_KBD_EV_SPECIAL` transport for `$78`, the one code D3.6
+     refuses to model, and no `STATUS`) and hardcoded the 16-slot
+     buffer Gate 0 had already found wrong. Conformed: kinds are now
+     `{MAKE, BREAK, RESET, STATUS}`, and `AM_KBD_FIFO_DEPTH` is
+     **ten**, node0198's sourced figure. Scoped IN by this document.
+  7. **F-9/F-10/F-11** — ADR-0034 → rev 3: the seam-call contract and
+     the output-mode inversion added to D2; D3.6 re-worded to rest on
+     deferring the mechanism rather than on `/KBRST` being sourced
+     (it is not); the oracle's reset conventions rowed for R-b.
+  8. **F-8** — the unreachable `sp_drive_low` term kept deliberately,
+     now with the ADR-0033 D3 invariant-naming comment saying why;
+     the two pin accessors aligned with `am_cia_port_a_pin`'s
+     `initialized` check.
+  9. **F-11** — the AHRM's **own worked example** added to the suite:
+     node0174's B key, `$35` → transmitted `01101010`, and its
+     release `$B5` → `01101011`, clocked through this receiver.
+
+- **Gate 5:** not reached — the freeze is Francesco's to approve.
 
 ## The one thing the user asked to be certain of
 
@@ -60,6 +119,18 @@ SDR value was relied on**, which is finding **F-KB2**:
   is labelled a derivation, not a transcription.
 - **Family B — DiagROM** recovers with `~ror(SDR,1)`; complement and
   rotation commute, so that inverts to `~rol(code,1)`, **identical**.
+
+**Gate 2 strengthened this further.** node0174 — which rev 1 of the
+record mis-dispositioned — contains the manual's **own worked
+example**: "The keycode for 'B' is $35 = 00110101; due to the rotation
+of the byte, the bits transmitted are 01101010", and the release "$B5
+= 10110101. After rotating, the transmission will be 01101011". Both
+check. The same node states the polarity a *second* time, binding bit
+values to levels: "a 0 (high level) means that the key was pushed
+down, and a 1 (low level) means the key was released". So leg 3 now
+rests on two independent statements plus a worked example — still
+labelled a derivation, honestly, because the corpus never writes "SDR
+holds the complement".
 
 Verdict: **the delivered knob is correct and unchanged.** Its `[G0]`
 comment in `am_kbd_model.h` is rewritten to record the discharge, and

@@ -15,9 +15,13 @@
 #include "am_kbd_model.h"
 
 // --- FIFO of logical bytes awaiting transmission ----------------------------
+static uint32_t fifo_count(const am_kbd_model_t *m) {
+    return (m->head - m->tail) & AM_KBD_FIFO_MASK;
+}
 static bool fifo_push(am_kbd_model_t *m, uint8_t b) {
     uint32_t next = (m->head + 1u) & AM_KBD_FIFO_MASK;
-    if (next == m->tail) return false;          // full
+    if (next == m->tail) return false;                 // ring exhausted
+    if (fifo_count(m) >= AM_KBD_FIFO_DEPTH) return false;  // node0198: ten
     m->fifo[m->head] = b;
     m->head = next;
     return true;
@@ -84,7 +88,14 @@ bool am_kbd_post_event(am_kbd_model_t *m, am_kbd_event_t ev) {
     switch (ev.kind) {
         case AM_KBD_EV_MAKE:    logical = (uint8_t)(ev.code & 0x7Fu);                    break;
         case AM_KBD_EV_BREAK:   logical = (uint8_t)((ev.code & 0x7Fu) | AM_KBD_UP_FLAG); break;
-        case AM_KBD_EV_SPECIAL: logical = ev.code;                                       break;
+        case AM_KBD_EV_RESET:   am_kbd_post_reset(m); return true;
+        case AM_KBD_EV_STATUS:
+            /* Detach implies release-all. The model has no key-state
+             * table (it is transport-agnostic and receives already-
+             * serialized events), so there is nothing to release here;
+             * R-b decides whether release-all is the boundary's job or
+             * the model's. Attach is a no-op. */
+            return true;
         default: return false;
     }
     if (!fifo_push(m, logical)) {

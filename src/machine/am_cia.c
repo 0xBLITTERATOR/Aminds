@@ -140,11 +140,29 @@ am_status_t am_cia_e_tick(am_cia_t *cia)
 
     /*
      * Timer A counts E when START set and INMODE=0 (node0146: "0 =
-     * Timer A counts 02 pulses"). INMODE=1 counts CNT edges, and no
-     * CNT driver exists this milestone: CNT idles high (INFERENCE
-     * from node0141 - open drain implies a pulled-up bus; no node
-     * states a CNT pull-up directly), no edge ever arrives, the
-     * timer holds. The intra-chip SDR-output->CNT loop (node0140) is
+     * Timer A counts 02 pulses"). INMODE=1 counts CNT edges.
+     *
+     * R0419 CHANGED WHAT THIS PARAGRAPH MEANS, and says so rather
+     * than leaving the old wording to rot. Before R0419 this read
+     * "no CNT driver exists this milestone ... no edge ever arrives,
+     * the timer holds" - true by ABSENCE. R0419 adds a CNT driver
+     * (am_cia_serial_input, the keyboard's shift clock), so edges DO
+     * now arrive, and Timer A still holds: the model deliberately
+     * does NOT route them into the timer. That is a documented
+     * divergence (ADR-0034's accuracy classification: a CIA timer
+     * programmed to count keyboard CNT edges is a known unmodelled
+     * corner), not an absence, and it is rowed in the state file with
+     * an owner and a trigger. A guest that sets INMODE=1 on CIA-A
+     * while the keyboard clocks will observe a timer that should
+     * count and does not.
+     *
+     * CNT idles high - and this is now TRANSCRIBED, not inferred.
+     * The previous wording said "no node states a CNT pull-up
+     * directly"; node0172 does, for these exact lines: "Both signals
+     * are open-collector; there are pullup resistors in both the
+     * keyboard (inside the keyboard microprocessor) and the
+     * computer." (R0419 Gate 2, F-1.)
+     * The intra-chip SDR-output->CNT loop (node0140) is
      * documented-but-deferred (ADR-0022 D5's list).
      */
     if ((cia->cra & AM_CIA_CR_START) != 0u
@@ -260,9 +278,21 @@ static void serial_shift_bit(am_cia_t *cia)
 {
     uint8_t bit;
 
-    /* The pin, after the open-drain wired AND (node0141): this chip
-     * pulling SP low wins over any external high. While the guest
-     * holds the handshake low, what shifts in is that low. */
+    /*
+     * The pin, after the open-drain wired AND (node0141): this chip
+     * pulling SP low wins over any external high.
+     *
+     * The sp_drive_low term is UNREACHABLE TODAY and is kept
+     * deliberately, in the ADR-0033 D3 idiom that names an
+     * invariant so a later writer cannot break it silently: this
+     * function runs only while SPMODE selects input, and
+     * sp_drive_low is set only while SPMODE selects output, so the
+     * two are mutually exclusive by construction. Written out
+     * because the day a second writer of sp_drive_low appears - the
+     * bidirectional master/slave bus of node0141, say - the pin
+     * composition must already be the wired AND and not a bare
+     * sp_ext. (R0419 Gate 2, F-8: mutation-confirmed unreachable.)
+     */
     bit = (uint8_t)((cia->sp_ext != 0u && cia->sp_drive_low == 0u) ? 1u : 0u);
 
     cia->sdr_shift = (uint8_t)((cia->sdr_shift << 1) | bit);
@@ -322,8 +352,8 @@ am_status_t am_cia_serial_input(am_cia_t *cia, int sp_level, int cnt_level)
 
 int am_cia_sp_pin(const am_cia_t *cia)
 {
-    if (cia == NULL) {
-        return 1;
+    if (cia == NULL || !cia->initialized) {
+        return 1;   /* idle high, the am_cia_port_a_pin shape */
     }
     /* Open-drain wired AND (node0141). A keyboard model watches this
      * to see the guest's handshake pulse (F-KB6). */
@@ -332,8 +362,8 @@ int am_cia_sp_pin(const am_cia_t *cia)
 
 int am_cia_cnt_pin(const am_cia_t *cia)
 {
-    if (cia == NULL) {
-        return 1;
+    if (cia == NULL || !cia->initialized) {
+        return 1;   /* idle high, the am_cia_port_a_pin shape */
     }
     /* This release drives CNT nowhere - the output-mode CNT clock
      * (node0140) stays deferred - so the pin is the external level. */
@@ -572,13 +602,28 @@ am_status_t am_cia_write(am_cia_t *cia, uint8_t reg, uint8_t value)
          * does exactly that - bset #6 / wait / bclr #6 on CRA - which
          * is the Family B corroboration recorded at F-KB6.
          *
-         * CONVENTION (CC-37): what level SP takes in output mode with
-         * NO transmission started is not stated anywhere in the
-         * corpus; node0140 describes output only for a transmission
-         * driven by Timer A. Both sources agree on the OBSERVABLE (the
-         * line goes low), so the model drives low on SPMODE=1 and
-         * releases on SPMODE=0. Owner: the milestone release flow.
-         * Trigger: a source or measurement for the idle output level.
+         * CONVENTION (CC-37), stated with what the sources DO say
+         * next to it (A-v), because rev 1 of this comment claimed a
+         * silence that is not there. node0140 addresses output-mode
+         * SP directly: "If no further data is to be transmitted
+         * after the eighth CNT pulse, CNT will return high and SP
+         * will remain at the LEVEL OF THE LAST DATA BIT
+         * TRANSMITTED." So the one documented output-mode level is
+         * DATA-DEPENDENT, and it does not describe the case here -
+         * SPMODE set with no transmission ever started, where there
+         * is no "last data bit".
+         *
+         * What the model does, and its scope: it drives SP low on
+         * SPMODE=1 and releases on SPMODE=0, INDEPENDENTLY of SDR's
+         * contents. That is narrower than node0140 and is licensed
+         * only for the handshake, which is the sole use both
+         * families document - node0198's "pulsing the SP line low
+         * then high", and DiagROM's bset #6 / bclr #6. A guest that
+         * loads SDR and then sets SPMODE would, on the documented
+         * reading, see a data-dependent level; it sees low here.
+         * Owner: the milestone release flow. Trigger: a source or
+         * measurement for the level when no transmission has run.
+         * (R0419 Gate 2, F-4.)
          */
         cia->sp_drive_low = ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) ? 1u : 0u;
         return AM_OK;

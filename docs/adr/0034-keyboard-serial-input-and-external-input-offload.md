@@ -1,6 +1,6 @@
 # ADR-0034 — Keyboard Serial Input and the External-Input Offload
 
-- **Status:** **Proposed — rev 2, AT GATE 2** (2026-08-29). rev 1 was a
+- **Status:** **Proposed — rev 3** (2026-08-29). R0419's Gate 2 returned **PASS WITH CONDITIONS**; this revision applies the ones that touch the ADR (7, and the D2/D3.6 wording of 9). rev 1 was a
   pre-Gate-0 draft; **the Gate 0 primary-source record now exists**
   (`releases/R0419_CIA_A_Serial_Shift/docs/research_keyboard_serial_ground_truth.md`,
   findings F-KB1…F-KB11) and every `[G0]` tag below is discharged
@@ -124,7 +124,16 @@ seam-driven, "seen on the next line, deterministically" discipline,
 serial analogue of ADR-0033's parallel/analog seams.
 
 The Ordered Input Event kinds are **{MAKE, BREAK, RESET, STATUS}**
-(D4's packet types). MAKE/BREAK carry an Amiga raw key code; RESET is
+(D4's packet types). **The seam-call contract (rev 3):** the event
+boundary must present each distinct input state to the model once —
+the same obligation ADR-0033 D3 states for the quadrature seam, and
+for the same reason. On the CIA side R0419 makes it concrete: a
+skipped CNT rising edge is a lost bit, exactly as on the wire.
+**And it inverts for output mode:** when SDR output is eventually
+modelled, Timer A *is* the timebase and CNT becomes an output, so
+that direction takes the `am_chipset_serial_rx` shape (set state, let
+the tick consume it) and must NOT be folded into R0419's input seam
+by symmetry. MAKE/BREAK carry an Amiga raw key code; RESET is
 the distinct `/KBRST` request (never an SDR byte); STATUS carries
 keyboard attach/detach (detach ⇒ release-all). The keyboard **special
 codes** (`$FD/$FE/$F9/$FA`) are **not transported** — they are
@@ -334,7 +343,8 @@ framing (F-KB8), Caps Lock (F-KB9), the CIA leaves the model names
 |---|---|---|
 | The A500 `/KBRST` mechanism | **source gap** — Appendix G excludes the A500 from the path it documents (F-KB10) | Francesco; an A500 schematic or a decision to adopt the A1000/A2000 sequence as a recorded divergence |
 | Overflow **drop policy** (which entry is lost, whether `$FA` displaces or follows the queue) | unsourced; depth itself is sourced at ten | a convention for **R-b** to row with owner and trigger |
-| SP's idle level in output mode with no transmission | unsourced; both sources agree only on the observable (the line goes low) | **CC-37**, rowed at R0419 |
+| SP's level in output mode with no transmission started | node0140 states the level after a COMPLETED transmission ("the last data bit transmitted"); this case is unaddressed | **CC-37**, rowed at R0419, and narrowed at rev 3 to the handshake |
+| The oracle's reset semantics (`post_reset` clears the queue; `model_reset` replays `{$FD,$FE}`) | node0179's "The keyboard must resend the powerup key stream!" sources the REPLAY; clearing the queue is a modelling choice | conventions for **R-b** to row with owner and trigger; they sit inside the region D3.6 refuses to decide for the A500 |
 
 ## Accuracy note added by Gate 0
 
@@ -348,6 +358,15 @@ route its edges into Timer A, so the classification stands as written
 
 - **rev 0** — initial draft for Francesco's review.
   Not yet submitted to Gate 0/2.
+- **rev 3, 2026-08-29** — applies R0419's Gate 2 conditions that
+  touch this ADR: the seam-call contract and the output-mode
+  inversion added to D2; D3.6's justification re-worded to rest on
+  deferring the mechanism rather than on `/KBRST` being sourced; the
+  oracle's reset-replay conventions rowed below. The Gate 0 record
+  was also revised (rev 2) after the same review, gaining node0174's
+  worked example, four undispositioned nodes, node0117 and node0172 —
+  none of which moved a modelled behaviour, and one of which
+  materially strengthened D3.1's polarity leg.
 - **rev 2, 2026-08-29** — **the Gate 0 record exists**, and this
   revision folds it in: the encoding knob confirmed unchanged (F-KB2,
   with a Family B corroboration); the SP timing, handshake, 143 ms

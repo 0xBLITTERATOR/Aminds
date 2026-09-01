@@ -3,11 +3,16 @@
 // File : am_kbd_model.h
 // Role : the guest-observable contract of the keyboard as the Amiga sees it.
 //
-// STATUS: DRAFT / EXECUTABLE SPEC accompanying the ADR-0034 draft. This is a
-// HOST-BUILDABLE skeleton (no Pico SDK, no Pi SDK). It defines the interface
-// the R-a/R-b releases must implement, and it is exercised by
-// test_am_kbd_model.c. am_kbd_model_ref.c is a REFERENCE implementation that
-// makes the contract executable today; the real releases replace it.
+// STATUS: the CONFORMANCE CONTRACT for the R-b keyboard-receive model, scoped
+// IN by R0419 and registered in `verify` so it cannot drift while R-b is built
+// against it. Host-buildable (no Pico SDK, no Pi SDK). am_kbd_model_ref.c is a
+// REFERENCE implementation that makes the contract executable today; R-b's real
+// model must pass the SAME oracle and then replaces the reference as the thing
+// under test.
+//
+// It is NOT yet ratified architecture: ADR-0034 D1 awaits Francesco. Where this
+// header and ADR-0034 disagree, THE ADR WINS and this file is the defect - which
+// is how R0419's Gate 2 found the event-kind and buffer-depth defects below.
 //
 // SCOPE (ADR-0034 D2/D3): this is the SERIAL-RECEIVE SEAM on CIA-A. Ordered
 // input events arrive already keymapped (HID->Amiga raw code is done upstream,
@@ -21,8 +26,8 @@
 //   - the HID->Amiga keymap (RP2040 side; reuse am_keymap.*)
 //   - Caps Lock LOCKING semantics and the Ctrl-Amiga-Amiga combo detection
 //     (keyboard-side = RP2040, historically; this model just transmits the
-//     codes/events it is given, and receives a distinct RESET event). This is
-//     a placement REFINEMENT of ADR-0034 D3.5/D3.6 worth folding back.
+//     codes/events it is given, and receives a distinct RESET event). ADR-0034
+//     rev 1 folded this placement in; node0175 later CONFIRMED it (F-KB9).
 //   - the physical KCLK/KDAT wire (intentionally unmodelled, ADR-0034 accuracy
 //     classification).
 // ============================================================================
@@ -87,10 +92,19 @@ static inline uint8_t am_kbd_wire_decode(uint8_t sdr) {
 }
 
 // --- Ordered Input Event (produced by the HAL/event boundary, ADR-0034 D2) --
+// ADR-0034 D2 fixes the kinds as {MAKE, BREAK, RESET, STATUS}, and fixes that
+// the keyboard SPECIAL codes are NOT transported - they are generated inside
+// this model as consequences of the keyboard<->Amiga serial contract. Revisions
+// before R0419's Gate 2 carried an AM_KBD_EV_SPECIAL "inject a special code
+// as-is" kind, which contradicted D2 outright and was a transport for $78 - the
+// one code D3.6 refuses to model for the A500. Removed (Gate 2 finding F-5).
 typedef enum {
     AM_KBD_EV_MAKE,     // key down; code = Amiga raw key code (0x00..0x7F)
     AM_KBD_EV_BREAK,    // key up;   code = Amiga raw key code (0x00..0x7F)
-    AM_KBD_EV_SPECIAL   // inject a special code as-is (code = 0x78/0xFA/...)
+    AM_KBD_EV_RESET,    // Ctrl-Amiga-Amiga, detected keyboard-side (D3.6).
+                        // NOT an SDR byte: see am_kbd_post_reset.
+    AM_KBD_EV_STATUS    // keyboard attach/detach; code = 1 attached, 0 detached.
+                        // Detach implies release-all (packet contract 3).
 } am_kbd_ev_kind_t;
 
 typedef struct {
@@ -99,9 +113,20 @@ typedef struct {
 } am_kbd_event_t;
 
 // --- Model state. Laid out in the header (house pattern, cf. am_cia_t). ------
-#define AM_KBD_FIFO_LOG2 4u
-#define AM_KBD_FIFO_SIZE (1u << AM_KBD_FIFO_LOG2)   // 16 slots, 15 usable
-#define AM_KBD_FIFO_MASK (AM_KBD_FIFO_SIZE - 1u)
+// CAPACITY IS SOURCED (F-KB11). node0198: "If another keystroke is received
+// before the previous one has been accepted by the processor, the keyboard
+// microprocessor holds keys in a 10 keycode type-ahead buffer." Ten is the
+// hardware's depth; the 16-slot array is only the power-of-two allocation that
+// makes the ring mask cheap. Drafts before R0419's Gate 2 exposed 15 usable
+// slots - the depth Gate 0 had already found wrong (finding F-5).
+//
+// STILL A CONVENTION, for R-b to row: which entry is dropped when the buffer
+// fills, and whether $FA displaces or follows the queue, is stated NOWHERE in
+// the corpus. Only the depth is sourced.
+#define AM_KBD_FIFO_LOG2  4u
+#define AM_KBD_FIFO_SIZE  (1u << AM_KBD_FIFO_LOG2)   // allocation only
+#define AM_KBD_FIFO_MASK  (AM_KBD_FIFO_SIZE - 1u)
+#define AM_KBD_FIFO_DEPTH 10u                        // node0198, the real limit
 
 typedef enum { AM_KBD_IDLE, AM_KBD_WAIT_HS, AM_KBD_RESYNC } am_kbd_state_t;
 

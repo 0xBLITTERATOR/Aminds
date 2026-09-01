@@ -1,6 +1,23 @@
 # R0419 (R-a) — Gate 0 Research Record — CIA-A Serial Shift
 
-**Date:** 2026-08-29. Corpus: the 745-node AHRM cache
+**Revision 2 (2026-08-29).** Revision 1 is superseded in place. R0419's
+Gate 2 found four defects in revision 1 *as a record* — none of which
+moved a modelled behaviour, and one of which handed the release better
+evidence than it had used:
+
+1. the sweep returned **35** nodes and the record said 34, with
+   **node019A–node019D undispositioned** (A-ii: an undispositioned node
+   is not a consulted source);
+2. a blanket disposition claimed thirteen nodes carry no keyboard-serial
+   content, and **node0117 does** — it is the node chapter 8 hyperlinks
+   under the words "the CNT line" and "the SP line";
+3. **node0174's disposition quoted a sentence from node0199**, and
+   node0174 turned out to contain the AHRM's own **worked example** of
+   the very transform F-KB2 derives;
+4. the A-iv-quater discharge was stated more broadly than it was
+   verified.
+
+Corpus: the 745-node AHRM cache (`ahrm_full/`, ISO-8859-1). Corpus: the 745-node AHRM cache
 (`ahrm_full/`, ISO-8859-1); all searches `LC_ALL=C /bin/grep -a`
 (A-iv-bis), phrase-absence claims flattened first (A-iv-ter), and
 figure nodes reached by following links out of USED nodes
@@ -17,8 +34,9 @@ every `[G0]` tag in draft ADR-0034 and in `am_kbd_model.h`. R0419
 ```
 $ cd ahrm_full && LC_ALL=C /bin/grep -la -iE \
     "KDAT|KCLK|keycode|key code|handshake|SPMODE|serial data register|SDR" *.html | wc -l
-34
+35
 ```
+*(Revision 1 printed 34. The miscount is what hid node019A–node019D.)*
 
 Plus the whole of **Appendix G** by title enumeration (node0172-node017B,
 ten nodes) and chapter 8's keyboard section (node0197-node019E), and
@@ -29,9 +47,9 @@ Every node below was opened.
 
 | Node | Title | Disposition |
 |---|---|---|
-| node0172 | G Keyboard Interface (opener) | CONSULTED — section roster. |
+| node0172 | G Keyboard Interface (opener) | **USED (promoted at rev 2)** — not a roster. It states the pull-up DIRECTLY, which `am_cia.c` had recorded as an inference: "Both signals are open-collector; there are pullup resistors in both the keyboard (inside the keyboard microprocessor) and the computer." It also carries the appendix's scope sentence — "This appendix contains the keyboard interface specification for A1000, A500, A2000 and A3000" — which A-v requires stating next to F-KB10, since the specific carve-outs in node0178/node0179 govern it. |
 | node0173 | G / Keyboard Communications | **USED — definitional.** F-KB1, F-KB2, F-KB6. |
-| node0174 | G / Keycodes | USED — the raw-code space; "downstroke transmits the value, upstroke that value plus $80". |
+| node0174 | G / Keycodes | **USED — and it carries the manual's OWN WORKED EXAMPLE of the transform**, which revision 1 missed by quoting a node0199 sentence here instead. Verbatim: "Keycodes are always 7 bits long. The eighth bit is a 'key-up'/'key-down' flag; **a 0 (high level) means that the key was pushed down, and a 1 (low level) means the key was released**" — a SECOND explicit statement of the active-low mapping, this time tying logical bit values to electrical levels. Then: "The keycode for 'B' is $35 = 00110101; due to the rotation of the byte, the bits transmitted are 01101010", and for the release "a code of $B5 = 10110101. After rotating, the transmission will be 01101011", each with its own KDAT/KCLK waveform. See F-KB2's leg 4. |
 | node0175 | G / Caps Lock Key | USED — F-KB9. |
 | node0176 | G / Out-of-Sync Condition | **USED.** F-KB7. |
 | node0177 | G / Power-Up Sequence | **USED.** F-KB8. |
@@ -53,14 +71,51 @@ Every node below was opened.
 | node0144 | F / Write ICR Mask | USED — `S/C x x FLG SP ALRM TB TA`. |
 | node0146 | F / Control Register A | **USED** — bit 5 INMODE ("1 = Timer A counts positive CNT transitions"). |
 | node0147 | F / Bitmap of Register CRA | **USED** — bit 6 **SPMODE**, `0=input / 1=output`. |
-| node0102, node0117, node012E, node012F, node014A, node0146, node01AC, node0271, node02AA, node02B5, node0011, node0031, node0060 | sweep hits outside the keyboard/CIA-serial topic | CONSULTED — Paula's own UART (chapter 8 serial), CIA port assignment tables, register-summary and index pages. None carries keyboard-serial content. |
+| node0117 | E / Port Signal Assignments for 8520 CIAS | **USED (promoted at rev 2)** — the CIA-A assignment table, and the node chapter 8 hyperlinks under the words "the CNT line" and "the SP line": `SP... KDAT  keyboard data` / `CNT.. KCLK  keyboard clock`. A second Family-A witness for F-KB3. *Revision 1 swept it into a blanket "None carries keyboard-serial content", which was false; the claim is retracted.* |
+| node019A | 8 / RAW Keycodes 00-3F hex | **USED (rev 2)** — the raw-code table for $00-$3F. Also the node whose links reach Figures 8-10/8-11; see the figure section. |
+| node019B | 8 / RAW Keycodes 40-5F hex | **USED (rev 2)** — codes common to all keyboards. |
+| node019C | 8 / RAW Keycodes 60-67 hex | **USED (rev 2) — the source for the qualifier codes three artifacts assert without citation**: `62 Caps Lock`, `63 Control`, `66 Left Amiga (or Commodore key)`, `67 Right Amiga`. ADR-0034 D3.5's `0x62`, the packet contract's raw-code space, and `test_cia_serial.c`'s Caps Lock case all now have a source. The Ctrl-Amiga-Amiga combo R-d must detect is $63/$66/$67. |
+| node019D | 8 / F0-FF hex | **USED (rev 2)** — a SECOND Family-A statement of the special codes ($78/$F9/$FA/$FC/$FD/$FE), independently corroborating node017B (the B-i cross-check revision 1 did not claim). Also carries "(Not available on all keyboard models)", which narrows F-KB10 further. |
+| node0153 | F / 8520 reset state | **USED (rev 2)** — cited by the spec and by `am_cia.c` for the reset state, and absent from revision 1's table entirely. "All other registers are reset to zero" is what covers `sdr_shift`/`sdr_bits`. |
+| node0102, node012E, node012F, node014A, node0146, node01AC, node0271, node02AA, node02B5, node0011, node0031, node0060 | remaining sweep hits | CONSULTED — Paula's own UART (chapter 8 serial), the CIA-B port assignment table, register-summary and index pages. Individually opened; none adds a keyboard-serial statement beyond those already cited. |
 
-**Figures (A-iv-quater).** Appendix G's keyboard section carries **one**
-figure, and it is inline ASCII inside node0173 (the KCLK/KDAT waveform
-with the bit-order annotation), not a linked image node — so there is
-no unopened image in this release's source set. Verified by extracting
-the outbound links of every USED node and checking for `node02xx`
-figure targets: none. *(The waveform is transcribed under F-KB2.)*
+**Figures (A-iv-quater) — restated at rev 2 to exactly what was
+verified.** Revision 1 claimed "there is no unopened image in this
+release's source set." That claim was broader than its evidence and is
+withdrawn.
+
+What IS verified, with the command pasted rather than described:
+
+```
+$ for n in node0173 node0174 node0175 node0176 node0177 node0178 node0179 \
+           node017B node0197 node0198 node0199 node013E node013F node0140 \
+           node0141 node0142 node0143 node0146 node0147; do
+    printf "%s -> " $n
+    LC_ALL=C /bin/grep -ao 'href="[^"]*"' $n.html \
+      | LC_ALL=C /bin/sed 's/.*node/node/;s/\.html.*//' | sort -u | tr '\n' ' '
+    echo
+  done | LC_ALL=C /bin/grep -E "node02[A-F0-9]{2}"
+(no output — no figure node is DIRECTLY linked from any of these)
+```
+
+Note the case: this corpus writes `href`, not `HREF`. A case-sensitive
+pattern returns nothing for every node and would read as a false "no
+figures linked" — worth recording, since the point of A-iv-quater is
+that the tool, not the corpus, is what hides figures.
+
+**But one hop further out, figures do exist**, and rev 2 opened the one
+that is cached:
+
+| Figure | Node | Reached via | Disposition |
+|---|---|---|---|
+| Inline KCLK/KDAT waveform | — | inline ASCII in node0173 | USED — transcribed under F-KB2. |
+| Two more inline waveforms | — | inline ASCII in node0174 | **USED (rev 2)** — the "B" key down and up examples; F-KB2 leg 4. |
+| **8-10 The Amiga 1000 Keyboard** | node02E8 | node0199 → node019A → node02E8 | **USED (rev 2): opened and read.** A keyboard layout with the raw keycode printed on every key. It is a THIRD independent source for the qualifier codes — `Caps Lock 62`, `CTRL 63`, the two Amiga keys `66`/`67`, `Shift 60`/`61` — and it cross-checks node0174's worked example directly: the **B** key is printed **35**. |
+| 8-11 The Amiga 500/2000/3000 Keyboard | — | node019A's sibling link | **NOT OPENED — its GIF is not in the cache.** Out of R-a's scope (a key *layout*, which is R-d's keymap, not the CIA's serial mechanics) and **owed at R-d**, where the layout is load-bearing. Named here rather than left for a later reviewer to find. |
+
+*(Revision 1 reached none of these, because node019A — the node that
+links them — was one of the four the miscounted sweep left
+undispositioned. The two defects were the same defect.)*
 
 ## Findings
 
@@ -95,6 +150,34 @@ Three independent legs, two of them Family A:
    (node013F), so a data bit of 1 arrives as an electrical low and
    shifts in as 0: **SDR holds the one's complement** of the rotated
    code.
+
+**Leg 4 (added at rev 2) — the manual's own worked example.** node0174,
+which revision 1 mis-dispositioned, does the arithmetic itself:
+
+> "The keycode for 'B' is $35 = 00110101; due to the rotation of the
+> byte, the bits transmitted are 01101010."
+
+and for the release of the same key:
+
+> "The keycode is still $35, except that bit 7 is set to indicate
+> 'key-up,' resulting in a code of $B5 = 10110101. After rotating, the
+> transmission will be 01101011."
+
+`rol($35,1) = $6A = 01101010` ✔ and `rol($B5,1) = $6B = 01101011` ✔.
+The same node states the polarity a second time, and this time it binds
+logical values to electrical levels rather than describing the line:
+"a 0 (**high level**) means that the key was pushed down, and a 1
+(**low level**) means the key was released." Composed with node013F
+(the CIA shifts the SP pin's level), `SDR = ~rol(code,1)` follows.
+
+**This materially upgrades leg 3.** With node0174 in hand the polarity
+is no longer carried by a single "active low" sentence about the line —
+it is stated twice, once as a line property (node0173) and once as a
+bit-value-to-level mapping (node0174), with a worked example whose
+numbers check. The label "derivation" is kept, honestly, because the
+corpus still never writes "SDR holds the complement"; but the
+derivation now rests on two independent statements plus an example,
+not one statement.
 
 Legs 1 and 2 are transcriptions; **leg 3 is a derivation** — the
 corpus states the polarity and the wiring but never writes "SDR holds

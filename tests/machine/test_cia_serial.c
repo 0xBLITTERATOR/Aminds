@@ -151,9 +151,14 @@ static void test_msb_first_and_rising_edge_only(void)
     printf("shift order and edge selection:\n");
 
     (void)am_cia_init(&c);
-    clock_byte_msb_first(&c, 0x81u);
-    CHECK(rd(&c, AM_CIA_REG_SDR) == 0x81u,
-          "a byte clocked in MSB first reads back unchanged - the first bit landed in bit 7");
+    /* 0xB2 = 10110010; bit-reversed it is 0x4D. A palindromic byte
+     * (0x81, this assertion's first spelling) cannot tell MSB-first
+     * from LSB-first at all - R0419's Gate 2, F-7, caught the
+     * message claiming a property its data could not test. */
+    clock_byte_msb_first(&c, 0xB2u);
+    CHECK(rd(&c, AM_CIA_REG_SDR) == 0xB2u,
+          "a NON-palindromic byte clocked in MSB first reads back unchanged - "
+          "the first bit landed in bit 7, and LSB-first would give 0x4D");
 
     /* Falling edges must do nothing at all. */
     (void)am_cia_init(&c);
@@ -239,6 +244,34 @@ static void test_keyboard_byte_recovers_through_the_confirmed_knob(void)
         got = am_kbd_wire_decode(rd(&c, AM_CIA_REG_SDR));
         CHECK(got == codes[i],
               "a wire-encoded code clocked bit by bit recovers exactly through SDR");
+    }
+
+    /*
+     * THE MANUAL'S OWN WORKED EXAMPLE (node0174), which ties this
+     * release's shift order to a primary source rather than to the
+     * formula's own arithmetic. node0174: "The keycode for 'B' is
+     * $35 = 00110101; due to the rotation of the byte, the bits
+     * transmitted are 01101010." And for the release: "The keycode
+     * is still $35, except that bit 7 is set ... resulting in a code
+     * of $B5 = 10110101. After rotating, the transmission will be
+     * 01101011."
+     */
+    {
+        am_cia_t k;
+        CHECK((uint8_t)((0x35u << 1) | (0x35u >> 7)) == 0x6Au,
+              "node0174's worked example: rol($35,1) is 01101010 = $6A");
+        CHECK((uint8_t)((0xB5u << 1) | (0xB5u >> 7)) == 0x6Bu,
+              "and the key-UP of the same key rotates to 01101011 = $6B");
+        /* node0174 also states the polarity a second time, tying the
+         * annotated logical bits to levels: "a 0 (high level) means
+         * that the key was pushed down, and a 1 (low level) means the
+         * key was released". So SDR holds the complement. */
+        CHECK(am_kbd_wire_encode(0x35u) == (uint8_t)~0x6Au,
+              "so SDR for a 'B' down is the complement of $6A - node0174 + the active-low KDAT");
+        (void)am_cia_init(&k);
+        clock_byte_msb_first(&k, am_kbd_wire_encode(0x35u));
+        CHECK(am_kbd_wire_decode(rd(&k, AM_CIA_REG_SDR)) == 0x35u,
+              "and clocking that wire byte through THIS receiver recovers $35, the 'B' key");
     }
 
     /* The up/down flag really does arrive last on the wire, which is
