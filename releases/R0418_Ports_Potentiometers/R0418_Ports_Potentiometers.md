@@ -1,6 +1,7 @@
 # R0418 — Ports/Potentiometers
 
-**Status:** OPEN, at Gate 2 (attempt 4) — **Date opened:**
+**Status:** Gate 2 CLOSED by Francesco's ratification (2026-08-29);
+**Gate 3 and Gate 4 complete**; awaiting Gate 5 freeze — **Date opened:**
 2026-08-28 — **New ADR:** ADR-0033 rev 4 (Proposed) — **Amends:**
 ADR-0028 C-13 (in-place annotation, pending ratification) — the
 Paula phase's LAST release.
@@ -88,7 +89,32 @@ content, no light-pen trigger.
   installed in `docs/guides/GATE0_RESEARCH_PROTOCOL.md` — follow the
   links out of USED nodes and open every figure, because text-pattern
   completeness cannot reach an image.
-- **Gate 2, attempt 4:** in progress, fresh reviewers.
+- **Gate 2 (2026-08-29): CLOSED by Francesco's ratification.** He
+  ratified ADR-0033 rev 4, the ADR-0028 C-13 amendment, and R0418 as a
+  whole. Attempt 4's two reviewers had terminated on an account limit
+  without running, so **rev 4 reached Gate 3 unreviewed** — recorded
+  because it is the one thing the ratification does not supply, and
+  because all three prior repairs had introduced a defect the next
+  review caught. An implementation-check review runs alongside Gate 3
+  and cannot block a ratified release.
+- **Gate 3 (2026-08-29):** implemented in `am_chipset.c`/`.h` — nine
+  fields, seven decode rows, three seams, one per-line stage, the
+  §7.7 witness re-pointed to $1F8. `tests/machine/test_ports.c`
+  written: fifteen suites, and the two defects that failed attempts 1
+  and 2 are asserted BY NAME (the pull-up button read, and both
+  same-pair diagonals pressed and released).
+- **Gate 4 (2026-08-29):** full `verify` green — **27,268 checks**.
+
+  **The suite caught a real off-by-one in the implementation**, which
+  is what it is for. START was consuming a line boundary *before* the
+  discharge window, so full scale landed 263 boundaries after the
+  write instead of 262 — and the 262 − 7 = 255 identity that the whole
+  profile-keyed-window decision rests on would have stopped being true
+  of the model. Fixed: the boundary that applies START *is* the
+  window's first line, which is what node010D's "the first 7 (NTSC) or
+  8 (PAL) horizontal display lines" means, counted from the start of
+  the conversion. A second test defect was mine too — a fixed 227-CCK
+  step drifts on NTSC, where 131 lines are 228.
 
 ## §7.7 — the one amendment to a frozen suite
 

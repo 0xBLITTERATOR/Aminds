@@ -510,10 +510,24 @@ static void test_group1_registers(void)
         uint8_t sel = 0xFFu;
         uint8_t cls = 0xFFu;
 
-        CHECK(am_chipset_custom_decode(0x0034u, &sel, &cls) == AM_OK
+        /*
+         * R0418, Sec 7.7 AMENDMENT WITH JUSTIFICATION. This assertion
+         * used to name $034, "the next even offset up". R0418 claims
+         * $034 for POTGO, so the offset changed - but the assertion's
+         * POINT did not, and deleting it would have deleted R0417's
+         * own evidence that it claimed three registers rather than a
+         * range. Re-pointed at $1F8, which node0060's register table
+         * never lists (it stops at $1E4 and lists nothing again until
+         * $1FE, the Copper NO-OP), so it is RESERVED rather than
+         * merely unclaimed - the distinction that matters, because
+         * "unclaimed" is exactly what $034 was until R0418 claimed it.
+         * Same shape as R0416's own witness move, $DFF008 -> $DFF1F6.
+         */
+        CHECK(am_chipset_custom_decode(0x01F8u, &sel, &cls) == AM_OK
                   && cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE,
-              "and $034 - the next even offset up - is still UNCLAIMED: three "
-              "registers were claimed, not a range (H-M2's no-mirrors stance)");
+              "and $1F8 - a permanently RESERVED offset - is UNCLAIMED: three "
+              "registers were claimed, not a range (H-M2's no-mirrors stance). "
+              "$034, this assertion's original offset, is POTGO since R0418");
     }
 
     /* The two write-only addresses read back the window's placeholder. */

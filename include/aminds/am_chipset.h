@@ -426,7 +426,23 @@ enum {
      */
     AM_CHIPSET_CUSTOM_SERDATR = 121,   /* $DFF018, read  - Paula (R0417) */
     AM_CHIPSET_CUSTOM_SERDAT  = 122,   /* $DFF030, write - Paula (R0417) */
-    AM_CHIPSET_CUSTOM_SERPER  = 123    /* $DFF032, write - Paula (R0417) */
+    AM_CHIPSET_CUSTOM_SERPER  = 123,   /* $DFF032, write - Paula (R0417) */
+    /*
+     * R0418 (ADR-0033) - the controller ports. Five reads and two
+     * writes. JOY0DAT/JOY1DAT/JOYTEST sit in DENISE's column
+     * (node0060) and are modelled here under the C-13 amendment
+     * ADR-0028 carries: a Denise-housed register that no Agnus DMA
+     * writes, with no display semantics, whose stored state is
+     * authored continuously by an external input pin, is modelled
+     * with the PORT it serves.
+     */
+    AM_CHIPSET_CUSTOM_JOY0DAT = 124,   /* $DFF00A, read  - Denise (R0418) */
+    AM_CHIPSET_CUSTOM_JOY1DAT = 125,   /* $DFF00C, read  - Denise (R0418) */
+    AM_CHIPSET_CUSTOM_POT0DAT = 126,   /* $DFF012, read  - Paula  (R0418) */
+    AM_CHIPSET_CUSTOM_POT1DAT = 127,   /* $DFF014, read  - Paula  (R0418) */
+    AM_CHIPSET_CUSTOM_POTGOR  = 128,   /* $DFF016, read  - Paula  (R0418) */
+    AM_CHIPSET_CUSTOM_POTGO   = 129,   /* $DFF034, write - Paula  (R0418) */
+    AM_CHIPSET_CUSTOM_JOYTEST = 130    /* $DFF036, write - Denise (R0418) */
 };
 
 /*
@@ -1513,6 +1529,59 @@ typedef struct am_chipset {
     uint8_t  ser_ovrun;
 
     /*
+     * R0418 (ADR-0033) - THE CONTROLLER PORTS. Nine members, 19 bytes.
+     *
+     * ONE INDEX CONVENTION, used by every array, every bit position
+     * and every seam: i = port*2 + axis, axis 0 = X, 1 = Y. So
+     * 0=P0X 1=P0Y 2=P1X 3=P1Y. Port 0 is the manual's "port 1" (LEFT,
+     * J12, JOY0DAT/POT0DAT - node0109, node0038's "0=left controller
+     * pair"). The POTGO/POTGOR bit for channel i is then ARITHMETIC
+     * rather than a table: DAT at bit 8+2i, OUT enable at 9+2i, which
+     * checks row by row against node018B's Table 8-4 (i=0 -> DATLX
+     * bit 8 = "port 1, pin 5 (middle mouse button)"; i=3 -> DATRY
+     * bit 14).
+     *
+     * THREE NONZERO RESETS, each argued rather than assumed:
+     *   pot_open $0F - CC-36, a convention: nothing documents a
+     *       default population, and the choice is guest-visible
+     *       (after the first START all four counters free-run).
+     *   pot_pin  $0F - CC-32, a convention: node018B makes the
+     *       pull-up SOFTWARE's act ("set the proper pin to output,
+     *       and drive the line high"), so no idle level is stated
+     *       for an undriven pot pin.
+     *   joy_pins $FF - TRANSCRIBED: node0183, "An open switch reads
+     *       as '1', a closed switch as '0'."
+     * They are mutually coherent under node010D's "An opened switch
+     * corresponds to high resistance": an unconnected pin reads high
+     * AND never crosses, one physical fact in two views. And
+     * joy_pins $FF decodes to phase 0, which is what makes joy_cnt 0
+     * correct rather than merely convenient.
+     */
+    uint8_t  pot_cnt[4];      /* the four pot counters */
+    uint8_t  pot_target[4];   /* the crossing count; SEAM-set. In band,
+                               * 0..255 ALL REAL - 255 is the NTSC full
+                               * scale (262-7) and must stay reachable.
+                               * Canonicalised to 0 while pot_open's bit
+                               * is set, so two behaviourally identical
+                               * machines never differ under memcmp. */
+    uint8_t  pot_open;        /* bit i: this input never crosses */
+    uint8_t  pot_running;     /* bit i: this counter is counting */
+    uint8_t  pot_resetline;   /* discharge-window countdown, in lines */
+    uint16_t potgo;           /* the raw POTGO word, START included */
+    uint8_t  pot_pin;         /* bits 3-0: the EXTERNAL drive on each
+                               * pot pin (0 = pulling low / pressed) */
+    uint8_t  joy_cnt[4];      /* FULL 8-bit quadrature counters. The low
+                               * two bits ARE the live pin phase, not a
+                               * cached copy: node0038, "Bits 1 and 0 of
+                               * each counter may be read to determine
+                               * the state of these two clock pins", and
+                               * Figure 8-3 draws an inverter and an XOR
+                               * feeding those two cells directly. That
+                               * is why there is no joy_prev field. */
+    uint8_t  joy_pins;        /* bit port*4 + axis*2 + q; q=0 direct
+                               * (H/V), q=1 quadrature (HQ/VQ) */
+
+    /*
      * R0406 (ADR-0022 Decision 2): the two 8520 CIAs. ONE chip model
      * instantiated twice - the A500 carries two identical parts and
      * every difference between them is board wiring, so the wiring is
@@ -2136,6 +2205,39 @@ am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
  */
 am_status_t am_chipset_serial_rx(am_chipset_t *chipset, int level);
 int am_chipset_serial_tx(const am_chipset_t *chipset);
+
+/*
+ * R0418 (ADR-0033 D1/D3/D4) - THE THREE CONTROLLER-PORT SEAMS.
+ *
+ * `count` in 0..255 is a real crossing count and clears the channel's
+ * open bit; AM_CHIPSET_POT_OPEN sets it and zeroes the target (the
+ * canonicalisation). `levels` carries the four pot pins in bits 3-0.
+ *
+ * am_chipset_joy_pins SETS THE PINS AND PERFORMS THE STEP, because the
+ * pins can only change through it, so the call IS the pin-change
+ * event - the am_chipset_disk_input shape rather than
+ * am_chipset_serial_rx's, and for the reason that discriminates them:
+ * a quadrature counter has no model-side timebase for a caller's rate
+ * to override. The pins ARE its clock (node0038: "Each counter is
+ * clocked by signals from two controller pins").
+ *
+ * THE CONTRACT THAT CREATES, stated here because a host-input bridge
+ * will read this and not the ADR: the caller must present each
+ * DISTINCT pin state once, or transitions are lost. node0181 bounds
+ * what that costs - 200 counts/inch, wrap only above 38 in/s - so a
+ * bridge sampling once per scan line is three orders of magnitude
+ * inside the requirement.
+ *
+ * Any nonzero level stores 1 (the am_chipset_serial_rx convention).
+ */
+#define AM_CHIPSET_POT_OPEN ((uint16_t)0x0100u)
+
+am_status_t am_chipset_pot_target(am_chipset_t *chipset, uint8_t index,
+                                  uint16_t count);
+am_status_t am_chipset_pot_pins(am_chipset_t *chipset, uint8_t levels);
+am_status_t am_chipset_joy_pins(am_chipset_t *chipset, uint8_t port,
+                                uint8_t x, uint8_t xq,
+                                uint8_t y, uint8_t yq);
 
 /*
  * THE BEAM READ (R0409, ADR-0025 Decision 2) - VPOSR $DFF004 and VHPOSR

@@ -252,6 +252,18 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
      * freshly reset one the same machine.
      */
     chipset->ser_tsr = AM_CHIPSET_SER_TSR_IDLE;
+    /*
+     * R0418's three nonzero fields, set in BOTH init and reset so a
+     * freshly composed machine and a freshly reset one are the same
+     * machine. joy_pins $FF is transcribed (node0183, an open switch
+     * reads 1); pot_pin $0F and pot_open $0F are conventions CC-32 and
+     * CC-36, coherent with each other under node010D's "An opened
+     * switch corresponds to high resistance". joy_pins $FF decodes to
+     * phase 0 on both pairs, which is what makes joy_cnt 0 correct.
+     */
+    chipset->pot_open = 0x0Fu;
+    chipset->pot_pin  = 0x0Fu;
+    chipset->joy_pins = 0xFFu;
     chipset->ser_rxd = 1u;
     chipset->ser_rx_prev = 1u;
     status = am_cia_init(&chipset->cia_a);
@@ -614,6 +626,18 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->ser_per = 0u;
     chipset->ser_dat = 0u;
     chipset->ser_tsr = AM_CHIPSET_SER_TSR_IDLE;
+    /*
+     * R0418's three nonzero fields, set in BOTH init and reset so a
+     * freshly composed machine and a freshly reset one are the same
+     * machine. joy_pins $FF is transcribed (node0183, an open switch
+     * reads 1); pot_pin $0F and pot_open $0F are conventions CC-32 and
+     * CC-36, coherent with each other under node010D's "An opened
+     * switch corresponds to high resistance". joy_pins $FF decodes to
+     * phase 0 on both pairs, which is what makes joy_cnt 0 correct.
+     */
+    chipset->pot_open = 0x0Fu;
+    chipset->pot_pin  = 0x0Fu;
+    chipset->joy_pins = 0xFFu;
     chipset->ser_tx_cnt = 0u;
     chipset->ser_rsr = 0u;
     chipset->ser_rx_cnt = 0u;
@@ -651,6 +675,57 @@ am_status_t am_chipset_ipl(const am_chipset_t *chipset, uint8_t *out_level)
     }
     *out_level = chipset->ipl;
     return AM_OK;
+}
+
+/*
+ * R0418 (ADR-0033 D4) - THE POT PIN, AFTER THE OPEN-DRAIN WIRED AND.
+ *
+ * node018B documents three uses and ONE rule reproduces all three:
+ *   OUT=0            -> the external level ("To use the entire register
+ *                       as an input, sensing the current state of the
+ *                       pot pins, write all 0s to POTGO")
+ *   OUT=1, DAT=1     -> the PULL-UP IDIOM, and the only documented way
+ *                       to read the right and middle mouse buttons:
+ *                       "Reading POTGOR will produce a 0 if the button
+ *                       is pressed, a 1 if it is not"
+ *   OUT=1, DAT=0     -> driven low
+ * i.e. pin = external AND (OUT ? DAT : 1). POTGOR READS THE PIN, never
+ * the driven DAT bit - Figure 8-6's read row labels its four live cells
+ * RY/RX/LY/LX, the PIN names, where the write row above it is labelled
+ * DATRY/DATRX/DATLY/DATLX.
+ */
+static uint8_t pot_pin_level(const am_chipset_t *chipset, uint8_t i)
+{
+    uint8_t out = (uint8_t)((chipset->potgo >> (9u + 2u * i)) & 1u);
+    uint8_t dat = (uint8_t)((chipset->potgo >> (8u + 2u * i)) & 1u);
+    uint8_t ext = (uint8_t)((chipset->pot_pin >> i) & 1u);
+
+    return (uint8_t)(ext & (out ? dat : 1u));
+}
+
+/*
+ * R0418 (ADR-0033 D3) - Figure 8-2's quadrature decode (node017F):
+ *
+ *      V   VQ  :  D1  D0          D1 = NOT VQ
+ *      0   0   :   1   0          D0 = V XOR VQ
+ *      0   1   :   0   1
+ *      1   0   :   1   1
+ *      1   1   :   0   0
+ *
+ * Figure 8-3 (node02E5) draws exactly this as circuitry: per axis an
+ * INVERTER and an XOR wired from the pin pair into the counter's two
+ * low cells. The inversion the register needs - "1 = switch closed"
+ * (node0183) against an open switch reading 1 at the pin - is ALREADY
+ * INSIDE this decode, via D1 = NOT VQ. There is no separate negation
+ * anywhere in the model, and idle pins therefore read JOYxDAT $0000.
+ */
+static uint8_t joy_phase(const am_chipset_t *chipset, uint8_t i)
+{
+    uint8_t b      = (uint8_t)(2u * i);
+    uint8_t direct = (uint8_t)((chipset->joy_pins >> b) & 1u);
+    uint8_t quad   = (uint8_t)((chipset->joy_pins >> (b + 1u)) & 1u);
+
+    return (uint8_t)((uint8_t)((quad ? 0u : 1u) << 1) | (uint8_t)(direct ^ quad));
 }
 
 am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
@@ -751,6 +826,47 @@ am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
          */
         *out_value = chipset->dsk_dat;
         return AM_OK;
+    case AM_CHIPSET_CUSTOM_JOY0DAT:
+    case AM_CHIPSET_CUSTOM_JOY1DAT: {
+        /*
+         * R0418 - Y in the high byte, X in the low (node0180). The
+         * counters ARE the register; the low two bits of each are the
+         * live pin phase, maintained by the seam.
+         */
+        uint8_t port = (uint8_t)((reg == AM_CHIPSET_CUSTOM_JOY0DAT) ? 0u : 1u);
+        *out_value = (uint16_t)(((uint16_t)chipset->joy_cnt[port * 2u + 1u] << 8)
+                                | chipset->joy_cnt[port * 2u]);
+        return AM_OK;
+    }
+    case AM_CHIPSET_CUSTOM_POT0DAT:
+    case AM_CHIPSET_CUSTOM_POT1DAT: {
+        /* node0187: "Bits 15-8 POT0Y value ... Bits 7-0 POT0X value". */
+        uint8_t port = (uint8_t)((reg == AM_CHIPSET_CUSTOM_POT0DAT) ? 0u : 1u);
+        *out_value = (uint16_t)(((uint16_t)chipset->pot_cnt[port * 2u + 1u] << 8)
+                                | chipset->pot_cnt[port * 2u]);
+        return AM_OK;
+    }
+    case AM_CHIPSET_CUSTOM_POTGOR: {
+        /*
+         * R0418 (ADR-0033 D4) - Figure 8-6's POTINP row, read as an
+         * image: the four PIN levels at bits 14/12/10/8 and ZEROS
+         * everywhere else. The zeros are spelled out because the
+         * natural implementation - mask potgo and return it - would
+         * wrongly echo the OUT enables (15/13/11/9) and START (bit 0)
+         * back to the guest. Bits 7-1 are the chip revision ID,
+         * "presently 0" (node003B), which is also what the figure
+         * draws; that zero keeps the I-8 row shape.
+         */
+        uint16_t value = 0u;
+        uint8_t  i;
+
+        for (i = 0u; i < 4u; i++) {
+            value = (uint16_t)(value | (uint16_t)((uint16_t)pot_pin_level(chipset, i)
+                                                  << (8u + 2u * i)));
+        }
+        *out_value = value;
+        return AM_OK;
+    }
     case AM_CHIPSET_CUSTOM_SERDATR: {
         /*
          * R0417 (ADR-0032 Decision 4) - SERDATR $018, THE UART'S ONLY
@@ -1423,6 +1539,60 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         }
         return AM_OK;
 
+    case AM_CHIPSET_CUSTOM_POTGO: {
+        /*
+         * R0418 (ADR-0033 D2) - POTGO stores, disconnects, and DEFERS
+         * START to the per-line stage.
+         *
+         * WHY START IS NOT HANDLED HERE, which is an architectural
+         * decision and not an implementation detail: the discharge
+         * window is 7 lines on NTSC and 8 on PAL (node010D), so
+         * applying START needs the video standard - and this function
+         * has no `timing` and can be given none. The chipset holds no
+         * pointer, and Sec 15.6 gives the machine profile exactly one
+         * owner, so caching `standard` here is forbidden by this
+         * file's own reasoning for VPOSR. The stage consumes the bit
+         * where `timing->standard` is in scope.
+         *
+         * CC-31: setting a channel's OUT bit disconnects the pot
+         * circuitry from that pin (node018B) and stops its counter.
+         * node018B is silent on the counter's fate, so the choice -
+         * it holds, and does not resume until the next START - is the
+         * convention, supported by node018B's own pointer from the
+         * input case to "the description of the START bit in POTGO".
+         */
+        uint8_t i;
+
+        chipset->potgo = value;
+        for (i = 0u; i < 4u; i++) {
+            if (((value >> (9u + 2u * i)) & 1u) != 0u) {
+                chipset->pot_running = (uint8_t)(chipset->pot_running & ~(uint8_t)(1u << i));
+            }
+        }
+        return AM_OK;
+    }
+    case AM_CHIPSET_CUSTOM_JOYTEST: {
+        /*
+         * R0418 - node0039's map, verbatim:
+         *   BIT#  15,14,13,12,11,10,09,08  07,06,05,04,03,02,01,00
+         *   0DAT  Y7 Y6 Y5 Y4 Y3 Y2 xx xx  X7 X6 X5 X4 X3 X2 xx xx
+         * Both ports at once, bits 7-2 of all four counters. The low
+         * two bits are the PIN PHASE, not storage, so they survive -
+         * which is why the phase invariant is preserved across a
+         * JOYTEST write by construction.
+         */
+        uint8_t port;
+
+        for (port = 0u; port < 2u; port++) {
+            chipset->joy_cnt[port * 2u + 1u] =
+                (uint8_t)((chipset->joy_cnt[port * 2u + 1u] & 0x03u)
+                          | (uint8_t)((value >> 8) & 0xFCu));
+            chipset->joy_cnt[port * 2u] =
+                (uint8_t)((chipset->joy_cnt[port * 2u] & 0x03u)
+                          | (uint8_t)(value & 0xFCu));
+        }
+        return AM_OK;
+    }
     case AM_CHIPSET_CUSTOM_SERPER:
         /*
          * "SERPER - Serial port period and control register. Bit 15
@@ -1754,6 +1924,23 @@ am_status_t am_chipset_custom_decode(uint16_t offset, uint8_t *out_select,
      * an answer some other test depends on.
      */
     case 0x0018u: select = AM_CHIPSET_CUSTOM_SERDATR;  cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    /*
+     * R0418 (ADR-0033 D5) - the seven controller-port rows. All five
+     * reads are PLAIN CLASS_READ: no read side effect is documented
+     * for any of them anywhere in the release's 56-node union (the
+     * corpus's only "read and clear" is CLXDAT $00E, which is not
+     * ours). All seven carry node0060's `*` - not writable by the
+     * Copper - which cop_move_allowed already enforces for every
+     * offset below $040; no new gate is needed, and the fact is
+     * recorded so no test is written with a Copper MOVE.
+     */
+    case 0x000Au: select = AM_CHIPSET_CUSTOM_JOY0DAT;  cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x000Cu: select = AM_CHIPSET_CUSTOM_JOY1DAT;  cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x0012u: select = AM_CHIPSET_CUSTOM_POT0DAT;  cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x0014u: select = AM_CHIPSET_CUSTOM_POT1DAT;  cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x0016u: select = AM_CHIPSET_CUSTOM_POTGOR;   cls = AM_CHIPSET_CUSTOM_CLASS_READ;  break;
+    case 0x0034u: select = AM_CHIPSET_CUSTOM_POTGO;    cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0036u: select = AM_CHIPSET_CUSTOM_JOYTEST;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     case 0x0030u: select = AM_CHIPSET_CUSTOM_SERDAT;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     case 0x0032u: select = AM_CHIPSET_CUSTOM_SERPER;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     default:
@@ -2145,6 +2332,112 @@ am_status_t am_chipset_serial_rx(am_chipset_t *chipset, int level)
      * level into a two-level line.
      */
     chipset->ser_rxd = (uint8_t)((level != 0) ? 1u : 0u);
+    return AM_OK;
+}
+
+am_status_t am_chipset_pot_target(am_chipset_t *chipset, uint8_t index,
+                                  uint16_t count)
+{
+    if (chipset == NULL || index > 3u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    if (count > 255u && count != AM_CHIPSET_POT_OPEN) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+
+    if (count == AM_CHIPSET_POT_OPEN) {
+        /*
+         * THE CANONICALISATION (ADR-0033 D1): an open channel's target
+         * is meaningless, so it is zeroed rather than left stale. Two
+         * machines that differ only in a stale target would otherwise
+         * compare unequal under the whole-struct memcmp while being
+         * behaviourally identical.
+         */
+        chipset->pot_open = (uint8_t)(chipset->pot_open | (uint8_t)(1u << index));
+        chipset->pot_target[index] = 0u;
+    } else {
+        chipset->pot_open = (uint8_t)(chipset->pot_open & ~(uint8_t)(1u << index));
+        chipset->pot_target[index] = (uint8_t)count;
+    }
+    return AM_OK;
+}
+
+am_status_t am_chipset_pot_pins(am_chipset_t *chipset, uint8_t levels)
+{
+    if (chipset == NULL || levels > 0x0Fu) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    chipset->pot_pin = levels;
+    return AM_OK;
+}
+
+am_status_t am_chipset_joy_pins(am_chipset_t *chipset, uint8_t port,
+                                uint8_t x, uint8_t xq,
+                                uint8_t y, uint8_t yq)
+{
+    uint8_t base;
+    uint8_t axis;
+
+    if (chipset == NULL || port > 1u) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    /* Any nonzero stores 1 - the am_chipset_serial_rx convention, so a
+     * caller passing a mask or a raw sample cannot smuggle a third
+     * level into a two-level line and corrupt `direct ^ quad`. */
+    base = (uint8_t)(port * 4u);
+    chipset->joy_pins = (uint8_t)(chipset->joy_pins & ~(uint8_t)(0x0Fu << base));
+    chipset->joy_pins = (uint8_t)(chipset->joy_pins
+        | (uint8_t)(((x  != 0u) ? 1u : 0u) << (base + 0u))
+        | (uint8_t)(((xq != 0u) ? 1u : 0u) << (base + 1u))
+        | (uint8_t)(((y  != 0u) ? 1u : 0u) << (base + 2u))
+        | (uint8_t)(((yq != 0u) ? 1u : 0u) << (base + 3u)));
+
+    /*
+     * THE STEP HAPPENS HERE (ADR-0033 D3). Four branches, and the
+     * invariant `joy_cnt[i] & 3 == joy_phase(i)` holds after every one
+     * of them, for every input, at every instant - which is what makes
+     * a stored previous phase unnecessary: `q` IS the previous phase.
+     */
+    for (axis = 0u; axis < 2u; axis++) {
+        uint8_t i = (uint8_t)(port * 2u + axis);
+        uint8_t p = joy_phase(chipset, i);
+        uint8_t q = (uint8_t)(chipset->joy_cnt[i] & 0x03u);
+        uint8_t d = (uint8_t)((p - q) & 0x03u);
+
+        if (d == 1u) {
+            chipset->joy_cnt[i]++;          /* wraps; node0181 */
+        } else if (d == 3u) {
+            chipset->joy_cnt[i]--;          /* wraps; node0181 */
+        } else if (d == 2u) {
+            /*
+             * CC-35, and the silence is narrower than it looks. A
+             * diagonal press closes two adjacent switches (node0183),
+             * and two of the four diagonals change BOTH pins of one
+             * pair. node0038's table shows a pair's two pins entering
+             * Denise on OPPOSITE clock phases ("M0V at CCK" against
+             * "M0V at CCK*"), so hardware never sees them change at
+             * once: the event decomposes into two single-pin steps,
+             * net +/-2, never 0. The sources fix the MAGNITUDE and
+             * leave only the sample ORDER, and the rule below always
+             * lands on one of the two physically realisable results.
+             * The low two bits follow the pins ALWAYS - node0038 says
+             * they report the pins - so only the upper six holding
+             * still is conventional.
+             */
+            chipset->joy_cnt[i] = (uint8_t)((chipset->joy_cnt[i] & 0xFCu) | p);
+        }
+        /* d == 0: the pins did not move. */
+    }
     return AM_OK;
 }
 
@@ -4311,6 +4604,101 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
              */
             chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_VERTB);
             changed = 1;
+        }
+
+        /*
+         * R0418 (ADR-0033 D2/D6) - THE POT STAGE, the model's only
+         * per-LINE stage. It sits inside the existing hpos==0 block,
+         * after the CIA-B TOD tick and after the vpos==0 sub-block, so
+         * a line that is also a frame boundary has done its CIA work
+         * first. Sec 16.4 wants both halves of the ordering: the
+         * placement is FREE, not merely chosen - this stage reads only
+         * its own nine fields plus timing->standard, writes only its
+         * own, takes no bus cycle, claims no slot and touches no
+         * INTREQ bit, and no other engine reads or writes any of the
+         * nine. It is the third engine to touch no interrupt input
+         * (bpl_tick R0410 and spr_tick R0412 precede it) and the first
+         * in the Paula phase, so ADR-0023 D3's "exactly two derivation
+         * points" stays true unamended.
+         */
+        if ((chipset->potgo & 1u) != 0u) {
+            /*
+             * START, DEFERRED FROM THE WRITE. The write handler cannot
+             * apply it: the window's length is profile-dependent and
+             * am_chipset_custom_write has no timing. Here it does.
+             *
+             * THE WINDOW IS SOURCED AND PROFILE-KEYED, not a
+             * convention - node010D: "For the first 7 (NTSC) or 8
+             * (PAL) horizontal display lines, the analog input
+             * capacitors are discharged and the positions counters
+             * ... are held reset." The NTSC arithmetic closes
+             * node0186's own guarantee exactly: 262 - 7 = 255, the
+             * full 8-bit range, which is WHY the manual can promise
+             * the counter "cannot overflow within the span of a
+             * single screen".
+             *
+             * CONSUMING THE BIT is not tidiness: POTGOR reads START
+             * as 0 (D4), so a START left standing in `potgo` would be
+             * dead state that splits two behaviourally identical
+             * machines under the determinism memcmp - the same
+             * category pot_target's canonicalisation removes.
+             */
+            uint8_t i;
+
+            for (i = 0u; i < 4u; i++) {
+                chipset->pot_cnt[i] = 0u;   /* node0187, verbatim */
+            }
+            chipset->pot_running = 0x0Fu;
+            for (i = 0u; i < 4u; i++) {
+                if (((chipset->potgo >> (9u + 2u * i)) & 1u) != 0u) {
+                    chipset->pot_running =
+                        (uint8_t)(chipset->pot_running & ~(uint8_t)(1u << i));
+                }
+            }
+            chipset->pot_resetline =
+                (uint8_t)((timing->standard == AM_TIMING_STANDARD_NTSC) ? 7u : 8u);
+            chipset->potgo = (uint16_t)(chipset->potgo & ~(uint16_t)1u);
+        }
+
+        /*
+         * THE BOUNDARY THAT APPLIES START IS THE WINDOW'S FIRST LINE,
+         * not a line before it - which is why this is a second `if`
+         * and not an `else if`. node010D counts "the FIRST 7 (NTSC) or
+         * 8 (PAL) horizontal display lines" from the start of the
+         * conversion, so the line START takes effect on is discharge
+         * line 1. Getting this wrong costs exactly one line, and the
+         * cost is visible in the release's own closure: with the
+         * window running lines 1..7 on NTSC, count 255 lands 262
+         * boundaries after the write - one frame, which is when
+         * node0187 says the guest reads. Consuming a boundary for
+         * START alone would put it at 263, one past the frame, and
+         * the 262-7=255 identity would stop being true of the model.
+         * (Caught by this release's own acceptance suite.)
+         */
+        if (chipset->pot_resetline > 0u) {
+            chipset->pot_resetline--;
+        } else {
+            /*
+             * node0186, verbatim: "If the charge is below the preset,
+             * the POT counter is incremented. If the charge is above
+             * the preset, the counter value will be held until the
+             * next POTGO is issued."
+             */
+            uint8_t i;
+
+            for (i = 0u; i < 4u; i++) {
+                if ((chipset->pot_running & (uint8_t)(1u << i)) == 0u) {
+                    continue;
+                }
+                if ((chipset->pot_open & (uint8_t)(1u << i)) != 0u) {
+                    chipset->pot_cnt[i]++;  /* never crosses; wraps */
+                } else if (chipset->pot_cnt[i] < chipset->pot_target[i]) {
+                    chipset->pot_cnt[i]++;
+                } else {
+                    chipset->pot_running =
+                        (uint8_t)(chipset->pot_running & ~(uint8_t)(1u << i));
+                }
+            }
         }
     }
 
