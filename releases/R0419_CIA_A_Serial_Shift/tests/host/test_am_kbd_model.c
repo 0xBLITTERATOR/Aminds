@@ -1,0 +1,169 @@
+// ============================================================================
+// Aminds - Host oracle for the Virtual CIA-A keyboard-receive model (Sol. B)
+// File : test_am_kbd_model.c
+// Build: cc -std=c11 -Wall -Wextra test_am_kbd_model.c am_kbd_model_ref.c -o am_kbd_model_test
+// Run  : ./am_kbd_model_test
+//
+// This is the CONFORMANCE CONTRACT for ADR-0034 D6. It drives the model with a
+// scripted stream of Ordered Input Events and asserts every guest-observable
+// behaviour (D3). It needs no Pico SDK, no Pi SDK, no hardware — it is the
+// Gate 4 signal the release agent can close on its own, since bare-metal
+// validation is Francesco's alone. R-a/R-b's real implementations must pass it.
+//
+// Each [G0] mark = a place where the assertion's ABSOLUTE truth waits on the
+// Gate 0 primary-source record; the STRUCTURE it checks does not.
+// ============================================================================
+#include <stdio.h>
+#include <stdint.h>
+#include <stdbool.h>
+#include "am_kbd_model.h"
+
+static int g_failures = 0;
+
+#define CHECK(cond, ...) do {                        \
+    if (!(cond)) {                                   \
+        printf("FAIL: "); printf(__VA_ARGS__);       \
+        printf("  (%s:%d)\n", __FILE__, __LINE__);   \
+        g_failures++;                                \
+    }                                                \
+} while (0)
+
+// A minimal "guest": whenever SP is pending, read SDR, decode it back to the
+// logical byte (as Kickstart's handler would), record it, and handshake.
+// Returns the number of logical bytes collected. Bounded so a stuck model can
+// never hang the suite.
+static int drain(am_kbd_model_t *m, uint8_t *out, int max) {
+    int n = 0, guard = 0;
+    while (guard++ < 200000) {
+        am_kbd_model_tick(m, 10);                 // 10us steps, << handshake TO
+        if (am_kbd_sp_pending(m)) {
+            uint8_t sdr = am_kbd_read_sdr(m);
+            if (n < max) out[n++] = am_kbd_wire_decode(sdr);
+            am_kbd_guest_handshake(m);
+        } else if (am_kbd_idle_empty(m)) {
+            break;
+        }
+    }
+    return n;
+}
+
+// Init, then swallow the power-up stream so scenarios start from a synced idle.
+static void init_and_sync(am_kbd_model_t *m) {
+    uint8_t tmp[8];
+    am_kbd_model_init(m);
+    (void)drain(m, tmp, 8);
+}
+
+static bool seq_eq(const uint8_t *a, const uint8_t *b, int n) {
+    for (int i = 0; i < n; i++) if (a[i] != b[i]) return false;
+    return true;
+}
+static bool seq_contains(const uint8_t *a, int n, uint8_t v) {
+    for (int i = 0; i < n; i++) if (a[i] == v) return true;
+    return false;
+}
+
+int main(void) {
+    am_kbd_model_t m;
+    uint8_t out[64];
+    int n;
+
+    // ---- S8. Wire transform: round-trip + structure (the [G0] knob) --------
+    // ROUND TRIP holds for all 256 values regardless of the exact transform.
+    for (unsigned b = 0; b < 256; b++) {
+        CHECK(am_kbd_wire_decode(am_kbd_wire_encode((uint8_t)b)) == (uint8_t)b,
+              "wire round-trip broken at 0x%02X\n", b);
+        if (g_failures > 4) break;
+    }
+    // MAKE vs BREAK of the same key differ ONLY by the up flag after decode.
+    CHECK(am_kbd_wire_decode(am_kbd_wire_encode(0x20)) == 0x20 &&
+          am_kbd_wire_decode(am_kbd_wire_encode(0x20 | AM_KBD_UP_FLAG)) == 0xA0,
+          "make/break decode mismatch\n");
+    // Injectivity on a sample: distinct logical -> distinct SDR.
+    CHECK(am_kbd_wire_encode(0x20) != am_kbd_wire_encode(0x21),
+          "encoding not injective on 0x20/0x21\n");
+
+    // ---- S0. Power-up stream is exactly {$FD, $FE} (no keys down). D3.4 -----
+    am_kbd_model_init(&m);
+    n = drain(&m, out, 64);
+    CHECK(n == 2 && out[0] == AM_KBD_SP_POWERUP_BEG && out[1] == AM_KBD_SP_POWERUP_END,
+          "power-up stream expected {FD,FE}, got n=%d {%02X,%02X}\n",
+          n, n > 0 ? out[0] : 0, n > 1 ? out[1] : 0);
+
+    // ---- S1. Single make -> one byte, correct code -------------------------
+    init_and_sync(&m);
+    CHECK(am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x20}), "post make A\n");
+    n = drain(&m, out, 64);
+    CHECK(n == 1 && out[0] == 0x20, "make A expected {20}, got n=%d out0=%02X\n",
+          n, n ? out[0] : 0);
+
+    // ---- S2. Make then break -> {code, code|UP} ----------------------------
+    init_and_sync(&m);
+    am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE,  0x20});
+    am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_BREAK, 0x20});
+    n = drain(&m, out, 64);
+    { uint8_t exp[] = {0x20, 0xA0};
+      CHECK(n == 2 && seq_eq(out, exp, 2),
+            "make+break A expected {20,A0}, got n=%d\n", n); }
+
+    // ---- S3/S4. Serialization + handshake flow-control ---------------------
+    // Three keys "at once": they must leave ONE per handshake, in order, and
+    // the model must NOT advance without a handshake.
+    init_and_sync(&m);
+    am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x20}); // A
+    am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x21}); // S
+    am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x22}); // D
+    am_kbd_model_tick(&m, 10);
+    CHECK(am_kbd_sp_pending(&m) && am_kbd_wire_decode(am_kbd_read_sdr(&m)) == 0x20,
+          "serialize: first byte should be A\n");
+    am_kbd_model_tick(&m, 10);   // no handshake yet
+    CHECK(am_kbd_sp_pending(&m) && am_kbd_wire_decode(am_kbd_read_sdr(&m)) == 0x20,
+          "flow-control: must NOT advance without a handshake\n");
+    am_kbd_guest_handshake(&m); am_kbd_model_tick(&m, 10);
+    CHECK(am_kbd_wire_decode(am_kbd_read_sdr(&m)) == 0x21, "serialize: second byte should be S\n");
+    am_kbd_guest_handshake(&m); am_kbd_model_tick(&m, 10);
+    CHECK(am_kbd_wire_decode(am_kbd_read_sdr(&m)) == 0x22, "serialize: third byte should be D\n");
+    am_kbd_guest_handshake(&m); am_kbd_model_tick(&m, 10);
+    CHECK(!am_kbd_sp_pending(&m) && am_kbd_idle_empty(&m), "serialize: should be idle after 3\n");
+
+    // ---- S5. Handshake timeout -> resync -> {$F9, retransmit}. D3.3 --------
+    init_and_sync(&m);
+    am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x20});
+    am_kbd_model_tick(&m, 10);
+    CHECK(am_kbd_sp_pending(&m) && am_kbd_wire_decode(am_kbd_read_sdr(&m)) == 0x20,
+          "resync setup: A presented\n");
+    am_kbd_model_tick(&m, 200000);               // 200 ms: blow the 143 ms deadline
+    CHECK(!am_kbd_sp_pending(&m), "resync: SP dropped after timeout\n");
+    am_kbd_guest_handshake(&m);                   // the guest finally responds
+    n = drain(&m, out, 64);
+    { uint8_t exp[] = {AM_KBD_SP_LOST_SYNC, 0x20};
+      CHECK(n == 2 && seq_eq(out, exp, 2),
+            "resync expected {F9,20}, got n=%d\n", n); }
+
+    // ---- S6. Overflow -> $FA emitted, and post_event reports the drop ------
+    init_and_sync(&m);
+    bool saw_full = false;
+    for (int i = 0; i < 40; i++) {
+        if (!am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x20})) saw_full = true;
+    }
+    CHECK(saw_full, "overflow: at least one post_event must report the queue full\n");
+    n = drain(&m, out, 64);
+    CHECK(seq_contains(out, n, AM_KBD_SP_BUF_OVERFLOW),
+          "overflow: the drained stream must contain $FA\n");
+
+    // ---- S7. Reset line is out-of-band, then re-power-up. D3.6 -------------
+    init_and_sync(&m);
+    am_kbd_post_event(&m, (am_kbd_event_t){AM_KBD_EV_MAKE, 0x20}); // in flight-ish
+    am_kbd_post_reset(&m);
+    CHECK(am_kbd_reset_asserted(&m), "reset: /KBRST must be asserted\n");
+    CHECK(am_kbd_idle_empty(&m), "reset: pending input must be cleared\n");
+    am_kbd_model_reset(&m);                       // machine completes the reset
+    CHECK(!am_kbd_reset_asserted(&m), "reset: /KBRST released after machine reset\n");
+    n = drain(&m, out, 64);
+    CHECK(n == 2 && out[0] == AM_KBD_SP_POWERUP_BEG && out[1] == AM_KBD_SP_POWERUP_END,
+          "reset: power-up stream must replay {FD,FE}, got n=%d\n", n);
+
+    printf(g_failures ? "\n%d FAILURE(S)\n" : "\nAll keyboard-model oracle tests passed.\n",
+           g_failures);
+    return g_failures ? 1 : 0;
+}

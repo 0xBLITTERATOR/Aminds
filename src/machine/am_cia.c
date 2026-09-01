@@ -38,6 +38,16 @@ am_status_t am_cia_init(am_cia_t *cia)
     cia->tod_running = 1u;
     cia->port_a_input = 0xFFu;
     cia->port_b_input = 0xFFu;
+    /*
+     * R0419: SP and CNT are open drain (node0141), so an undriven line
+     * sits high. Nothing in node0153's reset list contradicts this -
+     * it resets REGISTERS, and these two fields are pin levels, the
+     * same category as port_a_input above. sdr_shift/sdr_bits are
+     * zeroed by the memset: node0153's "All other registers are reset
+     * to zero" covers the shift register.
+     */
+    cia->sp_ext = 1u;
+    cia->cnt_ext = 1u;
     cia->initialized = 1;
     return AM_OK;
 }
@@ -229,6 +239,107 @@ static uint8_t prb_read(const am_cia_t *cia)
     return v;
 }
 
+/*
+ * R0419 - the CIA-A serial receiver (ADR-0034; F-KB2, F-KB3, F-KB4).
+ *
+ * node013F, the whole mechanism verbatim: "In input mode, data on the
+ * SP pin is shifted into the shift register on the rising edge of the
+ * signal applied to the CNT pin. After eight CNT pulses, the data in
+ * the shift register is dumped into the serial data register and an
+ * interrupt is generated."
+ *
+ * MSB FIRST. node0140: "SDR data is shifted out MSB first. Serial
+ * input data should appear in this same format." So the first bit
+ * received ends up in bit 7 - which is what makes the keyboard's
+ * transmitted order 6-5-4-3-2-1-0-7 (node0173) land in SDR as a
+ * rotate-left-by-one of the key code. This function knows nothing
+ * about that encoding; it only shifts, and the encoding is the
+ * keyboard's business (R-b) and the oracle's knob.
+ */
+static void serial_shift_bit(am_cia_t *cia)
+{
+    uint8_t bit;
+
+    /* The pin, after the open-drain wired AND (node0141): this chip
+     * pulling SP low wins over any external high. While the guest
+     * holds the handshake low, what shifts in is that low. */
+    bit = (uint8_t)((cia->sp_ext != 0u && cia->sp_drive_low == 0u) ? 1u : 0u);
+
+    cia->sdr_shift = (uint8_t)((cia->sdr_shift << 1) | bit);
+    cia->sdr_bits = (uint8_t)(cia->sdr_bits + 1u);
+
+    if (cia->sdr_bits >= 8u) {
+        /* "the data in the shift register is dumped into the serial
+         * data register and an interrupt is generated" - both halves,
+         * at the same instant, on the EIGHTH pulse and not before. */
+        cia->sdr = cia->sdr_shift;
+        cia->sdr_bits = 0u;
+        icr_raise(cia, AM_CIA_ICR_SP);
+    }
+}
+
+am_status_t am_cia_serial_input(am_cia_t *cia, int sp_level, int cnt_level)
+{
+    uint8_t cnt_new;
+    uint8_t cnt_old;
+
+    if (cia == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!cia->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+
+    /* Any nonzero stores 1 - the am_chipset_serial_rx convention, so a
+     * caller passing a mask or a raw sample cannot smuggle a third
+     * level into a two-level line. */
+    cnt_old = cia->cnt_ext;
+    cia->sp_ext = (uint8_t)((sp_level != 0) ? 1u : 0u);
+    cnt_new = (uint8_t)((cnt_level != 0) ? 1u : 0u);
+    cia->cnt_ext = cnt_new;
+
+    /*
+     * RISING EDGE ONLY. node013F says "the rising edge"; node0198's
+     * opening sentence loosely says "on each transition of this line",
+     * but its own next sentence is specific - "The rising edge of this
+     * pulse clocks in the data" - and Appendix F's register
+     * description governs. Recorded at F-KB4 so the loose sentence is
+     * never mistaken for a second source.
+     *
+     * INPUT MODE ONLY (CRA6 SPMODE, node0147): while the guest holds
+     * the shift register in output mode - which on CIA-A is the
+     * keyboard handshake - external CNT edges clock nothing in. The
+     * partial bit count is deliberately NOT cleared by a mode change:
+     * nothing in the corpus says the shift register clears, and
+     * inventing a clear would be inventing an observable.
+     */
+    if (cnt_old == 0u && cnt_new != 0u
+            && (cia->cra & AM_CIA_CRA_SPMODE) == 0u) {
+        serial_shift_bit(cia);
+    }
+    return AM_OK;
+}
+
+int am_cia_sp_pin(const am_cia_t *cia)
+{
+    if (cia == NULL) {
+        return 1;
+    }
+    /* Open-drain wired AND (node0141). A keyboard model watches this
+     * to see the guest's handshake pulse (F-KB6). */
+    return (cia->sp_ext != 0u && cia->sp_drive_low == 0u) ? 1 : 0;
+}
+
+int am_cia_cnt_pin(const am_cia_t *cia)
+{
+    if (cia == NULL) {
+        return 1;
+    }
+    /* This release drives CNT nowhere - the output-mode CNT clock
+     * (node0140) stays deferred - so the pin is the external level. */
+    return (cia->cnt_ext != 0u) ? 1 : 0;
+}
+
 int am_cia_port_a_pin(const am_cia_t *cia, uint8_t bit)
 {
     if (cia == NULL || !cia->initialized || bit > 7u) {
@@ -415,10 +526,11 @@ am_status_t am_cia_write(am_cia_t *cia, uint8_t reg, uint8_t value)
         return AM_OK; /* write ignored */
     case AM_CIA_REG_SDR:
         /*
-         * Stored and readable. No serial CLOCKING is modelled this
-         * release: SP interrupts need a shift clock (Timer A in output
-         * mode, or the keyboard's line in input mode - node013E), and
-         * neither driver exists yet (ADR-0022 D7 scope).
+         * Stored and readable. R0419 makes the INPUT direction real
+         * (am_cia_serial_input); OUTPUT mode stays deferred, because
+         * it needs Timer A as a baud generator and drives CNT as an
+         * output (node0140) - a separate mechanism with no consumer
+         * yet. A guest write to SDR therefore still only stores.
          */
         cia->sdr = value;
         return AM_OK;
@@ -450,6 +562,25 @@ am_status_t am_cia_write(am_cia_t *cia, uint8_t reg, uint8_t value)
             cia->ta.pb_toggle = 1u; /* started: toggle high (node0136) */
         }
         cia->cra = (uint8_t)(value & (uint8_t)~AM_CIA_CR_LOAD);
+        /*
+         * R0419 - THE HANDSHAKE (F-KB6). node0198: the handshake "is
+         * issued by the processor pulsing the SP line low then high",
+         * and KDAT *is* the SP pin (node0197). SP is open drain
+         * (node0141) and CRA6 SPMODE selects output (node0147), so the
+         * guest pulls the line low by taking the shift register to
+         * output and releases it by taking it back to input. DiagROM
+         * does exactly that - bset #6 / wait / bclr #6 on CRA - which
+         * is the Family B corroboration recorded at F-KB6.
+         *
+         * CONVENTION (CC-37): what level SP takes in output mode with
+         * NO transmission started is not stated anywhere in the
+         * corpus; node0140 describes output only for a transmission
+         * driven by Timer A. Both sources agree on the OBSERVABLE (the
+         * line goes low), so the model drives low on SPMODE=1 and
+         * releases on SPMODE=0. Owner: the milestone release flow.
+         * Trigger: a source or measurement for the idle output level.
+         */
+        cia->sp_drive_low = ((cia->cra & AM_CIA_CRA_SPMODE) != 0u) ? 1u : 0u;
         return AM_OK;
     case AM_CIA_REG_CRB:
         if ((value & AM_CIA_CR_LOAD) != 0u) {

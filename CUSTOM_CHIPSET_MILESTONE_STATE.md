@@ -396,3 +396,108 @@ two corpus properties worth not rediscovering.
 | **R0417** | SERIAL UART: the bit-serial engine (three transcribed nonzero resets, the literal TSRE predicate, CC-28/29, SRC-8/9 resolved), the RXD/TXD seam, the DiagROM harness proven end-to-end via a synthetic ROM (DiagROM itself blocked on the map — Francesco's question); three Gate 2 attempts, the pasted-sweep condition; verify 27,136/0; ADR-0032 RATIFIED 2026-08-28 |
 | **R0416** | DISK DMA: the first memory-writing channel — the fourteen-signature fold (three ratified ADRs amended in place, check (4) added), the arming interlock, WORDSYNC sync-markers, READ_EFFECT class, ten scalars; four Gate 2 attempts (the cascade measured 5→7→14 by compiler; two guide rules installed); verify 27,017/0; ADR-0031 RATIFIED 2026-08-28 |
 | **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |
+
+## 6. Input surface — keyboard (ADR-0034, DRAFT rev 1)
+
+**OPENED 2026-09-01 by Francesco's explicit instruction** ("<istruzione,
+es. 'apriamo la superficie di input tastiera, soluzione B'>").
+The keyboard is the one CIA-A serial surface still unmodelled — ADR-0022
+named it a driver for "its own milestone", and its pins have read idle
+until now. This thread discharges that debt AND adds the external
+USB-keyboard path decided in ADR-0034: **Solution B** — an RP2040 decodes
+USB HID and streams fixed-format *events* to the Pi, which feeds the
+Virtual CIA-A keyboard model through the Deterministic Event Boundary. The
+physical KCLK/KDAT wire is deliberately NOT modelled: indistinguishability
+lives at the CIA-A registers the guest sees, not on the wire (ADR-0034
+accuracy classification).
+
+**Read for this thread:**
+`docs/adr/0034-keyboard-serial-input-and-external-input-offload.md`
+(rev 1, DRAFT — decision + boundaries); `release_plan_input.md` (Gate 0
+checklist §1 + briefs R-a…R-e); `packet_contract_rp2040_pi.md` (the frozen
+RP2040↔Pi packet); and the host-oracle kit (`spec_am_kbd_model.md`,
+`am_kbd_model.h`, `am_kbd_model_ref.c`, `test_am_kbd_model.c`).
+
+**Decomposition (Smallest Correct Change), in order:**
+- **R-a** CIA-A serial shift (SDR/CNT/SP) — discharges ADR-0022's deferred
+  SDR shifting. Host oracle. *Prerequisite of the rest.*
+- **R-b** keyboard receive model (power-up `$FD/$FE`, `$F9`, `$FA`,
+  serialization, `/KBRST`) behind the event boundary. Host oracle
+  (`test_am_kbd_model.c`).
+- **R-c** HAL platform driver + event-boundary wiring (RPi4) — first
+  hardware-touching step.
+- **R-d** RP2040 firmware (USB HID → keymap → packet); owns Caps Lock +
+  reset combo; reuses `am_keymap.*`.
+- **R-e** integration + end-to-end.
+R-a→R-b are the fidelity core and fully host-verifiable; R-c ∥ R-d proceed
+behind the frozen packet contract; R-e integrates.
+
+**Reserved to Francesco (no exceptions):** ratifying **ADR-0034**
+(Architectural-Authority, §6.3) — presented as DRAFT rev 1, taken to its
+Gate 2 as ADR-0022 was at R0405; and **all bare-metal validation** on real
+RPi4 (R-c, R-d, R-e).
+
+### R-a EXECUTED — **R0419 — CIA-A Serial Shift** (2026-08-29)
+
+Gate 0, Gate 1, Gate 3 and Gate 4 are complete; **Gate 2 is owed**
+(see below). Folder: `releases/R0419_CIA_A_Serial_Shift/`.
+
+- **Gate 0 record:** `docs/research_keyboard_serial_ground_truth.md`.
+  Appendix G's ten keyboard nodes, chapter 8's keyboard section and
+  the Appendix F serial/ICR/control leaves, every one opened;
+  findings **F-KB1…F-KB11**; the `[G0]` discharge table maps every
+  tag in ADR-0034 and `am_kbd_model.h` to a finding. A-iv-quater
+  satisfied by extracting the outbound links of every USED node and
+  showing no figure node is reachable — verified, not asserted.
+- **`am_kbd_wire_encode` — CONFIRMED UNCHANGED (F-KB2)** before any
+  SDR value was relied on, which was the standing instruction.
+  `SDR = ~rol(code,1)`: rotation transcribed (node0173's
+  6-5-4-3-2-1-0-7), framing transcribed (node0140's MSB-first for
+  input too), polarity **derived** with its chain written out
+  (node0173 active-low + node0197 KDAT→SP + node013F), and
+  corroborated by DiagROM's independent `~ror(SDR,1)`. The oracle now
+  asserts the **absolute** values, not only the round trip; the
+  strengthening was mutation-tested against a rotation-direction
+  change that the round-trip assertions pass and the absolute ones
+  catch.
+- **ADR-0034 rev 2** carries the record. Changes worth naming: the
+  special codes DO share the rotation (F-KB5); the keyboard buffer is
+  **ten** keycodes, not the oracle's sixteen (F-KB11 — R-b must
+  adopt ten); the handshake mechanism is now sourced rather than
+  assumed (F-KB6); Caps Lock's keyboard-side placement is confirmed
+  by node0175 (F-KB9).
+- **D3.6 amended, and this one matters (F-KB10).** The AHRM
+  **documents no A500 reset path**: node0178 restricts Reset Warning
+  to "some A1000 and A2000 keyboards", and node0179 says Hard Reset
+  is "Valid for all keyboards except the Amiga 500". Since the A500
+  is this project's only in-scope machine, nothing about `$78` or the
+  KCLK-low sequence may be modelled for it. RESET stays an
+  out-of-band event with no SDR encoding — the shape that survives
+  the gap. **Owner: Francesco. Trigger: an A500 schematic or primary
+  source, or an explicit decision to adopt the A1000/A2000 sequence
+  as a recorded divergence.**
+- **Code:** `am_cia.c`/`.h` only — five new fields, one seam
+  (`am_cia_serial_input`) and two pin accessors. SDR *output* mode
+  stays deferred.
+- **Instruments:** `verify` green at **27,183 checks** (27,136 at
+  R0417's freeze). Two suites added and registered:
+  `test_cia_serial` (R-a's own acceptance) and `test_am_kbd_model`
+  (ADR-0034 D6's oracle, now locked into `verify` so the R-b contract
+  cannot drift while R-b is built against it).
+- **CC-37 rowed:** SP's level in output mode with no transmission
+  started is unsourced; the model drives low on SPMODE=1 because both
+  sources agree on the observable. Owner: the milestone release flow.
+  Trigger: a source or measurement for the idle output level.
+- **Gate 2 NOT RUN.** Both review subagents launched in this session
+  terminated on an account weekly limit (resets Sep 1, 12:00
+  Europe/Rome) before R0419 opened. R0419 is **not frozen** and must
+  not be, until its Architecture Review runs. The same limit left
+  **R0418 stalled at Gate 2 attempt 4**.
+
+**Next action:** run **R0419's Gate 2** (and R0418's attempt 4) once
+review capacity is available; then **R-b — Keyboard Receive Model**,
+whose acceptance is `test_am_kbd_model.c` green against the real
+model rather than the reference. R-b inherits three things from this
+record: the ten-keycode buffer depth, the unsourced drop policy to row
+as a convention, and D3.6's A500 gap — which is Francesco's, not
+R-b's, to close.

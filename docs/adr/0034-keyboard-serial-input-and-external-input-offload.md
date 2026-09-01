@@ -1,0 +1,370 @@
+# ADR-0034 — Keyboard Serial Input and the External-Input Offload
+
+- **Status:** **Proposed — rev 2, AT GATE 2** (2026-08-29). rev 1 was a
+  pre-Gate-0 draft; **the Gate 0 primary-source record now exists**
+  (`releases/R0419_CIA_A_Serial_Shift/docs/research_keyboard_serial_ground_truth.md`,
+  findings F-KB1…F-KB11) and every `[G0]` tag below is discharged
+  against it or explicitly recorded as an open source gap. **One thing
+  still gates ratification: Francesco's approval of the D1 variant
+  decision** — an Architectural-Authority call (§6.3) that is his
+  alone and that no Gate can make.
+- **ADR number:** **0034, definitive.** The Input milestone's first
+  release (R0419) claims it, per rev 1's own provision.
+- **Release:** the first release of the **Input milestone**, which this
+  ADR opens. D7's decomposition stands (R-a…R-e); **R-a is R0419**,
+  implemented and green.
+- **Ground truth — no longer provisional.** The Gate 0 record sweeps
+  the AHRM's Appendix G (keyboard, ten nodes), chapter 8's keyboard
+  section, and the Appendix F serial/ICR/control leaves, with DiagROM
+  as the R0415-approved Family B cross-check. The two families agree
+  on every point where they overlap. What rev 1 built from repository
+  documents plus the supplied adapter proposal is now either sourced
+  or marked as a gap; nothing below rests on the proposal alone.
+
+**What the Gate 0 record changed in this ADR:**
+
+1. **D3.1's encoding knob is CONFIRMED UNCHANGED** — `SDR = ~rol(code,1)`
+   (F-KB2). The proposal's `am_encode_byte` plus the active-low
+   inversion was right. Rotation and MSB-first framing are
+   transcriptions; the inversion is a derivation whose chain is
+   written out, and DiagROM's independent `~ror(SDR,1)` recovery
+   inverts to exactly the same value.
+2. **D3.4's open question is answered:** the special codes DO travel
+   through the same rotation (F-KB5, node017B verbatim).
+3. **D3.6 is materially weakened, and honestly:** the AHRM documents
+   the reset-warning/hard-reset path **and excludes the A500 from it**
+   (F-KB10). See the amended D3.6 below.
+4. **The keyboard buffer depth is sourced at TEN keycodes** (F-KB11),
+   not the reference oracle's 16 — a divergence for R-b to close.
+5. **The handshake mechanism is now sourced**, not assumed: SPMODE
+   (CRA6) toggling drives the open-drain SP line, corroborated by
+   DiagROM's own `bset #6 / bclr #6` (F-KB6).
+
+## Context
+
+The keyboard is the one CIA-A serial surface still unmodelled. ADR-0022
+stores SDR but performs no serial clocking; CNT idles high; the SP
+interrupt never fires. ADR-0033 modelled the parallel/analog input
+surfaces (pot counters, quadrature counters, the digital buttons via
+CIA-A PRA) and set the seam pattern, but explicitly left the
+host-input bridge to a later release. This ADR covers the **serial**
+surface — the keyboard — and decides **how an external USB keyboard
+reaches it**.
+
+Requirement (from Francesco): a USB keyboard usable as A500 input,
+behaviourally **indistinguishable** to guest software and **at least as
+fast** as a real A500 keyboard.
+
+The decisive framing, which orders every decision below: on an
+emulator the only observer is the **guest** (Kickstart/AmigaOS), and
+the guest sees the **CIA-A registers and the SP interrupt — never the
+KCLK/KDAT wire**. Therefore keyboard fidelity is a property of the
+**Virtual CIA-A serial-receive model**, below which the transport is
+invisible. It is invisible twice over, because the **Deterministic
+Event Boundary re-quantizes** every input to the scanline (~64 µs)
+regardless of transport, so a faithfully reproduced 60 µs/bit wire
+would have its timing discarded at the boundary anyway. A real A500
+keyboard is itself ~1–2 ms/keystroke (matrix scan + serial send), so
+"as fast as an A500" is a low bar that every candidate meets; the real
+contest is **fidelity + determinism + risk**.
+
+## Alternatives Considered
+
+- **A — RP2040 wire-protocol emulator** (the supplied proposal). The
+  RP2040 is clock-master and speaks KCLK/KDAT; the Pi samples the wire
+  and drives the emulated CIA's CNT/SP shift-in plus the handshake.
+  *Pros:* topological "historical resonance" (an external MCU speaking
+  serial to the CIA, as the real A500 keyboard does); the same Pi-side
+  receive path could accept a genuine Amiga keyboard.
+  *Cons:* the wire fidelity is invisible to the guest **and**
+  re-quantized away at the event boundary; it forces tight (~20 µs)
+  real-time GPIO sampling on the Pi — the largest source of jitter,
+  latency and defect surface; and driving CNT/SP edges directly would
+  violate "No physical input driver directly changes CIA state" unless
+  the wire is first decoded into ordered events — at which point it is
+  variant B with a worse, riskier front end.
+- **B — RP2040 decoded-event offload** (**chosen**). The RP2040 owns
+  the USB stack and emits a **fixed-format event stream** over
+  UART/SPI; the Pi's HAL turns each packet into an **Ordered Input
+  Event → Deterministic Event Boundary → Virtual CIA-A keyboard
+  model**. *Pros:* it feeds the fidelity-bearing layer directly and
+  deterministically; no analog wire sampling; it natively solves USB
+  (the actual requirement); it matches §A.4's intended shape for the
+  RP2040 variant and ADR-0033's seam/bridge pattern. *Cons:* a second
+  firmware codebase (its own provenance and versioning); and the CIA-A
+  model must still reproduce the wire **encoding** in the SDR value and
+  the handshake flow-control — but that is cheap, deterministic, and
+  required by every variant regardless.
+- **C — GPIO-native** (the §A.4 base path). No RP2040; the Pi samples
+  a **real Amiga keyboard's** serial protocol on GPIO. *Pros:* with a
+  genuine A500 keyboard it *is* the real thing. *Cons:* it does not
+  address USB at all by itself; it carries the same tight wire-sampling
+  burden as A; it requires physical A500 keyboard hardware.
+
+## Decision
+
+**D1 — Adopt variant B.** The external USB keyboard is handled by an
+RP2040 that decodes HID and emits a fixed-format **event** stream; the
+Pi consumes events, not a bit-level wire. Rationale: indistinguishability
+is decided at the CIA-A model, which B feeds most cleanly and
+deterministically; A's and C's wire fidelity is not guest-observable
+and costs real-time risk; B is the only candidate that natively solves
+USB. This is the Architectural-Authority decision that requires
+Francesco's ratification.
+
+**D2 — Layering and invariant.** The path is fixed as:
+`USB keyboard → [RP2040: HID decode + keymap + packetizer] → UART/SPI
+→ Pi Platform Driver → HAL → Ordered Input Event → Deterministic Event
+Boundary → Virtual CIA-A keyboard-receive model`. The invariant "No
+physical input driver directly changes CIA state" holds: the driver
+produces ordered events only; the CIA model is mutated solely at the
+event boundary, with scanline-boundary visibility (reusing ADR-0033's
+seam-driven, "seen on the next line, deterministically" discipline,
+§16.4). The keyboard adds a **serial-receive seam** on CIA-A, the
+serial analogue of ADR-0033's parallel/analog seams.
+
+The Ordered Input Event kinds are **{MAKE, BREAK, RESET, STATUS}**
+(D4's packet types). MAKE/BREAK carry an Amiga raw key code; RESET is
+the distinct `/KBRST` request (never an SDR byte); STATUS carries
+keyboard attach/detach (detach ⇒ release-all). The keyboard **special
+codes** (`$FD/$FE/$F9/$FA`) are **not transported** — they are
+generated *inside* the CIA-A model as consequences of the keyboard↔Amiga
+serial contract (power-up on machine reset, lost-sync on a missed
+handshake, overflow on the model's own queue). This is why the model is
+transport-agnostic: the link carries only what a key did.
+
+**D3 — Fidelity lives in the Virtual CIA-A keyboard-receive model.**
+This model, not the transport, is the correctness contract, and its
+guest-observable behaviours are the specification. Each item now
+carries its Gate 0 finding; the one that could NOT be closed says so:
+  1. **SDR content**: the value a real CIA would have shifted in — i.e.
+     the transmitted **bit order** (the rotation captured by the
+     proposal's `am_encode_byte`) **combined with the active-low
+     inversion** of KDAT, so that the guest's own de-rotation/complement
+     recovers the raw key code. Injecting the "clean" code would break
+     Kickstart. **CONFIRMED (F-KB2): `SDR = ~rol(code,1)`.** node0173
+     gives the transmitted order 6-5-4-3-2-1-0-7; node0140 gives the
+     MSB-first framing that makes that a rotate-left-by-one in SDR;
+     node0173's active-low KDAT plus node0197's KDAT→SP wiring gives
+     the complement. DiagROM independently recovers with
+     `~ror(SDR,1)`, the exact inverse.
+  2. **SP interrupt** raised after 8 bits. **CONFIRMED (F-KB4)** —
+     node013F, verbatim: "After eight CNT pulses, the data in the
+     shift register is dumped into the serial data register and an
+     interrupt is generated." Two structural consequences now binding:
+     the shift register and SDR are **separate** (SDR changes only on
+     the eighth pulse), and the interrupt is ICR **bit 3**
+     (node0143's bitmap). Implemented and tested at R0419.
+  3. **Handshake flow-control**: no new SP is presented until the
+     previous byte is acknowledged; a source that outruns the guest
+     yields a keyboard-buffer-overflow `$FA`. **CONFIRMED (F-KB6,
+     F-KB7, F-KB11)** — the handshake is the guest pulsing SP low
+     (node0198) for ≥85 µs (node0173), realized as the SPMODE toggle;
+     the deadline is 143 ms (node0176); the keyboard's type-ahead
+     buffer is **ten keycodes** (node0198). **R-b must adopt ten**, not
+     the reference oracle's sixteen; the *drop policy* on overflow
+     remains unsourced and is a convention for R-b to row.
+  4. **Power-up key stream** `$FD … $FE`; **lost-sync** `$F9`.
+     **CONFIRMED (F-KB8, F-KB7, F-KB5).** The order on lost sync is
+     `$F9` **then** the retransmit (node0176). node0177 adds a
+     constraint rev 1 did not have: the keyboard **must not** send
+     `$F9` after re-synchronizing due to a power-up or restart — only
+     after a handshake time-out. Special codes share the rotation
+     (node017B), so they pass through the same knob.
+  5. **Caps Lock** behaves as a locking key. **CONFIRMED (F-KB9)** —
+     node0175: it "generates a keycode only when it is pushed down,
+     never when it is released. However, the up/down bit is still
+     used. When pushing the Caps Lock key turns on the Caps Lock LED,
+     the up/down bit will be 0; when pushing Caps Lock shuts off the
+     LED, the up/down bit will be 1." This *confirms rev 1's
+     placement*: the lock is a keyboard-side decision and the Amiga
+     side sees an ordinary code, so the CIA-A model needs no Caps Lock
+     logic at all. **Placement (rev 1): realized keyboard-side
+     (RP2040)**,
+     historically faithful — the A500 keyboard MCU owns the lock and
+     its LED. The CIA-A model is **agnostic**: it receives ordinary
+     MAKE/BREAK of code `0x62` with the lock state in the up/down flag
+     and just transmits it. Tested in R-d (the RP2040 firmware), not in
+     the CIA-A oracle.
+  6. **Ctrl+Left-Amiga+Right-Amiga → reset** via the A500 `/KBRST`
+     path. **Placement (rev 1, unchanged): combo detection is
+     keyboard-side (RP2040)**; it emits a distinct **RESET** event. The
+     CIA-A model receives that event and asserts `/KBRST` out-of-band —
+     it never encodes a reset as an SDR byte.
+
+     **NOT CLOSED AT GATE 0, and the gap is wider than rev 1 assumed
+     (F-KB10).** rev 1 suspected the keep-KCLK-low path "is not the
+     A500's". The corpus is blunter than that. node0178 (Reset
+     Warning) opens: *"This feature is available on some A1000 and
+     A2000 keyboards. You cannot rely on this feature for all
+     Amigas."* node0179 (Hard Reset) opens: *"Hard Reset happens after
+     Reset Warning. **Valid for all keyboards except the Amiga
+     500.**"* So for the A500 — this project's only in-scope machine
+     (Roadmap §12) — the AHRM **documents no reset path at all**. It
+     is not that the A500 uses a different documented mechanism; it is
+     that Appendix G excludes the A500 from the one it documents and
+     offers no replacement.
+
+     **What this ADR therefore decides, and what it refuses to
+     decide.** Decided: RESET stays an out-of-band Ordered Input Event
+     with no SDR encoding. That shape is what *survives* the gap — it
+     asserts a line rather than transmitting a byte the corpus does
+     not license, so R-b can be built without inventing anything.
+     Refused: modelling `$78` plus the two-warning-code / 250 ms /
+     10-second sequence as if it were the A500's, which would be
+     fabrication (§6.4) dressed as fidelity. **Owner: Francesco.
+     Trigger: an A500 schematic or other primary source for `/KBRST`,
+     or an explicit decision to adopt the A1000/A2000 sequence as a
+     recorded divergence.** Until then R-b implements the event and
+     the line, and nothing about `$78`.
+
+  7. **Multi-key serialization**: simultaneously pressed keys arrive as
+     a sequence (~one code per handshake cycle), never as several
+     make-events in a single scanline.
+This set is **variant-independent**: it must be built and it carries
+the indistinguishability whether the upstream is A, B or C.
+
+**Placement principle (rev 1).** Everything a real A500 *keyboard MCU*
+owns — keymap, Caps Lock locking, the reset combo — lives on the RP2040
+(D5). Everything the *Amiga/CIA* side observes — SDR, SP, handshake
+flow-control, the `$FD/$FE/$F9/$FA` stream, `/KBRST` — lives in the
+CIA-A model. The dividing line is the D4 packet: it carries key
+actions, never keyboard-internal decisions. This keeps each half
+historically faithful and independently testable.
+
+**D4 — Two-codebase boundary and a frozen packet contract.** The Pi
+HAL and the RP2040 firmware are separate codebases with separate
+provenance and versioning (§the annex's "second firmware codebase"
+cost, accepted). Their interface is a **fixed-format, versioned
+packet** over UART (baseline) or SPI — fields `{ver, seq, type, arg,
+chk}` where `type ∈ {MAKE, BREAK, RESET, STATUS}` (rev 1) and `arg`
+is, for MAKE/BREAK, the **Amiga raw key code** (the keymap having run
+on the RP2040, D5) — never a HID usage — and, for STATUS,
+attach/detach. Keyboard special codes are **not** carried (D2). The
+exact byte layout, link choice and bitrate are frozen in the companion
+**packet contract** (and R-d's spec); this ADR fixes only that the
+boundary is an **event packet**, never a bit stream, that it carries a
+version field, and that its payload is post-keymap Amiga codes.
+
+**D5 — Reuse the supplied proposal as SPECIFICATION, not as code.**
+Nothing from `am_usb_key_adapter.c` enters the Pi tree as-is. Reused:
+the **keymap** (`am_keymap.{c,h}` + its host test) wholesale on the
+RP2040 side — already host-tested and source-consistent; the
+**rotation** (`am_encode_byte`) as the transmission-order half of D3.1;
+the **flow-control FSM** (143 ms, `$F9`, `$FD/$FE`, `$FA`) as the
+behavioural spec of the D3 model. Its PIO wire transmitter is **not**
+used under B. The RP2040 side also owns, besides the keymap, the **Caps
+Lock locking** and the **Ctrl-Amiga-Amiga combo detection** (rev 1,
+D3.5/D3.6): the proposal's `tuh_hid_report_received_cb` logic for both
+is reusable as the RP2040 firmware's behavioural spec (R-d).
+
+**D6 — Verification without hardware.** Because bare-metal validation
+on real RPi4 is Francesco's alone, the Gate 4 correctness signal for
+R-a/R-b comes from a **host oracle** in the style of
+`test_am_keymap.c`: it drives the CIA-A keyboard model with a scripted
+ordered-event stream and asserts every D3 observable (SDR value, SP
+cadence, handshake flow-control and `$FA`, `$FD/$FE`, `$F9`, Caps Lock
+locking, reset, serialization), compiled without the Pico SDK. This is
+the same external-oracle discipline used by R0415 / MCL68 for the CPU,
+applied to the CIA serial surface.
+
+**D7 — Release decomposition (Smallest Correct Change).**
+  - **R-a — CIA-A serial shift (SDR / CNT / SP).** Discharges
+    ADR-0022's deferred "SDR shifting"; makes SP and the CNT modes
+    reachable. Host oracle. *Prerequisite of everything else.*
+  - **R-b — Keyboard receive model** (D3 behaviours) behind the event
+    boundary, fed by Ordered Input Events. Host oracle.
+  - **R-c — HAL platform driver + event-boundary wiring** on RPi4:
+    ingest packets (UART/SPI) → Ordered Input Events. First
+    hardware-touching step → prepares the Francesco-only validation.
+  - **R-d — RP2040 firmware for B**: HID → fixed-format packets;
+    reuses the keymap; its own host test; separate codebase.
+  - **R-e — Integration + bare-metal validation** (Francesco).
+
+**D8 — Scope.** Keyboard only. The digital buttons, quadrature
+mouse/joystick and potentiometers are ADR-0022/0033. A future
+extension may route USB mouse/joystick over the same B offload and
+host-input bridge, but that is out of scope here.
+
+## Accuracy classification (§17.6) — provisional, to finalize at Gate 2
+
+Intended: the **guest-observable CIA-A behaviour** is modelled to
+Appendix G / Appendix F. The **physical KCLK/KDAT wire** (electrical
+levels and 60 µs/bit timing) is **intentionally not modelled** — a
+documented divergence justified by the invisible-to-guest argument,
+not an omission. The one guest-observable behaviour B does **not**
+reproduce is a CIA timer programmed to **count CNT edges** sourced from
+the keyboard clock; classified as a known unmodelled corner (no known
+software depends on it, and the Deterministic Event Boundary would
+exclude it in any case). Variants A/C would reach that corner at the
+cost named above.
+
+## Consequences
+
+Easier: USB keyboards work; input is deterministic and reproducible
+(no analog sampling); the fidelity work is localized in one
+host-testable model; the two codebases evolve independently behind a
+frozen, versioned packet. Harder / foreclosed: a second firmware
+codebase to maintain and validate; a genuine **A500 keyboard is not
+supported by B** (it would require adding variant C later as a parallel
+HAL input variant feeding the same seam — additive, not a
+contradiction); the CNT-edge corner is out (D-accuracy above).
+
+## Future Implications
+
+Revisit if: a source shows real software counting keyboard CNT edges
+(would force an edge-accurate A/C receive path); a genuine A500
+keyboard becomes a requirement (add C as a parallel HAL variant into
+the same seam); USB mouse/joystick offload is wanted (extend the packet
+type set and the bridge); or the packet contract needs a v2 (the
+version field exists for exactly this).
+
+## Gate 0 outcome (this section replaces rev 1's open questions)
+
+Closed, with findings: the SDR transform (F-KB1, F-KB2), the SP
+timing (F-KB4), the handshake and its 143 ms deadline (F-KB6, F-KB7),
+the special codes and their shared rotation (F-KB5), the power-up
+framing (F-KB8), Caps Lock (F-KB9), the CIA leaves the model names
+(node013E/013F/0140/0141/0142/0143/0146/0147), and the buffer depth
+(F-KB11, ten keycodes).
+
+**Still open, and deliberately not closed by invention:**
+
+| Question | Status | Owner / trigger |
+|---|---|---|
+| The A500 `/KBRST` mechanism | **source gap** — Appendix G excludes the A500 from the path it documents (F-KB10) | Francesco; an A500 schematic or a decision to adopt the A1000/A2000 sequence as a recorded divergence |
+| Overflow **drop policy** (which entry is lost, whether `$FA` displaces or follows the queue) | unsourced; depth itself is sourced at ten | a convention for **R-b** to row with owner and trigger |
+| SP's idle level in output mode with no transmission | unsourced; both sources agree only on the observable (the line goes low) | **CC-37**, rowed at R0419 |
+
+## Accuracy note added by Gate 0
+
+node0146 confirms the CNT-edge corner this ADR classifies as
+unmodelled is real: CRA bit 5 INMODE, *"1 = Timer A counts positive
+CNT transitions"*. R0419 implements CNT as a shift clock but does not
+route its edges into Timer A, so the classification stands as written
+— now with its source.
+
+## Revision history
+
+- **rev 0** — initial draft for Francesco's review.
+  Not yet submitted to Gate 0/2.
+- **rev 2, 2026-08-29** — **the Gate 0 record exists**, and this
+  revision folds it in: the encoding knob confirmed unchanged (F-KB2,
+  with a Family B corroboration); the SP timing, handshake, 143 ms
+  deadline, special-code rotation, power-up framing and Caps Lock
+  placement all sourced; the keyboard buffer depth corrected to ten;
+  **D3.6 amended to record that the AHRM documents no A500 reset
+  path**, with what is decided and what is refused stated separately;
+  the open-questions section replaced by the Gate 0 outcome. D1 is
+  unchanged and still awaits Francesco's ratification. R-a is
+  implemented as **R0419**, green on its own suite and on the D6
+  oracle.
+- **rev 1** — folds the **placement refinement** surfaced while building
+  the CIA-A keyboard model + host oracle (`spec_am_kbd_model.md`): Caps
+  Lock locking and the Ctrl-Amiga-Amiga combo detection are keyboard-side
+  (RP2040), the CIA-A model is agnostic and receives a distinct RESET
+  event; the keyboard special codes are model-generated, not transported;
+  the Ordered Input Event kinds are fixed as {MAKE, BREAK, RESET, STATUS}.
+  Adds the "Placement principle". No change to D1 (variant B still
+  chosen) or to the guest-observable contract — only *where* each
+  behaviour is realized.

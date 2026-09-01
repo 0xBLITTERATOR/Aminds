@@ -129,6 +129,31 @@ typedef struct am_cia {
 
     uint8_t sdr;
 
+    /*
+     * R0419 (ADR-0034, F-KB4): the CIA-A SERIAL RECEIVER.
+     *
+     * node013F is the whole mechanism, verbatim: "In input mode, data
+     * on the SP pin is shifted into the shift register on the rising
+     * edge of the signal applied to the CNT pin. After eight CNT
+     * pulses, the data in the shift register is dumped into the serial
+     * data register and an interrupt is generated."
+     *
+     * Two structural facts that shape this block. First, the SHIFT
+     * REGISTER AND SDR ARE SEPARATE: `sdr` changes only on the eighth
+     * pulse, never progressively, so a guest reading SDR mid-byte sees
+     * the PREVIOUS byte - which is the whole reason the eighth-pulse
+     * transfer is worth modelling rather than shifting `sdr` directly.
+     * Second, SP and CNT are OPEN DRAIN (node0141: "Both CNT and SP
+     * outputs are open drain to allow such a common bus"), so each pin
+     * is the wired AND of the external device's drive and this chip's
+     * own - the same shape ADR-0033 D4 uses for the pot port.
+     */
+    uint8_t sdr_shift;     /* the shift register (node013F), NOT `sdr` */
+    uint8_t sdr_bits;      /* CNT rising edges accumulated, 0..7        */
+    uint8_t sp_ext;        /* external drive on SP; idle 1 (pull-up)    */
+    uint8_t cnt_ext;       /* external drive on CNT; idle 1 (pull-up)   */
+    uint8_t sp_drive_low;  /* 1 = this CIA is pulling SP low (SPMODE=1) */
+
     /* ICR (node0142): write-only MASK, read-only DATA, IR = any
      * enabled source, /IRQ asserted while IR. DATA cleared by the
      * read; /IRQ released by it. */
@@ -184,5 +209,28 @@ am_status_t am_cia_tod_tick(am_cia_t *cia);
  * read of a floating line, never a crash path).
  */
 int am_cia_port_a_pin(const am_cia_t *cia, uint8_t bit);
+
+/*
+ * R0419 - the CIA-A serial-receive seam (ADR-0034 D2/D3, F-KB3/F-KB4).
+ *
+ * The external device (on CIA-A, the keyboard: KDAT -> SP, KCLK -> CNT,
+ * node0197) presents its two line levels. Any nonzero stores 1, the
+ * house convention `am_chipset_serial_rx` states for two-level lines.
+ *
+ * THE STEP HAPPENS HERE, NOT IN A TICK, and for the reason ADR-0033 D3
+ * settled for the quadrature counters: the shift register has no
+ * model-side timebase - CNT *is* its clock (node013F) - so a caller's
+ * call rate cannot override a timebase that does not exist. This is the
+ * `am_chipset_disk_input` seam shape, not `am_chipset_serial_rx`'s.
+ * The caller must therefore present each distinct line state once; a
+ * skipped CNT rising edge is a lost bit, exactly as on the wire.
+ */
+am_status_t am_cia_serial_input(am_cia_t *cia, int sp_level, int cnt_level);
+
+/* The resulting pin levels, after the open-drain wired AND (node0141).
+ * `am_cia_sp_pin` is how a keyboard model observes the guest's
+ * handshake: the guest drives SP low by setting SPMODE (F-KB6). */
+int am_cia_sp_pin(const am_cia_t *cia);
+int am_cia_cnt_pin(const am_cia_t *cia);
 
 #endif /* AMINDS_AM_CIA_H */

@@ -1601,6 +1601,22 @@ target_link_libraries(test_disk_dma PRIVATE aminds_machine)
 # DiagROM - the external oracle this release DOES adopt - is tools-side
 # and deliberately NOT in `verify`, because it is fetched rather than
 # committed and a suite depending on it would fail on a clean checkout.
+# R0419 (ADR-0034, R-a): the CIA-A serial receiver - SDR shifting under a
+# CNT clock in input mode, the SP interrupt, and the guest's SPMODE-toggle
+# handshake. Discharges ADR-0022's deferred "SDR shifting".
+add_executable(test_cia_serial tests/machine/test_cia_serial.c)
+target_link_libraries(test_cia_serial PRIVATE aminds_machine)
+
+# R0419: the keyboard-model host oracle (ADR-0034 D6). It is the CONFORMANCE
+# CONTRACT the R-b keyboard model must pass; am_kbd_model_ref.c is the golden
+# reference implementation that makes it executable today. It links no
+# emulator code on purpose - it is a pure behavioural contract, and it is in
+# `verify` so the contract cannot drift while R-b is built against it.
+add_executable(test_am_kbd_model
+    tests/machine/test_am_kbd_model.c
+    tests/machine/am_kbd_model_ref.c)
+target_include_directories(test_am_kbd_model PRIVATE ${CMAKE_SOURCE_DIR}/include/aminds)
+
 add_executable(test_serial_uart tests/machine/test_serial_uart.c)
 target_link_libraries(test_serial_uart PRIVATE aminds_machine)
 target_compile_definitions(test_serial_uart PRIVATE
@@ -2079,6 +2095,8 @@ add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME serial_uart COMMAND test_serial_uart)
+add_test(NAME cia_serial COMMAND test_cia_serial)
+add_test(NAME am_kbd_model COMMAND test_am_kbd_model)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2372,6 +2390,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_disk_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
     COMMAND $<TARGET_FILE:test_serial_uart>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
+    COMMAND $<TARGET_FILE:test_cia_serial>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard-model host oracle, the conformance contract for the R-b receive model - test suite..."
+    COMMAND $<TARGET_FILE:test_am_kbd_model>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2459,5 +2481,5 @@ add_custom_target(verify
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
-            test_serial_uart
+            test_serial_uart test_cia_serial test_am_kbd_model
 )
