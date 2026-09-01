@@ -128,7 +128,21 @@ typedef struct {
 #define AM_KBD_FIFO_MASK  (AM_KBD_FIFO_SIZE - 1u)
 #define AM_KBD_FIFO_DEPTH 10u                        // node0198, the real limit
 
-typedef enum { AM_KBD_IDLE, AM_KBD_WAIT_HS, AM_KBD_RESYNC } am_kbd_state_t;
+// AM_KBD_SYNC is R0420 rev 2's addition, and node0177 is why: "Whenever the
+// keyboard is powered up (or restarted), it MUST NOT TRANSMIT ANYTHING until it
+// has achieved synchronization with the computer. The way it does this is by
+// slowly clocking out 1 bits ... until it receives a handshake pulse." The
+// manual then anticipates the exact case that broke rev 1: "the keyboard may
+// continue this process for SEVERAL MINUTES as the computer struggles to boot
+// up and get running. The keyboard must continue clocking out 1s for however
+// long is necessary." A model that presents $FD at t=0 and gives up 143 ms
+// later deadlocks on any guest slower than that - which is every real boot.
+typedef enum {
+    AM_KBD_IDLE,
+    AM_KBD_WAIT_HS,
+    AM_KBD_SYNC,     // power-up/restart: clocking 1 bits, transmitting nothing
+    AM_KBD_RESYNC    // handshake timeout: same clocking, then $F9 + retransmit
+} am_kbd_state_t;
 
 struct am_cia;
 
@@ -149,7 +163,8 @@ typedef struct am_kbd_model {
     // bit by bit through R0419's serial receiver and the handshake is detected
     // from the SP pin the guest actually drives, instead of from a direct call.
     struct am_cia *cia;
-    uint8_t        hs_prev;                 // previous SP level, for the edge
+    uint8_t        hs_prev;                 // previous SP level, SAMPLED not assumed
+    uint64_t       sync_us;                 // when the last sync bit was clocked
 } am_kbd_model_t;
 
 struct am_cia;

@@ -75,9 +75,24 @@ static void bind_fresh(am_kbd_model_t *k, am_cia_t *c)
     (void)am_cia_init(c);
     am_kbd_model_init(k);          /* init FIRST - it zeroes the binding */
     am_kbd_bind(k, c);             /* THEN bind */
-    /* Re-run the power-up now that the wire exists, so the queued
-     * stream is actually clocked into the CIA. */
+    /* Re-run the power-up now that the wire exists, so the model
+     * enters the synchronization phase against a real line. */
     am_kbd_model_reset(k);
+}
+
+/*
+ * Drive the guest until the keyboard has synchronized and the power-up
+ * stream has been drained. This takes over a second of virtual time,
+ * because node0176's clocking interval is 143 ms per sync bit and the
+ * CIA needs eight of them before it raises SP - which is node0177's
+ * "no more than eight clocks will be needed to achieve sync". The
+ * garbage character those eight bits assemble to is returned to the
+ * caller rather than swallowed silently, because it is a documented
+ * observable and not an artifact.
+ */
+static int sync_and_drain(am_kbd_model_t *k, am_cia_t *c, uint8_t *out, int max)
+{
+    return guest_run(k, c, out, max, 400000);
 }
 
 /* ------------------------------------------------------------------ */
@@ -92,10 +107,17 @@ static void test_powerup_reaches_the_guest(void)
     printf("the power-up stream, through the real CIA:\n");
 
     bind_fresh(&k, &c);
-    n = guest_run(&k, &c, out, 8, 200);
-    CHECK(n == 2 && out[0] == AM_KBD_SP_POWERUP_BEG && out[1] == AM_KBD_SP_POWERUP_END,
-          "a guest polling ICR bit 3 and decoding SDR receives exactly {$FD,$FE} - "
-          "the special codes travelled through the SAME rotation as a key code (F-KB5)");
+    n = sync_and_drain(&k, &c, out, 8);
+    CHECK(n == 3 && out[0] == 0xFFu
+              && out[1] == AM_KBD_SP_POWERUP_BEG && out[2] == AM_KBD_SP_POWERUP_END,
+          "*** the guest receives the SYNC GARBAGE CHARACTER first, then {$FD,$FE}. "
+          "node0177: the keyboard 'must not transmit anything until it has achieved "
+          "synchronization', by 'slowly clocking out 1 bits ... until it receives a "
+          "handshake pulse'. Those eight 1 bits are electrical LOWS (KDAT is active "
+          "low), so they assemble to SDR $00, which decodes to $FF - a key RELEASE of "
+          "code $7F, which is node0176's own stated observable");
+    CHECK(!am_kbd_sp_pending(&k),
+          "and the power-up stream followed the handshake, not preceded it");
 }
 
 static void test_a_keystroke_survives_the_whole_path(void)
@@ -108,7 +130,7 @@ static void test_a_keystroke_survives_the_whole_path(void)
     printf("a keystroke, end to end:\n");
 
     bind_fresh(&k, &c);
-    (void)guest_run(&k, &c, out, 8, 200);          /* swallow the power-up */
+    (void)sync_and_drain(&k, &c, out, 8);          /* sync + power-up */
 
     /* $35 is the "B" key - node0174's own worked example. */
     (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
@@ -130,7 +152,7 @@ static void test_flow_control_is_the_handshake(void)
     printf("flow control: no second byte without a handshake:\n");
 
     bind_fresh(&k, &c);
-    (void)guest_run(&k, &c, out, 8, 200);
+    (void)sync_and_drain(&k, &c, out, 8);
 
     (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u });
     (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x21u });
@@ -173,7 +195,7 @@ static void test_lost_sync_through_the_wire(void)
     printf("the 143 ms deadline, and $F9 before the retransmit:\n");
 
     bind_fresh(&k, &c);
-    (void)guest_run(&k, &c, out, 8, 200);
+    (void)sync_and_drain(&k, &c, out, 8);
 
     (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u });
     am_kbd_model_tick(&k, 10u);
@@ -222,7 +244,7 @@ static void test_reset_is_out_of_band(void)
     printf("the reset line carries no SDR byte:\n");
 
     bind_fresh(&k, &c);
-    (void)guest_run(&k, &c, out, 8, 200);
+    (void)sync_and_drain(&k, &c, out, 8);
 
     /* Deliver and drain a keystroke first, so the ICR latch is clean
      * and what follows is attributable to the RESET alone. */
@@ -243,10 +265,12 @@ static void test_reset_is_out_of_band(void)
 
     am_kbd_model_reset(&k);
     CHECK(!am_kbd_reset_asserted(&k), "the machine completing the reset drops the line");
-    n = guest_run(&k, &c, out, 8, 300);
-    CHECK(n == 2 && out[0] == AM_KBD_SP_POWERUP_BEG && out[1] == AM_KBD_SP_POWERUP_END,
-          "and the power-up stream replays - node0179: 'The keyboard must resend the "
-          "powerup key stream!'");
+    n = sync_and_drain(&k, &c, out, 8);
+    CHECK(n == 3 && out[0] == 0xFFu
+              && out[1] == AM_KBD_SP_POWERUP_BEG && out[2] == AM_KBD_SP_POWERUP_END,
+          "and after RE-SYNCHRONIZING - node0177 requires it after a restart exactly "
+          "as after power-up - the power-up stream replays (node0179: 'The keyboard "
+          "must resend the powerup key stream!')");
 }
 
 static void test_overflow_announces_itself(void)
@@ -262,27 +286,129 @@ static void test_overflow_announces_itself(void)
     printf("the ten-keycode buffer, and $FA:\n");
 
     bind_fresh(&k, &c);
-    (void)guest_run(&k, &c, out, 24, 200);
+    (void)sync_and_drain(&k, &c, out, 24);
 
     for (i = 0; i < 40; i++) {
         if (!am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u })) {
             refused++;
         }
     }
-    CHECK(refused > 0,
-          "the queue fills and reports it - the depth is TEN, sourced from node0198's "
-          "'10 keycode type-ahead buffer', not the 16 an earlier draft carried");
+    /*
+     * ASSERT THE DEPTH ITSELF, not merely that something was refused.
+     * "refused > 0" holds at a depth of 15, or 2 - it cannot see the
+     * one correction Gate 0 forced on this release. Eleven codes are
+     * accepted: one presented immediately plus AM_KBD_FIFO_DEPTH
+     * queued behind it.
+     */
+    CHECK(refused == 40 - (1 + (int)AM_KBD_FIFO_DEPTH),
+          "*** exactly eleven events are accepted - one in flight plus TEN queued, "
+          "node0198's '10 keycode type-ahead buffer' - and the other 29 are refused");
 
-    n = guest_run(&k, &c, out, 24, 2000);
+    n = guest_run(&k, &c, out, 24, 400000);
     for (i = 0; i < n; i++) {
         if (out[i] == AM_KBD_SP_BUF_OVERFLOW) {
             saw_fa = 1;
         }
     }
-    CHECK(saw_fa,
-          "and the guest receives $FA - the overflow announcement (CC-39: it goes "
-          "AHEAD of the surviving codes, because it reports a loss that has already "
-          "happened)");
+    CHECK(saw_fa, "the guest receives $FA, the overflow announcement");
+    /*
+     * AND ITS POSITION, which a membership scan cannot see. CC-39
+     * puts $FA ahead of the surviving codes because it reports a loss
+     * that has already happened; a later release could silently flip
+     * that and every previous spelling of this check would still pass.
+     */
+    CHECK(n >= 2 && out[0] == 0x20u && out[1] == AM_KBD_SP_BUF_OVERFLOW,
+          "*** and it arrives SECOND - right behind the byte already in flight and "
+          "AHEAD of the ten that survived (CC-39, asserted by position)");
+}
+
+/* ------------------------------------------------------------------ */
+/* The two regressions. Each locks in one blocking Gate 2 finding.     */
+/* ------------------------------------------------------------------ */
+
+static void test_a_slow_guest_does_not_wedge_the_keyboard(void)
+{
+    am_kbd_model_t k;
+    am_cia_t c;
+    uint8_t out[8];
+    int n;
+    int i;
+
+    printf("regression: a guest slower than 143 ms must not wedge the keyboard:\n");
+
+    bind_fresh(&k, &c);
+
+    /*
+     * The guest does what every guest does during CIA setup - it
+     * clears pending interrupts by reading ICR - and then takes 200 ms
+     * to become responsive. node0177 permits far worse than that:
+     * "the keyboard may continue this process for SEVERAL MINUTES as
+     * the computer struggles to boot up and get running. The keyboard
+     * must continue clocking out 1s for however long is necessary."
+     *
+     * Before the synchronization phase existed, this deadlocked the
+     * keyboard PERMANENTLY: the model presented $FD at t=0, gave up
+     * 143 ms later into a resync state it had no way to leave, and no
+     * keystroke ever reached the guest again for the rest of the
+     * session. It was not a corner case - it was every real boot.
+     */
+    (void)rd(&c, AM_CIA_REG_ICR);
+    for (i = 0; i < 20000; i++) {
+        am_kbd_model_tick(&k, 10u);
+    }
+
+    n = sync_and_drain(&k, &c, out, 8);
+    CHECK(n == 3 && out[1] == AM_KBD_SP_POWERUP_BEG && out[2] == AM_KBD_SP_POWERUP_END,
+          "*** after a 200 ms boot the guest still receives its power-up stream - the "
+          "keyboard waited, as node0177 requires, instead of giving up");
+
+    /* And the keyboard is genuinely alive afterwards, not merely past
+     * one stream. */
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
+    n = guest_run(&k, &c, out, 8, 4000);
+    CHECK(n == 1 && out[0] == 0x35u,
+          "and a keystroke pressed afterwards arrives normally");
+}
+
+static void test_an_event_inside_the_handshake_pulse_is_not_lost(void)
+{
+    am_kbd_model_t k;
+    am_cia_t c;
+    uint8_t out[8];
+    int n;
+
+    printf("regression: a key pressed during the handshake pulse survives:\n");
+
+    bind_fresh(&k, &c);
+    (void)sync_and_drain(&k, &c, out, 8);
+
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u });
+    n = guest_run(&k, &c, out, 8, 4000);
+    CHECK(n == 1 && out[0] == 0x20u, "the first key is delivered");
+
+    /*
+     * Now post a second key while the guest HOLDS the handshake low.
+     * node0173: "Software MUST pulse the line low for 85 microseconds
+     * to ensure compatibility with all keyboard models" - and the
+     * Deterministic Event Boundary quantizes input to the scanline,
+     * ~63.5 us, so an 85 us pulse spans at least one boundary. An
+     * event landing inside it is the ordinary type-ahead case.
+     *
+     * Before the transmit precondition was applied to every path, the
+     * keystroke was clocked into a CIA whose SPMODE still selected
+     * output, all eight bits were discarded, and the model then
+     * believed it was idle and empty. The key vanished with no $FA,
+     * no $F9 and no retransmit.
+     */
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, AM_CIA_CRA_SPMODE);   /* pulse low */
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x21u });
+    am_kbd_model_tick(&k, 10u);
+    (void)am_cia_write(&c, AM_CIA_REG_CRA, 0x00u);               /* released */
+
+    n = guest_run(&k, &c, out, 8, 4000);
+    CHECK(n == 1 && out[0] == 0x21u,
+          "*** the key posted INSIDE the pulse is delivered once the line is "
+          "released - not clocked into a line the guest was holding, and not lost");
 }
 
 int main(void)
@@ -295,6 +421,8 @@ int main(void)
     test_lost_sync_through_the_wire();
     test_reset_is_out_of_band();
     test_overflow_announces_itself();
+    test_a_slow_guest_does_not_wedge_the_keyboard();
+    test_an_event_inside_the_handshake_pulse_is_not_lost();
 
     if (g_failures == 0) {
         printf("\nALL TESTS PASSED\n");

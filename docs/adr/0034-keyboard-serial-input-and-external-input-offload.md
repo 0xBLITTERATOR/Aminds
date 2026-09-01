@@ -297,6 +297,78 @@ applied to the CIA serial surface.
     reuses the keymap; its own host test; separate codebase.
   - **R-e — Integration + bare-metal validation** (Francesco).
 
+**D9 — The keyboard↔CIA binding seam, and the power-up
+synchronization phase. PROPOSED at R0420's Gate 2, 2026-08-29;
+requires Francesco's ratification, because it amends a ratified ADR.**
+
+D2 fixes the path down to "Virtual CIA-A keyboard-receive model" and
+stops there. R0420 discovered that the model and the CIA-A receiver
+are **two components, not one**, and that their interaction carries
+ordering rules D2 never stated. Left implicit, those rules were
+violated at two of three call sites, and both suites stayed green:
+
+  1. **Ownership and direction.** The keyboard model holds a binding
+     to CIA-A and drives it, as hardware does. CIA-A has no knowledge
+     of the keyboard. The binding is established by `am_kbd_bind`
+     AFTER `am_kbd_model_init`, never before — init runs on a fresh
+     struct and must not preserve a pointer it did not receive.
+  2. **The transmit precondition, normative.** A byte is presented
+     **only** when the SP pin reads high. This binds every path that
+     can present, not merely the tick. KDAT is one wire in both
+     directions (node0173), and the CIA correctly ignores CNT edges
+     while SPMODE selects output — so transmitting into a held line
+     discards all eight bits silently.
+  3. **Line-level tracking, normative.** The model's record of the SP
+     level is always **sampled**, never assumed. Asserting a level it
+     has not read let the model fabricate a handshake edge and
+     acknowledge a byte the guest never received.
+  4. **The power-up synchronization phase, normative and sourced.**
+     After power-on or restart the keyboard **transmits nothing**
+     until the guest has acknowledged once. node0177: *"it must not
+     transmit anything until it has achieved synchronization with the
+     computer. The way it does this is by slowly clocking out 1 bits
+     ... until it receives a handshake pulse."* The manual's own
+     justification is decisive and is the exact case that broke
+     R0420 rev 1: *"the keyboard may continue this process for
+     several minutes as the computer struggles to boot up and get
+     running. The keyboard must continue clocking out 1s for however
+     long is necessary."* A model that presents `$FD` at t=0 and
+     gives up 143 ms later deadlocks the keyboard permanently on
+     every real boot.
+  5. **Resync must be escapable.** `RESYNC` may not be a state only
+     the guest can leave when the guest has no stimulus to act on. The
+     sync bits are modelled — they are bits through the existing seam,
+     not wire timing — and their documented observable falls out
+     exactly: eight logical 1s are eight electrical LOWS (KDAT is
+     active low), assembling to SDR `$00`, which the guest's
+     complement-and-rotate turns into `$FF`, *"a key release, which is
+     less dangerous than a key hit"* (node0176, verbatim).
+  6. **CC-40 is restated against node0178.** The corpus is not silent
+     on what a reset request does to pending transmits: the documented
+     keyboards *"[sync] up any pending transmit operations."* R0420
+     departs from that, on the ground that node0178's whole feature is
+     carved out for this machine — an argument, not a citation. Owner:
+     **Francesco**, because a departure from the only adjacent
+     Family-A evidence is an Architectural-Authority call (§6.3), not
+     a convention the release flow may set for itself.
+
+*Alternatives considered and rejected:* folding the keyboard model
+into `am_cia.c` (destroys the transport-agnosticism D2 exists to
+guarantee, and puts keyboard behaviour inside a chip that on real
+hardware knows nothing about keyboards); inverting the direction so
+the CIA pulls from the keyboard (§14.2, §16.2 — the CIA would know its
+peripheral); leaving the contract implicit and guarding one call site
+(what rev 1 shipped, and F-1/F-2 are what it cost).
+
+**Accuracy classification, extended.** Three further guest-observable
+divergences are now known and belong here rather than only in release
+prose, all with the same justification — there is no wire under
+variant B: the resync clocking's effect on a guest's byte framing over
+a long silence; the garbage character's VALUE at recovery (under B the
+guest receives the original code whole where hardware delivers
+garbage); and the power-up sync bits' timing. The first and third are
+now modelled as bits; only their 143 ms cadence is conventional.
+
 **D8 — Scope.** Keyboard only. The digital buttons, quadrature
 mouse/joystick and potentiometers are ADR-0022/0033. A future
 extension may route USB mouse/joystick over the same B offload and

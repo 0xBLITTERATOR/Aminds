@@ -134,16 +134,38 @@ static void present(am_kbd_model_t *m, uint8_t logical)
          * suite; the fix is the manual's own sentence.
          */
         (void)am_cia_serial_input(m->cia, 1, 1);
-        m->hs_prev = 1u;
+        /*
+         * SAMPLED, NEVER ASSUMED (D9.3). rev 1 wrote 1 here
+         * unconditionally; if the guest happened to be holding SP low
+         * the record was false, and the next tick read the real level,
+         * saw a falling edge that never happened, and acknowledged a
+         * byte the guest had not received.
+         */
+        m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
     }
 }
 
-/* If idle, start the next transmission. */
+/*
+ * THE TRANSMIT PRECONDITION (ADR-0034 D9.2, proposed). A byte may be
+ * presented only into a line the guest has released. It is enforced
+ * HERE, in the one function every presentation path goes through -
+ * rev 1 guarded only the tick, and the two unguarded paths
+ * (am_kbd_post_event, am_kbd_model_reset) silently lost a keystroke
+ * posted inside the guest's 85 us handshake pulse. The pulse spans at
+ * least one scanline boundary, so an event landing inside it is the
+ * ordinary type-ahead case, not a corner.
+ */
+static int line_is_free(const am_kbd_model_t *m)
+{
+    return (m->cia == NULL) || (am_cia_sp_pin(m->cia) != 0);
+}
+
+/* If idle AND the line is free, start the next transmission. */
 static void try_present(am_kbd_model_t *m)
 {
     uint8_t b;
 
-    if (m->state != AM_KBD_IDLE) {
+    if (m->state != AM_KBD_IDLE || !line_is_free(m)) {
         return;
     }
     if (m->pending_fa) {
@@ -203,6 +225,24 @@ void am_kbd_model_init(am_kbd_model_t *m)
     try_present(m);
 }
 
+/*
+ * Enter the power-up synchronization phase if there is a line to
+ * synchronize (D9.4). UNBOUND there is no wire and the caller IS the
+ * guest - it calls am_kbd_guest_handshake directly - so there is
+ * nothing to establish and the model starts IDLE. That difference is
+ * stated rather than hidden: it is the one place where bound and
+ * unbound behaviour legitimately differ, and it differs because
+ * node0177's sync exists precisely to discover whether a computer is
+ * listening on a wire.
+ */
+static void enter_sync_if_bound(am_kbd_model_t *m)
+{
+    if (m->cia != NULL) {
+        m->state = AM_KBD_SYNC;
+        m->sync_us = m->now_us;
+    }
+}
+
 void am_kbd_model_reset(am_kbd_model_t *m)
 {
     struct am_cia *cia;
@@ -224,6 +264,7 @@ void am_kbd_model_reset(am_kbd_model_t *m)
     m->now_us = now;
     m->state = AM_KBD_IDLE;
     queue_powerup(m);
+    enter_sync_if_bound(m);
     try_present(m);
 }
 
@@ -320,6 +361,9 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
 
     if (m->state == AM_KBD_WAIT_HS
             && (m->now_us - m->present_us) > AM_KBD_HANDSHAKE_TIMEOUT_US) {
+        /* Only a PRESENTED byte can time out. SYNC and RESYNC have no
+         * deadline - they wait "for however long is necessary"
+         * (node0177) - which is what the state test above enforces. */
         /*
          * node0176: "If the handshake pulse does not arrive within
          * 143 ms of the last clock of the transmission, the keyboard
@@ -340,6 +384,7 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
         m->in_flight_valid = false;
         m->sp_pending = false;
         m->state = AM_KBD_RESYNC;
+        m->sync_us = m->now_us;      /* start clocking 1 bits (D9.5) */
     }
 
     /*
@@ -361,10 +406,42 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
         }
         m->hs_prev = level;
 
-        /* Transmit only into a line the guest has released. */
-        if (level != 0u) {
-            try_present(m);
+        /*
+         * THE SYNC CLOCKING (D9.4/D9.5), and it is node0176 and
+         * node0177's own mechanism rather than a substitute for it.
+         * In both SYNC (power-up) and RESYNC (handshake timeout) the
+         * keyboard "clocks out a 1 and waits for a handshake pulse.
+         * If none arrives within 143 ms, it clocks out another 1 and
+         * waits again. This process will continue until a handshake
+         * pulse arrives" (node0176).
+         *
+         * A logical 1 is an electrical LOW, because KDAT is active
+         * low (node0173) - so the bit clocked here is 0, and eight of
+         * them assemble to SDR $00, which the guest's own
+         * complement-and-rotate turns into $FF: a key RELEASE of code
+         * $7F. That is node0176's stated observable, exactly: "Since
+         * the keyboard clocks out 1's to restore sync, the garbage
+         * character thus transmitted will appear as a key release,
+         * which is less dangerous than a key hit."
+         *
+         * THIS IS WHAT MAKES RECOVERY GUEST-INITIABLE. rev 1 modelled
+         * the decision to enter resync and none of the behaviour that
+         * leaves it, so a guest that was merely slow - node0177
+         * allows MINUTES - never received another interrupt and the
+         * keyboard was dead for the rest of the session.
+         */
+        if ((m->state == AM_KBD_SYNC || m->state == AM_KBD_RESYNC)
+                && level != 0u
+                && (m->now_us - m->sync_us) >= AM_KBD_HANDSHAKE_TIMEOUT_US) {
+            (void)am_cia_serial_input(m->cia, 0, 1);
+            (void)am_cia_serial_input(m->cia, 0, 0);
+            (void)am_cia_serial_input(m->cia, 0, 1);
+            (void)am_cia_serial_input(m->cia, 1, 1);   /* release, node0173 */
+            m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
+            m->sync_us = m->now_us;
         }
+
+        try_present(m);
         return;
     }
 
@@ -401,6 +478,20 @@ bool am_kbd_reset_asserted(const am_kbd_model_t *m)
  */
 static void handshake_ack(am_kbd_model_t *m)
 {
+    if (m->state == AM_KBD_SYNC) {
+        /*
+         * SYNC ACHIEVED (D9.4). The guest has proved it is listening,
+         * so the keyboard may transmit for the first time. node0177 is
+         * explicit that NO lost-sync code follows this: "The keyboard
+         * must not transmit a 'lost sync' code after re-synchronizing
+         * due to a power-up or restart; only after re-synchronizing
+         * due to a handshake time-out." Nothing here queues $F9 -
+         * that is the RESYNC branch's business alone.
+         */
+        m->sp_pending = false;
+        m->state = AM_KBD_IDLE;
+        return;
+    }
     if (m->state == AM_KBD_WAIT_HS) {
         /* Acknowledged. node0198: "The keyboard waits for a handshake
          * signal from the system before transmitting any more

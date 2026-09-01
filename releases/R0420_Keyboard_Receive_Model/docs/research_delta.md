@@ -58,14 +58,60 @@ fact. Owner: the milestone release flow. Trigger: hardware evidence,
 or a source stating the discard order.
 
 ### CC-40 — what a `/KBRST` event does to work in flight
-node0179 sources the **replay** after a reset ("The keyboard must
-resend the powerup key stream!"). It does not say what happens to a
-byte already in flight or to queued codes when the reset is asserted.
-**Modelled:** the reset clears the queue and anything in flight, and
-drops SP's pending interrupt; the power-up stream is re-queued when
-the machine completes the reset. Owner: Francesco (it sits inside the
-region ADR-0034 D3.6 refuses to decide for the A500). Trigger: the
-same trigger as D3.6's own gap.
+**REVISION 2 (2026-08-29). Revision 1 of this row asserted a silence
+the corpus does not have, which is an A-v violation and the third
+completeness finding inside this ADR's own research.** node0178 states
+the adjacent fact, and it points the OTHER way:
+
+```
+$ LC_ALL=C sed -e 's/<[^>]*>//g' node0178.html | tr '\n' ' ' | tr -s ' ' \
+    | LC_ALL=C /bin/grep -oa "responds to this input by[^.]*\."
+responds to this input by syncing up any pending transmit operations.
+```
+
+node0178 describes the keyboard at the instant it detects
+Ctrl-Amiga-Amiga — structurally the same instant at which this model
+receives its RESET event — and the documented keyboards **sync up**
+pending transmit operations rather than discard them.
+
+**What is still modelled, and now stated as a departure rather than as
+a gap-filling:** the reset clears the queue, the in-flight byte and
+the pending interrupt. It is chosen AGAINST node0178's sentence, on
+one ground: node0178's whole feature is carved out for this machine
+("This feature is available on some A1000 and A2000 keyboards"), and
+`/KBRST` on an A500 is not the reset-warning path at all, so
+"syncing up" describes a sequence the A500 does not run. That is an
+argument, not a citation, and it is now on the record as one.
+
+**The ownership justification is also corrected.** Revision 1 said the
+owner is Francesco "because it sits inside the region D3.6 refuses to
+decide for the A500". That reason does not hold: node0178's carve-out
+is about the Reset Warning FEATURE, while its sentence about pending
+transmits is ordinary queue handling and is not carved out. The owner
+remains **Francesco** on a different and better ground — the decision
+departs from the only adjacent Family-A evidence, and a departure from
+ground truth is an Architectural-Authority call (§6.3), not a
+convention the release flow may set for itself. Trigger: hardware
+evidence, an A500 schematic, or a decision to adopt node0178's
+sync-up behaviour.
+
+### A naming gap, recorded because every artifact has been silently assuming it
+**`/KBRST` does not appear anywhere in the 745-node corpus:**
+
+```
+$ cd ahrm_full && LC_ALL=C /bin/grep -lai "kbrst" *.html
+(no match)
+```
+
+Not merely the A500's reset MECHANISM (F-KB10) — the **signal name
+itself** is outside the Authorized Technical Ground Truth (§4.3.1).
+Every artifact in this milestone writes `/KBRST` as though it were a
+documented A500 signal; it is taken from A500 schematics, which are
+Family B. Stated once, here, so the name is not mistaken for a
+transcription. This strengthens ADR-0034 D3.6's refusal rather than
+weakening it: the model asserts a line whose very name is
+unsourced, which is exactly why D3.6 commits to nothing about how the
+reset reaches the machine.
 
 ### The handshake-to-next-byte instant — CLOSED, not a convention
 node0173 and node0198 together fix it: the keyboard sends, waits for
