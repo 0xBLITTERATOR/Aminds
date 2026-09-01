@@ -300,9 +300,11 @@ static void test_overflow_announces_itself(void)
      * accepted: one presented immediately plus AM_KBD_FIFO_DEPTH
      * queued behind it.
      */
-    CHECK(refused == 40 - (1 + (int)AM_KBD_FIFO_DEPTH),
-          "*** exactly eleven events are accepted - one in flight plus TEN queued, "
-          "node0198's '10 keycode type-ahead buffer' - and the other 29 are refused");
+    /* The literal 11 and 29, not AM_KBD_FIFO_DEPTH: an assertion written in
+     * terms of the constant it pins survives every value of it. */
+    CHECK(refused == 29,
+          "*** exactly eleven events are accepted - one in flight plus node0198's "
+          "TEN queued - and the other 29 are refused");
 
     n = guest_run(&k, &c, out, 24, 400000);
     for (i = 0; i < n; i++) {

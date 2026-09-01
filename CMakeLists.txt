@@ -1622,26 +1622,27 @@ target_link_libraries(test_cia_serial PRIVATE aminds_machine)
 # reference implementation that makes it executable today. It links no
 # emulator code on purpose - it is a pure behavioural contract, and it is in
 # `verify` so the contract cannot drift while R-b is built against it.
-add_executable(test_am_kbd_model
-    tests/machine/test_am_kbd_model.c
-    tests/machine/am_kbd_model_ref.c)
-target_include_directories(test_am_kbd_model PRIVATE ${CMAKE_SOURCE_DIR}/include/aminds)
+# R0420 Gate 2 attempt 2: THE GOLDEN REFERENCE IS RETIRED FROM `verify`.
+#
+# It was Francesco's supplied pre-Gate-0 behavioural sketch, kept here so the
+# same oracle could run against two implementations. That value is now gone,
+# and saying so is cheaper than pretending otherwise:
+#
+#   - it predates three ratified D9 clauses and has no synchronization phase,
+#     so it cannot satisfy the contract the oracle now encodes;
+#   - keeping it green required editing it twice to track the real model (the
+#     eager present, then the depth), which makes it a MIRROR of the thing it
+#     was supposed to check independently;
+#   - a common-mode error in the shared header was invisible to both anyway,
+#     which attempt 1 demonstrated by mutation.
+#
+# It is preserved unmodified-as-supplied at
+# releases/R0420_Keyboard_Receive_Model/tests/host/am_kbd_model_ref.as_supplied.c
+# for the record. The oracle's correctness is now checked by something
+# stronger than a mirror: the integration suite drives the real CIA with a
+# guest written the way DiagROM writes one, and every mechanism is
+# mutation-tested. Reversible if Francesco wants the second reading back.
 
-# R0420 (R-b): the SAME oracle, run against the REAL model in src/machine/.
-#
-# WHAT THIS DOES AND DOES NOT PROVE, corrected at R0420's Gate 2 because the
-# first wording overstated it. The reference is NOT an independent second
-# reading: the real model is a structural derivative of it, so a common-mode
-# error in the shared header is invisible to both - which Gate 2 demonstrated
-# by mutating AM_KBD_FIFO_DEPTH from 10 to 15 and watching all three suites
-# pass. It is the ORIGINAL SUPPLIED behavioural sketch, retained as a
-# regression against the contract as first written.
-#
-# The two have also legitimately DIVERGED, and where they differ ADR-0034
-# (ratified) and the real model win: the reference presents lazily at init
-# where the real model presents eagerly, and it has no binding and therefore
-# no D9.4 synchronization phase at all. It is kept because it still pins the
-# behaviour the oracle exercises, not because it is a second opinion.
 add_executable(test_am_kbd_real
     tests/machine/test_am_kbd_model.c
     src/machine/am_kbd_model.c
@@ -2137,7 +2138,6 @@ add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
-add_test(NAME am_kbd_model COMMAND test_am_kbd_model)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
@@ -2438,8 +2438,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
     COMMAND $<TARGET_FILE:test_cia_serial>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard-model host oracle, the conformance contract for the R-b receive model - test suite..."
-    COMMAND $<TARGET_FILE:test_am_kbd_model>
-    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the same oracle against the REAL keyboard model - test suite..."
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard-model oracle against the real model - test suite..."
     COMMAND $<TARGET_FILE:test_am_kbd_real>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard model bound to CIA-A, the whole documented path - test suite..."
     COMMAND $<TARGET_FILE:test_kbd_cia_integration>
@@ -2530,6 +2529,6 @@ add_custom_target(verify
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
-            test_serial_uart test_ports test_cia_serial test_am_kbd_model
+            test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration
 )

@@ -115,9 +115,24 @@ int main(void) {
     // ---- S0. Power-up stream is exactly {$FD, $FE} (no keys down). D3.4 -----
     am_kbd_model_init(&m);
     n = drain(&m, out, 64);
-    CHECK(n == 2 && out[0] == AM_KBD_SP_POWERUP_BEG && out[1] == AM_KBD_SP_POWERUP_END,
-          "power-up stream expected {FD,FE}, got n=%d {%02X,%02X}\n",
-          n, n > 0 ? out[0] : 0, n > 1 ? out[1] : 0);
+    // The SYNC PHASE comes first, and its garbage character with it. node0177:
+    // the keyboard "must not transmit anything until it has achieved
+    // synchronization with the computer", by "slowly clocking out 1 bits ...
+    // until it receives a handshake pulse". Eight logical 1s are eight
+    // electrical LOWS (KDAT is active low), so SDR $00 -> decode $FF: a key
+    // RELEASE, node0176's stated class. Only THEN does {$FD,$FE} follow.
+    // (Corrected at R0420 Gate 2 attempt 2: expecting {$FD,$FE} alone encoded
+    // a model that transmits before synchronizing, which deadlocks any guest
+    // slower than 143 ms - and node0177 allows minutes.)
+    CHECK(n == 3 && out[0] == 0xFF
+              && out[1] == AM_KBD_SP_POWERUP_BEG && out[2] == AM_KBD_SP_POWERUP_END,
+          "power-up expected {FF,FD,FE} - sync garbage then the stream - got n=%d "
+          "{%02X,%02X,%02X}\n",
+          n, n > 0 ? out[0] : 0, n > 1 ? out[1] : 0, n > 2 ? out[2] : 0);
+    // And $F9 must NOT appear: node0177 forbids a lost-sync code after a
+    // power-up or restart resync, only after a handshake time-out.
+    CHECK(!seq_contains(out, n, AM_KBD_SP_LOST_SYNC),
+          "power-up must NOT emit $F9 - node0177 forbids it on this path\n");
 
     // ---- S1. Single make -> one byte, correct code -------------------------
     init_and_sync(&m);
@@ -187,10 +202,16 @@ int main(void) {
           "overflow: $FA must arrive SECOND - behind the byte already in flight "
           "and ahead of the survivors, got out[1]=%02X\n", n >= 2 ? out[1] : 0);
     // And the DEPTH itself: eleven accepted, one in flight plus ten queued.
-    CHECK(n == 1 + (int)AM_KBD_FIFO_DEPTH + 1,
-          "overflow: exactly %d codes should drain - one in flight, $FA, and ten "
-          "queued (node0198's 10-keycode buffer) - got %d\n",
-          1 + (int)AM_KBD_FIFO_DEPTH + 1, n);
+    // THE LITERAL TEN, not AM_KBD_FIFO_DEPTH. Writing this in terms of the
+    // constant it exists to pin makes it a tautology that survives any value -
+    // R0372's whole subject, recurring. node0198 sources the number: "the
+    // keyboard microprocessor holds keys in a 10 keycode type-ahead buffer",
+    // and that buffer is separate from the byte already being transmitted
+    // ("If another keystroke is received BEFORE THE PREVIOUS ONE HAS BEEN
+    // ACCEPTED"), so twelve codes drain: one in flight, $FA, and ten queued.
+    CHECK(n == 12,
+          "overflow: exactly 12 codes must drain - 1 in flight + $FA + node0198's "
+          "TEN queued - got %d\n", n);
 
     // ---- S7. Reset line is out-of-band, then re-power-up. D3.6 -------------
     init_and_sync(&m);
@@ -201,8 +222,13 @@ int main(void) {
     am_kbd_model_reset(&m);                       // machine completes the reset
     CHECK(!am_kbd_reset_asserted(&m), "reset: /KBRST released after machine reset\n");
     n = drain(&m, out, 64);
-    CHECK(n == 2 && out[0] == AM_KBD_SP_POWERUP_BEG && out[1] == AM_KBD_SP_POWERUP_END,
-          "reset: power-up stream must replay {FD,FE}, got n=%d\n", n);
+    CHECK(n == 3 && out[0] == 0xFF
+              && out[1] == AM_KBD_SP_POWERUP_BEG && out[2] == AM_KBD_SP_POWERUP_END,
+          "reset: the keyboard RE-SYNCHRONIZES and then replays the stream - "
+          "node0177 requires the phase after a restart exactly as after power-up, "
+          "and node0179 requires the replay - got n=%d\n", n);
+    CHECK(!seq_contains(out, n, AM_KBD_SP_LOST_SYNC),
+          "reset: no $F9 after a RESTART resync either (node0177)\n");
 
     printf(g_failures ? "\n%d FAILURE(S)\n" : "\nAll keyboard-model oracle tests passed.\n",
            g_failures);

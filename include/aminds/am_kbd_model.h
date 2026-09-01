@@ -165,6 +165,7 @@ typedef struct am_kbd_model {
     struct am_cia *cia;
     uint8_t        hs_prev;                 // previous SP level, SAMPLED not assumed
     uint64_t       sync_us;                 // when the last sync bit was clocked
+    uint8_t        sync_bits;               // sync 1-bits clocked so far, 0..7
 } am_kbd_model_t;
 
 struct am_cia;

@@ -29,6 +29,7 @@
 #include <string.h>
 
 static void handshake_ack(am_kbd_model_t *m);
+static void enter_sync(am_kbd_model_t *m);
 
 /* --- the queue. Ten entries, SOURCED (node0198), in a 16-slot ring - */
 static uint32_t fifo_count(const am_kbd_model_t *m)
@@ -222,25 +223,32 @@ void am_kbd_model_init(am_kbd_model_t *m)
     memset(m, 0, sizeof(*m));
     m->state = AM_KBD_IDLE;
     queue_powerup(m);
-    try_present(m);
+    enter_sync(m);
 }
 
 /*
- * Enter the power-up synchronization phase if there is a line to
- * synchronize (D9.4). UNBOUND there is no wire and the caller IS the
- * guest - it calls am_kbd_guest_handshake directly - so there is
- * nothing to establish and the model starts IDLE. That difference is
- * stated rather than hidden: it is the one place where bound and
- * unbound behaviour legitimately differ, and it differs because
- * node0177's sync exists precisely to discover whether a computer is
- * listening on a wire.
+ * Enter the power-up synchronization phase (D9.4) - UNCONDITIONALLY.
+ *
+ * rev 2 made this conditional on a binding, which could never fire on
+ * the sequence D9.1 mandates: init runs FIRST and bind runs after, so
+ * `cia` is NULL at init by contract and the phase was entered only by
+ * am_kbd_model_reset. The documented power-on path therefore presented
+ * $FD at t=0, timed out 143 ms later, and emitted $F9 - the one code
+ * node0177 forbids in terms on this path: "The keyboard must not
+ * transmit a 'lost sync' code after re-synchronizing due to a power-up
+ * or restart; only after re-synchronizing due to a handshake
+ * time-out." The suite missed it because its own helper called
+ * am_kbd_model_reset - the MACHINE-reset entry point - as a power-on
+ * workaround, so the tests walked a path no caller has.
+ *
+ * The phase is binding-independent because the deadlock it prevents is
+ * binding-independent: see the sync clocking in am_kbd_model_tick.
  */
-static void enter_sync_if_bound(am_kbd_model_t *m)
+static void enter_sync(am_kbd_model_t *m)
 {
-    if (m->cia != NULL) {
-        m->state = AM_KBD_SYNC;
-        m->sync_us = m->now_us;
-    }
+    m->state = AM_KBD_SYNC;
+    m->sync_us = m->now_us;
+    m->sync_bits = 0u;
 }
 
 void am_kbd_model_reset(am_kbd_model_t *m)
@@ -264,8 +272,7 @@ void am_kbd_model_reset(am_kbd_model_t *m)
     m->now_us = now;
     m->state = AM_KBD_IDLE;
     queue_powerup(m);
-    enter_sync_if_bound(m);
-    try_present(m);
+    enter_sync(m);
 }
 
 void am_kbd_bind(am_kbd_model_t *m, struct am_cia *cia)
@@ -359,6 +366,49 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
     }
     m->now_us += us;
 
+    /*
+     * THE SYNC CLOCKING (D9.4/D9.5), and it runs in BOTH configurations
+     * because the deadlock it prevents exists in both. rev 2 put it
+     * inside the bound branch, so unbound - the configuration ADR-0034
+     * D6 designates as the Gate 4 correctness signal, and the one both
+     * oracles run in - RESYNC stayed a terminal state and a guest whose
+     * first poll came late was dead forever.
+     *
+     * node0176's mechanism, and node0177 points AT it: its "slowly
+     * clocking out 1 bits" is hyperlinked to node0176#line8, the
+     * paragraph that gives the 143 ms interval. The cadence is
+     * therefore the manual's own by cross-reference, not a convention.
+     *
+     * A logical 1 is an electrical LOW (KDAT is active low), so eight
+     * of them assemble to SDR $00, which the guest's own
+     * complement-and-rotate turns into $FF - a key RELEASE, which is
+     * node0176's stated class of observable: "the garbage character
+     * thus transmitted will appear as a key release, which is less
+     * dangerous than a key hit."
+     */
+    if ((m->state == AM_KBD_SYNC || m->state == AM_KBD_RESYNC)
+            && line_is_free(m)
+            && (m->now_us - m->sync_us) >= AM_KBD_HANDSHAKE_TIMEOUT_US) {
+        if (m->cia != NULL) {
+            (void)am_cia_serial_input(m->cia, 0, 1);
+            (void)am_cia_serial_input(m->cia, 0, 0);
+            (void)am_cia_serial_input(m->cia, 0, 1);
+            (void)am_cia_serial_input(m->cia, 1, 1);   /* release, node0173 */
+            m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
+        }
+        m->sync_us = m->now_us;
+        m->sync_bits = (uint8_t)(m->sync_bits + 1u);
+        if (m->sync_bits >= 8u) {
+            /* The garbage character is complete and the guest can see
+             * it. Bound, the CIA raised its own SP on the eighth pulse;
+             * this is the model's own flag, which is what an unbound
+             * caller reads. */
+            m->sync_bits = 0u;
+            m->current_sdr = 0x00u;
+            m->sp_pending = true;
+        }
+    }
+
     if (m->state == AM_KBD_WAIT_HS
             && (m->now_us - m->present_us) > AM_KBD_HANDSHAKE_TIMEOUT_US) {
         /* Only a PRESENTED byte can time out. SYNC and RESYNC have no
@@ -385,6 +435,7 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
         m->sp_pending = false;
         m->state = AM_KBD_RESYNC;
         m->sync_us = m->now_us;      /* start clocking 1 bits (D9.5) */
+        m->sync_bits = 0u;
     }
 
     /*
@@ -430,17 +481,6 @@ void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
          * allows MINUTES - never received another interrupt and the
          * keyboard was dead for the rest of the session.
          */
-        if ((m->state == AM_KBD_SYNC || m->state == AM_KBD_RESYNC)
-                && level != 0u
-                && (m->now_us - m->sync_us) >= AM_KBD_HANDSHAKE_TIMEOUT_US) {
-            (void)am_cia_serial_input(m->cia, 0, 1);
-            (void)am_cia_serial_input(m->cia, 0, 0);
-            (void)am_cia_serial_input(m->cia, 0, 1);
-            (void)am_cia_serial_input(m->cia, 1, 1);   /* release, node0173 */
-            m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
-            m->sync_us = m->now_us;
-        }
-
         try_present(m);
         return;
     }
