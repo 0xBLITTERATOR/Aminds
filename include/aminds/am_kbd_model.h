@@ -10,9 +10,10 @@
 // model must pass the SAME oracle and then replaces the reference as the thing
 // under test.
 //
-// It is NOT yet ratified architecture: ADR-0034 D1 awaits Francesco. Where this
-// header and ADR-0034 disagree, THE ADR WINS and this file is the defect - which
-// is how R0419's Gate 2 found the event-kind and buffer-depth defects below.
+// ADR-0034 is RATIFIED (2026-08-29), D1 and D9 included. Where this header and
+// the ADR disagree, THE ADR WINS and this file is the defect - which is how
+// R0419's Gate 2 found the event-kind and buffer-depth defects below, and how
+// R0420's Gate 2 found that the synchronization phase D9.4 requires was absent.
 //
 // SCOPE (ADR-0034 D2/D3): this is the SERIAL-RECEIVE SEAM on CIA-A. Ordered
 // input events arrive already keymapped (HID->Amiga raw code is done upstream,

@@ -575,7 +575,14 @@ and ADR D2). Per §11.2 its artifacts are never edited again.
 
 ### R-b EXECUTED — **R0420 — Keyboard Receive Model** (2026-08-29)
 
-Gates 0, 1, 3 and 4 complete; **Gate 2 in progress**. Folder:
+Gates 0, 1, 3 and 4 complete; **Gate 2 FAILED TWICE and is at attempt
+3**. Attempt 1 found that the model transmitted before synchronizing
+and deadlocked the keyboard permanently on the ordinary boot path
+(node0177 permits a computer minutes to boot); **ADR-0034 D9 was
+drafted from it and ratified**. Attempt 2 found the deadlock **still
+reproducible** — repaired only on the path the test helper walked —
+plus two tautological depth assertions and a false mutation claim in a
+commit message. Both rounds are recorded in the Release Document. Folder:
 `releases/R0420_Keyboard_Receive_Model/`.
 
 - **Gate 0 is a DELTA, not a re-sweep** (`docs/research_delta.md`).
@@ -615,8 +622,14 @@ Gates 0, 1, 3 and 4 complete; **Gate 2 in progress**. Folder:
 - **CC-39** (overflow drop policy — `$FA` ahead of the queue, the
   arriving event dropped; owner: the milestone release flow) and
   **CC-40** (what `/KBRST` does to work in flight; **owner:
-  Francesco**, because it sits inside D3.6's A500 gap) rowed.
-- **Instruments:** `verify` green at **27,294**.
+  Francesco**, because a departure from the only
+adjacent Family-A evidence (node0178's "syncing up any pending transmit
+operations") is an Architectural-Authority call under §6.3, not a
+convention the release flow may set for itself) rowed. *The model CLEARS the
+  queue, the in-flight byte and the pending interrupt — which is a
+  stated DEPARTURE from node0178, not a gap-filling, on the ground
+  that node0178's whole feature is carved out for the A500.*
+- **Instruments:** `verify` green at **27,300**.
 
 **Both R0419 and R0420 sit at Gate 5 awaiting Francesco's approval**
 — R0419 with its Gate 2 conditions all applied, R0420 once its Gate 2

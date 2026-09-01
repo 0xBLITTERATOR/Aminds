@@ -5,8 +5,8 @@ path) and R-b (R0420, this release).*
 
 > **ANNOTATED IN PLACE, 2026-08-29 — this document was written PRE-GATE-0 and
 > three of its statements have since been settled or superseded.** It is kept
-> because §1, §2, §3 and §5 are still exactly right and §5's mapping is what
-> R0420 implements; it is annotated because §11.1 ranks Approved Specifications
+> because §1, §3 and §5 are still right and §5's mapping is what R0420
+> implements (§2's FSM list needed one state added — see correction 4); it is annotated because §11.1 ranks Approved Specifications
 > above the acceptance tests, so a stale spec is a hazard rather than a
 > curiosity. Where this document and ratified ADR-0034 disagree, **the ADR
 > wins**.
@@ -43,6 +43,12 @@ path) and R-b (R0420, this release).*
 >    "Valid for all keyboards except the Amiga 500" (F-KB10). RESET stays an
 >    out-of-band event asserting a line, which is the shape that survives the
 >    gap. Owner: Francesco.
+>
+>  4. **§2's FSM list was INCOMPLETE.** ADR-0034 D9.4 (ratified) adds
+>     `AM_KBD_SYNC`: after power-on or restart the keyboard transmits nothing
+>     until the guest has acknowledged once. Building to the three-state list
+>     produced a model that deadlocked the keyboard permanently on any boot
+>     slower than 143 ms. The list above is corrected in place.
 >
 > Two further Gate-0 results this document could not have: the type-ahead buffer
 > is **ten** keycodes (node0198), not the 16 the header carried; and §4's last

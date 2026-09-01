@@ -30,18 +30,25 @@ special-code table gives `$FA`. **What the corpus never states** is
 which entry is lost when the buffer fills, or whether `$FA` displaces
 the queue or follows it. A flattened search confirms the silence:
 
-```
-$ for n in 0173 0176 0177 017B 0197 0198 0199 019D 019E; do
-    r=$(LC_ALL=C sed -e 's/<[^>]*>//g' node$n.html | tr '\n' ' ' | tr -s ' ' \
-        | LC_ALL=C /bin/grep -oa -iE ".{55}(overflow|discard|drop|lost key|buffer full|type-ahead).{75}")
-    [ -n "$r" ] && echo "node$n: $r"
-  done
-node017B: main unit get out of sync ). FA Keyboard output buffer overflow FB Unused (was controller failure) FC Keyboard selftest failed FD Initiate
-node019D:  key is same code retransmitted FA Keyboard key buffer overflow FC Keyboard self-test fail. Also, the caps-lock LED will blink to indicate
+**REVISION 3 (2026-08-29): the corpus-wide sweep, because revision 2's
+was chapter-scoped and A-i forbids that** — "filtered by chapter,
+section, or presumed relevance". The conclusion survives; the method
+did not, and the evidence below is the whole 745-node corpus:
 
-$ LC_ALL=C /bin/grep -la -iE "type-ahead|typeahead" *.html
-node0198.html
 ```
+$ cd ahrm_full && LC_ALL=C /bin/grep -la -iE \
+    "overflow|discard|type-ahead|typeahead|buffer full" *.html
+node0036 node003D node0102 node016E node016F node017B node0186
+node0198 node019D node01A0 node01A3
+```
+
+Eleven nodes, and the keyboard-relevant ones are exactly the two the
+scoped search had already found: **node017B** and **node019D**, both
+special-code tables naming `$FA`, plus **node0198**'s depth sentence.
+The other eight are elsewhere entirely — INTREQ's bit table (node0036),
+Paula's own UART overrun (node003D, node01A0, node01A3), the pot
+counters (node0186), interrupt priorities (node016E/016F), the parallel
+port (node0102).
 
 Two special-code TABLE ROWS naming the condition, and one sentence
 giving the depth. Nothing anywhere states which entry is discarded,
@@ -94,6 +101,58 @@ ground truth is an Architectural-Authority call (§6.3), not a
 convention the release flow may set for itself. Trigger: hardware
 evidence, an A500 schematic, or a decision to adopt node0178's
 sync-up behaviour.
+
+### The synchronization mechanism — its own A-i sweep
+
+R0420 rev 3 newly decides on a power-up synchronization phase, so that
+mechanism owes a sweep of its own rather than riding CC-39's:
+
+```
+$ cd ahrm_full && LC_ALL=C /bin/grep -la -iE \
+    "resync|out of sync|lost sync|synchroniz|handshake" *.html   |  37 nodes
+```
+
+Thirty-seven, of which the keyboard-relevant set is **node0173,
+node0176, node0177, node0178, node0198** — every one already USED by
+R0419's record and by this delta. The remaining thirty-two are the
+blitter's descending mode, the disk's own sync word (node0193/0195,
+DSKSYNC — a different mechanism with the same English name), beam
+synchronization, genlock, index pages and the glossary. **No
+unconsulted source exists for this mechanism.**
+
+**And one finding it produced.** node0177's own hypertext settles what
+rev 2 called a convention:
+
+```
+$ LC_ALL=C /bin/grep -oa 'slowly[^<]*<a href="[^"]*"[^>]*>[^<]*</a>' node0177.html
+slowly  <a href="../Hardware_Manual_guide/node0176.html#line8">clocking out 1 bits</a>
+```
+
+"Slowly" is a **link to node0176 line 8** — the paragraph that gives the
+143 ms interval. The cadence is therefore the manual's own by
+cross-reference, not a convention the release invented, and rev 2's
+accuracy classification calling it conventional is corrected. The
+quotation that elided the words "as described above" is exactly what
+removed the evidence.
+
+### node01AA — dispositioned, and adjacent to D3.6's gap
+
+```
+$ LC_ALL=C sed -e 's/<[^>]*>//g' node01AA.html | tr '\n' ' ' | tr -s ' ' \
+    | LC_ALL=C /bin/grep -oa -iE ".{20}Hard reset from keyboard.{80}"
+17 microseconds); * Hard reset from keyboard (lasts as long as keyboard
+reset is held down). External disk drives should res
+```
+
+Family-A evidence that a keyboard hard reset is **level-held** — it
+lasts as long as the keys are held — where this model treats RESET as an
+EDGE (`am_kbd_post_reset` asserts, and only `am_kbd_model_reset`
+releases). Not a defect of R-b: the release models the event and the
+line and refuses to model the A500 mechanism at all (F-KB10), and
+node01AA is the external-disk-connector appendix describing what a reset
+does to drives, not the keyboard's own path. Recorded because it is the
+closest thing to A500 reset evidence in the corpus, and the light-pen /
+`/KBRST` owner will want it. Owner: Francesco, with D3.6's gap.
 
 ### A naming gap, recorded because every artifact has been silently assuming it
 **`/KBRST` does not appear anywhere in the 745-node corpus:**

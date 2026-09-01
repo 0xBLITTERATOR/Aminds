@@ -372,7 +372,13 @@ variant B: the resync clocking's effect on a guest's byte framing over
 a long silence; the garbage character's VALUE at recovery (under B the
 guest receives the original code whole where hardware delivers
 garbage); and the power-up sync bits' timing. The first and third are
-now modelled as bits; only their 143 ms cadence is conventional.
+now modelled as bits, and **their 143 ms cadence is SOURCED, not
+conventional** — node0177's own "slowly clocking out 1 bits" is a
+hyperlink to node0176 line 8, the paragraph that gives the interval
+("it clocks out another 1 and waits again"). An earlier revision called
+the cadence a convention by quoting node0177 while eliding the words
+"as described above", which is exactly what removed the evidence.
+Corrected at R0420's Gate 2 attempt 2.
 
 **D8 — Scope.** Keyboard only. The digital buttons, quadrature
 mouse/joystick and potentiometers are ADR-0022/0033. A future

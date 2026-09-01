@@ -136,11 +136,23 @@ static void present(am_kbd_model_t *m, uint8_t logical)
          */
         (void)am_cia_serial_input(m->cia, 1, 1);
         /*
-         * SAMPLED, NEVER ASSUMED (D9.3). rev 1 wrote 1 here
-         * unconditionally; if the guest happened to be holding SP low
-         * the record was false, and the next tick read the real level,
-         * saw a falling edge that never happened, and acknowledged a
-         * byte the guest had not received.
+         * SAMPLED, NEVER ASSUMED (D9.3).
+         *
+         * UNREACHABLE TODAY, and kept deliberately - the idiom
+         * am_cia.c uses for its own sp_drive_low term. present() is
+         * reachable only through try_present, which requires
+         * line_is_free(), and nothing between that check and this
+         * sample can lower the pin: so the guest cannot be holding SP
+         * low here, and this always reads 1. MUTATION-CONFIRMED
+         * unreachable at Gate 2 attempt 2 - restoring rev 1's constant
+         * survives all three suites, because D9.2's precondition
+         * already eliminates the hazard rev 1's comment described.
+         *
+         * It stays because D9.3 is written absolutely and because the
+         * day a second presentation path appears - one that does not
+         * go through try_present - the assumption becomes false
+         * silently. Naming the invariant is what keeps that from
+         * happening quietly.
          */
         m->hs_prev = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
     }
@@ -341,8 +353,14 @@ void am_kbd_post_reset(am_kbd_model_t *m)
      * (ADR-0034 D3.6). What it does to work in flight is NOT sourced -
      * node0179 sources only the power-up replay afterwards - so
      * clearing the queue, the in-flight byte and the pending interrupt
-     * is the convention, rowed with Francesco as owner because it sits
-     * inside the region D3.6 refuses to decide for the A500.
+     * is a stated DEPARTURE, not a gap-filling: node0178 says the
+     * documented keyboards "respond to this input by syncing up any
+     * pending transmit operations". The departure's ground is that
+     * node0178's whole feature is carved out for this machine
+     * ("available on some A1000 and A2000 keyboards"), so its sequence
+     * is one the A500 does not run - an argument, not a citation.
+     * Owner: Francesco, because departing from the only adjacent
+     * Family-A evidence is an Architectural-Authority call (Sec 6.3).
      *
      * Nothing here touches $78 or the two-warning-code sequence: the
      * AHRM restricts Reset Warning to "some A1000 and A2000 keyboards"

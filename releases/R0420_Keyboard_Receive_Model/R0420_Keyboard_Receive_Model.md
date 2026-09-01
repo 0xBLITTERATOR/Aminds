@@ -1,14 +1,16 @@
 # R0420 — Keyboard Receive Model (R-b)
 
-**Status:** implemented, suites green, **awaiting Gate 2** —
-**Date:** 2026-08-29 — **ADR:** ADR-0034 (RATIFIED 2026-08-29; D3 is
-this release's contract) — R-b of `release_plan_input.md` §2.
+**Status:** rev 3, implemented, suites green, **awaiting Gate 2
+attempt 3** — **Date:** 2026-08-29 — **ADR:** ADR-0034 (RATIFIED
+2026-08-29, **including D9**, which this release's own Gate 2 forced
+into existence) — R-b of `release_plan_input.md` §2.
 
 ## Scope
 
 **IN:** the guest-observable keyboard behaviour of ADR-0034 D3 —
-serialization one code per handshake, the power-up `$FD`/`$FE`
-stream, lost sync with `$F9` before the retransmit, buffer overflow
+**the power-up synchronization phase** (D9.4: the keyboard transmits
+nothing until the guest has acknowledged once), serialization one code
+per handshake, the power-up `$FD`/`$FE` stream, lost sync with `$F9` before the retransmit, buffer overflow
 with `$FA`, and the `/KBRST` reset event — plus the binding that
 makes it real: when bound to a CIA the model clocks each byte
 through R0419's serial receiver and detects the handshake from the
@@ -37,19 +39,39 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   model, in the production tree. The reference stays in `tests/`,
   which is what the spec's §5 requires ("not shipped into the
   emulator — it is the golden model").
-- **Gate 4 (2026-08-29):** full `verify` green — **27,294 checks**.
-- **Gate 2:** pending.
+- **Gate 4 (2026-08-29):** full `verify` green — **27,300 checks**.
+- **Gate 2, attempt 1 (2026-08-29): FAIL.** Three blocking findings.
+  The worst: the model transmitted before synchronizing, and the
+  ordinary boot path **deadlocked the keyboard permanently** — a guest
+  that clears ICR during CIA setup and then boots for 200 ms received
+  zero codes, ever. node0177 permits a computer to take *minutes*.
+  Also: a key posted inside the guest's 85 µs handshake pulse was
+  silently lost; and CC-40 asserted a silence node0178 does not have.
+  **ADR-0034 D9 was drafted from these findings and RATIFIED.**
+- **Gate 2, attempt 2 (2026-08-29): FAIL.** And right about the worst
+  of it: **the deadlock was not actually fixed.** It had been repaired
+  only on the path the test helper walked. Two blocking findings:
+  the documented `init`+`bind` sequence never entered the sync phase
+  (D9.1 makes `cia` NULL at init, so a binding-conditional entry could
+  never fire) and therefore emitted `$F9`, which node0177 forbids on
+  that path; and `RESYNC` was still terminal **unbound**, the
+  configuration ADR-0034 D6 designates as the Gate 4 signal. Plus:
+  both new depth assertions were tautologies written in terms of the
+  constant they existed to pin, and a commit message had claimed a
+  mutation failed when it had passed.
+- **Gate 2, attempt 3:** pending.
 - **Gate 5:** not reached.
 
-## Acceptance: one contract, two implementations, one wired path
+## Acceptance
 
-1. **`test_am_kbd_model`** — the oracle against the golden reference.
-2. **`test_am_kbd_real`** — *the same oracle source file* against the
-   real model. Keeping both is the point: if the oracle itself were
-   wrong, a single implementation would agree with it and neither
-   would be right.
-3. **`test_kbd_cia_integration`** — the bound path, which neither of
-   the above can reach: a guest that polls ICR bit 3, reads SDR,
+1. **`test_am_kbd_real`** — the oracle against the real model.
+   *The golden reference was RETIRED from `verify` at attempt 2*: it
+   predates three ratified D9 clauses and has no synchronization
+   phase, and keeping it green had required editing it twice to track
+   the real model — which made it a mirror, not an independent check.
+   Preserved unmodified under this release's `tests/host/`.
+3. **`test_kbd_cia_integration`** — the bound path, which the oracle
+   cannot reach: a guest that polls ICR bit 3, reads SDR,
    recovers the code with `~ror(SDR,1)` exactly as DiagROM does, and
    handshakes by toggling SPMODE. It carries the manual's own worked
    example end to end — press and release of the "B" key arriving as
@@ -103,11 +125,19 @@ Trigger: a guest observed to depend on the garbage character.
   `$FA` sits. Modelled: the arriving event is dropped, and `$FA` goes
   **ahead** of the queue, because it reports a loss that has already
   happened. Owner: the milestone release flow.
-- **CC-40 — what `/KBRST` does to work in flight.** node0179 sources
-  only the power-up replay afterwards. Modelled: the queue, the
-  in-flight byte and the pending interrupt are cleared. Owner:
-  **Francesco** — it sits inside the region D3.6 refuses to decide for
-  the A500.
+- **CC-40 — what `/KBRST` does to work in flight.** The corpus is
+  **not silent**, and rev 1 of this row said it was. node0178: the
+  keyboard *"responds to this input by **syncing up any pending
+  transmit operations**"* — the opposite of what this model does.
+  Modelled anyway: the queue, the in-flight byte and the pending
+  interrupt are cleared, as a **stated departure**, on the ground that
+  node0178's whole feature is carved out for this machine ("available
+  on some A1000 and A2000 keyboards") so its sequence is one the A500
+  does not run. That is an argument, not a citation. Owner:
+  **Francesco**, because a departure from the only
+adjacent Family-A evidence (node0178's "syncing up any pending transmit
+operations") is an Architectural-Authority call under §6.3, not a
+convention the release flow may set for itself.
 
 ## Two things this release does NOT close, stated so they are not missed
 
