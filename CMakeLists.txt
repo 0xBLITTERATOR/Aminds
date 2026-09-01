@@ -1636,8 +1636,10 @@ target_link_libraries(test_cia_serial PRIVATE aminds_machine)
 # caught) at
 # releases/R0420_Keyboard_Receive_Model/tests/host/am_kbd_model_ref.as_supplied.c. The oracle's correctness is now checked by something
 # stronger than a mirror: the integration suite drives the real CIA with a
-# guest written the way DiagROM writes one, and every mechanism is
-# mutation-tested. Reversible if Francesco wants the second reading back.
+# guest written the way DiagROM writes one, and the load-bearing mechanisms
+# are mutation-tested, with the survivors DISCLOSED in the six-survivors
+# suite rather than claimed away ("every mechanism" was attempt 5's finding
+# C-3: six were unpinned, and are now pinned or disclosed as equivalent). Reversible if Francesco wants the second reading back.
 
 add_executable(test_am_kbd_real
     tests/machine/test_am_kbd_model.c

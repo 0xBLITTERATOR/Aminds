@@ -153,6 +153,17 @@ typedef struct am_cia {
     uint8_t sp_ext;        /* external drive on SP; idle 1 (pull-up)    */
     uint8_t cnt_ext;       /* external drive on CNT; idle 1 (pull-up)   */
     uint8_t sp_drive_low;  /* 1 = this CIA is pulling SP low (SPMODE=1) */
+    uint8_t sp_pulse;      /* R0420 (ADR-0034 D9, pulse-latch clause): sticky
+                            * record that THIS CIA drove SP low since the
+                            * latch was last taken. node0173: "The handshake
+                            * detection on the keyboard end will typically
+                            * use a hardware latch. The keyboard must be able
+                            * to detect pulses greater than or equal to 1
+                            * microsecond." A sampled edge cannot honour that
+                            * - any pulse between two samples is invisible -
+                            * so the LATCH lives with the pin's owner, which
+                            * sees every write, and the keyboard model takes
+                            * it instead of comparing samples. */
 
     /* ICR (node0142): write-only MASK, read-only DATA, IR = any
      * enabled source, /IRQ asserted while IR. DATA cleared by the
@@ -246,5 +257,15 @@ int am_cia_cnt_pin(const am_cia_t *cia);
  * authoritative owner; everyone else reads through the interface.
  */
 uint8_t am_cia_serial_phase(const am_cia_t *cia);
+
+/*
+ * R0420 (ADR-0034 D9, pulse-latch clause): take-and-clear the handshake
+ * pulse latch - returns 1 exactly once per guest-driven SP low pulse,
+ * however narrow. Total (NULL/uninitialised reads 0). This is the second
+ * ask-the-owner accessor of the keyboard seam, for the same 15.6 reason
+ * as am_cia_serial_phase: the pin's history belongs to the pin's owner,
+ * and a model-side sample of it misses what happens between samples.
+ */
+int am_cia_sp_pulse_take(am_cia_t *cia);
 
 #endif /* AMINDS_AM_CIA_H */

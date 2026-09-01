@@ -351,11 +351,39 @@ violated at two of three call sites, and both suites stayed green:
      and everyone else reads it through the interface. The guarantee
      therefore has NO preconditions: it holds for any bind time, any
      unbind/rebind, and any reset ordering between the two components.
-     *(Considered and rejected: splitting the mirror into a clocked-
-     edges-only counter preserved across resets — it closes the two
-     known drifts but keeps the duplicated state and the §15.6
-     exposure, and four attempts of this release teach that the paths
-     nobody thought of are the ones that bite.)* The rejected
+     *(Considered and rejected: a clocked-edges-only mirror preserved
+     across resets — closes the two known drifts, keeps the duplicated
+     state and the §15.6 exposure. Also considered and rejected: a
+     CIA-side "align the receiver" call that would reset `sdr_bits`
+     directly — the wire has no such mechanism, so a keyboard that
+     could invoke one would be exercising a power the hardware does
+     not have; padding with real bits through the real seam is the
+     historically faithful discharge (§7.3, Historical Fidelity
+     first).)* **One precondition, stated because "no preconditions"
+     was over-strong: the bound CIA must be initialised —
+     `am_cia_serial_phase` reads 0 and `am_cia_serial_input` is inert
+     on an uninitialised chip, so a model bound to one presents into
+     the void. Init-then-bind (D9.1) makes this unreachable in any
+     documented sequence.**
+
+  7. **The handshake pulse latch (PROPOSED 2026-09-02, after Gate 2
+     attempt 5; requires Francesco's ratification).** node0173: the
+     computer "must pulse KDAT low for at least 1 (one) microsecond",
+     the keyboard "must be able to detect pulses greater than or
+     equal to 1 microsecond", and its detection "will typically use a
+     hardware latch". Four revisions derived the acknowledgement from
+     two pin samples one model tick apart — losing any pulse that did
+     not span a tick, and a guest whose two CRA writes were adjacent
+     deadlocked the keyboard in SYNC forever. **The latch lives with
+     the pin's owner:** `am_cia_t.sp_pulse` is set at the write that
+     drives SP low (SPMODE 0→1) and taken-and-cleared by
+     `am_kbd_model_tick` through `am_cia_sp_pulse_take`. Same §15.6
+     shape as the phase accessor: the pin's history belongs to the
+     pin's owner, and a model-side sample misses what happens between
+     samples. *(Considered and rejected: recording a tick-cadence
+     obligation on the caller — it leaves a permanent-deadlock mode
+     reachable by any guest pulsing narrower than a tick, which
+     node0173 explicitly permits down to 1 µs.)* The rejected
      alternative (the misalignment as genuine hardware behaviour,
      rowed and asserted) is reopenable on hardware evidence.
      The original clause follows.**

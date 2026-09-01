@@ -72,6 +72,17 @@ shift register clears.
 am_status_t am_cia_serial_input(am_cia_t *cia, int sp_level, int cnt_level);
 int         am_cia_sp_pin (const am_cia_t *cia);
 int         am_cia_cnt_pin(const am_cia_t *cia);
+
+/* Added by R0420 (ADR-0034 D9), BEFORE this release's freeze - recorded
+ * here because 11.1 ranks this spec above the implementation and a
+ * three-function list over a five-function surface is a live authority
+ * conflict: */
+uint8_t     am_cia_serial_phase(const am_cia_t *cia);   /* receiver bit
+                 * phase 0..7 - the alignment obligation's ask-the-owner
+                 * read (D9.4's mechanism clause) */
+int         am_cia_sp_pulse_take(am_cia_t *cia);        /* take-and-clear
+                 * the guest-driven SP low-pulse latch - node0173's
+                 * hardware latch, owned by the pin's owner (D9.7) */
 ```
 
 `am_status_t` and index/NULL validation, the house shape. Any nonzero

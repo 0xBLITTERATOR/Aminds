@@ -168,7 +168,6 @@ typedef struct am_kbd_model {
     uint8_t        sync_bits;               // sync 1-bits clocked so far, 0..7
 } am_kbd_model_t;
 
-struct am_cia;
 // Bind (or unbind, with NULL) a CIA. Optional: unbound, the model is the pure
 // behavioural contract the oracle drives directly.
 void am_kbd_bind(am_kbd_model_t *m, struct am_cia *cia);

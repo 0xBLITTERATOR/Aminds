@@ -4,10 +4,10 @@
  * R0420 (R-b) of the Input milestone, against ADR-0034 D3 (RATIFIED
  * 2026-08-29) and R0419's Gate 0 findings F-KB1..F-KB11.
  *
- * THIS IS THE REAL MODEL. tests/machine/am_kbd_model_ref.c is the
- * golden reference that made the contract executable before this
- * existed; both satisfy include/aminds/am_kbd_model.h, and the SAME
- * oracle (test_am_kbd_model.c) is the acceptance for both. What makes
+ * THIS IS THE REAL MODEL, and since Gate 2 attempt 2/3 the ONLY
+ * implementation under test: the supplied golden reference was retired
+ * (it predates three ratified D9 clauses) and survives as-supplied
+ * under the release's tests/host/. What makes
  * this one real rather than a second reference: it lives in the
  * production tree, it carries the SOURCED ten-keycode depth, and it
  * can be BOUND TO A CIA (am_kbd_bind), after which presenting a byte
@@ -407,13 +407,14 @@ void am_kbd_post_reset(am_kbd_model_t *m)
      * (ADR-0034 D3.6). What it does to work in flight is NOT sourced -
      * node0179 sources only the power-up replay afterwards - so
      * clearing the queue, the in-flight byte and the pending interrupt
-     * is a stated DEPARTURE, not a gap-filling: node0178 says the
-     * documented keyboards "respond to this input by syncing up any
-     * pending transmit operations". The departure's ground is that
-     * node0178's whole feature is carved out for this machine
-     * ("available on some A1000 and A2000 keyboards"), so its sequence
-     * is one the A500 does not run - an argument, not a citation.
-     * Owner: Francesco, because departing from the only adjacent
+     * is a stated DEPARTURE from node0178's "syncing up any pending
+     * transmit operations" - a sentence that DOES apply (the A500
+     * carve-out covers the Reset Warning feature, not its
+     * queue-handling sentence; the release's own record rebutted the
+     * carve-out ground and this comment now agrees with it). The
+     * ground is conservatism: a code that survived a user-requested
+     * reset would be a stale keystroke delivered into the reborn
+     * machine. Owner: Francesco - departing from the only adjacent
      * Family-A evidence is an Architectural-Authority call (Sec 6.3).
      *
      * Nothing here touches $78 or the two-warning-code sequence: the

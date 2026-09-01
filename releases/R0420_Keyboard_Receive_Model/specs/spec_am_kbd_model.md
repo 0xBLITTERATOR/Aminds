@@ -1,7 +1,7 @@
 # Spec — Virtual CIA-A Keyboard-Receive Model (Solution B)
 
-*Executable specification accompanying ADR-0034. Maps to R-a (R0419, frozen
-path) and R-b (R0420, this release).*
+*Executable specification accompanying ADR-0034. Maps to R-a (R0419) and
+R-b (R0420, this release); neither is frozen yet.*
 
 > **ANNOTATED IN PLACE, 2026-08-29 — this document was written PRE-GATE-0 and
 > three of its statements have since been settled or superseded.** It is kept
@@ -56,8 +56,9 @@ path) and R-b (R0420, this release).*
 > keyboard waits for a handshake signal from the system before transmitting any
 > more keystrokes".
 
-This document plus the three host-buildable files below (`am_kbd_model.h`,
-`am_kbd_model_ref.c`, `test_am_kbd_model.c`) are the artifact ADR-0034 D3/D6
+This document plus the host-buildable oracle kit (`am_kbd_model.h`,
+`test_am_kbd_model.c`, and the retired reference preserved as
+`am_kbd_model_ref.as_supplied.c`) are the artifact ADR-0034 D3/D6
 call for: the guest-observable contract of the keyboard, and the host oracle
 that decides pass/fail without hardware.
 

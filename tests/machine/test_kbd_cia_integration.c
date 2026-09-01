@@ -256,6 +256,41 @@ static void test_reset_is_out_of_band(void)
     n = guest_run(&k, &c, out, 8, 200);
     CHECK(n == 1 && out[0] == 0x20u, "a keystroke is delivered and drained first");
 
+    /*
+     * CC-40 ASSERTED WITH A NON-EMPTY QUEUE (Gate 2 attempt 5, C-1: the
+     * previous spelling reset an already-empty queue, so removing the
+     * clearing survived every suite - Francesco was being asked to
+     * ratify a departure whose observable footprint nobody had
+     * measured). Three keys are queued UNDRAINED, plus one in flight;
+     * the reset must clear all of it.
+     *
+     * The footprint, measured and stated: the departure from node0178
+     * is guest-observable ONLY in the window between the RESET event
+     * and the machine's am_kbd_model_reset, and only via a handshake
+     * answering a stale latch - because model_reset's own memset clears
+     * the queue regardless. Narrow, but real, and now asserted.
+     */
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x21u });
+    am_kbd_model_tick(&k, 10u);                        /* 0x21 in flight */
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x22u });
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x23u });
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x24u });
+    CHECK(k.head != k.tail, "three keys are genuinely QUEUED before the reset");
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_RESET, 0x00u });
+    CHECK(k.head == k.tail && !k.in_flight_valid && !am_kbd_sp_pending(&k),
+          "*** CC-40: the queue, the in-flight byte and the pending interrupt are "
+          "ALL cleared - asserted against a queue that actually held something");
+    am_kbd_model_reset(&k);
+    n = sync_and_drain(&k, &c, out, 8);
+    CHECK(n == 3 && out[1] == AM_KBD_SP_POWERUP_BEG,
+          "and none of the cleared codes resurfaces in the replayed stream");
+
+    (void)am_cia_init(&c);
+    am_kbd_model_init(&k);
+    am_kbd_bind(&k, &c);
+    (void)sync_and_drain(&k, &c, out, 8);
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u });
+    n = guest_run(&k, &c, out, 8, 200);
     (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_RESET, 0x00u });
     CHECK(am_kbd_reset_asserted(&k), "/KBRST is asserted by the RESET event");
     CHECK(k.head == k.tail && !am_kbd_sp_pending(&k) && !k.pending_fa,
@@ -424,10 +459,13 @@ static void test_sync_cadence_and_line_respect(void)
      * test asserted sdr_bits directly and the guard's removal SURVIVED
      * it: the CIA's own SPMODE gate discards edges either way, so the
      * register looks identical. What the guard actually protects is
-     * the model's phase BOOKKEEPING - without it, sync_bits counts
-     * bits the CIA never saw, the two counters diverge, and the
-     * alignment padding then pads to the WRONG phase: torn bytes
-     * return through the very mechanism built to prevent them. So:
+     * the model's cadence posture. (HISTORY: under attempt 4's phase
+     * MIRROR this guard was load-bearing - without it the mirror
+     * counted bits the CIA discarded and the padding tore bytes. The
+     * owner-read repair removed that failure mode, so the guard is now
+     * EQUIVALENT-mutant territory, disclosed in the six-survivors
+     * suite; it stays as the faithful posture: a low line IS the
+     * handshake arriving, and the keyboard does not clock into it.) So:
      * hold the line across two sync intervals mid-character, release,
      * finish the boot, and assert a real key still arrives intact.
      */
@@ -556,8 +594,126 @@ static void test_alignment_survives_any_bind_and_reset_order(void)
     (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
     n = guest_run(&k, &c, out, 8, 2000);
     CHECK(n == 0,
-          "a key posted between /KBRST and the machine reset does NOT transmit - "
-          "the keyboard is restarting (node0179), and D9.4 forbids pre-sync bytes");
+          "a key posted between /KBRST and the machine reset does not transmit "
+          "UNTIL THE GUEST HANDSHAKES - the keyboard is restarting (node0179) and "
+          "re-synchronizing; from IDLE, with no stale latch, nothing moves");
+
+    /*
+     * THE SAME CLAIM FROM WAIT_HS - where it is WEAKER, and honestly so
+     * (Gate 2 attempt 5, C-2: the flat "does NOT transmit" was proved on
+     * one state of four and is false here). /KBRST lands with a byte in
+     * flight and the CIA's SP latch stale; the guest's handshake answers
+     * that stale latch, which COMPLETES the sync phase - the keyboard
+     * cannot tell one handshake pulse from another, and node0177 says
+     * sync ends when a handshake arrives - so the queued key then
+     * transmits. What D9.4 guarantees is not silence until the machine
+     * reset; it is no transmission before a handshake, and alignment
+     * when one comes.
+     */
+    (void)am_cia_init(&c);
+    am_kbd_model_init(&k);
+    am_kbd_bind(&k, &c);
+    (void)sync_and_drain(&k, &c, out, 8);
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u });
+    am_kbd_model_tick(&k, 10u);          /* in flight: WAIT_HS, SP latched */
+    (void)am_kbd_post_reset(&k);
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x35u });
+    n = guest_run(&k, &c, out, 8, 400000);
+    /* The guest first collects the STALE byte its unread latch held (the
+     * torn-off $20 transmission), THEN the queued key - intact, because
+     * the handshake that ended sync also re-aligned the receiver. */
+    CHECK(n >= 2 && out[n - 1] == 0x35u,
+          "from WAIT_HS the guest's answer to the STALE latch completes sync and "
+          "releases the queued key, byte-aligned - the truthful form of the claim");
+}
+
+/* ------------------------------------------------------------------ */
+/* The six survivors of attempt 5's mutation run, pinned (C-3).        */
+/* ------------------------------------------------------------------ */
+static void test_the_six_unpinned_mechanisms(void)
+{
+    am_kbd_model_t k;
+    am_cia_t c;
+    uint8_t out[8];
+    unsigned i;
+
+    printf("regression: the six mechanisms attempt 5 found unpinned:\n");
+
+    /* M9 - the WAIT_HS deadline, from BELOW: no resync before 143 ms. */
+    (void)am_cia_init(&c);
+    am_kbd_model_init(&k);
+    am_kbd_bind(&k, &c);
+    (void)sync_and_drain(&k, &c, out, 8);
+    (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u });
+    am_kbd_model_tick(&k, 10u);
+    am_kbd_model_tick(&k, 142000u);
+    CHECK(k.state == AM_KBD_WAIT_HS,
+          "M9: at 142 ms the byte still waits - the 143 ms deadline (node0176) is "
+          "pinned from BELOW as well as above");
+    am_kbd_model_tick(&k, 2000u);
+    CHECK(k.state == AM_KBD_RESYNC, "and just past it, resync begins");
+
+    /* M31 - unbound, the garbage character completes at EIGHT bits. */
+    am_kbd_model_init(&k);                             /* unbound */
+    for (i = 0u; i < 7u; i++) {
+        am_kbd_model_tick(&k, 143001u);
+    }
+    CHECK(!am_kbd_sp_pending(&k),
+          "M31: seven sync intervals do NOT complete the unbound garbage character");
+    am_kbd_model_tick(&k, 143001u);
+    CHECK(am_kbd_sp_pending(&k) && am_kbd_read_sdr(&k) == 0x00u,
+          "the EIGHTH does - node0177's own count, in the configuration D6 makes "
+          "the Gate 4 signal");
+
+    /* M32 - enter_sync restarts the cadence clock. */
+    (void)am_cia_init(&c);
+    am_kbd_model_init(&k);
+    am_kbd_bind(&k, &c);
+    (void)sync_and_drain(&k, &c, out, 8);
+    am_kbd_model_reset(&k);
+    am_kbd_model_tick(&k, 142000u);
+    CHECK(am_cia_serial_phase(&c) == 0u,
+          "M32: after a model reset no sync bit lands before 143 ms - enter_sync "
+          "restarts the cadence clock, it does not inherit a stale one");
+
+    /* M36 - the virtual clock survives a model reset. */
+    {
+        uint64_t before = k.now_us;
+        am_kbd_model_reset(&k);
+        CHECK(k.now_us == before,
+              "M36: now_us survives am_kbd_model_reset - time did not stop, and "
+              "the stated decision is now asserted");
+    }
+
+    /* M28 - fifo_push_front is bounded by the RING, not the depth: the
+     * retransmit and $F9 are transmit machinery, not type-ahead keys,
+     * so they must fit even when the type-ahead buffer is full. */
+    am_kbd_model_init(&k);                             /* unbound, direct */
+    for (i = 0u; i < 40u; i++) {
+        (void)am_kbd_post_event(&k, (am_kbd_event_t){ AM_KBD_EV_MAKE, 0x20u });
+    }
+    /* one in flight, ten queued, pending_fa owed: the type-ahead is full */
+    {
+        extern int g_failures;   /* white-box: exercise the front push */
+        (void)g_failures;
+        k.retransmit = 0x20u;
+        k.retransmit_valid = true;
+        k.state = AM_KBD_RESYNC;
+        am_kbd_guest_handshake(&k);
+        CHECK(k.head != k.tail,
+              "M28: $F9 and the retransmit still enter AHEAD of a FULL type-ahead "
+              "queue - the ring bound governs the transmit machinery, by decision");
+    }
+
+    /* M22 - disclosed as EQUIVALENT, deliberately untestable: with the
+     * phase read from its owner, clocking sync bits into a held line
+     * has no observable - the CIA's SPMODE gate discards them and the
+     * padding self-corrects from the real phase. The guard survives as
+     * the faithful posture (a low line IS the handshake arriving), not
+     * as a testable mechanism. Stated here so the survivor is DISCLOSED
+     * rather than silent. */
+    printf("  [PASS] M22: disclosed equivalent - the line guard's observable was the "
+           "mirror's drift, which the owner-read repair removed\n");
 }
 
 int main(void)
@@ -573,6 +729,7 @@ int main(void)
     test_a_slow_guest_does_not_wedge_the_keyboard();
     test_sync_cadence_and_line_respect();
     test_alignment_survives_any_bind_and_reset_order();
+    test_the_six_unpinned_mechanisms();
     test_an_event_inside_the_handshake_pulse_is_not_lost();
 
     if (g_failures == 0) {

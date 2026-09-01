@@ -39,7 +39,7 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   model, in the production tree. The reference stays in `tests/`,
   which is what the spec's §5 requires ("not shipped into the
   emulator — it is the golden model").
-- **Gate 4 (2026-08-29):** full `verify` green — **27,317 checks**.
+- **Gate 4 (2026-08-29):** full `verify` green — **27,329 checks**.
 - **Gate 2, attempt 1 (2026-08-29): FAIL.** Three blocking findings.
   The worst: the model transmitted before synchronizing, and the
   ordinary boot path **deadlocked the keyboard permanently** — a guest
@@ -94,7 +94,29 @@ placement); anything about `$78` or the A1000/A2000 reset sequence
   sweep enumerated per A-ii with the two mis-bucketed nodes
   corrected; the retired CC-40 justification removed from the ADR's
   own outcome table, verifiably this time.
-- **Gate 2, attempt 5:** pending.
+- **Gate 2, attempt 5 (2026-09-02): FAIL** — on the OTHER half of the
+  seam. The alignment repair held everything the reviewer threw at it
+  (~40,000 independent scenarios, zero failures — an exhaustive
+  0-4000 ms silence sweep at 1 ms steps, binds at arbitrary delays,
+  `/KBRST` in every state with and without a CIA reset, third-party
+  receiver skew, all 128 codes) and was kept unchanged. The blocker:
+  **the handshake was sampled, not latched** — two pin samples one
+  tick apart lose any pulse that does not span a tick, and a guest
+  whose two CRA writes are adjacent deadlocked the keyboard in SYNC
+  forever, while three artifacts claimed node0173's hardware latch.
+  Repaired in the OWNER, the same ask-the-owner shape: `sp_pulse` is
+  latched at the CRA write that drives SP low, and the model takes it
+  (`am_cia_sp_pulse_take`) — **D9.7, proposed, Francesco's to
+  ratify**. The model no longer keeps any record of the SP level.
+  Also from attempt 5: CC-40 asserted against a genuinely non-empty
+  queue with its observable footprint measured and stated; the
+  restart-window claim restated truthfully and proven from WAIT_HS;
+  the six unpinned mechanisms pinned or disclosed as equivalent; the
+  CC-40 departure's ground reconciled with the record's own rebuttal
+  across all four artifacts; R0419's spec given the two accessors
+  R0420 added to its module; ADR-0034's revision history brought to
+  rev 4.
+- **Gate 2, attempt 6:** pending.
 - **Gate 5:** not reached.
 
 ## Acceptance

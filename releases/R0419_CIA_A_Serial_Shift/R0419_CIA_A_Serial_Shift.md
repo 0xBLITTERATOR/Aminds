@@ -181,6 +181,16 @@ the partial shift count is **not** cleared by an SPMODE change
 the rising-edge-only rule resolves node0198's loose "on each
 transition" against its own next sentence and node013F (F-KB4).
 
+## Surface extended by R0420, before this release's freeze
+
+R0420 (the keyboard model) added two accessors to this module:
+`am_cia_serial_phase` and `am_cia_sp_pulse_take` — both ask-the-owner
+reads serving ADR-0034 D9's alignment and handshake-latch clauses.
+Recorded here because R0419 was not yet frozen when they landed, and a
+frozen release whose spec silently under-describes its module's
+surface is the hazard §11.2 exists to prevent. The spec's §4 carries
+both, attributed.
+
 ## Bare-metal validation
 
 **None, and none is owed.** R-a is host-verifiable by construction —

@@ -83,12 +83,13 @@ pending transmit operations rather than discard them.
 
 **What is still modelled, and now stated as a departure rather than as
 a gap-filling:** the reset clears the queue, the in-flight byte and
-the pending interrupt. It is chosen AGAINST node0178's sentence, on
-one ground: node0178's whole feature is carved out for this machine
-("This feature is available on some A1000 and A2000 keyboards"), and
-`/KBRST` on an A500 is not the reset-warning path at all, so
-"syncing up" describes a sequence the A500 does not run. That is an
-argument, not a citation, and it is now on the record as one.
+the pending interrupt — chosen AGAINST node0178's sentence, **which
+does apply** (revision 4: the ground below at first invoked the
+carve-out, which this very record's ownership correction rebuts; the
+two passages now agree). The ground is conservatism: a code that
+survived a user-requested reset would be a stale keystroke delivered
+into the reborn machine. An argument, not a citation, on the record
+as one.
 
 **The ownership justification is also corrected.** Revision 1 said the
 owner is Francesco "because it sits inside the region D3.6 refuses to
@@ -212,6 +213,13 @@ phase sweep), and asserted across eleven boot silences spanning every
 phase of the sync character plus node0177's own "several minutes"
 scale. Option (b) — the misalignment as genuine hardware behaviour —
 remains reopenable on hardware evidence.
+
+### A-iv-quater — the figure count, stated
+
+Zero. The outbound links of every USED node in this delta (node0173,
+0176, 0177, 0178, 017B, 0198, 0141) reach **no figure node** — verified
+by link extraction at Gate 2 attempt 5, which found the record silent
+on the count the rule requires it to state.
 
 ### A naming gap, recorded because every artifact has been silently assuming it
 **`/KBRST` does not appear anywhere in the 745-node corpus:**
