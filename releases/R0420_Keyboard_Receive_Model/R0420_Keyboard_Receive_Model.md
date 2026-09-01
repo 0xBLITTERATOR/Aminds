@@ -1,0 +1,116 @@
+# R0420 — Keyboard Receive Model (R-b)
+
+**Status:** implemented, suites green, **awaiting Gate 2** —
+**Date:** 2026-08-29 — **ADR:** ADR-0034 (RATIFIED 2026-08-29; D3 is
+this release's contract) — R-b of `release_plan_input.md` §2.
+
+## Scope
+
+**IN:** the guest-observable keyboard behaviour of ADR-0034 D3 —
+serialization one code per handshake, the power-up `$FD`/`$FE`
+stream, lost sync with `$F9` before the retransmit, buffer overflow
+with `$FA`, and the `/KBRST` reset event — plus the binding that
+makes it real: when bound to a CIA the model clocks each byte
+through R0419's serial receiver and detects the handshake from the
+SP pin the guest actually drives.
+
+**OUT:** the physical link and packet decode (R-c); Caps Lock locking
+and the Ctrl-Amiga-Amiga combo (R-d — and node0175 CONFIRMS that
+placement); anything about `$78` or the A1000/A2000 reset sequence
+(F-KB10).
+
+## Gate history
+
+- **Gate 0 (2026-08-29):** `docs/research_delta.md` — a DELTA, not a
+  re-sweep: R0419's record already swept the corpus for the milestone
+  and its findings F-KB1…F-KB11 carry the keyboard half. The delta
+  records what R-b consumes, and closes the two questions R0419 left
+  it (CC-39, CC-40), with the silence behind each verified and pasted.
+- **Gate 1 (2026-08-29):** `specs/spec_am_kbd_model.md`, supplied by
+  Francesco and **annotated in place** — it was written pre-Gate-0 and
+  three of its statements are now settled or superseded (the knob is
+  confirmed, not provisional; `AM_KBD_EV_SPECIAL` contradicts ratified
+  D2 and is gone; the A500 `/KBRST` `[G0]` does not close). §11.1
+  ranks specs above tests, so a stale spec is a hazard, not a
+  curiosity.
+- **Gate 3 (2026-08-29):** `src/machine/am_kbd_model.c` — the real
+  model, in the production tree. The reference stays in `tests/`,
+  which is what the spec's §5 requires ("not shipped into the
+  emulator — it is the golden model").
+- **Gate 4 (2026-08-29):** full `verify` green — **27,294 checks**.
+- **Gate 2:** pending.
+- **Gate 5:** not reached.
+
+## Acceptance: one contract, two implementations, one wired path
+
+1. **`test_am_kbd_model`** — the oracle against the golden reference.
+2. **`test_am_kbd_real`** — *the same oracle source file* against the
+   real model. Keeping both is the point: if the oracle itself were
+   wrong, a single implementation would agree with it and neither
+   would be right.
+3. **`test_kbd_cia_integration`** — the bound path, which neither of
+   the above can reach: a guest that polls ICR bit 3, reads SDR,
+   recovers the code with `~ror(SDR,1)` exactly as DiagROM does, and
+   handshakes by toggling SPMODE. It carries the manual's own worked
+   example end to end — press and release of the "B" key arriving as
+   `{$35,$B5}`.
+
+## What the integration suite found, which the oracle could not
+
+Three real defects, all in the wiring the oracle does not exercise:
+
+1. **`am_kbd_model_init` preserved the CIA binding across its memset.**
+   Safe-looking, and wrong for the one case that matters: init runs on
+   a *fresh* struct whose `cia` is whatever the stack held, so
+   `present()` clocked bits through a garbage pointer. The contract is
+   now the plain one — init, then bind — and `am_kbd_model_reset`,
+   which by construction runs on a live model, is the one that
+   preserves it.
+2. **The keyboard never released the SP line after transmitting.** It
+   left the pin at the last data bit's level, so the guest's handshake
+   was invisible as a falling edge whenever that bit was 0 — and `$FD`
+   encodes to `$04`, which ends in 0, so the machine wedged on the
+   very first byte of the power-up stream before the guest had done
+   anything. node0173's own last sentence is the fix: "After the end
+   of the last KCLK pulse, the keyboard pulls KDAT high again."
+3. **The keyboard transmitted the next byte while the guest still held
+   the handshake low**, and the CIA correctly ignored all eight bits,
+   because SPMODE still selected output. Acknowledging and presenting
+   are now separated: the falling edge latches the acknowledgement
+   (node0173: "the handshake detection on the keyboard end will
+   typically use a hardware latch"), and the next byte leaves only
+   once the guest releases the line — because KDAT is the same wire in
+   both directions.
+
+## A divergence found by the bound path, rowed rather than modelled away
+
+On the wire, a handshake timeout happens because the computer is stuck
+**mid-byte**, and node0176's resync clocks 1 bits until it completes,
+so the guest receives a *garbage character* ("will appear as a key
+release"). Under solution B the byte was delivered atomically, so the
+guest receives the **original code whole** where hardware would have
+given it garbage. A bound guest therefore collects three codes, not
+two: the byte its own unread ICR still held, then `$F9`, then the
+retransmit. The `$F9` and the retransmit are identical either way, and
+they are what node0176 says the code is *for* — "to alert the software
+that something may be screwed up". Owner: the milestone release flow.
+Trigger: a guest observed to depend on the garbage character.
+
+## Conventions rowed
+
+- **CC-39 — the overflow drop policy.** node0198 gives the depth (ten)
+  and node017B the code; neither states which entry is lost or where
+  `$FA` sits. Modelled: the arriving event is dropped, and `$FA` goes
+  **ahead** of the queue, because it reports a loss that has already
+  happened. Owner: the milestone release flow.
+- **CC-40 — what `/KBRST` does to work in flight.** node0179 sources
+  only the power-up replay afterwards. Modelled: the queue, the
+  in-flight byte and the pending interrupt are cleared. Owner:
+  **Francesco** — it sits inside the region D3.6 refuses to decide for
+  the A500.
+
+## Bare-metal validation
+
+**None, and none is owed.** R-b is host-verifiable by construction;
+the plan's brief says so. The Input milestone's hardware steps are
+R-c, R-d and R-e, and each is Francesco's alone.

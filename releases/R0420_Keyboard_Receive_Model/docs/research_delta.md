@@ -1,0 +1,92 @@
+# R0420 (R-b) — Gate 0 Delta Record — Keyboard Receive Model
+
+**Date:** 2026-08-29. This release does **not** re-run R0419's sweep.
+R0419's Gate 0 record (revision 2) swept Appendix G's ten keyboard
+nodes, chapter 8's keyboard section and the Appendix F serial leaves
+for the milestone as a whole, and its findings F-KB1…F-KB11 already
+carry the keyboard half. That record is this release's ground truth
+by reference; what follows is the **delta**: what R-b consumes, what
+R0419 left it, and the questions R-b must close itself.
+
+## What R-b consumes from F-KB1…F-KB11
+
+| Finding | What R-b takes from it |
+|---|---|
+| F-KB2 | `SDR = ~rol(code,1)` — the confirmed knob. R-b applies it ONCE, at the keyboard, exactly as hardware does; nothing downstream re-derives it. |
+| F-KB4 | Eight CNT pulses then the transfer and the interrupt. R-b does not reimplement this: it drives R0419's receiver. |
+| F-KB5 | The special-code values, and that they **share the rotation** — so `$FD`/`$FE`/`$F9`/`$FA` go through the same knob as a key code. |
+| F-KB6 | The handshake is the guest pulsing SP low, realized as the SPMODE toggle. R-b **observes** it through `am_cia_sp_pin`. |
+| F-KB7 | 143 ms; resync; `$F9` **then** the retransmit, in that order. |
+| F-KB8 | `$FD` … `$FE`, and node0177's constraint: **no `$F9` after a power-up or restart resync**, only after a handshake time-out. |
+| F-KB9 | Caps Lock is keyboard-side; this model needs no Caps Lock logic. |
+| F-KB10 | The A500 `/KBRST` **source gap**. R-b implements the event and the line and nothing about `$78`. |
+| F-KB11 | The type-ahead buffer is **ten** keycodes. |
+
+## The three questions R0419 handed forward, closed here
+
+### CC-39 — the overflow drop policy
+node0198 gives the depth ("a 10 keycode type-ahead buffer") and the
+special-code table gives `$FA`. **What the corpus never states** is
+which entry is lost when the buffer fills, or whether `$FA` displaces
+the queue or follows it. A flattened search confirms the silence:
+
+```
+$ for n in 0173 0176 0177 017B 0197 0198 0199 019D 019E; do
+    r=$(LC_ALL=C sed -e 's/<[^>]*>//g' node$n.html | tr '\n' ' ' | tr -s ' ' \
+        | LC_ALL=C /bin/grep -oa -iE ".{55}(overflow|discard|drop|lost key|buffer full|type-ahead).{75}")
+    [ -n "$r" ] && echo "node$n: $r"
+  done
+node017B: main unit get out of sync ). FA Keyboard output buffer overflow FB Unused (was controller failure) FC Keyboard selftest failed FD Initiate
+node019D:  key is same code retransmitted FA Keyboard key buffer overflow FC Keyboard self-test fail. Also, the caps-lock LED will blink to indicate
+
+$ LC_ALL=C /bin/grep -la -iE "type-ahead|typeahead" *.html
+node0198.html
+```
+
+Two special-code TABLE ROWS naming the condition, and one sentence
+giving the depth. Nothing anywhere states which entry is discarded,
+or where `$FA` sits relative to the queue. (node019D is the second,
+independent statement of the special codes that R0419's record found
+at revision 2 — it names the same `$FA` and adds nothing about the
+policy.)
+
+**Modelled:** the arriving event is dropped (the queue keeps what it
+already accepted), and `$FA` is transmitted **ahead of** the queued
+codes, because it is a status announcement about a loss that has
+already happened and a guest learns nothing from being told after the
+fact. Owner: the milestone release flow. Trigger: hardware evidence,
+or a source stating the discard order.
+
+### CC-40 — what a `/KBRST` event does to work in flight
+node0179 sources the **replay** after a reset ("The keyboard must
+resend the powerup key stream!"). It does not say what happens to a
+byte already in flight or to queued codes when the reset is asserted.
+**Modelled:** the reset clears the queue and anything in flight, and
+drops SP's pending interrupt; the power-up stream is re-queued when
+the machine completes the reset. Owner: Francesco (it sits inside the
+region ADR-0034 D3.6 refuses to decide for the A500). Trigger: the
+same trigger as D3.6's own gap.
+
+### The handshake-to-next-byte instant — CLOSED, not a convention
+node0173 and node0198 together fix it: the keyboard sends, waits for
+the handshake, and only then sends the next code ("The keyboard waits
+for a handshake signal from the system before transmitting any more
+keystrokes"). No convention is needed.
+
+## What R-b does NOT touch
+
+The physical KCLK/KDAT wire and its 60 µs/bit timing (ADR-0034's
+accuracy classification: intentionally unmodelled, because the guest
+cannot observe it and the Deterministic Event Boundary would
+re-quantize it away); the HAL and the packet decode (R-c); Caps Lock
+locking and the Ctrl-Amiga-Amiga combo (R-d, and F-KB9 confirms the
+placement); `$78` and the A1000/A2000 reset dance (F-KB10).
+
+## Gate 3 model, decided here rather than inherited
+
+R0419's Gate 2 recommended R-b escalate to **Opus** under rule 13 and
+asked that R-b's Gate 0 make the call explicitly. It is made: **Opus**.
+The grounds are R-b's own, not R0419's — R-b introduces a state
+machine with a deadline, a resync path, a queue with a drop policy and
+a reset interaction, which is genuinely new machine state, and two of
+its four behaviours rest on conventions rather than transcriptions.

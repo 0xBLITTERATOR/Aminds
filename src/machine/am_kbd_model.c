@@ -1,0 +1,452 @@
+/*
+ * am_kbd_model.c - the Virtual CIA-A keyboard-receive model.
+ *
+ * R0420 (R-b) of the Input milestone, against ADR-0034 D3 (RATIFIED
+ * 2026-08-29) and R0419's Gate 0 findings F-KB1..F-KB11.
+ *
+ * THIS IS THE REAL MODEL. tests/machine/am_kbd_model_ref.c is the
+ * golden reference that made the contract executable before this
+ * existed; both satisfy include/aminds/am_kbd_model.h, and the SAME
+ * oracle (test_am_kbd_model.c) is the acceptance for both. What makes
+ * this one real rather than a second reference: it lives in the
+ * production tree, it carries the SOURCED ten-keycode depth, and it
+ * can be BOUND TO A CIA (am_kbd_bind), after which presenting a byte
+ * clocks it bit by bit through R0419's serial receiver and the
+ * handshake is detected from the SP pin the guest actually drives -
+ * so the wire encoding is applied once, at the keyboard, exactly
+ * where hardware applies it.
+ *
+ * WHAT IS NOT HERE, and why: the physical KCLK/KDAT wire and its
+ * 60 us/bit timing (ADR-0034's accuracy classification - the guest
+ * cannot observe it, and the Deterministic Event Boundary would
+ * re-quantize it away); Caps Lock locking and the Ctrl-Amiga-Amiga
+ * combo (keyboard-side, R-d - and node0175 CONFIRMS that placement);
+ * anything about $78 or the A1000/A2000 reset sequence (F-KB10: the
+ * AHRM documents NO A500 reset path, so none is invented).
+ */
+#include "aminds/am_kbd_model.h"
+#include "aminds/am_cia.h"
+#include <string.h>
+
+static void handshake_ack(am_kbd_model_t *m);
+
+/* --- the queue. Ten entries, SOURCED (node0198), in a 16-slot ring - */
+static uint32_t fifo_count(const am_kbd_model_t *m)
+{
+    return (m->head - m->tail) & AM_KBD_FIFO_MASK;
+}
+
+static bool fifo_push(am_kbd_model_t *m, uint8_t b)
+{
+    uint32_t next = (m->head + 1u) & AM_KBD_FIFO_MASK;
+
+    if (next == m->tail || fifo_count(m) >= AM_KBD_FIFO_DEPTH) {
+        return false;
+    }
+    m->fifo[m->head] = b;
+    m->head = next;
+    return true;
+}
+
+static bool fifo_push_front(am_kbd_model_t *m, uint8_t b)
+{
+    uint32_t prev = (m->tail - 1u) & AM_KBD_FIFO_MASK;
+
+    if (prev == m->head) {
+        return false;
+    }
+    m->fifo[prev] = b;
+    m->tail = prev;
+    return true;
+}
+
+static bool fifo_pop(am_kbd_model_t *m, uint8_t *b)
+{
+    if (m->tail == m->head) {
+        return false;
+    }
+    *b = m->fifo[m->tail];
+    m->tail = (m->tail + 1u) & AM_KBD_FIFO_MASK;
+    return true;
+}
+
+static bool fifo_empty(const am_kbd_model_t *m)
+{
+    return m->head == m->tail;
+}
+
+/*
+ * PRESENT ONE BYTE. The wire encoding is applied HERE and nowhere
+ * else - F-KB2's confirmed knob, SDR = ~rol(code,1), whose three
+ * legs are node0173's transmitted order 6-5-4-3-2-1-0-7, node0140's
+ * MSB-first framing for input, and node0173's active-low KDAT wired
+ * to the CIA's SP pin (node0197). Special codes go through the same
+ * knob: "there is no up/down flag associated with them. However, the
+ * transmission bit order is the same as previously described"
+ * (node017B, F-KB5).
+ */
+static void present(am_kbd_model_t *m, uint8_t logical)
+{
+    m->current_sdr = am_kbd_wire_encode(logical);
+    m->in_flight = logical;
+    m->in_flight_valid = true;
+    m->sp_pending = true;
+    m->present_us = m->now_us;
+    m->state = AM_KBD_WAIT_HS;
+
+    if (m->cia != NULL) {
+        /*
+         * BOUND: clock the encoded byte through R0419's receiver, MSB
+         * first, one CNT pulse per bit exactly as node0173 describes
+         * the keyboard doing it ("the keyboard starts the transmission
+         * by putting out the first data bit (on KDAT), followed by a
+         * pulse on KCLK (low then high)"). The eighth pulse is what
+         * transfers to SDR and raises the SP interrupt - this function
+         * never writes SDR itself, because the CIA owns that.
+         *
+         * The bits are clocked with no time between them: the 60 us/bit
+         * wire timing is the one thing ADR-0034 declares unmodelled.
+         */
+        int bit;
+
+        for (bit = 7; bit >= 0; bit--) {
+            int level = (int)((m->current_sdr >> bit) & 1u);
+
+            (void)am_cia_serial_input(m->cia, level, 1);
+            (void)am_cia_serial_input(m->cia, level, 0);
+            (void)am_cia_serial_input(m->cia, level, 1);
+        }
+
+        /*
+         * THEN RELEASE THE LINE HIGH. node0173, and it is the last
+         * sentence of its transmission paragraph: "After the end of
+         * the last KCLK pulse, the keyboard pulls KDAT high again."
+         *
+         * This is not housekeeping. KDAT is the SP pin, and the
+         * handshake that follows is the guest pulling that same line
+         * LOW - so the keyboard can only see the handshake as a
+         * falling edge if it first let the line go high. Leaving SP
+         * at the last data bit's level, which an earlier draft did,
+         * makes the handshake invisible whenever that bit was 0 - and
+         * $FD encodes to $04, so the very first byte of the power-up
+         * stream ends in a 0 and the machine wedges before the guest
+         * has done anything at all. Found by the CIA integration
+         * suite; the fix is the manual's own sentence.
+         */
+        (void)am_cia_serial_input(m->cia, 1, 1);
+        m->hs_prev = 1u;
+    }
+}
+
+/* If idle, start the next transmission. */
+static void try_present(am_kbd_model_t *m)
+{
+    uint8_t b;
+
+    if (m->state != AM_KBD_IDLE) {
+        return;
+    }
+    if (m->pending_fa) {
+        /*
+         * CC-39: $FA goes AHEAD of the queue. The corpus states the
+         * depth (node0198) and the code (node017B) and never states
+         * the discard order; $FA is a status announcement about a loss
+         * that has ALREADY happened, and a guest learns nothing from
+         * being told after the codes that survived it.
+         */
+        m->pending_fa = false;
+        present(m, AM_KBD_SP_BUF_OVERFLOW);
+        return;
+    }
+    if (fifo_pop(m, &b)) {
+        present(m, b);
+    }
+}
+
+static void queue_powerup(am_kbd_model_t *m)
+{
+    /*
+     * node0177: after a successful self-test the keyboard sends $FD,
+     * "followed by the key codes of all depressed keys", then $FE.
+     * No key can be down at power-on in this model - keys arrive as
+     * events and none has arrived - so the stream is exactly the two
+     * codes, which is also the manual's own summary: "the usual
+     * sequence of events will therefore be: power-up; synchronize;
+     * transmit $FD; transmit $FE".
+     */
+    (void)fifo_push(m, AM_KBD_SP_POWERUP_BEG);
+    (void)fifo_push(m, AM_KBD_SP_POWERUP_END);
+}
+
+/* --- lifecycle ---------------------------------------------------- */
+void am_kbd_model_init(am_kbd_model_t *m)
+{
+    if (m == NULL) {
+        return;
+    }
+    /*
+     * INIT ZEROES EVERYTHING, THE BINDING INCLUDED - and that is a
+     * decision, not an omission. An earlier draft preserved `cia`
+     * across the memset so that a binding would survive a
+     * re-initialisation. It is unsafe for the one case that matters:
+     * init is what a caller runs on a FRESH `am_kbd_model_t`, whose
+     * `cia` is whatever the stack held, and preserving it means
+     * `present()` clocks bits through a garbage pointer. The contract
+     * is therefore the plain one - init first, THEN am_kbd_bind - and
+     * am_kbd_model_reset, which by construction runs on a model that
+     * is already live, is the one that preserves the binding.
+     * (Caught by the oracle, which declares its model on the stack.)
+     */
+    memset(m, 0, sizeof(*m));
+    m->state = AM_KBD_IDLE;
+    queue_powerup(m);
+    try_present(m);
+}
+
+void am_kbd_model_reset(am_kbd_model_t *m)
+{
+    struct am_cia *cia;
+    uint64_t now;
+
+    if (m == NULL) {
+        return;
+    }
+    /*
+     * The machine has finished its /KBRST pulse. node0179 is explicit
+     * about what follows, and it is the one part of the reset path the
+     * corpus DOES source: "The keyboard must resend the powerup key
+     * stream!" The virtual clock survives, because time did not stop.
+     */
+    cia = m->cia;
+    now = m->now_us;
+    memset(m, 0, sizeof(*m));
+    m->cia = cia;
+    m->now_us = now;
+    m->state = AM_KBD_IDLE;
+    queue_powerup(m);
+    try_present(m);
+}
+
+void am_kbd_bind(am_kbd_model_t *m, struct am_cia *cia)
+{
+    if (m != NULL) {
+        m->cia = cia;
+    }
+}
+
+/* --- inputs ------------------------------------------------------- */
+bool am_kbd_post_event(am_kbd_model_t *m, am_kbd_event_t ev)
+{
+    uint8_t logical;
+
+    if (m == NULL) {
+        return false;
+    }
+    switch (ev.kind) {
+    case AM_KBD_EV_MAKE:
+        logical = (uint8_t)(ev.code & 0x7Fu);
+        break;
+    case AM_KBD_EV_BREAK:
+        /* node0199: "An upstroke of the key transmits this value plus
+         * $80." The flag is bit 7, and the rotation sends it LAST -
+         * which is node0173's whole reason for rotating. */
+        logical = (uint8_t)((ev.code & 0x7Fu) | AM_KBD_UP_FLAG);
+        break;
+    case AM_KBD_EV_RESET:
+        am_kbd_post_reset(m);
+        return true;
+    case AM_KBD_EV_STATUS:
+        /*
+         * Attach/detach. This model holds no key-state table - it is
+         * transport-agnostic and receives already-serialized events -
+         * so there is nothing here to release on a detach. Whether
+         * release-all is the event boundary's job or a later model's
+         * is R-c's decision, and is left to it rather than guessed.
+         */
+        return true;
+    default:
+        return false;
+    }
+
+    if (!fifo_push(m, logical)) {
+        /*
+         * CC-39, the drop half: the ARRIVING event is lost and the
+         * queue keeps what it already accepted. node0198 gives the
+         * depth and node017B the code; neither states which entry
+         * goes, so this is the convention and it is rowed.
+         */
+        m->pending_fa = true;
+        try_present(m);
+        return false;
+    }
+    try_present(m);
+    return true;
+}
+
+void am_kbd_post_reset(am_kbd_model_t *m)
+{
+    if (m == NULL) {
+        return;
+    }
+    /*
+     * CC-40. The RESET event is out of band and is never an SDR byte
+     * (ADR-0034 D3.6). What it does to work in flight is NOT sourced -
+     * node0179 sources only the power-up replay afterwards - so
+     * clearing the queue, the in-flight byte and the pending interrupt
+     * is the convention, rowed with Francesco as owner because it sits
+     * inside the region D3.6 refuses to decide for the A500.
+     *
+     * Nothing here touches $78 or the two-warning-code sequence: the
+     * AHRM restricts Reset Warning to "some A1000 and A2000 keyboards"
+     * and excludes the A500 from Hard Reset outright (F-KB10).
+     */
+    m->reset_asserted = true;
+    m->head = 0u;
+    m->tail = 0u;
+    m->in_flight_valid = false;
+    m->retransmit_valid = false;
+    m->pending_fa = false;
+    m->sp_pending = false;
+    m->state = AM_KBD_IDLE;
+}
+
+/* --- time / service ----------------------------------------------- */
+void am_kbd_model_tick(am_kbd_model_t *m, uint32_t us)
+{
+    if (m == NULL) {
+        return;
+    }
+    m->now_us += us;
+
+    if (m->state == AM_KBD_WAIT_HS
+            && (m->now_us - m->present_us) > AM_KBD_HANDSHAKE_TIMEOUT_US) {
+        /*
+         * node0176: "If the handshake pulse does not arrive within
+         * 143 ms of the last clock of the transmission, the keyboard
+         * will assume that the computer is still waiting ... and is
+         * therefore out of sync."
+         *
+         * The wire resync - clocking out single 1 bits and waiting
+         * 143 ms between each - is not modelled under solution B,
+         * because there is no wire. What the GUEST observes on
+         * recovery is $F9 followed by the retransmit, and that is
+         * reproduced exactly: the byte is held, and the recovery is
+         * driven by the late handshake.
+         */
+        if (m->in_flight_valid) {
+            m->retransmit = m->in_flight;
+            m->retransmit_valid = true;
+        }
+        m->in_flight_valid = false;
+        m->sp_pending = false;
+        m->state = AM_KBD_RESYNC;
+    }
+
+    /*
+     * BOUND: the guest's handshake is the SPMODE toggle driving SP
+     * low (F-KB6). Sample the pin and treat a HIGH-to-LOW edge as the
+     * acknowledgement - the pulse's leading edge, since node0173 says
+     * the computer "must pulse KDAT low for at least 1 microsecond"
+     * and the keyboard's own detection "will typically use a hardware
+     * latch", i.e. it latches the edge rather than measuring the
+     * width. The model does not enforce the 85 us minimum: that is a
+     * compatibility floor across keyboard MODELS, not a behaviour of
+     * any one of them.
+     */
+    if (m->cia != NULL) {
+        uint8_t level = (uint8_t)(am_cia_sp_pin(m->cia) ? 1u : 0u);
+
+        if (m->hs_prev != 0u && level == 0u) {
+            handshake_ack(m);          /* the latched pulse */
+        }
+        m->hs_prev = level;
+
+        /* Transmit only into a line the guest has released. */
+        if (level != 0u) {
+            try_present(m);
+        }
+        return;
+    }
+
+    try_present(m);
+}
+
+/* --- guest-observable outputs ------------------------------------- */
+bool am_kbd_sp_pending(const am_kbd_model_t *m)
+{
+    return (m != NULL) ? m->sp_pending : false;
+}
+
+uint8_t am_kbd_read_sdr(const am_kbd_model_t *m)
+{
+    return (m != NULL) ? m->current_sdr : 0u;
+}
+
+bool am_kbd_reset_asserted(const am_kbd_model_t *m)
+{
+    return (m != NULL) ? m->reset_asserted : false;
+}
+
+/*
+ * ACKNOWLEDGE ONLY - the state transition, without starting the next
+ * transmission. The two are separated because on a real wire they
+ * happen at different instants: node0173 has the computer PULSE KDAT
+ * low, and the keyboard latches that pulse ("the handshake detection
+ * on the keyboard end will typically use a hardware latch"), but it
+ * cannot begin sending the next code until the computer lets the line
+ * go again - KDAT is the same wire in both directions. Presenting on
+ * the falling edge would have the keyboard clock eight bits into a
+ * line the guest is still holding, and the CIA - correctly, since
+ * SPMODE still selects output - would ignore every one of them.
+ */
+static void handshake_ack(am_kbd_model_t *m)
+{
+    if (m->state == AM_KBD_WAIT_HS) {
+        /* Acknowledged. node0198: "The keyboard waits for a handshake
+         * signal from the system before transmitting any more
+         * keystrokes" - so the next byte leaves only now. */
+        m->in_flight_valid = false;
+        m->sp_pending = false;
+        m->state = AM_KBD_IDLE;
+    } else if (m->state == AM_KBD_RESYNC) {
+        /*
+         * The late handshake restores sync. node0176 fixes the ORDER:
+         * the keyboard "does this by transmitting a 'lost sync' code
+         * (value $F9 ...) to the computer. THEN it retransmits the
+         * code that had been garbled." So $F9 must leave first - it is
+         * pushed to the front last.
+         */
+        if (m->retransmit_valid) {
+            (void)fifo_push_front(m, m->retransmit);
+            (void)fifo_push_front(m, AM_KBD_SP_LOST_SYNC);
+            m->retransmit_valid = false;
+        }
+        m->sp_pending = false;
+        m->state = AM_KBD_IDLE;
+    }
+    /* A handshake while IDLE has no byte to acknowledge and is
+     * ignored - the guest quirk, not a state transition. */
+}
+
+void am_kbd_guest_handshake(am_kbd_model_t *m)
+{
+    if (m == NULL) {
+        return;
+    }
+    /*
+     * The UNBOUND entry point, which the oracle calls directly: with
+     * no wire there is no pulse to wait out, so acknowledging and
+     * presenting collapse into one step. Bound, the tick drives the
+     * two halves separately from the SP pin itself.
+     */
+    handshake_ack(m);
+    try_present(m);
+}
+
+bool am_kbd_idle_empty(const am_kbd_model_t *m)
+{
+    if (m == NULL) {
+        return true;
+    }
+    return m->state == AM_KBD_IDLE && fifo_empty(m) && !m->pending_fa;
+}

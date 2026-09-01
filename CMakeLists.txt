@@ -37,6 +37,12 @@ add_library(aminds_machine STATIC
     # therefore covered by tests/check_bus_discipline.sh's own extended
     # per-participant grep.
     src/machine/am_cia.c
+    # R0420 (ADR-0034 D3): the Virtual CIA-A keyboard-receive model. It is
+    # the guest-observable contract of the keyboard - the FIFO, the
+    # handshake state machine and the special stream - and when bound to a
+    # CIA it clocks its bytes through R0419's serial receiver. The golden
+    # reference it is checked against stays in tests/, never here.
+    src/machine/am_kbd_model.c
     src/machine/am_bus.c
     src/machine/am_machine.c
 )
@@ -1621,6 +1627,25 @@ add_executable(test_am_kbd_model
     tests/machine/am_kbd_model_ref.c)
 target_include_directories(test_am_kbd_model PRIVATE ${CMAKE_SOURCE_DIR}/include/aminds)
 
+# R0420 (R-b): the SAME oracle, run against the REAL model in src/machine/.
+# Two implementations, one contract - which is the whole point of keeping the
+# reference: if the oracle itself were wrong, both would agree and neither
+# would be right, so the reference stays as the independent second reading.
+add_executable(test_am_kbd_real
+    tests/machine/test_am_kbd_model.c
+    src/machine/am_kbd_model.c
+    src/machine/am_cia.c)
+# Both roots: the oracle includes "am_kbd_model.h" (it is host-portable and
+# knows nothing of the tree), the model includes "aminds/am_kbd_model.h".
+target_include_directories(test_am_kbd_real PRIVATE
+    ${CMAKE_SOURCE_DIR}/include
+    ${CMAKE_SOURCE_DIR}/include/aminds)
+
+# R0420: the keyboard model BOUND to R0419's CIA receiver - the whole
+# documented path, with a guest that reads it the way DiagROM does.
+add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
+target_link_libraries(test_kbd_cia_integration PRIVATE aminds_machine)
+
 add_executable(test_serial_uart tests/machine/test_serial_uart.c)
 target_link_libraries(test_serial_uart PRIVATE aminds_machine)
 target_compile_definitions(test_serial_uart PRIVATE
@@ -2102,6 +2127,8 @@ add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_model COMMAND test_am_kbd_model)
+add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
+add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
 add_test(NAME cpu_timing_exposure COMMAND test_cpu_timing_exposure)
@@ -2401,6 +2428,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_cia_serial>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard-model host oracle, the conformance contract for the R-b receive model - test suite..."
     COMMAND $<TARGET_FILE:test_am_kbd_model>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the same oracle against the REAL keyboard model - test suite..."
+    COMMAND $<TARGET_FILE:test_am_kbd_real>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard model bound to CIA-A, the whole documented path - test suite..."
+    COMMAND $<TARGET_FILE:test_kbd_cia_integration>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2489,4 +2520,5 @@ add_custom_target(verify
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
             test_serial_uart test_ports test_cia_serial test_am_kbd_model
+            test_am_kbd_real test_kbd_cia_integration
 )

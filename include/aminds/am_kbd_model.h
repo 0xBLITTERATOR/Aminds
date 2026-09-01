@@ -130,6 +130,8 @@ typedef struct {
 
 typedef enum { AM_KBD_IDLE, AM_KBD_WAIT_HS, AM_KBD_RESYNC } am_kbd_state_t;
 
+struct am_cia;
+
 typedef struct am_kbd_model {
     uint8_t        fifo[AM_KBD_FIFO_SIZE];  // LOGICAL bytes awaiting transmit
     uint32_t       head, tail;
@@ -143,7 +145,17 @@ typedef struct am_kbd_model {
     bool           retransmit_valid;
     bool           pending_fa;              // an overflow $FA owes transmission
     bool           reset_asserted;          // the /KBRST line (out of band)
+    // R0420: the optional CIA binding. When set, presenting a byte clocks it
+    // bit by bit through R0419's serial receiver and the handshake is detected
+    // from the SP pin the guest actually drives, instead of from a direct call.
+    struct am_cia *cia;
+    uint8_t        hs_prev;                 // previous SP level, for the edge
 } am_kbd_model_t;
+
+struct am_cia;
+// Bind (or unbind, with NULL) a CIA. Optional: unbound, the model is the pure
+// behavioural contract the oracle drives directly.
+void am_kbd_bind(am_kbd_model_t *m, struct am_cia *cia);
 
 // --- Lifecycle --------------------------------------------------------------
 void am_kbd_model_init (am_kbd_model_t *m);   // power-on: queues the power-up stream
