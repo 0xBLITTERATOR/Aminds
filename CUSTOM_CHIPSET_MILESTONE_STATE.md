@@ -21,7 +21,31 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0417** (SERIAL UART — Paula's bit-serial
+**Last frozen release: R0418** (PORTS/POTENTIOMETERS — the Paula
+phase's LAST release, and the model's first INPUT surface: nine
+fields, seven decode rows, three seams, one per-line stage, with
+the quadrature step in the seam because the pins are the counter's
+clock. **Four Gate 2 attempts**: three FAILED — POTGOR reading the
+driven DAT bit instead of the pin (the right and middle mouse
+buttons unreadable); a delta-2 rule that made two joystick
+diagonals read as no direction; the video-standard read placed
+where it cannot compile — and attempt 4 died on an account limit,
+so **rev 4 reached Gate 3 unreviewed** and Francesco closed Gate 2
+by ratification. A post-ratification implementation check then
+found **two more blocking defects in shipped code**: `am_chipset_reset`
+setting three fields of nine, and a pending START destroyed by any
+later POTGO write in the same line. Both fixed and mutation-tested;
+the acceptance suite that could not catch the first was itself the
+release's THIRD vacuous suite. Conventions CC-30 and CC-34 retired
+unused; CC-31/32/33/35/36 live; SRC-10 resolved 3-to-1. Protocol
+rule **A-iv-quater** installed — figure nodes carry no text, so no
+sweep can reach them; Figure 8-3, the gate-level schematic of the
+very decode two attempts had failed on, had never been opened.
+**ADR-0033 rev 4 and the ADR-0028 C-13 amendment RATIFIED
+2026-08-29; Gate 5 FROZEN 2026-08-29 on Francesco's approval.**
+verify **27,278/0**.)
+
+*Superseded: R0417* (SERIAL UART — Paula's bit-serial
 machinery: eleven scalars with three TRANSCRIBED nonzero resets,
 the literal TSRE predicate (the $00 byte rescued), CC-28/CC-29,
 SRC-8/SRC-9 both RESOLVED with named winners (SRC-8 corroborated
@@ -544,9 +568,12 @@ Gate 0, Gate 1, Gate 3 and Gate 4 are complete; **Gate 2 is owed**
   check, not as a gate**: it cannot block a ratified release, and a
   defect found now costs less than one found at Gate 4.
 
-**Next action:** **R0418's Gate 3** (Opus, per rule 13 and its own
-Gate 2 recommendation), with the attempt-4 review folded in as it
-returns; then **R-b —
+**R0418 is FROZEN** (Gate 5, 2026-08-29, Francesco's approval —
+which also confirmed the START carry-forward amendment to spec §3
+and ADR D2). Per §11.2 its artifacts are never edited again.
+**With it the PAULA PHASE CLOSES.**
+
+**Next action:** **R-b —
 Keyboard Receive Model**,
 whose acceptance is `test_am_kbd_model.c` green against the real
 model rather than the reference. R-b inherits four things from this

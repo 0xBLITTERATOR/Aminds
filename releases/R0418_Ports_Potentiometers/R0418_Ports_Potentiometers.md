@@ -1,7 +1,22 @@
 # R0418 — Ports/Potentiometers
 
-**Status:** Gate 2 CLOSED by Francesco's ratification (2026-08-29);
-**Gate 3 and Gate 4 complete**; awaiting Gate 5 freeze — **Date opened:**
+**Status:** **FROZEN — Gate 5, 2026-08-29, on Francesco's approval.**
+Per §11.2 this release's artifacts are never edited again. Gate 2 was
+closed by his ratification of ADR-0033 rev 4 and the ADR-0028 C-13
+amendment; the same approval confirmed the START carry-forward
+amendment to spec §3 and ADR D2 that the post-ratification
+implementation check forced.
+
+**What this release cost, recorded at the freeze because it is the
+most expensive release of the milestone so far:** four Gate 2
+attempts, three of them failed, each finding a defect that would
+have shipped visibly broken behaviour — and then, after ratification,
+two MORE blocking defects in code already written. Every one of the
+first three repairs introduced a new defect the next review caught.
+The pattern that finally broke it was not more review: it was
+writing acceptance tests that assert what they claim (three of this
+release's suites were vacuous when first written) and mutation-testing
+them against the actual bug. — **Date opened:**
 2026-08-28 — **New ADR:** ADR-0033 rev 4 (Proposed) — **Amends:**
 ADR-0028 C-13 (in-place annotation, pending ratification) — the
 Paula phase's LAST release.
