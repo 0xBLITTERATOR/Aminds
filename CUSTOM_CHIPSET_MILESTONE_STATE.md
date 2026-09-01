@@ -573,7 +573,63 @@ which also confirmed the START carry-forward amendment to spec §3
 and ADR D2). Per §11.2 its artifacts are never edited again.
 **With it the PAULA PHASE CLOSES.**
 
-**Next action:** **R-b —
+### R-b EXECUTED — **R0420 — Keyboard Receive Model** (2026-08-29)
+
+Gates 0, 1, 3 and 4 complete; **Gate 2 in progress**. Folder:
+`releases/R0420_Keyboard_Receive_Model/`.
+
+- **Gate 0 is a DELTA, not a re-sweep** (`docs/research_delta.md`).
+  R0419's record already swept the corpus for the milestone as a
+  whole, so R-b records what it consumes from F-KB1…F-KB11 and closes
+  only the two questions R0419 handed forward, each with its silence
+  verified and pasted. *Whether a delta is legitimate here rather than
+  a fresh sweep is an explicit question to R0420's Gate 2.*
+- **The supplied spec** (`specs/spec_am_kbd_model.md`, Francesco's)
+  is **annotated in place**: written pre-Gate-0, and three statements
+  are now settled or superseded — the knob is confirmed rather than
+  provisional, `AM_KBD_EV_SPECIAL` contradicts ratified D2 and is
+  gone, and the A500 `/KBRST` `[G0]` does not close. §11.1 ranks
+  specs above tests, so a stale one is a hazard.
+- **The real model** is `src/machine/am_kbd_model.c`, inside
+  `aminds_machine`; the golden reference stays in `tests/`, which is
+  what the spec's own §5 requires.
+- **Acceptance — one contract, two implementations, one wired path.**
+  The same oracle SOURCE FILE runs against the reference
+  (`test_am_kbd_model`) and against the real model
+  (`test_am_kbd_real`); `test_kbd_cia_integration` drives the bound
+  path with a guest that reads the way DiagROM reads, and carries
+  node0174's worked example end to end (`{$35,$B5}`).
+- **Three defects the oracle could not have found**, all in the
+  wiring: init preserving the CIA binding across its memset (garbage
+  pointer on a fresh struct); the keyboard never releasing SP after
+  transmitting, which made the handshake invisible whenever the last
+  data bit was 0 — and `$FD` encodes to `$04`, so the machine wedged
+  on the first byte of the power-up stream; and the keyboard
+  transmitting the next byte while the guest still held the line low.
+  All three fixes are sourced to node0173.
+- **A divergence rowed, not modelled away:** under solution B a
+  handshake timeout cannot leave the guest mid-byte, so it receives
+  the original code whole where node0176 says hardware delivers a
+  garbage character. A bound guest collects three codes, not two.
+  Owner: the milestone release flow.
+- **CC-39** (overflow drop policy — `$FA` ahead of the queue, the
+  arriving event dropped; owner: the milestone release flow) and
+  **CC-40** (what `/KBRST` does to work in flight; **owner:
+  Francesco**, because it sits inside D3.6's A500 gap) rowed.
+- **Instruments:** `verify` green at **27,294**.
+
+**Both R0419 and R0420 sit at Gate 5 awaiting Francesco's approval**
+— R0419 with its Gate 2 conditions all applied, R0420 once its Gate 2
+returns. Neither is frozen.
+
+**Next action:** R0420's Gate 2 verdict, then **R-c — the HAL
+platform driver and event-boundary wiring on RPi4**, which is the
+Input milestone's FIRST hardware-touching release and therefore the
+first that ends in a hand-off: the agent prepares the validation
+artifact and STOPS at the bare-metal step, which is Francesco's
+alone. *(Superseded next-action line follows.)*
+
+**Superseded:** **R-b —
 Keyboard Receive Model**,
 whose acceptance is `test_am_kbd_model.c` green against the real
 model rather than the reference. R-b inherits four things from this
