@@ -2223,10 +2223,19 @@ int am_chipset_serial_tx(const am_chipset_t *chipset);
  *
  * THE CONTRACT THAT CREATES, stated here because a host-input bridge
  * will read this and not the ADR: the caller must present each
- * DISTINCT pin state once, or transitions are lost. node0181 bounds
- * what that costs - 200 counts/inch, wrap only above 38 in/s - so a
- * bridge sampling once per scan line is three orders of magnitude
- * inside the requirement.
+ * DISTINCT pin state once, or transitions are lost.
+ *
+ * THE REAL BOUND, computed rather than gestured at. node0181 and
+ * node010A both give 200 count pulses per inch, and node010A's own
+ * worked maximum is 38 in/s, so the seam must absorb 200 x 38 =
+ * 7,600 phase transitions per second at the documented maximum.
+ * This machine runs 15,734 scan lines per second, so a bridge
+ * sampling ONCE PER SCAN LINE clears the requirement by about 2x -
+ * comfortably, but only just. Sampling once per VERTICAL BLANK does
+ * NOT: 60 calls/s against 7,600 transitions/s is short by ~127x,
+ * sufficient only up to about 0.3 in/s. (An earlier draft of this
+ * comment claimed three orders of magnitude of margin and blessed
+ * vblank sampling; both were wrong, the first by ~500x.)
  *
  * Any nonzero level stores 1 (the am_chipset_serial_rx convention).
  */

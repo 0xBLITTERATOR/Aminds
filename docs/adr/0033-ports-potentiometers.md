@@ -87,7 +87,18 @@ only" write coherent (D3).
 ### D2 — The pot machine
 
 **POTGO write** (a CPU write landing at N+1, D7): store `potgo`
-**including its START bit**, and clear the running bit of every
+**including its START bit, and carrying forward any START already
+pending** — `potgo = word | (potgo & 1)`. The carry-forward is not
+defensive: between a write and the next line boundary, bit 0 is real
+state, and a plain assignment destroys it. The losing sequence is the
+corpus's own two idioms written back to back inside one vertical
+blank — node0186's `move.w #$0001,$dff034` followed by node018B's
+pull-up idiom `move.w #$0500,$dff034` — after which the discharge
+window would never run and POTxDAT would stay stale forever.
+*(Found by the post-ratification implementation check; the deferral
+had been justified against the compile-time constraint and never
+checked against the other writer of the field it defers through.)*
+Then, and clear the running bit of every
 channel whose OUT bit the word sets (CC-31). The write handler does
 nothing else.
 
@@ -124,7 +135,8 @@ finding.)*
 convention:** **7 lines on NTSC, 8 on PAL** — node010D, "For the
 first 7 (NTSC) or 8 (PAL) horizontal display lines, the analog input
 capacitors are discharged and the positions counters ... are held
-reset." Corroborated twice: Figure 8-5 (a PAL figure) annotates its
+reset." Corroborated ONCE AND A HALF: Figure 8-5 - which names no video
+standard anywhere - annotates its
 own curve "starts eight horizontal lines after POTGO is written";
 and the arithmetic closes node0186's guarantee exactly — NTSC
 262 − 7 = **255**, the full 8-bit range, which is *why* the manual
@@ -216,10 +228,11 @@ Gate 0 passes therefore missed; opened and read for revision 4). It
 shows, per axis, an **inverter** and an **XOR gate** wired from the
 pin pair into the counter's two low cells, with "MOUSE 0 Y counter /
 X counter, JOY0DAT DFF00A read only" beneath and "JOY1DAT DFF00C is
-wired similarly" beside it. That is D1 = NOT VQ and D0 = V XOR VQ as
-combinational logic feeding the counter — independent structural
-confirmation that the low two bits are a function of the pins rather
-than a cached sample of them:
+wired similarly" beside it. What the figure establishes is STRUCTURAL: the low two bits are
+driven combinationally from the pin pair through an inverter and an
+XOR, not latched from a sample. WHICH gate drives which bit is not
+legible at the figure's resolution, so the assignment D1 = NOT VQ,
+D0 = V XOR VQ comes from node017F's truth table, not from here:
 
 ```
         V   VQ  :  D1  D0            D1 = NOT VQ
@@ -340,14 +353,29 @@ semantically load-bearing*: `am_chipset_joy_pins` must be called at
 least once per distinct pin state, or transitions are lost (a
 skipped single step reads as d==0 and vanishes; a skipped pair reads
 as delta-2 and holds the upper six). This is a real contract on any
-future host-input bridge, and it is bounded by the sources: node0181
-puts the device at 200 counts/inch with wrap only above 38 in/s, so
-a bridge sampling once per scan line is three orders of magnitude
-inside the requirement, and once per vertical blank — the rate
-node010A recommends software use — is already sufficient for
-everything but the fastest documented motion. Row: owner Francesco
-(it binds a future HAL surface); trigger: the first real input
-bridge, whose own release must restate this contract.
+future host-input bridge, and the bound is COMPUTED rather than
+gestured at — an earlier revision of this paragraph claimed three
+orders of magnitude of margin and blessed vertical-blank sampling,
+and was wrong on both counts, the first by roughly 500×.
+
+node0181 and node010A both give 200 count pulses per inch, and
+node010A's own worked maximum is 38 in/s, so at the documented
+maximum the seam must absorb **200 × 38 = 7,600 phase transitions
+per second**. This machine runs **15,734 scan lines per second**
+(3,579,545 / 59,605 × 262, from the project's own constants). So:
+
+- **once per scan line — sufficient, by about 2×.** Comfortable, but
+  a factor of two, not a thousand.
+- **once per vertical blank — NOT sufficient.** 60 calls/s against
+  7,600 transitions/s is short by ~127×, adequate only up to about
+  0.3 in/s, i.e. a mouse that is barely moving. node010A recommends
+  that rate for *software reading the counters*, which is a different
+  thing entirely: the counters accumulate in hardware between reads,
+  whereas this seam IS the counter's clock and cannot.
+
+Row: owner Francesco (it binds a future HAL surface); trigger: the
+first real input bridge, whose own release must restate this
+contract and measure against it.
 
 **JOYTEST** ($036, write, both ports at once): writes bits 7-2 of
 all four counters — word bits 15-10 into the Y counters' 7-2, word

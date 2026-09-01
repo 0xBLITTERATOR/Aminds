@@ -91,7 +91,8 @@ if (potgo & 1) {                       /* START, deferred from the write */
     pot_resetline = (timing->standard == AM_TIMING_STANDARD_NTSC) ? 7 : 8;
     potgo        &= ~1u;               /* consumed: POTGOR reads START as 0 */
 }
-if (pot_resetline > 0) { pot_resetline--; return; }
+if (pot_resetline > 0) { pot_resetline--; }
+else {
 for i in 0..3:
     if !(pot_running & (1<<i)) continue;
     if (pot_open & (1<<i))               pot_cnt[i]++;   /* wraps 255->0 */
@@ -103,7 +104,12 @@ POTGO write handler (a CPU write, effective at N+1 — D7). It stores
 and disconnects, and **defers START to the stage above**:
 
 ```
-potgo = word;                       /* START bit included, consumed later */
+/* CARRY A PENDING START FORWARD. Between the write and the next line
+ * boundary, bit 0 is REAL STATE; a plain assignment destroys it, and
+ * the losing sequence is node0186's START followed by node018B's
+ * pull-up idiom - two moves a driver writes back to back inside one
+ * vertical blank. */
+potgo = word | (potgo & 1);         /* START bit included, consumed later */
 for i in 0..3: if (word >> (9+2*i)) & 1 -> pot_running &= ~(1<<i);   /* CC-31 */
 ```
 
@@ -229,6 +235,8 @@ idle high.
 | Stop-at-cross vs latch-at-cross | **SRC-10**, resolved (stop), 3-to-1 | node0186 + fig8_5 + node003A vs node010D step 3 |
 | "up to 300 µs" settle | recorded, not modelled | node018B; row |
 | POTxDAT "(E)" ECS difference | recorded | node0060 legend, node00AC |
+| **The reference instant is WRITE-relative** | **derived** | node010D counts "the first 7/8 horizontal DISPLAY lines" (field-relative); the two coincide for node0186's documented usage (POTGO in the vertical blank) and diverge for a mid-frame write. Figure 8-5's caption ("starts eight horizontal lines after POTGO is written") supports the write-relative reading. Owner: the milestone release flow; trigger: a guest that writes POTGO mid-frame. |
+| **START lands 0-1 line late** | **convention, rowed** | hardware dumps the capacitors at the write instant; the model at the next line boundary, because the window's length needs the profile. Bounded: <= 63.5 us, <= 1 count. Owner: the milestone release flow; trigger: a guest that can observe the one-line offset. |
 | **Quadrature step instant = the seam call** | **derived**, from node0038's "Each counter is clocked by signals from two controller pins" — the counter has no model-side timebase, so the pins are its clock; the `am_chipset_disk_input` seam shape, not `am_chipset_serial_rx`'s | carries the call-granularity contract (ADR-0033 D3), bounded by node0181's 200 counts/inch and 38 in/s |
 | Figure 8-3's gate-level decode | sourced (second witness) | node02E5: an inverter and an XOR per axis into the counter's low cells |
 | POTGOR's reset read = **$5500** | derived from D4 + the resets | four pins high at bits 14/12/10/8; the only non-zero reset read in this window besides VPOSR's chip ID |
@@ -247,10 +255,11 @@ ADR-0033's Consequences.)*
 ## 7. Blast radius beyond the model
 
 `include/aminds/am_chipset.h` (nine fields, seven constants, three
-seam declarations, `AM_CHIPSET_POT_OPEN`) and `CMakeLists.txt` (the
-new suite: `add_executable`, `target_link_libraries`,
-`target_compile_definitions`, `add_test`, and the `verify`
-aggregate) are both touched and were omitted from revision 2's
+seam declarations, `AM_CHIPSET_POT_OPEN`) and `CMakeLists.txt` — and it is **four** points, not three:
+`add_executable`, `target_link_libraries`, `add_test`, the `verify`
+COMMAND chain **and** the `verify` DEPENDS list. No
+`target_compile_definitions` is needed; R0417's is specific to its
+DiagROM harness paths. are both touched and were omitted from revision 2's
 statement of the radius.
 
 ## 8. The §7.7 witness amendment

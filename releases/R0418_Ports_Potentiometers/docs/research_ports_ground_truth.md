@@ -216,7 +216,9 @@ Denise samples the pins on alternating CCK phases (node0038's
 POTGO with START: dump capacitors, zero all four counts (node0187),
 hold reset for **7 (NTSC) or 8 (PAL) lines** (node010D — profile
 discrimination, NOT a hedge; corroborated by Figure 8-5's "eight
-horizontal lines" on the PAL figure and by the full-scale arithmetic:
+horizontal lines" (a figure naming no standard, so it corroborates
+the EIGHT without discriminating the profile) and by the full-scale
+arithmetic:
 NTSC 262 − 7 = 255 = exactly the 8-bit range, which is WHY node0186
 can guarantee no in-screen overflow for in-spec resistances). Then
 one comparison per line: charge below preset → counter increments;

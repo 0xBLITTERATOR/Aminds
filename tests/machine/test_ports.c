@@ -156,8 +156,32 @@ static void test_reset_and_init(void)
 
     (void)am_chipset_init(&c);
     check_nine(&c, "after init WITHOUT a reset (am_machine_init reaches this)");
+
+    /*
+     * DIRTY EVERY ONE OF THE NINE FIRST. am_chipset_init memsets, so a
+     * reset called straight after it proves only that zero equals
+     * zero - which is what the first draft of this suite did, and it
+     * is the third vacuous suite this release has produced. Written
+     * this way it FAILED against the first implementation, which reset
+     * three fields of nine.
+     */
+    (void)am_chipset_pot_target(&c, 0u, 42u);
+    (void)am_chipset_pot_target(&c, 1u, 7u);
+    (void)am_chipset_pot_pins(&c, 0x05u);
+    chip_write(&c, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+    chip_write(&c, AM_CHIPSET_CUSTOM_JOYTEST, 0xACACu);
+    (void)am_chipset_joy_pins(&c, 0u, 0u, 1u, 1u, 0u);
+    (void)am_chipset_joy_pins(&c, 1u, 1u, 0u, 0u, 1u);
+    c.pot_running = 0x0Fu;
+    c.pot_resetline = 5u;
+    CHECK(c.pot_cnt[0] == 0u && c.pot_target[0] == 42u && c.pot_open != 0x0Fu
+              && c.pot_running != 0u && c.pot_resetline != 0u && c.potgo != 0u
+              && c.pot_pin != 0x0Fu && c.joy_cnt[0] != 0u && c.joy_pins != 0xFFu,
+          "every one of the nine fields is dirty before the reset - so the check "
+          "below is not proving that zero equals zero");
+
     (void)am_chipset_reset(&c);
-    check_nine(&c, "after reset");
+    check_nine(&c, "after reset FROM A DIRTY STATE");
 
     /* The coherence that makes joy_cnt 0 correct rather than convenient. */
     CHECK(chip_read(&c, AM_CHIPSET_CUSTOM_JOY0DAT) == 0x0000u
@@ -243,6 +267,69 @@ static void test_pot_machine(void)
     CHECK(c->pot_target[3] == 0u,
           "setting a channel open CANONICALISES its target to 0, so two behaviourally "
           "identical machines cannot differ under memcmp");
+}
+
+/* ------------------------------------------------------------------ */
+/* 5b+5c. The arithmetic the whole of D2 rests on                      */
+/* ------------------------------------------------------------------ */
+static void test_full_scale_and_wrap(void)
+{
+    am_machine_t m;
+    am_chipset_t *c;
+    unsigned n;
+
+    printf("5b-5c. full scale and the wrap, both profiles:\n");
+
+    /* (b) NTSC: 255 lands exactly 262 boundaries after the write - one
+     * frame, which is when node0187 says the guest reads - and holds. */
+    memset(&m, 0, sizeof(m));
+    if (am_machine_init_with_profile(&m, &am_machine_profile_a500_ntsc) != AM_OK) {
+        printf("  [FAIL] could not compose an NTSC machine\n");
+        g_failures++;
+        return;
+    }
+    c = &m.chipset;
+    (void)am_chipset_pot_target(c, 0u, 255u);
+    chip_write(c, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+    for (n = 0u; n < 261u; n++) {
+        (void)line(&m);
+    }
+    CHECK(c->pot_cnt[0] == 254u,
+          "NTSC, 261 boundaries after the write: the count is 254, one short");
+    (void)line(&m);
+    CHECK(c->pot_cnt[0] == 255u,
+          "*** and the 262nd - exactly ONE NTSC FRAME - reaches full scale 255. "
+          "This is the 262 - 7 = 255 identity that makes node0186's no-in-screen-"
+          "overflow guarantee true of the model, asserted rather than narrated");
+    (void)line(&m);
+    (void)line(&m);
+    CHECK(c->pot_cnt[0] == 255u,
+          "and it HOLDS at 255 - it does not wrap past its own target");
+
+    /* (c) the OPEN input, which never crosses: NTSC does not wrap
+     * in-screen (7+256 = 263 > 262), PAL does (8+256 = 264 < 312). */
+    memset(&m, 0, sizeof(m));
+    (void)am_machine_init_with_profile(&m, &am_machine_profile_a500_ntsc);
+    c = &m.chipset;
+    chip_write(c, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+    for (n = 0u; n < 262u; n++) {
+        (void)line(&m);
+    }
+    CHECK(c->pot_cnt[1] == 255u,
+          "an OPEN channel on NTSC is at 255 after one frame - it has NOT wrapped "
+          "in-screen (it would need a 263rd boundary)");
+
+    memset(&m, 0, sizeof(m));
+    (void)am_machine_init(&m);                 /* PAL, the reference machine */
+    c = &m.chipset;
+    chip_write(c, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+    for (n = 0u; n < 264u; n++) {
+        (void)line(&m);
+    }
+    CHECK(c->pot_cnt[1] == 0u,
+          "*** but on PAL an OPEN channel HAS wrapped by boundary 264 (8 + 256), "
+          "inside a 312-line screen - the disclosed consequence of an out-of-spec "
+          "input, not a violation of node0186's guarantee for a legal one");
 }
 
 /* ------------------------------------------------------------------ */
@@ -550,13 +637,30 @@ static void test_no_interrupts_and_determinism(void)
         uint16_t intena0 = g_a.chipset.intena;
         (void)am_chipset_pot_target(&g_a.chipset, 0u, 3u);
         chip_write(&g_a.chipset, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
-        for (i = 0u; i < 20u; i++) {
+        /*
+         * DIFFERENTIAL, because absolute invariance over a full frame
+         * is FALSE against correct code: reaching vpos 0 latches VERTB
+         * unconditionally. What this release actually claims is that
+         * PORT ACTIVITY adds nothing - so run two machines over the
+         * same full frame, drive only one, and compare.
+         */
+        (void)intreq0; (void)intena0;
+        (void)am_chipset_pot_target(&g_a.chipset, 0u, 9u);
+        chip_write(&g_a.chipset, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+        for (i = 0u; i < 320u; i++) {
             (void)line(&g_a);
-            (void)am_chipset_joy_pins(&g_a.chipset, 0u, (uint8_t)(i & 1u), 1u, 1u, 1u);
+            (void)line(&g_b);
+            (void)am_chipset_joy_pins(&g_a.chipset, 0u, (uint8_t)(i & 1u),
+                                      (uint8_t)((i >> 1) & 1u), 1u, 1u);
         }
         chip_write(&g_a.chipset, AM_CHIPSET_CUSTOM_JOYTEST, 0x8080u);
-        CHECK(g_a.chipset.intreq == intreq0 && g_a.chipset.intena == intena0,
-              "a whole frame of port activity leaves INTREQ and INTENA bit-identical");
+        CHECK(g_a.chipset.intreq == g_b.chipset.intreq
+                  && g_a.chipset.intena == g_b.chipset.intena,
+              "over a FULL frame (VERTB and all), a machine driven with port activity "
+              "has exactly the same INTREQ and INTENA as one left idle - the ports add "
+              "no interrupt surface");
+        CHECK(g_a.chipset.pot_cnt[0] != 0u,
+              "and the driven machine really was driven");
     }
 
     /* Driven, not idle: every one of the nine fields must actually move. */
@@ -643,16 +747,55 @@ static void test_n_plus_one(void)
     (void)am_machine_init(&g_a);
     (void)am_machine_init(&g_b);
 
-    /* g_a: START written, then a full line elapses. */
-    chip_write(&g_a.chipset, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
-    (void)line(&g_a);
-    /* g_b: a full line elapses first, THEN START. */
-    (void)line(&g_b);
-    chip_write(&g_b.chipset, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+    /*
+     * THE REAL DISCRIMINATOR. "Boundary versus mid-line" is not one -
+     * a CPU write settles after the tick for its colour clock, so two
+     * writes on the same line both meet the same next boundary. The
+     * pair that differs by exactly one boundary is the LAST CLOCK OF A
+     * LINE against the boundary clock itself.
+     */
+    {
+        uint32_t n = 0u;
 
-    CHECK((g_a.chipset.potgo & 1u) == 0u && (g_b.chipset.potgo & 1u) != 0u,
-          "a START that precedes a line boundary is consumed at it; one written after "
-          "waits for the next - the contract stated, not discovered");
+        /* Step both to one clock before a boundary. */
+        while (g_a.timing.hpos != 0u && n++ < 400u) {
+            (void)elapse(&g_a, 1u);
+            (void)elapse(&g_b, 1u);
+        }
+        /* Both now sit AT a boundary; step to the last clock of this line. */
+        n = 0u;
+        while (n++ < 400u) {
+            uint16_t v = g_a.timing.vpos;
+            (void)elapse(&g_a, 1u);
+            (void)elapse(&g_b, 1u);
+            if (g_a.timing.vpos != v) {
+                break;
+            }
+        }
+    }
+    /* g_a writes here - one clock past a boundary, so its START waits a
+     * whole line. g_b writes after one more line, at the same phase. */
+    chip_write(&g_a.chipset, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+    CHECK((g_a.chipset.potgo & 1u) != 0u,
+          "immediately after the write the START bit is PENDING, not applied - the "
+          "write handler cannot apply it, because it has no timing in scope");
+    (void)line(&g_a);
+    CHECK((g_a.chipset.potgo & 1u) == 0u && g_a.chipset.pot_resetline > 0u,
+          "and the very next line boundary consumes it and loads the window - N+1, "
+          "asserted as the one-boundary delay it is");
+
+    /* And a second POTGO write before that boundary must NOT destroy it. */
+    memset(&g_b, 0, sizeof(g_b));
+    (void)am_machine_init(&g_b);
+    chip_write(&g_b.chipset, AM_CHIPSET_CUSTOM_POTGO, 0x0001u);
+    chip_write(&g_b.chipset, AM_CHIPSET_CUSTOM_POTGO, 0x0500u);
+    CHECK((g_b.chipset.potgo & 1u) != 0u,
+          "*** a pending START SURVIVES a later POTGO write in the same line. The "
+          "losing sequence is node0186's START followed by node018B's pull-up idiom, "
+          "two moves a mouse driver writes back to back in the vertical blank");
+    (void)line(&g_b);
+    CHECK(g_b.chipset.pot_resetline > 0u,
+          "and the discharge window really does run afterwards");
 }
 
 int main(void)
@@ -665,6 +808,7 @@ int main(void)
     test_registers();
     test_reset_and_init();
     test_pot_machine();
+    test_full_scale_and_wrap();
     test_io_port();
     test_quadrature();
     test_table_8_3();

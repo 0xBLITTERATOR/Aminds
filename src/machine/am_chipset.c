@@ -635,8 +635,23 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
      * switch corresponds to high resistance". joy_pins $FF decodes to
      * phase 0 on both pairs, which is what makes joy_cnt 0 correct.
      */
+    chipset->pot_cnt[0] = 0u;
+    chipset->pot_cnt[1] = 0u;
+    chipset->pot_cnt[2] = 0u;
+    chipset->pot_cnt[3] = 0u;
+    chipset->pot_target[0] = 0u;
+    chipset->pot_target[1] = 0u;
+    chipset->pot_target[2] = 0u;
+    chipset->pot_target[3] = 0u;
     chipset->pot_open = 0x0Fu;
-    chipset->pot_pin  = 0x0Fu;
+    chipset->pot_running = 0u;
+    chipset->pot_resetline = 0u;
+    chipset->potgo = 0u;
+    chipset->pot_pin = 0x0Fu;
+    chipset->joy_cnt[0] = 0u;
+    chipset->joy_cnt[1] = 0u;
+    chipset->joy_cnt[2] = 0u;
+    chipset->joy_cnt[3] = 0u;
     chipset->joy_pins = 0xFFu;
     chipset->ser_tx_cnt = 0u;
     chipset->ser_rsr = 0u;
@@ -1563,7 +1578,28 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          */
         uint8_t i;
 
-        chipset->potgo = value;
+        /*
+         * A PENDING START MUST SURVIVE THIS WRITE. The bit is
+         * consumed at the next line boundary, so between the write
+         * and that boundary `potgo` bit 0 is REAL STATE, and a plain
+         * assignment would destroy it. The losing sequence is not
+         * exotic - it is the corpus's own two idioms written back to
+         * back inside one vertical blank:
+         *
+         *   move.w #$0001,$dff034   ; node0186's START
+         *   move.w #$0500,$dff034   ; node018B's pull-up idiom for
+         *                           ; the middle mouse button
+         *
+         * A line is ~63.5 us and those two moves cost ~40 clocks, so
+         * both land before the boundary. With a plain store the
+         * discharge window would never run, the counters would never
+         * arm, and POTxDAT would stay stale forever.
+         *
+         * Carrying the bit forward loses nothing: a START in the new
+         * word is already set, and a consumed one is already 0.
+         * (Found by R0418's post-ratification implementation check.)
+         */
+        chipset->potgo = (uint16_t)(value | (uint16_t)(chipset->potgo & 1u));
         for (i = 0u; i < 4u; i++) {
             if (((value >> (9u + 2u * i)) & 1u) != 0u) {
                 chipset->pot_running = (uint8_t)(chipset->pot_running & ~(uint8_t)(1u << i));
