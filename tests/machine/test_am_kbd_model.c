@@ -179,6 +179,18 @@ int main(void) {
     n = drain(&m, out, 64);
     CHECK(seq_contains(out, n, AM_KBD_SP_BUF_OVERFLOW),
           "overflow: the drained stream must contain $FA\n");
+    // And its POSITION, which a membership scan cannot see (R0420 Gate 2,
+    // F-5): CC-39 puts $FA ahead of the codes that survived, because it
+    // reports a loss that has already happened. A later release could flip
+    // that and every previous spelling of this check would still pass.
+    CHECK(n >= 2 && out[1] == AM_KBD_SP_BUF_OVERFLOW,
+          "overflow: $FA must arrive SECOND - behind the byte already in flight "
+          "and ahead of the survivors, got out[1]=%02X\n", n >= 2 ? out[1] : 0);
+    // And the DEPTH itself: eleven accepted, one in flight plus ten queued.
+    CHECK(n == 1 + (int)AM_KBD_FIFO_DEPTH + 1,
+          "overflow: exactly %d codes should drain - one in flight, $FA, and ten "
+          "queued (node0198's 10-keycode buffer) - got %d\n",
+          1 + (int)AM_KBD_FIFO_DEPTH + 1, n);
 
     // ---- S7. Reset line is out-of-band, then re-power-up. D3.6 -------------
     init_and_sync(&m);

@@ -109,6 +109,25 @@ Trigger: a guest observed to depend on the garbage character.
   **Francesco** — it sits inside the region D3.6 refuses to decide for
   the A500.
 
+## Two things this release does NOT close, stated so they are not missed
+
+**§15.6 — `am_kbd_model_t` has no owner yet.** It is instantiated in no
+production translation unit: only its own header, its own model and the
+test files reference it. That is legitimately **R-c's** to close, per
+ADR-0034 D7 — the HAL platform driver is what will own an instance and
+feed it Ordered Input Events — but a machine state element with no
+authoritative owner is a §15.6 gap while it lasts, and saying only
+"OUT: the physical link (R-c)" did not say it.
+
+**`tests/check_bus_discipline.sh`'s participant list.** Its own comment
+says a new participant file "must be ADDED here deliberately, which is
+the moment..." — and R0420 added `src/machine/am_kbd_model.c` to
+`aminds_machine` without recording a decision either way. The decision,
+made now and on the record: **it is not added**, because the model
+references no `am_cpu`, `am_bus_*` or `am_memory_*` symbol — verified by
+sweep — and reaches the machine only through `am_cia_*`. It becomes a
+participant the moment it touches the bus, which it must not.
+
 ## Bare-metal validation
 
 **None, and none is owed.** R-b is host-verifiable by construction;

@@ -1,0 +1,120 @@
+<!--
+THE SPEC EXACTLY AS FRANCESCO SUPPLIED IT, un-annotated.
+
+Committed at R0420's Gate 2 re-attempt because the annotated copy was
+committed first, which made the claim "the annotation is purely additive"
+unauditable by anyone but its author. R0419 got this right - it preserved the
+supplied oracle kit verbatim in its own tests/host/ - and this restores the
+precedent. Diff this file against spec_am_kbd_model.md to see exactly what the
+annotation added and nothing else.
+-->
+
+# Spec — Virtual CIA-A Keyboard-Receive Model (Solution B)
+
+*Executable specification accompanying the draft ADR-0034. Maps to releases
+R-a (CIA-A serial shift) and R-b (keyboard receive model). DRAFT / pre-Gate-0.*
+
+## 1. What this model is (and is not)
+
+It is the **serial-receive seam on CIA-A** — the keyboard as the *guest*
+(Kickstart/AmigaOS) observes it: the byte in SDR, the SP interrupt, the
+handshake flow-control, the power-up / lost-sync / overflow special stream, and
+the `/KBRST` line. It is **transport-agnostic**: nothing in it samples
+KCLK/KDAT. That is the whole point of Solution B — indistinguishability lives
+here, below which the transport is invisible (and is re-quantized at the
+Deterministic Event Boundary regardless), so the model is fed **Ordered Input
+Events**, not a bit stream.
+
+It deliberately does **not** contain: the HID→Amiga keymap (RP2040 side, reuse
+`am_keymap.*`); the physical wire (unmodelled, per the ADR accuracy note); and —
+a **placement refinement of ADR-0034 D3.5/D3.6 to fold back** — Caps Lock
+locking and the Ctrl-Amiga-Amiga combo detection, which belong on the RP2040
+(historically the keyboard MCU owns both). This model simply transmits the
+codes it is handed and receives a **distinct RESET event**; Caps Lock arrives as
+ordinary make/break of `0x62` with the lock state in the up/down flag.
+
+---
+
+## 2. State (the model struct)
+
+A small ring FIFO of **logical bytes** awaiting transmission, plus the
+transmit/handshake state machine (`IDLE`, `WAIT_HS`, `RESYNC`), a virtual clock
+(`now_us`/`present_us` — host-testable time, no wall clock), the in-flight byte,
+the guest-visible `current_sdr`/`sp_pending`, a held byte for lost-sync resend,
+an overflow-owed flag, and the `/KBRST` line. Full layout in `am_kbd_model.h`.
+
+A **logical byte** is: an Amiga raw key code `0x00..0x7F` for a make; the same
+`| 0x80` for a break; or a special code (`0x78/0xF9/0xFA/0xFD/0xFE`) as-is. The
+value the guest sees in SDR is `am_kbd_wire_encode(logical)`.
+
+---
+
+## 3. Guest-observable behaviours (the contract) → oracle traceability
+
+| # | Behaviour (ADR-0034 D3) | Oracle scenario | [G0]? |
+|---|---|---|---|
+| 1 | **SDR value** = a real CIA's shifted-in byte: transmission-order rotation + active-low inversion; the guest recovers via its own de-rotate/complement | S8 (round-trip, make/break, injectivity) | **yes** — the exact transform |
+| 2 | **SP interrupt** raised per presented byte | S1, S3 | timing: yes |
+| 3 | **Handshake flow-control**: no next byte until the current is acknowledged | S3/S4 | — |
+| 4 | **Multi-key serialization**: simultaneous keys leave one-per-handshake, in order | S3 | — |
+| 5 | **Lost-sync recovery**: no handshake within 143 ms → on the late handshake, `$F9` then the retransmit | S5 | 143 ms + $F9: yes |
+| 6 | **Buffer overflow** → `$FA`; the overflowing event is dropped | S6 | drop-policy: yes |
+| 7 | **Power-up stream** `$FD … $FE` (empty at cold start) | S0 | codes: yes |
+| 8 | **Reset**: `/KBRST` asserted out-of-band (not an SDR byte); after the machine resets, the power-up stream replays | S7 | A500 `/KBRST` path: yes |
+
+Every `[G0]` row is an assertion whose **structure** the oracle already checks
+and whose **absolute value** waits on the Gate 0 primary-source record. The one
+ground-truth knob for SDR (row 1) is isolated in `am_kbd_wire_encode/decode` in
+the header: Gate 0 corrects exactly that pair and every SDR assertion follows.
+
+---
+
+## 4. The single [G0] knob and the open Gate-0 questions
+
+`am_kbd_wire_encode/decode` are **provisional**, taken from the supplied
+proposal's `am_encode_byte` (rotation) plus the KDAT active-low inversion the
+proposal handled physically. They are defined as mutual inverses so the oracle
+tests the **round trip**, not an unverified absolute. Gate 0 must fetch and
+confirm, from the **Authorized Technical Ground Truth**:
+
+- **AHRM App. G (keyboard):** exact SDR transform (rotation + polarity), SP
+  timing, handshake sequence and the 143 ms limit, the special codes, whether
+  the special/power-up codes travel through the same rotation, and the
+  **A500-specific reset** (`/KBRST`) — the proposal itself flags that the
+  keep-KCLK-low path is *not* the A500's.
+- **AHRM App. F (CIA leaves the model already names):** `node013E` (serial line
+  in input mode), `node0140` (SDR-out→CNT loop), `node0142` (ICR/SP),
+  `node0147/0149` (CRA/CRB, SPMODE), `node0141` (CNT/SP open-drain).
+- The overflow trigger condition and the exact interaction between the guest's
+  handshake (the SPMODE toggle) and the model's readiness to present the next
+  byte.
+
+---
+
+## 5. How this maps onto the real releases
+
+- **R-a — CIA-A serial shift.** Implements the SDR/CNT/SP mechanics in
+  `am_cia.c` (discharging ADR-0022's deferred "SDR shifting"). The abstract
+  outputs here — `am_kbd_sp_pending` ↔ ICR bit 3; `am_kbd_read_sdr` ↔ the SDR
+  register read; `am_kbd_guest_handshake` ↔ the guest's CRA SPMODE toggle;
+  `am_kbd_model_tick` ↔ the machine time feed — become the real CIA register
+  semantics (ICR read clears SP, etc.).
+- **R-b — keyboard receive model.** Implements the FIFO + state machine +
+  special stream behind the event boundary, fed by Ordered Input Events. The
+  reference `am_kbd_model_ref.c` is its behavioural spec; the real code must
+  pass this same `test_am_kbd_model.c`.
+- The reference file is **not** shipped into the emulator — it is the golden
+  model, in the R0415/MCL68 external-oracle tradition.
+
+---
+
+## 6. Build & run (no Pico SDK, no Pi SDK)
+
+```
+cc -std=c11 -Wall -Wextra test_am_kbd_model.c am_kbd_model_ref.c -o am_kbd_model_test
+./am_kbd_model_test
+```
+
+Clean under `-Wall -Wextra`; prints `All keyboard-model oracle tests passed.`
+The keymap oracle from the supplied proposal (`test_am_keymap.c`) stays as the
+RP2040-side test; this oracle is the CIA-side complement.

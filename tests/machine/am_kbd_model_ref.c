@@ -99,11 +99,19 @@ bool am_kbd_post_event(am_kbd_model_t *m, am_kbd_event_t ev) {
         default: return false;
     }
     if (!fifo_push(m, logical)) {
-        // Buffer overflow: the keyboard announces $FA (D3.3). Overflowed event
-        // is dropped (drop-policy is a [G0]/spec detail).
+        // Buffer overflow: the keyboard announces $FA (D3.3). The overflowing
+        // event is dropped and $FA goes ahead of the survivors (CC-39).
         m->pending_fa = true;
+        try_present(m);
         return false;
     }
+    // BROUGHT INTO AGREEMENT WITH THE REAL MODEL at R0420's Gate 2. This
+    // sketch presented lazily, at the next tick; the real model presents on
+    // arrival. The difference is guest-visible in exactly one place and the
+    // strengthened oracle found it: the keyboard's capacity is the 10-keycode
+    // type-ahead buffer (node0198) PLUS whatever is already being transmitted,
+    // so eleven events are accepted, not ten. Presenting lazily loses that one.
+    try_present(m);
     return true;
 }
 

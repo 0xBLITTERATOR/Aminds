@@ -1,6 +1,10 @@
 # ADR-0034 — Keyboard Serial Input and the External-Input Offload
 
-- **Status:** **RATIFIED by Francesco, in writing, 2026-08-29** — rev 3.
+- **Status:** **RATIFIED by Francesco, in writing, 2026-08-29** — rev 4.
+  **D9 (the keyboard↔CIA binding seam and the power-up synchronization
+  phase) was ratified separately on the same day**, after R0420's Gate 2
+  found that leaving the seam's ordering implicit had produced a
+  permanent keyboard deadlock on the ordinary boot path.
   **D1 (variant B: the RP2040 decodes HID and emits an event stream;
   the Pi consumes events, never a bit-level wire) is ratified**, which
   was the Architectural-Authority decision (§6.3) no Gate could make.
@@ -298,8 +302,9 @@ applied to the CIA serial surface.
   - **R-e — Integration + bare-metal validation** (Francesco).
 
 **D9 — The keyboard↔CIA binding seam, and the power-up
-synchronization phase. PROPOSED at R0420's Gate 2, 2026-08-29;
-requires Francesco's ratification, because it amends a ratified ADR.**
+synchronization phase. RATIFIED by Francesco, in writing, 2026-08-29.**
+Proposed at R0420's Gate 2 and ratified the same day; it amends a
+ratified ADR, which is why it needed his approval and not a Gate's.
 
 D2 fixes the path down to "Virtual CIA-A keyboard-receive model" and
 stops there. R0420 discovered that the model and the CIA-A receiver

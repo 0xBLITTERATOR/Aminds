@@ -18,13 +18,25 @@ path) and R-b (R0420, this release).*
 >    KDAT→SP wiring — and corroborated by DiagROM's independent `~ror(SDR,1)`.
 >    node0174 then supplied the manual's OWN worked example ($35 → 01101010).
 >    The oracle now asserts the ABSOLUTE values, not just the round trip.
-> 2. **§2's "or a special code as-is" is SUPERSEDED.** ADR-0034 D2 (ratified)
->    fixes the event kinds as {MAKE, BREAK, RESET, STATUS} and states that the
->    special codes are **not transported** — they are generated inside this
->    model. The `AM_KBD_EV_SPECIAL` kind this sentence describes was removed at
->    R0419's Gate 2 (finding F-5) because it was a transport for `$78`, the one
->    code D3.6 refuses to model for the A500. Specials are still *encoded* as-is
->    through the same rotation (node017B, F-KB5) — that half stands.
+> 2. **§2's "or a special code as-is" is NARROWED, not superseded.**
+>    *(Corrected at R0420's Gate 2: revision 1 of this annotation marked the
+>    whole sentence SUPERSEDED, which was over-broad in the hazardous
+>    direction — the sentence is still load-bearing and the model still does
+>    exactly what it says.)* `queue_powerup` pushes `$FD`/`$FE` as-is,
+>    `fifo_push_front` pushes `$F9` as-is, and `try_present` presents `$FA`
+>    as-is, all through the same rotation (node017B, F-KB5). What actually
+>    changes is narrower: **strike `0x78` from §2's list** — D3.6 refuses to
+>    model it for the A500 — and note that the `AM_KBD_EV_SPECIAL` *event
+>    kind* (which §2's sentence does not describe) was removed at R0419's Gate
+>    2 as a transport contradicting ratified D2.
+> 2b. **§3 row 7 is INCOMPLETE, and this is where R0420 rev 1's worst defect
+>    came from.** "Power-up stream `$FD … $FE` (empty at cold start)" omits
+>    node0177's mandatory pre-transmission synchronization phase: the keyboard
+>    "must not transmit anything until it has achieved synchronization with the
+>    computer". Building to this row as written produced a model that presented
+>    `$FD` at t=0 and deadlocked permanently on any guest slower than 143 ms.
+>    **ADR-0034 D9.4 (ratified 2026-08-29) now carries the phase**; row 7 is
+>    read as "sync, THEN `$FD` … `$FE`".
 > 3. **§3 row 8's A500 `/KBRST` [G0] does NOT close, and will not here.**
 >    The AHRM documents no A500 reset path at all: node0178 restricts Reset
 >    Warning to "some A1000 and A2000 keyboards" and node0179 says Hard Reset is

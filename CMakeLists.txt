@@ -1628,9 +1628,20 @@ add_executable(test_am_kbd_model
 target_include_directories(test_am_kbd_model PRIVATE ${CMAKE_SOURCE_DIR}/include/aminds)
 
 # R0420 (R-b): the SAME oracle, run against the REAL model in src/machine/.
-# Two implementations, one contract - which is the whole point of keeping the
-# reference: if the oracle itself were wrong, both would agree and neither
-# would be right, so the reference stays as the independent second reading.
+#
+# WHAT THIS DOES AND DOES NOT PROVE, corrected at R0420's Gate 2 because the
+# first wording overstated it. The reference is NOT an independent second
+# reading: the real model is a structural derivative of it, so a common-mode
+# error in the shared header is invisible to both - which Gate 2 demonstrated
+# by mutating AM_KBD_FIFO_DEPTH from 10 to 15 and watching all three suites
+# pass. It is the ORIGINAL SUPPLIED behavioural sketch, retained as a
+# regression against the contract as first written.
+#
+# The two have also legitimately DIVERGED, and where they differ ADR-0034
+# (ratified) and the real model win: the reference presents lazily at init
+# where the real model presents eagerly, and it has no binding and therefore
+# no D9.4 synchronization phase at all. It is kept because it still pins the
+# behaviour the oracle exercises, not because it is a second opinion.
 add_executable(test_am_kbd_real
     tests/machine/test_am_kbd_model.c
     src/machine/am_kbd_model.c
