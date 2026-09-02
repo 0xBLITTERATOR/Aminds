@@ -21,8 +21,13 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0420** (KEYBOARD RECEIVE MODEL — R-b of the
-Input work: the guest-observable keyboard behaviour of ADR-0034 D3
+**Last frozen release: R0425** (CPU PREFETCH QUEUE / DS-1 — the level-1
+prefetch model that shifts the CPU's opcode fetch onto the R0395 slot
+grid at the instruction tail, so the Blitter can be modelled against a
+CPU that fetches where the hardware does; X-C1/STOP discharged; the
+2-word-prefetch family left as a Visual68000 level-2 residual per
+Francesco's scope decision). Before it: R0420 (KEYBOARD RECEIVE MODEL —
+R-b of the Input work: the guest-observable keyboard behaviour of ADR-0034 D3
 behind the event boundary, and the binding that clocks it through
 R0419's CIA-A receiver. **Seven Gate 2 attempts, six failures** — the
 hardest-won release of the milestone. The architecture that survived
@@ -793,7 +798,7 @@ R0422/R0424 and **R-e — integration + bare-metal validation**
 reach their freezes. **The Input hold does not stall the milestone:**
 the host-side component order proceeds on R0425 below.
 
-### ACTIVE — **R0425 — CPU Prefetch Queue (DS-1)** (opened 2026-09-02)
+### FROZEN — **R0425 — CPU Prefetch Queue (DS-1)** (opened + frozen 2026-09-02)
 
 Francesco's green light ("possiamo proseguire con le altre release?")
 with the Input work hardware-held. Next in the component order (before
@@ -822,7 +827,31 @@ actually fetches.
 - Files: `releases/R0425_CPU_Prefetch_Queue/` (Release Document PLANNED;
   `docs/research_gate0.md` begun).
 
-**Next action:** R0425 Gate 2 attempt 1 FAILED (bounded remediation — thesis endorsed, family inventory incomplete: B1 blast-radius sweep, B2 SR-refill trigger, B3 X-P16 overclaim, + M1/M2/M3/m1-m4). All conditions applied 2026-09-02; three independent Opus Gate 2 reviews (2026-09-02) ENDORSED the ADR-0035 architecture each time; all conditions across the three (B1-B3, C1-C5, M/m) applied. The recurring miss was the blast-radius sweep (incomplete three times — enumerated a list, then missed the campaign register, then missed the hyphenated 'prefetch-class' in the ledger/covering note); now closed with an exhaustive clean-sweep RECEIPT (research_gate0.md). Zero live false-premise claims remain; the frozen-history hits are dispositioned not edited. **ADR-0035 RATIFIED by Francesco 2026-09-02** ("Ratifico, vai al Gate 3"). **Gate 3 IN PROGRESS** (implementation on Opus — the session model, which satisfies the new-mechanism Opus escalation): build the two-word prefetch queue in am_cpu.c, issue fetch-ahead at the instruction tail via am_bus_cpu_cycle, reset fill, control-flow + SR-change flush/refill, and discharge the S-1 family per Decision 5 with per-cell Gate-4 verification (nothing pre-declared EXACT). Delicate: it touches the core fetch/execute path and will require re-deriving the bus/timing suites that asserted the old S-1 placement. *(Prior next-action:)* source the prefetch mechanism
+**Next action:** R0425 Gate 2 attempt 1 FAILED (bounded remediation — thesis endorsed, family inventory incomplete: B1 blast-radius sweep, B2 SR-refill trigger, B3 X-P16 overclaim, + M1/M2/M3/m1-m4). All conditions applied 2026-09-02; three independent Opus Gate 2 reviews (2026-09-02) ENDORSED the ADR-0035 architecture each time; all conditions across the three (B1-B3, C1-C5, M/m) applied. The recurring miss was the blast-radius sweep (incomplete three times — enumerated a list, then missed the campaign register, then missed the hyphenated 'prefetch-class' in the ledger/covering note); now closed with an exhaustive clean-sweep RECEIPT (research_gate0.md). Zero live false-premise claims remain; the frozen-history hits are dispositioned not edited. **ADR-0035 RATIFIED by Francesco 2026-09-02** ("Ratifico, vai al Gate 3"). **FROZEN (Gate 5) 2026-09-02.** Implemented on a branch, merged to main
+at full-green. **Final level-1 model: fresh-consume** — the opcode VALUE
+is read at execute via `am_memory_prefetch_read16` (timed resolver,
+overlay-honoured, NO bus cycle, always current); the fetch-ahead is a
+pure PLACEMENT bus cycle at the instruction tail (value discarded) — the
+shift the Blitter needs. Stateless (no new `am_cpu_t` fields). A first
+stored one-word lookahead was REPLACED after the **MCL68 real-program
+suite** exposed an overlay-dismissal staleness (lookahead read overlay-up
+ROM at the tail, next consume overlay-down chip RAM). **X-C1 (STOP)
+discharged** to EXACT 4(0/0). **Amends ADR-0015 D13(i)** for the opcode
+consume (`check_bus_discipline.sh` updated). **Scope — Francesco's
+2026-09-02 decision: level-1 only**; the 2-word-prefetch family
+(X-P1/8/9/11/15/16) is an explicit **level-2 residual** (extension-from-
+queue / Visual68000), because discharging it at level-1 would double-
+count the bus trace and defeat the Blitter goal. Full `verify` green:
+139/139 ctest + the MCL68 suite (1,082 assertions, 58 opcode families) +
+all structural checks. 11 bus/timing suites re-derived (the declared
+churn). Host-side only, no bare-metal step.
+
+**Next action:** the **BLITTER** — next in the component order now that
+DS-1 prefetch is done (the placement shift lets the Blitter's bus
+contention be modelled against a CPU that fetches where the hardware
+does). Inherits the odd free slots $35/$37, the slot-request scalar
+question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
+→ Gate 2 → Francesco's ratification before implementation. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*
