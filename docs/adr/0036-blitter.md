@@ -1,6 +1,9 @@
 # ADR-0036 — Blitter: the OCS block-image transfer engine
 
-- **Status:** **Proposed** — Gate 1 draft 2026-09-02; **Gate 2
+- **Status:** **RATIFIED by Francesco, 2026-09-02** ("ok procedi con
+  il Gate3", after the attempt-2 PASS WITH CONDITIONS below was carried
+  to him with its conditions applied). Gate 3 implementation follows on
+  Opus within D11's bounds. History: Gate 1 draft 2026-09-02; **Gate 2
   attempt 1 (blind Opus, `releases/R0426_Blitter/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — nine blockers B1–B9, ten
   conditions c1–c10, the architectural thesis endorsed — all applied in
@@ -9,8 +12,7 @@
   `releases/R0426_Blitter/docs/gate2_review_attempt2.md`): PASS WITH
   CONDITIONS — zero blockers, all nineteen attempt-1 items verified
   closed, seven conditions C1–C7, applied in this revision (marked
-  "*Gate 2 attempt 2: Cn*").** Awaiting Francesco's ratification
-  (Manifest §4.1, §6.3). Model: drafted and revised on the
+  "*Gate 2 attempt 2: Cn*").** Ratified as above (Manifest §4.1, §6.3). Model: drafted and revised on the
   session's model; the Gate Model Policy escalates R0426 to Opus for
   Gates 2 and 3 by Gate 0's own dependency analysis (research record,
   "Dependency analysis"). Release document:

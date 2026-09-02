@@ -904,8 +904,8 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
 1 FAIL with bounded remediation, remediated; attempt 2 PASS WITH
-CONDITIONS, conditions applied) — STOPPED, AWAITING FRANCESCO'S
-RATIFICATION OF ADR-0036.** The research record
+CONDITIONS, conditions applied) — ADR-0036 RATIFIED by Francesco
+2026-09-02 ("ok procedi con il Gate3"); Gate 3 IN PROGRESS on Opus.** The research record
 (`releases/R0426_Blitter/docs/research_gate0.md`) is written under the
 Gate 0 protocol: the full-corpus sweep (101 of 745 AHRM nodes hit, every
 one dispositioned; 22 chapter nodes read in full; all 13 chapter figures
@@ -995,9 +995,8 @@ sprite slot-map prose ($19 + 4n / $35,$37) added to D11's bounds as a
 comment-only fix; C6 the record's node02E0 row said SUD for $F049's bit
 3 — SUL; C7 Figure 6-9's footnote marker glyph not asserted (two readers
 saw two glyphs), and the accumulator-parity claim scoped to the
-documented setup.** Next: **Francesco's ratification of ADR-0036** —
-the release is stopped here by his instruction of 2026-09-02 ("appena
-consolidi il gate fermati"). After ratification: Gate 3 on Opus
+documented setup.** **ADR-0036 RATIFIED 2026-09-02 ("ok procedi con il Gate3").** Next:
+Gate 3 on Opus
 (`gate-new-mechanism-implementation`) within D11's bounds, Gate 4, Gate
 5 freeze, push, C-BL1–C-BL19 owners/triggers into this register. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
