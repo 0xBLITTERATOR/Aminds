@@ -1,15 +1,16 @@
 # R0426 — Blitter (the OCS block-image transfer engine)
 
-**Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-02.**
-Gate 0 research record complete (commit 93e0fc2); Gate 1 ADR-0036 drafted
-(commit b43126d); Gate 2 attempt 1 (blind Opus) returned FAIL with bounded
-remediation (`docs/gate2_review_attempt1.md`); remediation applied and a
-fresh blind attempt 2 launched. **Date opened:** 2026-09-02 (kickoff
-dc16ea7). *This document was written after Gate 1: Gate 2 attempt 1's
-blocker B5 found it missing. Manifest §30.3 makes it the entry point and
-the engineering contract of the release, and §11.1 places it second in
-the authority order; its absence is recorded here as a process defect of
-the release, not hidden.*
+**Status:** **FROZEN (Gate 5), 2026-09-03.** Gates 0–5 complete. The OCS
+blitter is implemented per ADR-0036 D1–D8, merged to main at 803839a,
+and full verify is green (141/141 ctest, 27,613 assertions, 0 failures;
+`test_blitter` 214 checks + `check_blitter_structure.sh`). Host-side
+only; no bare-metal step. Gate 3 finding F-1 (C-BL18's Copper clause)
+and renderings R-1–R-6 are annotated in the ratified ADR in place (rule
+14) and carried in the live register. **Date opened:** 2026-09-02
+(kickoff dc16ea7). *This document was written after Gate 1: Gate 2
+attempt 1's blocker B5 found it missing (Manifest §30.3 makes it the
+entry point of the release); recorded here as a process defect of the
+release, not hidden.*
 **Milestone:** Custom Chipset — the last Agnus DMA engine, after the
 Copper (R0411), sprites (R0413/R0415), audio (R0416), disk (R0418), the
 UART (R0417) and the CPU prefetch queue (R0425). **ADR:** ADR-0036
@@ -189,10 +190,26 @@ part whose BBUSY-at-write behaviour ADR-0036 D2 adopts, node0123).
   "Gate 2 attempt 1" notes and the state file); attempt 2 launched
   blind on the corrected artifacts. Then Francesco's ratification — the
   release's only pause.
-- **Gate 3:** Opus `gate-new-mechanism-implementation`, on a branch,
-  within D11's bounds; specs under `specs/`.
-- **Gate 4:** acceptance per D11's obligations; host-side only.
-- **Gate 5:** freeze, state file, push.
+- **Gate 3 (2026-09-03, complete):** Opus
+  `gate-new-mechanism-implementation` on `release/r0426-blitter`:
+  specification `specs/blitter_implementation.md` first, then
+  `tests/machine/test_blitter.c` (214 checks) and
+  `tests/check_blitter_structure.sh`, then the implementation inside
+  D11's bounds (am_bus.c: exactly two changes). One finding (F-1: the
+  Copper start-instant clause of C-BL18 was unreachable — D6 governs),
+  six renderings of ADR silences (R-1–R-6), three bounded bounds
+  departures (D-1: the `sizeof(am_machine_t)` static assertion; D-2/D-3:
+  where the audio and sprite `dma_slot_taken` writes sit), five
+  test-authoring bugs found and recorded. Notes:
+  `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-03, complete):** independent re-run of full
+  `verify` by the orchestrating session: exit 0, 27,613 pass, 0 fail,
+  141/141 ctest; every D11 obligation mapped to a passing group; bounds
+  audited by diff; F-1 confirmed in the code. Report:
+  `tests/host/validation_report.md`. ADR-0036 annotated in place.
+- **Gate 5 (2026-09-03):** FROZEN. Merged to main (803839a). The last
+  Agnus DMA engine is modelled; the Custom Chipset milestone's remaining
+  work is Denise-side (display) and the residuals in the live register.
 
 ## Scope boundary
 

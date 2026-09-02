@@ -21,7 +21,12 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0425** (CPU PREFETCH QUEUE / DS-1 — the level-1
+**Last frozen release: R0426** (BLITTER — the last Agnus DMA engine:
+ADR-0036 ratified 2026-09-02, implemented on Opus, frozen 2026-09-03 —
+the open-slot participant with the third arbiter predicate, both
+datapaths, Table 6-2's cycle engine, nasty, BBUSY/BZERO/BLIT/BFD live;
+verify 27,613/0; nineteen conventions C-BL1–C-BL19 and six renderings
+R-1–R-6 in the register below). Before it: **R0425** (CPU PREFETCH QUEUE / DS-1 — the level-1
 prefetch model that shifts the CPU's opcode fetch onto the R0395 slot
 grid at the instruction tail, so the Blitter can be modelled against a
 CPU that fetches where the hardware does; X-C1/STOP discharged; the
@@ -365,7 +370,7 @@ range is not an enumeration** — every live item is listed.
 | **I-8 residui** (hex reading of node00A2's chip-ID values; bits 7-1 rendered 0 against the bus-residue node00A2 itself documents) | open, LOW consequence: the PAL reference machine reads $00 under any reading — only the NTSC constant and unobserved bits are touched | trigger: **any release that reopens VPOSR** (bitplane-DMA touches BPLCON0, not VPOSR — realistically the ECS scope opening, today outside Roadmap §12, or hardware evidence if ever admitted); owner: the milestone release flow |
 | **CC-13** (DMACON reset = 0, genuine silence verified twice) | open, **trigger FIRED at R0410**: the enables gate a real engine and reset-0 has its observable (no fetch until enabled — in suite) | further discharge: hardware evidence only |
 | **I-6** (LOF=0) | open; carrier BPLCON0 arrived at R0410, LACE stored-not-consumed | trigger: the interlace-timing release (impact until then: interlaced software sees a permanently-short frame and no LOF toggle); owner: the milestone release flow |
-| **I-7** (BBUSY/BZERO=0) | sourced at R0409 (node0123/0126) | trigger: the blitter release re-derives; owner: the milestone release flow |
+| **I-7** (BBUSY/BZERO=0) | sourced at R0409 (node0123/0126) — **RETIRED at R0426**: DMACONR composes `dmacon \| BBUSY<<14 \| BZERO<<13` from the blitter's live scalars (ADR-0036 D8; ADR-0025 annotated) | closed |
 | **CC-14** (BPU=111 fetches nothing; clamp-to-6 weighed and rejected) | open | trigger: hardware evidence; owner: the milestone release flow; **the mid-line-BPU=7 edge clarified at ratification**: stops fetching at the next slot, the per-slot gate pattern |
 | **CC-15** (DDF windows inverted AFTER the hardware clamp claim nothing) | open | trigger: hardware evidence; owner: the milestone release flow |
 | **CC-16** (HIRES with BPU=5/6 — unsourced) | planes 1-4 only (the hires pattern's own cells) | trigger: hardware evidence; owner: the milestone release flow |
@@ -401,6 +406,28 @@ range is not an enumeration** — every live item is listed.
 | **Read-only-by-discipline** (the storage view is non-const since R0416; every engine but dsk_tick still only reads — GUARDED by check_bus_discipline check (4)) | the D9 residual, R0416 | trigger: any second storage-writing participant (the blitter) re-argues D9; owner: the milestone release flow |
 | **The $DFF180 witness** (test_agnus_skeleton:1073's COLOR00 "unclaimed" probe will rot when Denise's colour registers land) | named at R0416 (m-20) | trigger: the Denise release applies the permanent-witness convention ($DFF1F6's RESERVED-block precedent); owner: the Denise release |
 | **CC-24** (the fourth refresh cycle, unplaced: the figure draws it IN FRAME at CCK −1 under its own "adjusted chart" footnote; node0042 states "four refresh time slots" in text; $35/$37 positively excluded — the figure's −2 fetch block covers $34-$37 as bitplane DMA) | convention, R0414 | trigger: modelling the Agnus strobe registers (the Denise/beam work), or a source placing it; owner: the milestone release flow |
+| **CC-24, observable since R0426**: the blitter takes any open odd slot, so a three-slot REFRESH class offers a blit ONE more open slot per scan line than the hardware's four would (ADR-0036 D6); every R0426 timing assertion is on the model's grid | consequence, R0426 | trigger: as CC-24 — the row above reopens both; owner: the milestone release flow |
+| **C-BL1** (every blit step, idle included, holds one obtained slot — reversed from the Gate 0 draft on node002F/node012B) | convention, R0426 (ADR-0036 D5) | trigger: hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1; owner: the milestone release flow |
+| **C-BL2** (nasty-off = three consecutive refused CPU-eligible slots, then one released even slot; the count saturates at 3 — R-3) | convention, R0426 (D7) | trigger: CPU-throughput trace against a nasty-off blit; owner: the milestone release flow |
+| **C-BL3** (LINE = 4 slots per pixel `[C][-][-][D]`, no flush) | convention, R0426 (D5) | trigger: bus trace of a line blit; owner: the milestone release flow |
+| **C-BL4** (Bresenham at 2× scale; SIGN recomputed from BLTAPTL; tie acc = 0 steps the minor axis; program's initial SIGN honoured for pixel 0 only) | convention, R0426 (D4) | trigger: hardware pixel dump of a zero-term line or an inconsistent-SIGN program; owner: the milestone release flow |
+| **C-BL5** (texture bit for pixel k = written-word bit (BSH − k) mod 16, replicated across the B word) | convention, R0426 (D4) | trigger: a program whose line LF reads B outside the pixel position, with a hardware dump; owner: the milestone release flow |
+| **C-BL6** (writes during a blit land immediately; BLTSIZE restarts; LINE rebuilds its sequence per pixel — R-6) | convention, R0426 (D2) | trigger: any source defining the "undefined" case; owner: the milestone release flow |
+| **C-BL7** (BFD gates SKIP exactly as WAIT — one rule; node0059's cross-reference to node005D) | convention, R0426 (D8) | trigger: a source or trace distinguishing SKIP's BFD from WAIT's; owner: the milestone release flow |
+| **C-BL8** (reset: all blitter state 0) | convention, R0426 (D1) | trigger: a source stating a non-zero reset value; owner: the milestone release flow |
+| **C-BL9** (USE = 0 channels cost the template's idle slots, never fetch — subsumed by D5's template) | convention, R0426 (D5) | trigger: as C-BL11; owner: the milestone release flow |
+| **C-BL10** (CPU reads of write-only blitter registers → the window placeholder) | convention, R0426 (D2) | trigger: the placeholder's own owner (display milestone); owner: the display milestone |
+| **C-BL11** (immediate flush: the pending D written in the first slot after the last word's cycle — one slot more than node012A's formula, the smallest departure; rows 9/B/D's "- D" are outliers) | convention, R0426 (D5) | trigger: hardware trace of a blit tail; owner: the milestone release flow |
+| **C-BL12** (BLTEN/DMAEN cleared mid-blit PAUSES the blit, BBUSY stays set; the nasty monitor keeps running — R-4) | convention, R0426 (D5) | trigger: a source or trace showing abort or completion instead; owner: the milestone release flow |
+| **C-BL13** (immediate data: sourced — shifted at the load by the count then in force, disabled A re-derived per word with masks and old-word chain (Figure 6-4's alternative), disabled B presented as loaded (the warning); conventional — the load is a ROTATION, its direction follows DESC as of the write, loads leave the old-word registers alone, the two channel rules not cross-applied) | convention, R0426 (D3 step 0) | trigger: a hardware result for an immediate-B AREA blit with non-zero BSH, for a count changed between load and BLTSIZE, or for a load between words; owner: the milestone release flow |
+| **C-BL14** (no A or B memory access in LINE mode, whatever USEA/USEB) | convention, R0426 (D4) | trigger: bus trace of a line blit; owner: the milestone release flow |
+| **C-BL15** (fill: IFE wins when both IFE and EFE set; the mechanism runs in ascending mode too, reproducing node012D's "only works correctly in descending mode") | convention, R0426 (D3) | trigger: a source defining either; owner: the milestone release flow |
+| **C-BL16** (LINE: w field not consulted, h = pixel count) | convention, R0426 (D4) | trigger: a program relying on w ≠ 2 in LINE mode; owner: the milestone release flow |
+| **C-BL17** (disabled-channel pointers never move; a DMA fetch overwrites the channel's data register) | convention, R0426 (D3, D1) | trigger: a source stating otherwise; owner: the milestone release flow |
+| **C-BL18** (start instant: a CPU-written blit exists from the next CCK; a Copper-MOVE blit is live in the write's own CCK but steps at the next OPEN slot — Gate 3 finding F-1 corrected the ADR's unreachable "same-CCK first step", D6 governs) | convention, R0426 (D5, annotated) | trigger: a hardware trace of the start instant on either path; owner: the milestone release flow |
+| **C-BL19** (the last word of an AREA blit holds the template's full N slots; Table 6-2's six truncated tails, rows C/8/6/4/2/1, are outliers) | convention, R0426 (D5) | trigger: as C-BL11; owner: the milestone release flow |
+| **R-1/R-2/R-5** (Gate 3 renderings of ADR-0036 silences: the word's datapath runs at the END of its cycle, after the D-slot — except D-only+USED, in the D-slot before the write; `blt_step_kind` records the TRANSFER (an empty D-slot and an ONEDOT-suppressed write record IDLE); a NULL storage view claims and steps nothing) | rendering, R0426 (ADR-0036 annotated in place) | trigger: a hardware bus trace, or a program observing `blt_step_kind`-level timing; owner: the milestone release flow |
+| **am_chipset.c TU split is BLOCKED, not deferred** (6,320 lines after R0426): `check_bus_discipline.sh` check (4) exempts the translation unit BY NAME as the licensed storage-writer TU (ADR-0031 D9, ADR-0036 D5), so an `am_blitter.c` split trips the guard | constraint, R0426 | trigger: a maintainability release that first re-cuts check (4) to a licensed-function list, then splits; owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
 | **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
 | **Sprite trace gap** (no bus-trace representation; steal_wait cannot carry it — sprites never contend with the CPU) | deferred at R0412 (ADR-0028 C-15) | trigger: the blitter release needs "was the odd slot REQUESTED" (node012B's open-slot rule) and owns the request-scalar decision; owner: the blitter release |
@@ -546,6 +573,7 @@ two corpus properties worth not rediscovering.
 | **R0417** | SERIAL UART: the bit-serial engine (three transcribed nonzero resets, the literal TSRE predicate, CC-28/29, SRC-8/9 resolved), the RXD/TXD seam, the DiagROM harness proven end-to-end via a synthetic ROM (DiagROM itself blocked on the map — Francesco's question); three Gate 2 attempts, the pasted-sweep condition; verify 27,136/0; ADR-0032 RATIFIED 2026-08-28 |
 | **R0416** | DISK DMA: the first memory-writing channel — the fourteen-signature fold (three ratified ADRs amended in place, check (4) added), the arming interlock, WORDSYNC sync-markers, READ_EFFECT class, ten scalars; four Gate 2 attempts (the cascade measured 5→7→14 by compiler; two guide rules installed); verify 27,017/0; ADR-0031 RATIFIED 2026-08-28 |
 | **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |
+| **R0426** | BLITTER: the last Agnus DMA engine — open-slot participant (third arbiter predicate, `dma_slot_taken` single-writer-per-CCK by slot-class disjointness), AREA/LINE datapaths (per-channel immediate-data model verified on Figure 6-4; fill bit-exact; Bresenham from the setup coefficients), Table 6-2's template + one-slot flush, nasty three-then-yield via the first bus→chipset notification, BBUSY/BZERO/BLIT presented in the end CCK (derive block to the tail of the tick), BFD on WAIT and SKIP; Gate 2 FAIL (B1–B9) then PASS WITH CONDITIONS (C1–C7), corpus re-fetched mid-session; Gate 3 Opus on a branch, F-1 (C-BL18 Copper clause unreachable — D6 governs), R-1–R-6, D-1–D-3; verify 27,613/0, 141/141; ADR-0036 RATIFIED 2026-09-02, FROZEN 2026-09-03 |
 
 ## 6. Input surface — keyboard (ADR-0034, DRAFT rev 1)
 
@@ -955,7 +983,23 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
 1 FAIL with bounded remediation, remediated; attempt 2 PASS WITH
 CONDITIONS, conditions applied) — ADR-0036 RATIFIED by Francesco
-2026-09-02 ("ok procedi con il Gate3"); Gate 3 IN PROGRESS on Opus.** The research record
+2026-09-02 ("ok procedi con il Gate3"); Gate 3 COMPLETE 2026-09-03 (Opus,
+branch `release/r0426-blitter`, merged 803839a); Gate 4 COMPLETE
+2026-09-03 (independent verify 27,613/0, 141/141,
+`releases/R0426_Blitter/tests/host/validation_report.md`); **FROZEN
+(Gate 5) 2026-09-03.** Gate 3 finding F-1: ADR-0036's C-BL18 Copper
+clause ("first step in the MOVE's own CCK") was unreachable — `cop_tick`
+claims the slot before dispatching the MOVE and D6 rule 3 forbids the
+blitter a Copper-claimed slot; D6 governs, the ADR is annotated in place
+(rule 14), the convention's trigger is unchanged. Renderings R-1–R-6 and
+bounds departures D-1–D-3 (the `sizeof(am_machine_t)` assertion moved
+1,311,416 → 1,311,496; the audio/sprite `dma_slot_taken` write sites)
+recorded in the ADR and in `docs/gate3_implementation_notes.md`; five
+test-authoring bugs recorded there. D11.1's listings run as register-write
+sequences where the CPU does not decode a listing instruction (bounded
+substitution, recorded). Francesco's three RP2040 input commits made on
+the checked-out branch by his parallel session (c2a1a3d, 6cecb7e,
+0b42b38) reached main with the merge — his work, not this release's.** The research record
 (`releases/R0426_Blitter/docs/research_gate0.md`) is written under the
 Gate 0 protocol: the full-corpus sweep (101 of 745 AHRM nodes hit, every
 one dispositioned; 22 chapter nodes read in full; all 13 chapter figures
