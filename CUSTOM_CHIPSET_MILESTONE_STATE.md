@@ -851,7 +851,17 @@ DS-1 prefetch is done (the placement shift lets the Blitter's bus
 contention be modelled against a CPU that fetches where the hardware
 does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
-→ Gate 2 → Francesco's ratification before implementation. *(Prior next-action:)* source the prefetch mechanism
+→ Gate 2 → Francesco's ratification before implementation.
+
+**R0426 (Blitter) OPENED 2026-09-02, Gate 0 IN PROGRESS.** Kickoff
+recorded (`releases/R0426_Blitter/docs/research_gate0.md`): the scope
+(AREA + LINE mode, the BLTCON/pointer/modulo/data registers, the A/B/C→D
+minterm + barrel-shift + fill pipeline, the DMA cycle sequence and CPU
+contention), the inherited items above, and the two-family source plan
+(AHRM chapter-6 blitter nodes node0118+; the R0395 grid + R0409/10/11
+arbiter as the in-repo seam; Emu68 secondary). The focused next work is
+reading the AHRM blitter chapter under the protocol and writing the
+verbatim research record, then the ADR for ratification. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*
