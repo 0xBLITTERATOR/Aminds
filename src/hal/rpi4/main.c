@@ -220,9 +220,18 @@ static void smoke_on_reset(void *ctx)
     am_kbd_post_reset(&g_kbd_model);
 }
 
+/*
+ * The counters are RUNNING TOTALS SINCE BOOT, and the label has to say
+ * so. Francesco read a line of this stage on 2026-09-03 as if it were a
+ * per-interval report and concluded that fast typing was producing
+ * framing errors; the figures had in fact been standing still, at
+ * values accumulated before the capture began while the line was still
+ * floating. A counter whose label does not say "total" will be read as
+ * a rate by whoever is holding the keyboard.
+ */
 static void print_counters(void)
 {
-    uart0_puts("  [counters] events=");
+    uart0_puts("  [totals since boot] events=");
     put_dec(g_events);
     uart0_puts("  bad_sync=");
     put_dec(g_kbd_bridge.bad_sync);
@@ -421,7 +430,9 @@ void kernel_main(uint64_t entry_exception_level)
     uart0_puts("Wire the RP2040's UART TX to GPIO15 (RXD0), 115200 8N1,\n");
     uart0_puts("grounds common. Every decoded packet prints below.\n");
     uart0_puts("Counters print every 5,000,000 polls whatever happens, so\n");
-    uart0_puts("silence is distinguishable from a hung loop.\n\n");
+    uart0_puts("silence is distinguishable from a hung loop. They are RUNNING\n");
+    uart0_puts("TOTALS since boot, not per-interval: what matters is whether a\n");
+    uart0_puts("figure MOVES while you type, never the figure itself.\n\n");
 
     am_kbd_model_init(&g_kbd_model);
     am_input_bridge_init(&g_kbd_bridge, smoke_on_event, smoke_on_reset,

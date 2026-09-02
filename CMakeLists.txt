@@ -1739,6 +1739,18 @@ add_executable(test_am_hid_report
 target_include_directories(test_am_hid_report PRIVATE
     ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
 
+# 2026-09-03: HID interface mounts -> keyboard presence. TinyUSB's mount
+# callback fires once per INTERFACE and a keyboard presents several, so
+# R0424's glue sent STATUS attached three times for one keyboard and
+# STATUS detached three times for one unplug - observed by Francesco on
+# the board, and consequential because every detach makes the Pi release
+# all held keys. Counted here instead, and tested here.
+add_executable(test_am_hid_mount
+    firmware/rp2040/tests/test_am_hid_mount.c
+    firmware/rp2040/src/am_hid_mount.c)
+target_include_directories(test_am_hid_mount PRIVATE
+    ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+
 add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
 target_link_libraries(test_kbd_cia_integration PRIVATE aminds_machine)
 
@@ -2245,6 +2257,7 @@ add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME input_bridge COMMAND test_input_bridge)
 add_test(NAME rp2040_firmware COMMAND test_rp2040_firmware)
 add_test(NAME am_hid_report COMMAND test_am_hid_report)
+add_test(NAME am_hid_mount COMMAND test_am_hid_mount)
 add_test(NAME am_keymap COMMAND test_am_keymap)
 add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
@@ -2562,6 +2575,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_am_keymap>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID boot report to Amiga key edges: the SET-to-EDGE conversion, the Ctrl fold and the rollover rule - test suite..."
     COMMAND $<TARGET_FILE:test_am_hid_report>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - HID interface mounts to keyboard presence: one keyboard is one STATUS, however many interfaces it presents - test suite..."
+    COMMAND $<TARGET_FILE:test_am_hid_mount>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."

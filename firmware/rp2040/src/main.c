@@ -27,10 +27,12 @@
 #include "am_packetizer.h"
 #include "am_keymap.h"
 #include "am_hid_report.h"
+#include "am_hid_mount.h"
 
 static am_kbd_mcu_t    g_mcu;
 static am_packetizer_t g_pk;
 static am_hid_report_t g_hid;   /* the previous boot report, for edge detection */
+static am_hid_mount_t  g_mount; /* which interfaces are keyboards (see am_hid_mount.h) */
 
 /* The HID-usage -> Amiga-raw table, built once at init. ISO is the
  * default physical form factor (the Amiga's own keymap.library still
@@ -59,18 +61,39 @@ static void hid_key_edge(void *ctx, uint8_t amiga_code, bool down)
     am_kbd_mcu_key(&g_mcu, amiga_code, down);
 }
 
+/*
+ * MOUNT AND UNMOUNT FIRE PER INTERFACE, NOT PER DEVICE, and a USB
+ * keyboard routinely presents three: boot keyboard, consumer control
+ * (media keys), system control. R0424 announced each one, so Francesco
+ * saw three STATUS attached for one keyboard on 2026-09-03 and three
+ * STATUS detached for one unplug - and every STATUS detached makes the
+ * Pi release all held keys. am_hid_mount.c counts them and reports only
+ * the two edges that mean anything; only the boot-keyboard interface is
+ * accepted at all, so a media-key report can never reach a parser that
+ * would read it as a boot report.
+ */
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance,
                       const uint8_t *desc, uint16_t len)
 {
     (void)desc; (void)len;
-    am_kbd_mcu_attached(&g_mcu);                 /* STATUS attached, first packet */
+
+    if (tuh_hid_interface_protocol(dev_addr, instance)
+            != HID_ITF_PROTOCOL_KEYBOARD) {
+        return;   /* not a keyboard: no STATUS, and no reports requested */
+    }
+    if (am_hid_mount_add(&g_mount, dev_addr, instance)) {
+        am_hid_report_init(&g_hid);              /* nothing held yet */
+        am_kbd_mcu_attached(&g_mcu);             /* STATUS attached, once */
+    }
     tuh_hid_receive_report(dev_addr, instance);
 }
 
 void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance)
 {
-    (void)dev_addr; (void)instance;
-    am_kbd_mcu_detached(&g_mcu);                 /* STATUS detached -> Pi release-all */
+    if (am_hid_mount_remove(&g_mount, dev_addr, instance)) {
+        am_hid_report_init(&g_hid);              /* forget what was held */
+        am_kbd_mcu_detached(&g_mcu);             /* STATUS detached, once */
+    }
 }
 
 void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
@@ -92,7 +115,9 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
      * an am_kbd_mcu_key edge like any other and calls no USB routine -
      * the reentrancy bug this file's header forbids stays forbidden.
      */
-    am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL);
+    if (am_hid_mount_has(&g_mount, dev_addr, instance)) {
+        am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL);
+    }
 
     tuh_hid_receive_report(dev_addr, instance);  /* ask for the next report */
 }
@@ -121,6 +146,7 @@ int main(void)
     uart_set_fifo_enabled(uart0, true);
     am_keymap_build(g_keymap, KBD_FORM_FACTOR);  /* HID->Amiga table, once */
     am_hid_report_init(&g_hid);                  /* nothing held at power-on */
+    am_hid_mount_init(&g_mount);                 /* no keyboard interfaces yet */
     am_packetizer_init(&g_pk, uart_tx, NULL);
     am_kbd_mcu_init(&g_mcu, mcu_emit, NULL);
     tusb_init();
