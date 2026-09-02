@@ -114,11 +114,13 @@ static int g_failures = 0;
 #define ENTRY_REAL_READS   2u
 #define ENTRY_REAL_WRITES  3u
 
-/* STOP publishes convention X-C1, 8(2/0) - the two real reads of a
- * two-word instruction, with zero invented idle clocks. 8 clocks = 4
- * CCK, and the model really performs both reads, so the boundary
- * remainder is zero and a STOP step from an even boundary is 4 CCK. */
-#define STOP_STEP_CCK   4u
+/* R0425 (ADR-0035): X-C1 DISCHARGED. STOP now publishes EXACT 4(0/0) and
+ * performs ZERO bus reads (both words prefetched, and STOP prefetches
+ * nothing). The STOP step therefore charges no bus time of its own; the
+ * 2 CCK it still costs is the deferred-elapse settlement of the previous
+ * grant's debt at STOP's instruction boundary (R0352's timed-bus model),
+ * which numerically equals STOP's real 4-clock (2 CCK) internal cost. */
+#define STOP_STEP_CCK   2u
 
 /* MOVE #imm,SR is Table 8-12's 16(3/0) = 8 CCK; the model performs two
  * word cycles (opcode + immediate) = 4 CCK, remainder 4 CCK. */
@@ -591,7 +593,8 @@ static void test_stop_halts_the_cpu_at_one_cck_per_step(void)
           "not before its own");
     after_stop = m.timing.cck;
     CHECK(after_stop == RESET_END_CCK + STOP_STEP_CCK,
-          "the STOP step itself charged convention X-C1's 8(2/0) = 4 CCK, all of it real bus "
+          "the STOP step charged 2 CCK - X-C1 DISCHARGED (R0425): STOP does ZERO bus reads, so "
+          "this is the deferred-elapse settlement at its boundary, not real bus "
           "time");
     memcpy(&cpu_after_stop, &m.cpu, sizeof(cpu_after_stop));
 
@@ -615,10 +618,11 @@ static void test_stop_halts_the_cpu_at_one_cck_per_step(void)
     CHECK(m.bus.cpu_word_cycles == 0u && m.bus.cycle_cck_debt == 0u,
           "a halted step grants no bus cycle and owes no time - it is idle machine time, "
           "ticked through the same per-CCK order every other CCK is entered through");
-    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_CONVENTION
-          && m.cpu.last_instruction_timing.n == 8u,
-          "the published field still reads STOP's own X-C1 8(2/0): a halted step executes "
-          "nothing, so it publishes nothing and leaves no stale-looking fresh value");
+    CHECK(m.cpu.last_instruction_timing.kind == (uint16_t)AM_CPU_TIMING_KIND_EXACT
+          && m.cpu.last_instruction_timing.n == 4u,
+          "the published field still reads STOP's own discharged X-C1 4(0/0) EXACT (R0425): a "
+          "halted step executes nothing, so it publishes nothing and leaves no stale-looking "
+          "fresh value");
     CHECK(m.timing.vpos == 0u,
           "ten idle CCK stayed inside line 0 - the beam moved with the halt, as it must: "
           "machine time never stops just because the CPU has");
