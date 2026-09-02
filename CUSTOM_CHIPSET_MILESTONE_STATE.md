@@ -395,7 +395,7 @@ range is not an enumeration** — every live item is listed.
 | **check_no_dynamic_allocation comment-blindness** (prose "free(" in a comment fails the gate; the cc -fpreprocessed fix exists in checks 3/4) | tooling residual, R0417 | trigger: the next false positive; owner: the milestone release flow |
 | **CC-25** (disk feed word-granular; WORDEQUAL stable-between-feeds where hardware is deliberately brief) | convention, R0416 | trigger: the drive layer or byte-level need; owner: the milestone release flow |
 | **CC-26** (input overrun overwrites; suspend keeps input live — unmoved words lost, disclosed; dsk_synced survives suspend) | convention, R0416 | trigger: the drive layer or hardware evidence; owner: the milestone release flow |
-| **CC-27** (DSKDATR: CPU reads return dsk_dat — a MODELLED DIVERGENCE from node0060's ER legend, "used by DMA channel only", which states no CPU-read behavior; BLTDDAT $000 is the class's second member, the blitter release's) | R0416 | trigger: hardware evidence of a CPU read of $008; owner: the milestone release flow |
+| **CC-27** (DSKDATR: CPU reads return dsk_dat — a MODELLED DIVERGENCE from node0060's ER legend, "used by DMA channel only", which states no CPU-read behavior; BLTDDAT $000 was anticipated as the class's second member — *R0426 Gate 0: it is NOT one; node001C states "This is a dummy address and cannot be read by the micro", a sentence DSKDATR's node lacks, so a CPU read of $000 keeps returning the unclaimed-offset placeholder and CC-27 stays single-member*) | R0416 | trigger: hardware evidence of a CPU read of $008; owner: the milestone release flow |
 | **SRC-7** (DSKBYTR.DMAON: ch.8's three-way AND vs App A's two-way mirror omitting DSKEN — the chapter's dedicated table wins) | three-way modelled, R0416 | trigger: hardware evidence; owner: the milestone release flow |
 | **The two documented disk hardware bugs** (last 3 written bits lost — below word granularity; last read word "may not come in" — nondeterministic; the model transfers exactly LENGTH and ALWAYS fires DSKBLK where hardware may withhold it) | recorded, not modeled, R0416 | trigger: the drive layer or hardware evidence; owner: the milestone release flow |
 | **Read-only-by-discipline** (the storage view is non-const since R0416; every engine but dsk_tick still only reads — GUARDED by check_bus_discipline check (4)) | the D9 residual, R0416 | trigger: any second storage-writing participant (the blitter) re-argues D9; owner: the milestone release flow |
@@ -853,15 +853,35 @@ does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
-**R0426 (Blitter) OPENED 2026-09-02, Gate 0 IN PROGRESS.** Kickoff
-recorded (`releases/R0426_Blitter/docs/research_gate0.md`): the scope
-(AREA + LINE mode, the BLTCON/pointer/modulo/data registers, the A/B/C→D
-minterm + barrel-shift + fill pipeline, the DMA cycle sequence and CPU
-contention), the inherited items above, and the two-family source plan
-(AHRM chapter-6 blitter nodes node0118+; the R0395 grid + R0409/10/11
-arbiter as the in-repo seam; Emu68 secondary). The focused next work is
-reading the AHRM blitter chapter under the protocol and writing the
-verbatim research record, then the ADR for ratification. *(Prior next-action:)* source the prefetch mechanism
+**R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
+(ADR-0036) IN PROGRESS.** The research record
+(`releases/R0426_Blitter/docs/research_gate0.md`) is written under the
+Gate 0 protocol: the full-corpus sweep (101 of 745 AHRM nodes hit, every
+one dispositioned; 22 chapter nodes read in full; all 13 chapter figures
+inventoried, the two image nodes — Figure 6-9 grid, Figure 6-13 block
+diagram — decoded and read; RKRM ch. 27 probed, no hardware fact taken
+from it; every verbatim quote re-checked mechanically against the
+flattened corpus before commit). Thirteen findings F-BL1–F-BL13
+(register roster and legend, BLTCON0/1 in both modes, LINE mode with a
+derived-and-checked SUD/SUL/AUL decoding, BLTSIZE, pointers/modulos,
+shifts/masks/DESC, fill, Table 6-2 + node012A's tick rule shown
+consistent, status/enable/interrupt/BFD, priority and the nasty-off
+rule, the open-slot rule (blitter takes ANY open slot, odd or even), the
+ECS exclusions, Figure 6-13's datapath). Four Family-B conflicts
+resolved with the register summary or the executable listing (FCI bit 2
+not 3; "x1 modulo 15" is modulo 16; node0128's "AB + ~A" is a typo for
+AB + ~AC; node0020's "(2Y-X)" is half-scale). BBUSY sets at the BLTSIZE
+write (Fat Agnus, sourced for the A500 from node0005). Ten conventions
+C-BL1–C-BL10 declared with owner (R0426/ADR-0036) and trigger. The
+inherited items are positioned: $35/$37 are ordinary open slots; the
+request scalar becomes one per-CCK "slot taken" scalar written by every
+fixed-channel engine + the Copper, read by a `blt_tick` after `spr_tick`,
+with a third arbiter predicate; **BLTDDAT does NOT join CC-27** (node001C
+says outright "cannot be read by the micro", a sentence DSKDATR's node
+never had — CC-27 stays single-member, row annotated below); BFD/I-7
+become live. Gate 2/3 escalate to Opus (decided at Gate 0). Next: draft
+`docs/adr/0036-blitter.md`, blind Opus Gate 2, then Francesco's
+ratification — the only pause. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*
