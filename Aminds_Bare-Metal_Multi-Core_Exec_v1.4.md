@@ -1663,7 +1663,9 @@ two separate acts with two triggers — see *Status: The ADR* above
 **This section is retained for the record. Its requirement has been
 met and surpassed:** R0362's frozen guest (547 bytes, SHA-256
 `b9137c74…`) executes 26,916,013 instructions over 134,782,605 colour
-clocks on the virtual MC68000, and R0374/R0375 ran that exact binary
+clocks on the virtual MC68000 (134,782,603 since R0425 discharged
+X-C1 — STOP performs no bus read, and this guest terminates on STOP;
+the instruction count is unchanged), and R0374/R0375 ran that exact binary
 on the physical Raspberry Pi 4 bare-metal target with UART output
 **byte-identical** to the host run — 5.095 s wall clock for 38.000 s
 of Amiga time, 7.45× real Amiga speed, validated by Francesco on

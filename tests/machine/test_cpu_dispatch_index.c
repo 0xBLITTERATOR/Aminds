@@ -33,7 +33,11 @@
  *
  * Spec Sec 5 item 3 - the R0362 timed guest re-run, asserting
  * 26,916,013 steps and 134,782,605 colour clocks bit-identical to the
- * pre-change values - is NOT in this file and NOT in `verify`. It
+ * pre-change values (the CCK total is 134,782,603 since R0425
+ * discharged X-C1: STOP performs zero bus reads, so this guest's
+ * terminating STOP ends the run 2 CCK earlier - see the erratum in
+ * CMakeLists.txt's timed68k target) - is NOT in this file and NOT in
+ * `verify`. It
  * needs the m68k cross toolchain and about a minute of wall clock, and
  * `verify` deliberately depends on neither (CMakeLists.txt, R0359's
  * own note). It lives in the `timed68k` target instead, as two

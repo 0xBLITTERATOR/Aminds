@@ -469,6 +469,56 @@ Owner: the release flow. Trigger: the next release that touches
 touched — or, earlier, the first Bare-Metal Target Validation
 Francesco schedules.
 
+## 3c. ERRATUM 2026-09-02/03 — R0425's bare-metal step, and what it found
+
+R0425 froze declaring "Host-side only, no bare-metal step". Francesco
+supplied that step on 2026-09-02, on the physical Raspberry Pi 4, while
+following R0422's report. Full record and capture:
+`releases/R0425_CPU_Prefetch_Queue/target/validation_report.md`.
+
+**R0374 PASS and R0375 PASS.** Target and host agree exactly, every
+line and both totals, on the post-prefetch model. R0375's determinism
+claim holds after R0425.
+
+**Finding 1 — the guest's CCK total moved by −2, correctly.** ADR-0035
+Decision 1 discharged X-C1: STOP performs zero bus reads, and this
+guest terminates on STOP. One bus read is 4 CPU clocks, the CPU clock
+is 2 × CCK, so 134,782,605 → **134,782,603**. Step count unchanged at
+26,916,013 and all twenty checkpoints byte-identical, which is what
+proves it is the terminating instruction and not a drift. Bisected:
+`480185e~1` gives …605, HEAD gives …603.
+
+**Finding 2 — a second unevaluated check, the same day as the first.**
+`timed68k` carries R0365's bit-identity assertion and had been failing
+since R0425 froze. It sits outside `verify` (m68k toolchain, a minute
+of wall clock), so R0425 passed its Gates without it running. Updated
+to the post-R0425 value with the reasoning at the assertion; green.
+
+**Finding 3 — the reference target is ~4× slower than R0377 recorded.**
+R0377: 5.095 s wall, **7.45×** real Amiga speed. Francesco today, same
+board and flags: 20.788 s, **1.82×**. Attributed host-side, one
+machine, Release, same frozen guest: `c29928e` (pre-milestone) 0.790 s
+/ 48.119×, HEAD 3.139 s / 12.104× — **3.97× host against 4.08×
+target**, so the cost is in the model, not the port. It is an
+accumulation (nine chipset engines now advance every step), not a
+defect. It does weaken an argument made elsewhere: 7.45× and 5.095 s
+are load-bearing in `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` and
+were verified as such by R0403's blind review.
+
+| residual | owner | trigger |
+|---|---|---|
+| Target throughput after the Custom Chipset milestone | Francesco | a measurement run under R0375's frozen method, before Platform Output opens — the milestone that spends the remaining headroom |
+| The multi-core headroom argument resting on 7.45× | Francesco | the Exec-Architecture document's next revision, or Stage 5 opening, whichever is first |
+| Checks that exist outside `verify` and so never run | the release flow | every release from now on runs `timed68k` before Gate 5 when it touched the CPU or bus model |
+
+**The standing rule these two errata produced.** Twice in one day a
+documented invariant drifted because the thing that checked it was
+never executed: the `am_machine_t` size assertion (cross build only)
+and R0365's bit-identity assertion (`timed68k`, outside `verify`). A
+check nobody runs is a comment. When a release adds a check, it states
+in its own Gate 5 record **which target runs it and when that target
+last ran**, or the check does not count as one.
+
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`

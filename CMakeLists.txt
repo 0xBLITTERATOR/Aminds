@@ -1945,13 +1945,31 @@ if(M68K_GCC AND M68K_OBJCOPY)
         # target itself is outside `verify`: it needs the m68k cross toolchain
         # and about a minute of wall clock, and the mandatory gate must depend
         # on neither.
+        #
+        # 2026-09-02 ERRATUM - THE CCK TOTAL MOVED AT R0425, LEGITIMATELY,
+        # AND THIS ASSERTION DID NOT NOTICE FOR A WHOLE RELEASE. R0425
+        # (ADR-0035 Decision 1) discharged X-C1: STOP reads its opcode and
+        # its immediate fresh through the no-bus resolver and issues no tail
+        # placement, because it halts - so STOP performs ZERO bus reads and
+        # is EXACT 4(0/0). This guest terminates on STOP. One bus read
+        # removed is 4 CPU clocks, and the CPU clock is exactly 2 x CCK
+        # (AM_TIMING_CPU_CLOCKS_PER_CCK), so the run ends 2 CCK earlier:
+        #   134,782,605 -> 134,782,603.
+        # The STEP COUNT is unchanged at 26,916,013 and all twenty printed
+        # checkpoints are byte-identical, which is what proves the change is
+        # the STOP tail and not a timing drift through the program.
+        # Bisected, not inferred: 480185e~1 gives ...605, HEAD gives ...603.
+        # The figure below is therefore UPDATED, not relaxed - the identity
+        # this target defends is still exact, against the post-R0425 value.
+        # Why nobody caught it: this target is outside `verify` and needs the
+        # m68k cross toolchain, so R0425 froze without ever running it.
         COMMAND ${CMAKE_COMMAND} -E echo
-                "R0365: asserting the run is bit-identical to the pre-index values..."
-        COMMAND grep -qF "20 lines, 26916013 steps, 134782605 colour clocks"
+                "R0365: asserting the run is bit-identical to the recorded values..."
+        COMMAND grep -qF "20 lines, 26916013 steps, 134782603 colour clocks"
                 ${CMAKE_BINARY_DIR}/rulez68k.out
         COMMAND grep -qF "=== RESULT: ALL CHECKS PASSED ===" ${CMAKE_BINARY_DIR}/rulez68k.out
         COMMAND ${CMAKE_COMMAND} -E echo
-                "R0365: 26,916,013 steps and 134,782,605 colour clocks - unchanged."
+                "R0365: 26,916,013 steps and 134,782,603 colour clocks - unchanged since R0425."
         DEPENDS am68k_timed_check ${CMAKE_BINARY_DIR}/rulez68k.bin
         COMMENT "R0362 timed-guest acceptance (host-side), with R0365's identity assertion")
 
