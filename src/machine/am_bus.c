@@ -119,7 +119,34 @@ static int cpu_slot_is_eligible(const am_bus_t *bus)
      * the order of these two tests plus the tick's own: display DMA,
      * then the Copper, then the 68000.
      */
-    return !am_chipset_copper_claims(bus->chipset);
+    if (am_chipset_copper_claims(bus->chipset)) {
+        return 0;
+    }
+    /*
+     * R0426 (ADR-0036 Decision 6) - THE ARBITER'S THIRD REAL COMPETITOR,
+     * and it amends the clause exactly as R0410 and R0411 amended it:
+     * one more recorded fact, read and not recomputed.
+     *
+     * It comes LAST of the three because that IS the priority order.
+     * node012B: "The lowest priorities are assigned to the blitter and
+     * the 68000, in that order" - so display DMA, then the Copper, then
+     * the blitter, then the 68000, expressed by the order of these three
+     * tests plus the tick's own engine order and nowhere else.
+     *
+     * ONE INLINE SCALAR READ ON THE HOTTEST PATH IN THE MACHINE, and it
+     * is evaluated only when the two tests above have already passed
+     * (Manifest Sec 7.3-5). The blitter's own slot rule reads five other
+     * engines' state; recomputing any of it here would be the R0396
+     * two-spelling defect a third time, and a worse one, because the
+     * copy could not be written without duplicating those five engines
+     * too.
+     *
+     * A CPU DENIED BY THE BLITTER COUNTS IN `steal_wait` LIKE ANY OTHER
+     * AGNUS DENIAL: ADR-0027 widened the field's DEFINITION to "any
+     * Agnus DMA claimant", which was written for this. The record stays
+     * 24 bytes and per-thief attribution stays deferred (ADR-0036 D9).
+     */
+    return !am_chipset_blitter_claims(bus->chipset);
 }
 
 /*
@@ -333,7 +360,32 @@ am_status_t am_bus_cpu_cycle(am_bus_t *bus, uint32_t address,
              */
             if (AM_SLOT_CPU_ELIGIBLE(bus->timing->hpos)) {
                 steal_wait++;   /* the slot was the CPU's; Agnus took it -
-                                 * a bitplane cell or the Copper (R0411) */
+                                 * a bitplane cell, the Copper (R0411) or
+                                 * the blitter (R0426) */
+                /*
+                 * R0426 (ADR-0036 Decision 7) - THE BLS* MONITOR'S ONE
+                 * INPUT, and the release's ONE ARROW that runs BUS ->
+                 * CHIPSET outside am_chipset_tick.
+                 *
+                 * node012B's nasty-off rule watches "the 68000 ...
+                 * unsatisfied for three consecutive memory cycles", and
+                 * THIS BRANCH IS THE ONLY PLACE IN THE MODEL WHERE THAT
+                 * FACT EXISTS: a pending ARBITRATED access, at a
+                 * CPU-eligible slot, refused by a claimant. The chipset
+                 * cannot reconstruct it from anything it records
+                 * (Manifest Sec 14.2 - only the arbiter sees the
+                 * refusal), which is why the pull model is inverted here
+                 * and why ADR-0036 D7 argues the inversion rather than
+                 * assuming it. It is bounded to ONE BIT, ONE CALL SITE
+                 * and ONE SCALAR the chipset alone consumes and clears;
+                 * the bus reaches no blitter internals.
+                 *
+                 * THE `waits++` BRANCH BELOW IS DELIBERATELY UNTOUCHED:
+                 * an odd-slot wait is the GRID, not a refusal - the slot
+                 * was never the 68000's to lose - and reporting it would
+                 * make every line's odd clocks look like denials.
+                 */
+                am_chipset_note_cpu_denied(bus->chipset);
             } else {
                 waits++;        /* what H-3 is a hypothesis ABOUT */
             }

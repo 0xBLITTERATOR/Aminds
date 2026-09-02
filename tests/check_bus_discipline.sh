@@ -196,8 +196,13 @@ done
 # check nobody can read the output of.
 if [ "$CHECK4_FAIL" -eq 0 ]; then
     echo "  [PASS] src/machine/ outside am_chipset.c contains zero CODE calls to"
-    echo "         am_memory_storage_write* - the disk channel is still the model's"
-    echo "         only storage-writing participant (ADR-0031 Decision 9)"
+    echo "         am_memory_storage_write* - the disk channel and the blitter are"
+    echo "         still the model's ONLY storage-writing participants, and both"
+    echo "         live in am_chipset.c (ADR-0031 D9 as amended by ADR-0036 D5:"
+    echo "         'one licensed writer' became 'two licensed writers, both in"
+    echo "         am_chipset.c'). This check sweeps by TRANSLATION UNIT, so the"
+    echo "         second writer needed no change to its logic - and that is also"
+    echo "         why keeping the blitter in am_chipset.c is load-bearing"
 fi
 
 exit $FAIL

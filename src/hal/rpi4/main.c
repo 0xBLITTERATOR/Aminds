@@ -31,7 +31,7 @@ void kernel_main(uint64_t entry_exception_level);
 /*
  * ADR-0016 C10: on the target, machine instances live in static storage
  * or .bss, never on the 16 KiB stack link.ld reserves. am_machine_t is
- * 1,311,416 bytes. This declaration is where that written rule stops
+ * 1,311,496 bytes. This declaration is where that written rule stops
  * being written and starts being linked.
  *
  * R0398 - THE FIGURE IS NOW ASSERTED, NOT WRITTEN DOWN. It was
@@ -55,11 +55,20 @@ void kernel_main(uint64_t entry_exception_level);
  * actually runs. The figure below is measured, not carried forward:
  * aarch64-none-elf-gcc 15.2.1 and the host compiler agree on it.
  *
+ * R0426: 1,311,416 -> 1,311,496, the blitter's own scalars
+ * (ADR-0036 Decision 1: eighty bytes of am_chipset_t, no allocation
+ * and no pointer). ADR-0036 D11's bounds do not list this file, and
+ * they could not: the assertion below is what FORCES a struct growth
+ * to be noticed, so a release that grows the struct must move the
+ * figure or fail the freestanding check inside `verify` - the
+ * erratum's own remedy working as intended. The deviation is recorded
+ * in releases/R0426_Blitter/docs/gate3_implementation_notes.md.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1311416u,
+_Static_assert(sizeof(am_machine_t) == 1311496u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,

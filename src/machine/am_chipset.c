@@ -662,6 +662,66 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->ser_rx_prev = 1u;
     chipset->ser_ovrun = 0u;
     /*
+     * R0426 (ADR-0036 Decision 1) - THE BLITTER, every scalar on its own
+     * line for the reason the five engine blocks above give: reset may
+     * not memset the struct, and one omission is a non-deterministic
+     * machine after a RESET instruction.
+     *
+     * ZERO FOR ALL OF THEM is convention C-BL8 over a corpus silence:
+     * node0029's "cleared by power-on reset" is written for COPCON and
+     * there is no blitter-specific reset statement anywhere in the
+     * chapter. Owner ADR-0036; trigger, a source stating a non-zero
+     * blitter reset value. BBUSY = BZERO = 0 agrees with what
+     * interpretation I-7 rendered before this release, so DMACONR is
+     * CONTINUOUS across R0426 for a machine that never blits (C-15).
+     *
+     * dma_slot_taken is here too although it is the tick's own
+     * per-colour-clock scalar: it is a field of this struct, and the
+     * memcmp determinism suites compare fields, not lifetimes.
+     */
+    chipset->blt_con0 = 0u;
+    chipset->blt_con1 = 0u;
+    chipset->blt_afwm = 0u;
+    chipset->blt_alwm = 0u;
+    chipset->blt_pt[0] = 0u;
+    chipset->blt_pt[1] = 0u;
+    chipset->blt_pt[2] = 0u;
+    chipset->blt_pt[3] = 0u;
+    chipset->blt_mod[0] = 0u;
+    chipset->blt_mod[1] = 0u;
+    chipset->blt_mod[2] = 0u;
+    chipset->blt_mod[3] = 0u;
+    chipset->blt_adat = 0u;
+    chipset->blt_bdat = 0u;
+    chipset->blt_cdat = 0u;
+    chipset->blt_a_hold = 0u;
+    chipset->blt_b_hold = 0u;
+    chipset->blt_a_old = 0u;
+    chipset->blt_b_old = 0u;
+    chipset->blt_d_hold = 0u;
+    chipset->blt_d_addr = 0u;
+    chipset->blt_width = 0u;
+    chipset->blt_height = 0u;
+    chipset->blt_word = 0u;
+    chipset->blt_row = 0u;
+    chipset->blt_d_pending = 0u;
+    chipset->blt_fill_carry = 0u;
+    chipset->blt_seq[0] = 0u;
+    chipset->blt_seq[1] = 0u;
+    chipset->blt_seq[2] = 0u;
+    chipset->blt_seq[3] = 0u;
+    chipset->blt_seq[4] = 0u;
+    chipset->blt_seq_len = 0u;
+    chipset->blt_seq_pos = 0u;
+    chipset->blt_line_dot_done = 0u;
+    chipset->blt_busy = 0u;
+    chipset->blt_zero = 0u;
+    chipset->blt_claimed = 0u;
+    chipset->blt_step_kind = (uint8_t)AM_CHIPSET_BLT_STEP_NONE;
+    chipset->blt_cpu_denied = 0u;
+    chipset->blt_deny_count = 0u;
+    chipset->dma_slot_taken = 0u;
+    /*
      * R0406: and both CIAs go to node0153's documented RES state -
      * "the port pins are set as inputs and port registers to zero ...
      * the timer control registers are set to zero and the timer latches
@@ -795,8 +855,24 @@ am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
          * All four fall out of AM_CHIPSET_DMACON_MASK, applied on the
          * write path - ONE place responsible for what the register can
          * hold, exactly as I-3's masks are.
+         *
+         * R0426 (ADR-0036 D8) - INTERPRETATION I-7 RETIRES, AND ONLY
+         * I-7. Bits 14 and 13 are now the blitter's own scalars, READ AT
+         * COMPOSITION TIME; bits 15 and 12-11 are unchanged and still
+         * fall out of the write-path mask. AM_CHIPSET_DMACON_MASK IS NOT
+         * WIDENED and must not be: BBUSY and BZERO are not storage, and
+         * a program's DMACON write can no more set them than it could
+         * before. One place still decides what the register can HOLD;
+         * this line decides what a READ SEES, which is a different
+         * question and now has a different answer.
+         *
+         * For a machine that never writes BLTSIZE both scalars are 0 and
+         * this composition is byte-identical to the R0425 one - C-15,
+         * asserted by the acceptance suite's invariance group.
          */
-        *out_value = chipset->dmacon;
+        *out_value = (uint16_t)(chipset->dmacon
+                                | (uint16_t)((uint16_t)(chipset->blt_busy != 0u) << 14)
+                                | (uint16_t)((uint16_t)(chipset->blt_zero != 0u) << 13));
         return AM_OK;
     case AM_CHIPSET_CUSTOM_ADKCONR:
         /*
@@ -989,6 +1065,15 @@ am_status_t am_chipset_custom_read(const am_chipset_t *chipset, uint8_t reg,
  * without moving the engine.
  */
 static int aud_dat_write_event(am_chipset_t *chipset, unsigned channel);
+
+/*
+ * R0426 (ADR-0036 D2/D3) - the two blitter helpers am_chipset_custom_write
+ * reaches BACKWARDS, declared here for the reason aud_dat_write_event is:
+ * the engine is defined after the write path, with the other engines, and
+ * a forward declaration is cheaper than moving a page of code.
+ */
+static uint16_t blt_rot16(const am_chipset_t *chipset, uint16_t value, uint8_t count);
+static void blt_start(am_chipset_t *chipset, uint16_t size);
 
 am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t value)
 {
@@ -1648,6 +1733,168 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         chipset->ser_per = value;
         return AM_OK;
 
+    /*
+     * ================================================================
+     * R0426 (ADR-0036 Decision 2) - THE BLITTER'S TWENTY WRITE CASES,
+     * all of them in the DIRECT-REGISTER class (they RETURN; the
+     * SET/CLR protocol and the derivation tail above belong to the four
+     * interrupt-family registers and to nothing else).
+     *
+     * WRITES LAND IMMEDIATELY, WHETHER OR NOT A BLIT IS RUNNING, and
+     * that is convention C-BL6 rather than an omission. node0124 says
+     * "When a blit is in progress, none of the blitter registers should
+     * be written" and node005D calls the result "unpredictable results";
+     * a deterministic rendering is required, and landing in the named
+     * scalar - to be read by whatever step reads it next - is the one
+     * with no hidden state. A BLTSIZE write while BBUSY = 1 RESTARTS the
+     * blit with the new size and a fresh pipeline, by running the same
+     * path a fresh start runs (also C-BL6).
+     *
+     * THE INDEX CROSSING HAPPENS HERE AND ONLY HERE: the register map's
+     * order is C, B, A, D (F-BL1, node0060) and the model's index order
+     * is A, B, C, D, so BLTCPTH writes blt_pt[2], BLTBPTH blt_pt[1],
+     * BLTAPTH blt_pt[0], BLTDPTH blt_pt[3] - and the same for the four
+     * modulos. Two spellings of one map is how the two would eventually
+     * disagree (R0410 Alternative E), so there is exactly one.
+     * ================================================================
+     */
+    case AM_CHIPSET_CUSTOM_BLTCON0:
+        chipset->blt_con0 = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTCON1:
+        chipset->blt_con1 = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTAFWM:
+        chipset->blt_afwm = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTALWM:
+        chipset->blt_alwm = value;
+        return AM_OK;
+    /*
+     * THE EIGHT POINTER HALVES, in BPLxPT's exact composing shape
+     * (F-BL5's own citation chain): PTH carries bits 18:16, PTL bits
+     * 15:1, and the whole is MASKED with AM_CHIPSET_BPL_PT_MASK after
+     * EVERY write. The width is node0020's 18-bit pointer together with
+     * node011B's "On machines with 512 KB of Chip memory, the most
+     * significant 13 bits are ignored" (32 - 13 = 19 address bits,
+     * exactly the mask), and bit 0 goes because "Because the blitter
+     * works only on words, the least significant bit of the address is
+     * ignored" (node011B) and "The least significant bit of all
+     * pointers and modulos is ignored" (node012D).
+     *
+     * THE MASK IS WHAT KEEPS THE ENGINE INSIDE CHIP RAM BY ARITHMETIC
+     * rather than by a test: a 19-bit pointer cannot reach the $C00000
+     * slow-RAM window, which is the ratified configuration's "invisible
+     * to the custom chips" as a number.
+     *
+     * BLTAPTL DOUBLES AS THE LINE ACCUMULATOR (node0020: it "is used as
+     * an accumulator register"), and the mask does not corrupt it for
+     * the documented setup: node0129's 4dy - 2dx is even by
+     * construction, so bit 0 carries nothing, and its int16 sign is bit
+     * 15, untouched by a mask that clears bits 31-19 and 0. A program
+     * loading an odd BLTAPTL loses bit 0 to the mask, which is the
+     * pointer register's own documented behaviour (C-BL4 carries the
+     * qualification).
+     */
+    case AM_CHIPSET_CUSTOM_BLTCPTH:
+        chipset->blt_pt[2] = (uint32_t)((chipset->blt_pt[2] & 0x0000FFFFu)
+                                        | (uint32_t)((uint32_t)(value & 0x0007u) << 16))
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTCPTL:
+        chipset->blt_pt[2] = (uint32_t)((chipset->blt_pt[2] & 0xFFFF0000u)
+                                        | (uint32_t)value)
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTBPTH:
+        chipset->blt_pt[1] = (uint32_t)((chipset->blt_pt[1] & 0x0000FFFFu)
+                                        | (uint32_t)((uint32_t)(value & 0x0007u) << 16))
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTBPTL:
+        chipset->blt_pt[1] = (uint32_t)((chipset->blt_pt[1] & 0xFFFF0000u)
+                                        | (uint32_t)value)
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTAPTH:
+        chipset->blt_pt[0] = (uint32_t)((chipset->blt_pt[0] & 0x0000FFFFu)
+                                        | (uint32_t)((uint32_t)(value & 0x0007u) << 16))
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTAPTL:
+        chipset->blt_pt[0] = (uint32_t)((chipset->blt_pt[0] & 0xFFFF0000u)
+                                        | (uint32_t)value)
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTDPTH:
+        chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] & 0x0000FFFFu)
+                                        | (uint32_t)((uint32_t)(value & 0x0007u) << 16))
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTDPTL:
+        chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] & 0xFFFF0000u)
+                                        | (uint32_t)value)
+                             & AM_CHIPSET_BPL_PT_MASK;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTSIZE:
+        blt_start(chipset, value);
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTCMOD:
+        chipset->blt_mod[2] = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTBMOD:
+        chipset->blt_mod[1] = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTAMOD:
+        chipset->blt_mod[0] = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTDMOD:
+        chipset->blt_mod[3] = value;
+        return AM_OK;
+    /*
+     * THE THREE DATA REGISTERS, and the two that have a shifter behave
+     * differently from the one that does not (ADR-0036 D3 step 0).
+     *
+     * "Shifts are done on immediate data as soon as it is loaded"
+     * (node012D); "The act of loading one of the data registers 'draws'
+     * the data through the machine and shifts it", with the warning
+     * that the count that matters is the one in force AT THE LOAD:
+     * "if the last person left BSHIFT to be "4", and I load BDATA with
+     * "1" and then change BSHIFT to "2", the resulting BDATA that is
+     * used is "1<<4", not "1<<2"" (node011F).
+     *
+     * SO BOTH REGISTERS ARE WRITTEN: blt_xdat takes the value as
+     * written (it is the pipeline's INPUT, and a later DMA fetch
+     * overwrites it - C-BL17), and blt_x_hold takes the LOAD-TIME
+     * ROTATION, which is what the minterm sees.
+     *
+     * C HAS NO SHIFTER (Figure 6-13 draws none), so BLTCDAT is a plain
+     * store and blt_cdat is presented directly.
+     *
+     * THE ROTATION'S FORM IS CONVENTIONAL AND SAID TO BE (C-BL13): the
+     * warning's own number "1<<4" ($0010) matches neither a rotation
+     * ($1000) nor a zero-filled right shift ($0000) of $0001, so the
+     * corpus fixes WHEN and not the arithmetic. The rotation is chosen
+     * because it is the only form under which the LINE texture keeps
+     * all sixteen bits (rotatebits.asm loads BLTBDAT with BSH = 15 and
+     * needs every bit of it), and blt_rot16 is its one spelling.
+     *
+     * LOADS LEAVE blt_a_old / blt_b_old ALONE - also C-BL13.
+     */
+    case AM_CHIPSET_CUSTOM_BLTCDAT:
+        chipset->blt_cdat = value;
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTBDAT:
+        chipset->blt_bdat = value;
+        chipset->blt_b_hold =
+            blt_rot16(chipset, value, (uint8_t)((chipset->blt_con1 >> 12) & 0x000Fu));
+        return AM_OK;
+    case AM_CHIPSET_CUSTOM_BLTADAT:
+        chipset->blt_adat = value;
+        chipset->blt_a_hold =
+            blt_rot16(chipset, value, (uint8_t)((chipset->blt_con0 >> 12) & 0x000Fu));
+        return AM_OK;
+
     default:
         return AM_ERROR_INVALID_ARGUMENT;
     }
@@ -1979,6 +2226,58 @@ am_status_t am_chipset_custom_decode(uint16_t offset, uint8_t *out_select,
     case 0x0036u: select = AM_CHIPSET_CUSTOM_JOYTEST;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     case 0x0030u: select = AM_CHIPSET_CUSTOM_SERDAT;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     case 0x0032u: select = AM_CHIPSET_CUSTOM_SERPER;   cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    /*
+     * R0426 (ADR-0036 D2) - THE BLITTER'S TWENTY ROWS, node0060's own
+     * address order and direction column: thirteen at $040-$058, four
+     * modulos at $060-$066, three data registers at $070-$074. All
+     * twenty are W - there is no readable blitter register anywhere in
+     * the map - so no READ row joins them and a CPU read of any of them
+     * keeps the window's placeholder (C-BL10, whose owner is the
+     * display milestone's placeholder decision, not this release).
+     *
+     * TWENTY EXPLICIT ROWS, for the reason R0412's forty-eight, R0413's
+     * twenty-six, R0416's seven and R0417's three are explicit (C-14).
+     *
+     * THREE ECS OFFSETS ARE ABSENT ON PURPOSE and their absence is the
+     * Roadmap's: $05A BLTCON0L, $05C BLTSIZV, $05E BLTSIZH are ECS
+     * Agnus's (F-BL12) and unassigned on OCS, so they keep the
+     * accept-and-discard placeholder - which is what makes the ECS
+     * extension purely additive when a Roadmap revision opens it.
+     *
+     * $000 BLTDDAT IS ABSENT FOR A SOURCED REASON RATHER THAN A SCOPE
+     * ONE, on both paths: node0060 calls it "Blitter destination early
+     * read (dummy address)" and node001C says outright it "cannot be
+     * read by the micro", so it joins neither direction and CC-27 is
+     * NOT extended to it.
+     *
+     * THE WHOLE BLOCK IS CDANG-PROTECTED FOR THE COPPER and nothing here
+     * arranges that: cop_move_allowed already answers "$40 to $7E ...
+     * protected by CDANG" (node0052) for every offset in this range, and
+     * these rows are the first registers that range has ever had. That
+     * is why ADR-0027 D7 could say the $40-$7E MOVEs "currently land
+     * here, because those are the blitter's and the blitter does not
+     * exist yet" - it does now, and the gate needed no change.
+     */
+    case 0x0040u: select = AM_CHIPSET_CUSTOM_BLTCON0;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0042u: select = AM_CHIPSET_CUSTOM_BLTCON1;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0044u: select = AM_CHIPSET_CUSTOM_BLTAFWM;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0046u: select = AM_CHIPSET_CUSTOM_BLTALWM;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0048u: select = AM_CHIPSET_CUSTOM_BLTCPTH;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x004Au: select = AM_CHIPSET_CUSTOM_BLTCPTL;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x004Cu: select = AM_CHIPSET_CUSTOM_BLTBPTH;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x004Eu: select = AM_CHIPSET_CUSTOM_BLTBPTL;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0050u: select = AM_CHIPSET_CUSTOM_BLTAPTH;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0052u: select = AM_CHIPSET_CUSTOM_BLTAPTL;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0054u: select = AM_CHIPSET_CUSTOM_BLTDPTH;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0056u: select = AM_CHIPSET_CUSTOM_BLTDPTL;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0058u: select = AM_CHIPSET_CUSTOM_BLTSIZE;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0060u: select = AM_CHIPSET_CUSTOM_BLTCMOD;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0062u: select = AM_CHIPSET_CUSTOM_BLTBMOD;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0064u: select = AM_CHIPSET_CUSTOM_BLTAMOD;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0066u: select = AM_CHIPSET_CUSTOM_BLTDMOD;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0070u: select = AM_CHIPSET_CUSTOM_BLTCDAT;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0072u: select = AM_CHIPSET_CUSTOM_BLTBDAT;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
+    case 0x0074u: select = AM_CHIPSET_CUSTOM_BLTADAT;  cls = AM_CHIPSET_CUSTOM_CLASS_WRITE; break;
     default:
         /* Every other offset in the window is unclaimed - H-M2's
          * no-mirrors stance, expressed once. */
@@ -2977,6 +3276,34 @@ static int cop_condition_met(const am_chipset_t *chipset,
 }
 
 /*
+ * THE BLITTER-FINISHED GATE (R0426, ADR-0036 Decision 8), the OTHER half
+ * of a WAIT's and a SKIP's condition.
+ *
+ * IR2 bit 15 is BFD, "not part of the beam counter comparison mask"
+ * (node0059/node005A) precisely because it is not a beam question at
+ * all: with BFD = 0 the Copper additionally waits for the blitter to
+ * finish, and with BFD = 1 it does not. ONE RULE FOR WAIT AND SKIP
+ * ALIKE - convention C-BL7 - because node0059 names the bit for the
+ * SKIP word and then cross-references node005D's definition rather than
+ * giving a second one.
+ *
+ * IT READS `blt_busy` AS OF THE CURRENT COLOUR CLOCK, and cop_tick runs
+ * BEFORE blt_tick, so a blit that ends in colour clock c releases a
+ * waiting Copper in c+1. That is a one-colour-clock ordering
+ * consequence of ADR-0036 D6's engine order, recorded rather than tuned,
+ * and the acceptance suite asserts it as an exact count.
+ *
+ * BEFORE R0426 THIS FUNCTION WOULD HAVE BEEN VACUOUS: with no blitter,
+ * blitter-finished was always true (interpretation I-7's own BBUSY = 0),
+ * which is why ADR-0027 could defer the bit's semantics without changing
+ * an observable - and why C-15 holds now for a machine that never blits.
+ */
+static int cop_blitter_gate(const am_chipset_t *chipset)
+{
+    return ((chipset->cop_ir2 & 0x8000u) != 0u) || (chipset->blt_busy == 0u);
+}
+
+/*
  * THE CDANG GATE - convention SRC-2, resolved on node0052's ranges:
  * "The registers that the Copper can always affect are numbered $80
  * through $FF inclusive. Those it cannot affect at all are numbered $00
@@ -3063,12 +3390,20 @@ static void cop_execute(am_chipset_t *chipset, const struct am_timing *timing)
      * distance is exactly one instruction - four bytes - because every
      * Copper instruction is two words (F-CP1).
      *
-     * BFD (IR2 bit 15) has no effect this release and the absence is a
-     * decision: with no blitter, blitter-finished is vacuously true
-     * (interpretation I-7's own BBUSY = 0), so the bit changes nothing
-     * it could change. The blitter release owns its real semantics.
+     * R0426 (ADR-0036 D8) - BFD NOW GATES THE SKIP EXACTLY AS IT GATES
+     * THE WAIT, one rule and no special case (convention C-BL7). The
+     * note this comment used to carry - "BFD has no effect this release
+     * ... the blitter release owns its real semantics" - retires here,
+     * and so does ADR-0027's matching sentence (that ADR is annotated in
+     * place).
+     *
+     * The uniform reading is the sourced one: node0059 names bit 15 "The
+     * blitter-finished-disable bit" for the SKIP word and
+     * cross-references "Using the Copper with the Blitter", node005D's
+     * definition, rather than defining a second meaning. Trigger for
+     * C-BL7: a source or a trace distinguishing SKIP's BFD from WAIT's.
      */
-    if (cop_condition_met(chipset, timing)) {
+    if (cop_condition_met(chipset, timing) && cop_blitter_gate(chipset)) {
         chipset->cop_pc = (uint32_t)(chipset->cop_pc + 4u) & AM_CHIPSET_BPL_PT_MASK;
     }
     chipset->cop_state = (uint8_t)AM_CHIPSET_COP_FETCH1;
@@ -3172,7 +3507,10 @@ static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
     }
 
     if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_WAITING) {
-        if (!cop_condition_met(chipset, timing)) {
+        /* R0426 (ADR-0036 D8): the beam comparison AND the
+         * blitter-finished gate. `cop_ir2` is retained state, so BFD is
+         * available at every re-test without a scalar of its own. */
+        if (!cop_condition_met(chipset, timing) || !cop_blitter_gate(chipset)) {
             return;
         }
         chipset->cop_state = (uint8_t)AM_CHIPSET_COP_WAKEUP;
@@ -3229,10 +3567,19 @@ static void cop_tick(am_chipset_t *chipset, const struct am_timing *timing,
 /*
  * THE SLOT MAP, IN ONE SPELLING (interpretation I-9).
  *
- * Sprite n owns slot A = $19 + 4n and slot B = $1B + 4n, n = 0..7 -
- * sprite 0 at ($19,$1B) through sprite 7 at ($35,$37), which is exactly
+ * Sprite n owns slot A = $15 + 4n and slot B = $17 + 4n, n = 0..7 -
+ * sprite 0 at ($15,$17) through sprite 7 at ($31,$33), which is exactly
  * the sixteen odd positions R0395's frozen grid classes
- * AM_SLOT_CLASS_SPRITE. Two words per channel per line and no more
+ * AM_SLOT_CLASS_SPRITE.
+ *
+ * (R0426, ADR-0036 D11, Gate 2 attempt-2 condition C5: this paragraph
+ * still read "$19 + 4n ... sprite 7 at ($35,$37)" - R0413's
+ * pre-re-anchor spelling, contradicted since R0414 by the two constants
+ * seven lines below and by ADR-0030. Comment only, no behaviour. It is
+ * corrected HERE, inside a release that would otherwise not touch it,
+ * for one specific reason: R0426 is the first release whose model
+ * DEPENDS on $35/$37 being open, and a Gate 3 implementer reading the
+ * prose first would have been misled - Manifest Sec 7.2.) Two words per channel per line and no more
  * (F-SP1, node012B's "16 cycles for sprite DMA (2 words per channel)";
  * F-SP8's reuse rule is the manual's own corroboration - a blank line
  * is needed between two usages "because only two DMA cycles per
@@ -3502,6 +3849,27 @@ static void spr_tick(am_chipset_t *chipset, const struct am_timing *timing,
          * zero-height case terminate on the line it started. */
         chipset->spr_state[channel] = (uint8_t)AM_CHIPSET_SPR_ACTIVE;
         state = (uint8_t)AM_CHIPSET_SPR_ACTIVE;
+    }
+
+    /*
+     * R0426 (ADR-0036 Decision 6) - THE SLOT IS SPENT, in ONE place that
+     * covers BOTH fetch sites below, and the placement is exact rather
+     * than convenient: every path that reaches this line goes on to
+     * exactly one of the two `if (can_fetch)` blocks - the display-word
+     * fetch or the control-pair fetch - so the channel transfers in this
+     * colour clock IF AND ONLY IF `can_fetch` is true here. The paths
+     * that fetch nothing (WAIT_VSTART with no match, a shut gate, a
+     * non-sprite hpos) have all returned above, and their slots stay
+     * OPEN for the blitter, which is node012B's own rule.
+     *
+     * A DENIED slot (bpl_claimed) and a line-0 slot are inside
+     * `can_fetch` already, so a sprite that fetches nothing because the
+     * bitplane engine took the colour clock does not also mark the slot
+     * spent - the bitplane engine's own `bpl_claimed` is what closes it,
+     * through the blitter's third open-slot test.
+     */
+    if (can_fetch) {
+        chipset->dma_slot_taken = 1u;
     }
 
     if (state == (uint8_t)AM_CHIPSET_SPR_ACTIVE
@@ -3860,6 +4228,20 @@ static void aud_service(am_chipset_t *chipset, unsigned channel,
         chipset->aud_ptr[channel] = chipset->aud_lc[channel] & AM_CHIPSET_BPL_PT_MASK;
     }
     (void)am_memory_storage_read16(storage, chipset->aud_ptr[channel], &word);
+    /*
+     * R0426 (ADR-0036 Decision 6) - THE SLOT IS SPENT, set at the point
+     * the channel ACTUALLY TRANSFERS. aud_service IS aud_tick's transfer
+     * point: a channel with no request pending, a shut gate or a NULL
+     * view has already returned above, and its slot stays OPEN for the
+     * blitter (node012B). D11.7 names `aud_tick`; the assignment is one
+     * function deeper because that is where the transfer is, and the
+     * alternative - a return value the caller needs only for a grep -
+     * would change a signature to satisfy a check. Recorded as a bounded
+     * deviation in the release's Gate 3 notes;
+     * tests/check_blitter_structure.sh names this function in the
+     * writer set.
+     */
+    chipset->dma_slot_taken = 1u;
     chipset->aud_ptr[channel] =
         (uint32_t)(chipset->aud_ptr[channel] + 2u) & AM_CHIPSET_BPL_PT_MASK;
     chipset->aud_dr[channel] = 0u;
@@ -4246,15 +4628,29 @@ static void dsk_tick(am_chipset_t *chipset, const struct am_timing *timing,
             return;
         }
         /*
-         * THE WRITE ITSELF - the release's structural centre, and the
-         * only call to am_memory_storage_write16 in src/machine/
-         * outside its own defining translation unit
-         * (tests/check_bus_discipline.sh's fourth check is what keeps
-         * that true).
+         * THE WRITE ITSELF - R0416's structural centre, and the FIRST of
+         * the two calls to am_memory_storage_write16 in src/machine/
+         * outside its own defining translation unit (R0426's blitter is
+         * the second; ADR-0031 Decision 9's "one licensed writer" became
+         * "two licensed writers, both in am_chipset.c" at ADR-0036 D5).
+         * tests/check_bus_discipline.sh's fourth check sweeps by
+         * TRANSLATION UNIT and so still holds unchanged - which is also
+         * why keeping the blitter in THIS file is load-bearing rather
+         * than merely economical.
          */
         (void)am_memory_storage_write16(storage, chipset->dsk_pt, chipset->dsk_dat);
         chipset->dsk_datpend = 0u;
     }
+
+    /*
+     * R0426 (ADR-0036 Decision 6) - THE SLOT IS SPENT. Set at the point
+     * the channel ACTUALLY TRANSFERS, which is here and not at the slot
+     * test above: a slot the controller reaches with nothing pending
+     * returns before this line and stays OPEN for the blitter, which is
+     * node012B's own rule ("If a device does not request one of its
+     * allocated time slots, the slot is open for other uses").
+     */
+    chipset->dma_slot_taken = 1u;
 
     /*
      * node0192, transcribed: "As each data word is transferred, the
@@ -4552,6 +4948,871 @@ static void ser_tick(am_chipset_t *chipset, int *changed)
     ser_rx(chipset, changed);
 }
 
+/*
+ * ====================================================================
+ * R0426 - THE BLITTER (ADR-0036 Decisions 3, 4, 5, 6, 7, 8).
+ *
+ * The machine's LAST Agnus DMA engine and its FOURTH engine class. The
+ * five before it are fixed-slot or fixed-class participants; this one is
+ * none of those, and the four differences are what made it new
+ * architecture rather than another channel:
+ *
+ *   IT HAS NO SLOT OF ITS OWN. Bitplanes, Copper, sprites, disk and
+ *   audio each own positions on R0395's frozen grid. The blitter takes
+ *   ANY OPEN SLOT - odd or even, in any class the fixed engines leave
+ *   unused this colour clock (node012B: "If a device does not request
+ *   one of its allocated time slots, the slot is open for other uses").
+ *   Its bus behaviour is therefore a function of EVERY OTHER ENGINE's
+ *   behaviour in the same colour clock, which is why blt_tick runs LAST
+ *   and why that placement is a CONSTRAINT rather than a convention.
+ *
+ *   IT IS A PRIORITY PARTICIPANT WITH A YIELD RULE. Display > Copper >
+ *   blitter > 68000 (node012B: "The lowest priorities are assigned to
+ *   the blitter and the 68000, in that order"), and with BLTPRI = 0 it
+ *   gives one CPU-eligible slot back after the 68000 has been
+ *   "unsatisfied for three consecutive memory cycles". No engine before
+ *   it had a decision to make ABOUT the CPU.
+ *
+ *   IT WRITES MEMORY AT A PROGRAM-CHOSEN ADDRESS STREAM - the SECOND
+ *   storage-writing participant after the disk channel, and the first
+ *   whose write timing a program can observe with ordinary loads.
+ *
+ *   ITS PER-WORD CYCLE COUNT VARIES WITH THE CHANNEL MIX (Table 6-2):
+ *   two slots to four, with a one-word write pipeline and a terminal
+ *   flush.
+ *
+ * THE SPECIFICATION IS ADR-0036 D3-D8, and this file transcribes it
+ * rather than paraphrasing it. Where a decision is a CONVENTION the
+ * comment says so and names it (C-BL1 .. C-BL19), so the divergence
+ * from silence stays visible in the code and not only in a document.
+ *
+ * IT STAYS IN am_chipset.c, AND THAT IS LOAD-BEARING RATHER THAN MERELY
+ * ECONOMICAL (ADR-0036 D5): tests/check_bus_discipline.sh's fourth
+ * check sweeps src/machine/ by TRANSLATION UNIT and exempts this file
+ * BY NAME as the licensed storage writer, so a future split into an
+ * am_blitter.c would trip the guard. Recorded here so a later
+ * maintenance release discovers the coupling in a comment and not in a
+ * failing check.
+ * ====================================================================
+ */
+
+/*
+ * THE BLITCON FIELDS, IN ONE SPELLING (ADR-0036 D3/D4, F-BL2/F-BL3).
+ *
+ * FCI IS BIT 2, and that is an adjudication rather than a reading:
+ * node001A's register map prints FCI 02 / IFE 03 / EFE 04, while
+ * node0122's prose calls FCI "bit 3". The register summary wins (Gate 0
+ * protocol, family B-ii); the prose is the recorded outlier.
+ *
+ * BLTCON1 BIT 1 IS TWO DIFFERENT BITS depending on bit 0: DESC while
+ * LINE = 0, SING (ONEDOT) while LINE = 1. Both names are here, and
+ * every consumer tests LINE first.
+ */
+#define BLT_CON0_ASH(c)   ((uint8_t)(((c) >> 12) & 0x000Fu))
+#define BLT_CON1_BSH(c)   ((uint8_t)(((c) >> 12) & 0x000Fu))
+#define BLT_USEA          ((uint16_t)0x0800u)
+#define BLT_USEB          ((uint16_t)0x0400u)
+#define BLT_USEC          ((uint16_t)0x0200u)
+#define BLT_USED          ((uint16_t)0x0100u)
+#define BLT_LF(c)         ((uint8_t)((c) & 0x00FFu))
+#define BLT_EFE           ((uint16_t)0x0010u)  /* BLTCON1 bit 4 */
+#define BLT_IFE           ((uint16_t)0x0008u)  /* BLTCON1 bit 3 */
+#define BLT_FCI           ((uint16_t)0x0004u)  /* BLTCON1 bit 2 - node001A */
+#define BLT_DESC          ((uint16_t)0x0002u)  /* BLTCON1 bit 1, LINE = 0 */
+#define BLT_LINE          ((uint16_t)0x0001u)  /* BLTCON1 bit 0 */
+#define BLT_SIGN          ((uint16_t)0x0040u)  /* BLTCON1 bit 6, LINE = 1 */
+#define BLT_SUD           ((uint16_t)0x0010u)  /* BLTCON1 bit 4, LINE = 1 */
+#define BLT_SUL           ((uint16_t)0x0008u)  /* BLTCON1 bit 3, LINE = 1 */
+#define BLT_AUL           ((uint16_t)0x0004u)  /* BLTCON1 bit 2, LINE = 1 */
+#define BLT_SING          ((uint16_t)0x0002u)  /* BLTCON1 bit 1, LINE = 1 */
+
+/*
+ * THE LOAD-TIME ROTATION (ADR-0036 D3 step 0, convention C-BL13).
+ *
+ * Both halves of the 32-bit shifter hold the written word and the whole
+ * is rotated RIGHT by the count - which is what makes it a rotation
+ * rather than a shift, and the reason it is a rotation is the LINE
+ * texture: rotatebits.asm loads BLTBDAT with BSH = 15 and needs all
+ * sixteen bits to survive, which a zero fill would not allow.
+ *
+ * THE DIRECTION FOLLOWS DESC AS OF THE WRITE (C-BL13, attempt-1 c10),
+ * and only while LINE = 0: with LINE = 1 that bit is SING and the
+ * rotation is always rightward, which is exactly what D4 needs -
+ * ror16($8000, START) = $8000 >> START, the pixel's bit.
+ */
+static uint16_t blt_rot16(const am_chipset_t *chipset, uint16_t value, uint8_t count)
+{
+    uint8_t n = (uint8_t)(count & 0x0Fu);
+    int left = ((chipset->blt_con1 & BLT_LINE) == 0u)
+               && ((chipset->blt_con1 & BLT_DESC) != 0u);
+
+    if (n == 0u) {
+        return value;
+    }
+    if (left) {
+        return (uint16_t)(((uint32_t)value << n) | ((uint32_t)value >> (16u - n)));
+    }
+    return (uint16_t)(((uint32_t)value >> n) | ((uint32_t)value << (16u - n)));
+}
+
+/*
+ * A MODULO, AS THE HARDWARE CONSUMES IT (F-BL5): signed 16-bit with bit
+ * 0 ignored - node012D, "The least significant bit of all pointers and
+ * modulos is ignored". The clear happens BEFORE the sign extension, so
+ * $FFFF is -2 and not -1.
+ */
+static int32_t blt_modulo(uint16_t raw)
+{
+    return (int32_t)(int16_t)(uint16_t)(raw & 0xFFFEu);
+}
+
+/*
+ * THE MINTERM (ADR-0036 D3 step 5, F-BL2's Table 6-1), evaluated
+ * BITWISE over all sixteen bits at once.
+ *
+ * node011C's truth table numbers the LF positions with A as the MSB:
+ * bit 7 = ABC, 6 = AB~C, 5 = A~BC, 4 = A~B~C, 3 = ~ABC, 2 = ~AB~C,
+ * 1 = ~A~BC, 0 = ~A~B~C. Three checks the corpus supplies for free:
+ * $CA = AB + ~AC (node011F's cookie-cut, and rotatebits.asm's $0BCA),
+ * $FA = A + C (simpleline.asm's $0BFA), $4A = AB~C + ~AC (node001A's
+ * line XOR form).
+ */
+static uint16_t blt_minterm(uint8_t lf, uint16_t a, uint16_t b, uint16_t c)
+{
+    uint16_t na = (uint16_t)~a;
+    uint16_t nb = (uint16_t)~b;
+    uint16_t nc = (uint16_t)~c;
+    uint16_t d = 0u;
+
+    if ((lf & 0x80u) != 0u) { d = (uint16_t)(d | (uint16_t)(a  & b  & c )); }
+    if ((lf & 0x40u) != 0u) { d = (uint16_t)(d | (uint16_t)(a  & b  & nc)); }
+    if ((lf & 0x20u) != 0u) { d = (uint16_t)(d | (uint16_t)(a  & nb & c )); }
+    if ((lf & 0x10u) != 0u) { d = (uint16_t)(d | (uint16_t)(a  & nb & nc)); }
+    if ((lf & 0x08u) != 0u) { d = (uint16_t)(d | (uint16_t)(na & b  & c )); }
+    if ((lf & 0x04u) != 0u) { d = (uint16_t)(d | (uint16_t)(na & b  & nc)); }
+    if ((lf & 0x02u) != 0u) { d = (uint16_t)(d | (uint16_t)(na & nb & c )); }
+    if ((lf & 0x01u) != 0u) { d = (uint16_t)(d | (uint16_t)(na & nb & nc)); }
+    return d;
+}
+
+/*
+ * THE PER-WORD SLOT TEMPLATE (ADR-0036 D5, F-BL8, node012A's tick rule -
+ * four ticks per word, +2 with B, +2 with C and D both; one slot = two
+ * ticks = one colour clock).
+ *
+ *     [A if A in U][B if B in U][C if C in U][D if D in U]
+ *     [IDLE x (N - count so far)],   N = 2 + [B in U] + [C in U and D in U]
+ *
+ * THE TEMPLATE HOLDS N SLOTS FOR EVERY WORD, THE LAST INCLUDED, and that
+ * is convention C-BL19 taken against six printed rows of Table 6-2
+ * (C, 8, 6, 4, 2, 1) which truncate the last word's trailing idles.
+ * node012A's cost rule has no last-word exception, the table calls
+ * itself an illustration, and a last-word rule that depends on the USE
+ * code - six codes truncate, nine do not - is more state than the
+ * uniform template. THE TRUNCATION IS OBSERVABLE and is not hidden:
+ * BBUSY's clear and the BLIT latch land up to two colour clocks later
+ * under the model than under those six printed rows. Trigger: a hardware
+ * bus trace of a blit tail.
+ *
+ * EVERY ENTRY HOLDS A SLOT, IDLE INCLUDED - C-BL1, REVERSED from the
+ * Gate 0 record's draft on two primary statements: BLTPRI is "preventing
+ * micro from stealing any bus cycles while blitter DMA is running"
+ * (node002F), and with nasty on the blitter will "keep the bus for every
+ * available Chip memory cycle" (node012B). Idle cycles are Table 6-2's
+ * own "-" entries, part of the blit's cycle; a blit that gave them away
+ * would let the micro steal cycles while blitter DMA is running, which
+ * is the thing node002F says BLTPRI prevents.
+ */
+static void blt_build_sequence(am_chipset_t *chipset)
+{
+    uint16_t con0 = chipset->blt_con0;
+    uint8_t n;
+    uint8_t len = 0u;
+
+    if ((chipset->blt_con1 & BLT_LINE) != 0u) {
+        /*
+         * LINE MODE: exactly four slots per pixel (node012A: 8 ticks per
+         * pixel), [C-fetch or IDLE][IDLE][IDLE][D-write or IDLE] -
+         * convention C-BL3, the read-early/write-late shape of the area
+         * pipeline with the PIXEL'S OWN WRITE IN ITS OWN CYCLE, which is
+         * what lets two consecutive pixels in one word see each other. A
+         * and B never reach memory whatever USEA/USEB say (C-BL14). No
+         * flush: the blit completes at the last pixel's D slot.
+         */
+        chipset->blt_seq[0] = (uint8_t)(((con0 & BLT_USEC) != 0u)
+                                        ? AM_CHIPSET_BLT_STEP_C
+                                        : AM_CHIPSET_BLT_STEP_IDLE);
+        chipset->blt_seq[1] = (uint8_t)AM_CHIPSET_BLT_STEP_IDLE;
+        chipset->blt_seq[2] = (uint8_t)AM_CHIPSET_BLT_STEP_IDLE;
+        chipset->blt_seq[3] = (uint8_t)(((con0 & BLT_USED) != 0u)
+                                        ? AM_CHIPSET_BLT_STEP_D
+                                        : AM_CHIPSET_BLT_STEP_IDLE);
+        chipset->blt_seq[4] = (uint8_t)AM_CHIPSET_BLT_STEP_NONE;
+        chipset->blt_seq_len = 4u;
+        chipset->blt_seq_pos = 0u;
+        return;
+    }
+
+    n = (uint8_t)(2u
+                  + (((con0 & BLT_USEB) != 0u) ? 1u : 0u)
+                  + ((((con0 & BLT_USEC) != 0u) && ((con0 & BLT_USED) != 0u)) ? 1u : 0u));
+
+    if ((con0 & BLT_USEA) != 0u) { chipset->blt_seq[len++] = (uint8_t)AM_CHIPSET_BLT_STEP_A; }
+    if ((con0 & BLT_USEB) != 0u) { chipset->blt_seq[len++] = (uint8_t)AM_CHIPSET_BLT_STEP_B; }
+    if ((con0 & BLT_USEC) != 0u) { chipset->blt_seq[len++] = (uint8_t)AM_CHIPSET_BLT_STEP_C; }
+    if ((con0 & BLT_USED) != 0u) { chipset->blt_seq[len++] = (uint8_t)AM_CHIPSET_BLT_STEP_D; }
+    while (len < n) { chipset->blt_seq[len++] = (uint8_t)AM_CHIPSET_BLT_STEP_IDLE; }
+    chipset->blt_seq[4] = (uint8_t)AM_CHIPSET_BLT_STEP_NONE;
+    chipset->blt_seq_len = len;
+    chipset->blt_seq_pos = 0u;
+}
+
+/*
+ * THE BLTSIZE WRITE (ADR-0036 D2), the one register whose write STARTS
+ * something.
+ *
+ * w = bits 5-0 with 0 meaning 64, h = bits 15-6 with 0 meaning 1024
+ * (F-BL4) - the arithmetic that makes the printed listing's own
+ * "do a 1024x64 word blit (128K)" a BLTSIZE of $0000.
+ *
+ * BBUSY IS SET AT THE WRITE, and the chip generation is why: the A500 is
+ * a Fat Agnus 8370/8371 (node0005), and node0123's Fat Agnus statement
+ * is the one that applies. node0123's double-btst idiom ("The first
+ * 'test' of the blitter done bit may not return the correct result, but
+ * the second will") is offered for the OLDER Agnus and discriminates
+ * nothing here - it is a COMPATIBILITY check in the acceptance suite,
+ * not a probe of this instant.
+ *
+ * blt_a_old AND blt_b_old GO TO ZERO because "For the first word of the
+ * blit, zeros are shifted in" (node011F) - and they are NOT reset per
+ * row, because "on all other rows the blitter will shift in the bits
+ * that it shifted out of the previous row".
+ *
+ * A WRITE WHILE BBUSY = 1 RESTARTS THE BLIT, by running this same path:
+ * convention C-BL6, over node0124's "none of the blitter registers
+ * should be written" and node005D's "unpredictable results".
+ */
+static void blt_start(am_chipset_t *chipset, uint16_t size)
+{
+    uint16_t w = (uint16_t)(size & 0x003Fu);
+    uint16_t h = (uint16_t)((size >> 6) & 0x03FFu);
+
+    chipset->blt_width = (uint16_t)((w == 0u) ? 64u : w);
+    chipset->blt_height = (uint16_t)((h == 0u) ? 1024u : h);
+    chipset->blt_word = 0u;
+    chipset->blt_row = 0u;
+    chipset->blt_a_old = 0u;
+    chipset->blt_b_old = 0u;
+    chipset->blt_d_pending = 0u;
+    chipset->blt_line_dot_done = 0u;
+    chipset->blt_busy = 1u;
+    chipset->blt_zero = 1u;
+    chipset->blt_deny_count = 0u;
+    blt_build_sequence(chipset);
+}
+
+/*
+ * ONE WORD OF THE AREA DATAPATH (ADR-0036 D3 steps 1-9), evaluated ONCE
+ * per word at the instant blt_step fixes.
+ *
+ * A IS RE-DERIVED PER WORD WHETHER OR NOT USEA IS SET, and that is a
+ * FINDING rather than a convention (the Gate 0 record's F-BL6 is
+ * annotated with it). node011F's "About disabling" says "Disabling a
+ * channel simply turns off the memory fetches for that channel; all
+ * other operations are still performed, only from a constant value
+ * stored in the channel's data register", and it is written for the A
+ * row mask of Figure 6-4, whose "alternative but more subtle way" (A
+ * preloaded $FFFF, ASH 5, AFWM $FFFF, ALWM $FE00) the manual states is
+ * equivalent to ASH 0 / AFWM $07FF / ALWM $FFF0 on a two-word row. Only
+ * this rule reproduces it: word 0 = $07FF, word 1 = $FFF0, the next
+ * row's word 0 = $07FF again. The acceptance suite asserts both forms
+ * produce identical rows.
+ *
+ * B IS PRESENTED AS LOADED when USEB is clear - node011F's warning
+ * example, "the resulting BDATA that is used is "1<<4"", which is the
+ * count at the LOAD and not at use. The two channels therefore follow
+ * DIFFERENT rules, each on its own worked example, and the
+ * cross-application is C-BL13's conventional residue: the corpus has two
+ * general statements that conflict for a disabled channel with a
+ * non-zero shift, and exactly one worked example each, on different
+ * channels.
+ *
+ * THE MASKS ARE APPLIED BEFORE THE SHIFTER (Figure 6-13, node011F:
+ * "These masks are "anded" with the source data, before any shifts are
+ * applied"), and the MASKED word is what feeds "A old" - the figure's
+ * mask-OR output goes to both.
+ */
+static void blt_area_word(am_chipset_t *chipset)
+{
+    uint16_t con0 = chipset->blt_con0;
+    uint16_t con1 = chipset->blt_con1;
+    uint8_t ash = BLT_CON0_ASH(con0);
+    uint8_t bsh = BLT_CON1_BSH(con1);
+    int desc = ((con1 & BLT_DESC) != 0u);
+    uint16_t w = chipset->blt_word;
+    uint16_t last = (uint16_t)(chipset->blt_width - 1u);
+    uint16_t a_src = chipset->blt_adat;
+    uint16_t a;
+    uint16_t b;
+    uint16_t c;
+    uint16_t d;
+    unsigned ch;
+
+    /* Step 1: the A input and its two masks (w counts words IN FETCH
+     * ORDER, so in descending mode the FIRST-word mask lands on the
+     * row's rightmost word - node0120). Both apply when W = 1. */
+    if (w == 0u) { a_src = (uint16_t)(a_src & chipset->blt_afwm); }
+    if (w == last) { a_src = (uint16_t)(a_src & chipset->blt_alwm); }
+
+    /* Step 2: the A barrel shifter, the 32-bit {old, new} window. With
+     * ASH = 0 both forms reduce to a_src. */
+    if (!desc) {
+        a = (uint16_t)((((uint32_t)chipset->blt_a_old << 16) | (uint32_t)a_src) >> ash);
+    } else {
+        a = (uint16_t)(((((uint32_t)a_src << 16) | (uint32_t)chipset->blt_a_old) << ash) >> 16);
+    }
+    chipset->blt_a_old = a_src;
+    chipset->blt_a_hold = a;
+
+    /* Step 3: B. Shifted per word only when the channel is ENABLED; with
+     * USEB clear the load-time value stands (node011F's warning). No
+     * masks - the masks are A's alone (Figure 6-13). */
+    if ((con0 & BLT_USEB) != 0u) {
+        if (!desc) {
+            b = (uint16_t)((((uint32_t)chipset->blt_b_old << 16) | (uint32_t)chipset->blt_bdat) >> bsh);
+        } else {
+            b = (uint16_t)(((((uint32_t)chipset->blt_bdat << 16) | (uint32_t)chipset->blt_b_old) << bsh) >> 16);
+        }
+        chipset->blt_b_old = chipset->blt_bdat;
+        chipset->blt_b_hold = b;
+    } else {
+        b = chipset->blt_b_hold;
+    }
+
+    /* Step 4: C has no shifter and no mask. */
+    c = chipset->blt_cdat;
+
+    /* Step 5: the minterm. */
+    d = blt_minterm(BLT_LF(con0), a, b, c);
+
+    /*
+     * Step 6: AREA FILL (node0122), verified bit-exactly against all
+     * four of the manual's own worked words. The carry is reloaded from
+     * FCI at word 0 of EVERY ROW - "the starting fill state beginning at
+     * the rightmost edge of each line" - and then chains bit 0 upward
+     * within the word and word to word within the row.
+     *
+     * IFE WINS WHEN BOTH IFE AND EFE ARE SET (C-BL15): the corpus
+     * defines neither the combination nor a priority, and the inclusive
+     * form is the exclusive form OR-ed with the carry, so it is the
+     * superset - the reading that invents the least.
+     *
+     * THE MECHANISM RUNS WHATEVER DESC IS, and the consequence is
+     * REPRODUCED RATHER THAN PAPERED OVER (C-BL15's other half): in
+     * ascending mode the carry chains from a word to the word to its
+     * RIGHT, which is exactly why node012D says fill "only works
+     * correctly in descending mode".
+     */
+    if ((con1 & (BLT_IFE | BLT_EFE)) != 0u) {
+        uint16_t out = 0u;
+        unsigned i;
+
+        if (w == 0u) {
+            chipset->blt_fill_carry = (uint8_t)(((con1 & BLT_FCI) != 0u) ? 1u : 0u);
+        }
+        for (i = 0u; i < 16u; i++) {
+            uint8_t in = (uint8_t)((d >> i) & 1u);
+            uint8_t bit = (uint8_t)(((con1 & BLT_IFE) != 0u)
+                                    ? (uint8_t)(in | chipset->blt_fill_carry)
+                                    : (uint8_t)(in ^ chipset->blt_fill_carry));
+
+            chipset->blt_fill_carry = (uint8_t)(chipset->blt_fill_carry ^ in);
+            if (bit != 0u) { out = (uint16_t)(out | (uint16_t)(1u << i)); }
+        }
+        d = out;
+    }
+
+    /*
+     * Step 7: ZERO DETECT, on the FILL OUTPUT, on every word, and
+     * WHETHER OR NOT USED - node0126: "zero bits for all destination
+     * bits, even if those destination bits are not written due to the D
+     * DMA channel being disabled".
+     */
+    if (d != 0u) { chipset->blt_zero = 0u; }
+
+    /*
+     * Step 8: the destination pipeline. The WRITE happens in a later
+     * slot (D5); what happens now is the latch and the address, and the
+     * pointer advances in step 9 so that node0020's "after the blitter
+     * is finished, it will contain the last data address (plus increment
+     * and modulo)" holds whatever the flush timing.
+     */
+    if ((con0 & BLT_USED) != 0u) {
+        chipset->blt_d_hold = d;
+        chipset->blt_d_addr = chipset->blt_pt[3];
+        chipset->blt_d_pending = 1u;
+    }
+
+    /*
+     * Step 9: the pointer advance, for each channel that TRANSFERRED
+     * this word. A DISABLED CHANNEL'S POINTER DOES NOT MOVE (C-BL17):
+     * "no memory cycles will be executed for that channel" (node011B),
+     * and a pointer that is never used has no reason to change.
+     */
+    for (ch = 0u; ch < 4u; ch++) {
+        int32_t delta;
+
+        if ((con0 & (uint16_t)(BLT_USEA >> ch)) == 0u) { continue; }
+        delta = desc ? -2 : 2;
+        if (w == last) {
+            delta += desc ? -blt_modulo(chipset->blt_mod[ch]) : blt_modulo(chipset->blt_mod[ch]);
+        }
+        chipset->blt_pt[ch] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[ch] + delta)
+                                         & AM_CHIPSET_BPL_PT_MASK);
+    }
+}
+
+/*
+ * ONE PIXEL OF THE LINE DATAPATH (ADR-0036 D4), evaluated at the pixel's
+ * FOURTH slot so that the pixel's own write is in its own cycle.
+ *
+ * THE MACHINE IS THE CLASSIC BRESENHAM AT TWICE THE SCALE (C-BL4), which
+ * is what node0129's three coefficients are: BLTAPTL = 4dy - 2dx (the
+ * error term 2dy - dx doubled), BLTAMOD = 4(dy - dx), BLTBMOD = 4dy. The
+ * accumulator IS BLTAPTL - node0020, "used as an accumulator register" -
+ * so the program's initial SIGN is simply the sign of the value it
+ * loaded, and a program loading an inconsistent SIGN is followed for the
+ * first pixel only.
+ *
+ * OCTANT DECODING (F-BL3, derived on all eight rows of Table 6-3 against
+ * Figure 6-8): SUD = 1 iff the major axis is horizontal, AUL = 1 iff the
+ * major step is negative (left, or up), SUL = 1 iff the minor step is
+ * negative.
+ *
+ * THE TEXTURE IS ONE BIT, REPLICATED (C-BL5). Pixel k reads bit 0 of the
+ * load-rotated B value, which rotates LEFT one bit after every pixel -
+ * unfolded, bit ((BSH - k) mod 16) of the word the program wrote. With
+ * BSH = 15 that is bit 15-k, which is what rotatebits.asm's stated
+ * purpose requires. The B WORD presented to the minterm is that single
+ * bit replicated across all sixteen: a rotation of the whole word cannot
+ * place texture bit (15-k) at the pixel position (15-START) for every
+ * START, yet the listing transposes correctly for any bit number.
+ *
+ * TIE RULE: SIGN = 0 for acc = 0 (node0129's "< 0" test), so a zero
+ * error term takes the minor step - C-BL4's tie convention, trigger a
+ * hardware pixel dump of a line with a zero initial term.
+ */
+static void blt_line_pixel(am_chipset_t *chipset, struct am_memory *storage)
+{
+    uint16_t con0 = chipset->blt_con0;
+    uint16_t con1 = chipset->blt_con1;
+    uint16_t a = (uint16_t)(chipset->blt_a_hold & chipset->blt_afwm & chipset->blt_alwm);
+    uint16_t b = (uint16_t)(((chipset->blt_b_hold & 1u) != 0u) ? 0xFFFFu : 0x0000u);
+    uint16_t c = chipset->blt_cdat;
+    uint16_t d = blt_minterm(BLT_LF(con0), a, b, c);
+    int sud = ((con1 & BLT_SUD) != 0u);
+    int aul = ((con1 & BLT_AUL) != 0u);
+    int sul = ((con1 & BLT_SUL) != 0u);
+    int horiz_left;
+    int horiz;
+    int vert_up;
+    int i;
+
+    if (d != 0u) { chipset->blt_zero = 0u; }
+
+    /*
+     * THE WRITE, and ONEDOT suppresses the WRITE ONLY - not the slot and
+     * not the pixel. node001A's SING: "Single bit per horizontal line
+     * for use with subsequent area fill".
+     */
+    if ((con0 & BLT_USED) != 0u
+            && !(((con1 & BLT_SING) != 0u) && chipset->blt_line_dot_done != 0u)) {
+        (void)am_memory_storage_write16(storage, chipset->blt_pt[3], d);
+        chipset->blt_line_dot_done = 1u;
+    }
+
+    /*
+     * THE ADVANCE, AFTER the pixel, so pixel 0 is (x1, y1) exactly. The
+     * two steps are taken in node0129's own order: the minor step and
+     * BLTAMOD when SIGN is clear, BLTBMOD alone when it is set; then the
+     * major step always; then SIGN is recomputed from the accumulator.
+     *
+     * Each of the two steps is applied through the same pair of
+     * primitives below, so "which axis" and "which direction" are
+     * decided once each, from SUD/AUL/SUL, and never spelled twice.
+     */
+    for (i = 0; i < 2; i++) {
+        int major = (i == 1);
+
+        if (i == 0) {
+            if ((con1 & BLT_SIGN) == 0u) {
+                chipset->blt_pt[0] =
+                    (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[0]
+                                          + blt_modulo(chipset->blt_mod[0]))
+                               & AM_CHIPSET_BPL_PT_MASK);
+            } else {
+                chipset->blt_pt[0] =
+                    (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[0]
+                                          + blt_modulo(chipset->blt_mod[1]))
+                               & AM_CHIPSET_BPL_PT_MASK);
+                continue;       /* SIGN set: no minor step this pixel */
+            }
+        }
+
+        horiz = major ? sud : !sud;
+        horiz_left = major ? aul : sul;
+        vert_up = major ? aul : sul;
+
+        if (horiz) {
+            /*
+             * A HORIZONTAL STEP MOVES THE PIXEL BIT - node001A, "The A
+             * bit is automatically moved across the word by the
+             * hardware" - and when the bit leaves the word the C and D
+             * pointers follow it to the next word.
+             */
+            if (!horiz_left) {
+                chipset->blt_a_hold = (uint16_t)(chipset->blt_a_hold >> 1);
+                if (chipset->blt_a_hold == 0u) {
+                    chipset->blt_a_hold = 0x8000u;
+                    chipset->blt_pt[2] = (uint32_t)((chipset->blt_pt[2] + 2u)
+                                                    & AM_CHIPSET_BPL_PT_MASK);
+                    chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] + 2u)
+                                                    & AM_CHIPSET_BPL_PT_MASK);
+                }
+            } else {
+                chipset->blt_a_hold = (uint16_t)((uint32_t)chipset->blt_a_hold << 1);
+                if (chipset->blt_a_hold == 0u) {
+                    chipset->blt_a_hold = 0x0001u;
+                    chipset->blt_pt[2] = (uint32_t)((chipset->blt_pt[2] - 2u)
+                                                    & AM_CHIPSET_BPL_PT_MASK);
+                    chipset->blt_pt[3] = (uint32_t)((chipset->blt_pt[3] - 2u)
+                                                    & AM_CHIPSET_BPL_PT_MASK);
+                }
+            }
+        } else {
+            int32_t cm = blt_modulo(chipset->blt_mod[2]);
+            int32_t dm = blt_modulo(chipset->blt_mod[3]);
+
+            if (vert_up) { cm = -cm; dm = -dm; }
+            chipset->blt_pt[2] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[2] + cm)
+                                            & AM_CHIPSET_BPL_PT_MASK);
+            chipset->blt_pt[3] = (uint32_t)((uint32_t)((int32_t)chipset->blt_pt[3] + dm)
+                                            & AM_CHIPSET_BPL_PT_MASK);
+            chipset->blt_line_dot_done = 0u;    /* a new scan line - ONEDOT */
+        }
+    }
+
+    /*
+     * SIGN IS RECOMPUTED FROM THE ACCUMULATOR'S LOW WORD, and written
+     * back into BLTCON1. The register is WRITE-ONLY, so the mutation has
+     * no register-read observable; the acceptance suite reads the scalar.
+     */
+    if (((int16_t)(uint16_t)(chipset->blt_pt[0] & 0xFFFFu)) < 0) {
+        chipset->blt_con1 = (uint16_t)(chipset->blt_con1 | BLT_SIGN);
+    } else {
+        chipset->blt_con1 = (uint16_t)(chipset->blt_con1 & (uint16_t)~BLT_SIGN);
+    }
+
+    /* The texture advances one bit per pixel, ONEDOT-suppressed pixels
+     * included (C-BL5). */
+    chipset->blt_b_hold = (uint16_t)((uint32_t)((uint32_t)chipset->blt_b_hold << 1)
+                                     | (uint32_t)(chipset->blt_b_hold >> 15)) ;
+}
+
+/*
+ * THE END INSTANT (ADR-0036 D5/D8): the colour clock in which the last
+ * step executes - the flush D, the last pixel's D slot, or the last idle
+ * of a blit with no pending destination - is the colour clock in which
+ * BBUSY clears and the BLIT interrupt is latched AND PRESENTED.
+ *
+ * PRESENTED IN THE SAME COLOUR CLOCK is what the derivation block's move
+ * to the tail of am_chipset_tick buys, and it is why this function takes
+ * `changed`: blt_tick feeds the same flag aud_tick, dsk_tick and
+ * ser_tick feed, and the ONE in-tick derive_ipl call now runs after it.
+ * ADR-0023 Decision 3 is not amended - still exactly one in-tick call,
+ * still after the CIA streams and the edge sampling.
+ */
+static void blt_finish(am_chipset_t *chipset, int *changed)
+{
+    chipset->blt_busy = 0u;
+    chipset->intreq = (uint16_t)(chipset->intreq | AM_CHIPSET_INT_BLIT);
+    *changed = 1;
+}
+
+/*
+ * ONE OBTAINED SLOT: exactly one step of the blit (ADR-0036 D5).
+ *
+ * WHEN THE WORD'S DATAPATH RUNS - the one ordering rule the ADR's own
+ * text needed a reading to compile, recorded in the Gate 3 notes as an
+ * open item for Gate 4 (specs/blitter_implementation.md S-4.3):
+ *
+ *   D5 fixes the BEHAVIOUR - the D-slot writes the PREVIOUS word's
+ *   result when any source channel is enabled ("A0 B0 C0 -" then
+ *   "A1 B1 C1 D0", node0127's row F), and THIS word's result when none
+ *   is ("D0 - D1 - D2", row 1) - but its two sentences about WHERE the
+ *   datapath runs cannot both be read literally, because the D-slot
+ *   follows the word's fetch slots in the template. The behaviour clause
+ *   governs, and the rendering with the least invented state is:
+ *
+ *     the word's datapath runs at the END of the word's cycle, after the
+ *     LAST slot of the sequence has performed its own action - EXCEPT
+ *     when no source channel is enabled, when it runs in the D-slot
+ *     BEFORE that slot's write.
+ *
+ *   Neither case needs new state: "last slot" is seq_pos == len - 1, and
+ *   "no source" is a test on BLTCON0.
+ *
+ * INFALLIBILITY (design Sec 3's rule) holds for the same reason the disk
+ * channel's does: every fetch and the one write are a single
+ * am_memory_storage_read16/write16 on a pointer masked to
+ * AM_CHIPSET_BPL_PT_MASK - inside the 512 KB chip window BY CONSTRUCTION
+ * - on a view blt_tick has already tested for NULL, and
+ * am_memory_storage_write16 decodes through resolve_cycle, which is
+ * bus-blind, chipset-blind and overlay-blind (ADR-0016 U10), which is
+ * why it cannot re-enter.
+ */
+static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *changed)
+{
+    uint8_t kind = chipset->blt_seq[chipset->blt_seq_pos];
+    int line = ((chipset->blt_con1 & BLT_LINE) != 0u);
+    int has_source = ((chipset->blt_con0 & (BLT_USEA | BLT_USEB | BLT_USEC)) != 0u);
+    /*
+     * THE EXCEPTION'S EXACT CONDITION: the datapath runs in the D-slot,
+     * before its write, only when there is NO source channel AND there
+     * IS a D-slot to run it in. With no channels at all (USE code 0)
+     * there is no D-slot, so the word's datapath still runs at the end
+     * of the cycle - which is what keeps D3 step 7's zero detect true
+     * "on every word, whether or not USED".
+     */
+    int datapath_at_d = (!has_source && ((chipset->blt_con0 & BLT_USED) != 0u));
+    int last_slot;
+
+    chipset->blt_step_kind = kind;
+
+    if (line) {
+        if (kind == (uint8_t)AM_CHIPSET_BLT_STEP_C) {
+            (void)am_memory_storage_read16(storage, chipset->blt_pt[2], &chipset->blt_cdat);
+        }
+        if (chipset->blt_seq_pos == 3u) {
+            blt_line_pixel(chipset, storage);
+            chipset->blt_row = (uint16_t)(chipset->blt_row + 1u);
+            if (chipset->blt_row >= chipset->blt_height) {
+                blt_finish(chipset, changed);
+                return;
+            }
+            blt_build_sequence(chipset);
+            return;
+        }
+        chipset->blt_seq_pos = (uint8_t)(chipset->blt_seq_pos + 1u);
+        return;
+    }
+
+    last_slot = (chipset->blt_seq_pos == (uint8_t)(chipset->blt_seq_len - 1u));
+
+    switch (kind) {
+    case AM_CHIPSET_BLT_STEP_A:
+        (void)am_memory_storage_read16(storage, chipset->blt_pt[0], &chipset->blt_adat);
+        break;
+    case AM_CHIPSET_BLT_STEP_B:
+        (void)am_memory_storage_read16(storage, chipset->blt_pt[1], &chipset->blt_bdat);
+        break;
+    case AM_CHIPSET_BLT_STEP_C:
+        (void)am_memory_storage_read16(storage, chipset->blt_pt[2], &chipset->blt_cdat);
+        break;
+    case AM_CHIPSET_BLT_STEP_D:
+        /* The D-only case: this word's own result, computed here, before
+         * the write - D5's "D0 - D1 - D2". */
+        if (datapath_at_d && chipset->blt_row < chipset->blt_height) {
+            blt_area_word(chipset);
+        }
+        if (chipset->blt_d_pending != 0u) {
+            (void)am_memory_storage_write16(storage, chipset->blt_d_addr, chipset->blt_d_hold);
+            chipset->blt_d_pending = 0u;
+        }
+        break;
+    default:
+        break;      /* IDLE: an obtained slot with no transfer (C-BL1) */
+    }
+
+    if (!last_slot) {
+        chipset->blt_seq_pos = (uint8_t)(chipset->blt_seq_pos + 1u);
+        return;
+    }
+
+    /*
+     * THE END OF A CYCLE. Either this was the FLUSH - one slot, the
+     * pending D, immediately after the last word's cycle (C-BL11, the
+     * SMALLEST departure from node012A's own formula and what rows F, 7,
+     * 5 and 3 draw; rows 9, B and D print an idle slot first and are the
+     * recorded outliers) - or it was a word's last slot.
+     */
+    if (chipset->blt_row >= chipset->blt_height) {
+        blt_finish(chipset, changed);
+        return;
+    }
+
+    if (!datapath_at_d) {
+        blt_area_word(chipset);
+    }
+
+    chipset->blt_word = (uint16_t)(chipset->blt_word + 1u);
+    if (chipset->blt_word >= chipset->blt_width) {
+        chipset->blt_word = 0u;
+        chipset->blt_row = (uint16_t)(chipset->blt_row + 1u);
+    }
+    if (chipset->blt_row >= chipset->blt_height) {
+        if (chipset->blt_d_pending != 0u) {
+            chipset->blt_seq[0] = (uint8_t)AM_CHIPSET_BLT_STEP_D;
+            chipset->blt_seq_len = 1u;
+            chipset->blt_seq_pos = 0u;
+            return;
+        }
+        blt_finish(chipset, changed);
+        return;
+    }
+    blt_build_sequence(chipset);
+}
+
+/*
+ * ONE COLOUR CLOCK OF THE BLITTER (ADR-0036 Decisions 5, 6 and 7), and
+ * THE ORDER INSIDE IS THE DECISION:
+ *
+ *  1. `blt_claimed` and `blt_step_kind` are cleared at the head, so the
+ *     arbiter's predicate and the observability scalar always describe
+ *     THIS colour clock - bpl_claimed's and cop_claimed's own pattern.
+ *
+ *  2. NO BLIT: both monitor scalars go to zero and nothing else happens.
+ *     That is what keeps C-15 true - a machine that never writes BLTSIZE
+ *     is byte-identical to the R0425 one, blitter fields included.
+ *
+ *  3. THE BLS* MONITOR (D7), AT CPU-ELIGIBLE COLOUR CLOCKS ONLY. The bus
+ *     sets `blt_cpu_denied` in the refused colour clock N, AFTER N's own
+ *     blt_tick has run, so the flag is consumed at the NEXT CPU-eligible
+ *     colour clock. An odd-CCK clear would lose every denial and D7's
+ *     three-then-yield result with it.
+ *
+ *     node012B: with BLTPRI = 0 "the DMA manager will monitor the 68000
+ *     cycle requests. If the 68000 is unsatisfied for three consecutive
+ *     memory cycles, the blitter will release the bus for one cycle";
+ *     with BLTPRI = 1 it keeps every available cycle (node002F). The
+ *     CPU-eligible slots are the even ones (H-3), so "three consecutive
+ *     memory cycles" is three consecutive CPU-eligible slots.
+ *
+ *     THE COUNT SATURATES AT THE THRESHOLD, and the saturation is a
+ *     rendering rather than a source (Gate 3 notes, open item): D7 states
+ *     no bound, and with BLTPRI = 1 an unbounded uint8_t wraps at 255,
+ *     which would make the yield instant after a mid-blit BLTPRI clear
+ *     depend on an arbitrary wrap phase - a constant nobody could trace
+ *     (Manifest Sec 7.2). Saturating at 3 makes that case yield at the
+ *     next eligible colour clock, which invents no number at all.
+ *
+ *     THE DENIAL IS COUNTED WHOEVER CAUSED IT, bitplanes and Copper
+ *     included: "the 68000 is unsatisfied" is a statement about the CPU,
+ *     and the release is the blitter's response to it (C-BL2).
+ *
+ *  4. THE BLTEN/DMAEN GATE (C-BL12): the same AND-of-two BPLEN, COPEN,
+ *     SPREN and DSKEN use. A closed gate PAUSES the blit - no claim, no
+ *     step, BBUSY unchanged - and re-opening it resumes where the blit
+ *     stopped, which is the rendering under which enabling and disabling
+ *     are inverses. A BLTSIZE write with the gate closed sets BBUSY and
+ *     waits. THE MONITOR RUNS ABOVE IT rather than below, and that is
+ *     the second rendering this function makes explicit: D5's pause is
+ *     written about STEPS, D7's monitor about CPU-ELIGIBLE COLOUR
+ *     CLOCKS, and running the monitor regardless keeps the denial flag
+ *     from surviving a pause as stale state. It claims nothing either
+ *     way.
+ *
+ *  5. AN OPEN SLOT (D6), three tests in this order:
+ *       (1) not a REFRESH slot - refresh slots are never open (Figure
+ *           6-9, ADR-0030's grid);
+ *       (2) `dma_slot_taken` = 0 - the disk, audio or sprite engine that
+ *           owns this colour clock's class did not transfer in it
+ *           (F-BL11's footnote: a class slot is available whenever "the
+ *           associated operation" is not being performed, which is why
+ *           $35/$37 and every FREE slot are open by the same test);
+ *       (3) `bpl_claimed` = 0 and `cop_claimed` = 0 - display and the
+ *           Copper outrank the blitter (node012B), and both scalars
+ *           already describe THIS colour clock by the time this runs.
+ *
+ *     CC-24 IS OBSERVABLE HERE AND IS CARRIED, NOT HIDDEN (D6): the
+ *     model's REFRESH class is three positions, $01/$03/$05, while
+ *     node0042 states there are four refresh time slots and Figure 6-9
+ *     draws the fourth at CCK -1 under its own "adjusted chart"
+ *     footnote. Until now the convention cost nothing, because no
+ *     participant could take an odd slot outside its own class. The
+ *     blitter can, so the model offers a blit ONE MORE open odd slot per
+ *     scan line than the hardware would. Owner and trigger are CC-24's
+ *     own (R0414); the acceptance suite's timing assertions are on the
+ *     MODEL's grid and claim nothing about the hardware's line length.
+ *
+ *  6. A NULL STORAGE VIEW CLAIMS NOTHING AND STEPS NOTHING - bpl_tick's
+ *     and cop_tick's own bench posture, applied again. The blit stalls
+ *     where it stands and BBUSY holds.
+ *
+ * THE PLACEMENT LAST IN am_chipset_tick IS A CONSTRAINT AND NOT A
+ * PREFERENCE (D6): every claim and every `dma_slot_taken` write of this
+ * colour clock must precede the open-slot test. Moving it earlier is a
+ * defect, and tests/check_blitter_structure.sh asserts the order.
+ */
+static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
+                     struct am_memory *storage, int *changed)
+{
+    uint16_t gate = (uint16_t)(AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BLTEN);
+    am_slot_class_t cls = AM_SLOT_CLASS_FREE;
+    int eligible;
+    int release = 0;
+
+    chipset->blt_claimed = 0u;
+    chipset->blt_step_kind = (uint8_t)AM_CHIPSET_BLT_STEP_NONE;
+
+    if (chipset->blt_busy == 0u) {
+        chipset->blt_cpu_denied = 0u;
+        chipset->blt_deny_count = 0u;
+        return;
+    }
+
+    eligible = AM_SLOT_CPU_ELIGIBLE(timing->hpos);
+    if (eligible) {
+        if (chipset->blt_cpu_denied != 0u) {
+            if (chipset->blt_deny_count < 3u) {
+                chipset->blt_deny_count = (uint8_t)(chipset->blt_deny_count + 1u);
+            }
+        } else {
+            chipset->blt_deny_count = 0u;
+        }
+        chipset->blt_cpu_denied = 0u;
+        if ((chipset->dmacon & AM_CHIPSET_DMACON_BLTPRI) == 0u
+                && chipset->blt_deny_count >= 3u) {
+            chipset->blt_deny_count = 0u;
+            release = 1;        /* the released cycle - node012B */
+        }
+    }
+
+    if ((chipset->dmacon & gate) != gate) {
+        return;                 /* PAUSED - C-BL12; BBUSY unchanged */
+    }
+    if (release) {
+        return;
+    }
+
+    if (am_chipset_slot_class(timing->hpos, &cls) != AM_OK
+            || cls == AM_SLOT_CLASS_REFRESH) {
+        return;
+    }
+    if (chipset->dma_slot_taken != 0u) {
+        return;
+    }
+    if (chipset->bpl_claimed != 0u || chipset->cop_claimed != 0u) {
+        return;
+    }
+    if (storage == NULL) {
+        return;                 /* the bench posture: nothing moves */
+    }
+
+    chipset->blt_claimed = 1u;
+    blt_step(chipset, storage, changed);
+}
+
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
                             struct am_memory *storage)
 {
@@ -4573,6 +5834,27 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
     if (!chipset->initialized) {
         return AM_ERROR_NOT_INITIALIZED;
     }
+    /*
+     * R0426 (ADR-0036 Decision 6) - THE HEAD CLEAR OF `dma_slot_taken`,
+     * and it is HERE because this function OWNS the scalar (Manifest
+     * Sec 15.6: one owner, and the owner defines the lifetime). The
+     * lifetime is ONE COLOUR CLOCK: cleared before any engine runs, set
+     * by whichever fixed-slot engine actually transfers in this colour
+     * clock, read by blt_tick at the tail.
+     *
+     * EXACTLY ONE PRODUCER CAN SET IT PER COLOUR CLOCK, by an invariant
+     * rather than by inspection: the three producers' slot ranges are
+     * DISJOINT on the R0395 grid - disk $07-$0B, audio $0D-$13, sprites
+     * $15-$33 (am_chipset_slot_class) - so at most one of them can
+     * transfer at any hpos. A future engine that also writes it must
+     * extend this invariant explicitly, and tests/check_blitter_structure.sh
+     * asserts the writer set so the extension cannot happen silently
+     * (Manifest Sec 16.3).
+     *
+     * IT ADDS NO OBSERVABLE TO THE THREE ENGINES (C-15): without a blit
+     * running, nothing reads it.
+     */
+    chipset->dma_slot_taken = 0u;
     /*
      * R0406 (ADR-0022 D4) - the parameter R0352 parked, consumed. Every
      * CIA clock derives from Master Machine Time; no new clock exists
@@ -4882,13 +6164,6 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
             changed = 1;
         }
         chipset->irq_prev_b = chipset->cia_b.irq_line;
-
-        if (changed) {
-            /* ADR-0023 Decision 3's first deterministic derivation
-             * point - still exactly one call, now with three possible
-             * inputs behind it (ADR-0025 D5). */
-            derive_ipl(chipset);
-        }
     }
 
     /*
@@ -4956,5 +6231,70 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * same line if the MOVE landed before it and the next line if not.
      */
     spr_tick(chipset, timing, storage);
+    /*
+     * R0426 (ADR-0036 Decisions 5, 6, 7 and 8) - THE BLITTER, LAST, and
+     * Manifest Sec 16.4 asks for both halves of the ordering. Here BOTH
+     * halves are constraints, which is new:
+     *
+     *   AFTER EVERY OTHER ENGINE IS A CONSTRAINT, and it is the whole of
+     *   ADR-0036 D6. The blitter has NO SLOT OF ITS OWN: it takes any
+     *   slot the fixed engines leave open this colour clock, so its
+     *   open-slot test reads `bpl_claimed`, `cop_claimed` and
+     *   `dma_slot_taken` - facts that only exist once bpl_tick,
+     *   cop_tick, spr_tick, aud_tick and dsk_tick have all decided.
+     *   Running it earlier would make it consult last clock's answers -
+     *   a prediction, which is exactly what ADR-0026 Decision 3's
+     *   single-spelling claim scalar exists to prevent - and would let
+     *   the blitter deny an engine that outranks it (node012B's order:
+     *   display, then Copper, then the blitter, then the 68000).
+     *   Moving it earlier is a DEFECT, and
+     *   tests/check_blitter_structure.sh asserts the position.
+     *
+     *   BEFORE THE DERIVE BLOCK IS ALSO A CONSTRAINT, and it is why the
+     *   block below MOVED here (D8). A BLIT interrupt raised at this
+     *   colour clock must enter THIS colour clock's derived IPL, and
+     *   `blt_tick` runs after every engine, so the derivation has to run
+     *   after IT. The alternatives are on ADR-0036's record and both
+     *   were rejected: a third derivation point inside blt_tick would
+     *   amend ADR-0023 Decision 3's "exactly one in-tick call", and a
+     *   defined delay would make the interrupt's instant depend on
+     *   unrelated activity.
+     *
+     * A Copper MOVE to a blitter register at colour clock N is seen by
+     * the engine in N ITSELF, not at N+1 - the opposite of the sprite
+     * and fetch-engine contracts above, and for the same structural
+     * reason: cop_execute dispatches the MOVE through the custom write
+     * path INSIDE cop_tick, which runs before this line. So a
+     * Copper-written BLTSIZE takes its first step in the write's own
+     * colour clock, while a CPU-written one takes it at the next
+     * (C-BL18, the asymmetry recorded rather than tuned).
+     */
+    blt_tick(chipset, timing, storage, &changed);
+    /*
+     * ADR-0023 Decision 3's FIRST deterministic derivation point - still
+     * exactly ONE in-tick call, still after the CIA streams and after
+     * ADR-0025 Decision 5's edge sampling, now with FOUR possible inputs
+     * behind it (the frame wrap's VERTB, the two CIA edges, and every
+     * engine that raises an INTREQ bit).
+     *
+     * R0426 (ADR-0036 D8) MOVED THIS BLOCK from inside the edge block
+     * above to the tail of the tick, so that blt_tick - which must run
+     * LAST for D6's reason - can still present the BLIT interrupt in the
+     * colour clock the blit ends in. ADR-0023 Decision 3 is NOT amended
+     * and is annotated in place with the new position.
+     *
+     * THE MOVE IS BEHAVIOURALLY INVISIBLE TO EVERY EXISTING SOURCE, and
+     * the argument is structural rather than empirical: `chipset->ipl`
+     * is written only by derive_ipl and read only by am_chipset_ipl,
+     * whose only non-test caller is outside the tick, and derive_ipl is
+     * a pure function of intreq/intena. Nothing between the old position
+     * and here reads the level, so the intermediate value nobody read
+     * may differ and the final one cannot. The three "BEFORE THE DERIVE
+     * BLOCK IS A CONSTRAINT" rationales above (audio, disk, UART) stay
+     * literally true: those engines still run before this block.
+     */
+    if (changed) {
+        derive_ipl(chipset);
+    }
     return AM_OK;
 }
