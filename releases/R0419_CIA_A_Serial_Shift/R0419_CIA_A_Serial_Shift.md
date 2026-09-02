@@ -1,7 +1,11 @@
 # R0419 — CIA-A Serial Shift (SDR / CNT / SP)
 
-**Status:** implemented, suites green, **Gate 2 PASSED WITH
-CONDITIONS — all nine applied**; awaiting Francesco's approval and
+**Status:** **FROZEN — Gate 5, 2026-09-02, on Francesco's approval.**
+Per §11.2 its artifacts are never edited again. Its Gate 2 passed with
+nine conditions all applied; it froze together with R0420 (which
+extended its `am_cia` serial surface with `am_cia_serial_phase` and
+`am_cia_sp_pulse_take` before this freeze — both are in §4 of its
+spec, present at freeze). — all nine applied**; awaiting Francesco's approval and
 Gate 5 freeze —
 **Date:** 2026-08-29 — **ADR:** ADR-0034 rev 2 (Proposed, at Gate 2;
 D1 awaits Francesco's ratification) — the **first release of the

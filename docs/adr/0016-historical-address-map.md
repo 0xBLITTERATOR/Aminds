@@ -119,6 +119,27 @@ H-items for what the sources do not settle.
    | $F00000–$FBFFFF | UNMAPPED | UNCONDITIONED | F-M1 "Reserved. Do not use." |
    | $FC0000–$FFFFFF | ROM (storage, read-only) | UNCONDITIONED (H-4's convention) | F-M1 "256K System ROM" |
 
+   > **DiagROM map question — RESOLVED by Francesco, in writing,
+   > 2026-09-02: the map is FROZEN as ratified above.** R0417's serial
+   > work raised it: the DiagROM binary (an external oracle adopted at
+   > R0417) maps as **512 KB @ $F80000**, the extended-ROM layout of
+   > later machines, and therefore refuses on this map. This map is
+   > NOT widened to accommodate it. The $FC0000/256 KB window is the
+   > historically faithful A500 Kickstart-1.3 ROM (F-M1, node00D3's
+   > "256K System ROM"), and it is the ratified reference machine's
+   > ROM (the machine-configuration ratification of 2026-08-24:
+   > Kickstart 1.3, 512 KB chip, no 1 MB Fat Agnus). Widening the
+   > window to $F80000/512 KB would be a divergence from that A500
+   > target for a diagnostic tool's convenience — §7.3 puts Historical
+   > Fidelity above Development Convenience. **Consequence, accepted:
+   > the DiagROM binary is not executed on the production map; the
+   > external-oracle HARNESS uses a synthetic ROM at the ratified
+   > $FC0000, which R0417 proved end-to-end (25/25 characters). If a
+   > future milestone opens an extended-ROM machine (A3000-class, out
+   > of Roadmap §12's OCS scope today), the DiagROM layout is
+   > reconsidered there, not here.** Owner of any reopening:
+   > Francesco.
+
    Note (a): node00D3 prints an **outer** row `C0 0000 – DF EFFF
    Reserved. Do not use.` inside which the slow/RTC/register sub-rows
    nest — and the source's own anomaly that its `DF F000 – DF FFFF`

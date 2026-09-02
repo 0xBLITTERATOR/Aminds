@@ -73,7 +73,10 @@ by DiagROM's own polling idiom), the RXD/TXD seam, and **the
 external-oracle harness PROVEN end to end** (a synthetic ROM with
 DiagROM's exact btst idiom: 25/25 characters decoded; **DiagROM
 itself refuses on the ratified map — 512 KB @ $F80000 vs
-ADR-0016's 256 KB @ $FC0000: FRANCESCO'S question, open**);
+ADR-0016's 256 KB @ $FC0000: RESOLVED 2026-09-02, the map is FROZEN
+as ratified (ADR-0016 annotated in place); DiagROM's real binary is
+out of scope for the A500 map, the harness uses a synthetic $FC0000
+ROM. Francesco's decision.**);
 verify **27,136/0**; three Gate 2 attempts + the pasted-sweep
 process condition; **ADR-0032 RATIFIED 2026-08-28, TX+RX confirmed**).
 Before it: R0416 (DISK DMA — the model's FIRST
@@ -681,11 +684,12 @@ convention the release flow may set for itself) rowed. *The model CLEARS the
 returns. Neither is frozen.
 
 **Next action:** two things, in this order.
-1. **R0419 (R-a) Gate 5 freeze** — its own Gate 2 passed with nine
-   conditions all applied, and it should freeze WITH the two accessors
-   R0420 added to its `am_cia` surface already present in its spec §4
-   (they are). Francesco's approval; then it supersedes R0420 as the
-   last-frozen line only in sequence, not in precedence.
+1. **R0419 (R-a) — FROZEN Gate 5, 2026-09-02, Francesco's approval**,
+   together with R0420 and with the two accessors R0420 added to its
+   `am_cia` surface present in its spec §4. R0420 stays the headline
+   last-frozen line (higher number, the forward edge); R0419 is frozen
+   history alongside it. **The R-a/R-b fidelity core of the Input work
+   is complete and frozen.** ✅
 2. **The vAmigaTS evaluation release** — Francesco asked for it after
    R0420 completes. R0415's only blocker (licence ABSENT) is cleared:
    Hoffmann added a licence, and on-the-spot verification found it is
