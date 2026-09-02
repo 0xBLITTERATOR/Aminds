@@ -1574,6 +1574,47 @@ target_link_libraries(test_audio_dma PRIVATE aminds_machine)
 add_executable(test_disk_dma tests/machine/test_disk_dma.c)
 target_link_libraries(test_disk_dma PRIVATE aminds_machine)
 
+# R0426 - Custom Chipset: THE BLITTER (ADR-0036, RATIFIED by Francesco
+# 2026-09-02 after a blind Opus Gate 2 PASS WITH CONDITIONS). The LAST
+# Agnus DMA engine and the model's FOURTH engine class: a participant
+# with NO SLOT OF ITS OWN, which takes any slot the five fixed engines
+# leave open this colour clock; the first engine with a decision to make
+# ABOUT the 68000 (BLTPRI and node012B's three-denials yield); the
+# SECOND memory-writing participant after the disk channel; and the
+# first whose progress a running program can watch through BBUSY, BZERO,
+# the BLIT interrupt and the Copper's blitter-finished gate.
+#
+# Eight groups, the specification's own list
+# (releases/R0426_Blitter/specs/blitter_implementation.md S-8, which
+# maps each of ADR-0036 D11's seven Gate 4 obligations onto a group):
+# the twenty decode rows in both directions with the ECS offsets and
+# BLTDDAT asserted STILL on the placeholder; Table 6-2's sixteen USE
+# codes compared entry by entry against node0127 AS PRINTED, with the
+# six matching rows, the three flush outliers and the seven
+# tail differences counted separately; the AREA datapath, including
+# Figure 6-4's two equivalent mask/shift forms and node011F's own
+# immediate-B warning example; node0122's four worked fill words
+# bit-exactly plus the carry chain across a word boundary; status and
+# interrupts, with the BLIT level presented in the blit's END-INSTANT
+# colour clock and BFD gating WAIT and SKIP alike; contention, with
+# BLTPRI = 1's total starvation and BLTPRI = 0's exact one-in-four
+# priced to the colour clock; THE THREE CHAPTER-6 LISTINGS RUN AS
+# PROGRAMS; and C-15 invariance over a whole PAL frame.
+#
+# THE ORACLES are the manual's own words and tables - node0127,
+# node012A, node0122, node011F, node011C, node0129, node0020, node0123,
+# node0126, node0036, node012B, node002F - and the three executable
+# listings of node02DE/node02DF/node02E0, which Commodore wrote and
+# which run on real hardware. The listings' machine words are COMMITTED
+# rather than assembled at build time, deliberately: `verify` must run
+# on a clean checkout with no m68k cross toolchain, which is why
+# am68k_vectors and the DiagROM targets sit outside it.
+#
+# NO EXTERNAL ORACLE COVERS ANY OF IT: SingleStepTests and MCL68 are
+# CPU-only and never touch $DFF000 or Agnus.
+add_executable(test_blitter tests/machine/test_blitter.c)
+target_link_libraries(test_blitter PRIVATE aminds_machine)
+
 # R0417 - Custom Chipset: THE SERIAL UART (ADR-0032, Accepted subject to
 # ratification after three Gate 2 attempts). Paula's UART is the model's
 # FIRST BIT-SERIAL MACHINERY - no DMA, no grid slot, no arbiter surface,
@@ -1682,6 +1723,20 @@ add_executable(test_am_keymap
     firmware/rp2040/tests/test_am_keymap.c
     firmware/rp2040/src/am_keymap.c)
 target_include_directories(test_am_keymap PRIVATE
+    ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+
+# 2026-09-03: the HID boot report -> Amiga key EDGE conversion. R0424
+# shipped this logic as a COMMENT BLOCK inside firmware/rp2040/src/main.c,
+# the one firmware file that cannot be host-tested (TinyUSB + Pico SDK) -
+# so the firmware built, enumerated, sent STATUS, and could never send a
+# keystroke. Francesco found it the only way it could be found: by trying
+# to validate R0424 on the device. The logic now lives in its own module
+# and is tested here, like the state machine and the packetizer.
+add_executable(test_am_hid_report
+    firmware/rp2040/tests/test_am_hid_report.c
+    firmware/rp2040/src/am_hid_report.c
+    firmware/rp2040/src/am_keymap.c)
+target_include_directories(test_am_hid_report PRIVATE
     ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
 
 add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
@@ -2182,12 +2237,14 @@ add_test(NAME copper COMMAND test_copper)
 add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME disk_dma COMMAND test_disk_dma)
+add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME input_bridge COMMAND test_input_bridge)
 add_test(NAME rp2040_firmware COMMAND test_rp2040_firmware)
+add_test(NAME am_hid_report COMMAND test_am_hid_report)
 add_test(NAME am_keymap COMMAND test_am_keymap)
 add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
@@ -2483,6 +2540,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_disk_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
     COMMAND $<TARGET_FILE:test_serial_uart>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the blitter, the last Agnus DMA engine, the first participant with no slot of its own and the first with a yield rule about the 68000 - test suite..."
+    COMMAND $<TARGET_FILE:test_blitter>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0426 blitter structural check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_blitter_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
     COMMAND $<TARGET_FILE:test_ports>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
@@ -2499,6 +2560,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_rp2040_firmware>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID-to-Amiga keymap, cross-checked against the AHRM raw-keycode tables - test suite..."
     COMMAND $<TARGET_FILE:test_am_keymap>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID boot report to Amiga key edges: the SET-to-EDGE conversion, the Ctrl fold and the rollover rule - test suite..."
+    COMMAND $<TARGET_FILE:test_am_hid_report>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2586,6 +2649,7 @@ add_custom_target(verify
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
+            test_blitter
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap

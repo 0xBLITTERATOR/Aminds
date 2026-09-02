@@ -26,9 +26,11 @@
 #include "am_kbd_state.h"
 #include "am_packetizer.h"
 #include "am_keymap.h"
+#include "am_hid_report.h"
 
 static am_kbd_mcu_t    g_mcu;
 static am_packetizer_t g_pk;
+static am_hid_report_t g_hid;   /* the previous boot report, for edge detection */
 
 /* The HID-usage -> Amiga-raw table, built once at init. ISO is the
  * default physical form factor (the Amiga's own keymap.library still
@@ -42,10 +44,20 @@ static void uart_tx(void *ctx, uint8_t byte)  { (void)ctx; uart_putc_raw(uart0, 
 static void mcu_emit(void *ctx, am_kbd_out_t out) { (void)ctx; am_packetizer_send(&g_pk, out); }
 
 /* --- TinyUSB HID host callbacks (SDK) ---------------------------------- */
-/* Track the previous report so we can turn HID's held-key SET into the
- * make/break EDGES the state machine wants. (De-duping here is also what
- * keeps a held key from storming the reset path.) */
-static uint8_t s_prev[6];
+/* Turning HID's held-key SET into the make/break EDGES the state machine
+ * wants is am_hid_report.c's job, not this file's. That is deliberate and
+ * it is the repair of a real defect: R0424 left the conversion here, as a
+ * comment block inside the one firmware file the project cannot host-test,
+ * so the device enumerated and sent STATUS and could never send a
+ * keystroke. Francesco found it by trying to validate R0424 on hardware.
+ * The logic now has 22 host assertions behind it (test_am_hid_report);
+ * what is left here is the call. */
+
+static void hid_key_edge(void *ctx, uint8_t amiga_code, bool down)
+{
+    (void)ctx;
+    am_kbd_mcu_key(&g_mcu, amiga_code, down);
+}
 
 void tuh_hid_mount_cb(uint8_t dev_addr, uint8_t instance,
                       const uint8_t *desc, uint16_t len)
@@ -64,33 +76,51 @@ void tuh_hid_umount_cb(uint8_t dev_addr, uint8_t instance)
 void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
                                 const uint8_t *report, uint16_t len)
 {
-    /* A HID keyboard report: modifiers byte + 6 keycodes. Diff against
-     * the previous to emit BREAK for released keys and MAKE for new ones,
-     * each mapped HID->Amiga first. (Full diff logic omitted from the
-     * skeleton; the point is it produces am_kbd_mcu_key edges and NOTHING
-     * re-enters the USB stack.) Modifiers -> Ctrl/Amiga qualifiers.
+    /*
+     * A HID boot keyboard report: modifier byte, a reserved byte, then up
+     * to six concurrently held keycodes whose ORDER IS NOT SIGNIFICANT.
+     * am_hid_report_feed diffs it against the previous one and calls
+     * hid_key_edge once per real edge, already translated to an Amiga raw
+     * code: the Ctrl fold, the qualifier ordering, the rollover rule and
+     * the unmapped-position rule all live there, under test.
+     *
+     * Caps Lock arrives here as an ordinary key (HID 0x39 -> Amiga 0x62);
+     * am_kbd_state.c owns the LOCK toggle, and this file must not.
+     *
+     * NOTHING below re-enters the USB stack except the final request for
+     * the next report, which is what the SDK requires. The reset combo is
+     * an am_kbd_mcu_key edge like any other and calls no USB routine -
+     * the reentrancy bug this file's header forbids stays forbidden.
      */
-    /* ... first the modifier byte (report[0]): for each bit 0..7 that
-     *     changed, feed its qualifier edge -
-     *        uint8_t amiga = am_keymap_modifier(bit);
-     *        am_kbd_mcu_key(&g_mcu, amiga, pressed);   // Ctrl/Amiga/etc.
-     *     (de-dup bit0 vs bit4: both give AM_MOD_CTRL, one Amiga Ctrl.)
-     * ... then the 6-key array (report[2..7]) diffed against s_prev:
-     *        uint8_t amiga = g_keymap[hid_usage];
-     *        if (amiga != AM_KEY_NONE) am_kbd_mcu_key(&g_mcu, amiga, pressed);
-     *     Caps Lock arrives here as HID 0x39 -> Amiga 0x62; the state
-     *     machine (am_kbd_state.c) does the LOCK toggle, not this glue.
-     * ... then remember it: */
-    if (len >= sizeof(s_prev) + 2u) { /* copy the 6 keycodes */ }
+    am_hid_report_feed(&g_hid, report, len, g_keymap, hid_key_edge, NULL);
 
     tuh_hid_receive_report(dev_addr, instance);  /* ask for the next report */
 }
 
+/*
+ * The wire. GP0 is uart0's TX; it goes to the Pi's GPIO15 (RXD0), and
+ * the link is unidirectional, so GP1 is left alone.
+ *
+ * WHY THE PIN FUNCTION IS SET EXPLICITLY, and why stdio is not used.
+ * `uart_init()` configures the UART peripheral but does NOT mux the
+ * GPIO onto it; until 2026-09-03 the only thing muxing GP0 was a side
+ * effect of `stdio_init_all()`, which is exactly the kind of behaviour
+ * that works until someone changes a build option (Manifest Sec 7.2,
+ * No Magic). Worse, stdio on uart0 shares this wire: a single SDK
+ * `printf` - or a panic message - would inject bytes into the middle of
+ * a 5-byte packet and show up on the Pi as bad_sync climbing. So stdio
+ * over UART is off (see CMakeLists.txt) and the mux is stated here.
+ */
+#define AM_UART_TX_PIN 0u
+
 int main(void)
 {
-    stdio_init_all();
     uart_init(uart0, 115200);                    /* packet contract §1 */
+    gpio_set_function(AM_UART_TX_PIN, GPIO_FUNC_UART);
+    uart_set_format(uart0, 8, 1, UART_PARITY_NONE);   /* 8N1, contract §1 */
+    uart_set_fifo_enabled(uart0, true);
     am_keymap_build(g_keymap, KBD_FORM_FACTOR);  /* HID->Amiga table, once */
+    am_hid_report_init(&g_hid);                  /* nothing held at power-on */
     am_packetizer_init(&g_pk, uart_tx, NULL);
     am_kbd_mcu_init(&g_mcu, mcu_emit, NULL);
     tusb_init();

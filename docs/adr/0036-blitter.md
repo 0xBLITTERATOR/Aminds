@@ -3,7 +3,14 @@
 - **Status:** **RATIFIED by Francesco, 2026-09-02** ("ok procedi con
   il Gate3", after the attempt-2 PASS WITH CONDITIONS below was carried
   to him with its conditions applied). Gate 3 implementation follows on
-  Opus within D11's bounds. History: Gate 1 draft 2026-09-02; **Gate 2
+  Opus within D11's bounds. **Gate 3/4 annotations (2026-09-03, rule
+  14, in place — this ADR is ratified and is not rewritten):** one
+  internal contradiction found at Gate 3 (F-1, C-BL18's Copper clause;
+  corrected below in D5 and D10, D6 governs), six renderings of ADR
+  silences (R-1–R-6, recorded at the decision each fills), three
+  bounded departures from D11's file bounds (D-1–D-3, recorded in D11).
+  Full account: `releases/R0426_Blitter/docs/gate3_implementation_notes.md`.
+  History: Gate 1 draft 2026-09-02; **Gate 2
   attempt 1 (blind Opus, `releases/R0426_Blitter/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — nine blockers B1–B9, ten
   conditions c1–c10, the architectural thesis endorsed — all applied in
@@ -123,7 +130,7 @@ no dynamic allocation, byte-wise deterministic), the blitter adds:
 | `blt_line_dot_done` | u8 | ONEDOT: a pixel has been written on the current scan line (D4) |
 | `blt_busy`, `blt_zero` | u8 | BBUSY, BZERO (D8) |
 | `blt_claimed` | u8 | THIS colour clock's request scalar, `bpl_claimed`/`cop_claimed`'s single-spelling pattern (D6) |
-| `blt_step_kind` | u8 | the step performed this CCK — `AM_CHIPSET_BLT_STEP_NONE/A/B/C/D/IDLE` — an observability scalar for Gate 4 (Table 6-2's sequences are asserted from it, D11), written every tick |
+| `blt_step_kind` | u8 | the step performed this CCK — `AM_CHIPSET_BLT_STEP_NONE/A/B/C/D/IDLE` — an observability scalar for Gate 4 (Table 6-2's sequences are asserted from it, D11), written every tick. *Gate 3 rendering R-2 (2026-09-03): it records the TRANSFER, not the template entry — a D-slot with nothing pending (word 0 of any sourced blit) and a LINE D-slot whose write ONEDOT suppressed hold the slot (C-BL1) but record IDLE, which is what Table 6-2 draws ("-") and what makes the asserted sequences literally comparable to node0127* |
 | `blt_cpu_denied`, `blt_deny_count` | u8 | the BLS* monitor (D7) |
 | `dma_slot_taken` | u8 | NOT a blitter scalar: "a fixed-slot engine used this colour clock's slot". **Owner: `am_chipset_tick` itself** — a per-colour-clock scalar that the tick clears at its head and that exactly one producer may set per CCK: `dsk_tick`, `aud_tick` or `spr_tick`, when it actually transfers. Single-writer per CCK holds by an invariant stated in D6 and checked structurally at Gate 4 (*B7a*) |
 
@@ -142,7 +149,7 @@ observable is continuous across R0426 for a machine that never blits.
 | $042 | BLTCON1 | `blt_con1` := value |
 | $044 / $046 | BLTAFWM / BLTALWM | masks |
 | $048/$04A, $04C/$04E, $050/$052, $054/$056 | BLTCPTH/L, BLTBPTH/L, BLTAPTH/L, BLTDPTH/L | pointer halves, composed and masked as D1 says — the map's order is C, B, A, D (F-BL1) |
-| $058 | BLTSIZE | decode w/h into `blt_width`/`blt_height`; `blt_word` := `blt_row` := 0; `blt_a_old` := `blt_b_old` := 0; `blt_d_pending` := 0; `blt_line_dot_done` := 0; `blt_busy` := 1; `blt_zero` := 1; `blt_deny_count` := 0; the first slot sequence is built (D5). BBUSY is set AT THE WRITE — A500 = Fat Agnus 8370/8371 (node0005), and node0123's Fat Agnus statement (F-BL9) is the one that applies. The first step executes in the first `blt_tick` that follows the write — the NEXT colour clock for a CPU write, the SAME colour clock for a Copper MOVE (C-BL18, D5 "Start instant") |
+| $058 | BLTSIZE | decode w/h into `blt_width`/`blt_height`; `blt_word` := `blt_row` := 0; `blt_a_old` := `blt_b_old` := 0; `blt_d_pending` := 0; `blt_line_dot_done` := 0; `blt_busy` := 1; `blt_zero` := 1; `blt_deny_count` := 0; the first slot sequence is built (D5). BBUSY is set AT THE WRITE — A500 = Fat Agnus 8370/8371 (node0005), and node0123's Fat Agnus statement (F-BL9) is the one that applies. The first step executes in the first `blt_tick` that follows the write — the NEXT colour clock for a CPU write; for a Copper MOVE the blit is LIVE in the same colour clock and steps at the next open slot (C-BL18 as corrected at Gate 3, D5 "Start instant") |
 | $060, $062, $064, $066 | BLTCMOD, BLTBMOD, BLTAMOD, BLTDMOD | `blt_mod[2,1,0,3]` |
 | $070, $072, $074 | BLTCDAT, BLTBDAT, BLTADAT | `blt_cdat` := value; `blt_bdat` := value AND `blt_b_hold` := rot(value, BSH); `blt_adat` := value AND `blt_a_hold` := rot(value, ASH) — the load-time shift of D3 step 0, with the count in force AT THE WRITE (node011F's warning: set the count first) and the direction in force at the write (right; left when BLTCON1's DESC bit is set at that moment — C-BL13, *c10*) |
 | $05A, $05C, $05E | ECS BLTCON0L, BLTSIZV, BLTSIZH | UNCHANGED — the window's placeholder (accepted, discarded): on OCS Agnus these offsets are unassigned (F-BL12). A program writing them is out of Roadmap §12's scope by definition |
@@ -411,9 +418,14 @@ comes after the word's fetch slots in the template, and there is one
 `blt_d_hold`; so D3's steps 1–8 for word w — which end by loading
 `blt_d_hold` with word w's result (step 8) — are evaluated AFTER word
 w's D-slot has written the pending value from word w−1, never before.
-Concretely, the datapath runs in the word's last fetch slot (or, for a
-D-only blit, in its D-slot before the write), and `blt_d_pending` is
-consumed by the D-slot and set by step 8 in that order. **What Table 6-2
+Concretely, `blt_d_pending` is consumed by the D-slot and set by step 8
+in that order. *Gate 3 rendering R-1 (2026-09-03): this paragraph's
+earlier parenthetical "the datapath runs in the word's last fetch slot"
+contradicted its own "evaluated AFTER word w's D-slot" and is withdrawn;
+the behaviour clause governs (it is what reproduces node0127's rows F
+and 1). The datapath runs at the END of the word's cycle, after the last
+slot's own action — except when no source channel is enabled and USED is
+set, when it runs in the D-slot before that slot's write. No new state.* **What Table 6-2
 as printed agrees with, row by row** (*Gate 2 attempt 1: B4a* — the Gate 1 draft overclaimed "every
 row"; regenerated here for the table's three-word blit and compared to
 node0127 slot by slot): six rows match the template and the flush
@@ -470,6 +482,12 @@ does not obtain delays the blit by one CCK and executes nothing.** The
 record is amended in place with a note pointing here (it is not
 frozen).
 
+*Gate 3 renderings (2026-09-03): R-5 — with a NULL storage view (the
+bench posture `bpl_tick` and `cop_tick` already take) the blit claims
+nothing and steps nothing; BBUSY holds. R-6 — LINE mode rebuilds its
+four-slot sequence per pixel rather than reusing it, so a mid-blit
+BLTCON0 write lands per C-BL6; identical behaviour otherwise.*
+
 **The BLTEN/DMAEN gate** (C-BL12): `blt_tick` executes steps only while
 DMACON has both DMAEN and BLTEN set (the same AND-of-two gate BPLEN,
 COPEN, SPREN and DSKEN already use); otherwise the blit is PAUSED — no
@@ -490,7 +508,21 @@ write path inside `cop_tick`, which D6 places before `blt_tick` in the
 same tick, so a Copper-started blit takes its first step in the write's
 own CCK — the same "a Copper MOVE at N is seen at N" ordering contract
 ADR-0026, ADR-0027 and ADR-0028 each state for their registers. The
-one-CCK asymmetry is the tick order, recorded here, not tuned. **End
+one-CCK asymmetry is the tick order, recorded here, not tuned.
+*Gate 3 finding F-1 (2026-09-03, rule 14): the sentence "takes its first
+step in the write's own CCK" is UNREACHABLE and is withdrawn. `cop_tick`
+sets `cop_claimed` = 1 before it dispatches the MOVE through
+`cop_execute`, so the MOVE's own colour clock is always Copper-claimed,
+and D6 rule 3 forbids the blitter a Copper-claimed slot. D6 governs (the
+reading that invents nothing; the alternative is a priority inversion
+against node012B). Corrected contract: on the Copper path the blit is
+LIVE in the MOVE's own CCK — `blt_busy` = 1, `blt_tick` sees it, the
+monitor runs, DMACONR reads BBUSY — and its first STEP is the next open
+slot; on the CPU path `blt_tick` does not see the blit until the next
+CCK. The observable difference between the two writers is therefore
+whether the write's own CCK counts as a blit CCK, not the first step's
+instant. Asserted by test_blitter's Copper start-instant case, whose
+message names this finding.* **End
 instant**: the CCK in which the last step executes (the flush D, the
 last pixel's D slot, or the last idle of a blit with no pending
 destination) is the CCK in which `blt_busy` := 0 and INTREQ's BLIT bit
@@ -635,7 +667,14 @@ Mechanism, two halves and one arrow between them:
   it is consumed at the next CPU-eligible CCK, N+2; `blt_tick` therefore
   reads and clears it ONLY at CPU-eligible CCKs — an odd-CCK clear would
   lose every denial and D7's three-then-yield result with it. Gate 4
-  asserts the one-in-four pattern, which fails under an odd-CCK clear. If BLTPRI = 0 and `blt_deny_count` ≥ 3: the
+  asserts the one-in-four pattern, which fails under an odd-CCK clear.
+  *Gate 3 renderings (2026-09-03): R-3 — `blt_deny_count` SATURATES at
+  the threshold 3 (this decision named no bound; an unbounded u8 would
+  wrap and make the yield after a mid-blit BLTPRI clear depend on the
+  wrap phase, §7.2); R-4 — the monitor runs at every CPU-eligible CCK
+  while a blit exists, including while the BLTEN/DMAEN gate is shut
+  (D5's pause is about steps), so the denial flag cannot survive a pause
+  as stale state; it claims nothing either way.* If BLTPRI = 0 and `blt_deny_count` ≥ 3: the
   blitter DOES NOT CLAIM this slot (the released cycle), executes no
   step, and `blt_deny_count` := 0. Otherwise it proceeds to D6's open
   test and claim. With no blit running the tick clears both scalars.
@@ -746,7 +785,7 @@ convention below names it as its trigger).
 | C-BL15 | fill: IFE wins when both IFE and EFE are set; the mechanism runs in ascending mode too (D3) | a source defining either |
 | C-BL16 | LINE: w field not consulted, h = pixel count (D4) | a program relying on w ≠ 2 in LINE mode |
 | C-BL17 | disabled-channel pointers never move; a DMA fetch overwrites the channel's data register `blt_xdat` (D3, D1) | a source stating otherwise |
-| C-BL18 | first step in the first `blt_tick` after the BLTSIZE write lands: the next CCK for a CPU write, the same CCK for a Copper MOVE (D5) | a hardware trace of the start instant on either path |
+| C-BL18 | first step in the first OPEN slot after the BLTSIZE write lands: for a CPU write the blit exists from the next CCK; for a Copper MOVE it is live in the write's own CCK but that CCK is Copper-claimed, so its first step is the next open slot (D5, as corrected by Gate 3 finding F-1 — the "same CCK first step" wording was unreachable) | a hardware trace of the start instant on either path |
 | C-BL19 | the last word of an AREA blit holds the template's full N slots — Table 6-2's six truncated tails (rows C, 8, 6, 4, 2, 1) are outliers (D5) | as C-BL11: a hardware trace of a blit tail |
 
 The live register (`CUSTOM_CHIPSET_MILESTONE_STATE.md`) carries each
@@ -792,6 +831,19 @@ D1–D8 with these Smallest-Correct-Change bounds, exhaustive (*c9*):
   cycles and are refused by the new predicate like any other); nothing
   else in `src/` changes.
 
+*Gate 3 departures from these bounds (2026-09-03, rule 14, each
+reasoned in the implementation notes): D-1 — `src/hal/rpi4/main.c` and
+`mmu.h` carry the `_Static_assert(sizeof(am_machine_t))` figure, which
+D1's eighty bytes of scalars move from 1,311,416 to 1,311,496; the
+assertion exists precisely to force a struct growth to be noticed
+(Francesco's erratum ae304cc of the same day), so moving it is the
+remedy working, not a bounds breach. D-2 — the audio `dma_slot_taken`
+write sits in `aud_service`, the function `aud_tick` calls to perform the
+transfer ("at the point where each actually performs its transfer");
+`check_blitter_structure.sh` names the four writer functions explicitly.
+D-3 — `spr_tick` needs one assignment, placed after its WAIT_VSTART block
+where every remaining path performs exactly one fetch iff `can_fetch`.*
+
 Gate 4 acceptance, in the project's white-box style (tests read the
 chipset struct's scalars and step the machine by colour clocks):
 
@@ -836,9 +888,10 @@ chipset struct's scalars and step the machine by colour clocks):
    with nothing else changing INTREQ in the frame); a Copper WAIT with
    BFD = 0 released one CCK after the blit ends, with BFD = 1 not held;
    a Copper SKIP with BFD = 0 not skipping while a blit runs, and
-   skipping with BFD = 1 (C-BL7). Start instant on both paths (C-BL18):
-   a CPU-written BLTSIZE's first step in the next CCK, a Copper-MOVE
-   BLTSIZE's first step in the same CCK.
+   skipping with BFD = 1 (C-BL7). Start instant on both paths (C-BL18,
+   as corrected by F-1): a CPU-written BLTSIZE's first step in the next
+   CCK; a Copper-MOVE BLTSIZE live (BBUSY, `cop_claimed`) in the same CCK
+   and stepping at the next open slot.
 5. **Contention**: a CPU loop with the bus trace on, against (a)
    BLTPRI = 1 — every even slot of the blit's span in `steal_wait`,
    the CPU access lands after the blit; (b) BLTPRI = 0 — the

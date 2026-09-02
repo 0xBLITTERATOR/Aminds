@@ -20,6 +20,8 @@
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
 #include "aminds/am_cpu.h"
+#include "aminds/am_input_bridge.h"
+#include "aminds/am_kbd_model.h"
 
 #include <stdint.h>
 #include <stddef.h>
@@ -29,7 +31,7 @@ void kernel_main(uint64_t entry_exception_level);
 /*
  * ADR-0016 C10: on the target, machine instances live in static storage
  * or .bss, never on the 16 KiB stack link.ld reserves. am_machine_t is
- * 1,311,416 bytes. This declaration is where that written rule stops
+ * 1,311,496 bytes. This declaration is where that written rule stops
  * being written and starts being linked.
  *
  * R0398 - THE FIGURE IS NOW ASSERTED, NOT WRITTEN DOWN. It was
@@ -53,11 +55,20 @@ void kernel_main(uint64_t entry_exception_level);
  * actually runs. The figure below is measured, not carried forward:
  * aarch64-none-elf-gcc 15.2.1 and the host compiler agree on it.
  *
+ * R0426: 1,311,416 -> 1,311,496, the blitter's own scalars
+ * (ADR-0036 Decision 1: eighty bytes of am_chipset_t, no allocation
+ * and no pointer). ADR-0036 D11's bounds do not list this file, and
+ * they could not: the assertion below is what FORCES a struct growth
+ * to be noticed, so a release that grows the struct must move the
+ * figure or fail the freestanding check inside `verify` - the
+ * erratum's own remedy working as intended. The deviation is recorded
+ * in releases/R0426_Blitter/docs/gate3_implementation_notes.md.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1311416u,
+_Static_assert(sizeof(am_machine_t) == 1311496u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,
@@ -158,6 +169,98 @@ static const unsigned char k_synthetic_rom[8] = {
 };
 
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/*
+ * R0422 bring-up stage. Its state is static for the same ADR-0016 C10
+ * reason g_machine is: nothing large lives on link.ld's 16 KiB stack.
+ */
+static am_input_bridge_t g_kbd_bridge;
+static am_kbd_model_t    g_kbd_model;
+static uint32_t          g_events;
+
+static void put_hex8(uint8_t v)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    uart0_putc(digits[(v >> 4) & 0xFu]);
+    uart0_putc(digits[v & 0xFu]);
+}
+
+/* Every decoded event, printed as it arrives, and posted into a real
+ * keyboard model so the whole documented path runs and not just the
+ * decoder. The model is deliberately UNBOUND (no CIA): it accepts and
+ * queues events without a receiver, which is what lets this stage exist
+ * outside a running machine. */
+static void smoke_on_event(void *ctx, am_kbd_event_t ev)
+{
+    (void)ctx;
+    g_events++;
+    switch (ev.kind) {
+    case AM_KBD_EV_MAKE:
+        uart0_puts("  MAKE   raw=0x"); put_hex8(ev.code); break;
+    case AM_KBD_EV_BREAK:
+        uart0_puts("  BREAK  raw=0x"); put_hex8(ev.code); break;
+    case AM_KBD_EV_STATUS:
+        uart0_puts(ev.code != 0u ? "  STATUS attached" : "  STATUS detached");
+        break;
+    case AM_KBD_EV_RESET:
+        uart0_puts("  RESET  (Ctrl-Amiga-Amiga)"); break;
+    default:
+        uart0_puts("  ??? unknown event kind"); break;
+    }
+    uart0_puts("\n");
+    (void)am_kbd_post_event(&g_kbd_model, ev);
+}
+
+static void smoke_on_reset(void *ctx)
+{
+    (void)ctx;
+    g_events++;
+    uart0_puts("  RESET  delivered to the keyboard model\n");
+    am_kbd_post_reset(&g_kbd_model);
+}
+
+static void print_counters(void)
+{
+    uart0_puts("  [counters] events=");
+    put_dec(g_events);
+    uart0_puts("  bad_sync=");
+    put_dec(g_kbd_bridge.bad_sync);
+    uart0_puts("  bad_frame=");
+    put_dec(g_kbd_bridge.bad_frame);
+    uart0_puts("  bad_version=");
+    put_dec(g_kbd_bridge.bad_version);
+    uart0_puts("  seq_gaps=");
+    put_dec(g_kbd_bridge.seq_gaps);
+    uart0_puts("  present=");
+    uart0_puts(g_kbd_bridge.present ? "true" : "false");
+    uart0_puts("\n");
+}
+
+/*
+ * The drain loop. Non-blocking on the UART exactly as kbd_input_poll is,
+ * because a blocking read would make "nothing arrived" indistinguishable
+ * from "the board hung" - which is the single most expensive confusion
+ * available during a bring-up.
+ */
+static void kbd_ingest_loop(void)
+{
+    uint32_t idle = 0u;
+
+    for (;;) {
+        int c = uart0_getc_nb();
+
+        if (c >= 0) {
+            am_input_bridge_byte(&g_kbd_bridge, (uint8_t)c);
+            continue;
+        }
+        idle++;
+        if (idle >= 5000000u) {
+            idle = 0u;
+            print_counters();
+        }
+    }
+}
 
 void kernel_main(uint64_t entry_exception_level)
 {
@@ -294,6 +397,36 @@ void kernel_main(uint64_t entry_exception_level)
     } else {
         uart0_puts("\n*** R0375 FAILED - send the capture, do not interpret it ***\n");
     }
+
+    /* ---------------------------------------------------------------
+     * R0422 (R-c) BRING-UP STAGE - the UART-ingest check, on the board.
+     *
+     * WHY IT IS HERE AND NOT IN A RELEASE OF ITS OWN. R0422's own
+     * hand-off names exactly this: "the one thing that cannot be
+     * host-tested is that the RPi4's UART0 physically receives the
+     * bytes the RP2040 sends", and it points at kbd_input_bridge()'s
+     * counters "for a standalone smoke test". This is that smoke test.
+     * It is a VALIDATION HARNESS, not the machine wiring: binding the
+     * keyboard into a RUNNING Amiga (the poll site, the event
+     * boundary) is R-e and is deliberately NOT done here.
+     *
+     * WHAT IT DOES NOT PROVE, stated so nobody reads more into a green
+     * run than it carries: the sinks below are this stage's own, not
+     * kbd_input.c's. They do what that driver's sinks do - post each
+     * event into a real am_kbd_model_t - but they also print, which is
+     * the only reason they exist. The decoder underneath IS the shipped
+     * one (src/hal/am_input_bridge.c), byte for byte.
+     * --------------------------------------------------------------- */
+    uart0_puts("\n=== Aminds R0422 - keyboard UART ingest, on this board ===\n");
+    uart0_puts("Wire the RP2040's UART TX to GPIO15 (RXD0), 115200 8N1,\n");
+    uart0_puts("grounds common. Every decoded packet prints below.\n");
+    uart0_puts("Counters print every 5,000,000 polls whatever happens, so\n");
+    uart0_puts("silence is distinguishable from a hung loop.\n\n");
+
+    am_kbd_model_init(&g_kbd_model);
+    am_input_bridge_init(&g_kbd_bridge, smoke_on_event, smoke_on_reset,
+                         (void *)0);
+    kbd_ingest_loop();
 
     uart0_puts("\n[BOOT] done. Halting.\n");
     (void)put_hex64;

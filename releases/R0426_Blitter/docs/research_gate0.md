@@ -751,6 +751,11 @@ hold registers `blt_a_hold/b_hold`. The ADR adds C-BL19 (Table 6-2's six
 truncated last words, see F-BL8's annotation) and splits C-BL18 by
 writer (CPU: next CCK; Copper MOVE: same CCK).*
 
+*Gate 3 annotation (2026-09-03): C-BL18's Copper half as split above was
+unreachable — the MOVE's own colour clock is Copper-claimed, and D6 rule
+3 forbids the blitter a Copper-claimed slot. Corrected in ADR-0036 D5/D10
+(finding F-1): live in the MOVE's CCK, first step at the next open slot.*
+
 ## In-repo inherited items — positioned for the ADR
 
 - **The odd free slots $35/$37** (`AM_SLOT_CLASS_SPRITE` comment; R0414):

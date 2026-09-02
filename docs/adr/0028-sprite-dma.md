@@ -1,5 +1,25 @@
 # ADR-0028 — Sprite DMA: the eight fixed-slot channels
 
+> **DISCHARGED IN PLACE by ADR-0036 (R0426, 2026-09-03) — Decision 4's
+> deferred request scalar, under condition C-15.** D4 left "was this odd
+> slot REQUESTED" to the blitter release and required that adding an
+> answer must not change any observable of a machine with no blit running.
+> **The answer is NOT a `spr_claimed`.** ADR-0036 D6 introduces
+> `dma_slot_taken`, a per-colour-clock scalar OWNED by `am_chipset_tick`
+> (cleared at its head) and set by `dsk_tick`, `aud_tick`'s own transfer
+> point and `spr_tick` where each ACTUALLY transfers; the blitter reads it
+> as one of three open-slot tests. The sprite channels therefore still
+> have no claim scalar of their own, their slot use reaches the arbiter
+> only through the blitter and only when a blit is competing, and the
+> 68000's eligibility is exactly what it was (a sprite slot is odd, never
+> CPU-eligible). C-15 is asserted directly by R0426's acceptance suite —
+> a whole PAL frame with display, Copper and sprite DMA live and no blit
+> started, byte-identical across two machines — and structurally by
+> `tests/check_blitter_structure.sh`'s writer-set check. The slot-anchor
+> amendment above is unaffected; ADR-0036 D6 depends on $35/$37 being
+> FREE, which is ADR-0030's reading.
+
+
 - **Status:** **RATIFIED by Francesco, in writing, 2026-08-28** —
   **AMENDED by ADR-0030 (2026-08-28): the slot anchors.** Figure
   6-9, read for the first time at R0413/R0414, places the sprite
