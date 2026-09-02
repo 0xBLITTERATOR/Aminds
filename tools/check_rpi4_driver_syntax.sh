@@ -15,6 +15,16 @@ echo "  freestanding syntax check: src/hal/am_input_bridge.c"
 $CC $FLAGS "$ROOT/src/hal/am_input_bridge.c"
 echo "  freestanding syntax check: src/hal/rpi4/kbd_input.c"
 $CC $FLAGS "$ROOT/src/hal/rpi4/kbd_input.c"
+# 2026-09-02 erratum: main.c carries the two _Static_asserts that guard
+# ADR-0016 C10 (am_machine_t's size, and that it cannot fit link.ld's
+# 16 KiB stack). They live in the CROSS build alone, so between R0398
+# and R0422's hardware attempt nothing ever evaluated them, and the
+# size figure drifted by 488 bytes across eleven chipset releases
+# without one failing build. Syntax-checking main.c here puts those
+# assertions inside `verify`. It is a syntax check, not a link: no
+# image is produced and none is implied.
+echo "  freestanding syntax check: src/hal/rpi4/main.c (ADR-0016 C10 size assertions)"
+$CC $FLAGS "$ROOT/src/hal/rpi4/main.c"
 FW="-std=c17 -ffreestanding -fno-builtin -mgeneral-regs-only -Wall -Wextra -Werror -fsyntax-only -I $ROOT/include -I $ROOT/firmware/rp2040/include"
 echo "  freestanding syntax check: firmware/rp2040/src/am_kbd_state.c"
 $CC $FW "$ROOT/firmware/rp2040/src/am_kbd_state.c"

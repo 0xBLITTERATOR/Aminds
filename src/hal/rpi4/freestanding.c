@@ -47,7 +47,7 @@ void *memset(void *dest, int c, size_t n)
         d[i] = byte;
         i++;
     }
-    /* Eight bytes at a time: am_memory_init clears 1,310,744 bytes in
+    /* Eight bytes at a time: am_memory_init clears 1,310,760 bytes in
      * one call, and byte-at-a-time would be gratuitous. Nothing
      * cleverer than this is wanted. */
     if (n - i >= 8u) {

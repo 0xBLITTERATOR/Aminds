@@ -67,7 +67,7 @@ if [ -z "${BSS_START}" ] || [ -z "${BSS_END}" ]; then
 else
     BSS_SIZE=$(( 0x${BSS_END} - 0x${BSS_START} ))
     echo "  __bss_start=0x${BSS_START}  __bss_end=0x${BSS_END}  size=${BSS_SIZE} bytes"
-    # am_machine_t is 1,310,912 bytes and ADR-0018's dispatch index is a
+    # am_machine_t is 1,311,416 bytes and ADR-0018's dispatch index is a
     # further 131,072. Anything far outside that is a linking surprise,
     # which is the whole point of printing it.
     if [ "${BSS_SIZE}" -ge 1400000 ] && [ "${BSS_SIZE}" -lt 8388608 ]; then

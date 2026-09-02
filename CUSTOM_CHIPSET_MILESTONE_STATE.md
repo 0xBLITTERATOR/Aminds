@@ -422,10 +422,58 @@ file.
 | ~~Exec-Architecture principle ratification~~ | — | **RATIFIED 2026-08-28** (§25 noted in place; the Paula schedule mark discharged) |
 | ~~P1-f~~ | — | **resolved at R0404** (absorbed as this milestone's Gate 0) |
 
+## 3b. ERRATUM 2026-09-02 — the cross-build assertion nobody evaluated
+
+**Found by Francesco**, not by the project, while running R0422's
+on-hardware validation report on his own toolchain: the RPi4 image
+would not build. `src/hal/rpi4/main.c`'s `_Static_assert` on
+`sizeof(am_machine_t)` still read **1,310,928**; the struct is
+**1,311,416** (measured, aarch64-none-elf-gcc 15.2.1 and the host
+compiler agreeing).
+
+**Why it matters more than the number.** That assertion is R0398's own
+remedy for finding F-3 — a safety-relevant figure (ADR-0016 C10, the
+machine must never fit link.ld's 16 KiB stack) that nothing checked.
+It was placed in a file only the CROSS build compiles, and host
+`verify` does not run the cross build. Between R0398 and today nobody
+ran it. The figure drifted **+488 bytes across eleven releases** —
+R0406 CIA (+96), R0407 (+8), R0409 (+8), R0410 (+56), R0411 (+24),
+R0412 (+112), R0413 (+112), R0416 (+16), R0417 (+16), R0419 (+16),
+R0418 (+24) — without one failing build. An assertion nobody evaluates
+is a comment with punctuation.
+
+**Repair (not just the number).**
+`tools/check_rpi4_driver_syntax.sh` now syntax-checks `main.c` with the
+host compiler in freestanding mode, so both ADR-0016 C10 assertions run
+inside `verify`. Host `verify`: **27,370 PASS / 0 FAIL**. The cross
+build and `tools/check_rpi4_boot_image.sh` both pass; `.bss` is
+1,451,888 bytes, `kernel8.img` 409,243 bytes.
+
+**Blast-radius sweep**, every hit dispositioned:
+
+| site | disposition |
+|---|---|
+| `src/hal/rpi4/main.c` (assert + comment) | corrected to 1,311,416 |
+| `src/hal/rpi4/mmu.h` | corrected to 1,311,416 |
+| `src/hal/rpi4/freestanding.c` | `am_memory_init` clears **1,310,760**, not 1,310,744 — corrected |
+| `tools/check_rpi4_boot_image.sh` comment | corrected; its ≥1,400,000-byte `.bss` threshold was and remains valid |
+| `Aminds_Bare-Metal_Multi-Core_Exec_v1.4.md` §F22 | LEFT — it cites the figure as "measured at R0398", a dated citation that is true as written, and its ~65 MB/s argument is strengthened, not weakened, by the larger struct |
+| frozen release documents (R0374, R0398, R0399, R0403) | LEFT — frozen records of what was measured then |
+
+**Residual, with owner and trigger.** The same class of gap remains for
+anything else that only the cross build compiles: `boot.S`, `link.ld`,
+`mmu.c`, `uart.c`, `guest.c`. Only `main.c`, `kbd_input.c`,
+`am_input_bridge.c` and the RP2040 logic files are host-syntax-checked.
+Owner: the release flow. Trigger: the next release that touches
+`src/hal/rpi4/`, which extends the syntax-check list to whatever it
+touched — or, earlier, the first Bare-Metal Target Validation
+Francesco schedules.
+
 ## 4. Instruments and how to run them
 
 Unchanged from the campaign: `cmake --build build --target verify`
-(27,136 PASS / 135 suites since R0417); the corpus sweep via
+(**27,370 PASS since the 2026-09-02 erratum**; 27,136 / 135 suites
+since R0417); the corpus sweep via
 `tools/vecflat.py` + `build/am68k_vectors` (317,500 cases, 0 gaps);
 MCL68 to `ALL_DONE`; the R0375 frozen method for target measurements
 (**Francesco alone**). The campaign file §3 has the details and the

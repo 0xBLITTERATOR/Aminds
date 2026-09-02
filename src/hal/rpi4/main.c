@@ -29,7 +29,7 @@ void kernel_main(uint64_t entry_exception_level);
 /*
  * ADR-0016 C10: on the target, machine instances live in static storage
  * or .bss, never on the 16 KiB stack link.ld reserves. am_machine_t is
- * 1,310,928 bytes. This declaration is where that written rule stops
+ * 1,311,416 bytes. This declaration is where that written rule stops
  * being written and starts being linked.
  *
  * R0398 - THE FIGURE IS NOW ASSERTED, NOT WRITTEN DOWN. It was
@@ -40,11 +40,24 @@ void kernel_main(uint64_t entry_exception_level);
  * comment stays true. Raised by ADR-0020's independent Gate 2 review,
  * finding F-3.
  *
+ * ERRATUM 2026-09-02 - AN ASSERTION NOBODY EVALUATED IS A COMMENT.
+ * The figure went from 1,310,928 to 1,311,416 across R0406-R0418, as
+ * eleven chipset releases each grew am_chipset_t, and this assertion
+ * did not fail once: it lives in the CROSS build, which host `verify`
+ * never runs and which nothing ran between R0398 and Francesco's
+ * R0422 hardware attempt. R0398's own remedy therefore had exactly the
+ * defect it was written to cure, one level up. The repair is not a
+ * bigger number - it is that tools/check_rpi4_driver_syntax.sh now
+ * syntax-checks THIS FILE with the host compiler in freestanding mode,
+ * inside `verify`, so the next struct growth fails a build somebody
+ * actually runs. The figure below is measured, not carried forward:
+ * aarch64-none-elf-gcc 15.2.1 and the host compiler agree on it.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1310928u,
+_Static_assert(sizeof(am_machine_t) == 1311416u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,
