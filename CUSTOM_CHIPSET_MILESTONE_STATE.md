@@ -723,9 +723,26 @@ Host-verified, awaiting Gate 2, then the bare-metal hand-off.
 (USB HID → keymap → packetizer over UART; owns Caps Lock locking and
 the Ctrl-Amiga-Amiga combo → RESET packet; reuses `am_keymap.*`; its
 own host tests; a separate firmware tree). R-c ∥ R-d can proceed in
-parallel behind the frozen packet contract. Then **R-e — integration +
-bare-metal validation**, Francesco's. *(Superseded next-action line
-follows.)*
+parallel behind the frozen packet contract.
+
+### R-d EXECUTED (host core) — **R0424 — RP2040 Firmware** (2026-09-02)
+Host-verified core, awaiting Gate 2. The second codebase, a separate
+tree (firmware/rp2040/). The state machine (Caps Lock LOCKING owned
+keyboard-side per node0175; Ctrl-Amiga-Amiga -> a distinct RESET packet,
+D3.6) and the packetizer (the contract am_pkt_encode, running SEQ),
+proven through the FULL R-d -> R-c LOOP on the host: state machine ->
+packetizer -> bytes -> the Pi decoder. The proposal reentrancy bug
+(tuh_task in the reset path) is NOT carried - the reset path emits an
+event and calls no USB routine. verify **27,369/0**.
+- **UNMET DEPENDENCY, Francesco:** the plan has R-d reuse am_keymap.*
+  WHOLESALE, but that file was never landed. R-d delivers everything
+  that does not need the table and leaves the seam (am_keymap.h); the
+  keymap is either his supplied file or a build-it instruction. The
+  SDK image (main.c/tusb_config.h glue) is his cross-build.
+
+**Next action:** R0424 Gate 2; the keymap decision (Francesco); then
+**R-e — integration + bare-metal validation** (Francesco alone at the
+hardware step). *(Superseded next-action line follows.)*
 
 **Superseded:** **R-b —
 Keyboard Receive Model**,

@@ -1661,6 +1661,19 @@ add_executable(test_input_bridge
     ${CMAKE_SOURCE_DIR}/src/hal/am_input_bridge.c)
 target_include_directories(test_input_bridge PRIVATE ${CMAKE_SOURCE_DIR}/include)
 
+# R0424 (R-d): the RP2040 firmware's host-testable logic - the keyboard
+# state machine (Caps Lock locking, the reset combo) and the packetizer -
+# proven through the FULL R-d -> R-c loop: state machine -> packetizer ->
+# bytes -> the Pi decoder, all against the one shared am_packet.h. The
+# USB HID host and the UART/PIO transmit are the SDK glue, handed off.
+add_executable(test_rp2040_firmware
+    firmware/rp2040/tests/test_rp2040_firmware.c
+    firmware/rp2040/src/am_kbd_state.c
+    firmware/rp2040/src/am_packetizer.c
+    ${CMAKE_SOURCE_DIR}/src/hal/am_input_bridge.c)
+target_include_directories(test_rp2040_firmware PRIVATE
+    ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+
 add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
 target_link_libraries(test_kbd_cia_integration PRIVATE aminds_machine)
 
@@ -2146,6 +2159,7 @@ add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME input_bridge COMMAND test_input_bridge)
+add_test(NAME rp2040_firmware COMMAND test_rp2040_firmware)
 add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
@@ -2452,6 +2466,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_input_bridge>
     COMMAND ${CMAKE_COMMAND} -E echo "Checking the RPi4 input driver compiles freestanding - it is in no host link..."
     COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_rpi4_driver_syntax.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the RP2040 firmware, the R-d to R-c loop through the frozen contract - test suite..."
+    COMMAND $<TARGET_FILE:test_rp2040_firmware>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2541,4 +2557,5 @@ add_custom_target(verify
             test_copper test_sprite_dma test_audio_dma test_disk_dma
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
+            test_rp2040_firmware
 )
