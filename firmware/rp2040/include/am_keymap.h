@@ -1,32 +1,79 @@
-/*
- * am_keymap.h - USB HID usage -> Amiga raw keycode (R0424, R-d).
- *
- * ================================ NOTE ================================
- * THE KEYMAP TABLE IS NOT LANDED. The Input milestone plan
- * (release_plan_input.md §0/§2 R-d) says R-d "reuses am_keymap.*
- * (+ its host test) WHOLESALE" from Francesco's supplied proposal
- * (am_usb_key_adapter.c / am_keymap.{c,h} / test_am_keymap.c). Those
- * files were never landed in this repository, so there is nothing to
- * reuse. R-d therefore delivers everything that does NOT depend on the
- * full table - the packetizer and the keyboard state machine, proven
- * host-side through the R-d -> R-c loop - and leaves this interface as
- * the seam the real table drops into. Building a fresh ~100-key table
- * and calling it "the reused one" would be a fabrication, and a wrong
- * entry only Francesco's on-hardware USB test could catch; that is
- * exactly why the plan reserved it as a reuse. Francesco's call:
- * land the supplied am_keymap.*, or instruct R-d to build it from the
- * AHRM raw-keycode tables (node019A-D, node017A) against the USB HID
- * Usage Tables (keyboard page 0x07).
- * =====================================================================
- */
+// ============================================================================
+// Project : Aminds - USB Keyboard Adapter
+// File    : am_keymap.h
+// Role    : HID Usage ID -> Amiga raw key code translation
+// ============================================================================
+//
+// DESIGN NOTE (this replaces the multi-language override machinery)
+// ----------------------------------------------------------------
+// The Amiga keyboard transmits POSITIONAL raw key codes, never characters.
+// Language localisation is performed by the Amiga itself through the keymap
+// library (Setmap / devs:keymaps). An adapter that tries to "apply an Italian
+// layout" is therefore solving a problem that does not exist at this layer,
+// and can only ever produce wrong results.
+//
+// The correct job of this module is exactly one mapping:
+//     USB HID physical position  ->  Amiga raw key position
+// which is language-independent. The only real variability is ANSI vs ISO
+// physical form factor (two extra keys), handled by AM_KEYMAP_ISO.
+//
+// Unmapped positions use AM_KEY_NONE (0xFF), NOT 0 -- because 0x00 is the
+// valid Amiga raw code for the backtick/grave key.
+// ============================================================================
+
 #ifndef AM_KEYMAP_H
 #define AM_KEYMAP_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
-/* Map one USB HID keyboard usage (page 0x07) to an Amiga raw keycode
- * 0x00..0x7F, or return 0xFF for "no Amiga key" (unmapped). The state
- * machine (am_kbd_mcu_key) consumes the 0x00..0x7F result. */
-uint8_t am_keymap_hid_to_amiga(uint8_t hid_usage);
+#define AM_KEY_NONE          0xFFu   // sentinel: no Amiga equivalent
+#define AM_KEY_UP_FLAG       0x80u   // bit 7: 0 = key down, 1 = key up
 
-#endif /* AM_KEYMAP_H */
+// --- Amiga raw key codes referenced by the firmware -------------------------
+#define AM_KEY_GRAVE         0x00u
+#define AM_KEY_CAPSLOCK      0x62u
+#define AM_KEY_HELP          0x5Fu
+
+// Modifiers (Appendix G / Keymap Library, raw codes 0x60-0x67)
+#define AM_MOD_LSHIFT        0x60u
+#define AM_MOD_RSHIFT        0x61u
+#define AM_MOD_CTRL          0x63u   // the Amiga has exactly ONE Ctrl key
+#define AM_MOD_LALT          0x64u
+#define AM_MOD_RALT          0x65u
+#define AM_MOD_LAMIGA        0x66u
+#define AM_MOD_RAMIGA        0x67u
+
+// --- Special codes (8-bit, no up/down flag) ---------------------------------
+#define AM_SPECIAL_RESET_WARN   0x78u  // Ctrl-Amiga-Amiga pressed
+#define AM_SPECIAL_LOST_SYNC    0xF9u  // last code bad, next is a retransmit
+#define AM_SPECIAL_BUF_OVERFLOW 0xFAu  // keyboard output buffer overflow
+#define AM_SPECIAL_SELFTEST_BAD 0xFCu  // self-test failed
+#define AM_SPECIAL_POWERUP_BEG  0xFDu  // initiate power-up key stream
+#define AM_SPECIAL_POWERUP_END  0xFEu  // terminate power-up key stream
+
+// HID usage IDs the firmware treats specially
+#define HID_USAGE_CAPSLOCK   0x39u
+#define HID_USAGE_SCROLLLOCK 0x47u
+
+typedef enum {
+    AM_KEYMAP_ANSI = 0,
+    AM_KEYMAP_ISO,
+    AM_KEYMAP_COUNT
+} am_keymap_variant_t;
+
+// Builds the 256-entry lookup table. Every entry not explicitly defined is
+// initialised to AM_KEY_NONE.
+void        am_keymap_build(uint8_t map[256], am_keymap_variant_t variant);
+const char* am_keymap_variant_name(am_keymap_variant_t variant);
+
+// HID modifier bit (0..7, per the boot-protocol modifier byte) -> Amiga code.
+// Note: HID bit 4 (Right Ctrl) maps to AM_MOD_CTRL, the same code as bit 0,
+// because the Amiga has no right Ctrl. The caller MUST de-duplicate.
+uint8_t     am_keymap_modifier(uint8_t hid_modifier_bit);
+
+// Self-check used by the unit test / boot assertion: verifies that no two
+// distinct HID positions map to the same Amiga code. Returns true if clean.
+bool        am_keymap_validate(const uint8_t map[256]);
+
+#endif // AM_KEYMAP_H

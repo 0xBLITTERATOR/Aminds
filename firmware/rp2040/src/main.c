@@ -7,8 +7,11 @@
  * builds and validates on the device.
  *
  * THE PIPELINE (ADR-0034 D2/D5): USB HID report -> am_keymap (HID usage
- * -> Amiga raw) -> am_kbd_mcu_key (Caps Lock lock, reset combo) ->
- * am_packetizer_send -> UART TX -> the Pi (R-c).
+ * -> Amiga raw, via a 256-entry table built once at init) ->
+ * am_kbd_mcu_key (Caps Lock lock, reset combo) -> am_packetizer_send ->
+ * UART TX -> the Pi (R-c). Modifier-byte bits go through
+ * am_keymap_modifier() instead of the table (HID keeps modifiers in a
+ * separate bitfield, and Right-Ctrl folds onto the Amiga's single Ctrl).
  *
  * THE REENTRANCY BUG THE PLAN FORBIDS: the supplied proposal called
  * tuh_task() from inside its reset path, re-entering the USB stack from
@@ -26,6 +29,13 @@
 
 static am_kbd_mcu_t    g_mcu;
 static am_packetizer_t g_pk;
+
+/* The HID-usage -> Amiga-raw table, built once at init. ISO is the
+ * default physical form factor (the Amiga's own keymap.library still
+ * does the LANGUAGE layout downstream, per am_keymap.h's design note);
+ * flip to AM_KEYMAP_ANSI here if the attached USB keyboard is ANSI. */
+#define KBD_FORM_FACTOR AM_KEYMAP_ISO
+static uint8_t g_keymap[256];
 
 /* --- the sinks --------------------------------------------------------- */
 static void uart_tx(void *ctx, uint8_t byte)  { (void)ctx; uart_putc_raw(uart0, byte); }
@@ -60,9 +70,16 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
      * skeleton; the point is it produces am_kbd_mcu_key edges and NOTHING
      * re-enters the USB stack.) Modifiers -> Ctrl/Amiga qualifiers.
      */
-    /* ... diff report vs s_prev, for each change:
-     *        uint8_t amiga = am_keymap_hid_to_amiga(hid_usage);
-     *        if (amiga != 0xFFu) am_kbd_mcu_key(&g_mcu, amiga, pressed);
+    /* ... first the modifier byte (report[0]): for each bit 0..7 that
+     *     changed, feed its qualifier edge -
+     *        uint8_t amiga = am_keymap_modifier(bit);
+     *        am_kbd_mcu_key(&g_mcu, amiga, pressed);   // Ctrl/Amiga/etc.
+     *     (de-dup bit0 vs bit4: both give AM_MOD_CTRL, one Amiga Ctrl.)
+     * ... then the 6-key array (report[2..7]) diffed against s_prev:
+     *        uint8_t amiga = g_keymap[hid_usage];
+     *        if (amiga != AM_KEY_NONE) am_kbd_mcu_key(&g_mcu, amiga, pressed);
+     *     Caps Lock arrives here as HID 0x39 -> Amiga 0x62; the state
+     *     machine (am_kbd_state.c) does the LOCK toggle, not this glue.
      * ... then remember it: */
     if (len >= sizeof(s_prev) + 2u) { /* copy the 6 keycodes */ }
 
@@ -73,6 +90,7 @@ int main(void)
 {
     stdio_init_all();
     uart_init(uart0, 115200);                    /* packet contract §1 */
+    am_keymap_build(g_keymap, KBD_FORM_FACTOR);  /* HID->Amiga table, once */
     am_packetizer_init(&g_pk, uart_tx, NULL);
     am_kbd_mcu_init(&g_mcu, mcu_emit, NULL);
     tusb_init();

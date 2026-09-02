@@ -1674,6 +1674,16 @@ add_executable(test_rp2040_firmware
 target_include_directories(test_rp2040_firmware PRIVATE
     ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
 
+# R0424 (R-d): the HID-usage -> Amiga-raw keymap, supplied by Francesco
+# and cross-checked against the AHRM raw-keycode tables (node019B: the
+# 40-5F codes, cursor keys and scattered numpad; node019C: the 60-67
+# qualifiers). Self-validating (no duplicate Amiga codes, all 7-bit).
+add_executable(test_am_keymap
+    firmware/rp2040/tests/test_am_keymap.c
+    firmware/rp2040/src/am_keymap.c)
+target_include_directories(test_am_keymap PRIVATE
+    ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+
 add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
 target_link_libraries(test_kbd_cia_integration PRIVATE aminds_machine)
 
@@ -2160,6 +2170,7 @@ add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME input_bridge COMMAND test_input_bridge)
 add_test(NAME rp2040_firmware COMMAND test_rp2040_firmware)
+add_test(NAME am_keymap COMMAND test_am_keymap)
 add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
@@ -2468,6 +2479,8 @@ add_custom_target(verify
     COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_rpi4_driver_syntax.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the RP2040 firmware, the R-d to R-c loop through the frozen contract - test suite..."
     COMMAND $<TARGET_FILE:test_rp2040_firmware>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID-to-Amiga keymap, cross-checked against the AHRM raw-keycode tables - test suite..."
+    COMMAND $<TARGET_FILE:test_am_keymap>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2557,5 +2570,5 @@ add_custom_target(verify
             test_copper test_sprite_dma test_audio_dma test_disk_dma
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
-            test_rp2040_firmware
+            test_rp2040_firmware test_am_keymap
 )
