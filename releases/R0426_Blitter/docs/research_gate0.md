@@ -607,6 +607,14 @@ and a reopening trigger (the standing residual discipline).
   consumes blitter time but claims no slot (the slot stays open). Outlier
   recorded: "idle cycles are held". Trigger: bus-trace evidence
   (Visual68000/logic-analyser track).
+  *Gate 1 annotation (ADR-0036 D5, 2026-09-02): the ADR decides the
+  OUTLIER — every blit step, idle included, holds one obtained slot —
+  on two statements this record already quotes: node002F, BLTPRI is
+  "preventing micro from stealing any bus cycles while blitter DMA is
+  running", and node012B, with nasty on the blitter will "keep the bus
+  for every available Chip memory cycle. This could potentially be every
+  cycle". The proposal above is kept as written for the audit trail; it
+  is no longer the convention. The trigger is unchanged.*
 - **C-BL2 — The nasty-off counter's clock.** "unsatisfied for three
   consecutive memory cycles" — with the 68000 using "only the
   even-numbered memory access cycles", proposed: count consecutive
@@ -641,6 +649,15 @@ and a reopening trigger (the standing residual discipline).
   B data register rotates by one bit per pixel (right, from bit BSH);
   direction and per-pixel granularity are the convention. Trigger: same
   as C-BL4.
+  *Gate 1 annotation (ADR-0036 D4, 2026-09-02): the ADR states the same
+  rule as an index — pixel k reads bit (BSH − k) mod 16 of the written
+  word — derived from rotatebits.asm's stated purpose (node02E0, for
+  every bit number d1), and adds a second conventional half: the
+  texture bit is replicated across the B word presented to the
+  minterm (a rotation of the whole word cannot place the texture bit at
+  the pixel position for every START value). Both halves share C-BL4's
+  trigger; the second also has its own — a program whose line LF reads
+  B away from the pixel position, with a hardware dump.*
 - **C-BL6 — Register writes while BBUSY.** "unpredictable results"
   (node005D). Proposed: the write lands in the register at once (the
   model has one copy of each register); no error, no ignore. Trigger: a
@@ -660,6 +677,22 @@ and a reopening trigger (the standing residual discipline).
   gives none. The existing direct-register convention (R0410: an
   unclaimed read returns the placeholder) applies to $040–$074 unchanged;
   BLTDDAT is CC-27's class (below).
+
+*Gate 1 annotation (2026-09-02): ADR-0036 adds C-BL11–C-BL18 for
+silences found while writing the decisions (flush timing, the
+BLTEN/DMAEN pause, immediate-data shifting, LINE-mode A/B memory
+access, the IFE+EFE combination, the LINE w field, disabled-channel
+pointers, the first-step instant). One of them, C-BL13, is worth
+naming here because F-BL6 is its source: node012D ("Shifts are done on
+immediate data as soon as it is loaded") and node011F ("The act of
+loading one of the data registers 'draws' the data through the machine
+and shifts it") fix WHEN immediate data is shifted; what remains
+conventional is the form of that shift (a rotation keeping all sixteen
+bits — required by rotatebits.asm, which loads BLTBDAT with BSH = 15 and
+needs every raster bit to survive the load), that a load leaves the
+"A old"/"B old" pipeline registers alone, and that the per-word masks
+apply to the loaded A value at use time. The ADR's D10 table carries
+each with its trigger.*
 
 ## In-repo inherited items — positioned for the ADR
 

@@ -854,7 +854,7 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
-(ADR-0036) IN PROGRESS.** The research record
+(ADR-0036) DRAFTED 2026-09-02, Gate 2 IN PROGRESS.** The research record
 (`releases/R0426_Blitter/docs/research_gate0.md`) is written under the
 Gate 0 protocol: the full-corpus sweep (101 of 745 AHRM nodes hit, every
 one dispositioned; 22 chapter nodes read in full; all 13 chapter figures
@@ -879,9 +879,21 @@ fixed-channel engine + the Copper, read by a `blt_tick` after `spr_tick`,
 with a third arbiter predicate; **BLTDDAT does NOT join CC-27** (node001C
 says outright "cannot be read by the micro", a sentence DSKDATR's node
 never had — CC-27 stays single-member, row annotated below); BFD/I-7
-become live. Gate 2/3 escalate to Opus (decided at Gate 0). Next: draft
-`docs/adr/0036-blitter.md`, blind Opus Gate 2, then Francesco's
-ratification — the only pause. *(Prior next-action:)* source the prefetch mechanism
+become live. Gate 2/3 escalate to Opus (decided at Gate 0). **Gate 1
+draft written 2026-09-02: `docs/adr/0036-blitter.md` (Proposed) — D1
+state, D2 decode, D3 AREA datapath (fill verified bit-exactly on
+node0122's four words), D4 LINE datapath (Bresenham from the setup
+coefficients; A bit as the moving position; texture bit (BSH − k) mod
+16, replicated), D5 cycle engine (Table 6-2's template, every step
+holds a slot — C-BL1 reversed on node002F/node012B, the record annotated
+in place), D6 third arbiter predicate + `dma_slot_taken`, D7 nasty-off,
+D8 BBUSY/BZERO/BLIT/BFD, D10 conventions C-BL1–C-BL18 with triggers,
+D11 Gate 3 bounds and Gate 4 obligations. One design correction before
+Gate 2: the first draft shifted immediate data at use time, against
+node012D/node011F ("as soon as it is loaded") — rewritten as a load-time
+rotation into presented values `blt_val[3]` (C-BL13). Every quote
+re-checked mechanically.** Next: blind Opus Gate 2, remediate, then
+Francesco's ratification — the only pause. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*
