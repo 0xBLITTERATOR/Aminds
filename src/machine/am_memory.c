@@ -1160,6 +1160,28 @@ am_status_t am_memory_storage_read16(const am_memory_t *memory, uint32_t address
     return AM_OK;
 }
 
+am_status_t am_memory_prefetch_read16(const am_memory_t *memory, uint32_t address,
+                                      uint16_t *out_value)
+{
+    if (memory == NULL || out_value == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!memory->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    /*
+     * R0425 (ADR-0035): the opcode/prefetch value. TIMED resolver, so the
+     * ROM overlay is honoured (the storage sextet's timed=0 does NOT
+     * honour it - R0357/U10 - which is why the opcode consume cannot use
+     * am_memory_storage_read16), but with NO bus_cycle: the fetch-ahead's
+     * bus/slot cost is placed separately at the instruction tail. Mirrors
+     * am_memory_read16's own value read (path_word_read(...,1)) minus the
+     * charge.
+     */
+    *out_value = path_word_read(memory, address, 1);
+    return AM_OK;
+}
+
 am_status_t am_memory_storage_write16(am_memory_t *memory, uint32_t address,
                                        uint16_t value)
 {

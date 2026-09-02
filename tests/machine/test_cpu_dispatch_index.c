@@ -159,7 +159,7 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
     if (cpu->prefetch_valid != 0u && cpu->prefetch_pc == cpu->pc) {
         opcode = cpu->prefetch_ir;
     } else {
-        status = am_memory_storage_read16(memory, cpu->pc, &opcode);
+        status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
         if (status != AM_OK) {
             return status; /* cpu untouched */
         }

@@ -51495,7 +51495,7 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
      * instruction whose printed cell counts ZERO reads); every other
      * 2-word instruction prints its non-opcode word as a real read and
      * keeps its inline bus read. */
-    status = am_memory_storage_read16(memory, cpu->pc + 2u, &new_sr);
+    status = am_memory_prefetch_read16(memory, cpu->pc + 2u, &new_sr);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -55892,7 +55892,11 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
     if (cpu->prefetch_valid != 0u && cpu->prefetch_pc == cpu->pc) {
         opcode = cpu->prefetch_ir;
     } else {
-        status = am_memory_storage_read16(memory, cpu->pc, &opcode);
+        /* Cold (post-reset, or an external pc change): the value with no
+         * bus cycle, but through the TIMED resolver so the ROM overlay is
+         * honoured - am_memory_storage_read16 would miss it (R0357/U10),
+         * reading chip RAM under the overlay and mis-executing ROM code. */
+        status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
         if (status != AM_OK) {
             return status; /* cpu untouched */
         }
