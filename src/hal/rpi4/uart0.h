@@ -14,6 +14,11 @@
 void uart0_init(void);
 void uart0_putc(char c);
 char uart0_getc(void);
+/* R0422: non-blocking RX. 1 if a byte is waiting in the RX FIFO, else 0.
+ * The packet decoder drains available bytes without blocking the main
+ * loop; the link is unidirectional RP2040 -> Pi (packet contract §1). */
+int  uart0_rx_ready(void);
+int  uart0_getc_nb(void);   /* the waiting byte 0..255, or -1 if none */
 void uart0_puts(const char *s);
 
 #endif

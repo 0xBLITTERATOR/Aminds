@@ -700,9 +700,29 @@ returns. Neither is frozen.
    small CIA/TOD pilot with COLOR00-sequence verdicts is the proposed
    first step. This opens as its own release (R0415 is frozen; its V1
    finding is superseded, recorded there, not edited — §11.2).
-Then **R-c — the HAL platform driver on RPi4**, the Input work's first
-hardware-touching release, which ends in a hand-off to Francesco at
-the bare-metal step. *(Superseded next-action line follows.)*
+### R-c EXECUTED — **R0422 — Input HAL Bridge** (2026-09-02)
+
+Host-verified, awaiting Gate 2, then the bare-metal hand-off.
+- The Pi packet decoder (`src/hal/am_input_bridge.c`, platform-neutral):
+  byte-wise resync on the `0xA1` anchor, SEQ-gap and detach release-all
+  (ascending order, deterministic), version handling — all host-tested
+  against the contract's own reference codec (`am_pkt_encode`).
+- The shared `include/aminds/am_packet.h` (contract §6 verbatim, for
+  R-c and R-d both); the RPi4 driver `kbd_input.c` + non-blocking UART
+  RX; the sinks bind to the R-b model.
+- **The Deterministic Event Boundary queue (Exec v1.4 §10) is still
+  PROPOSED, so NOT built (§6.3)** — the two sinks are its future seam.
+- verify **27,355/0**. The bare-metal COMPILE was not run here (no
+  cross toolchain; hardware domain) — it is the first line of the
+  validation report, Francesco's.
+
+**Next action:** R0422's Gate 2, then **R-d — the RP2040 firmware**
+(USB HID → keymap → packetizer over UART; owns Caps Lock locking and
+the Ctrl-Amiga-Amiga combo → RESET packet; reuses `am_keymap.*`; its
+own host tests; a separate firmware tree). R-c ∥ R-d can proceed in
+parallel behind the frozen packet contract. Then **R-e — integration +
+bare-metal validation**, Francesco's. *(Superseded next-action line
+follows.)*
 
 **Superseded:** **R-b —
 Keyboard Receive Model**,

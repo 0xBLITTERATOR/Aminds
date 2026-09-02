@@ -77,8 +77,18 @@ add_executable(aminds_rpi4_boot
     freestanding.c
     guest.c
     main.c
+    # R0422 (R-c): the keyboard-input platform driver and the
+    # platform-neutral packet decoder it drives. am_cia.c and
+    # am_kbd_model.c are the machine sources the driver's sinks reach
+    # (am_kbd_post_event / am_kbd_post_reset); they compile here
+    # unmodified, the same zero-diff discipline as the rest of the
+    # model (ADR-0008).
+    kbd_input.c
+    ${AMINDS_ROOT}/src/hal/am_input_bridge.c
     ${AMINDS_ROOT}/src/machine/am_bus.c
     ${AMINDS_ROOT}/src/machine/am_chipset.c
+    ${AMINDS_ROOT}/src/machine/am_cia.c
+    ${AMINDS_ROOT}/src/machine/am_kbd_model.c
     ${AMINDS_ROOT}/src/machine/am_cpu.c
     ${AMINDS_ROOT}/src/machine/am_machine.c
     ${AMINDS_ROOT}/src/machine/am_memory.c

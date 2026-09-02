@@ -107,6 +107,19 @@ char uart0_getc(void)
     return (char)(MMIO32(UART0_DR) & 0xFFu);
 }
 
+int uart0_rx_ready(void)
+{
+    return ((MMIO32(UART0_FR) & UART0_FR_RXFE) == 0u) ? 1 : 0;
+}
+
+int uart0_getc_nb(void)
+{
+    if ((MMIO32(UART0_FR) & UART0_FR_RXFE) != 0u) {
+        return -1;
+    }
+    return (int)(MMIO32(UART0_DR) & 0xFFu);
+}
+
 void uart0_puts(const char *s)
 {
     while (*s != '\0') {

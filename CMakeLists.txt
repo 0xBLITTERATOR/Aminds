@@ -1653,6 +1653,14 @@ target_include_directories(test_am_kbd_real PRIVATE
 
 # R0420: the keyboard model BOUND to R0419's CIA receiver - the whole
 # documented path, with a guest that reads it the way DiagROM does.
+# R0422 (R-c): the Pi packet decoder against the frozen contract's own
+# reference codec. Platform-neutral (src/hal/am_input_bridge.c),
+# host-testable in full; only the RPi4 UART ingest is hardware.
+add_executable(test_input_bridge
+    tests/machine/test_input_bridge.c
+    ${CMAKE_SOURCE_DIR}/src/hal/am_input_bridge.c)
+target_include_directories(test_input_bridge PRIVATE ${CMAKE_SOURCE_DIR}/include)
+
 add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
 target_link_libraries(test_kbd_cia_integration PRIVATE aminds_machine)
 
@@ -2137,6 +2145,7 @@ add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
+add_test(NAME input_bridge COMMAND test_input_bridge)
 add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
 add_test(NAME cpu_dispatch_restore COMMAND test_cpu_dispatch_restore)
@@ -2439,6 +2448,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_am_kbd_real>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the keyboard model bound to CIA-A, the whole documented path - test suite..."
     COMMAND $<TARGET_FILE:test_kbd_cia_integration>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the Pi packet decoder against the frozen packet contract reference codec - test suite..."
+    COMMAND $<TARGET_FILE:test_input_bridge>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
@@ -2527,5 +2538,5 @@ add_custom_target(verify
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
             test_serial_uart test_ports test_cia_serial
-            test_am_kbd_real test_kbd_cia_integration
+            test_am_kbd_real test_kbd_cia_integration test_input_bridge
 )
