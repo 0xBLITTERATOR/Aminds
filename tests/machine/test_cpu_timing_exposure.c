@@ -154,6 +154,7 @@ static void test_nop_publishes_the_table_8_12_cell(void)
     /* Executed a second time from its new pc: the field is rewritten,
      * never accumulated. */
     am_memory_write16(&memory, cpu.pc, AM_CPU_OPCODE_NOP);
+    cpu.prefetch_valid = 0u; /* R0425 (ADR-0035): a freshly written instruction was not prefetched by a predecessor - force a cold read so the prefetch model reads what the test just wrote */
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "a second NOP executes");
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 1u, 0u),
           "a second NOP publishes 4(1/0) again - the field describes ONE execution, it does not "
@@ -451,14 +452,12 @@ static void test_stop_in_supervisor_mode_publishes_convention_x_c1(void)
     cpu.sr = AM_CPU_SR_SUPERVISOR;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "STOP #$2700 executes in supervisor mode");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, 8u, 2u, 0u),
-          "*** STOP publishes CONVENTION 8(2/0), NOT the printed cell: Table 8-12 prints STOP as "
-          "4(0/0), which counts zero reads for a two-word instruction because hardware's "
-          "prefetch stream charged both words to earlier instructions - the fetch-ahead the "
-          "model deliberately does not reproduce (disclosed simplification S-1). Convention "
-          "X-C1 publishes the two real fetches' 8 clocks of bus time with zero invented idle "
-          "clocks: the negative remainder ADR-0013 3(c) named for this Release, resolved, not "
-          "clamped");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 0u, 0u),
+          "*** STOP publishes EXACT 4(0/0) - X-C1 DISCHARGED (R0425, ADR-0035). The prefetch "
+          "model IS the fetch-ahead X-C1 recorded as missing: STOP's opcode comes from the "
+          "lookahead and its immediate from the overlay-aware no-bus prefetch read, both "
+          "charged to predecessors, and STOP prefetches nothing (it halts) - so it matches the "
+          "printed Table 8-12 cell 4(0/0) exactly, and the 8(2/0) convention is retired");
 }
 
 static void test_stop_in_user_mode_publishes_the_privilege_violation_entry(void)
@@ -559,6 +558,7 @@ static void test_the_rollout_posture_has_ended(void)
      * inverted rather than retargeted: the form that was un-attached
      * longest now publishes its own real figure. */
     am_memory_write16(&memory, cpu.pc, (uint16_t)(AM_CPU_OPCODE_MULU_W_AI_MATCH | 0u));
+    cpu.prefetch_valid = 0u; /* R0425 (ADR-0035): a freshly written instruction was not prefetched by a predecessor - force a cold read so the prefetch model reads what the test just wrote */
     cpu.a[0] = 0x00000200u;
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "MULU.W (A0),D0 executes");
     CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 42u, 2u, 0u),
@@ -638,6 +638,7 @@ static void test_a_failing_memory_access_leaves_the_cpu_untouched(void)
      * no trap - a genuine mid-instruction Memory failure. */
     opcode = (uint16_t)(AM_CPU_OPCODE_MOVE_W_AI_DN_MATCH | (1u << 9) | 0u);
     am_memory_write16(&memory, cpu.pc, opcode);
+    cpu.prefetch_valid = 0u; /* R0425 (ADR-0035): a freshly written instruction was not prefetched by a predecessor - force a cold read so the prefetch model reads what the test just wrote */
     cpu.a[0] = 0x00000400u;
     memfault_fail_address(0x00000400u);
     before = cpu;

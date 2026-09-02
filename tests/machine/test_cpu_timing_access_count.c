@@ -8235,14 +8235,14 @@ static void test_stop_matches_its_own_convention(void)
     counters_reset();
     am_cpu_execute_instruction(&cpu, &memory);
 
-    CHECK(g_reads == 2u && g_writes == 0u
+    CHECK(g_reads == 0u && g_writes == 0u
           && (unsigned)cpu.last_instruction_timing.r == g_reads
           && (unsigned)cpu.last_instruction_timing.w == g_writes,
-          "*** STOP, supervisor mode: the two real fetches - the opcode word and the immediate "
-          "sr word - are counted, and they equal the (2/0) convention X-C1 publishes. The "
-          "PRINTED cell, Table 8-12's 4(0/0), claims zero reads for a two-word instruction; "
-          "that is only intelligible through the prefetch stream S-1 does not model, which is "
-          "precisely what X-C1 records");
+          "*** STOP, supervisor mode: ZERO real bus reads now - X-C1 DISCHARGED (R0425, "
+          "ADR-0035). Both of STOP's words were prefetched by predecessors (opcode from the "
+          "lookahead, immediate via the overlay-aware no-bus prefetch read) and STOP prefetches "
+          "nothing (it halts), so it matches the PRINTED Table 8-12 cell 4(0/0) EXACTLY - the "
+          "8(2/0) convention S-1 forced is retired");
 }
 
 /* ---------------------------------------------------------------- */
