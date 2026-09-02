@@ -818,7 +818,7 @@ contention depends on *when* the CPU actually fetches.
 - Files: `releases/R0425_CPU_Prefetch_Queue/` (Release Document PLANNED;
   `docs/research_gate0.md` begun).
 
-**Next action:** R0425 Gate 2 in flight — ADR-0035 drafted, independent Opus review launched; carry the verdict to Francesco for ratification. *(Prior next-action:)* source the prefetch mechanism
+**Next action:** R0425 Gate 2 attempt 1 FAILED (bounded remediation — thesis endorsed, family inventory incomplete: B1 blast-radius sweep, B2 SR-refill trigger, B3 X-P16 overclaim, + M1/M2/M3/m1-m4). All conditions applied 2026-09-02; re-review (attempt 2) in flight, then carry to Francesco for ratification. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*

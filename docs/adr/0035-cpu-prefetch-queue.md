@@ -10,13 +10,22 @@
 - **Date:** 2026-09-02
 - **Release:** R0425 (DS-1 prefetch), before the Blitter (Francesco's
   standing decision, 2026-08-26). Gate 3 on Opus (new mechanism).
-- **Amends (declared):** the disclosed simplification **S-1** is
-  RETIRED and replaced by this model; the deviations it spawned —
-  **X-P8, X-P9, X-P10, X-P11, X-P16, X-C1** — move from `CONVENTION`
-  toward `EXACT` (each verified per-cell at Gate 4). The state file's
-  prefetch class **DS-3/DS-4** discharges here. No register-map or
-  memory-decode change; this is CPU-internal state plus a change in
-  WHEN the CPU issues fetch bus cycles.
+- **Amends (declared, corrected at Gate 2 after a full-repo re-sweep —
+  the first draft under-enumerated the family, Condition B1):** the
+  disclosed simplification **S-1** is RETIRED and replaced by this
+  model. The complete S-1-prefetch family it governs is **X-P1,
+  X-P2–X-P6, X-P8–X-P11, X-P13, X-P15, X-P16, and X-C1** (dispositioned
+  member-by-member in the Gate 0 record's full sweep and in Decision 5).
+  Because R0425 changes the fetch path GLOBALLY, it touches every one of
+  these whether or not it is named — so all are named. Most move from
+  `CONVENTION` toward `EXACT` (each verified per-cell at Gate 4, none
+  pre-declared); **X-P16 and X-P6 discharge only PARTIALLY** (see
+  Decisions 4 and 8) and remain conventions for their non-prefetch half.
+  The state file's prefetch class **DS-3/DS-4** discharges here.
+  Deviations with NON-prefetch roots are explicitly OUT: X-P7 (TAS,
+  S-2), X-P12 (MOVEM, S-3), X-P14 (MOVE-from-SR RMW, S-4). No
+  register-map or memory-decode change; this is CPU-internal state plus
+  a change in WHEN the CPU issues fetch bus cycles.
 - **Ground truth:** the MC68000 UM Section 8 timing tables and their
   note "the total number of clock periods (n) includes instruction
   fetch and all applicable operand fetches and stores" (primary, in
@@ -51,11 +60,13 @@ execution.
 
 ## Decisions
 
-1. **Introduce the prefetch queue as CPU state.** The CPU gains a
-   two-word prefetch queue (the IRC/IR/IRD chain, modelled at the word
-   granularity our bus supports — not the transistor-level latches).
-   Opcode and extension words are taken FROM the queue; they are no
-   longer fetched inline at execute time.
+1. **Introduce the prefetch queue as CPU state.** Precisely (per
+   `um.txt:757`, corrected at Gate 2 m3): the **two-word prefetch queue
+   is IR + IRC** — the two words fetched ahead — and **IRD is the
+   separate one-word decode register** holding the opcode being
+   executed. Modelled at the word granularity our bus supports, not the
+   transistor-level latches. Opcode and extension words are taken FROM
+   the queue; they are no longer fetched inline at execute time.
 
 2. **Fetch-ahead placement (the level-1 model).** The refill bus cycle
    that reloads the queue is issued during / at the tail of the current
@@ -70,27 +81,74 @@ execution.
 
 3. **Reset fills the queue.** After RESET the 68000 reads the initial
    SSP (two words at $000000) and PC (two words at $000004), then
-   prefetches two words at the PC before the first instruction executes.
-   The model reproduces this fill so the first instruction already has
-   its opcode in the queue — no inline first-fetch.
+   prefetches two words at the PC before the first instruction executes:
+   6 reads total = **Table 8-14 RESET 40(6/0)**, exactly. This
+   **discharges X-P15** (R0352's registered 6-vs-4 reset read gap — the
+   handler-prefetch pair). The fill extends R0352's already-grid-timed
+   reset vector reads (hpos 0/2/4/6) onto hpos 8/10; the reset-cost
+   ownership stays ADR-0013 Decision C(i) / ADR-0015. The model
+   reproduces the fill so the first instruction already has its opcode
+   in the queue — no inline first-fetch.
 
-4. **Control-flow flushes and refills.** On any change of flow — taken
-   Bcc/BRA/BSR/DBcc, JMP/JSR, RTS/RTR/RTE, and exception entry — the
-   queue is flushed and refilled from the new PC (two fetch-ahead
-   words at the target). This is the source of the JMP/JSR/branch
-   "target prefetch" reads that S-1 omitted (X-P8/9/10/11) and of the
-   handler-prefetch pair at exception entry (X-P16, the fetch half;
-   the acknowledge cycle stays ADR-0012's scope).
+4. **Flush/refill and refill triggers.** The queue is refilled from the
+   new PC (two fetch-ahead words at the target) on:
+   - **Taken control flow** — Bcc taken (X-P1), BRA.B/BSR.B (X-P8/X-P9,
+     BRA via its own non-resolver-shared handler), JMP/JSR (X-P11),
+     RTS/RTR/RTE, and exception entry (TRAP X-P2, Privilege Violation
+     X-P3, Divide-by-Zero X-P4, Address Error X-P5, interrupt X-P16).
+   - **SR-changing instructions (added at Gate 2, Condition B2 — the
+     first draft omitted this despite `am_cpu.c:1242` documenting it):**
+     MOVE to SR (12 modes) and ANDI/ORI/EORI to SR (3) change the S/T
+     bits and refill the queue afterward — the X-P13 non-return forms.
+     MOVE to CCR does NOT refill (`am_cpu.c:1242`: it touches only the
+     condition codes). The ANDI/ORI/EORI **to CCR** forms (3) are
+     grouped with X-P13 by their −1 read shape (R0349 §5) but whether
+     their deficit is a queue refill (CCR is the low byte of SR) or
+     another cause is a **Gate 3 sourcing item**, not decided here.
+   - **DBcc counter-expired (X-P10, M2):** its third read is NOT a
+     generic target flush — it is the DBcc loop-termination prefetch
+     quirk (loop-taken 10(2/0) vs cc-true 12(2/0) vs expired 14(3/0),
+     read-count microcode-specific). Gate 3 handles it instruction-
+     specifically against the Section 8 cells; the generic mechanism
+     alone does not yield it.
 
-5. **S-1 retired; the deviation family discharged.** With opcode reads
-   attributed to the queue across instruction boundaries, the printed
-   Section-8 cells become reproducible: STOP's 4(0/0) (X-C1) is
-   reproducible because both its words came from the queue and it
-   prefetches nothing new; the "1 read short" cells (X-P8/9/10/11) gain
-   their missing target/prefetch read; X-P16 gains the handler-fetch
-   pair. Each cell moves from `CONVENTION` to `EXACT` and is verified
-   individually at Gate 4 — this ADR proposes the mechanism; it does not
-   pre-declare any cell EXACT before its test passes.
+   Exception entry supplies the handler-prefetch pair; for the
+   **interrupt (X-P16) this is only a PARTIAL discharge** — it reaches
+   (4/3), not the printed (5/3): the 5th read is the interrupt-
+   acknowledge cycle, which stays CONVENTION under X-C7 / ADR-0012 /
+   H-6 (the E-clock model), NOT this release. X-P16 therefore is not
+   pre-declared EXACT.
+
+5. **S-1 retired; per-member discharge mapping (completed at Gate 2,
+   Condition M3).** With opcode reads attributed to the queue across
+   instruction boundaries, the printed Section-8 cells become
+   reproducible. The mapping, member by member (the authoritative table
+   is the Gate 0 record's full sweep):
+   - **→ EXACT (target at Gate 4):** X-C1 (STOP 4(0/0) — both words
+     queue-resident, no new prefetch); X-P1 (Bcc.B taken); X-P8/X-P9
+     (BRA.B/BSR.B); X-P11 (JMP/JSR target); X-P2/X-P3/X-P4 (TRAP/PV/
+     DIV0 handler-fetch pair); X-P13 SR-change + return forms; X-P15
+     (reset fill, Decision 3).
+   - **→ EXACT but instruction-specific:** X-P10 (DBcc expired — the
+     quirk of Decision 4, not a generic flush).
+   - **→ PARTIAL (stay CONVENTION for their non-prefetch half):** X-P16
+     (reaches (4/3); IACK read stays X-C7/ADR-0012/H-6); X-P6 (odd-pc
+     address error — see Decision 8); X-P5 (read count discharges, but
+     the X-C2 pre-fault-clocks convention stands).
+   - **RTR — dual status, handled explicitly:** RTR is both **X-C5** (a
+     numbered convention: real 20(4/0) exceeds the printed pop count)
+     AND an **X-P13** prefetch member (the −1 shape). The prefetch model
+     addresses the X-P13 facet (the return refill); the X-C5 facet is
+     unchanged and remains its own convention. Gate 4 asserts RTR
+     against BOTH, not one.
+   - **Gate 3 sourcing items (not decided here):** the ANDI/ORI/EORI-to-
+     CCR refill cause (Decision 4); the X-P6 fault composition
+     (Decision 8).
+
+   This ADR proposes the mechanism; **no cell is pre-declared EXACT
+   before its Gate 4 test passes**, and every disclosure the mechanism
+   touches (the `CONVENTION` fields, `accuracy_classification.md`, test
+   messages) is updated in step so none is left silently stale.
 
 6. **The instruments are preserved.** `waits` (H-3 mis-phase),
    `steal_wait` (theft, R0410/R0411) and `e_wait` (E-clock, R0408) keep
@@ -104,9 +162,36 @@ execution.
    instruction issues its prefetch is per-instruction microcode detail
    whose authoritative oracle is Visual68000 (the project's stated
    end-goal validation track), not any manual in hand. Level-1 places
-   the fetch at the instruction tail — source-faithful per the Gate 0
-   F5 finding, but not cycle-exact. Trigger to revisit: the Visual68000
-   bus-trace track, or a primary cycle-by-cycle statement.
+   the fetch at the instruction TAIL — source-faithful per the Gate 0
+   F5 finding, but not cycle-exact. **The known imprecision this leaves
+   (sharpened at Gate 2, m1):** tail placement is systematically LATE
+   for long instructions — a ~70-clock MULU really prefetches early and
+   frees its later slots, whereas tail placement holds the fetch to the
+   end. This matters to the Blitter that consumes this model (it will
+   see contention slightly mis-placed for long CPU instructions). It is
+   inside this residual, not a separate defect. Trigger to revisit: the
+   Visual68000 bus-trace track, or a primary cycle-by-cycle statement.
+
+8. **Prefetch-fault composition (added at Gate 2, Condition M1).** When
+   a refill/prefetch bus cycle itself faults (a bus error, or the
+   odd-`pc` address error that is X-P6), the fault must compose with the
+   existing exception path, not be silently dropped. Decision: a
+   faulting prefetch surfaces through the established ADR-0010 bus/
+   address-error entry, attributed to the instruction whose refill it
+   is; the aborted access is not performed (X-P6's −2). Because the
+   pre-fault clock cost of the aborted instruction is undocumented
+   (X-C2 / H-8), X-P6 remains a PARTIAL discharge: the read accounting
+   is corrected, the pre-fault-clocks convention (X-C2) stands. This is
+   a correctness matter (priority 1), stated here so Gate 3 does not
+   invent a composition; if Gate 3 finds the ADR-0010 path cannot carry
+   it cleanly, that becomes a named residual under H-8, not a guess.
+
+9. **Orthogonal cases stated (m2 + completeness).** (a) The queue is
+   orthogonal to TAS/RMW indivisibility — no special handling; that
+   residue stays DS-2 / blitter scope (`state file` DS-2 row). (b) A
+   STOPped CPU refills via Decision 4's exception-entry path on the
+   waking interrupt; STOP itself performs no prefetch (that is why
+   X-C1's 4(0/0) holds).
 
 ## Alternatives considered
 

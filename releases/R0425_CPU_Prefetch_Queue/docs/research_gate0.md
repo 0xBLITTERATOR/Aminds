@@ -12,7 +12,15 @@ statement that it does not. Introducing the queue changes the core
 fetch/execute path. **Escalation decided here, once:** Gate 2 →
 `gate-architecture-review` (Opus); Gate 3, if approved → Opus.
 
-## The deviation inventory this release must discharge (Family A — from our own artifacts, complete)
+## The deviation inventory this release must discharge (Family A)
+
+> **CORRECTED at Gate 2 (2026-09-02).** The first pass of this section
+> enumerated only the deviations named in the state file's own list
+> (X-P8/9/10/11/16, X-C1) and wrongly called it "complete" — an
+> enumeration-from-memory that violated the standing blast-radius-sweep
+> rule. The Gate 2 review (FAIL, Condition B1) caught it. A full-repo
+> sweep (`grep -rhoE "X-P[0-9]+" src specs releases docs`) is below;
+> it is the authoritative inventory.
 
 Swept `src/machine/am_cpu.c`, `specs/`, and prior release specs for
 every S-1-rooted deviation. Each is currently disclosed via a numbered
@@ -159,11 +167,43 @@ microcode detail whose authoritative oracle is the Visual68000 track
 (the project's stated end goal), not any manual in hand — so it is the
 named residual, not a fabrication risk.
 
+## Full-repo S-1-prefetch family sweep (Gate 2 re-sweep, authoritative)
+
+`grep -rhoE "X-P[0-9]+"` across `src/ specs/ releases/ docs/` returns
+X-P1…X-P16. Dispositioning each by ROOT (the spec that defines it):
+
+| Dev | Instruction(s) | Printed → model today | Root | Post-R0425 route |
+|-----|----------------|------------------------|------|------------------|
+| X-P1 | Bcc.B taken (NOT BRA — `handle_bra` is not resolver-shared, R0021) | 10(2/0)→(1/0) | S-1 | taken-branch refill (D4) |
+| X-P2 | TRAP #n | 34(4/3)→(3/3) | S-1 | exception-entry refill (D4) |
+| X-P3 | Privilege Violation entry | 34(4/3)→(3/3) | S-1 | D4 |
+| X-P4 | Divide by Zero entry | 38(4/3)→(3/3) | S-1 | D4 |
+| X-P5 | Address Error entry, data access | 50(4/7)→(3/7) | S-1 (+X-C2) | D4 refill; X-C2 pre-fault residual stays |
+| X-P6 | Address Error entry, odd-pc instr fetch | 50(4/7)→(2/7), −2 | S-1 (+X-C2) | needs fault-composition (M1); PARTIAL |
+| X-P8 | BRA.B | 10(2/0)→(1/0) | S-1 | BRA-own refill (D4) |
+| X-P9 | BSR.B | 18(2/2)→−1 | S-1 | D4 |
+| X-P10 | DBcc counter-expired | 14(3/0)→−1 | S-1 | DBcc-specific 3rd read (M2) |
+| X-P11 | JMP (An)/(d8,An,Xn)/(d8,PC,Xn), JSR (An) | −1 each | S-1 | target refill (D4) |
+| X-P13 | MOVE to SR ×12, ANDI/EORI/ORI to CCR&SR ×6, RTS/RTE/RTR ×3 | −1 each | S-1 | SR-change + return refill (D4, B2); CCR-form cause is a Gate 3 sourcing item |
+| X-P15 | RESET sequence | 40(6/0)→(4/0) | S-1 | reset fill (D3) |
+| X-P16 | Interrupt autovector | 44(5/3)→(2/3) | S-1 (+X-C7) | handler-fetch pair →(4/3); PARTIAL — IACK read stays CONVENTION |
+| X-C1 | STOP | 4(0/0)→8(2/0) | S-1 | queue-resident words (D2/D4) |
+
+**RTR dual status:** RTR is both **X-C5** (a numbered convention, real
+20(4/0) exceeds printed on the pop side) AND an **X-P13** member (the
+−1 prefetch shape). The ADR must handle both facets, not silently one.
+
+**Correctly EXCLUDED** (roots are NOT prefetch — verified, not misses):
+X-P7 (TAS, S-2), X-P12 (MOVEM, S-3, scoped out in the Release Doc),
+X-P14 (MOVE-from-SR RMW, S-4).
+
 ## Gate 0 verdict
 
-**Complete.** New CPU state confirmed (→ Opus for Gate 2/3). Discharge
-inventory complete. Timing ground truth in hand (F1); mechanism
-confirmed (F5). The ADR will propose the **level-1 model** (F4): the
-prefetch queue with the fetch-ahead issued at the instruction tail onto
-the R0395 grid, discharging S-1 and X-P8/9/10/11/16 + X-C1 + DS-3/DS-4,
-with cycle-exact placement named as a residual against Visual68000.
+New CPU state confirmed (→ Opus for Gate 2/3). Timing ground truth in
+hand (F1); mechanism confirmed (F5). Inventory: the full sweep above is
+authoritative (the earlier "complete" claim is retracted). The ADR
+proposes the **level-1 model** (F4) — prefetch queue, fetch-ahead at
+the instruction tail on the R0395 grid — routing every family member
+above, with X-P6/X-P16 partial, the CCR-refill cause and DBcc quirk as
+Gate 3 sourcing items, and cycle-exact placement a Visual68000
+residual. No cell is pre-declared EXACT before its Gate 4 test.

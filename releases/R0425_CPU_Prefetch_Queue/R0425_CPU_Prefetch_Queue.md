@@ -30,16 +30,29 @@ S-1 spawned (each currently disclosed via `kind == CONVENTION` and a
 numbered entry, all with trigger "bus-trace evidence" — this release IS
 that trigger arriving as a model, not as a trace):
 
-| Deviation | Where | What S-1 caused |
-|-----------|-------|-----------------|
-| **S-1** | root (specs, `am_cpu.c`) | no fetch-ahead; reads performed inline |
-| **X-P8** | BRA byte | printed cell is 1 read short of the model |
-| **X-P9** | BSR byte | 1 read short |
-| **X-P10** | DBcc counter-expired | third read is prefetch the model omits |
-| **X-P11** | JMP (An)/(d8,An,Xn)/(d8,PC,Xn), JSR (An) | 1 read short each |
-| **X-P16** | interrupt autovector entry | the handler-prefetch pair (part) |
-| **X-C1** | STOP 4(0/0) | unreproducible without the prefetch stream |
+*(Corrected at Gate 2, Condition B1 — the first draft under-enumerated
+this family; the authoritative list is the Gate 0 record's full sweep.)*
+
+| Deviation | Where | Post-R0425 |
+|-----------|-------|-----------|
+| **S-1** | root (specs, `am_cpu.c`) | RETIRED — replaced by the queue model |
+| **X-P1** | Bcc.B taken (not BRA) | → EXACT (taken-branch refill) |
+| **X-P2/3/4** | TRAP / Priv-Violation / Div0 entry | → EXACT (exception-entry refill) |
+| **X-P5** | Address Error entry, data access | read → EXACT; X-C2 pre-fault residual stays |
+| **X-P6** | Address Error entry, odd-pc fetch | PARTIAL — fault composition (Decision 8) |
+| **X-P8 / X-P9** | BRA.B / BSR.B | → EXACT |
+| **X-P10** | DBcc counter-expired | → EXACT (instruction-specific, M2) |
+| **X-P11** | JMP/JSR control forms | → EXACT (target refill) |
+| **X-P13** | MOVE-to-SR ×12, ANDI/EORI/ORI-CCR&SR ×6, RTS/RTE/RTR ×3 | SR-change + returns → EXACT; CCR-form cause a Gate 3 item |
+| **X-P15** | RESET sequence | → EXACT (reset fill, Decision 3) |
+| **X-P16** | interrupt autovector | PARTIAL → (4/3); IACK read stays CONVENTION |
+| **X-C1** | STOP 4(0/0) | → EXACT (queue-resident words) |
 | **DS-3 / DS-4** | state-file "prefetch class" | discharge with DS-1 |
+
+**RTR** carries a dual **X-C5 (convention) + X-P13 (prefetch)** status,
+handled on both facets (ADR Decision 5). **Excluded** (non-prefetch
+roots): X-P7 (TAS/S-2), X-P12 (MOVEM/S-3), X-P14 (MOVE-from-SR/S-4).
+No cell is declared EXACT before its Gate 4 test passes.
 
 ## Architecture (new — ADR required)
 
