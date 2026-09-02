@@ -6285,9 +6285,13 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * and fetch-engine contracts above, and for the same structural
      * reason: cop_execute dispatches the MOVE through the custom write
      * path INSIDE cop_tick, which runs before this line. So a
-     * Copper-written BLTSIZE takes its first step in the write's own
-     * colour clock, while a CPU-written one takes it at the next
-     * (C-BL18, the asymmetry recorded rather than tuned).
+     * Copper-written BLTSIZE is LIVE in the write's own colour clock
+     * (BBUSY set, this tick sees it) - but that colour clock is
+     * Copper-claimed, so its first STEP is the next open slot; a
+     * CPU-written one is not seen until the next tick (C-BL18 as
+     * corrected by Gate 3 finding F-1; the earlier wording here, "takes
+     * its first step in the write's own colour clock", was the
+     * unreachable one - ERRATUM 2026-09-03, comment only).
      */
     blt_tick(chipset, timing, storage, &changed);
     /*
