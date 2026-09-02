@@ -42,8 +42,15 @@ is that trigger arriving as a MODEL.
 - **X-C1** — STOP printed 4(0/0), unreproducible without the prefetch
   stream; the model really performs 8(2/0) (`am_cpu.c:1381`;
   `R0326 accuracy_classification.md:29`).
-- **DS-3 / DS-4** — the state file's "prefetch class," to discharge
-  with DS-1.
+- **DS-3 / DS-4** — **CORRECTED at Gate 2 (C1): these do NOT discharge
+  with DS-1.** The state file / campaign register had labelled them
+  "prefetch class; discharges with DS-1," but the campaign register's
+  own root columns show DS-3 = S-3 = X-P12 (MOVEM) and DS-4 = S-4 =
+  X-P14 (MOVE-from-SR). R0347 §5 establishes MOVEM's extra word as a
+  transfer-loop behaviour, not prefetch; R0349 §7 establishes X-P14 as a
+  two-handler inconsistency (repaired at R0379, frozen). Both are
+  therefore non-prefetch and OUT of R0425; the mislabels are corrected
+  in `CORRECTNESS_CAMPAIGN_STATE.md` and the state file.
 
 ## Source plan (Family B — weighting) — THE SUBSTANTIAL WORK, NOT YET WRITTEN
 
@@ -193,9 +200,12 @@ X-P1…X-P16. Dispositioning each by ROOT (the spec that defines it):
 20(4/0) exceeds printed on the pop side) AND an **X-P13** member (the
 −1 prefetch shape). The ADR must handle both facets, not silently one.
 
-**Correctly EXCLUDED** (roots are NOT prefetch — verified, not misses):
-X-P7 (TAS, S-2), X-P12 (MOVEM, S-3, scoped out in the Release Doc),
-X-P14 (MOVE-from-SR RMW, S-4).
+**Correctly EXCLUDED** (roots are NOT prefetch — verified at source,
+not misses; receipts per Gate 2 C4): X-P7 (TAS, S-2 — R0340 §7), X-P12
+(MOVEM, S-3 — R0347 §5, "a hardware behaviour of the transfer loop, not
+instruction prefetch"; = DS-3), X-P14 (MOVE-from-SR RMW, S-4 — R0349 §7,
+"neither prefetch nor a manual artefact but an inconsistency between two
+handlers," repaired at R0379 frozen; = DS-4).
 
 ## Gate 0 verdict
 

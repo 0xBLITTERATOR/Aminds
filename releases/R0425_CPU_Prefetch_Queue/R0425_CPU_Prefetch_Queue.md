@@ -47,12 +47,17 @@ this family; the authoritative list is the Gate 0 record's full sweep.)*
 | **X-P15** | RESET sequence | → EXACT (reset fill, Decision 3) |
 | **X-P16** | interrupt autovector | PARTIAL → (4/3); IACK read stays CONVENTION |
 | **X-C1** | STOP 4(0/0) | → EXACT (queue-resident words) |
-| **DS-3 / DS-4** | state-file "prefetch class" | discharge with DS-1 |
 
 **RTR** carries a dual **X-C5 (convention) + X-P13 (prefetch)** status,
 handled on both facets (ADR Decision 5). **Excluded** (non-prefetch
-roots): X-P7 (TAS/S-2), X-P12 (MOVEM/S-3), X-P14 (MOVE-from-SR/S-4).
-No cell is declared EXACT before its Gate 4 test passes.
+roots — each verified at its source): X-P7 (TAS/S-2, R0340 §7), X-P12
+(MOVEM/S-3, R0347 §5), X-P14 (MOVE-from-SR/S-4, R0349 §7). **DS-3 and
+DS-4 are NOT discharged here** (corrected at Gate 2 C1): DS-3 = X-P12
+(non-prefetch, transfer loop) and DS-4 = X-P14 (non-prefetch, already
+discharged at R0379) — the earlier "prefetch class; discharges with
+DS-1" label in the state file / campaign register was wrong and is
+corrected there. No cell is declared EXACT before its Gate 4 test
+passes.
 
 ## Architecture (new — ADR required)
 

@@ -21,11 +21,17 @@
   `CONVENTION` toward `EXACT` (each verified per-cell at Gate 4, none
   pre-declared); **X-P16 and X-P6 discharge only PARTIALLY** (see
   Decisions 4 and 8) and remain conventions for their non-prefetch half.
-  The state file's prefetch class **DS-3/DS-4** discharges here.
-  Deviations with NON-prefetch roots are explicitly OUT: X-P7 (TAS,
-  S-2), X-P12 (MOVEM, S-3), X-P14 (MOVE-from-SR RMW, S-4). No
-  register-map or memory-decode change; this is CPU-internal state plus
-  a change in WHEN the CPU issues fetch bus cycles.
+  Deviations with NON-prefetch roots are explicitly OUT — **including
+  DS-3 and DS-4, corrected at Gate 2 (C1 re-review):** the state file's
+  Blitter-inheritance line and the campaign register had labelled
+  DS-3/DS-4 "prefetch class; discharges with DS-1," but that is wrong.
+  **DS-3 = X-P12** (MOVEM transfer loop, S-3, R0347 §5) does NOT
+  discharge with DS-1; **DS-4 = X-P14** (S-4, R0349 §7) is non-prefetch
+  and was already discharged at R0379. The genuinely non-prefetch
+  exclusions are therefore X-P7 (TAS, S-2), X-P12/DS-3 (MOVEM, S-3), and
+  X-P14/DS-4 (MOVE-from-SR RMW, S-4). No register-map or memory-decode
+  change; this is CPU-internal state plus a change in WHEN the CPU
+  issues fetch bus cycles.
 - **Ground truth:** the MC68000 UM Section 8 timing tables and their
   note "the total number of clock periods (n) includes instruction
   fetch and all applicable operand fetches and stores" (primary, in
@@ -60,13 +66,21 @@ execution.
 
 ## Decisions
 
-1. **Introduce the prefetch queue as CPU state.** Precisely (per
-   `um.txt:757`, corrected at Gate 2 m3): the **two-word prefetch queue
-   is IR + IRC** — the two words fetched ahead — and **IRD is the
-   separate one-word decode register** holding the opcode being
-   executed. Modelled at the word granularity our bus supports, not the
-   transistor-level latches. Opcode and extension words are taken FROM
-   the queue; they are no longer fetched inline at execute time.
+1. **Introduce the prefetch queue as CPU state.** The **two-word
+   prefetch queue is IR + IRC** — the two words fetched ahead — and
+   **IRD is the separate one-word decode register** holding the opcode
+   being executed. *(Sourcing, corrected at Gate 2 C2: the IR/IRC/IRD
+   names and the plain-68000 structure come from the secondary
+   decapped-silicon reconstruction, per the Ground-truth note and Gate 0
+   F5 — NOT from the manual, which per F2 does not describe the 68000
+   pipe. `um.txt:757`'s "two-word prefetch queue in addition to the
+   one-word instruction decode register" is an **MC68010 loop-mode**
+   statement and is cited only as structural corroboration that the two
+   are distinct — never as authority for the 68000, and consistent with
+   Future Implications' 68010 quarantine.)* Modelled at the word
+   granularity our bus supports, not the transistor-level latches.
+   Opcode and extension words are taken FROM the queue; they are no
+   longer fetched inline at execute time.
 
 2. **Fetch-ahead placement (the level-1 model).** The refill bus cycle
    that reloads the queue is issued during / at the tail of the current
@@ -178,10 +192,14 @@ execution.
    existing exception path, not be silently dropped. Decision: a
    faulting prefetch surfaces through the established ADR-0010 bus/
    address-error entry, attributed to the instruction whose refill it
-   is; the aborted access is not performed (X-P6's −2). Because the
-   pre-fault clock cost of the aborted instruction is undocumented
-   (X-C2 / H-8), X-P6 remains a PARTIAL discharge: the read accounting
-   is corrected, the pre-fault-clocks convention (X-C2) stands. This is
+   is. **X-P6's −2 has two components** (R0326 §8.4): the aborted odd-pc
+   fetch (−1, never performed) AND the handler-prefetch (−1). The
+   prefetch model recovers the handler-prefetch −1 (as for X-P5), so
+   **X-P6 reaches (3/7)** — not the S-1 (2/7), and not the printed
+   (4/7); the aborted-fetch −1 and the X-C2 pre-fault clocks remain.
+   X-P6 is therefore a PARTIAL discharge: the handler-prefetch read is
+   corrected, the aborted-fetch and the pre-fault-clocks convention
+   (X-C2 / H-8) stand. This is
    a correctness matter (priority 1), stated here so Gate 3 does not
    invent a composition; if Gate 3 finds the ADR-0010 path cannot carry
    it cleanly, that becomes a named residual under H-8, not a guess.

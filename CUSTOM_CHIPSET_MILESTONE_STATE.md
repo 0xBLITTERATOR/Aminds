@@ -356,7 +356,7 @@ range is not an enumeration** — every live item is listed.
 | **H-M8** | **RETIRED at R0414 — its own trigger fired** ("a legible reading of Figure 6-9 at that region"): the figure shows disk's three cells at $07/$09/$0B inside its own DISK DMA TIME arrow — the convention's QUESTION (which odd position of $08-$0F is unused) was mooted, not answered: disk is not inside $08-$0F at all. The old grid's free $0F was an artifact of the wrong anchors (it is audio channel 1's slot) | retired |
 | **DS-1** (prefetch) | decided: implement **before the Blitter** | its own release + ADR + Gate 2 |
 | **DS-2** (TAS lock) | **disposed at R0410**: the first DMA participant exists, the ADR-0015 D12 trigger fired; resolved as no-lock-by-platform-doctrine (third independent TAS source — node012B: the indivisible RMW "will not fit into a DMA memory access slot") | residue: TAS's RMW timing against slot theft — the bus-trace/blitter evidence track |
-| **DS-3/DS-4** | prefetch class | discharge with DS-1 |
+| **DS-3/DS-4** | **NOT prefetch (corrected 2026-09-02, R0425 Gate 2 C1)** — DS-3 = X-P12 (MOVEM transfer loop, S-3, R0347 §5); DS-4 = X-P14 (S-4, R0349 §7, already discharged R0379) | do **NOT** discharge with DS-1; DS-3 with the MOVEM transfer-loop model, DS-4 already closed. See `CORRECTNESS_CAMPAIGN_STATE.md` DS-3/DS-4 rows |
 | **I-8 residui** (hex reading of node00A2's chip-ID values; bits 7-1 rendered 0 against the bus-residue node00A2 itself documents) | open, LOW consequence: the PAL reference machine reads $00 under any reading — only the NTSC constant and unobserved bits are touched | trigger: **any release that reopens VPOSR** (bitplane-DMA touches BPLCON0, not VPOSR — realistically the ECS scope opening, today outside Roadmap §12, or hardware evidence if ever admitted); owner: the milestone release flow |
 | **CC-13** (DMACON reset = 0, genuine silence verified twice) | open, **trigger FIRED at R0410**: the enables gate a real engine and reset-0 has its observable (no fetch until enabled — in suite) | further discharge: hardware evidence only |
 | **I-6** (LOF=0) | open; carrier BPLCON0 arrived at R0410, LACE stored-not-consumed | trigger: the interlace-timing release (impact until then: interlaced software sees a permanently-short frame and no LOF toggle); owner: the milestone release flow |
@@ -801,10 +801,14 @@ the Blitter, per his 2026-08-26 standing decision), and NOT
 hardware-gated. **The most load-bearing CPU change to date:** it builds
 the MC68000 two-word prefetch queue and thereby discharges **S-1** (the
 root disclosed simplification — no fetch-ahead) and its dependent
-family **X-P8/X-P9/X-P10/X-P11/X-P16, X-C1, DS-3/DS-4**, all of which
-carry the standing trigger "bus-trace evidence" — this release is that
-trigger arriving as a MODEL. The Blitter needs it because its bus
-contention depends on *when* the CPU actually fetches.
+family **X-P1, X-P2–X-P6, X-P8–X-P11, X-P13, X-P15, X-P16, X-C1**
+(corrected 2026-09-02 at R0425 Gate 2 C1 — the earlier list was
+incomplete and wrongly included DS-3/DS-4; **DS-3 = X-P12 and DS-4 =
+X-P14 are non-prefetch and do NOT discharge with DS-1**). Most carry
+the standing trigger "bus-trace evidence" — this release is that
+trigger arriving as a MODEL; X-P6/X-P16 discharge only partially. The
+Blitter needs it because its bus contention depends on *when* the CPU
+actually fetches.
 
 - **New CPU state → ADR required** (§6.3, never unilateral); Gate 2 and
   Gate 3 escalate to **Opus** (decided once at Gate 0, per the Gate
@@ -818,7 +822,7 @@ contention depends on *when* the CPU actually fetches.
 - Files: `releases/R0425_CPU_Prefetch_Queue/` (Release Document PLANNED;
   `docs/research_gate0.md` begun).
 
-**Next action:** R0425 Gate 2 attempt 1 FAILED (bounded remediation — thesis endorsed, family inventory incomplete: B1 blast-radius sweep, B2 SR-refill trigger, B3 X-P16 overclaim, + M1/M2/M3/m1-m4). All conditions applied 2026-09-02; re-review (attempt 2) in flight, then carry to Francesco for ratification. *(Prior next-action:)* source the prefetch mechanism
+**Next action:** R0425 Gate 2 attempt 1 FAILED (bounded remediation — thesis endorsed, family inventory incomplete: B1 blast-radius sweep, B2 SR-refill trigger, B3 X-P16 overclaim, + M1/M2/M3/m1-m4). All conditions applied 2026-09-02; attempt 2 FAILED narrow (C1 DS-3/DS-4 self-contradiction reaching the campaign register; C2 Decision 1 mis-cited um.txt:757 as 68000 authority; C3-C5 minor). All applied 2026-09-02 incl. campaign-register corrections. Confirming re-verification (attempt 3) in flight, then carry to Francesco. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*

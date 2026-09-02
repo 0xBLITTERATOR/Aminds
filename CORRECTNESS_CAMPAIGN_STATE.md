@@ -408,8 +408,8 @@ observable that can actively fail rather than merely stay unconfirmed.
 |---|---|---|---|
 | **DS-1** | S-1 | the 68000's fetch-ahead. Documented to exist (Section 8, Tables 8-9, 8-14) | **DECIDED 2026-08-26: it will be implemented.** Francesco ruled "non ora" on doing it now, and the reopening trigger is placed **before the Blitter release** — the Blitter is the first real competitor with the CPU for arbitrated slots, past which the known read deficit would start affecting contention results |
 | **DS-2** | S-2 | TAS's indivisible (locked) read-modify-write bus cycle. All seven memory forms do a plain read then a plain write | the Custom Chipset **arbiter** — trigger transferred by ADR-0015 Decision 12, because with no DMA participant a lock is unobservable |
-| **DS-3** | S-3 | MOVEM memory-to-register's extra word | prefetch class; discharges with DS-1 |
-| **DS-4** | S-4 | MOVE from SR's documented access shape (exception entry X-P14) | prefetch class; discharges with DS-1 |
+| **DS-3** | S-3 | MOVEM memory-to-register's extra word | **NOT prefetch (corrected 2026-09-02, R0425 Gate 2 C1):** R0347 §5 established this extra word is a hardware behaviour of the MOVEM transfer loop, not instruction prefetch (X-P12). It does **not** discharge with DS-1; it discharges only when the MOVEM transfer loop is modelled. The earlier "prefetch class; discharges with DS-1" label was wrong. |
+| **DS-4** | S-4 | MOVE from SR's documented access shape (exception entry X-P14) | **NOT prefetch; ALREADY DISCHARGED (corrected 2026-09-02, R0425 Gate 2 C1):** R0349 §7 established X-P14 as a two-handler inconsistency, neither prefetch nor a manual artefact; **R0379 (FROZEN 2026-08-25) repaired it.** It neither discharges with DS-1 nor is still open. The earlier "prefetch class; discharges with DS-1" label was wrong. |
 
 #### C-bis. Registered at R0402 by ADR-0021's Gate 2 review
 
@@ -441,11 +441,18 @@ Three classes, defined in R0326's `specs/instruction_timing_semantics.md` §8.
   317,500 cases, visible only since R0389 taught the instrument to
   check the bound instead of equality.
 - **Class P — documented counts this model does not reproduce**
-  (`kind` stays EXACT): **X-P1 … X-P16**. Every entry is a consequence
-  of **DS-1**: the documented `n` is published and charged exactly, and
-  only the *actual* access stream differs, by the fetch-ahead the model
-  omits. **The whole class discharges when DS-1 is implemented** —
-  which is why it is one debt, not sixteen.
+  (`kind` stays EXACT): **X-P1 … X-P16**. **Most** entries are a
+  consequence of **DS-1**: the documented `n` is published and charged
+  exactly, and only the *actual* access stream differs, by the
+  fetch-ahead the model omits — and those discharge when DS-1 is
+  implemented (R0425). **Corrected 2026-09-02 (R0425 Gate 2 C1): the
+  class is NOT one single DS-1 debt.** Three members have distinct,
+  non-prefetch roots and do NOT discharge with DS-1: **X-P7** (S-2, TAS
+  locked RMW — R0340 §7), **X-P12** (S-3, MOVEM transfer loop — R0347
+  §5), and **X-P14** (S-4, a two-handler inconsistency already repaired
+  at R0379). The prior "whole class discharges when DS-1 is
+  implemented / one debt not sixteen" claim over-reached across these
+  three roots.
 
 **Status register divergences: 1,047 remain** (R0381). No statable rule
 was found; deliberately left open rather than papered over.
