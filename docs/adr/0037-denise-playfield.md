@@ -136,8 +136,8 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
    (F-DN3). The 6 is F-DN7's latency (1.5 colour clocks = 6 hires
    periods after the BPL1DAT landing, both modes); the 2·d is F-DN3's
    delay in lores-pixel units (hires "scrolling is in increments of 2
-   pixels", C-DN9). Then BPU masking: b_i := 0 for i > BPU (F-DN2's
-   "PLANES 1 – n"; F-DN11's "the data from the sixth plane is
+   pixels", C-DN9). Then BPU masking: b_i := 0 for i > BPU (F-DN2's Table 3-5 — a BPU code
+   names PLANES 1 through n and no other; F-DN11's "the data from the sixth plane is
    automatically supplied with the value as 0"); with BPU = 0 every b_i
    is 0.
 4. **Window.** in_window := (VSTART ≤ vpos < VSTOP) ∧ (HSTART ≤ p <

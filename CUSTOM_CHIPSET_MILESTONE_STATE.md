@@ -979,7 +979,8 @@ does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
-**R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 IN PROGRESS.**
+**R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03,
+Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (blind Opus).**
 Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
 Denise phase is several releases under R0412's F-SP11 partial order;
 the kickoff cut: **R0427** the playfield serializer + colour + the
@@ -992,7 +993,37 @@ Francesco: physical display output stays in the Platform Output
 milestone; R0427 validates the Display Representation host-side (§34.4)
 — the Roadmap's "framebuffer release inside Custom Chipset" alternative
 is his call. Exec v1.4 §18.3's publication boundary is Gate 2's
-decision; Gate 0 sources the facts.
+decision; Gate 0 sources the facts. **Gate 0 record
+(`releases/R0427_Denise_Playfield/docs/research_gate0.md`): corpus
+re-mirrored (the R0414 cache was lost with /tmp); body-text sweep 271 of
+745 nodes, all dispositioned (76 USED); chapter 3 read in full; the three
+image-only chapter-3 figures (3-12, 3-23, 3-24) opened; seventeen
+findings F-DN1–F-DN17 (roster/ECS boundary with the 8362's missing
+DENISEID; BPLCON0/1/2 as Denise reads them; the colour table; BPLxDAT's
+BPL1DAT-triggered parallel-to-serial load meeting F-BP12's plane-1-last
+cell order; 70 ns hires pixels = 4 per CCK; the fetch-to-display 8.5/4.5
+CCK offsets rendered as 1.5 CCK after the BPL1DAT landing in both modes,
+a labelled inference; the display window; single/dual/HAM/EHB selection;
+no-effect bits; mid-line writes; the machine-visible effects — collision
+only, planar; priority NOT machine-visible, Exec §18.3 corrected; NTSC's
+half clock; the no-data cases); eight Family-B outliers recorded (HAM's
+"bit 10", node0068's plane-6 list, Table 3-17's typo, the DIW chip
+column, "six bits", …); nine conventions C-DN1–C-DN9; release cut R0427
+playfield / R0428 sprites+merge / R0429 collisions / interlace its own;
+Opus for Gates 2–3. Every quote re-checked mechanically. Gate 1: ADR-0037
+(`docs/adr/0037-denise-playfield.md`) — D1 state (six serializers, a
+per-plane 64-bit history with the delay tap 6 + 2·d unifying F-DN7's
+latency and BPLCON1 scroll, HAM hold, 32 colours, two 912-entry line
+buffers of colour + planar code), D2 34 WRITE registers, D3 the
+four-periods-per-CCK engine with the BPL1DAT trigger at two sites, D4
+selection (dual/HAM/EHB/single), D5 the Display Representation = the
+last completed line, double-buffered, and the option-(b) recommendation
+to Gate 2 on Exec §18.3, D6 `den_tick` after `cop_tick`/`bpl_tick`,
+before `blt_tick`, D8 exhaustive bounds incl. the static assertion and
+the $DFF180 witness move, D10 C-DN1–C-DN10.** Also: ERRATUM 2026-09-03
+(8c697c8) — the `blt_tick` call-site comment still stated C-BL18's
+unreachable same-CCK first step; corrected, comment only. Next: blind
+Opus Gate 2, remediate, then Francesco's ratification — the only pause.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
