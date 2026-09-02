@@ -177,19 +177,19 @@ void am_input_bridge_byte(am_input_bridge_t *b, uint8_t byte)
     }
 
     /*
-     * Well-framed but unknown VERSION is a distinct case from a
-     * corrupt frame (contract §4): the marker and checksum can be fine
-     * while the low nibble is not 0x1. Do not guess a layout - log and
-     * resync. (am_pkt_valid rejects it via the checksum in most cases,
-     * but a version byte differing only in the low nibble still xors
-     * into a valid checksum for a crafted frame, so name it.)
+     * The frame failed validation - count it and resync.
+     *
+     * The contract's "unknown version -> ignore, log" case (§4) is
+     * UNREACHABLE under this framing, and that is worth stating rather
+     * than coding a branch that can never fire (Gate 2, C2): the
+     * version nibble and the frame marker are the SAME byte (FRAME_VER
+     * = 0xA1, low nibble = version 1). A frame with a different version
+     * has a first byte != 0xA1, which the start gate above already
+     * rejected as bad_sync at the marker. So an unknown version is
+     * indistinguishable from a bad marker here and is counted there;
+     * bad_version is reserved for a future framing that separates the
+     * two, and is never incremented in v1.
      */
-    if (b->buf[0] == AM_PKT_FRAME_VER
-            && (uint8_t)(b->buf[0] ^ b->buf[1] ^ b->buf[2] ^ b->buf[3]) == b->buf[4]
-            && (b->buf[0] & AM_PKT_VER_MASK) != AM_PKT_VER) {
-        b->bad_version++;
-    } else {
-        b->bad_frame++;
-    }
+    b->bad_frame++;
     resync(b);
 }

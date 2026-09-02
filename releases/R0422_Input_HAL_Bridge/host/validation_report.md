@@ -24,8 +24,7 @@ cmake --build build-rpi4 --target verify        # the static image checks
 ```
 
 R0422 added `kbd_input.c` and `am_input_bridge.c` to that build; they
-compile with the model, zero-diff (ADR-0008). **NOTE: I could not build
-this here — no cross toolchain, and it is your hardware domain — so the
+compile with the model, zero-diff (ADR-0008). **NOTE: the driver now passes a freestanding syntax-check inside verify (Gate 2 fixed a missing <stddef.h> that had shipped uncompiled); the full IMAGE link I could not build — no cross toolchain, and it is your hardware domain — so the
 bare-metal COMPILE is the first thing to confirm.**
 
 ## The UART-ingest check (yours)

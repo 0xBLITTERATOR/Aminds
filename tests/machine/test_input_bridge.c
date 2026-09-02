@@ -117,6 +117,23 @@ static void test_detach_releases_and_marks_absent(void) {
           "then STATUS detached");
     CHECK(b.present == false, "the keyboard is marked absent");
 }
+static void test_arg_high_bit_masked(void) {
+    am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
+    printf("an out-of-range ARG (bit 7 set) is masked to a 7-bit raw code:\n");
+    /* am_pkt_valid does not range-check ARG - a MAKE 0x85 is a
+     * well-formed frame. The raw-code space is 0x00..0x7F, so the
+     * decoder masks: 0x85 -> 0x05, on both the emitted event and the
+     * held-set (so release-all breaks exactly 0x05, not out of bounds). */
+    am_input_bridge_init(&b, on_event, on_reset, &r);
+    feed_frame(&b, 0, AM_PKT_MAKE, 0x85u);
+    CHECK(r.n == 1 && r.ev[0].kind == AM_KBD_EV_MAKE && r.ev[0].code == 0x05u,
+          "MAKE 0x85 emits code 0x05 - the high bit is masked, not passed through");
+    r.n = 0;
+    feed_frame(&b, 1, AM_PKT_STATUS, AM_PKT_STATUS_DETACHED);
+    CHECK(r.n == 2 && r.ev[0].kind == AM_KBD_EV_BREAK && r.ev[0].code == 0x05u,
+          "release-all breaks exactly 0x05 - the held-set indexed the masked code");
+}
+
 static void test_seq_wrap(void) {
     am_input_bridge_t b; recorder_t r; memset(&r, 0, sizeof(r));
     printf("SEQ wraps 0xFF->0x00 without a false gap:\n");
@@ -135,6 +152,7 @@ int main(void) {
     test_corrupt_frame_recovers();
     test_seq_gap_releases_all();
     test_detach_releases_and_marks_absent();
+    test_arg_high_bit_masked();
     test_seq_wrap();
     if (g_failures == 0) { printf("\nALL TESTS PASSED\n"); return 0; }
     printf("\n%d FAILURE(S)\n", g_failures);

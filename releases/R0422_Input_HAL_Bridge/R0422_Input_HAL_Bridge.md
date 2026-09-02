@@ -27,13 +27,36 @@ machine integration on the Pi (R-e).
 - **Gate 3 (2026-09-02):** `src/hal/am_input_bridge.c`,
   `src/hal/rpi4/kbd_input.c`, `include/aminds/am_packet.h`,
   `include/aminds/am_input_bridge.h`, the non-blocking UART RX;
-  `tests/machine/test_input_bridge.c`.
-- **Gate 4 (2026-09-02):** full `verify` green — **27,355 / 0**.
+  `tests/machine/test_input_bridge.c`. **Gate 2 conditions applied:**
+  the missing `<stddef.h>` in `kbd_input.c` (it compiled nowhere and
+  was broken — a `verify` freestanding syntax-check now guards the
+  whole class); the dead `bad_version` branch removed (marker and
+  version are one byte, so unknown-version collapses to `bad_sync` at
+  the marker); an ARG≥0x80 masking test added.
+- **Gate 4 (2026-09-02):** full `verify` green, now including a
+  freestanding syntax-check of the RPi4 driver.
+- **Gate 2 (2026-09-02): CONDITION PASS**, one blocking condition (the
+  driver did not compile — missing `<stddef.h>`) and four
+  non-blocking, all applied. The reviewer verified the decoder against
+  its own probes and mutation set: no valid packet ever dropped, no
+  invalid one ever decoded, resync never loops, the ARG mask is safe,
+  RESET routes only through its sink.
 - **Gate 2:** pending.
 - **Bare-metal:** the on-hardware UART-ingest check
   (`host/validation_report.md`) is **Francesco's alone** — the agent
   prepares the artifact and STOPS here, as the plan requires of the
   first hardware-touching release.
+
+## Two architectural judgements, made and recorded
+
+**(a) The ADR-0008 abstract-HAL-interface revisit trigger is NOT
+fired** (Gate 2, C4). That trigger anchors to a *core component
+driving a physical output* (audio, re-pointed by ADR-0029 D8): the
+core reaches OUT to a platform service. R-c is the opposite direction
+— a platform service (the UART) feeds INPUT into the core through the
+event boundary, and `uart0_rx_ready`/`uart0_getc_nb` are concrete
+additions inside the PL011 driver, not an abstraction of it. So no
+formal HAL interface is owed here; stated rather than left silent.
 
 ## The one architectural judgement
 

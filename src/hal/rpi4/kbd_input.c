@@ -25,6 +25,7 @@
  * Confined to src/hal/rpi4/ per ADR-0008; never included from
  * src/machine/.
  */
+#include <stddef.h>
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
 #include "uart0.h"

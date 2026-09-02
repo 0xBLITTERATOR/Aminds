@@ -2450,6 +2450,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_kbd_cia_integration>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the Pi packet decoder against the frozen packet contract reference codec - test suite..."
     COMMAND $<TARGET_FILE:test_input_bridge>
+    COMMAND ${CMAKE_COMMAND} -E echo "Checking the RPi4 input driver compiles freestanding - it is in no host link..."
+    COMMAND sh ${CMAKE_SOURCE_DIR}/tools/check_rpi4_driver_syntax.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."

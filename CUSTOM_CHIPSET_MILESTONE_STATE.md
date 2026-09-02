@@ -712,11 +712,14 @@ Host-verified, awaiting Gate 2, then the bare-metal hand-off.
   RX; the sinks bind to the R-b model.
 - **The Deterministic Event Boundary queue (Exec v1.4 §10) is still
   PROPOSED, so NOT built (§6.3)** — the two sinks are its future seam.
-- verify **27,355/0**. The bare-metal COMPILE was not run here (no
-  cross toolchain; hardware domain) — it is the first line of the
-  validation report, Francesco's.
+- verify **27,358/0**. The bare-metal COMPILE was not run here (no
+  cross toolchain; hardware domain) - but the driver COMPILABILITY is
+  now guarded: Gate 2 (CONDITION PASS) found kbd_input.c broken (missing
+  <stddef.h>, it was in no build at all), and verify now freestanding-
+  syntax-checks both driver files host-side. The image link is the first
+  line of the validation report, Francesco's.
 
-**Next action:** R0422's Gate 2, then **R-d — the RP2040 firmware**
+**Gate 2: CONDITION PASS** (2026-09-02) - one blocking (the driver did not compile) + four non-blocking, all applied. **Next action:** R0422's Gate 2, then **R-d — the RP2040 firmware**
 (USB HID → keymap → packetizer over UART; owns Caps Lock locking and
 the Ctrl-Amiga-Amiga combo → RESET packet; reuses `am_keymap.*`; its
 own host tests; a separate firmware tree). R-c ∥ R-d can proceed in
