@@ -1,5 +1,28 @@
 # ADR-0023 — The interrupt backbone: INTENA/INTREQ and the derived IPL
 
+> **AMENDED IN PLACE by ADR-0036 (R0426, 2026-09-03) — Decision 3's
+> FIRST derivation point MOVES within its own statement.** D3 places the
+> in-tick `derive_ipl` call "after the CIA streams and Decision 5's edge
+> sampling"; it now sits at the **TAIL of `am_chipset_tick`, after
+> `blt_tick`**, where it used to sit immediately after the edge block and
+> before the fetch engines. **Decision 3 is NOT otherwise amended**: it is
+> still exactly ONE in-tick call, still after the CIA streams and the edge
+> sampling, and the second derivation point (`am_chipset_custom_write`'s
+> tail) is untouched. The move is required because the BLIT interrupt is
+> raised by `blt_tick`, which ADR-0036 D6 places LAST for a structural
+> reason (it reads every other engine's claim for this colour clock), and
+> because ADR-0036 D8 requires the level to be PRESENTED in the colour
+> clock the blit ends in. It is behaviourally invisible to every existing
+> source: `chipset->ipl` is written only by `derive_ipl` and read only by
+> `am_chipset_ipl`, whose sole non-test caller is outside the tick, and
+> `derive_ipl` is a pure function of `intreq`/`intena` — so the
+> intermediate level nobody read may differ and the final one cannot. The
+> three "BEFORE THE DERIVE BLOCK IS A CONSTRAINT" rationales (ADR-0029 D7
+> audio, ADR-0031 D7 disk, ADR-0032 D6 UART) remain literally true: those
+> engines still run before the block. `tests/check_blitter_structure.sh`
+> asserts the new position structurally.
+
+
 - **Status:** **RATIFIED** by Francesco in writing, 2026-08-27 ("OK
   ratifico ADR-0022 rev 2 e ADR-0023"), with I-4's open edge/level
   question and CC-9's NMI-synthesis consequence explained at

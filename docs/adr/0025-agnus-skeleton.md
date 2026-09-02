@@ -1,5 +1,18 @@
 # ADR-0025 — The Agnus skeleton: beam registers, DMACON, VERTB
 
+> **AMENDED IN PLACE by ADR-0036 (R0426, 2026-09-03) — interpretation
+> I-7 RETIRES.** D3 composes DMACONR as `dmacon | 0`, with bits 14 (BBUSY)
+> and 13 (BZERO) rendered 0 because no blitter existed to set them. The
+> blitter exists: DMACONR now composes
+> `dmacon | (blt_busy << 14) | (blt_zero << 13)` **at read time**.
+> `AM_CHIPSET_DMACON_MASK` ($07FF) is UNCHANGED and must stay so — the two
+> bits are not storage, and a program's DMACON write can no more set them
+> than it could before, so D3's "one place responsible for what the
+> register can HOLD" survives whole. Nothing else in ADR-0025 changes; for
+> a machine that never writes BLTSIZE both scalars are 0 and the
+> observable is byte-identical to R0425's (ADR-0028's C-15).
+
+
 - **Status:** **RATIFIED** by Francesco in writing, 2026-08-28 ("ok
   committa, ratifico ADR0025"), with the residual-registration rows
   (I-8's two residuals, CC-13) added to the live register in the

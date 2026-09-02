@@ -1,5 +1,20 @@
 # ADR-0031 — Disk DMA: the controller on the three fixed slots
 
+> **AMENDED IN PLACE by ADR-0036 (R0426, 2026-09-03) — Decision 9's "one
+> licensed storage writer" becomes TWO, both in the same translation
+> unit.** The blitter's destination writes are the second
+> `am_memory_storage_write16` caller in `src/machine/`, and they live in
+> `am_chipset.c` beside the disk channel's. `tests/check_bus_discipline.sh`
+> check (4) sweeps by TRANSLATION UNIT and exempts `am_chipset.c` by name,
+> so **its logic is unchanged**; only its PASS message and this channel's
+> own "the only call" comment were reworded at R0426's Gate 3. One
+> consequence is recorded here so a later maintenance release finds it in
+> a comment rather than in a failing check: keeping the blitter inside
+> `am_chipset.c` is now LOAD-BEARING, because a split into an
+> `am_blitter.c` would trip check (4). D9's read-only-by-discipline
+> residual is otherwise untouched.
+
+
 - **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
   ("ratifico ADR-0031") — together with its in-place amendments to
   ADR-0026 D4, ADR-0015 D2(b) and ADR-0022's Consequences.

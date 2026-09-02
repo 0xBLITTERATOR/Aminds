@@ -1,5 +1,22 @@
 # ADR-0027 — The Copper: the second DMA participant
 
+> **AMENDED IN PLACE by ADR-0036 (R0426, 2026-09-03) — the BFD bit gains
+> its real semantics, on BOTH instructions.** This ADR recorded that the
+> WAIT's blitter-finished-disable bit (IR2 bit 15) "has no effect this
+> release", which was true only because interpretation I-7 rendered BBUSY
+> permanently 0. From R0426 a WAIT's condition is
+> `cop_condition_met(...) && (BFD || !blt_busy)`, and **the SKIP's skip
+> condition is the SAME expression** — one rule, no special case
+> (ADR-0036's convention C-BL7, on node0059 naming bit 15 "The
+> blitter-finished-disable bit" for the SKIP word and cross-referencing
+> node005D's definition rather than giving a second one). The test reads
+> `blt_busy` as of the current colour clock and `cop_tick` runs before
+> `blt_tick`, so a blit that ends in colour clock c releases a waiting
+> Copper in c+1 — recorded, not tuned. This ADR's `steal_wait` widening
+> ("any Agnus DMA claimant") is NOT amended: the blitter is one more
+> claimant and the record format is unchanged.
+
+
 - **Status:** **RATIFIED by Francesco, in writing, 2026-08-28**
   ("OK ratifico ADR-0027"). Previously: Accepted subject to
   ratification (2026-08-28, revision 2 + condition pass; the Gate 2 re-attempt returned PASS

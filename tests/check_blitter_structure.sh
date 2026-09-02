@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+#
+# R0426 - THE BLITTER'S STRUCTURAL CHECKS (ADR-0036 D11 obligation 7).
+#
+# Four facts about the SOURCE that no running-machine test can assert,
+# because each of them is a property of where code SITS rather than of
+# what it computes. They are checked here for the reason
+# check_bus_discipline.sh's own four are: a constraint nobody checks is
+# a comment, and every one of these four is a constraint whose violation
+# would be silent, plausible and wrong.
+#
+#   (1) ENGINE ORDER. blt_tick must be the LAST engine call in
+#       am_chipset_tick, and the in-tick `if (changed) derive_ipl` block
+#       must follow it. The blitter reads every other engine's claim for
+#       THIS colour clock (ADR-0036 D6), and the BLIT interrupt must be
+#       PRESENTED in the colour clock the blit ends in (D8). Moving
+#       either is a defect that would show up as a one-frame interrupt
+#       delay or as a blitter that outranks the Copper.
+#
+#   (2) THE REQUEST SCALAR'S SINGLE SPELLING. `blt_claimed` is assigned
+#       in exactly TWO places - the head clear and the one site where the
+#       blitter takes the slot - which is bpl_claimed's and cop_claimed's
+#       discipline (ADR-0026 D3, ADR-0027 D4): the tick DECIDES and
+#       RECORDS, the arbiter READS. A second setter is how a prediction
+#       gets into the arbiter.
+#
+#   (3) THE `dma_slot_taken` WRITER SET (the B7a check). Exactly FOUR
+#       assignments, in exactly four functions: the head clear in
+#       am_chipset_tick, and one set each in dsk_tick, aud_service and
+#       spr_tick. The single-writer-per-colour-clock invariant rests on
+#       those three producers' slot ranges being DISJOINT on the R0395
+#       grid; a fifth writer would break it silently, and this check is
+#       what makes the extension explicit (Manifest Sec 16.3).
+#
+#       ADR-0036 D11.7 names `aud_tick` where this check names
+#       `aud_service`. That is a recorded Gate 3 deviation: aud_service
+#       IS aud_tick's transfer point (aud_tick calls nothing else that
+#       touches memory), and the alternative was to change a static
+#       function's signature so a grep could find the assignment one
+#       frame higher. See the release's Gate 3 notes.
+#
+#   (4) THE RESET. Every one of ADR-0036 D1's scalars has its own line
+#       in am_chipset_reset. The acceptance suite asserts the RESULT is
+#       zero; this asserts the SPELLING is explicit, because reset may
+#       not memset the struct and a field that is zero today by accident
+#       is a non-deterministic machine tomorrow.
+#
+# COMMENTS ARE STRIPPED BEFORE EVERY GREP, exactly as check (3) and
+# check (4) of check_bus_discipline.sh do it and for the same reason:
+# this file's own prose and am_chipset.c's would otherwise trip it. If
+# the stripper is unavailable the check FAILS LOUDLY rather than passing
+# on unstripped text (R0387's rule).
+
+set -u
+FAIL=0
+SRC="src/machine/am_chipset.c"
+HDR="include/aminds/am_chipset.h"
+STRIP_CC="${CC:-cc}"
+
+echo "R0426 blitter structural check (ADR-0036 D11.7)"
+
+code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
+if [ -z "$code" ]; then
+    echo "  [FAIL] could not strip comments from $SRC with"
+    echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+    echo "         is reported as failed rather than silently skipped"
+    exit 1
+fi
+
+# am_chipset_reset IS EXCLUDED FROM CHECKS (2) AND (3), and the exclusion
+# is required rather than convenient: ADR-0036 D1 obliges reset to assign
+# EVERY scalar on its own line - check (4) below is exactly that
+# obligation - while D6's "exactly two places" and D11.7's "exactly four
+# places" are statements about the RUNNING ENGINE's spellings. Counting
+# the reset lines in both would make D1 and D6 contradict each other.
+# (Found by this check's own first run, which is how it is recorded in
+# the release's Gate 3 notes rather than silently corrected.)
+engine=$(printf '%s\n' "$code" | sed '/^am_status_t am_chipset_reset/,/^}/d')
+
+# --- (1) engine order ------------------------------------------------
+order=$(printf '%s\n' "$code" \
+        | sed -n '/^am_status_t am_chipset_tick/,/^}/p' \
+        | grep -nE '(aud_tick|dsk_tick|ser_tick|bpl_tick|cop_tick|spr_tick|blt_tick)\(chipset|derive_ipl\(chipset\)' \
+        | sed -E 's/.*(aud_tick|dsk_tick|ser_tick|bpl_tick|cop_tick|spr_tick|blt_tick|derive_ipl).*/\1/')
+expected='aud_tick
+dsk_tick
+ser_tick
+bpl_tick
+cop_tick
+spr_tick
+blt_tick
+derive_ipl'
+if [ "$order" = "$expected" ]; then
+    echo "  [PASS] am_chipset_tick's engine order is aud, dsk, ser, bpl, cop, spr,"
+    echo "         BLT, then the one in-tick derive_ipl - blt_tick LAST (ADR-0036 D6:"
+    echo "         it reads every other engine's claim for THIS colour clock) and the"
+    echo "         derivation AFTER it (D8: the BLIT level is presented in the colour"
+    echo "         clock the blit ends in; ADR-0023 D3 keeps its single in-tick call)"
+else
+    echo "  [FAIL] am_chipset_tick's engine order is not ADR-0036 D6's. Found:"
+    printf '%s\n' "$order" | sed 's/^/           /'
+    echo "         Expected:"
+    printf '%s\n' "$expected" | sed 's/^/           /'
+    FAIL=1
+fi
+
+# --- (2) blt_claimed's two assignment sites --------------------------
+n=$(printf '%s\n' "$engine" | grep -cE 'chipset->blt_claimed[[:space:]]*=')
+if [ "$n" -eq 2 ]; then
+    echo "  [PASS] blt_claimed is assigned in exactly TWO places - the head clear and"
+    echo "         the one site where the blitter takes the slot (ADR-0036 D6's"
+    echo "         single-spelling discipline, bpl_claimed's and cop_claimed's own)"
+else
+    echo "  [FAIL] blt_claimed is assigned in $n places, not 2 - the arbiter must read"
+    echo "         a fact the tick recorded once, never a prediction (ADR-0026 D3)"
+    FAIL=1
+fi
+
+# --- (3) the dma_slot_taken writer set -------------------------------
+n=$(printf '%s\n' "$engine" | grep -cE 'chipset->dma_slot_taken[[:space:]]*=')
+writers=$(printf '%s\n' "$engine" \
+          | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                 /chipset->dma_slot_taken[[:space:]]*=/ { print fn }' \
+          | sed -E 's/.*[^a-zA-Z_](am_chipset_tick|dsk_tick|aud_service|spr_tick)\(.*/\1/' \
+          | sort -u | tr '\n' ' ')
+if [ "$n" -eq 4 ] && [ "$writers" = "am_chipset_tick aud_service dsk_tick spr_tick " ]; then
+    echo "  [PASS] dma_slot_taken is assigned in exactly FOUR places, in exactly four"
+    echo "         functions - the head clear in am_chipset_tick and one set each in"
+    echo "         dsk_tick, aud_service and spr_tick. The single-writer-per-colour-"
+    echo "         clock invariant rests on those three slot ranges being disjoint on"
+    echo "         the R0395 grid (disk \$07-\$0B, audio \$0D-\$13, sprites \$15-\$33);"
+    echo "         a fifth writer must extend that invariant explicitly, and this is"
+    echo "         the check that stops it happening silently (ADR-0036 D6, B7a)"
+else
+    echo "  [FAIL] dma_slot_taken has $n assignments in functions: $writers"
+    echo "         ADR-0036 D6 licenses exactly four, in am_chipset_tick, dsk_tick,"
+    echo "         aud_service and spr_tick, and nowhere else"
+    FAIL=1
+fi
+
+# --- (4) every D1 scalar has its own reset line ----------------------
+missing=""
+for field in blt_con0 blt_con1 blt_afwm blt_alwm blt_adat blt_bdat blt_cdat \
+             blt_a_hold blt_b_hold blt_a_old blt_b_old blt_d_hold blt_d_addr \
+             blt_width blt_height blt_word blt_row blt_d_pending blt_fill_carry \
+             blt_seq_len blt_seq_pos blt_line_dot_done blt_busy blt_zero \
+             blt_claimed blt_step_kind blt_cpu_denied blt_deny_count dma_slot_taken; do
+    if ! printf '%s\n' "$code" \
+            | sed -n '/^am_status_t am_chipset_reset/,/^}/p' \
+            | grep -qE "chipset->$field[[:space:]]*="; then
+        missing="$missing $field"
+    fi
+done
+for i in 0 1 2 3; do
+    if ! printf '%s\n' "$code" \
+            | sed -n '/^am_status_t am_chipset_reset/,/^}/p' \
+            | grep -qE "chipset->blt_pt\[$i\][[:space:]]*="; then
+        missing="$missing blt_pt[$i]"
+    fi
+    if ! printf '%s\n' "$code" \
+            | sed -n '/^am_status_t am_chipset_reset/,/^}/p' \
+            | grep -qE "chipset->blt_mod\[$i\][[:space:]]*="; then
+        missing="$missing blt_mod[$i]"
+    fi
+done
+for i in 0 1 2 3 4; do
+    if ! printf '%s\n' "$code" \
+            | sed -n '/^am_status_t am_chipset_reset/,/^}/p' \
+            | grep -qE "chipset->blt_seq\[$i\][[:space:]]*="; then
+        missing="$missing blt_seq[$i]"
+    fi
+done
+if [ -z "$missing" ]; then
+    echo "  [PASS] every ADR-0036 D1 scalar has its OWN LINE in am_chipset_reset -"
+    echo "         reset may not memset the struct, and one omission is a"
+    echo "         non-deterministic machine after a RESET instruction (C-BL8)"
+else
+    echo "  [FAIL] these blitter scalars have no reset line:$missing"
+    FAIL=1
+fi
+
+# --- (5) the header carries the three new macros ---------------------
+if grep -q 'AM_CHIPSET_INT_BLIT' "$HDR" \
+        && grep -q 'AM_CHIPSET_DMACON_BLTEN' "$HDR" \
+        && grep -q 'AM_CHIPSET_DMACON_BLTPRI' "$HDR" \
+        && grep -q 'am_chipset_blitter_claims' "$HDR" \
+        && grep -q 'am_chipset_note_cpu_denied' "$HDR"; then
+    echo "  [PASS] the header carries AM_CHIPSET_INT_BLIT, AM_CHIPSET_DMACON_BLTEN,"
+    echo "         AM_CHIPSET_DMACON_BLTPRI and the two inline predicates (ADR-0036 D8)"
+else
+    echo "  [FAIL] the header is missing one of ADR-0036 D8's three macros or one of"
+    echo "         D6/D7's two inline functions"
+    FAIL=1
+fi
+
+exit $FAIL
