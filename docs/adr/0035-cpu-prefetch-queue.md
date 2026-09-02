@@ -1,12 +1,15 @@
 # ADR-0035 — The MC68000 instruction prefetch queue
 
-- **Status:** **PROPOSED — Accepted subject to Francesco's
-  ratification.** Drafted at R0425 Gate 1 after a Gate 0 whose research
-  record (`releases/R0425_CPU_Prefetch_Queue/docs/research_gate0.md`)
-  is the ground-truth citation for everything below. To be reviewed
-  blind at Gate 2 (Opus, `gate-architecture-review`) before ratification
-  — this ADR introduces genuinely new CPU state and amends the core
-  fetch path, so §6.3 forbids adopting it unilaterally.
+- **Status:** **RATIFIED by Francesco, 2026-09-02** ("Ratifico, vai al
+  Gate 3"), after three independent blind Opus Gate 2 reviews each
+  endorsed the architecture and all their conditions (B1–B3, C1–C5,
+  M/m) were applied — the recurring finding was the blast-radius sweep
+  (incomplete three times), closed with the exhaustive clean-sweep
+  receipt in the Gate 0 record. Verdicts: `docs/gate2_review_attempt{1,
+  2,3}.md`. Drafted at R0425 Gate 1 on the Gate 0 research record
+  (`releases/R0425_CPU_Prefetch_Queue/docs/research_gate0.md`). This ADR
+  introduces genuinely new CPU state and amends the core fetch path
+  (§6.3); Gate 3 implementation follows on Opus.
 - **Date:** 2026-09-02
 - **Release:** R0425 (DS-1 prefetch), before the Blitter (Francesco's
   standing decision, 2026-08-26). Gate 3 on Opus (new mechanism).
