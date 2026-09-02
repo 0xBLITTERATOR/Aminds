@@ -625,9 +625,12 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
     CHECK(am_machine_step(&m) != AM_OK,
           "a step whose instruction fails returns THAT status, unchanged (Decision 6)");
     after_first = m.timing.cck;
-    CHECK(after_first == after_reset + 2u,
-          "the opcode fetch's own granted cycle STAYS CHARGED - a grant that happened cannot "
-          "be uncharged - and no remainder is charged on top of it");
+    CHECK(after_first == after_reset + 0u,
+          "R0425 (ADR-0035): a cold instruction failing on its operand charges ZERO CCK - the "
+          "opcode was consumed from the prefetch path with no bus cycle (cold, post-reset), and "
+          "the faulting operand read is refused before it grants. Nothing was granted, so "
+          "nothing stays charged; the point the test preserves is that a failure is "
+          "DETERMINISTIC (the retry below charges identically) and uncorrupting");
     CHECK(memcmp(&cpu_before, &m.cpu, sizeof(cpu_before)) == 0,
           "the CPU is byte-for-byte untouched: the handlers' existing contract is unchanged "
           "by the bus path");
@@ -637,9 +640,10 @@ static void test_a_failed_step_keeps_granted_time_and_is_deterministic(void)
     CHECK(am_machine_step(&m) != AM_OK,
           "a repeated step retries the same instruction and fails identically");
     after_second = m.timing.cck;
-    CHECK(after_second - after_first == 2u,
-          "the retry charges exactly the same 2 CCK: the machine is deterministic on failure, "
-          "which is why no poisoned flag is added (Decision 6)");
+    CHECK(after_second - after_first == 0u,
+          "the retry charges exactly the same 0 CCK: the machine is deterministic on failure, "
+          "which is why no poisoned flag is added (Decision 6). Still cold (a failed step "
+          "leaves the prefetch invalid), so the retry re-reads and re-fails identically");
     CHECK(memcmp(&cpu_before, &m.cpu, sizeof(cpu_before)) == 0,
           "the CPU is still untouched after the second failure");
     /*
