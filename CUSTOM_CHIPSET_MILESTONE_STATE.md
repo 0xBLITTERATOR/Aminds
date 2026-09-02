@@ -770,16 +770,27 @@ it stands on its cited RKRM source + the suite's structural invariants.
 Library table at review or during on-device validation (a wrong entry
 shows as one wrong key).
 
-**DECISION FOR FRANCESCO (carried to Gate 2 approval):** does the keymap
-ride in R0424 as this explicitly-gated scope expansion (recommended — it
-is R-d's always-planned "reuse the keymap wholesale" content, now
-gated, not folded silently), or become its own release number? The
-review reserved this to you.
+**FRANCESCO'S DECISIONS (2026-09-02):** (1) **Gate 2 APPROVED** — the
+keymap rides in R0424 as the explicitly-gated scope expansion (not a
+separate release). (2) **R0424-KM-1** (the 0x00–0x3F figure-only block)
+**to be verified by Francesco in review** — the residual stands, owner
+Francesco, that is its resolution path. (3) **R-e POSTPONED** — no
+RP2040 (Pico) hardware in hand yet; Francesco will provide a prompt to
+run the verifications once he has everything.
 
-**Next action:** Francesco's R0424 Gate 2 approval + the scoping/keymap
-decision above; then **R-e — integration + bare-metal validation**
-(Francesco alone at the hardware step). *(Superseded next-action line
-follows.)*
+**HOLD STATE (Input milestone).** R0422 (R-c) and R0424 (R-d) are both
+**host-complete and Gate-2-cleared**, but **NOT frozen**: each ends in
+on-device validation (Francesco's alone), which is part of acceptance
+and is now deferred with R-e pending the RP2040. Freezing host-side
+before that acceptance step would be out of Gate order, so both sit at
+this documented hold. R0419/R0420 (the pure-host fidelity core) remain
+the last frozen Input releases.
+
+**Next action (Francesco-gated, holding):** await Francesco's prompt
+once the RP2040 hardware is in hand — then the on-device validations of
+R0422/R0424 and **R-e — integration + bare-metal validation**
+(Francesco alone at the hardware step), after which R0422/R0424/R-e
+reach their freezes. *(Superseded next-action line follows.)*
 
 **Superseded:** **R-b —
 Keyboard Receive Model**,

@@ -1,9 +1,12 @@
 # R0424 — RP2040 Firmware for Solution B (R-d)
 
-**Status:** host-verified core, **awaiting Gate 2**. The keymap table
-was supplied by Francesco on 2026-09-02 and is now **landed and
-cross-checked** (see Gate history); the on-device USB validation
-remains his hand-off. **Date:** 2026-09-02. **ADR:** ADR-0034
+**Status:** host-complete; **Gate 2 approved by Francesco 2026-09-02**
+(scoping resolved — the keymap rides in R0424 as explicitly-gated
+scope; residual R0424-KM-1 to be verified by Francesco in review). The
+keymap is landed and cross-checked. **NOT frozen:** the on-device USB
+validation (part of acceptance, Francesco's alone) is **deferred
+pending RP2040 hardware**, together with R-e — Francesco will drive it
+with a prompt when the hardware is in hand. **Date:** 2026-09-02. **ADR:** ADR-0034
 D3.5/D3.6/D4/D5; no new ADR. **The second codebase** — a separate
 firmware tree with its own provenance and build.
 
