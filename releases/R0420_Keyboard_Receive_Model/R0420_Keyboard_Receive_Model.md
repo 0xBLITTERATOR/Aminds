@@ -1,8 +1,8 @@
 # R0420 — Keyboard Receive Model (R-b)
 
-**Status:** rev 5, **Gate 2 PASSED WITH CONDITIONS (attempt 7,
-2026-09-02, both conditions discharged)** — awaiting Francesco's
-ratification of D9.7 and his Gate 5 freeze — **Date opened:** 2026-08-29; rev 4: 2026-09-02 — **ADR:** ADR-0034 (RATIFIED
+**Status:** **FROZEN — Gate 5, 2026-09-02, on Francesco's approval**,
+with **D9.7 (the handshake pulse latch) RATIFIED** the same day. Per
+§11.2 this release's artifacts are never edited again. — **Date opened:** 2026-08-29; rev 4: 2026-09-02 — **ADR:** ADR-0034 (RATIFIED
 2026-08-29, **including D9**, which this release's own Gate 2 forced
 into existence) — R-b of `release_plan_input.md` §2.
 
@@ -247,17 +247,40 @@ references no `am_cpu`, `am_bus_*` or `am_memory_*` symbol — verified by
 sweep — and reaches the machine only through `am_cia_*`. It becomes a
 participant the moment it touches the bus, which it must not.
 
+## What this release cost, recorded at the freeze
+
+**Seven Gate 2 attempts, six failures.** No release in the milestone
+has been near this. Every failure was a real guest-observable defect
+the review caught and the harness did not — permanent keyboard
+deadlocks on the ordinary boot path (three distinct ones, from three
+distinct causes), a lost keystroke inside the handshake pulse, byte
+misalignment after a slow boot, and — the one that is mine to own —
+a repair that was **silently reverted by a `git checkout` before
+commit** and shipped as a dangling declaration over a live deadlock,
+which attempt 6 caught by reading the compiled code rather than the
+prose. What finally broke the pattern was not more review: it was
+writing tests that walk the path a real guest walks (adjacent CRA
+writes, slow boots across every sync phase, binds and resets in every
+order) instead of the path the helper had been taught, and verifying
+the code against the binaries at every step. The architecture that
+survived — ask-the-owner for both the receiver phase and the
+handshake latch, no model-side mirror of chip-owned state — is the
+review's product as much as mine.
+
 ## What the freeze record must carry
 
 Gate 2 attempt 7 (PASS WITH CONDITIONS) named the items a freeze must
 carry forward explicitly:
 
-- **D9.7 (the handshake pulse latch) is PROPOSED, not yet ratified** —
-  Francesco's, and the freeze cannot precede it. D9.4 option (a) is
-  already ratified (2026-09-02).
+- **D9.7 (the handshake pulse latch) is RATIFIED** (2026-09-02, with
+  this freeze), as is D9.4 option (a). The whole of ADR-0034 D9 is now
+  ratified architecture.
 - **`am_cia_serial_phase` and `am_cia_sp_pulse_take` extend R0419's
   still-unfrozen serial surface**; R0419's spec §4 already lists both,
-  and R0419 must freeze with them present.
+  and R0419 must freeze with them present. **R0420 freezing first is
+  deliberate and safe** — its dependency on `am_cia` is on the two
+  accessors, which are in R0419's spec and its implementation; R0419
+  freezes next with nothing further to add.
 - **The CC-40 `/KBRST` departure remains Francesco's Architectural-
   Authority call** (§6.3), on the conservatism ground.
 - **Two disclosed EQUIVALENT mutants**, named so a future reader does

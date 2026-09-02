@@ -21,7 +21,27 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0418** (PORTS/POTENTIOMETERS — the Paula
+**Last frozen release: R0420** (KEYBOARD RECEIVE MODEL — R-b of the
+Input work: the guest-observable keyboard behaviour of ADR-0034 D3
+behind the event boundary, and the binding that clocks it through
+R0419's CIA-A receiver. **Seven Gate 2 attempts, six failures** — the
+hardest-won release of the milestone. The architecture that survived
+is ASK-THE-OWNER: the keyboard model reads the receiver's bit phase
+(`am_cia_serial_phase`) and takes the handshake pulse latch
+(`am_cia_sp_pulse_take`) from `am_cia`, the one owner, and mirrors
+nothing — which is what finally closed a §15.6 two-owner drift and a
+sampled-edge deadlock that six attempts and three distinct
+deadlock causes had chased. **ADR-0034 D9 fully RATIFIED** (D1, the
+D9.4 alignment obligation and mechanism, and D9.7 the pulse latch);
+CC-39/CC-40 rowed, CC-40's `/KBRST` departure Francesco's; the
+supplied golden reference retired to as-supplied; verify **27,336/0**.
+The process lesson at its centre — never `git checkout` a tracked
+file with uncommitted real work in it — was learned when a repair was
+reverted before commit and shipped as a dangling declaration, caught
+only by a review reading the compiled code. **FROZEN Gate 5,
+2026-09-02, Francesco's approval.**)
+
+*Superseded: R0418* (PORTS/POTENTIOMETERS — the Paula
 phase's LAST release, and the model's first INPUT surface: nine
 fields, seven decode rows, three seams, one per-line stage, with
 the quadrature step in the seam because the pins are the counter's
@@ -568,7 +588,7 @@ Gate 0, Gate 1, Gate 3 and Gate 4 are complete; **Gate 2 is owed**
   check, not as a gate**: it cannot block a ratified release, and a
   defect found now costs less than one found at Gate 4.
 
-**R0418 is FROZEN** (Gate 5, 2026-08-29, Francesco's approval —
+**R0420 is FROZEN**; R0418 before it (Gate 5, 2026-08-29, Francesco's approval —
 which also confirmed the START carry-forward amendment to spec §3
 and ADR D2). Per §11.2 its artifacts are never edited again.
 **With it the PAULA PHASE CLOSES.**
@@ -660,12 +680,25 @@ convention the release flow may set for itself) rowed. *The model CLEARS the
 — R0419 with its Gate 2 conditions all applied, R0420 once its Gate 2
 returns. Neither is frozen.
 
-**Next action:** R0420's Gate 2 verdict, then **R-c — the HAL
-platform driver and event-boundary wiring on RPi4**, which is the
-Input milestone's FIRST hardware-touching release and therefore the
-first that ends in a hand-off: the agent prepares the validation
-artifact and STOPS at the bare-metal step, which is Francesco's
-alone. *(Superseded next-action line follows.)*
+**Next action:** two things, in this order.
+1. **R0419 (R-a) Gate 5 freeze** — its own Gate 2 passed with nine
+   conditions all applied, and it should freeze WITH the two accessors
+   R0420 added to its `am_cia` surface already present in its spec §4
+   (they are). Francesco's approval; then it supersedes R0420 as the
+   last-frozen line only in sequence, not in precedence.
+2. **The vAmigaTS evaluation release** — Francesco asked for it after
+   R0420 completes. R0415's only blocker (licence ABSENT) is cleared:
+   Hoffmann added a licence, and on-the-spot verification found it is
+   **AGPL-3.0**, not the GPL-3.0 his email stated (the §13 network
+   clause and GitHub's own SPDX both confirm AGPL). Adoption is
+   recommended in the fetch-not-committed shape; the extraction path
+   is the only AGPL-sensitive part and is kept out of the repo. A
+   small CIA/TOD pilot with COLOR00-sequence verdicts is the proposed
+   first step. This opens as its own release (R0415 is frozen; its V1
+   finding is superseded, recorded there, not edited — §11.2).
+Then **R-c — the HAL platform driver on RPi4**, the Input work's first
+hardware-touching release, which ends in a hand-off to Francesco at
+the bare-metal step. *(Superseded next-action line follows.)*
 
 **Superseded:** **R-b —
 Keyboard Receive Model**,

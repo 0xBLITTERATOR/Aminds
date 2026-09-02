@@ -406,8 +406,8 @@ violated at two of three call sites, and both suites stayed green:
      Family-A evidence is an Architectural-Authority call (§6.3), not
      a convention the release flow may set for itself.
 
-  7. **The handshake pulse latch (PROPOSED 2026-09-02, after Gate 2
-     attempt 5; requires Francesco's ratification).** node0173: the
+  7. **The handshake pulse latch (RATIFIED by Francesco, in writing,
+     2026-09-02; proposed after Gate 2 attempt 5).** node0173: the
      computer "must pulse KDAT low for at least 1 (one) microsecond",
      the keyboard "must be able to detect pulses greater than or
      equal to 1 microsecond", and its detection "will typically use a
@@ -533,7 +533,7 @@ rev 4 while this section stopped at rev 3; this entry closes that gap.)*
   an unratified proposal); D9.3 retired (the model keeps no SP level
   to sample); the CC-40 departure ground reconciled to conservatism
   across all four artifacts; the Gate-0 outcome table's CC-40 row
-  corrected. **D9.7 remains PROPOSED and awaits ratification.**
+  corrected. **D9.7 was RATIFIED 2026-09-02, together with the R0420 freeze.**
 - **rev 0** — initial draft for Francesco's review.
   Not yet submitted to Gate 0/2.
 - **rev 3, 2026-08-29** — applies R0419's Gate 2 conditions that
