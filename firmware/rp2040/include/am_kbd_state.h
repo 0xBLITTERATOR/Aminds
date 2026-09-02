@@ -15,16 +15,20 @@
 #define AM_KBD_STATE_H
 
 #include "aminds/am_packet.h"
+#include "am_keymap.h"     /* single source of truth for the Amiga raw codes */
 #include <stddef.h>
 #include <stdint.h>
 #include <stdbool.h>
 
 /* The Amiga raw codes this MCU must recognise by name (R0419 Gate 0,
- * node019C): the lock key and the reset-combo qualifiers. */
-#define AM_KEY_CAPS_LOCK  0x62u
-#define AM_KEY_CTRL       0x63u
-#define AM_KEY_LEFT_AMIGA 0x66u
-#define AM_KEY_RIGHT_AMIGA 0x67u
+ * node019C): the lock key and the reset-combo qualifiers. These are the
+ * SAME ground-truth constants am_keymap.h defines (0x62/0x63/0x66/0x67);
+ * to avoid two sources of truth for one value (Manifest §16.3, Gate 2
+ * R0424 Condition 1) they are aliased here, not redefined. */
+#define AM_KEY_CAPS_LOCK   AM_KEY_CAPSLOCK
+#define AM_KEY_CTRL        AM_MOD_CTRL
+#define AM_KEY_LEFT_AMIGA  AM_MOD_LAMIGA
+#define AM_KEY_RIGHT_AMIGA AM_MOD_RAMIGA
 
 /* The event the state machine emits, for the packetizer to frame. */
 typedef struct {

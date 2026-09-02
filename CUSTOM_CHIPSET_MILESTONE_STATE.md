@@ -733,16 +733,53 @@ D3.6) and the packetizer (the contract am_pkt_encode, running SEQ),
 proven through the FULL R-d -> R-c LOOP on the host: state machine ->
 packetizer -> bytes -> the Pi decoder. The proposal reentrancy bug
 (tuh_task in the reset path) is NOT carried - the reset path emits an
-event and calls no USB routine. verify **27,369/0**.
-- **UNMET DEPENDENCY, Francesco:** the plan has R-d reuse am_keymap.*
-  WHOLESALE, but that file was never landed. R-d delivers everything
-  that does not need the table and leaves the seam (am_keymap.h); the
-  keymap is either his supplied file or a build-it instruction. The
-  SDK image (main.c/tusb_config.h glue) is his cross-build.
+event and calls no USB routine. verify **139/139 ctest suites, 0
+failed** *(the prior hand-summed 27,369 assertion figure is not
+script-reproducible; the release now anchors Gate 4 to the ctest
+metric — No Magic §7.2)*.
 
-**Next action:** R0424 Gate 2; the keymap decision (Francesco); then
-**R-e — integration + bare-metal validation** (Francesco alone at the
-hardware step). *(Superseded next-action line follows.)*
+**KEYMAP LANDED (2026-09-02).** Francesco supplied `am_keymap.h/.c` +
+`test_am_keymap.c`; landed, cross-checked, host-green (+1 suite, 28
+checks). The supplied file exposes `am_keymap_build`/`am_keymap_modifier`
+/`am_keymap_validate`, NOT the seam R-d guessed (`am_keymap_hid_to_amiga`
+is gone); `main.c` builds the 256-entry table once and routes modifiers
+through the bit mapper (ISO default form factor). As-supplied copies in
+`tests/host/`.
+
+**Gate 2 (2026-09-02): PASS WITH CONDITIONS (2)** — independent Opus
+review, recommended for Francesco's approval (authority boundary; not a
+self-completed gate). Both applied and verified:
+- **C1 (medium-high):** the ~100-entry keymap needed its own Gate 0, not
+  the spot-check; two boundary issues. *Applied:* full Gate 0
+  cross-check recorded (`docs/keymap_gate0_crosscheck.md`) — every AHRM
+  text-reachable code matches (40–5F node019B, 60–67 node019C, F0–FF
+  specials correctly absent, ISO $2B/$30 node017A). Duplicate qualifier
+  codes reconciled (`am_kbd_state.h` aliases `am_keymap.h`, §16.3);
+  `am_keymap.c` added to the freestanding check.
+- **C2 (medium):** anti-storm test was vacuous — it used a non-qualifier
+  key (0x20) that never touches the reset latch, so mutation M3 (remove
+  the one-RESET latch) survived. *Applied & reproduced:* a duplicate
+  qualifier down-edge guard added — passes correct, catches M3; the
+  overstated comment corrected.
+
+**RESIDUAL R0424-KM-1 — owner: Francesco.** The keymap's 0x00–0x3F block
+(letters/digits/base punctuation/base numpad) is figure-only in the AHRM
+(node019A, rule A-iv-quater) and unverified against a text ground truth;
+it stands on its cited RKRM source + the suite's structural invariants.
+**Trigger:** verify against the AHRM figure node019A or the RKRM Keymap
+Library table at review or during on-device validation (a wrong entry
+shows as one wrong key).
+
+**DECISION FOR FRANCESCO (carried to Gate 2 approval):** does the keymap
+ride in R0424 as this explicitly-gated scope expansion (recommended — it
+is R-d's always-planned "reuse the keymap wholesale" content, now
+gated, not folded silently), or become its own release number? The
+review reserved this to you.
+
+**Next action:** Francesco's R0424 Gate 2 approval + the scoping/keymap
+decision above; then **R-e — integration + bare-metal validation**
+(Francesco alone at the hardware step). *(Superseded next-action line
+follows.)*
 
 **Superseded:** **R-b —
 Keyboard Receive Model**,

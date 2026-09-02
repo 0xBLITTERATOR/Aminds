@@ -97,16 +97,24 @@ static void test_reset_combo(void) {
     for (int i = 0; i < L.n; i++) if (L.ev[i].kind == REC_RESET) resets++;
     CHECK(resets == 1, "the third qualifier completes the combo and emits one RESET");
     (void)before_reset;
-    /* ANTI-STORM: while all three stay held, further key events do NOT
-     * re-fire the reset (one RESET per completed combo, not a stream -
-     * and the proposal's tuh_task()-in-the-reset-path reentrancy bug,
-     * which R-d must NOT carry, cannot exist because the reset path only
-     * emits an event and calls no USB task). */
+    /* Non-qualifier traffic while the combo is held does not touch the
+     * reset path at all (it never enters the qualifier branch). */
     am_kbd_mcu_key(&g_mcu, 0x20u, true);         /* another key, combo still held */
     am_kbd_mcu_key(&g_mcu, 0x20u, false);
     resets = 0;
     for (int i = 0; i < L.n; i++) if (L.ev[i].kind == REC_RESET) resets++;
-    CHECK(resets == 1, "with all three still held, other keys do NOT re-fire the reset (no storm)");
+    CHECK(resets == 1, "non-qualifier traffic never enters the reset path (no re-fire)");
+    /* ANTI-STORM, the case that actually exercises the one-RESET LATCH:
+     * a DUPLICATE qualifier down-edge while all three are already held
+     * (HID can repeat a held modifier across reports). This re-enters
+     * the qualifier branch with combo_held still 0x07; only reset_sent
+     * stops a second RESET. Removing the latch (reset_sent=true) storms
+     * here - this is the regression guard for that mutation (Gate 2
+     * R0424, Condition 2). */
+    am_kbd_mcu_key(&g_mcu, AM_KEY_CTRL, true);   /* Ctrl DOWN again, still held */
+    resets = 0;
+    for (int i = 0; i < L.n; i++) if (L.ev[i].kind == REC_RESET) resets++;
+    CHECK(resets == 1, "a duplicate qualifier down-edge with all three held does NOT re-fire (latch holds)");
     /* releasing a qualifier RE-ARMS: a fresh full combo fires again */
     am_kbd_mcu_key(&g_mcu, AM_KEY_RIGHT_AMIGA, false);
     am_kbd_mcu_key(&g_mcu, AM_KEY_RIGHT_AMIGA, true);   /* re-completes */

@@ -45,7 +45,11 @@ OUT.)*
   suite enforces the home-row and no-duplicate-code invariants over
   it. Source-cited (RKRM Keymap Library), self-validating, green.
   As-supplied copies preserved under `tests/host/*.as_supplied.*`.
-- **Gate 2:** pending.
+- **Gate 2 (2026-09-02):** independent Opus review — **PASS WITH
+  CONDITIONS (2)**, recommended for Francesco's approval (not a
+  self-completed gate: authority boundary). Both conditions applied and
+  verified this date (see below); the review's scoping question is
+  carried to Francesco. Full verdict in the state file's live register.
 - **On-device:** the USB-keyboard validation is **Francesco's alone**
   (`host/validation_report.md`), and needs the keymap first.
 
@@ -59,11 +63,40 @@ RESET event through the packetizer; nothing in `am_kbd_state.c` or
 `tuh_task()` is in the main loop, never a callback. The host test's
 anti-storm case pins the "one RESET per completed combo" behaviour.
 
+## Gate 2 conditions — applied and verified
+
+1. **Condition 1 (medium-high) — the landed keymap needs its own gate;
+   two boundary issues.** *Applied:* a full Gate 0 cross-check of the
+   table against the AHRM was run and recorded
+   (`docs/keymap_gate0_crosscheck.md`) — every text-reachable code
+   matches; the 0x00–0x3F block is a figure-only residual (below). The
+   duplicate qualifier-code definitions (§16.3) are reconciled
+   (`am_kbd_state.h` aliases `am_keymap.h`, one source of truth); and
+   `am_keymap.c` is added to the freestanding syntax check. *For
+   Francesco:* whether the keymap rides in R0424 (as this
+   explicitly-gated scope expansion) or becomes its own release is his
+   call — carried to approval, not decided here.
+2. **Condition 2 (medium) — anti-storm test was partially vacuous.**
+   *Applied:* the prior case used a non-qualifier key (0x20) that never
+   enters the reset path, so removing the one-RESET latch (mutation M3)
+   survived it. A real guard was added — a *duplicate qualifier
+   down-edge while all three are held* — which passes on the correct
+   code and now catches M3 (both reproduced). The overstated comment is
+   corrected to what each case actually shows.
+
 ## Honest limitations
 
-1. **The keymap table is landed** (supplied 2026-09-02) and its host
-   acceptance (`test_am_keymap`) is green and cross-checked against the
-   AHRM. The remaining USB-path validation is on-device (Francesco's).
+1. **The keymap table is landed** (supplied 2026-09-02), host-green
+   (`test_am_keymap`), and cross-checked against the AHRM
+   (`docs/keymap_gate0_crosscheck.md`). **Residual R0424-KM-1
+   (Francesco):** the 0x00–0x3F block (letters, digits, base
+   punctuation/numpad) is figure-only in the AHRM (node019A, rule
+   A-iv-quater) and unverified against a text ground truth — it stands
+   on its cited RKRM source plus the suite's structural invariants
+   (no-duplicate, 7-bit, home-row, numpad non-collision). Trigger:
+   verify against the AHRM figure or the RKRM table at review or during
+   on-device validation, where a wrong entry shows as one wrong key.
+   The remaining USB-path validation is on-device (Francesco's).
 2. **The SDK image was not built** (no Pico SDK here; hardware domain).
    The host-testable logic is compiled and tested in the root `verify`;
    `main.c`/`tusb_config.h`/the SDK `CMakeLists.txt` are skeletons for
