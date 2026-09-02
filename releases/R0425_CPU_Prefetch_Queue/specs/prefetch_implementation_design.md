@@ -137,3 +137,37 @@ inline read is correct for them and no special case is needed.
 and refilled by the behaviour change that follows (opcode-from-lookahead
 + tail refill). Laid dormant first so the plumbing lands green before
 the placement/count behaviour changes.
+
+## FINAL model (Gate 3, 2026-09-02) — fresh-consume, superseding the stored lookahead
+
+The one-word *stored* lookahead above was implemented, passed every
+isolated suite, then **diverged on the MCL68 real-program suite**: the
+lookahead goes STALE across a ROM-overlay dismissal (the tail fetch-ahead
+reads with the overlay up → ROM; the next consume reads with it down →
+chip RAM). The OLD model read the opcode fresh at execute (overlay-
+current) and MCL68 relied on that. So the stored lookahead was the wrong
+realization.
+
+**Final level-1 model (stateless):**
+- **Consume:** the opcode VALUE is read FRESH at execute time via
+  `am_memory_prefetch_read16` — the timed resolver (overlay honoured) with
+  NO bus cycle. Always current; robust to overlay/memory changes between
+  instructions. No stored state.
+- **Tail placement:** one `am_memory_read16` at the advanced pc, value
+  DISCARDED — a pure bus/slot placement cycle (the Blitter's requirement).
+- **STOP (X-C1):** opcode + immediate both fresh (no bus), no tail
+  placement (halts) → zero bus reads → 4(0/0).
+
+This keeps the opcode current (correctness) AND shifts the placement to
+the tail (the Blitter goal), with no inter-instruction state. The queue's
+depth and its stale-prefetch / self-modifying behaviour are the
+Visual68000 level-2 residual. It amends ADR-0015 D13(i) for the opcode
+consume (the value read is untimed; its bus cost is the tail fetch-ahead)
+— recorded in ADR-0035 Consequences and `check_bus_discipline.sh`.
+
+**Verification:** full `verify` green — 139/139 ctest suites, the MCL68
+suite (1,082 assertions, 58 opcode families), and every structural check.
+The 11 re-derived suites are the declared bus/timing churn (ADR Decision
+6): X-C1 discharge (STOP), the write-then-execute setups that fresh-
+consume now reads correctly, the placement-shifted contention/E-clock
+numbers, and the deferred fetch-fault case.

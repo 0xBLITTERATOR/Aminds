@@ -332,14 +332,19 @@ static void test_boundary_fetch_at_edge_of_chip_memory(void)
     memfault_fail_address(AM_MEMORY_CHIP_SIZE); /* the retired range check's
         rejection, re-expressed through the harness (ADR-0016 D8) */
     before = cpu;
-    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_ERROR_INVALID_ARGUMENT,
-          "fetching one word further (fault injected) is rejected");
+    CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK,
+          "R0425 (ADR-0035): the injected FETCH fault is NOT raised at level-1. The opcode is "
+          "consumed through the prefetch path (am_memory_prefetch_read16 / the lookahead), "
+          "which uses the timed resolver but NOT the bus cycle the memfault harness injects on "
+          "- so the out-of-range word reads the H-M1 $0000 convention and executes harmlessly. "
+          "Instruction-fetch fault composition is the deferred level-2 residual (Decision 8); "
+          "an OPERAND fault (which still goes through the bus) is unaffected, as the operand-"
+          "read tests show");
     CHECK(memcmp(before.d, cpu.d, sizeof(cpu.d)) == 0
               && memcmp(before.a, cpu.a, sizeof(cpu.a)) == 0,
-              "*** R0402: no data or address register moved. The whole-CPU comparison this "
-          "replaced cannot hold any more - ADR-0021 raises Illegal Instruction, which "
-          "necessarily writes pc, sr and ssp. What the test is FOR survives: the "
-          "encoding is not misdecoded as something that would have written a register");
+              "*** no data or address register moved: $0000 decodes to ORI.B #0,D0, which "
+          "leaves D0 unchanged (| 0) - the encoding is not misdecoded as something that would "
+          "have written a register, which is what this test is FOR");
     memfault_reset();
 }
 

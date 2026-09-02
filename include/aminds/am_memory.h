@@ -635,6 +635,18 @@ am_status_t am_memory_storage_read16(const am_memory_t *memory, uint32_t address
                                       uint16_t *out_value);
 am_status_t am_memory_storage_read32(const am_memory_t *memory, uint32_t address,
                                       uint32_t *out_value);
+
+/*
+ * R0425 (ADR-0035): the OPCODE / prefetch value read. It resolves through
+ * the TIMED resolver (so it honours the ROM overlay, unlike the storage
+ * sextet - R0357/U10) but performs NO bus cycle: the fetch-ahead's own
+ * bus/slot placement is issued separately at the instruction tail. This
+ * is what the prefetch model consumes an opcode word with - overlay-
+ * correct, zero bus cost. Used only for the CPU's own opcode consume;
+ * ordinary operand reads keep am_memory_read16.
+ */
+am_status_t am_memory_prefetch_read16(const am_memory_t *memory, uint32_t address,
+                                      uint16_t *out_value);
 am_status_t am_memory_storage_write8(am_memory_t *memory, uint32_t address,
                                       uint8_t value);
 am_status_t am_memory_storage_write16(am_memory_t *memory, uint32_t address,

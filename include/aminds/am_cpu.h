@@ -19249,22 +19249,6 @@ typedef struct am_cpu {
     uint16_t sr;       /* Status Register: system byte + CCR low byte */
 
     /*
-     * R0425 (ADR-0035) - the MC68000 prefetch queue, level-1 realization
-     * as a one-word opcode-lookahead (see the ADR's Decision 1 annotation
-     * and specs/prefetch_implementation_design.md for why one word, not a
-     * literal IR+IRC two-word queue: the 601 inline extension reads would
-     * be double-counted). `prefetch_ir` is the NEXT opcode word, already
-     * fetched by the predecessor (or the reset fill); `prefetch_pc` is the
-     * address it was fetched from; `prefetch_valid` says the lookahead
-     * holds a live word. CPU-owned state (Sec 15.6). LAID DORMANT at Gate 3
-     * step 1 (zero-initialised, not yet consumed) - the opcode-from-
-     * lookahead + tail-refill behaviour change follows in step 2.
-     */
-    uint16_t prefetch_ir;
-    uint32_t prefetch_pc;
-    uint8_t  prefetch_valid;
-
-    /*
      * The documented cost of the most recent SUCCESSFUL execution
      * (R0326, ADR-0014 Decision 1). CPU-owned execution state
      * (Manifest Sec 15.6) and plain observable state (Sec 15.7): read

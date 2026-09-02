@@ -39,20 +39,30 @@ CHECK4_FAIL=0
 
 echo "=== Checking bus-path structural discipline (ADR-0015 Decision 13) ==="
 
-# (1) ADR-0015 Decision 13(i) - the timed-path guarantee's second half.
+# (1) ADR-0015 Decision 13(i) - the timed-path guarantee's second half,
+#     as AMENDED by ADR-0035 (the prefetch model) for the opcode fetch.
 #
-# Every CPU memory access must be a TIMED one. The untimed storage
-# sextet exists for DMA participants, test seeding and observation; if
-# am_cpu.c ever called it, that access would consume no bus slot and no
-# machine time, and the instruction containing it would silently cost
-# less than its documented n with nothing to say so.
+# Every CPU OPERAND access must be a TIMED one. The untimed storage
+# sextet (am_memory_storage_*) exists for DMA participants, test seeding
+# and observation; if am_cpu.c called it for an access, that access would
+# consume no bus slot and no machine time, and the instruction would
+# silently cost less than its documented n with nothing to say so. That
+# remains forbidden.
+#
+# ADR-0035 AMENDS D13(i) for ONE access, the OPCODE fetch: the prefetch
+# model reads the opcode VALUE with am_memory_prefetch_read16 (untimed,
+# but overlay-aware) and places the fetch's OWN bus/slot cost separately
+# as the tail fetch-ahead (a timed am_memory_read16). So the opcode's bus
+# time IS charged - just at the tail, not at consume. am_memory_prefetch_
+# read16 is therefore PERMITTED in am_cpu.c; am_memory_storage_* is not.
 if grep -n 'am_memory_storage_' src/machine/am_cpu.c; then
     echo "  [FAIL] am_cpu.c calls the UNTIMED storage path (see matches above) - every CPU"
-    echo "         access must go through the timed accessors (ADR-0015 Decision 13(i))"
+    echo "         operand access must go through the timed accessors (ADR-0015 Decision 13(i))"
     FAIL=1
 else
-    echo "  [PASS] am_cpu.c contains zero calls to am_memory_storage_* - every CPU memory"
-    echo "         access is a timed bus cycle"
+    echo "  [PASS] am_cpu.c contains zero calls to am_memory_storage_* - operand accesses are"
+    echo "         timed bus cycles; the opcode consume uses am_memory_prefetch_read16, whose"
+    echo "         bus cost is the tail fetch-ahead (ADR-0035's amendment to D13(i))"
 fi
 
 # (2) ADR-0013 Decision 5's structural confirmation, traced in code.

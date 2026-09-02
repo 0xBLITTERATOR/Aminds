@@ -796,7 +796,12 @@ static void test_reset_instruction_clears_the_backbone(void)
     memset(&m, 0, sizeof(m));
     seed_machine(&m);
     seed_word(&m, PROGRAM_BASE, 0x4E70u);              /* RESET */
-    seed_word(&m, PROGRAM_BASE + 2u, AM_CPU_OPCODE_NOP);
+    /* R0425 (ADR-0035): the SECOND RESET is seeded up front, at
+     * PROGRAM_BASE+2, because the first RESET's tail fetch-ahead reads
+     * that word during the first step. Seeding it late (after the step)
+     * would leave the prefetch holding the stale placeholder - faithful
+     * 68000 prefetch, so the real second instruction goes down first. */
+    seed_word(&m, PROGRAM_BASE + 2u, 0x4E70u);         /* a second RESET */
     CHECK(machine_reset_dismissing_overlay(&m) == AM_OK, "composed reset returns AM_OK");
 
     /* Drive every piece of new state away from its reset value, through
@@ -842,7 +847,7 @@ static void test_reset_instruction_clears_the_backbone(void)
               && bus_write16(&m, REG_INTREQ, 0x8004u) == AM_OK
               && paula_level(&m) == 1u,
           "Paula is programmed again after the RESET, and a connector level is driven");
-    seed_word(&m, PROGRAM_BASE + 2u, 0x4E70u);   /* a second RESET */
+    /* the second RESET was seeded up front (prefetch, above) */
     CHECK(am_memory_set_overlay(&m.memory, 0) == AM_OK
               && am_machine_step(&m) == AM_OK
               && m.chipset.intena == 0x0000u && m.chipset.intreq == 0x0000u,

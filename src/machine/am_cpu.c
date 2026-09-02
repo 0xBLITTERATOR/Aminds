@@ -1394,7 +1394,18 @@ static const am_cpu_movem_timing_t k_timing_muls_w_imm = { 42u, 2u, 2u, 0u, 0u, 
  * deviation through kind == CONVENTION. Trigger for revisiting:
  * bus-trace evidence, as for S-1.
  */
-static const am_cpu_timing_cell_t k_timing_stop_convention_x_c1 = { 8u, 2u, 0u };
+/*
+ * R0425 (ADR-0035): X-C1 DISCHARGED. The convention cell above used to
+ * publish 8(2/0) - the two real fetches the pre-prefetch model performed.
+ * With the prefetch model, STOP's two words were fetched by predecessors
+ * (the opcode from the lookahead, the immediate read from storage with no
+ * bus cycle) and STOP prefetches nothing (it halts) - so it performs
+ * ZERO bus reads, exactly the printed Table 8-12 cell 4(0/0), published
+ * EXACT below. The convention's trigger ("bus-trace evidence, as for
+ * S-1") has fired as the model, so the 8(2/0) cell is retired (its value
+ * survives in this comment and in accuracy_classification.md).
+ */
+static const am_cpu_timing_cell_t k_timing_stop = { 4u, 0u, 0u };
 
 /*
  * X-C2 / hypothesis H-8. Table 8-14 documents the Address Error ENTRY
@@ -1835,19 +1846,6 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, am_memory_t *memory)
      * and zeroed here for exactly the same reason am_cpu_init needs no
      * such line - its memset already covers it. */
     cpu->reset_line = 0;
-    /*
-     * R0425 (ADR-0035) - the prefetch lookahead is cleared on reset, in
-     * the commit block for the same untouched-on-failure reason the
-     * fields above are. LAID DORMANT at Gate 3 step 1: cleared here, not
-     * yet FILLED. The reset FILL (prefetching the first opcode word so the
-     * first instruction consumes from a valid lookahead - and the two
-     * extra reads that discharge X-P15's 6-vs-4 reset gap) is the step-2
-     * behaviour change; until then this is a zeroed, unread field and
-     * every existing suite sees no change.
-     */
-    cpu->prefetch_ir = 0u;
-    cpu->prefetch_pc = 0u;
-    cpu->prefetch_valid = 0u;
     /* R0326: the field belongs to the commit block, so the failure
      * paths above still leave cpu completely untouched. Cleared, not
      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
@@ -51477,7 +51475,14 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
         return status; /* Privilege Violation fired: STOP's own immediate word is never read at all */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &new_sr);
+    /* R0425 (ADR-0035): STOP's immediate word was prefetched (X-C1
+     * discharge) - read the VALUE with no bus cycle, exactly as the
+     * opcode is consumed free at the top of execute. This is the one
+     * special case the level-1 realization needs (the sole 2-word
+     * instruction whose printed cell counts ZERO reads); every other
+     * 2-word instruction prints its non-opcode word as a real read and
+     * keeps its inline bus read. */
+    status = am_memory_prefetch_read16(memory, cpu->pc + 2u, &new_sr);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -51495,10 +51500,11 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
      * "inherently unobservable" disclosure is updated in place rather
      * than deleted - see AM_CPU_OPCODE_STOP_MASK's own doc comment. */
     cpu->stopped = 1;
-    /* R0326: convention X-C1 - see k_timing_stop_convention_x_c1 above
-     * for the full reasoning and the printed cell it deviates from. */
-    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
-                        &k_timing_stop_convention_x_c1);
+    /* R0425 (ADR-0035): X-C1 DISCHARGED - STOP performs zero bus reads
+     * under the prefetch model, so the printed Table 8-12 cell 4(0/0) is
+     * now EXACT (was the 8(2/0) CONVENTION, kept above for the record). */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT,
+                        &k_timing_stop);
     return AM_OK;
 }
 
@@ -55860,7 +55866,21 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
         return am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
     }
 
-    status = am_memory_read16(memory, cpu->pc, &opcode);
+    /*
+     * R0425 (ADR-0035) level-1: the opcode is read at execute time with
+     * NO bus/slot cycle, through the TIMED resolver so the ROM overlay is
+     * honoured (the untimed storage sextet would miss it, R0357/U10). The
+     * value is always the CURRENT one - robust to an overlay or memory
+     * change between the previous instruction and this one, which a
+     * stored lookahead is NOT (an overlay dismissal takes effect between
+     * a tail fetch-ahead and the next consume; MCL68 exposed exactly that).
+     * The opcode read that used to sit at the START costs no time here;
+     * the fetch-ahead bus cycle the Blitter must see on the R0395 grid is
+     * issued at the instruction TAIL (the epilogue below). The queue's
+     * DEPTH and its stale-prefetch behaviour are the Visual68000 level-2
+     * residual; level-1 shifts the PLACEMENT and keeps the opcode current.
+     */
+    status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
     if (status != AM_OK) {
         return status; /* cpu untouched */
     }
@@ -55947,6 +55967,26 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
      * row gate exists at all. */
     if (status == AM_OK && entry->publishes_timing == 0u) {
         timing_publish(cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u);
+    }
+    /*
+     * R0425 (ADR-0035) level-1: the TAIL fetch-ahead. After a successful
+     * instruction, issue one bus cycle reading the next opcode word at the
+     * (advanced) pc through the BUS path - this places the CPU fetch on the
+     * R0395 slot grid at the instruction's tail, the placement the
+     * Blitter's contention model needs. Net bus reads per instruction are
+     * unchanged (the opcode read that used to sit at the START now sits
+     * here at the TAIL); only its placement and address (this-opcode ->
+     * next-opcode) shift. The VALUE is discarded: the opcode is read fresh
+     * (and overlay-current) at consume, so this is a pure placement cycle,
+     * not a stored lookahead. A halted CPU (STOP) fetches nothing ahead. An
+     * odd next-pc cannot be fetched (the odd-pc guard at the top raises the
+     * Address Error when it executes). A fault on this fetch-ahead is NOT
+     * propagated - the current instruction has already succeeded, and
+     * fetch-fault composition is the deferred level-2 residual (Decision 8).
+     */
+    if (status == AM_OK && cpu->stopped == 0 && (cpu->pc & 1u) == 0u) {
+        uint16_t ahead;
+        (void)am_memory_read16(memory, cpu->pc, &ahead);
     }
     return status;
 }

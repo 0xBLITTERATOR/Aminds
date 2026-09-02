@@ -451,14 +451,12 @@ static void test_stop_in_supervisor_mode_publishes_convention_x_c1(void)
     cpu.sr = AM_CPU_SR_SUPERVISOR;
 
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "STOP #$2700 executes in supervisor mode");
-    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION, 8u, 2u, 0u),
-          "*** STOP publishes CONVENTION 8(2/0), NOT the printed cell: Table 8-12 prints STOP as "
-          "4(0/0), which counts zero reads for a two-word instruction because hardware's "
-          "prefetch stream charged both words to earlier instructions - the fetch-ahead the "
-          "model deliberately does not reproduce (disclosed simplification S-1). Convention "
-          "X-C1 publishes the two real fetches' 8 clocks of bus time with zero invented idle "
-          "clocks: the negative remainder ADR-0013 3(c) named for this Release, resolved, not "
-          "clamped");
+    CHECK(timing_is(&cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT, 4u, 0u, 0u),
+          "*** STOP publishes EXACT 4(0/0) - X-C1 DISCHARGED (R0425, ADR-0035). The prefetch "
+          "model IS the fetch-ahead X-C1 recorded as missing: STOP's opcode comes from the "
+          "lookahead and its immediate from the overlay-aware no-bus prefetch read, both "
+          "charged to predecessors, and STOP prefetches nothing (it halts) - so it matches the "
+          "printed Table 8-12 cell 4(0/0) exactly, and the 8(2/0) convention is retired");
 }
 
 static void test_stop_in_user_mode_publishes_the_privilege_violation_entry(void)

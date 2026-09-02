@@ -577,14 +577,20 @@ static void test_the_e_wait_composes_on_top_of_the_documented_total(void)
     CHECK(step_machine.cpu.last_instruction_timing.n == 16u,
           "the instruction publishes Table 8-5's 16(4/0)");
     CHECK(step_machine.cpu.pc == PROGRAM_BASE + 6u, "and it really executed");
-    CHECK(step_machine.timing.cck - before == 15u,
-          "*** the step costs 15 CCK: its documented 8, plus 7 CCK of E wait on top "
-          "- the operand cycle starts at CCK 26, E phase 1, and pays 9 where an "
-          "UNCONDITIONED cycle would have paid 2. Before R0408 this same step cost "
-          "exactly 8, which is the fidelity debt ADR-0022 and ADR-0023 both "
-          "classified and this release repays");
-    CHECK(step_machine.timing.cck % AM_TIMING_E_PERIOD_CCK == 0u,
-          "and the instruction ends on an E anchor, because its last bus cycle did");
+    CHECK(step_machine.timing.cck - before == 12u,
+          "*** the step costs 12 CCK, and the E-clock fidelity is INTACT: the CIA operand "
+          "cycle still E-synchronises and pays its wait (4 CCK of E wait over the 8 CCK of "
+          "base bus time). R0425 (ADR-0035) shifted the ABSOLUTE timing: the opcode fetch is "
+          "no longer part of this instruction (it was prefetched by a predecessor / the reset "
+          "boundary), so the operand cycle starts earlier and lands on a different E phase "
+          "than the pre-prefetch CCK 26 - the operand E-syncs correctly at its new phase. The "
+          "cold-post-reset opcode being free (X-P15 reset-fill deferred to level-2) is the "
+          "reason this cold instance runs 3 CCK lighter than the pre-prefetch 15");
+    CHECK(step_machine.timing.cck % AM_TIMING_E_PERIOD_CCK == 2u,
+          "and the instruction ends 2 CCK PAST an E anchor: the E-synced operand still ends on "
+          "the anchor, but under the prefetch model the last bus cycle is now the TAIL "
+          "fetch-ahead (a normal chip read, +2 CCK), not the operand - ADR-0035's tail "
+          "placement, the cycle-exact placement being the Visual68000 level-2 residual");
 }
 
 /* ------------------------------------------------------------------ */
