@@ -155,7 +155,7 @@ rests on it. Nothing in the sweep was left unread.
 | node027F | R,S Index (1) | CONSULTED — index page |
 | node02DE | Hard_examples/clearmem.asm (34) | **USED** — F-BL4 (a D-only blit, BLTSIZE h/w zero encodings, pointer continuation across chained blits). *Gate 2 attempt 1 (B9): the node carries a footnote the disposition omitted — "Roy Schneider says (in March 2019): I found a bug in the Blitter based memory clear function [...] This must be 'd1'. Othwerwise you overwrite memory." — the `dorest` block's `move.w d0,BLTSIZE(a1)` should write `d1` (the remainder's size). The listing is an oracle for pointer continuation, which holds either way; ADR-0036 D11.1 runs the corrected form and states what the printed form does* |
 | node02DF | Hard_examples/simpleline.asm (22) | **USED** — F-BL3 (the executable line setup: `and.w #$000f` on x1, `ror.l #4`, BLTCON0 $0BFA … ; the listing is the authority on "x1 & 15") |
-| node02E0 | Hard_examples/rotatebits.asm (20) | **USED** — F-BL3 (BLTCON0 $0BCA, BLTCON1 $F049 = TEXTURE 15, SIGN, SUD, LINE; a textured line whose texture rotates per pixel) |
+| node02E0 | Hard_examples/rotatebits.asm (20) | **USED** — F-BL3 (BLTCON0 $0BCA, BLTCON1 $F049 = TEXTURE 15, SIGN, SUL, LINE — *Gate 2 attempt 2, C6: this row read bit 3 as "SUD"; $F049's bit 3 is SUL (SUD is bit 4, clear), as the ADR's D4 has it*; a textured line whose texture rotates per pixel) |
 | node02E3 | Hard_examples/coldreboot.asm (1) | CONSULTED — false positive: `blt.s` is a 68000 branch mnemonic |
 
 ## Completeness statement (A-iii) and page-count survey (A-iv)

@@ -902,8 +902,10 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
-(ADR-0036) DRAFTED 2026-09-02, Gate 2 IN PROGRESS (attempt 1 FAIL with
-bounded remediation, remediated; attempt 2 launched blind).** The research record
+(ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
+1 FAIL with bounded remediation, remediated; attempt 2 PASS WITH
+CONDITIONS, conditions applied) — STOPPED, AWAITING FRANCESCO'S
+RATIFICATION OF ADR-0036.** The research record
 (`releases/R0426_Blitter/docs/research_gate0.md`) is written under the
 Gate 0 protocol: the full-corpus sweep (101 of 745 AHRM nodes hit, every
 one dispositioned; 22 chapter nodes read in full; all 13 chapter figures
@@ -976,9 +978,28 @@ check, white-box read = probe; c6 `steal_wait` widening is ADR-0027's;
 c7 BLTEN/BLTPRI macros; c8 cost sentence; c9 exhaustive Gate 3 bounds;
 c10 DESC direction in C-BL13. Corpus re-fetched to the scratchpad (the
 session's /tmp was wiped); every ADR quote re-verified against it.**
-Next: blind Opus Gate 2 attempt 2 on the corrected artifacts, then
-Francesco's ratification — the only pause (his instruction of
-2026-09-02: stop once the Gate is consolidated). *(Prior next-action:)* source the prefetch mechanism
+**Gate 2 attempt 2 (blind Opus,
+`releases/R0426_Blitter/docs/gate2_review_attempt2.md`): PASS WITH
+CONDITIONS — zero blockers; all nineteen attempt-1 items verified closed
+against the artifacts (the reviewer recomputed Figure 6-4's four
+candidate rules and all sixteen Table 6-2 rows independently); seven
+conditions C1–C7, applied 2026-09-02: C1 simpleline's START sequence is
+`ror.l #4` + `swap` (no `and.w #$000f` exists — the ADR had invented
+one); C2 clearmem as printed issues a 1024 × 64-word blit (d0's low word
+is zero after the two subtractions), not a "(d0 − d1) rows" overrun, and
+the footnote is quoted verbatim ("Othwerwise" [sic]); C3 a word's
+datapath evaluates after its D-slot consumed the pending value; C4
+`blt_cpu_denied` is set after the refused CCK's tick and consumed at the
+next CPU-eligible CCK — read/cleared only at eligible CCKs; C5 the stale
+sprite slot-map prose ($19 + 4n / $35,$37) added to D11's bounds as a
+comment-only fix; C6 the record's node02E0 row said SUD for $F049's bit
+3 — SUL; C7 Figure 6-9's footnote marker glyph not asserted (two readers
+saw two glyphs), and the accumulator-parity claim scoped to the
+documented setup.** Next: **Francesco's ratification of ADR-0036** —
+the release is stopped here by his instruction of 2026-09-02 ("appena
+consolidi il gate fermati"). After ratification: Gate 3 on Opus
+(`gate-new-mechanism-implementation`) within D11's bounds, Gate 4, Gate
+5 freeze, push, C-BL1–C-BL19 owners/triggers into this register. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*

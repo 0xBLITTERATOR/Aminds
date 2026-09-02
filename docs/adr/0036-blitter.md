@@ -5,8 +5,12 @@
   returned FAIL with bounded remediation — nine blockers B1–B9, ten
   conditions c1–c10, the architectural thesis endorsed — all applied in
   this revision (each change is marked "*Gate 2 attempt 1: Bn/cn*" where
-  it lands)**; awaiting the fresh blind attempt 2 and Francesco's
-  ratification (Manifest §4.1, §6.3). Model: drafted and revised on the
+  it lands)**; **Gate 2 attempt 2 (blind Opus,
+  `releases/R0426_Blitter/docs/gate2_review_attempt2.md`): PASS WITH
+  CONDITIONS — zero blockers, all nineteen attempt-1 items verified
+  closed, seven conditions C1–C7, applied in this revision (marked
+  "*Gate 2 attempt 2: Cn*").** Awaiting Francesco's ratification
+  (Manifest §4.1, §6.3). Model: drafted and revised on the
   session's model; the Gate Model Policy escalates R0426 to Opus for
   Gates 2 and 3 by Gate 0's own dependency analysis (research record,
   "Dependency analysis"). Release document:
@@ -63,9 +67,11 @@ another fixed-slot channel:
    unused this colour clock (F-BL11: node012B "If a device does not
    request one of its allocated time slots, the slot is open for other
    uses"; Figure 6-9's legend, node02D4 read as an image, "Slots
-   available for Blitter, Copper and 68000 *", footnote "* These
-   operations only take slots if the associated operation is being
-   performed"). Its bus behaviour is therefore a *function of every
+   available for Blitter, Copper and 68000" carrying a footnote marker
+   whose footnote reads "These operations only take slots if the
+   associated operation is being performed" — the marker glyph is
+   rendered differently by different readers of the bitmap and is not
+   reproduced here, *C7*). Its bus behaviour is therefore a *function of every
    other engine's* behaviour in the same CCK.
 2. **It is a priority participant with a yield rule.** Display > Copper
    > blitter > 68000 (F-BL10, node012B: "The lowest priorities are
@@ -102,7 +108,7 @@ no dynamic allocation, byte-wise deterministic), the blitter adds:
 |---|---|---|
 | `blt_con0`, `blt_con1` | u16 | BLTCON0/BLTCON1 as written; **the SIGN bit of `blt_con1` MUTATES during a LINE blit** (D4) — the program loads its initial value (node0129) and the hardware keeps it, and the register is write-only, so the mutation has no register-read observable. ASH and BSH do not mutate: the moving pixel bit and the rotating texture live in `blt_a_hold`/`blt_b_hold` (D4) |
 | `blt_afwm`, `blt_alwm` | u16 | first/last word masks |
-| `blt_pt[4]` | u32 | pointers, index 0..3 = A,B,C,D; composed from H (bits 18-16) and L (bits 15-1) writes and masked with `AM_CHIPSET_BPL_PT_MASK` ($07FFFE) after every write and every advance — BPLxPT's exact composing shape. Sources (*c2*): the width is node0020's 18-bit pointer and node011B's "On machines with 512 KB of Chip memory, the most significant 13 bits are ignored" (32 − 13 = 19 address bits, exactly the mask — the sentence behind D5's chip-RAM-only claim); the low bit is node011B's "Because the blitter works only on words, the least significant bit of the address is ignored" and node012D's "The least significant bit of all pointers and modulos is ignored" (F-BL5). `blt_pt[0]`'s low word doubles as the LINE accumulator (D4); the mask does not corrupt it: 4dy − 2dx is always even, so bit 0 carries nothing, and its int16 sign is bit 15, untouched by a mask that clears bits 31-19 and 0 |
+| `blt_pt[4]` | u32 | pointers, index 0..3 = A,B,C,D; composed from H (bits 18-16) and L (bits 15-1) writes and masked with `AM_CHIPSET_BPL_PT_MASK` ($07FFFE) after every write and every advance — BPLxPT's exact composing shape. Sources (*c2*): the width is node0020's 18-bit pointer and node011B's "On machines with 512 KB of Chip memory, the most significant 13 bits are ignored" (32 − 13 = 19 address bits, exactly the mask — the sentence behind D5's chip-RAM-only claim); the low bit is node011B's "Because the blitter works only on words, the least significant bit of the address is ignored" and node012D's "The least significant bit of all pointers and modulos is ignored" (F-BL5). `blt_pt[0]`'s low word doubles as the LINE accumulator (D4); the mask does not corrupt it for the documented setup (*C7*): node0129's 4dy − 2dx is even by construction, so bit 0 carries nothing, and its int16 sign is bit 15, untouched by a mask that clears bits 31-19 and 0; a program loading an odd BLTAPTL loses its bit 0 to the mask, which is the pointer register's own documented behaviour |
 | `blt_mod[4]` | u16 | modulos as written, used as signed 16-bit with bit 0 ignored (F-BL5) |
 | `blt_adat`, `blt_bdat`, `blt_cdat` | u16 | the three DATA registers, AS WRITTEN — by a program's BLTxDAT write or by the channel's DMA fetch: ONE register per channel fed by both sources, Figure 6-13's "A new"/"B new" (F-BL13), so a fetch overwrites a program's value (C-BL17). They are the pipeline's INPUT, never shifted in place (*B2*) |
 | `blt_a_hold`, `blt_b_hold` | u16 | the PRESENTED A and B values — the barrel shifters' outputs, what enters the minterm (Figure 6-13's shifter outputs). Written (a) by a program's BLTADAT/BLTBDAT write, shifted at the load by the count then in force (D2, D3 step 0 — node012D: "Shifts are done on immediate data as soon as it is loaded"; node011F: loading a data register "'draws' the data through the machine and shifts it"), and (b) by the AREA pipeline per word (D3 steps 1–3). C has no shifter: `blt_cdat` is presented directly. In LINE mode `blt_a_hold` carries the moving pixel bit and `blt_b_hold` the rotating texture (D4) |
@@ -311,10 +317,15 @@ what the three coefficients are:
      bit) with both masks applied as a one-word row (the setup requires
      both at $FFFF, so they are in the path). START's meaning is derived
      from simpleline.asm, not printed anywhere (node001A says only
-     "Starting point of line (0 thru 15 hex)"): `and.w #$000f,d0 / ror.l
-     #4,d0 / swap d0 / or.w #$BFA,d0` puts x1 & 15 in START, and START
-     must select pixel x1 of the word, whose bit is 15 − (x1 & 15) —
-     hence "0 = bit 15" (*B3*). "The A bit is automatically moved across
+     "Starting point of line (0 thru 15 hex)"): the listing's `ror.l
+     #4,d0` ("move upper four bits into hi word") followed by `swap d0`
+     ("get the four bits of x1") and `or.w #$BFA,d0` puts x1's low four
+     bits in bits 15-12 of the BLTCON0 word — given the premise, true of
+     the listing's own register use, that d0's high word is zero when x1
+     is rotated (there is no explicit `and.w #$000f` in node02DF; *C1*
+     corrected the Gate 1 wording, which had invented one). So START =
+     x1 & 15, and START must select pixel x1 of the word, whose bit is
+     15 − (x1 & 15) — hence "0 = bit 15" (*B3*). "The A bit is automatically moved across
      the word by the hardware" (node001A): the bit moves in
      `blt_a_hold` at each horizontal step (step 6). A program that writes
      BLTADAT before BLTCON0 gets the stale count's rotation — the
@@ -393,8 +404,15 @@ is the PREVIOUS word (`blt_d_pending` from word w−1; at word 0 the
 D-slot is idle — "A0 B0 C0 -", node0127: "the first two sets of sources
 are fetched before the first destination is written"); with no source
 enabled (row 1, D alone) it is THIS word, whose result needs no fetch
-("D0 - D1 - D2"). **What Table 6-2 as printed agrees with, row by
-row** (*Gate 2 attempt 1: B4a* — the Gate 1 draft overclaimed "every
+("D0 - D1 - D2"). **Ordering inside a word's cycle** (*C3*): the D-slot
+comes after the word's fetch slots in the template, and there is one
+`blt_d_hold`; so D3's steps 1–8 for word w — which end by loading
+`blt_d_hold` with word w's result (step 8) — are evaluated AFTER word
+w's D-slot has written the pending value from word w−1, never before.
+Concretely, the datapath runs in the word's last fetch slot (or, for a
+D-only blit, in its D-slot before the write), and `blt_d_pending` is
+consumed by the D-slot and set by step 8 in that order. **What Table 6-2
+as printed agrees with, row by row** (*Gate 2 attempt 1: B4a* — the Gate 1 draft overclaimed "every
 row"; regenerated here for the table's three-word blit and compared to
 node0127 slot by slot): six rows match the template and the flush
 exactly (F, E, A, 7, 5, 3); three rows print the flush one slot later
@@ -609,7 +627,13 @@ Mechanism, two halves and one arrow between them:
 - **Chipset (the monitor):** at every CPU-eligible CCK, before the
   claim decision, `blt_tick` runs: if `blt_cpu_denied`: `blt_deny_count`
   := `blt_deny_count` + 1, else `blt_deny_count` := 0; then
-  `blt_cpu_denied` := 0. If BLTPRI = 0 and `blt_deny_count` ≥ 3: the
+  `blt_cpu_denied` := 0. **Timing of the flag** (*C4*): the bus sets it
+  in the refused CCK N AFTER N's `blt_tick` has run (the refusal is
+  observed on the already-ticked CCK, then `enter_one_cck` advances), so
+  it is consumed at the next CPU-eligible CCK, N+2; `blt_tick` therefore
+  reads and clears it ONLY at CPU-eligible CCKs — an odd-CCK clear would
+  lose every denial and D7's three-then-yield result with it. Gate 4
+  asserts the one-in-four pattern, which fails under an odd-CCK clear. If BLTPRI = 0 and `blt_deny_count` ≥ 3: the
   blitter DOES NOT CLAIM this slot (the released cycle), executes no
   step, and `blt_deny_count` := 0. Otherwise it proceeds to D6's open
   test and claim. With no blit running the tick clears both scalars.
@@ -749,6 +773,14 @@ D1–D8 with these Smallest-Correct-Change bounds, exhaustive (*c9*):
   `AM_CHIPSET_DMACON_BLTEN`, `AM_CHIPSET_DMACON_BLTPRI`, the
   `AM_CHIPSET_BLT_STEP_*` values, the no-`spr_claimed` comment reworded
   (D6);
+- one stale comment in `am_chipset.c`'s sprite slot-map block, whose
+  prose still reads "$19 + 4n … sprite 7 at ($35,$37)" (R0413's
+  pre-re-anchor spelling) while the constants beneath it say
+  `AM_CHIPSET_SPR_SLOT_FIRST` $15 / `LAST` $33 and "$35/$37 are FREE"
+  (R0414): the prose is corrected to $15 + 4n / ($31,$33) — comment
+  only, no behaviour; included because D6 rule 2 relies on $35/$37
+  being open and a Gate 3 implementer reading the prose first would be
+  misled (*C5*, §7.2);
 - `tests/check_bus_discipline.sh`: check (4)'s PASS message only — its
   logic is unchanged (D5);
 - ADR annotations in place: ADR-0023 (derivation point position),
@@ -763,15 +795,18 @@ chipset struct's scalars and step the machine by colour clocks):
 
 1. **The three listings as programs**, assembled by hand into memory
    and run on the machine: **clearmem.asm with the corpus's own
-   correction** (*B9*: node02DE's footnote — "Roy Schneider says (in
+   correction** (*B9*: node02DE's footnote, verbatim — "Roy Schneider says (in
    March 2019): I found a bug in the Blitter based memory clear function
-   [...] This must be 'd1'. Otherwise you overwrite memory." — the
+   [...] This must be 'd1'. Othwerwise you overwrite memory." [sic] — the
    `dorest` block writes `move.w d0,BLTSIZE(a1)` where `d1` holds the
-   remainder's size; the test runs the corrected `d1` form, and a second
+   chunk's size; the test runs the corrected `d1` form, and a second
    case runs the listing AS PRINTED and asserts what the model then
-   does: the remainder blit is issued with the full-block size in `d0`,
-   so the clear overruns the region by (d0 − d1) rows × width words,
-   exactly the footnote's "overwrite memory" — the pointer-continuation
+   does (*C2* corrected the arithmetic): the write follows `sub.l d1,d0`,
+   which together with the first block's `sub.l d1,d0` has removed bits
+   15-0 of the count from `d0`, so `d0`'s low word is ZERO and BLTSIZE =
+   0 issues a 1024 × 64-word blit (128 K words) from the current D
+   pointer — the footnote's "overwrite memory", by a full 128 KB block
+   rather than by the intended chunk — while the pointer-continuation
    property the oracle exists for, node0020's "last data address plus
    increment and modulo", holds in both cases), simpleline.asm in at
    least one octant per SUD/AUL/SUL combination (eight lines; endpoints
