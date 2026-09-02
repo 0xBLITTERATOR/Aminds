@@ -132,6 +132,11 @@ is not taken.
    here, since Paula is still the trigger that fires, but v1.4 quotes
    the whole clause.
 3. **`MOVEM` has a class-P entry (X-P12) that the campaign's DS-3
-   describes**, and it is a prefetch-class debt like the others. Not
-   named in the prompt's list; it discharges with DS-1 the same way.
-   *Owner: the prefetch implementation release.*
+   describes**, not named in the prompt's list. **Corrected 2026-09-02
+   (R0425 Gate 2 C1): it is NOT a prefetch-class debt and does NOT
+   discharge with DS-1.** R0347 §5 establishes MOVEM's extra word as a
+   transfer-loop behaviour, not instruction prefetch; DS-3 = X-P12 is
+   non-prefetch and is not owned by the prefetch release (R0425). It
+   discharges only when the MOVEM transfer loop is modelled. *(The prior
+   "prefetch-class debt … discharges with DS-1 … owner: the prefetch
+   implementation release" was wrong.)*

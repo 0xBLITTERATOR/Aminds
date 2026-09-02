@@ -217,3 +217,41 @@ the instruction tail on the R0395 grid — routing every family member
 above, with X-P6/X-P16 partial, the CCR-refill cause and DBcc quirk as
 Gate 3 sourcing items, and cycle-exact placement a Visual68000
 residual. No cell is pre-declared EXACT before its Gate 4 test.
+
+## Clean-sweep receipt (Gate 2 attempt 3, C1 — 2026-09-02)
+
+The incomplete-sweep defect recurred three times (B1 → the campaign
+register → the ledger/covering-note, missed because the earlier grep
+used "prefetch class" and the covering note wrote "prefetch-class").
+This receipt replaces the "done" assertion with the actual commands and
+their disposition, per the reviewer's request.
+
+**Command (all lexical variants, whole repo):**
+```
+grep -rniE "prefetch[ -]?class|discharge[s]?.{0,40}DS-1|DS-1.{0,40}discharge|prefetch implementation release" --include=*.md .
+grep -rniE "(X-P12|X-P14|DS-3|DS-4).{0,60}(prefetch|discharge)|(prefetch|discharge).{0,60}(X-P12|X-P14|DS-3|DS-4)" --include=*.md .
+```
+
+**Live (editable) documents — all corrected:**
+- `PROMPT_CAMPAIGN_LEDGER.md:245` — corrected (X-P12/DS-3 not prefetch).
+- `docs/roadmap_v1_4_covering_note.md:135` — corrected.
+- `CORRECTNESS_CAMPAIGN_STATE.md:411-412, 443-455` — corrected (rows +
+  Class P over-claim).
+- `CUSTOM_CHIPSET_MILESTONE_STATE.md:359, 804` — corrected.
+- The three R0425 artifacts — correct.
+
+**Frozen history — dispositioned, NOT edited (§11.2 forbids editing
+frozen artifacts):**
+- `releases/R0348_...:67` — "five separate prefetch entries (X-P1, X-P8
+  through X-P12)" groups X-P12 as prefetch. Imprecise, but frozen, makes
+  no discharge-with-DS-1 claim, and does not name R0425. Left as frozen
+  history; the erratum is recorded here.
+- `releases/R0410_.../docs/gate2_review_attempt2.md:136` — a frozen Gate
+  review calling DS-1…DS-4 "the prefetch/TAS family." Loose but frozen
+  and historical; no live claim. Left as-is.
+- `MACHINE_TIMING_MILESTONE_STATE.md:1584-1586` — closed history;
+  already states X-P14/S-4 correctly for its date ("non S-1";
+  "registrata, non riparata" pre-R0379). Accurate for its time; no edit.
+
+**Result: zero remaining live false-premise claims.** Every surviving
+hit is either a correction or frozen history dispositioned above.

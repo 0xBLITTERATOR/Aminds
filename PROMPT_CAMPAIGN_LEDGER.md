@@ -242,8 +242,13 @@ instead — the branch and jump family, each verified.
 1. The prompt's ADR-0008 quotation is truncated (omits *"or a hardware
    tick source in the Machine Timing milestone"*). v1.4 quotes it whole.
 2. **MOVEM has a class-P entry (X-P12)** that DS-3 describes and the
-   prompt's list omits. It discharges with DS-1 like the rest.
-   *Owner: the prefetch implementation release.*
+   prompt's list omits. **Corrected 2026-09-02 (R0425 Gate 2 C1): it
+   does NOT discharge with DS-1.** R0347 §5 establishes MOVEM's extra
+   word as a transfer-loop behaviour, not instruction prefetch; DS-3 =
+   X-P12 is therefore non-prefetch and is NOT owned by the prefetch
+   release (R0425). It discharges only when the MOVEM transfer loop is
+   modelled. *(The prior "discharges with DS-1 like the rest / owner:
+   the prefetch implementation release" was wrong.)*
 
 **No Gates** — the Roadmap is non-normative and this is not a release.
 `git diff` on `src/`, `include/`, `tests/`: **empty**.
