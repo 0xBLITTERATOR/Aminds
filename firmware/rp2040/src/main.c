@@ -97,10 +97,28 @@ void tuh_hid_report_received_cb(uint8_t dev_addr, uint8_t instance,
     tuh_hid_receive_report(dev_addr, instance);  /* ask for the next report */
 }
 
+/*
+ * The wire. GP0 is uart0's TX; it goes to the Pi's GPIO15 (RXD0), and
+ * the link is unidirectional, so GP1 is left alone.
+ *
+ * WHY THE PIN FUNCTION IS SET EXPLICITLY, and why stdio is not used.
+ * `uart_init()` configures the UART peripheral but does NOT mux the
+ * GPIO onto it; until 2026-09-03 the only thing muxing GP0 was a side
+ * effect of `stdio_init_all()`, which is exactly the kind of behaviour
+ * that works until someone changes a build option (Manifest Sec 7.2,
+ * No Magic). Worse, stdio on uart0 shares this wire: a single SDK
+ * `printf` - or a panic message - would inject bytes into the middle of
+ * a 5-byte packet and show up on the Pi as bad_sync climbing. So stdio
+ * over UART is off (see CMakeLists.txt) and the mux is stated here.
+ */
+#define AM_UART_TX_PIN 0u
+
 int main(void)
 {
-    stdio_init_all();
     uart_init(uart0, 115200);                    /* packet contract §1 */
+    gpio_set_function(AM_UART_TX_PIN, GPIO_FUNC_UART);
+    uart_set_format(uart0, 8, 1, UART_PARITY_NONE);   /* 8N1, contract §1 */
+    uart_set_fifo_enabled(uart0, true);
     am_keymap_build(g_keymap, KBD_FORM_FACTOR);  /* HID->Amiga table, once */
     am_hid_report_init(&g_hid);                  /* nothing held at power-on */
     am_packetizer_init(&g_pk, uart_tx, NULL);

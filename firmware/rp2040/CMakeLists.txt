@@ -32,4 +32,13 @@ target_link_libraries(aminds_kbd PRIVATE
     tinyusb_host tinyusb_board
     hardware_pio hardware_uart
 )
+# 2026-09-03: stdio must NOT share uart0 with the packet stream. That
+# wire carries 5-byte frames to the Pi and nothing else; one SDK printf
+# or panic message inside a frame would reach the Pi as a corrupt packet
+# and read, on the validation report, as a baud or wiring fault. USB
+# stdio is off too: this device is a USB HOST, and enabling both roles
+# on one controller is not what the firmware is for.
+pico_enable_stdio_uart(aminds_kbd 0)
+pico_enable_stdio_usb(aminds_kbd 0)
+
 pico_add_extra_outputs(aminds_kbd)   # produces the .uf2
