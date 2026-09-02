@@ -5587,6 +5587,18 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
     int datapath_at_d = (!has_source && ((chipset->blt_con0 & BLT_USED) != 0u));
     int last_slot;
 
+    /*
+     * WHAT `blt_step_kind` RECORDS IS THE TRANSFER, NOT THE TEMPLATE
+     * ENTRY, and the distinction shows up in exactly one place: a D-slot
+     * that finds nothing pending (word 0 of any sourced blit) and a LINE
+     * D-slot whose write ONEDOT suppressed. Both HOLD the slot - C-BL1 -
+     * but neither moves a word, and Table 6-2 draws both as "-". Row F's
+     * fourth entry is printed "-" for exactly this reason, so recording
+     * IDLE there is what makes the acceptance suite's sequences
+     * comparable to node0127 as printed rather than to a paraphrase of
+     * it. Rendering, recorded in the Gate 3 notes; the SLOT is claimed
+     * either way, which is the fact the arbiter cares about.
+     */
     chipset->blt_step_kind = kind;
 
     if (line) {
@@ -5594,7 +5606,13 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
             (void)am_memory_storage_read16(storage, chipset->blt_pt[2], &chipset->blt_cdat);
         }
         if (chipset->blt_seq_pos == 3u) {
+            uint8_t dot_before = chipset->blt_line_dot_done;
+
             blt_line_pixel(chipset, storage);
+            if (kind == (uint8_t)AM_CHIPSET_BLT_STEP_D
+                    && ((chipset->blt_con1 & BLT_SING) != 0u) && dot_before != 0u) {
+                chipset->blt_step_kind = (uint8_t)AM_CHIPSET_BLT_STEP_IDLE;
+            }
             chipset->blt_row = (uint16_t)(chipset->blt_row + 1u);
             if (chipset->blt_row >= chipset->blt_height) {
                 blt_finish(chipset, changed);
@@ -5628,6 +5646,8 @@ static void blt_step(am_chipset_t *chipset, struct am_memory *storage, int *chan
         if (chipset->blt_d_pending != 0u) {
             (void)am_memory_storage_write16(storage, chipset->blt_d_addr, chipset->blt_d_hold);
             chipset->blt_d_pending = 0u;
+        } else {
+            chipset->blt_step_kind = (uint8_t)AM_CHIPSET_BLT_STEP_IDLE;
         }
         break;
     default:

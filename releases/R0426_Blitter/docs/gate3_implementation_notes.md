@@ -300,7 +300,7 @@ and sprite DMA all live, BLTEN set and no blit ever started.
    denies every CPU-eligible slot for ~262,000 colour clocks. The suite
    deliberately uses short blits and a step budget for the contention
    group; a Gate 4 reviewer adding a case should do the same.
-7. **`am_chipset.c` is now 5,700+ lines and the split is BLOCKED**, not
+7. **`am_chipset.c` is now 6,320 lines and the split is BLOCKED**, not
    merely deferred: `check_bus_discipline.sh` check (4) exempts that
    translation unit by name, so an `am_blitter.c` would trip the guard.
    Worth a row in the milestone's residual register at Gate 5, with an
