@@ -786,11 +786,42 @@ before that acceptance step would be out of Gate order, so both sit at
 this documented hold. R0419/R0420 (the pure-host fidelity core) remain
 the last frozen Input releases.
 
-**Next action (Francesco-gated, holding):** await Francesco's prompt
-once the RP2040 hardware is in hand — then the on-device validations of
+**Input hold (Francesco-gated):** await Francesco's prompt once the
+RP2040 hardware is in hand — then the on-device validations of
 R0422/R0424 and **R-e — integration + bare-metal validation**
 (Francesco alone at the hardware step), after which R0422/R0424/R-e
-reach their freezes. *(Superseded next-action line follows.)*
+reach their freezes. **The Input hold does not stall the milestone:**
+the host-side component order proceeds on R0425 below.
+
+### ACTIVE — **R0425 — CPU Prefetch Queue (DS-1)** (opened 2026-09-02)
+
+Francesco's green light ("possiamo proseguire con le altre release?")
+with the Input work hardware-held. Next in the component order (before
+the Blitter, per his 2026-08-26 standing decision), and NOT
+hardware-gated. **The most load-bearing CPU change to date:** it builds
+the MC68000 two-word prefetch queue and thereby discharges **S-1** (the
+root disclosed simplification — no fetch-ahead) and its dependent
+family **X-P8/X-P9/X-P10/X-P11/X-P16, X-C1, DS-3/DS-4**, all of which
+carry the standing trigger "bus-trace evidence" — this release is that
+trigger arriving as a MODEL. The Blitter needs it because its bus
+contention depends on *when* the CPU actually fetches.
+
+- **New CPU state → ADR required** (§6.3, never unilateral); Gate 2 and
+  Gate 3 escalate to **Opus** (decided once at Gate 0, per the Gate
+  Model Policy). ADR proposed at Gate 2, ratified by Francesco before
+  any implementation.
+- **Gate 0 IN PROGRESS.** Deviation inventory complete (from our own
+  artifacts). The prefetch *bus* behaviour is NOT in the programmer-
+  facing PRM (§4.3.1) — it must be sourced from the MC68000 User's
+  Manual bus chapters (Family B); that sourcing is the substantial next
+  work, deliberately not yet asserted (No Fabricated Knowledge §6.4).
+- Files: `releases/R0425_CPU_Prefetch_Queue/` (Release Document PLANNED;
+  `docs/research_gate0.md` begun).
+
+**Next action:** continue R0425 Gate 0 — source the prefetch mechanism
+from the MC68000 User's Manual under the two-family discipline, then
+draft the ADR for Francesco's ratification. *(Superseded next-action
+line follows.)*
 
 **Superseded:** **R-b —
 Keyboard Receive Model**,
