@@ -510,8 +510,10 @@ word by word.
 
 HIRES pixels are 70 ns (node0022); a colour clock is "approximately
 280 ns" (node012B, R0426 F-BL8) — **four hires or two lores pixels per
-colour clock**; "In normal resolution mode, 320 pixels fill a
-horizontal line. In high resolution mode, 640 pixels" (node0063).
+colour clock**; "In low resolution mode, the normal playfield has a width of 320
+pixels. High resolution mode gives finer horizontal resolution -- 640
+pixels in the same physical display area" (node0063; Figure 3-2's
+two-column caption says the same).
 The display window's horizontal resolution "is one low resolution
 pixel" (node006F), "always interpreted in low resolution,
 non-interlaced mode" (node0070); the Copper's horizontal resolution
@@ -535,7 +537,8 @@ difference between the value of window start and data-fetch start of
 4.5 color clocks. The normal low resolution DDFSTRT is ($0038). The
 normal high resolution DDFSTRT is ($003C). Recall that the hardware
 resolution of display window start and stop is twice the hardware
-resolution of data fetch: $81/2 − 8.5 = $38; $81/2 − 4.5 = $3C." The
+resolution of data fetch" — followed by the two fractions drawn on the
+page, $81 over 2 minus 8.5 = $38 and $81 over 2 minus 4.5 = $3C. The
 manual's own arithmetic places the first displayed pixel of the first
 fetched word at colour clock $81/2 = 64.5 = DDFSTRT + 8.5 (lores) or +
 4.5 (hires) — the relation ADR-0026 D3 already used to anchor the fetch
@@ -612,9 +615,11 @@ back playfield's if its code ≠ 0, else COLOR00.
 
 ### F-DN11 — Hold-and-modify (node008F, node0097, node0095, node02D1)
 
-Active when "Bit HOMOD, bit 11, is 1; Bit DBLPF, bit 10, is 0; Bit
-HIRES, bit 15, is 0; Bits BPU2, BPU1, and BPU0 are 101 or 110 (five or
-six bitplanes active)". Rule: "If the 6-5 bit combination from planes 6
+Active when — node008F's four bullets — "Bit HOMOD, bit 11, is 1",
+"Bit DBLPF, bit 10, is 0 (single-playfield mode specified)", "Bit
+HIRES, bit 15, is 0 (low resolution mode specified)", "Bits BPU2, BPU1,
+and BPU0 - bits 14, 13, and 12, are 101 or 110 (five or six bitplanes
+active)". Rule: "If the 6-5 bit combination from planes 6
 and 5 for any given pixel is 00, normal color selection procedure is
 followed. Thus, the bit combinations from planes 4 - 1, in that order
 of significance, are used to choose one of 16 color registers
@@ -622,11 +627,10 @@ of significance, are used to choose one of 16 color registers
 sixth plane is automatically supplied with the value as 0. If the 6-5
 bit combination is 01, the color of the pixel immediately to the left
 of this pixel is duplicated and then modified. The bit combinations
-from planes 4 - 1 are used to replace the four 'blue' bits in the
-corresponding color register. If the 6-5 bit combination is 10 … the
-four 'red' bits. If the 6-5 bit combination is 11 … the four 'green'
-bits." Table 3-19 agrees (01 "Hold green and red, B = Bitplane 4-1
-contents"; 10 R; 11 G). **Outlier recorded (B-iv):** node0097 opens
+from planes 4 - 1 are used to replace the four "blue" bits in the
+corresponding color register." — and likewise for 10: "the four "red"
+bits", for 11: "the four "green" bits". Table 3-19 agrees (01 "Hold
+green and red B = Bitplane 4-1 contents"; 10 R; 11 G). **Outlier recorded (B-iv):** node0097 opens
 "This mode is in effect only if bit 10 of BPLCON0 = 1" — bit 10 is
 DBLPF, which must be 0; node008F's four conditions and node0022's bit
 map govern. The HAM listing (node02D1): BPLCON0 $6A00 (BPU 6, HOMOD),
