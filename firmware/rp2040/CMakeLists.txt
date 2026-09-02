@@ -12,7 +12,7 @@
 #   cmake --build build-rp2040        # -> aminds_kbd.uf2
 #
 cmake_minimum_required(VERSION 3.13)
-include(pico_sdk_import.cmake)   # from the Pico SDK; Francesco provides
+include(${PICO_SDK_PATH}/external/pico_sdk_import.cmake)   # from the Pico SDK; Francesco provides
 project(aminds_kbd C CXX ASM)
 pico_sdk_init()
 
@@ -20,7 +20,8 @@ add_executable(aminds_kbd
     src/main.c                # USB HID host + wiring (SDK glue)
     src/am_kbd_state.c        # the state machine (host-tested)
     src/am_packetizer.c       # the packetizer (host-tested)
-    src/am_keymap.c           # NOT YET LANDED - see include/am_keymap.h
+    src/am_keymap.c           # HID usage -> Amiga raw position table
+    src/am_hid_report.c       # HID report SET -> key EDGES (host-tested)
 )
 target_include_directories(aminds_kbd PRIVATE
     include

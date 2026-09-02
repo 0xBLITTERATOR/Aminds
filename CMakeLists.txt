@@ -1684,6 +1684,20 @@ add_executable(test_am_keymap
 target_include_directories(test_am_keymap PRIVATE
     ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
 
+# 2026-09-03: the HID boot report -> Amiga key EDGE conversion. R0424
+# shipped this logic as a COMMENT BLOCK inside firmware/rp2040/src/main.c,
+# the one firmware file that cannot be host-tested (TinyUSB + Pico SDK) -
+# so the firmware built, enumerated, sent STATUS, and could never send a
+# keystroke. Francesco found it the only way it could be found: by trying
+# to validate R0424 on the device. The logic now lives in its own module
+# and is tested here, like the state machine and the packetizer.
+add_executable(test_am_hid_report
+    firmware/rp2040/tests/test_am_hid_report.c
+    firmware/rp2040/src/am_hid_report.c
+    firmware/rp2040/src/am_keymap.c)
+target_include_directories(test_am_hid_report PRIVATE
+    ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)
+
 add_executable(test_kbd_cia_integration tests/machine/test_kbd_cia_integration.c)
 target_link_libraries(test_kbd_cia_integration PRIVATE aminds_machine)
 
@@ -2188,6 +2202,7 @@ add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
 add_test(NAME input_bridge COMMAND test_input_bridge)
 add_test(NAME rp2040_firmware COMMAND test_rp2040_firmware)
+add_test(NAME am_hid_report COMMAND test_am_hid_report)
 add_test(NAME am_keymap COMMAND test_am_keymap)
 add_test(NAME kbd_cia_integration COMMAND test_kbd_cia_integration)
 add_test(NAME cpu_dispatch_index COMMAND test_cpu_dispatch_index)
@@ -2499,6 +2514,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_rp2040_firmware>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID-to-Amiga keymap, cross-checked against the AHRM raw-keycode tables - test suite..."
     COMMAND $<TARGET_FILE:test_am_keymap>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the HID boot report to Amiga key edges: the SET-to-EDGE conversion, the Ctrl fold and the rollover rule - test suite..."
+    COMMAND $<TARGET_FILE:test_am_hid_report>
     COMMAND ${CMAKE_COMMAND} -E echo "Running CPU Direct Dispatch Index - full-opcode-space identity, whole-table disjointness - test suite..."
     COMMAND $<TARGET_FILE:test_cpu_dispatch_index>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0366 dispatch-index restore-hole check..."
