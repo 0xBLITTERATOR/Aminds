@@ -979,6 +979,21 @@ does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
+**R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 IN PROGRESS.**
+Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
+Denise phase is several releases under R0412's F-SP11 partial order;
+the kickoff cut: **R0427** the playfield serializer + colour + the
+machine's Display Representation (no sprite merge), **R0428** sprite
+serializers/priority/merge, **R0429** collisions, interlace timing its
+own release — the cut is Gate 0's decision. Release document written
+AT KICKOFF this time (`releases/R0427_Denise_Playfield/R0427_Denise_Playfield.md`,
+the R0426 B5 lesson); kickoff record `docs/research_gate0.md`. Named for
+Francesco: physical display output stays in the Platform Output
+milestone; R0427 validates the Display Representation host-side (§34.4)
+— the Roadmap's "framebuffer release inside Custom Chipset" alternative
+is his call. Exec v1.4 §18.3's publication boundary is Gate 2's
+decision; Gate 0 sources the facts.
+
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
 1 FAIL with bounded remediation, remediated; attempt 2 PASS WITH

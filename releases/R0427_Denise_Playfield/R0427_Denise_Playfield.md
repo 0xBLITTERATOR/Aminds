@@ -1,0 +1,164 @@
+# R0427 — Denise: playfield serializer, colour, and the Display Representation
+
+**Status:** **OPEN — Gate 0 (research) in progress, 2026-09-03.** Opened
+by Francesco's instruction "continua con Denise" after R0426 (Blitter)
+froze; the component order (CIA A → CIA B → Agnus → Copper → Paula →
+Blitter → **Denise**) reaches its last component. **Date opened:**
+2026-09-03. Written at kickoff this time — R0426's own release document
+was found missing at Gate 2 (Manifest §30.3 makes this file the
+release's entry point and engineering contract).
+**Milestone:** Custom Chipset. **ADR:** a new ADR is expected (see
+§Architecture) — proposed at Gate 1, blind-reviewed at Gate 2, ratified
+by Francesco before any implementation (Manifest §4.1, §6.3). **Model
+policy:** to be decided once by Gate 0's dependency analysis; the
+expectation is genuinely new architecture (the first pixel-producing
+participant, the machine's first Display Representation, and the
+publication-boundary question Exec Architecture v1.4 §18.3 assigns to
+this Gate 2), hence Opus for Gates 2 and 3. **Ground truth:** AHRM
+chapter 3 (Playfield Hardware) in full, the colour/priority/collision
+nodes of chapter 4 and chapter 7, Appendix A/B register nodes, every
+figure reachable from them opened as an image (Gate 0 protocol
+A-iv-quater); the RKRM only for corroboration, never for a hardware
+fact; Emu68/WinUAE are not sources.
+
+## Objective
+
+Make the reconstructed machine determine what Denise puts on the
+screen: for every pixel clock of every scan line, the colour value the
+video generation logic emits, derived from the bitplane data Agnus's DMA
+(or the CPU) has placed in BPLxDAT, the horizontal display window, the
+playfield scroll registers, the display mode bits and the colour
+palette — and keep that result inside the machine as its **Display
+Representation** (Manifest §21.3: *Virtual Amiga Video State → Display
+Representation → Platform Output Layer → Physical Display*), where
+host-side tests read it per line and the future Platform Output layer
+will consume it. Manifest §19.3: *"Video output must originate from
+the recreated Denise behavior."*
+
+## The Denise phase, and this release's cut
+
+Denise is a phase of several releases, not one. R0412's F-SP11 deferral
+bundle fixed a **partial order that this Gate 0 inherits as a
+constraint**: the serializer/merge comes FIRST (bitplane parallel-to-
+serial; the sprite serializers and comparators consuming the stored
+`spr_armed`/HSTART/SPRxDATA/DATB); priority (fixed plus PF2PRI) and
+collisions (CLXCON/CLXDAT) come after, each consuming both serializers'
+per-pixel presence and mutually independent; colours and ATT
+interpretation travel with the serializer; the DMA-off bar is the
+serializer plus CC-20's gate-off freeze. The exact release cut is Gate
+0's decision; the kickoff proposal is:
+
+- **R0427 (this release):** the PLAYFIELD serializer — bitplanes to
+  pixels, both resolutions, both playfields, the horizontal display
+  window, BPLCON1 scroll, EHB and HAM colour modes if the corpus
+  places them in OCS Denise, the 32 colour registers and the colour
+  lookup, the border, the DMA-off bar — and the Display Representation
+  itself. Sprite pixels are NOT merged in this release: the
+  representation shows the playfield alone, which is exactly what a
+  machine with no sprites armed displays.
+- **R0428 (next):** the sprite serializers and comparators, attached
+  sprites, sprite/playfield priority (BPLCON2), and the merge into the
+  representation.
+- **R0429:** collisions (CLXCON/CLXDAT), both serializers' presence.
+- **Interlace timing** (LACE, LOF, I-6 — the 312/313-line alternation
+  that is Agnus's frame length as much as Denise's field) is its own
+  release inside the phase; Gate 0 places it.
+
+## Scope (R0427)
+
+IN: BPLCON1 ($102) and BPLCON2 ($104) as live registers (BPLCON2's
+sprite-priority fields stored for R0428); COLOR00–COLOR31
+($180–$1BE); the horizontal halves of DIWSTRT/DIWSTOP finally consumed;
+BPLCON0's HIRES, BPU, HOMOD, DBLPF (and COLOR/GAUD/ERSY as the corpus
+says — stored or consumed) consumed by Denise; the six BPLxDAT latches
+consumed (the BPL1DAT-triggered parallel load, if that is what the
+corpus says); the per-line Display Representation and its access
+interface for tests and for the future HAL; the `$DFF180` witness
+in `test_agnus_skeleton.c` retired to the permanent-witness convention
+(register row "The $DFF180 witness").
+
+## Exclusions
+
+- **Sprites' video semantics, priority, collisions** — R0428/R0429
+  (the partial order above).
+- **Interlace timing / LOF / I-6** — its own release; LACE stays
+  stored-not-consumed here unless Gate 0 finds a Denise-side effect
+  that cannot be separated.
+- **Light pen** (LPEN/VPOSR latch) — Francesco's row, no pen device in
+  the reference configuration.
+- **Genlock** (ERSY, the ZD/COLOR_ON output pin) — no genlock in the
+  reference configuration; bits stored, effects recorded, not modelled
+  beyond what the corpus makes register-visible.
+- **ECS/AGA** (BPLCON3, 64-colour/AGA palettes, super-hires, VARBEAM) —
+  Roadmap §12.
+- **Physical video output, scaling, HDMI, the VideoCore framebuffer** —
+  the Platform Output milestone (Roadmap v1.4). This release makes the
+  machine's video state observable on the host; it does not put it on
+  a screen. *Named for Francesco:* the Roadmap records that "if
+  Denise's validation cannot wait, an explicit framebuffer release
+  inside Custom Chipset, placed before Denise, is the alternative —
+  Francesco's call." This release proceeds on host-side white-box
+  validation of the Display Representation, which Manifest §34.4
+  admits (deterministic subsystem logic, state transitions); the
+  physical-display validation of §34.5 waits for Platform Output.
+- **Bare-metal target validation** — none in this release.
+
+## Constraints
+
+- Manifest §7.3 priority order; §6.4 No Fabricated Knowledge — every
+  pixel rule traces to a chapter-3 sentence, figure or worked example;
+  §7.2 No Magic; §6.5 Smallest Correct Change (no refactor of the
+  bitplane engine; Denise CONSUMES what Agnus fetched).
+- Exec Architecture v1.4 §18.3 / Annex Reactivity §A.1: the
+  publication boundary is **Gate 2's decision, with the register-level
+  facts verified at Gate 0** — in particular which effects are
+  machine-visible (collisions, priority) and which registers take
+  effect mid-line (Copper COLOR writes, BPLCON1 scroll). Gate 0 must
+  source those facts; it must not decide the boundary.
+- Determinism: the Display Representation is part of `am_machine_t`
+  (scalars/arrays, no allocation), so the memcmp determinism suites
+  cover it; its size is bounded and stated.
+- C-15-style invariance: with no display DMA and no colour writes, the
+  existing suites stay green and byte-identical.
+
+## Expected behaviour (to be sharpened by Gate 0)
+
+A program that sets up a bitplane display in the manual's own examples
+(the chapter-3 worked examples and listings) produces, in the Display
+Representation, the pixels the manual describes: the correct colour
+index per pixel from the bitplane bits, the border where the display
+window is closed, the scroll offset BPLCON1 specifies, hires at twice
+the pixel rate, EHB's half-brightness colours, HAM's modify rules, dual
+playfield's two-playfield composition, and the last-fetched data
+repeated when bitplane DMA stops.
+
+## Completion criteria
+
+1. Gate 0 record complete under the two-family protocol; the release
+   cut and the model policy decided in it.
+2. ADR proposed (Gate 1), blind-reviewed (Gate 2), ratified.
+3. Gate 3 within the ADR's bounds; Gate 4 with every obligation
+   tested on the Display Representation; full verify green with the
+   pre-R0427 suite unchanged.
+4. Gate 5 freeze, register rows with owners and triggers, push.
+
+## Machine configuration baseline (Manifest §10.2)
+
+Unchanged: 512 KB chip RAM, 512 KB slow RAM at $C00000, no fast RAM,
+Kickstart 1.3 target; PAL, OCS Agnus 8371, **OCS Denise 8362** (the
+A500's; the corpus is checked for which Denise features are ECS-only).
+
+## Gate plan
+
+- **Gate 0 (2026-09-03, in progress):** `docs/research_gate0.md`.
+- **Gate 1:** the ADR.
+- **Gate 2:** blind review (Opus if Gate 0 escalates), including Exec
+  §18.3's publication-boundary decision.
+- **Gate 3 / 4 / 5:** as R0426.
+
+## Scope boundary
+
+IN: Denise's playfield pipeline from BPLxDAT to a colour value per
+pixel clock, and the machine's Display Representation. OUT: sprites'
+video, priority, collisions, interlace timing, light pen, genlock, ECS,
+physical output.
