@@ -1,6 +1,6 @@
 # R0425 — CPU Prefetch Queue (DS-1)
 
-**Status:** PLANNED — Gate 0 in progress. **Date opened:** 2026-09-02.
+**Status:** Gate 0 complete; **ADR-0035 drafted (Gate 1)**; Gate 2 review in flight. **Date opened:** 2026-09-02.
 **Milestone:** Custom Chipset (before the Blitter). **ADR:** a new ADR
 is required (see §Architecture) — proposed at Gate 2, ratified by
 Francesco before any implementation (Manifest §4.1, §6.3). **Model
@@ -63,10 +63,8 @@ CONVENTION to EXACT.
   cross-checked. Deviation inventory: complete (above, from our own
   artifacts). Prefetch *semantics*: to be sourced — the substantial
   research task, not yet written.
-- **Gate 1:** specs (prefetch state, refill placement, the discharge
-  mapping, validation strategy).
-- **Gate 2:** independent Opus architecture review of the ADR (blind),
-  carried to Francesco for ratification.
+- **Gate 1 (2026-09-02):** ADR-0035 drafted (`docs/adr/0035-cpu-prefetch-queue.md`) — the level-1 model, reset fill, control-flow refill, S-1 retirement + deviation discharge, cycle-exact residual to Visual68000. Specs to follow at Gate 3.
+- **Gate 2 (in flight):** independent Opus architecture review of ADR-0035 (blind), to be carried to Francesco for ratification.
 - **Gate 3:** Opus implementation (new mechanism) after ratification.
 - **Gate 4/5:** acceptance + freeze per the Gate Model Policy.
 

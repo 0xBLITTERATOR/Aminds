@@ -818,7 +818,7 @@ contention depends on *when* the CPU actually fetches.
 - Files: `releases/R0425_CPU_Prefetch_Queue/` (Release Document PLANNED;
   `docs/research_gate0.md` begun).
 
-**Next action:** continue R0425 Gate 0 — source the prefetch mechanism
+**Next action:** R0425 Gate 2 in flight — ADR-0035 drafted, independent Opus review launched; carry the verdict to Francesco for ratification. *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*
