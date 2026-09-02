@@ -636,7 +636,6 @@ static void test_divs_timing(void)
     CHECK(cpu.last_instruction_timing.n == 4u,
           "and leaves its own 4(1/0) in the field, which the next check must displace");
     am_memory_write16(&memory, cpu.pc, opcode);
-    cpu.prefetch_valid = 0u; /* R0425 (ADR-0035): freshly written instruction, not prefetched - cold-read it */
     cpu.d[0] = 0x00000001u;      /* divisor 1 */
     cpu.d[1] = 0x7FFFFFFFu;      /* dividend: quotient 0x7FFFFFFF does not fit a word */
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "divs.w dn overflow executes");

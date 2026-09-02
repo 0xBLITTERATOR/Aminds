@@ -152,17 +152,13 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
     }
 
     /* R0425 (ADR-0035) level-1: mirror am_cpu_execute_instruction's
-     * prefetch. Opcode from the lookahead when it holds this pc, else a
-     * no-bus storage read; the fetch-ahead bus cycle is issued at the
-     * tail (below). This reference must track execute byte-for-byte or
-     * the identity test is testing the wrong thing. */
-    if (cpu->prefetch_valid != 0u && cpu->prefetch_pc == cpu->pc) {
-        opcode = cpu->prefetch_ir;
-    } else {
-        status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
-        if (status != AM_OK) {
-            return status; /* cpu untouched */
-        }
+     * prefetch. The opcode is read fresh (no bus cycle, overlay-aware);
+     * the fetch-ahead bus cycle is issued at the tail (below). This
+     * reference must track execute byte-for-byte or the identity test is
+     * testing the wrong thing. */
+    status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
+    if (status != AM_OK) {
+        return status; /* cpu untouched */
     }
 
     for (i = 0; i < sizeof(k_opcode_table) / sizeof(k_opcode_table[0]); i++) {
@@ -171,20 +167,11 @@ static am_status_t reference_execute_instruction(am_cpu_t *cpu, am_memory_t *mem
             if (status == AM_OK && k_opcode_table[i].publishes_timing == 0u) {
                 timing_publish(cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u);
             }
-            /* the tail fetch-ahead, mirroring execute's epilogue */
-            if (status == AM_OK) {
-                if (cpu->stopped == 0 && (cpu->pc & 1u) == 0u) {
-                    uint16_t ahead;
-                    if (am_memory_read16(memory, cpu->pc, &ahead) == AM_OK) {
-                        cpu->prefetch_ir = ahead;
-                        cpu->prefetch_pc = cpu->pc;
-                        cpu->prefetch_valid = 1u;
-                    } else {
-                        cpu->prefetch_valid = 0u;
-                    }
-                } else {
-                    cpu->prefetch_valid = 0u;
-                }
+            /* the tail fetch-ahead (pure placement, value discarded),
+             * mirroring execute's epilogue */
+            if (status == AM_OK && cpu->stopped == 0 && (cpu->pc & 1u) == 0u) {
+                uint16_t ahead;
+                (void)am_memory_read16(memory, cpu->pc, &ahead);
             }
             return status;
         }

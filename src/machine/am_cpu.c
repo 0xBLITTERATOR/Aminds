@@ -1846,19 +1846,6 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, am_memory_t *memory)
      * and zeroed here for exactly the same reason am_cpu_init needs no
      * such line - its memset already covers it. */
     cpu->reset_line = 0;
-    /*
-     * R0425 (ADR-0035) - the prefetch lookahead is cleared on reset, in
-     * the commit block for the same untouched-on-failure reason the
-     * fields above are. LAID DORMANT at Gate 3 step 1: cleared here, not
-     * yet FILLED. The reset FILL (prefetching the first opcode word so the
-     * first instruction consumes from a valid lookahead - and the two
-     * extra reads that discharge X-P15's 6-vs-4 reset gap) is the step-2
-     * behaviour change; until then this is a zeroed, unread field and
-     * every existing suite sees no change.
-     */
-    cpu->prefetch_ir = 0u;
-    cpu->prefetch_pc = 0u;
-    cpu->prefetch_valid = 0u;
     /* R0326: the field belongs to the commit block, so the failure
      * paths above still leave cpu completely untouched. Cleared, not
      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
@@ -55880,26 +55867,22 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
     }
 
     /*
-     * R0425 (ADR-0035) level-1: the opcode was prefetched by the
-     * PREDECESSOR (or, cold, is read here without a bus cycle) - it costs
-     * NO bus/slot cycle at instruction start. The fetch-ahead bus cycle
-     * that the Blitter must see on the R0395 grid is issued at the
-     * instruction TAIL (the epilogue below). Consume from the lookahead
-     * when it holds this pc (the warm, in-stream case); otherwise read
-     * the value from storage with no bus cycle (a cold fetch: after reset
-     * or an external pc change). Either way, no time moves for the opcode.
+     * R0425 (ADR-0035) level-1: the opcode is read at execute time with
+     * NO bus/slot cycle, through the TIMED resolver so the ROM overlay is
+     * honoured (the untimed storage sextet would miss it, R0357/U10). The
+     * value is always the CURRENT one - robust to an overlay or memory
+     * change between the previous instruction and this one, which a
+     * stored lookahead is NOT (an overlay dismissal takes effect between
+     * a tail fetch-ahead and the next consume; MCL68 exposed exactly that).
+     * The opcode read that used to sit at the START costs no time here;
+     * the fetch-ahead bus cycle the Blitter must see on the R0395 grid is
+     * issued at the instruction TAIL (the epilogue below). The queue's
+     * DEPTH and its stale-prefetch behaviour are the Visual68000 level-2
+     * residual; level-1 shifts the PLACEMENT and keeps the opcode current.
      */
-    if (cpu->prefetch_valid != 0u && cpu->prefetch_pc == cpu->pc) {
-        opcode = cpu->prefetch_ir;
-    } else {
-        /* Cold (post-reset, or an external pc change): the value with no
-         * bus cycle, but through the TIMED resolver so the ROM overlay is
-         * honoured - am_memory_storage_read16 would miss it (R0357/U10),
-         * reading chip RAM under the overlay and mis-executing ROM code. */
-        status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
-        if (status != AM_OK) {
-            return status; /* cpu untouched */
-        }
+    status = am_memory_prefetch_read16(memory, cpu->pc, &opcode);
+    if (status != AM_OK) {
+        return status; /* cpu untouched */
     }
 
     /*
@@ -55987,34 +55970,23 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
     }
     /*
      * R0425 (ADR-0035) level-1: the TAIL fetch-ahead. After a successful
-     * instruction, prefetch the next opcode word at the (advanced) pc
-     * through the BUS path - this places the fetch on the R0395 slot grid
-     * at the instruction's tail, the placement the Blitter's contention
-     * model needs. Net bus reads per instruction are unchanged (the
-     * opcode read that used to sit at the START now sits here at the
-     * TAIL); only its placement and address (this-opcode -> next-opcode)
-     * shift. A halted CPU (STOP) prefetches nothing. An odd next-pc cannot
-     * be prefetched - the odd-pc guard at the top raises the Address Error
-     * when it executes - so the lookahead is left invalid. A refill that
-     * FAULTS is not propagated: the current instruction has already
-     * succeeded, and prefetch-fault composition is the deferred level-2
-     * residual (Decision 8); the lookahead is invalidated so the faulting
-     * word is re-read (and re-faulted, correctly) when execution reaches
-     * it.
+     * instruction, issue one bus cycle reading the next opcode word at the
+     * (advanced) pc through the BUS path - this places the CPU fetch on the
+     * R0395 slot grid at the instruction's tail, the placement the
+     * Blitter's contention model needs. Net bus reads per instruction are
+     * unchanged (the opcode read that used to sit at the START now sits
+     * here at the TAIL); only its placement and address (this-opcode ->
+     * next-opcode) shift. The VALUE is discarded: the opcode is read fresh
+     * (and overlay-current) at consume, so this is a pure placement cycle,
+     * not a stored lookahead. A halted CPU (STOP) fetches nothing ahead. An
+     * odd next-pc cannot be fetched (the odd-pc guard at the top raises the
+     * Address Error when it executes). A fault on this fetch-ahead is NOT
+     * propagated - the current instruction has already succeeded, and
+     * fetch-fault composition is the deferred level-2 residual (Decision 8).
      */
-    if (status == AM_OK) {
-        if (cpu->stopped == 0 && (cpu->pc & 1u) == 0u) {
-            uint16_t ahead;
-            if (am_memory_read16(memory, cpu->pc, &ahead) == AM_OK) {
-                cpu->prefetch_ir = ahead;
-                cpu->prefetch_pc = cpu->pc;
-                cpu->prefetch_valid = 1u;
-            } else {
-                cpu->prefetch_valid = 0u;
-            }
-        } else {
-            cpu->prefetch_valid = 0u;
-        }
+    if (status == AM_OK && cpu->stopped == 0 && (cpu->pc & 1u) == 0u) {
+        uint16_t ahead;
+        (void)am_memory_read16(memory, cpu->pc, &ahead);
     }
     return status;
 }

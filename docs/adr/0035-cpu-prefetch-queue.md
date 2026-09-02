@@ -90,17 +90,24 @@ execution.
    see `specs/prefetch_implementation_design.md`).** Reading the live
    code found NO common fetch funnel: extension/immediate words are read
    inline at 601 sites. A LITERAL two-word queue holding those words
-   would double-count them (queue-prefetched AND read inline). So level-1
-   realizes the queue as a **one-word opcode-lookahead** (the IR slot
-   holding the NEXT opcode): the opcode is consumed from it (no bus cycle
-   at consume) and its refill is the tail placement (Decision 2), while
-   extension words stay inline (their consume-from-queue is the level-2
-   residual, Decision 7). The one instruction whose printed cell treats
-   BOTH its words as already-prefetched — **STOP, 4(0/0)** (X-C1; it
-   reads its immediate inline at `cpu->pc+2` and halts) — is handled as
-   its documented special case: its non-opcode word is not counted and it
-   issues no refill. The IRC second-ahead slot and extension-from-queue
-   remain the Visual68000 level-2 residual.
+   would double-count them (queue-prefetched AND read inline). And a
+   one-word *stored* lookahead (the first realization tried) goes STALE
+   across an overlay dismissal — the tail fetch-ahead reads with the
+   overlay up, the next consume with it down — which the MCL68 real-
+   program suite exposed as a divergence. So level-1 realizes the model
+   WITHOUT a stored queue: **the opcode VALUE is read fresh at consume
+   time** with no bus cycle (`am_memory_prefetch_read16`, overlay-aware,
+   always current), and the fetch-ahead is a **pure placement bus cycle
+   at the tail** whose value is discarded (`am_memory_read16` at the next
+   pc). Net bus reads per instruction are unchanged (the opcode read that
+   sat at the START now sits at the TAIL); only its placement/address
+   shift — the Blitter's requirement — while the opcode stays current.
+   Extension words stay inline. **STOP, 4(0/0)** (X-C1) is the one
+   special case: it reads its opcode and immediate fresh (both no-bus)
+   and issues no tail placement (it halts), so it performs zero bus reads.
+   The queue's DEPTH and its stale-prefetch/self-modifying behaviour are
+   the Visual68000 level-2 residual; level-1 shifts PLACEMENT and keeps
+   the opcode VALUE current.
 
 2. **Fetch-ahead placement (the level-1 model).** The refill bus cycle
    that reloads the queue is issued during / at the tail of the current
@@ -249,9 +256,21 @@ execution.
 
 ## Consequences
 
-- `am_cpu_t` gains the prefetch-queue state (the IRC/IR/IRD words and
-  their validity). The fetch path reads opcode/extension words from the
-  queue and schedules refills.
+- **No new `am_cpu_t` state** (corrected 2026-09-02, Gate 3): the level-1
+  realization is stateless between instructions — the opcode is read
+  fresh at consume and the tail fetch-ahead's value is discarded (see the
+  Decision 1 annotation). The first realization added a stored lookahead;
+  it was removed when the fresh-consume model replaced it.
+- **Amends ADR-0015 Decision 13(i)** (the timed-path guarantee) for the
+  OPCODE fetch, and only for it: the opcode VALUE is read through the
+  untimed-but-overlay-aware `am_memory_prefetch_read16`, with the opcode's
+  own bus/slot cost placed separately as the timed tail fetch-ahead. So
+  the opcode's bus time is still charged (at the tail), and every OPERAND
+  access remains a timed accessor as D13(i) requires. `tests/check_bus_
+  discipline.sh` is updated to encode this: `am_memory_storage_*` stays
+  forbidden in `am_cpu.c`; `am_memory_prefetch_read16` is permitted as
+  the sanctioned opcode-consume path. This amendment is an unavoidable
+  consequence of the ratified prefetch model, not a separate decision.
 - The order of CPU bus accesses on the slot grid changes for essentially
   every instruction (fetch-ahead moves one word earlier). This is the
   intended effect; existing bus/timing suites that asserted the OLD
