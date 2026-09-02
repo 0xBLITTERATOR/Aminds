@@ -68,3 +68,102 @@ If the bus-level prefetch behaviour proves to rest on the User's Manual
 rather than the PRM named in §4.3.1, that is a source-scope question
 for the ADR to state explicitly (the manuals are a family, not a single
 book), not a silent widening — recorded here so Gate 2 sees it.
+
+---
+
+## Gate 0 findings (2026-09-02 research pass)
+
+### F1 — the authorized timing ground truth (in hand, MC68000UM/um.txt Section 8)
+
+The combined M68000 User's Manual Section 8 ("16-Bit Instruction
+Execution Times") is the (n,r,w) ground truth for the MC68000: read and
+write cycles are four clock periods; the format is `n(r/w)`; and — the
+load-bearing note — **"The total number of clock periods (n) includes
+instruction fetch and all applicable operand fetches and stores."** The
+prefetch EFFECT is thus baked into every printed cell. The read-cycle
+bus timing (S0–S7) is documented in the bus-operation section.
+
+### F2 — SOURCE GAP: the plain-68000 prefetch MECHANISM is not in this manual
+
+Sweeping `um.txt`, the word "prefetch" appears only in **MC68010**
+contexts (loop mode; the bus-error stack-frame's "advanced by as many
+as five words … the prefetch mechanism on the MC68010"). The plain
+MC68000's prefetch pipe (the two-word queue, IRC/IR/IRD staging, the
+exact points at which each prefetch read is issued, branch flush/refill)
+is **not described** in the combined 1993 manual — it carries the
+effect (F1) and the bus-cycle timing, but not the mechanism. The
+authoritative primary source for the mechanism is the original MC68000
+User's Manual instruction-execution section; the cycle-exact placement
+is the domain of the Visual68000 validation track (the project's stated
+end-goal oracle, a track after the current CPU sequence).
+
+### F3 — our own architecture (the seam the model plugs into)
+
+`am_bus_cpu_cycle(address, is_write, width, class, storage)`
+(`src/machine/am_bus.c`) is where each CPU word access meets the R0395
+fixed slot grid: it advances to the next CPU-eligible slot (EVEN hpos,
+not taken by an Agnus claimant), charging `waits` (mis-phase, H-3),
+`steal_wait` (a CPU slot Agnus/Copper took, R0410/R0411) and `e_wait`
+(E-clock, R0408), then transfers. The CPU model calls it in sequence as
+it executes. **S-1 today issues each opcode fetch INLINE where the
+instruction executes.** The prefetch model must instead issue the
+fetch-ahead of the next opcode word at the current instruction's TAIL,
+so it lands in a different slot — this is the cycle-placement change the
+Blitter's contention model requires, not mere (r) accounting.
+
+### F4 — the modelling question the ADR must resolve
+
+Two levels are possible, and the ADR must choose (and Gate 2 weigh):
+1. **(n,r,w)-discharge level** — correct each instruction's read count
+   and issue the fetch-ahead as the instruction's final bus cycle, from
+   the timing tables + F1. Grounded entirely in authorized in-hand
+   data; discharges S-1 and the X-P/X-C1 cells; places the prefetch at
+   the instruction tail (defensible, table-consistent).
+2. **Cycle-exact pipe level** — model IRC/IR/IRD and the exact refill
+   points per the mechanism (F2). Needs the original MC68000 UM or
+   Visual68000 traces; higher fidelity, but rests on a source not yet
+   in hand.
+
+The recommendation carried into the ADR: level 1 is the Smallest
+Correct Change (§6.5) that discharges S-1 and serves the Blitter, with
+the residual cycle-exact placement (level 2) named against the
+Visual68000 track — provided the mechanism sourcing below confirms the
+tail-placement is faithful, not a convenient guess.
+
+### F5 — mechanism sourcing (Family B weighting) and its honest provenance
+
+The prefetch MECHANISM (F2's gap) was cross-checked against external
+sources under the source-weighting discipline:
+
+- **Primary, in hand, highest weight: the MC68000 UM Section 8 timing
+  tables + F1's note.** Every (n,r,w) cell already encodes the prefetch
+  effect. The model rests here.
+- **Confirming, secondary: the decapped-68000 microcode
+  reconstruction** (the community/Visual68000 lineage). It describes
+  the register chain **IRC → IR → IRD** (IRD holds the executing
+  opcode; IR the next; IRC the incoming word) and states the timing:
+  *"at an appropriate time during the execution of each instruction, a
+  prefetch microinstruction … transfers the first word of the next
+  instruction from IRC into IR and loads the next word from memory into
+  IRC."* This CONFIRMS that placing the fetch-ahead during/at the tail
+  of the current instruction is faithful — it is not a modelling
+  convenience.
+- **Rejected as a source (recorded, No Fabricated Knowledge §6.4):** a
+  web search surfaced "instruction prefetch" patents; on checking,
+  US4561052 is **Toshiba's** (inventor Tateno, 1981), not Motorola's
+  and not about the 68000. It is NOT cited or relied on.
+
+**Conclusion.** The tail/during-execution placement is source-faithful.
+The exact intra-instruction cycle of each prefetch is per-instruction
+microcode detail whose authoritative oracle is the Visual68000 track
+(the project's stated end goal), not any manual in hand — so it is the
+named residual, not a fabrication risk.
+
+## Gate 0 verdict
+
+**Complete.** New CPU state confirmed (→ Opus for Gate 2/3). Discharge
+inventory complete. Timing ground truth in hand (F1); mechanism
+confirmed (F5). The ADR will propose the **level-1 model** (F4): the
+prefetch queue with the fetch-ahead issued at the instruction tail onto
+the R0395 grid, discharging S-1 and X-P8/9/10/11/16 + X-C1 + DS-3/DS-4,
+with cycle-exact placement named as a residual against Visual68000.
