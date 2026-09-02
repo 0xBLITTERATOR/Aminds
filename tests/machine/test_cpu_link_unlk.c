@@ -270,6 +270,12 @@ static void test_link_then_unlk_round_trip_restores_original_state(void)
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000100u, link_opcode(3u));
     am_memory_write16(&memory, 0x00000102u, 0xFFF8u); /* displacement = -8 */
+    /* R0425 (ADR-0035): UNLK is laid down up front, at LINK's own
+     * end (0x104), so the prefetch model's tail fetch-ahead reads the
+     * real UNLK rather than a stale word. Writing it after LINK executed
+     * relied on the pre-prefetch model (the fetch-ahead had already read
+     * 0x104). This is a real two-instruction stream, the correct setup. */
+    am_memory_write16(&memory, 0x00000104u, unlk_opcode(3u));
     cpu.pc = 0x00000100u;
     cpu.a[3] = 0x00001000u;
     cpu.usp = 0x00000300u;
@@ -278,7 +284,6 @@ static void test_link_then_unlk_round_trip_restores_original_state(void)
     CHECK(cpu.a[3] == 0x000002FCu && cpu.usp == 0x000002F4u, "LINK's own effect matches "
           "test_link_basic's own already-verified values");
 
-    am_memory_write16(&memory, cpu.pc, unlk_opcode(3u));
     CHECK(am_cpu_execute_instruction(&cpu, &memory) == AM_OK, "UNLK A3 returns AM_OK");
     CHECK(cpu.a[3] == 0x00001000u, "*** A3 is restored to its EXACT original pre-LINK value");
     CHECK(cpu.usp == 0x00000300u, "*** usp is restored to its EXACT original pre-LINK value - "
