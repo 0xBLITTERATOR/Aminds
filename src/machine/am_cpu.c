@@ -1394,7 +1394,18 @@ static const am_cpu_movem_timing_t k_timing_muls_w_imm = { 42u, 2u, 2u, 0u, 0u, 
  * deviation through kind == CONVENTION. Trigger for revisiting:
  * bus-trace evidence, as for S-1.
  */
-static const am_cpu_timing_cell_t k_timing_stop_convention_x_c1 = { 8u, 2u, 0u };
+/*
+ * R0425 (ADR-0035): X-C1 DISCHARGED. The convention cell above used to
+ * publish 8(2/0) - the two real fetches the pre-prefetch model performed.
+ * With the prefetch model, STOP's two words were fetched by predecessors
+ * (the opcode from the lookahead, the immediate read from storage with no
+ * bus cycle) and STOP prefetches nothing (it halts) - so it performs
+ * ZERO bus reads, exactly the printed Table 8-12 cell 4(0/0), published
+ * EXACT below. The convention's trigger ("bus-trace evidence, as for
+ * S-1") has fired as the model, so the 8(2/0) cell is retired (its value
+ * survives in this comment and in accuracy_classification.md).
+ */
+static const am_cpu_timing_cell_t k_timing_stop = { 4u, 0u, 0u };
 
 /*
  * X-C2 / hypothesis H-8. Table 8-14 documents the Address Error ENTRY
@@ -51477,7 +51488,14 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
         return status; /* Privilege Violation fired: STOP's own immediate word is never read at all */
     }
 
-    status = am_memory_read16(memory, cpu->pc + 2u, &new_sr);
+    /* R0425 (ADR-0035): STOP's immediate word was prefetched (X-C1
+     * discharge) - read the VALUE with no bus cycle, exactly as the
+     * opcode is consumed free at the top of execute. This is the one
+     * special case the level-1 realization needs (the sole 2-word
+     * instruction whose printed cell counts ZERO reads); every other
+     * 2-word instruction prints its non-opcode word as a real read and
+     * keeps its inline bus read. */
+    status = am_memory_storage_read16(memory, cpu->pc + 2u, &new_sr);
     if (status != AM_OK) {
         return status; /* cpu completely untouched: the immediate read failed */
     }
@@ -51495,10 +51513,11 @@ static am_status_t handle_stop(am_cpu_t *cpu, am_memory_t *memory, uint16_t opco
      * "inherently unobservable" disclosure is updated in place rather
      * than deleted - see AM_CPU_OPCODE_STOP_MASK's own doc comment. */
     cpu->stopped = 1;
-    /* R0326: convention X-C1 - see k_timing_stop_convention_x_c1 above
-     * for the full reasoning and the printed cell it deviates from. */
-    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_CONVENTION,
-                        &k_timing_stop_convention_x_c1);
+    /* R0425 (ADR-0035): X-C1 DISCHARGED - STOP performs zero bus reads
+     * under the prefetch model, so the printed Table 8-12 cell 4(0/0) is
+     * now EXACT (was the 8(2/0) CONVENTION, kept above for the record). */
+    timing_publish_cell(cpu, (uint16_t)AM_CPU_TIMING_KIND_EXACT,
+                        &k_timing_stop);
     return AM_OK;
 }
 

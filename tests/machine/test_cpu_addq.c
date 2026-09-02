@@ -1210,6 +1210,10 @@ static void test_addq_l_ai_sets_n_for_negative_result(void)
     am_cpu_init(&cpu);
     am_memory_init(&memory);
     am_memory_write16(&memory, 0x00000120u, addq_l_ai_opcode(1u, 0u));
+    /* R0425 (ADR-0035): both instruction words laid down before the first
+     * execute - the prefetch fetch-ahead reads 0x122 during the first
+     * instruction, so a write there afterwards would be stale. */
+    am_memory_write16(&memory, 0x00000122u, addq_l_ai_opcode(1u, 0u));
     cpu.pc = 0x00000120u;
     cpu.a[0] = 0x000001A0u;
     am_memory_write32(&memory, 0x000001A0u, 0x7FFFFFFEu);
@@ -1218,7 +1222,6 @@ static void test_addq_l_ai_sets_n_for_negative_result(void)
 
     CHECK((cpu.sr & AM_CPU_SR_N) == 0u, "N is clear for the first ADDQ (result 0x7FFFFFFF, still positive)");
 
-    am_memory_write16(&memory, 0x00000122u, addq_l_ai_opcode(1u, 0u));
     am_cpu_execute_instruction(&cpu, &memory);
 
     CHECK((cpu.sr & AM_CPU_SR_N) != 0u, "N is set once the value crosses into negative-looking territory");
