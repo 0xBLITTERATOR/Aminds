@@ -24,8 +24,25 @@ cmake --build build-rpi4 --target verify        # the static image checks
 ```
 
 R0422 added `kbd_input.c` and `am_input_bridge.c` to that build; they
-compile with the model, zero-diff (ADR-0008). **NOTE: the driver now passes a freestanding syntax-check inside verify (Gate 2 fixed a missing <stddef.h> that had shipped uncompiled); the full IMAGE link I could not build — no cross toolchain, and it is your hardware domain — so the
-bare-metal COMPILE is the first thing to confirm.**
+compile with the model, zero-diff (ADR-0008).
+
+**UPDATE 2026-09-03 — the image now carries a bring-up stage, and the
+first row of the table below is done.** Two things had to change before
+any of the rows underneath it could be observed at all.
+
+1. The image would not build: `main.c`'s `am_machine_t` size assertion
+   had been stale for eleven releases, because it lives in the cross
+   build and nothing ran it. Repaired, and the assertion now runs inside
+   host `verify`.
+2. `kernel_main` never called the driver. It ran R0374, then R0375, then
+   halted, so the Pi decoded nothing no matter what arrived on GPIO15.
+   The image now ends in the standalone smoke test this report already
+   asked for: every decoded packet printed as it arrives, and the bridge
+   counters printed on an idle timer so silence is distinguishable from
+   a hang.
+
+That stage is a HARNESS. Binding the keyboard into a running Amiga —
+the poll site and the event boundary — is still R-e and is not done.
 
 ## The UART-ingest check (yours)
 
@@ -36,7 +53,7 @@ smoke test, `kbd_input_bridge()` exposes the counters):
 
 | Check | Expected | Observed | Pass? |
 |---|---|---|---|
-| Image builds under the cross toolchain | kernel8.img produced | | ☐ |
+| Image builds under the cross toolchain | kernel8.img produced | **410,467 bytes, all 16 static checks PASS (2026-09-03)** | PASS |
 | Link up: RP2040 sends STATUS attached | bridge decodes 1 packet, `present` true | | ☐ |
 | A keypress on the USB keyboard | one MAKE, then one BREAK on release, correct raw code | | ☐ |
 | `bad_sync` / `bad_frame` after a minute of typing | 0 (a clean on-board trace) | | ☐ |
