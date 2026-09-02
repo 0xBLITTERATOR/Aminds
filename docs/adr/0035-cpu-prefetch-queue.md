@@ -85,6 +85,23 @@ execution.
    Opcode and extension words are taken FROM the queue; they are no
    longer fetched inline at execute time.
 
+   **Level-1 realization (annotated 2026-09-02, Gate 3 — a clarification
+   within this ADR's own level-1/level-2 deferral, not a new decision;
+   see `specs/prefetch_implementation_design.md`).** Reading the live
+   code found NO common fetch funnel: extension/immediate words are read
+   inline at 601 sites. A LITERAL two-word queue holding those words
+   would double-count them (queue-prefetched AND read inline). So level-1
+   realizes the queue as a **one-word opcode-lookahead** (the IR slot
+   holding the NEXT opcode): the opcode is consumed from it (no bus cycle
+   at consume) and its refill is the tail placement (Decision 2), while
+   extension words stay inline (their consume-from-queue is the level-2
+   residual, Decision 7). The one instruction whose printed cell treats
+   BOTH its words as already-prefetched — **STOP, 4(0/0)** (X-C1; it
+   reads its immediate inline at `cpu->pc+2` and halts) — is handled as
+   its documented special case: its non-opcode word is not counted and it
+   issues no refill. The IRC second-ahead slot and extension-from-queue
+   remain the Visual68000 level-2 residual.
+
 2. **Fetch-ahead placement (the level-1 model).** The refill bus cycle
    that reloads the queue is issued during / at the tail of the current
    instruction's execution, through the existing `am_bus_cpu_cycle`

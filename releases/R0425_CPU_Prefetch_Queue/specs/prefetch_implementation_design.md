@@ -107,3 +107,33 @@ opcode fetch-ahead on the correct slot, without a 601-site rewrite.
 Per-cell Gate-4 verification confirms the accounting for each member;
 any cell whose printed count cannot be reproduced at this granularity is
 reported (not forced), per the no-pre-declared-EXACT rule.
+
+## The depth reconciliation (Gate 3 step-1, 2026-09-02) — why level-1 is a 1-word lookahead
+
+Confirmed by reading the code: `handle_stop` reads its immediate word
+inline at `cpu->pc+2`, like the 601 other extension sites. A LITERAL
+two-word queue (IR+IRC) holding those words would **double-count** every
+extension/immediate — once as a queue prefetch, once as the inline read
+the handlers still perform. Since level-1 does not rewrite the 601 sites
+(that is the deferred level-2), the queue is realized as a **one-word
+opcode-lookahead** (IR = the next opcode). This is faithful to the
+ADR's intent (opcode fetched by the predecessor; tail-placed refill;
+cycle-exact and extension-from-queue deferred) and is annotated on
+ADR-0035 Decision 1.
+
+**STOP is the one special case.** It is a 2-word instruction whose
+printed cell is 0 reads (X-C1). At opcode granularity its opcode is
+free (from the lookahead) but its immediate is read inline — so STOP
+must be special-cased: its immediate is not counted as a bus read, and
+it issues no refill (it halts). Every other 2-word instruction prints
+its non-opcode word as a real read (e.g. MOVE #imm 8(2/0)), so the
+inline read is correct for them and no special case is needed.
+
+## State fields (am_cpu.h) — laid dormant first (step-1 foundation)
+
+`am_cpu_t` gains: `uint16_t prefetch_ir` (the next opcode word),
+`uint32_t prefetch_pc` (the address `prefetch_ir` was fetched from), and
+`uint8_t prefetch_valid`. Zero-initialised by `am_cpu_reset`; consumed
+and refilled by the behaviour change that follows (opcode-from-lookahead
++ tail refill). Laid dormant first so the plumbing lands green before
+the placement/count behaviour changes.

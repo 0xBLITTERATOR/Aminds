@@ -1835,6 +1835,19 @@ am_status_t am_cpu_reset(am_cpu_t *cpu, am_memory_t *memory)
      * and zeroed here for exactly the same reason am_cpu_init needs no
      * such line - its memset already covers it. */
     cpu->reset_line = 0;
+    /*
+     * R0425 (ADR-0035) - the prefetch lookahead is cleared on reset, in
+     * the commit block for the same untouched-on-failure reason the
+     * fields above are. LAID DORMANT at Gate 3 step 1: cleared here, not
+     * yet FILLED. The reset FILL (prefetching the first opcode word so the
+     * first instruction consumes from a valid lookahead - and the two
+     * extra reads that discharge X-P15's 6-vs-4 reset gap) is the step-2
+     * behaviour change; until then this is a zeroed, unread field and
+     * every existing suite sees no change.
+     */
+    cpu->prefetch_ir = 0u;
+    cpu->prefetch_pc = 0u;
+    cpu->prefetch_valid = 0u;
     /* R0326: the field belongs to the commit block, so the failure
      * paths above still leave cpu completely untouched. Cleared, not
      * published: the RESET SEQUENCE's own documented cost (Table 8-14,
