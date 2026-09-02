@@ -55860,9 +55860,23 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
         return am_cpu_raise_address_error(cpu, memory, cpu->pc, function_code, 0u, 1u);
     }
 
-    status = am_memory_read16(memory, cpu->pc, &opcode);
-    if (status != AM_OK) {
-        return status; /* cpu untouched */
+    /*
+     * R0425 (ADR-0035) level-1: the opcode was prefetched by the
+     * PREDECESSOR (or, cold, is read here without a bus cycle) - it costs
+     * NO bus/slot cycle at instruction start. The fetch-ahead bus cycle
+     * that the Blitter must see on the R0395 grid is issued at the
+     * instruction TAIL (the epilogue below). Consume from the lookahead
+     * when it holds this pc (the warm, in-stream case); otherwise read
+     * the value from storage with no bus cycle (a cold fetch: after reset
+     * or an external pc change). Either way, no time moves for the opcode.
+     */
+    if (cpu->prefetch_valid != 0u && cpu->prefetch_pc == cpu->pc) {
+        opcode = cpu->prefetch_ir;
+    } else {
+        status = am_memory_storage_read16(memory, cpu->pc, &opcode);
+        if (status != AM_OK) {
+            return status; /* cpu untouched */
+        }
     }
 
     /*
@@ -55947,6 +55961,37 @@ am_status_t am_cpu_execute_instruction(am_cpu_t *cpu, am_memory_t *memory)
      * row gate exists at all. */
     if (status == AM_OK && entry->publishes_timing == 0u) {
         timing_publish(cpu, (uint16_t)AM_CPU_TIMING_KIND_UNAVAILABLE, 0u, 0u, 0u);
+    }
+    /*
+     * R0425 (ADR-0035) level-1: the TAIL fetch-ahead. After a successful
+     * instruction, prefetch the next opcode word at the (advanced) pc
+     * through the BUS path - this places the fetch on the R0395 slot grid
+     * at the instruction's tail, the placement the Blitter's contention
+     * model needs. Net bus reads per instruction are unchanged (the
+     * opcode read that used to sit at the START now sits here at the
+     * TAIL); only its placement and address (this-opcode -> next-opcode)
+     * shift. A halted CPU (STOP) prefetches nothing. An odd next-pc cannot
+     * be prefetched - the odd-pc guard at the top raises the Address Error
+     * when it executes - so the lookahead is left invalid. A refill that
+     * FAULTS is not propagated: the current instruction has already
+     * succeeded, and prefetch-fault composition is the deferred level-2
+     * residual (Decision 8); the lookahead is invalidated so the faulting
+     * word is re-read (and re-faulted, correctly) when execution reaches
+     * it.
+     */
+    if (status == AM_OK) {
+        if (cpu->stopped == 0 && (cpu->pc & 1u) == 0u) {
+            uint16_t ahead;
+            if (am_memory_read16(memory, cpu->pc, &ahead) == AM_OK) {
+                cpu->prefetch_ir = ahead;
+                cpu->prefetch_pc = cpu->pc;
+                cpu->prefetch_valid = 1u;
+            } else {
+                cpu->prefetch_valid = 0u;
+            }
+        } else {
+            cpu->prefetch_valid = 0u;
+        }
     }
     return status;
 }
