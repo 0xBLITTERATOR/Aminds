@@ -854,7 +854,8 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
-(ADR-0036) DRAFTED 2026-09-02, Gate 2 IN PROGRESS.** The research record
+(ADR-0036) DRAFTED 2026-09-02, Gate 2 IN PROGRESS (attempt 1 FAIL with
+bounded remediation, remediated; attempt 2 launched blind).** The research record
 (`releases/R0426_Blitter/docs/research_gate0.md`) is written under the
 Gate 0 protocol: the full-corpus sweep (101 of 745 AHRM nodes hit, every
 one dispositioned; 22 chapter nodes read in full; all 13 chapter figures
@@ -892,8 +893,44 @@ D11 Gate 3 bounds and Gate 4 obligations. One design correction before
 Gate 2: the first draft shifted immediate data at use time, against
 node012D/node011F ("as soon as it is loaded") — rewritten as a load-time
 rotation into presented values `blt_val[3]` (C-BL13). Every quote
-re-checked mechanically.** Next: blind Opus Gate 2, remediate, then
-Francesco's ratification — the only pause. *(Prior next-action:)* source the prefetch mechanism
+re-checked mechanically.** **Gate 2 attempt 1 (blind Opus,
+`releases/R0426_Blitter/docs/gate2_review_attempt1.md`): FAIL with
+bounded remediation — the slot model, arbiter predicate, priority order,
+fill, Bresenham stepper, texture index, template and the C-BL1 reversal
+all endorsed; nine blockers B1–B9, ten conditions c1–c10. All applied
+2026-09-02: B1 the BLIT interrupt would never have been presented in its
+CCK (`blt_tick` last, the derive block before the fetch engines) → the
+in-tick `if (changed) derive_ipl` block moves to the TAIL of
+`am_chipset_tick`, ADR-0023 D3 unamended (still one call, still after
+the CIA streams; annotated); B2 the load-time rotation of immediate A
+made Figure 6-4's own alternative wrong → per-channel model: data
+registers `blt_adat/bdat/cdat` + hold registers `blt_a_hold/b_hold`, A
+re-derived per word with masks and old-word chain whether or not USEA
+(node011F "all other operations are still performed", Figure 6-4's
+alternative verified on every row), B presented as loaded (the warning's
+"1<<4" example), C-BL13 re-cut; B3 rotatebits oracle is bit (15 − d1),
+START derivation from simpleline stated; B4 Table 6-2 overclaim
+withdrawn — six exact rows, three "- D" flush outliers, six truncated
+last words (new C-BL19), the flush's "what the formula prices"
+justification was false → smallest departure; F-BL8 "C: 2" → 3; B5 the
+Release Definition Document did not exist → written
+(`releases/R0426_Blitter/R0426_Blitter.md`, the gap recorded in it); B6
+C-BL18 split by writer (CPU next CCK, Copper MOVE same CCK); B7
+`dma_slot_taken` owner = the tick, single-writer-per-CCK by slot-class
+disjointness, writer set asserted at Gate 4; the denial setter argued as
+an inversion of ADR-0015's arrow; B8 CC-24 carried into the ADR (one
+extra open odd slot per line to a blit, bounded D11.2); B9 clearmem.asm's
+annotated `d1` bug — corrected form run, printed form's effect stated;
+c1 BFD gates SKIP as WAIT; c2 pointer citations node011B/node012D, the
+19-bit mask from "most significant 13 bits are ignored"; c3 masks on
+disabled A = finding; c4 20 registers; c5 btst idiom = compatibility
+check, white-box read = probe; c6 `steal_wait` widening is ADR-0027's;
+c7 BLTEN/BLTPRI macros; c8 cost sentence; c9 exhaustive Gate 3 bounds;
+c10 DESC direction in C-BL13. Corpus re-fetched to the scratchpad (the
+session's /tmp was wiped); every ADR quote re-verified against it.**
+Next: blind Opus Gate 2 attempt 2 on the corrected artifacts, then
+Francesco's ratification — the only pause (his instruction of
+2026-09-02: stop once the Gate is consolidated). *(Prior next-action:)* source the prefetch mechanism
 from the MC68000 User's Manual under the two-family discipline, then
 draft the ADR for Francesco's ratification. *(Superseded next-action
 line follows.)*

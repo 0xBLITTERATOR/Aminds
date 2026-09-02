@@ -153,7 +153,7 @@ rests on it. Nothing in the sweep was left unread.
 | node0277 | NTSC Index (1) | CONSULTED — index page |
 | node0279 | PAL Index (1) | CONSULTED — index page |
 | node027F | R,S Index (1) | CONSULTED — index page |
-| node02DE | Hard_examples/clearmem.asm (34) | **USED** — F-BL4 (a D-only blit, BLTSIZE h/w zero encodings, pointer continuation across chained blits) |
+| node02DE | Hard_examples/clearmem.asm (34) | **USED** — F-BL4 (a D-only blit, BLTSIZE h/w zero encodings, pointer continuation across chained blits). *Gate 2 attempt 1 (B9): the node carries a footnote the disposition omitted — "Roy Schneider says (in March 2019): I found a bug in the Blitter based memory clear function [...] This must be 'd1'. Othwerwise you overwrite memory." — the `dorest` block's `move.w d0,BLTSIZE(a1)` should write `d1` (the remainder's size). The listing is an oracle for pointer continuation, which holds either way; ADR-0036 D11.1 runs the corrected form and states what the printed form does* |
 | node02DF | Hard_examples/simpleline.asm (22) | **USED** — F-BL3 (the executable line setup: `and.w #$000f` on x1, `ror.l #4`, BLTCON0 $0BFA … ; the listing is the authority on "x1 & 15") |
 | node02E0 | Hard_examples/rotatebits.asm (20) | **USED** — F-BL3 (BLTCON0 $0BCA, BLTCON1 $F049 = TEXTURE 15, SIGN, SUD, LINE; a textured line whose texture rotates per pixel) |
 | node02E3 | Hard_examples/coldreboot.asm (1) | CONSULTED — false positive: `blt.s` is a 68000 branch mnemonic |
@@ -409,6 +409,36 @@ after setting the shift (node011F's warning, with its BSHIFT 4-then-2
 example). Order of operations: "masking, shifting, logical combination of
 sources, area fill, and zero flag setting" (node012D).
 
+*Gate 2 attempt 1 annotation (B2/c3, 2026-09-02) — two node011F passages
+this finding omitted, both load-bearing for immediate data.* (1) The
+warning's own example, in full: "if the last person left BSHIFT to be
+"4", and I load BDATA with "1" and then change BSHIFT to "2", the
+resulting BDATA that is used is "1<<4", not "1<<2"." It fixes the COUNT
+(the one at the load), not the arithmetic: $0001 rotated right by 4 is
+$1000, zero-fill-shifted right is $0000, and the printed "1<<4" is $0010
+— none of them. (2) Figure 6-4's alternative for the disabled-A row
+mask: "An alternative but more subtle way of accomplishing the same
+thing is to use an A shift of five, a first word mask of all ones, and a
+last word mask with the rightmost nine bits set to zero. All other
+registers remain the same." — ASH 5 / AFWM $FFFF / ALWM $FE00, stated
+equivalent to the text's ASH 0 / AFWM $07FF / ALWM $FFF0, with A
+preloaded $FFFF and "Disabling a channel simply turns off the memory
+fetches for that channel; all other operations are still performed, only
+from a constant value stored in the channel's data register." The
+arithmetic: with the per-word masks and the old-word chain applied to
+the constant (zeros chained in for the blit's first word), word 0 =
+($FFFF & $FFFF) ≫ 5 = $07FF, word 1 = low16(($FFFF ≪ 16 | $FFFF & $FE00)
+≫ 5) = $FFF0, next row's word 0 = low16(($FE00 ≪ 16 | $FFFF) ≫ 5) = $07FF
+— identical to the first form on every row, 23 pixels from pixel 5. A
+load-time rotation presented unchanged gives $FFFF at word 0; a load-time
+zero-filled shift gives $0600 at word 1; a per-word shift without the
+chain gives $07F0 at word 1. **So: the first/last word masks and the
+shifter run per word on a DISABLED A channel — a FINDING of this F-BL6,
+not the convention the Gate 1 draft carried in C-BL13.** ADR-0036 D3
+step 0 records the per-channel consequence (A re-derived per word; B
+presented as loaded) and the Family-B adjudication between the two
+general statements.
+
 ### F-BL7 — Area fill (node0122, node012D, node0019)
 
 "area fills take place after all shifts, masks and logical combination of
@@ -472,13 +502,25 @@ clock for the blitter is the system clock" (7.16 MHz) and node012B's "A
 memory cycle is approximately 280 ns" = one colour clock, a tick is half
 a CCK and **one blitter memory cycle is one CCK slot**: the rule reads
 2 slots/word base, +1 for B, +1 for C-and-D, line mode 4 slots/pixel.
-**Cross-check (B-iii, not a count — a derivation):** every non-zero row
-of Table 6-2 has exactly the slots-per-word the rule predicts (F: 4, E:
-3, D: 3, C: 2, B: 3, A: 2, 9: 2, 8: 2, 7: 4, 6: 3, 5: 3, 4: 3, 3: 3, 2:
-2, 1: 2), so the "illustration" and the rule agree. Row 0 ("- - - -")
-is the one outlier (B-iv): the rule says 2 slots/word, the drawing shows
-four dashes for a three-word blit — recorded, and the rule governs (the
-row is inert anyway: no channel, no memory access).
+**Cross-check (B-iii, not a count — a derivation):** the rule's
+slots-per-word for every non-zero row is F: 4, E: 3, D: 3, C: 3, B: 3,
+A: 2, 9: 2, 8: 2, 7: 4, 6: 3, 5: 3, 4: 3, 3: 3, 2: 2, 1: 2. *(Gate 2
+attempt 1, B4c: this list printed "C: 2"; row C is A+B and B always adds
+two ticks, so it is 3 — corrected.)* Table 6-2 as printed agrees with
+the rule for every word it draws in full; it does NOT draw every row's
+last word in full. *(Gate 2 attempt 1, B4a — this sentence originally
+claimed "every non-zero row … has exactly the slots-per-word the rule
+predicts", an overclaim: regenerating each row's three-word sequence
+from the rule and comparing slot by slot, six rows match exactly (F, E,
+A, 7, 5, 3), three print the pending destination one slot later than
+the first free slot (9, B, D: "- D"), and six print the last word
+without its trailing idle slot(s) (C, 8, 6, 4, 2, 1). All nine
+departures are B-iv outliers of an "illustration" against node012A's
+per-word rule, which governs; ADR-0036 D5 records them as C-BL11 and
+C-BL19.)* Row 0 ("- - - -") is a further outlier (B-iv): the rule says 2
+slots/word, the drawing shows four dashes for a three-word blit —
+recorded, and the rule governs (the row is inert anyway: no channel, no
+memory access).
 
 ### F-BL9 — Status, enable, interrupt, Copper coupling (node002F, node0170, node0123–0126, node0036, node016C, node005D, node004B, node002A, node0029, node0052, node0005, node023E)
 
@@ -693,6 +735,21 @@ needs every raster bit to survive the load), that a load leaves the
 "A old"/"B old" pipeline registers alone, and that the per-word masks
 apply to the loaded A value at use time. The ADR's D10 table carries
 each with its trigger.*
+
+*Gate 2 attempt 1 annotation (2026-09-02): the previous paragraph's
+third "conventional" item is withdrawn — the per-word masks on a
+disabled A channel are SOURCED (F-BL6's own annotation above: node011F's
+"all other operations are still performed" and Figure 6-4's alternative,
+which only a per-word re-derivation with the old-word chain reproduces).
+C-BL13 is re-cut in ADR-0036 D10: sourced — when (at the load), A
+re-derived per word, B presented as loaded; conventional — the load's
+form is a rotation, its direction follows DESC as of the write, loads
+leave the old-word registers alone, and the two channel rules are not
+cross-applied. The Gate 1 model's `blt_val[3]` (presented values written
+by the load) becomes the data registers `blt_adat/bdat/cdat` plus the
+hold registers `blt_a_hold/b_hold`. The ADR adds C-BL19 (Table 6-2's six
+truncated last words, see F-BL8's annotation) and splits C-BL18 by
+writer (CPU: next CCK; Copper MOVE: same CCK).*
 
 ## In-repo inherited items — positioned for the ADR
 
