@@ -52,7 +52,24 @@ static const am_pair_t k_common[] = {
     {0x3F, 0x55}, {0x40, 0x56}, {0x41, 0x57}, {0x42, 0x58}, {0x43, 0x59},
 
     {0x4C, 0x46},   // Delete
-    {0x75, 0x5F},   // HID Help -> Amiga HELP
+
+    // THE KEYS A PC KEYBOARD HAS NO POSITION FOR (R0430, 2026-09-03).
+    // Three A500 keys have no PC counterpart at all, and the table used to
+    // reach for the HID usages that share their NAME. That does not work:
+    // HID 0x75 IS "Keyboard Help", but no PC keyboard has a Help key and no
+    // PC keyboard ever sends it, so Amiga HELP was unreachable exactly as
+    // Right Amiga was; the numpad's ( and ) had no HID source at all,
+    // because the PC numpad's top row is NumLock / * - where the Amiga's is
+    // ( ) / *. The assignments below are Francesco's, made against the
+    // keyboard actually in use (R0430 Gate 1); they are ADAPTER positions,
+    // not Amiga ground truth, and the reachability invariant in
+    // test_am_keymap now fails if any A500 code loses its PC source again.
+    // Note there is no second entry for HID 0x75: am_keymap_validate
+    // forbids two HID positions carrying one Amiga code, so HELP MOVES to
+    // End rather than gaining an alias.
+    {0x4D, 0x5F},   // End    -> Amiga HELP  (was HID 0x75, unreachable)
+    {0x49, 0x5A},   // Insert -> Amiga KP (
+    {0x4A, 0x5B},   // Home   -> Amiga KP )
 
     // RIGHT AMIGA ON A PC KEYBOARD (2026-09-03, on-device validation).
     // The Amiga's Right Amiga key is reached from HID modifier bit 7

@@ -604,6 +604,7 @@ two corpus properties worth not rediscovering.
 | **R0426** | BLITTER: the last Agnus DMA engine — open-slot participant (third arbiter predicate, `dma_slot_taken` single-writer-per-CCK by slot-class disjointness), AREA/LINE datapaths (per-channel immediate-data model verified on Figure 6-4; fill bit-exact; Bresenham from the setup coefficients), Table 6-2's template + one-slot flush, nasty three-then-yield via the first bus→chipset notification, BBUSY/BZERO/BLIT presented in the end CCK (derive block to the tail of the tick), BFD on WAIT and SKIP; Gate 2 FAIL (B1–B9) then PASS WITH CONDITIONS (C1–C7), corpus re-fetched mid-session; Gate 3 Opus on a branch, F-1 (C-BL18 Copper clause unreachable — D6 governs), R-1–R-6, D-1–D-3; verify 27,613/0, 141/141; ADR-0036 RATIFIED 2026-09-02, FROZEN 2026-09-03 |
 | **R0422** | INPUT HAL BRIDGE (R-c): the Pi-side packet decoder — byte-wise resync on the 0xA1 anchor, SEQ-gap and detach release-all in deterministic ascending order, the packet→Ordered-Input-Event mapping into the R-b model, the shared `am_packet.h` (contract §6 verbatim), the RPi4 driver + non-blocking UART RX; Gate 2 CONDITION PASS (the blocking one: `kbd_input.c` compiled nowhere and was broken — a freestanding syntax check now guards the class); the Deterministic Event Boundary queue deliberately NOT built (still PROPOSED, §6.3); **on-hardware ingest validated by Francesco 2026-09-03, six checks PASS**; verify 143/143; FROZEN 2026-09-03 |
 | **R0424** | RP2040 FIRMWARE (R-d), the second codebase: the keyboard-MCU state machine (Caps Lock LOCKING owned keyboard-side per node0175, the Ctrl-Amiga-Amiga combo → a distinct RESET packet, D3.6), the packetizer, the HID→Amiga keymap (supplied, then Gate-0 cross-checked), the HID report→edge module, and mount counting per INTERFACE; the proposal's reentrancy bug (tuh_task in the reset path) NOT carried; Gate 2 PASS WITH CONDITIONS (2, both applied — the vacuous anti-storm test among them); **on-device validation by Francesco 2026-09-03 found two defects host testing could not reach** (the report-diff logic stranded as comments in `main.c`; Right Amiga reachable only from a Right GUI key the validation keyboard does not have), both repaired with regression nets that fail on their mutations; seven checks PASS; verify 143/143; FROZEN 2026-09-03 |
+| **R0430** | KEYMAP REACHABILITY CORRECTIVE (to R0424, frozen — not edited): Francesco asked where HELP was mapped, and it was on HID usage 0x75, which IS named "Keyboard Help" and which no PC keyboard has or sends; an audit then found the numpad ( and ) with no HID source at all. Three unreachable A500 keys, one shape — the table had been checked exhaustively for saying the right thing and never once for being TYPABLE. Assignments (Francesco's, adapter positions not ground truth): HELP → End, KP ( → Insert, KP ) → Home. The real deliverable is the REACHABILITY INVARIANT in `test_am_keymap`: every A500 raw code must be producible by a key a PC keyboard actually has, counting key-slot usages 0x04–0x65 and modifier bits 0–6 only — **bit 7 (Right GUI) explicitly excluded**, which is what makes the invariant catch R0424's own reset-combo defect instead of blessing it. Four mutations, all caught; verify 143/143; **awaiting Francesco's three-key on-device check before Gate 5** |
 | **R0427** | DENISE PLAYFIELD: the machine's first pixels — six serializers loaded by BPL1DAT (plane 1 last in the frozen cell tables), a per-plane 64-bit history with the tap 6 + 2·d unifying the 8.5/4.5-CCK fetch-to-display latency and BPLCON1 scroll, the 32-colour table, single/dual/HAM/EHB selection, the display window and border, the Display Representation (last completed line, colour + planar code per hires period, double-buffered) and its accessor; the Exec §18.3 publication boundary DECIDED at Gate 2: option (b); Gate 2 FAIL ×3 (attempt 3 relaunched after an Opus session limit) then PASS WITH CONDITIONS; Gate 3 Opus — the three chapter-3 listings run as real 68000 programs, departure D-1 (the chipset tick is no longer a no-op), R-1–R-4; verify 27,801/0; ADR-0037 RATIFIED 2026-09-03 ("Continua"), FROZEN 2026-09-03 |
 
 ## 6. Input surface — keyboard (ADR-0034, DRAFT rev 1)
@@ -1014,6 +1015,45 @@ enumerate but never send a key), and the reset combo's unreachable
 qualifier. Neither was a fidelity error; both were seams the suite
 covered only by injecting their input. This is the standing lesson of
 the Input work and it is recorded above under R0424.
+
+### OPEN — **R0430 — Keymap Reachability Corrective** (2026-09-03)
+
+Opened the same day both Input releases froze, from Francesco's
+question "dove hai mappato il tasto help?". HELP was on HID usage
+`0x75` — named "Keyboard Help" in the usage page, present on no PC
+keyboard — so it was unreachable exactly as Right Amiga had been hours
+earlier. The audit that followed found the numpad `(` and `)` with no
+HID source at all (the PC numpad's top row is NumLock `/ * -` where the
+Amiga's is `( ) / *`).
+
+**The lesson, third occurrence in two days:** the keymap was verified
+exhaustively against the AHRM for *correctness of values* and never
+once for *reachability*. A HID usage that matches an Amiga key by NAME
+passes every value check and is still untypable. R0424's Right Amiga,
+R0430's HELP and the two parens are one defect family, and only the
+device found the first one.
+
+**The deliverable is the invariant, not the three entries.**
+`test_am_keymap` now requires every A500 raw code to be producible by a
+key a PC keyboard actually has — key-slot usages `0x04`–`0x65`, and
+modifier bits **0–6 only**. Excluding bit 7 (Right GUI) is the load-
+bearing clause: a large class of PC keyboards, the validation keyboard
+included, has no right Windows key, so an Amiga key reachable only
+through that bit is not reachable at all. With the clause, the
+invariant fails on R0424's original defect; without it, it would have
+passed it.
+
+Assignments, **Francesco's** (adapter positions, declared as such —
+there is no ground truth for which PC key should carry an Amiga key the
+PC does not have): HELP → **End**, KP `(` → **Insert**, KP `)` →
+**Home**. HELP *moves* rather than gaining an alias, because
+`am_keymap_validate` forbids two HID positions on one Amiga code.
+
+Four mutations, each caught (restore `0x75`; remove Insert; remove
+Home; remove the Menu→Right-Amiga entry). verify **143/143**. Files:
+`releases/R0430_Keymap_Reachability/`. **Gate 5 awaits Francesco's
+three-key check on the device** (`host/validation_report.md`); the
+`.uf2` is rebuilt.
 
 **REMAINING Input item — R-e (integration + bare-metal validation),
 not yet opened.** R0422's driver exists and R0424's firmware feeds it,
