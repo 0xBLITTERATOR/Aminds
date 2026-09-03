@@ -11,8 +11,13 @@
   still incomplete; the $0001 fact not propagated to the frozen suites
   and to four oracles), seven conditions C1–C7, the mechanism verified
   in every particular incl. the $0001 reset state by probe — all applied,
-  marked "*Gate 2 attempt 2: Bn/Cn/On*"**; awaiting the fresh blind
-  attempt 3 and Francesco's ratification (Manifest §4.1, §6.3).
+  marked "*Gate 2 attempt 2: Bn/Cn/On*"**; **Gate 2 attempt 3 (blind
+  Opus, `gate2_review_attempt3.md`): PASS WITH CONDITIONS — zero
+  blockers, eleven conditions C1–C11, all applied and marked "*attempt 3
+  Cn*"; attempt 2's items verified closed item by item; the sweep, the
+  fifteen bits, the $0001 reset state and the Copper gate re-derived
+  independently.** Awaiting Francesco's ratification (Manifest §4.1,
+  §6.3).
   Model: drafted on the session's model; Gate 0's dependency analysis
   escalates Gates 2 and 3 to Opus. Release document:
   `releases/R0429_Denise_Collisions/R0429_Denise_Collisions.md`.
@@ -117,8 +122,13 @@ code ≠ 0) and `in_window` already computed:
    question ADR-0038's C-DS4 left open.
 2. **Playfield presence (F-CX2, F-CX3).** For the ODD planes (1, 3, 5):
    cpf1 := AND over each plane i with ENBPi set of (code bit i−1 ==
-   MVBPi); vacuously TRUE with no odd plane enabled ("collisions will be
-   continuous"). Likewise cpf2 over the EVEN planes (2, 4, 6). (Spelled
+   MVBPi); vacuously TRUE with no odd plane enabled. Likewise cpf2 over
+   the EVEN planes (2, 4, 6). The corpus states only the ALL-disabled
+   case ("collisions will be continuous"); the per-playfield vacuous
+   case — ENBP1 alone leaves PF2 present everywhere, so bits 5–8 fire
+   wherever a sprite is — is a DERIVATION from node0026's "Playfield 1
+   is all odd-numbered ENABLED bitplanes" plus the AND structure,
+   labelled as convention **C-CX8** (*attempt 3 C10*). (Spelled
    cpf1/cpf2 — *attempt 2 O3*: `den_tick` already has `pf1`/`pf2` for
    `den_colour`'s dual-playfield codes, a different thing.) Note this
    is NOT R0427's colour code: a plane above BPU contributes 0 through
@@ -151,10 +161,16 @@ periods and is present in both (F-CX6 e). The evaluation is pure —
 reads the period's values, writes `clxdat` only — and its position after
 `den_sprites` makes the sprite presence of the same period available
 (D6 of ADR-0038: `den_sprites` is the one site that computes it). A bit
-set in a period is readable from the next CPU access (C-CX2); a read
-clears at its own cycle, and overlaps later in the same colour clock set
-bits after the clear (C-CX3: the read lands between ticks, as every CPU
-access does).
+set in a period is readable from the next CPU access (C-CX2). **The
+ordering of a CPU read against collisions is quantised to the colour
+clock (C-CX3 as restated by *attempt 3 C2*):** `den_tick` evaluates a
+colour clock's four periods atomically and every CPU access lands after
+the whole tick, so a read of CLXDAT sees the bits as of the end of the
+last completed colour clock and clears them there — never mid-clock.
+Real Denise sets bits per pixel and a read falls at a pixel position;
+this is a disclosed divergence of granularity, not a race (the Gate 1
+wording "a later overlap in the same colour clock" described a scenario
+the architecture forecloses).
 
 ### D4 — Conventions (owner R0429/this ADR; trigger)
 
@@ -162,10 +178,11 @@ access does).
 |---|---|---|
 | C-CX1 | collisions register only where the display window is open; sprite–sprite overlap in the border does not (D3) | hardware capture of two sprites overlapping in the border |
 | C-CX2 | a bit is set in the period the overlap occurs and readable from the next CPU access (D3) | hardware trace |
-| C-CX3 | a CPU read clears at its cycle; a later overlap in the same colour clock sets bits after the clear (D3) | hardware trace |
+| C-CX3 | collision/read ordering is quantised to the colour clock: a CPU read sees and clears the bits as of the end of the last completed colour clock, never mid-clock — a disclosed divergence of granularity from per-pixel hardware (D3; *attempt 3 C2*) | a hardware trace showing a CLXDAT read landing between two pixel positions of one colour clock |
 | C-CX4 | reset: CLXCON = CLXDAT = 0 (D1) | a source stating otherwise |
 | C-CX6 | a plane above BPU has no "bits present" for collision (R0427's masked code; C-DN3's family) (D3) | hardware capture of a collision against a plane outside BPU whose latch holds data |
 | C-CX7 | attachment does not alter collision: each channel by its own bits under ENSP (D3) | hardware capture of an attached pair against a playfield with ENSP clear |
+| C-CX8 | a playfield with NO enabled planes is vacuously present on its own (the per-playfield reading of the all-disabled rule — a derivation from node0026's "enabled" plus the AND) (D3) | a hardware capture with one playfield's planes enabled and the other's all disabled |
 
 **Register rows (*C10*, *attempt 2 C3/C4*):** this release ANSWERS the
 live register's C-DS4 row's trigger ("R0429's Gate 0 decides the window
@@ -174,8 +191,8 @@ it remains (presence per channel, attach or not — obligation 3 tests it),
 with a hardware trigger (a capture of an attached pair's presence under
 collision) and the milestone release flow as owner; it CLOSES the
 "F-SP11 after R0428" row (CLXCON/CLXDAT claimed by D2 — the list is
-complete); it OPENS C-CX1, C-CX2, C-CX3, C-CX4, C-CX6, C-CX7 with the
-owners and triggers above, and rows the two standing facts of the
+complete); it OPENS C-CX1, C-CX2, C-CX3, C-CX4, C-CX6, C-CX7, C-CX8 with
+the owners and triggers above, and rows the two standing facts of the
 Consequences in the register's own idiom for such facts — "trigger:
 none — a standing fact any future whole-chipset memcmp across time must
 respect; owner: the milestone release flow" — for the reset-state
@@ -183,11 +200,17 @@ respect; owner: the milestone release flow" — for the reset-state
 milestone release flow" for the no-early-out rule.
 
 C-CX5 of the record (odd/even split whatever DBLPF) is sourced, not
-conventional, and is D3 step 2.
+conventional, and is D3 step 2. **C-CX1 and Annex A.1's "rectangle
+test" (*attempt 3 C11*):** A.1 forbids REPLACING the bit test with a
+bounding-box test; C-CX1 GATES a bit-exact test by the display window —
+the test itself stays pixel-exact planar overlap; the two are not in
+conflict.
 
 ### D5 — Gate 3 bounds and Gate 4 obligations
 
-Gate 3 (Opus, `gate-new-mechanism-implementation`), bounds exhaustive:
+Gate 3 (Opus, `gate-new-mechanism-implementation`) — bounds complete as
+of HEAD 1df446f and re-derived at Gate 3 by re-running the recorded
+sweep (*attempt 3 C8*):
 
 - `include/aminds/am_chipset.h`: the two scalars; the CLXCON field macros
   (ENSP shift, ENBP shift, MVBP mask) and the CLXDAT bit names; the two
@@ -215,9 +238,16 @@ Gate 3 (Opus, `gate-new-mechanism-implementation`), bounds exhaustive:
 - **the claim sites R0429 falsifies — SWEPT (*attempt 1 B1; attempt 2
   B1* completed it). The sweep, run at HEAD 8f57918 and to be RE-RUN at
   Gate 3 before the edits:**
-  `LC_ALL=C /bin/grep -rn -a -i -E "clxcon|clxdat|collision|R0429|READ_EFFECT" src include tests tools docs/adr`
-  — 378 hits: 84 in this ADR and its record; **168 in one false-positive
-  family, the CPU/dispatch sense of "collision"** (`am_cpu.h`,
+  `LC_ALL=C /bin/grep -rn -a -i -E "clxcon|clxdat|collision|R0429|READ_EFFECT|DSKBYTR|read.and.clear|side.effect" src include tests tools docs/adr`
+  (*attempt 3 C3* widened the terms: claims about the READ_EFFECT class
+  phrased as "read and clear" / "side effect" / DSKBYTR were invisible
+  to the first list) — and, as a standing rule in the R0428 lesson's
+  shape, **every function whose body this release edits has its own
+  header comment re-read, whether or not the sweep matched it.** The
+  first command's 378 hits: 84 in this ADR (the record lives under
+  `releases/`, outside the swept paths — *C7*; the live register's 22
+  hits are the C-DS4/F-SP11 rows D4 owns, a decision not a gap); **168
+  in one false-positive family, the CPU/dispatch sense of "collision"** (`am_cpu.h`,
   `am_cpu.c`, the `test_cpu_*` suites incl. `test_cpu_dispatch_index.c`
   and `test_cpu_move_matrix.c`, `test_chipset_slot_grid.c`, `am_bus.h`,
   `test_machine_skeleton.c`, ADR-0015, ADR-0018 — opcode/dispatch
@@ -254,7 +284,19 @@ Gate 3 (Opus, `gate-new-mechanism-implementation`), bounds exhaustive:
   (ADR-0037 D9), so they keep the placeholder for one more release and
   not for ever") → claimed (*attempt 2 B1a* — the Gate 1 draft quoted a
   phantom pre-R0427 wording here); the DSKBYTR row comment "the table's
-  first READ_EFFECT row — the only" → "the first of two"; R0418's
+  first READ_EFFECT row - the only class in this enumeration that
+  answers a read AND changes the chip while doing it" → TRUE AS WRITTEN
+  ("the only" attaches to the class, and DSKBYTR stays the first row in
+  table order — *attempt 3 C4*; an optional clarifier "(CLXDAT $00E
+  joins at R0429, lower in the table)" may be inserted, the class
+  clause kept intact); the four "the FIRST register in this model with
+  both a readable value and a read effect" statements (`am_memory.c`,
+  `am_chipset.h`'s class comment, `test_disk_dma.c` twice) stay AS
+  WRITTEN — true for ever — and only the descriptions of the ROUTE and of
+  the class's membership are reworded (*attempt 3 C5*);
+  `am_chipset_custom_read_effect`'s own HEADER ("what follows is
+  node0193's Table 8-7, field by field, and nothing else") → the class's
+  two cases (*attempt 3 C3a* — the function D2 extends); R0418's
   port-rows comment "the corpus's only 'read and clear' is CLXDAT $00E,
   which is not ours" → dated to R0418 with "(claimed at R0429)"; the
   read-effect guard's "A select this entry point does not own" → the
@@ -277,8 +319,24 @@ Gate 3 (Opus, `gate-new-mechanism-implementation`), bounds exhaustive:
   `tests/machine/test_disk_dma.c`'s seven-row decode table naming
   DSKBYTR as READ_EFFECT: asserts nothing about the class's cardinality
   — true; the header's R0427/R0428 chronicle entries naming R0429 as
-  future — dated history (ADR-0038's chronicle precedent). **`docs/adr/`
-  hits, each annotated in place, dated, never rewritten** (*attempt 1
+  future — dated history (ADR-0038's chronicle precedent);
+  `am_chipset.c`'s SERDATR comment ("deliberately NOT the READ_EFFECT
+  class its neighbour DSKBYTR … belongs to") and `den_sprites`'s quoted
+  node0157 grouping sentence — true for ever (*C7*). **Suite headers
+  edited (*attempt 3 C3b/c*):** `test_denise_sprites.c`'s "WHAT IS
+  DELIBERATELY NOT ASSERTED" entry "COLLISION. CLXCON $098 and CLXDAT
+  $00E stay on the window's placeholder; R0429 reads den_spr and
+  den_code (ADR-0038 D7). This suite asserts that the placeholder is
+  still there." → all three clauses corrected (claimed at R0429; the
+  period's local presence; the suite now asserts the positive decode) —
+  so that file is edited in ONE assertion and ONE header entry;
+  `test_denise_playfield.c`'s header "ANY SPRITE PIXEL, PRIORITY OR
+  COLLISION. R0428 and R0429 (ADR-0037 D9)" → one clause — TWO
+  assertions and ONE header entry in that file. **A second false-positive
+  family (*C7*):** ADR-0026's three "collision" hits are F-BP6's
+  DMA-SLOT collision (BPLCON1 scroll vs sprite 7), unrelated to CLXDAT —
+  dismissed as a family. **`docs/adr/` hits, each annotated in place,
+  dated, never rewritten** (*attempt 1
   C7; attempt 2 B1c/d*): ADR-0037 D1's `den_code` row ("what R0429's
   collision logic … read"), D2's register-table row, D5's A.1
   disposition, D9's deferral row, Future implications; ADR-0038's
@@ -297,7 +355,10 @@ Gate 3 (Opus, `gate-new-mechanism-implementation`), bounds exhaustive:
   of CLXCON/CLXDAT — still true, one clause says so); ADR-0032's
   alternative (D) "SERDATR as READ_EFFECT — rejected" — a class-
   membership statement still true (the class has two members, neither
-  SERDATR), one clause says so;
+  SERDATR), one clause says so; ADR-0028's original F-SP11 list and its
+  two forward pointers, and ADR-0037's Amends/Ground-truth/Context/D4–D5
+  mentions of R0429 — dated forward references, covered by the D6/D5
+  annotations already prescribed, left as written (*C7*);
 - ADR annotations in place, every target named (*C7*): ADR-0028 D6
   (F-SP11 closed); ADR-0037 D2 (the table row), D5 (A.1 condition 1
   discharged — from the period's code, the value `den_code` stores), D9
@@ -326,9 +387,14 @@ read-effect path is exercised):
    alone over plane 1: bit 1 clear with ENSP1 = 0, set with ENSP1 = 1;
    sprite-to-sprite bits 9–14 for each pair combination; an attached
    pair's odd channel counts by its OWN bits (C-DS4, C-CX7).
-4. **Read-and-clear:** two consecutive bus reads of $DFF00E — the second
-   returns 0; bits set again after further pixels; `am_chipset_custom_read`
-   (the const path) never clears it (structural).
+4. **Read-and-clear** (*attempt 3 C1*): with CLXCON programmed so that
+   at least one playfield is ABSENT (ENBP1 set, MVBP1 = 1, no plane-1
+   bits, no sprite armed — which is what suppresses the continuous bit),
+   two consecutive bus reads of $DFF00E: the second returns 0 (the
+   second read's own colour clocks set nothing); with CLXCON = 0 the
+   second read returns $0001 again — the continuous rule, measured; bits
+   set again after further pixels; `am_chipset_custom_read` (the const
+   path) never clears it (structural).
 5. **Mode independence (node015C):** the same bitplane data with DBLPF
    = 0 and = 1, HAM and EHB: identical CLXDAT.
 6. **Copper:** a Copper MOVE to $00E changes nothing — refused by
@@ -338,8 +404,10 @@ read-effect path is exercised):
    in the border with the window closed for that line: bit 9 stays
    clear (bit 0 too, the window being closed); the same overlap inside
    the window: bit 9.
-8. **Hires:** a hires plane pattern against a lores sprite: the bit set
-   where any of the sprite pixel's two periods matches.
+8. **Hires:** a hires plane pattern against a lores sprite, bracketed by
+   clearing reads so a position and not an accumulation is measured
+   (*attempt 3 C1*): the bit set where any of the sprite pixel's two
+   periods matches.
 9. **Invariance, as four checkable claims (*B2*):** (i)
    `test_timing_master_clock.c`'s prefix memcmp up to
    `offsetof(am_chipset_t, den_hist)` still holds over 100 NOP steps and
@@ -353,8 +421,10 @@ read-effect path is exercised):
    script are byte-identical after a PAL frame (`test_ports.c`'s
    whole-chipset idiom keeps passing because both accumulate the same
    bit); (iv) the only pre-R0429 suites edited are the three D5 names —
-   `test_denise_playfield.c` in TWO assertions, `test_denise_sprites.c`
-   in one, `test_sprite_dma.c` in one header sentence (*attempt 2 B2*).
+   `test_denise_playfield.c` in TWO assertions and ONE header entry,
+   `test_denise_sprites.c` in ONE assertion and ONE header entry,
+   `test_sprite_dma.c` in one header sentence (*attempt 2 B2; attempt 3
+   C3*).
 10. **Structural:** `den_collide` at one site after `den_sprites`; the
     two reset lines; `clxdat` written only by `den_collide` and the
     read-effect path.

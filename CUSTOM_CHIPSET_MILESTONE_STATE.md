@@ -1215,8 +1215,21 @@ clearing reads and "any in-window period"; C1 the Alternatives' node015B
 over-reading; C2 DENISEID is node0060's one read row above $040; C3
 C-DS4 re-rowed, not closed; C4 owners/triggers for the two standing
 facts; C5 the release document's stale "D8"; C6 three guard comments;
-C7 the bound-guard clause — all applied 2026-09-03; attempt 3 launched
-blind).** The Denise phase's last element:
+C7 the bound-guard clause — all applied 2026-09-03; attempt 3 PASS
+WITH CONDITIONS, zero blockers, eleven text conditions applied: C1
+obligations 4/8 need CLXCON programmed / bracketing clearing reads; C2
+C-CX3 restated as the colour-clock granularity of read-vs-collision
+ordering (the "same-clock race" cannot occur); C3 the sweep's terms
+widened (DSKBYTR, read-and-clear, side-effect) and a standing rule —
+every edited function's header re-read — plus the read-effect header,
+the R0428 suite's header entry and the R0427 suite's header; C4/C5 the
+true DSKBYTR "first"/"only class" claims kept as written; C6 the
+record's A-iv-ter method shown; C7 residual hits and ADR-0026's F-BP6
+DMA-slot "collision" family named; C8 "exhaustive" dropped; C9 the
+release document's "displayed pixel" → "in-window period"; C10 the
+per-playfield vacuous case labelled a derivation, C-CX8; C11 C-CX1 vs
+Annex A.1's rectangle test distinguished) — STOPPED, AWAITING
+FRANCESCO'S RATIFICATION OF ADR-0039.** The Denise phase's last element:
 CLXCON ($098) and CLXDAT ($00E, the window's second READ_EFFECT register)
 computed per hires period inside `den_tick` from R0427's planar codes and
 R0428's per-channel presence — the machine-visible effect Exec §18.3

@@ -1,10 +1,10 @@
 # R0429 — Denise, part 3: collision detection (CLXCON / CLXDAT)
 
-**Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
-Gate 0 complete; Gate 1 ADR-0039 drafted; Gate 2 attempts 1 and 2 (blind
-Opus) FAIL with bounded remediation, both remediated (attempt 2 proved
-the reset-state CLXDAT = $0001 by probe and completed the sweep);
-attempt 3 launched blind. The third and last release of the Denise
+**Status:** **OPEN — Gate 2 REVIEW COMPLETE 2026-09-03, awaiting
+Francesco's ratification of ADR-0039.** Gate 0 complete; Gate 1 ADR-0039
+drafted; Gate 2 attempts 1 and 2 (blind Opus) FAIL with bounded
+remediation, both remediated; attempt 3 PASS WITH CONDITIONS (eleven
+text conditions, applied). The third and last release of the Denise
 phase. **Date opened:** 2026-09-03. Written at kickoff (Manifest §30.3).
 **Milestone:** Custom Chipset. **ADR:** a new ADR (Gate 1), blind-reviewed
 (Gate 2), ratified before implementation (§4.1, §6.3). **Model policy:**
@@ -53,7 +53,8 @@ stale "D8" pointer).
 
 With all bitplanes disabled in CLXCON — which is the RESET state, so an
 unprogrammed machine reads CLXDAT = $0001 from reset onward — bit 0
-(PF1–PF2) sets on every displayed pixel ("continuous"); with ENBP1 set and MVBP1 = 1, a
+(PF1–PF2) sets on every in-window period — BPU = 0 included, "displayed
+pixel" or not ("continuous"; *Gate 2 attempt 3, C9*); with ENBP1 set and MVBP1 = 1, a
 playfield-1 collision with sprite 0 registers exactly where plane 1 is 1
 under a non-transparent sprite-0 pixel; odd sprites join only under
 ENSPx; CLXDAT reads its accumulated bits and reads 0 immediately after;
@@ -81,5 +82,13 @@ Unchanged.
   second decode-table site, `test_ports.c`, ADR-0028's C-13, the
   168-hit CPU "collision" false-positive family unnamed; B2 the $0001
   fact not propagated — both frozen suites go red, four "bit not set"
-  oracles need clearing reads; C1–C7), all applied; attempt 3 launched
-  blind. **Gate 3/4/5:** as R0428.
+  oracles need clearing reads; C1–C7), all applied. Attempt 3 blind
+  Opus — PASS WITH CONDITIONS, zero blockers, eleven text conditions (C1
+  obligations 4/8's oracles; C2 C-CX3 as a granularity convention; C3
+  the sweep's terms widened and the header re-read rule, three more
+  sites; C4/C5 true DSKBYTR claims kept; C6 the record's A-iv-ter
+  method; C7 residual hits and a second false-positive family; C8 the
+  "exhaustive" heading; C9 this document's "displayed pixel"; C10 the
+  per-playfield vacuous case as C-CX8; C11 C-CX1 vs Annex A.1's
+  rectangle test), applied. Now: Francesco's ratification — the
+  release's only pause. **Gate 3/4/5:** as R0428.

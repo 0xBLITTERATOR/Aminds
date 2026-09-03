@@ -162,14 +162,25 @@ qualifier (*Gate 2 attempt 2, C1* corrected this record's first
 reading); R0427's planar codes are 0 outside the window (border), so
 playfield collisions cannot occur there; sprite-sprite overlap outside
 the window → convention C-CX1. (b) The exact instant a bit becomes readable relative
-to the pixel: silence → the period it occurs (C-CX2). (c) Whether a CPU
-read and a same-cycle collision race: the read returns the bits as of
-its cycle and clears them; a collision in the same colour clock after
-the read lands after the clear (the tick order) — convention C-CX3. (d)
+to the pixel: silence → the period it occurs (C-CX2). (c) At what granularity a CPU read is ordered against collisions: the
+model's `den_tick` evaluates a colour clock's four periods atomically
+and a CPU access lands after the tick, so a read sees and clears the
+bits as of the end of the last completed colour clock — a disclosed
+divergence of granularity from per-pixel hardware, convention C-CX3
+(*Gate 2 attempt 3, C2* — the first wording described a same-clock race
+the architecture forecloses). (d)
 Reset value: no statement → 0 (C-CX4). (e) Hires: a "pixel position" is
 the playfield's finest — the evaluation runs per hires period; sprite
 presence spans two periods (lores objects) — a reading of node015B's
 "pixel position", not a silence (F-CX1).
+
+*A-iv-ter, the method behind the absences above (*Gate 2 attempt 3,
+C6*): each absence was re-checked on the flattened corpus (newlines
+collapsed, tags stripped, entities decoded) — "attach" and "collision"
+co-occur in no node but two index pages; "window"/"border" and
+"collision" likewise; no "reset"/"power-up" statement occurs within a
+node that names CLXCON or CLXDAT; no statement relates a CPU read's
+instant to a pixel position.*
 
 ## Family B
 
@@ -184,7 +195,7 @@ presence spans two periods (lores objects) — a reading of node015B's
 |---|---|---|
 | C-CX1 | collisions are evaluated only where the display window is open (both operands are "on the screen"); sprite-sprite overlap outside the window does not register | hardware capture of two sprites overlapping in the border |
 | C-CX2 | a bit is set in the hires period the overlap occurs and is readable from the next CPU access | hardware trace |
-| C-CX3 | a read clears the register at the read's cycle; overlaps later in the same colour clock set bits after the clear | hardware trace |
+| C-CX3 | collision/read ordering quantised to the colour clock (the read sees and clears the bits as of the end of the last completed colour clock) — restated at Gate 2 attempt 3 | a hardware trace of a CLXDAT read landing between two pixel positions of one colour clock |
 | C-CX4 | reset: CLXCON = CLXDAT = 0 | a source stating otherwise |
 | C-CX5 | with DBLPF = 0 the playfield-1/playfield-2 split for collision is still odd/even planes (node015C's own statement — sourced, listed for completeness) | — |
 
