@@ -67,9 +67,10 @@ clipped|arm(ed|s)? the sprite|CLXCON|CLXDAT|collision
 **156 of 745 nodes** have body hits; every one is dispositioned below.
 Nothing was excluded by chapter or relevance. Four nodes cited in the
 Findings carry no sweep term and are R0427's inherited sources, read
-there and re-read here: node004C (Copper horizontal resolution and
-blanking), node0070 (DIWSTRT $81), node0072 (the DDF/DIW arithmetic),
-node02D4 (Figure 6-9) (*attempt 2 C1*).
+there and re-read here: node0070 (DIWSTRT $81), node0071 (DIWSTOP —
+where the window's 448 and 244 come from), node0072 (the DDF/DIW
+arithmetic), node02D4 (Figure 6-9) (*attempt 2 C1; attempt 3 C6* —
+node004C is not cited by any finding here and is R0427's only).
 
 **A-iv-quater (figures by link).** Chapter 4's thirteen figures
 (node01AD: 4-1 … 4-13) are ASCII inside their nodes except **4-11
@@ -348,8 +349,13 @@ one system the window's edge is 129. (2) The vertical case shows chapter
 4's offsets are raw register values where they can be checked (44 = $2C);
 horizontally 64 is 129 halved, and node02D2's own comment on `MOVE.W
 #$2C81,DIWSTRT` says so: "Horizontal start * 2 in low byte" — chapter
-4's "64" is the POS-byte figure (SH8-1 = HSTART ≫ 1), not a lores
-position. (3) node02D3 (sprite_move.asm) bounces the ship "whenever it
+4's WINDOW OFFSET "64" is the window register's value halved. *(Attempt
+3 C1 corrected this record's first explanation, "the POS byte SH8-1":
+chapter 4's sprite X values are HSTART itself — the spaceship's POS
+byte $60 = 96 encodes HSTART 192, which is exactly the chapter's X =
+128 + 64 — so the chapter's error is adding a HALVED window offset to
+an UNHALVED sprite axis, which leaves its "H = 128" 65 short of the
+truth, not a halved sprite coordinate.)* (3) node02D3 (sprite_move.asm) bounces the ship "whenever it
 reaches an edge" over POS bytes 64…215 = HSTART 128…430 (16 wide:
 128–143 … 430–445) against the 129…448 window: under offset 0 it touches
 the left edge (one pixel clipped) and stops three pixels short of the
@@ -360,8 +366,9 @@ in horizontal blanking. The first version's discriminator ("a sprite at
 X = 64 would be inside blanking under offset 0") assumed the chapter's
 64 was on the true axis — the point in dispute. **So: HSTART h displays
 from lores position h; chapter 4's "add 64" / "H = 128" prose is a
-RECORDED OUTLIER (the halved figure); C-DS1 keeps only the ±1 pipeline
-residual the corpus cannot settle, with the same hardware trigger.**
+RECORDED OUTLIER (a halved window offset applied to the true sprite
+axis); C-DS1 keeps only the ±1 pipeline residual the corpus cannot
+settle, with the same hardware trigger.**
 
 ### F-DS5 — Colour codes, registers, attachment (node00BC, node00B9, node00C8, node00B7, node00C2, node00D0, node00C6, node00CE, node00BB, node00C4, node0053)
 
@@ -522,7 +529,8 @@ well-defined either way because `spr_tick` lands the words before
 | Figure 6-9's "five clocks … $45" | vs node0072's arithmetic and the standard DDF/DIW pairs (R0427 F-DN7) | arithmetic governs (a worked system over a single box); recorded against C-DN10 (F-DS11) |
 | Figure 4-13's second "ARM" label near the DATB load decode | vs node0040/node00C7/node00C8 (DATA arms) | text ×3 governs; DATA arms |
 | node00C8's "Comparator" bullet: "compares the value of the beam counter to the Y value in the position register SPRxPOS … the comparator issues a load signal to the serial-to-parallel converter" | vs Figure 4-13 (the comparator is against SPRxPOS horiz.), node0040 ("whenever the beam counter equals the sprite horizontal position value") and node00C8's own later bullets | the horizontal reading governs for the per-line load (figure + register summary + the node's own detail bullets); the Y comparison is the DMA channel's VSTART test (F-SP4) — *Gate 2 attempt 1, C5* |
-| chapter 4's horizontal offset 64 ("pixel 64 to 383", "94 + 64 = 158", "H = 128" for HSTART 192) | vs chapter 3's $81 = 129 on the SHARED (0,0) axis (node00B1, node006F), node02D2's "Horizontal start * 2 in low byte", node02D3's bounce limits | the register-level and program-level statements govern: offset 0; chapter 4's "add 64" is a RECORDED OUTLIER — the halved (POS-byte) figure (F-DS4 re-adjudicated at Gate 2 attempt 2, B1) |
+| chapter 4's horizontal offset 64 ("pixel 64 to 383", "94 + 64 = 158", "H = 128" for HSTART 192) | vs chapter 3's $81 = 129 on the SHARED (0,0) axis (node00B1, node006F), node02D2's "Horizontal start * 2 in low byte", node02D3's bounce limits | the register-level and program-level statements govern: offset 0; chapter 4's "add 64" is a RECORDED OUTLIER — the window's register value halved, added to an unhalved sprite axis (F-DS4 re-adjudicated at Gate 2 attempt 2 B1; mechanism corrected at attempt 3 C1) |
+| node00C8 "Writing to the sprite control registers disables the horizontal comparator circuitry. This prevents the system from sending any output from the data registers to the serial converter or to the screen" | vs Figure 4-13, whose ARM latch reset gates only the load L into the converters | the block diagram governs: a CTL write stops further loads; a converter already shifting finishes its sixteen bits (ADR-0038 C-DS10, hardware trigger) — *attempt 3 C5* |
 | node00CE "only when their edges overlay one another" | vs node00C6's revert rule (17–19 / 20, 24, 28) | the same four-bit rule with the partner's bits 0; no overlap test (F-DS5) |
 | SRC-3 (CTL bit 3) | node00BB "6-3 make zero" vs node003F "06-04" | ECS's SHSH0 explains the gap; still not consumed (F-DS12) |
 | node00B2 "X … from 0 to 447" | vs nine bits (0–511) | the usable range as the chapter states it; the register holds nine bits; no model rule rests on 447 |
@@ -562,7 +570,8 @@ a new per-period record → **Opus for Gates 2 and 3.**
 D1 state (per channel: two 16-bit converters and a bit counter, the
 match position; a per-period presence buffer); D2 no new registers
 (BPLCON2's low bits consumed); D3 the per-period sprite pipeline
-(comparison at lores resolution against p − 65, load, shift once per
+(comparison at lores resolution against p — one axis with the window,
+offset 0, after Gate 2 attempt 2 — load, shift once per
 lores pixel, code, attach); D4 the priority resolver; D5 the merge into
 `den_tick` and the presence record; D6 order (`spr_tick` before
 `den_tick` becomes a constraint); D7 conventions C-DS1–C-DS8; D8 bounds

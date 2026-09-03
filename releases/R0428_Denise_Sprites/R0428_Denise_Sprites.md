@@ -1,13 +1,13 @@
 # R0428 — Denise, part 2: sprite serializers, priority, and the merge
 
-**Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
-Gate 0 complete; Gate 1 ADR-0038 drafted; Gate 2 attempts 1 and 2 (blind
-Opus) FAIL with bounded remediation, both remediated (attempt 2 corrected
-the sprite/window axis to offset 0); attempt 3 launched blind. The second
-release of the Denise phase, opened after R0427 (Denise playfield)
-froze; F-SP11's elements 1, 2 and the BPLCON2 half of 4 (R0412) are this
-release's. **Date opened:** 2026-09-03. Written at kickoff (Manifest
-§30.3).
+**Status:** **OPEN — Gate 2 REVIEW COMPLETE 2026-09-03, awaiting
+Francesco's ratification of ADR-0038.** Gate 0 complete; Gate 1 ADR-0038
+drafted; Gate 2 attempts 1 and 2 (blind Opus) FAIL with bounded
+remediation, both remediated (attempt 2 corrected the sprite/window axis
+to offset 0); attempt 3 PASS WITH CONDITIONS (eight text conditions,
+applied). The second release of the Denise phase; F-SP11's elements 1, 2
+and the BPLCON2 half of 4 (R0412) are this release's. **Date opened:**
+2026-09-03. Written at kickoff (Manifest §30.3).
 **Milestone:** Custom Chipset. **ADR:** a new ADR is expected (Gate 1),
 blind-reviewed at Gate 2, ratified by Francesco before implementation
 (Manifest §4.1, §6.3). **Model policy:** decided once by Gate 0's
@@ -72,9 +72,11 @@ playfield alone).
 
 ## Expected behaviour
 
-The manual's own vectors: the spaceship sprite (node00B8/00C6) at
-V = 65, H = 128 appears with its transparent pixels showing the
-background, the attached version with fifteen colours from registers
+The manual's own vectors: the spaceship sprite (node00B8/00C6) —
+"V = 65, H = 128" in the chapter's prose, i.e. VSTART 109 and HSTART 192
+on the register axis, 63 lores pixels into the standard window (the
+chapter's horizontal offset is a halved figure; ADR-0038 C-DS1) —
+appears with its transparent pixels showing the background, the attached version with fifteen colours from registers
 17–31; sprite_display.asm's display; Figure 7-3's disappearing sprite
 under PF1P = 0 / PF2P = 2 with PF2PRI = 1; overlapped sprites (Figure
 4-11) with the lower number in front; a sprite clipped by the window;
@@ -107,5 +109,12 @@ Kickstart 1.3 target; PAL, OCS Agnus 8371, OCS Denise 8362.
   with bounded remediation (B1 the sprite/window offset is 0, not +65 —
   sprite_move.asm's bounce limits and the shared (0,0) axis decide; B2
   C-DS7 had no mechanism — converters keep shifting across the line
-  boundary; C1–C6), all applied; attempt 3 launched blind.
+  boundary; C1–C6), all applied. Attempt 3 blind Opus — PASS WITH
+  CONDITIONS, zero blockers, eight text conditions (C1 the outlier's
+  mechanism — a halved window offset on an unhalved sprite axis; C2 a
+  stale "p − 65" in the record; C3 two more claim sites; C4 ADR-0037
+  C-DN8's definition annotated; C5 a CTL write mid-shift — C-DS10; C6
+  the inherited citations; C7 obligation 8's numbers and the vertical
+  case; C8 this document's "V = 65, H = 128"), applied. Now: Francesco's
+  ratification — the release's only pause.
 - **Gate 3 / 4 / 5:** as R0427.

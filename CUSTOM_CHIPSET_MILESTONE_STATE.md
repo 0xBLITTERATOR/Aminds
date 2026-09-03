@@ -444,7 +444,7 @@ range is not an enumeration** — every live item is listed.
 | **C-DN5** (a serializer with no BPL1DAT reload runs dry after 16 pixels and emits 0 — BPLEN-off with BPU ≠ 0 shows COLOR00; node00BE's vertical bar is a SPRITE fact, R0428's) | convention, R0427 (D3) | trigger: hardware capture of a BPLEN-off display with BPU ≠ 0; owner: the milestone release flow |
 | **C-DN6** (reset: COLORxx, BPLCON1/2, serializers, history, hold, buffers all 0; COLOR stored masked to 12 bits; `den_units` = 80 after `am_machine_reset` by the reset's tick structure) | convention, R0427 (D1) | trigger: a source stating a non-zero reset value or a readable upper nibble; owner: the milestone release flow |
 | **C-DN7** (a BPL1DAT load while serializing replaces the serializers at once, same latency) | convention, R0427 (D3) | trigger: hardware trace of a CPU-written BPL1DAT mid-word; owner: the milestone release flow |
-| **C-DN8** (the Display Representation = the last completed line, double-buffered, colour + planar code per hires period, pointers borrowed until the next line boundary; the Exec §18.3 publication boundary = option (b), decided at R0427's Gate 2 and confirmed three times; Exec §18.3's "priority feeds machine state" sentence corrected — Francesco's to amend in that document) | decision, R0427 (D5) | trigger: measured Core 0 per-line video cost on the Pi 4 exceeding the Platform Output line budget — remedy on the presentation side, never moving HAM out of the machine; owner: **the Platform Output ADR** |
+| **C-DN8** (the Display Representation = the last completed line, double-buffered, colour + planar code per hires period — *+ sprite presence per period from R0428, ADR-0038 D5* — pointers borrowed until the next line boundary; the Exec §18.3 publication boundary = option (b), decided at R0427's Gate 2 and confirmed three times; Exec §18.3's "priority feeds machine state" sentence corrected — Francesco's to amend in that document) | decision, R0427 (D5) | trigger: measured Core 0 per-line video cost on the Pi 4 exceeding the Platform Output line budget — remedy on the presentation side, never moving HAM out of the machine; owner: **the Platform Output ADR** |
 | **C-DN9** (BPLCON1 delay unit = one lores pixel = two hires periods in both modes) | convention, R0427 (D3) | trigger: hardware trace of hires scroll; owner: the milestone release flow |
 | **C-DN10** (F-DN7's fetch-to-display latency rendered as a fixed 6-period tap after the BPL1DAT landing, both resolutions — a labelled inference from node0072's 8.5/4.5 arithmetic; *R0428 Gate 0: Figure 6-9's text box says the $38 fetch is displayable at $45, 4.5 CCK later — a recorded outlier, the arithmetic and the standard DDF/DIW pairs govern, F-DS11 — the convention now stands over a corpus CONFLICT, not a silence*) | convention, R0427 (D3) | trigger: a hardware or Visual-derived trace of the first pixel against the BPL1DAT landing, OR a third primary statement placing the first pixel (R0428 Gate 2 C7 added the cheaper trigger); owner: the milestone release flow |
 | **Figure 6-9 not re-opened at R0427** — **CLOSED at R0428's Gate 0**: decoded in pure Python into two viewable halves and read; it carries a text box ("Five clocks … $38 → $45") that conflicts with R0427's F-DN7/C-DN10 by 4.5 colour clocks — recorded as a Family-B outlier against node0072's worked arithmetic (R0428 record F-DS11); C-DN10 unchanged, its row gains the source | closed, R0428 | closed |
@@ -1054,8 +1054,9 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW coordinate relation derived (+65 at Gate 0, corrected to offset 0 at Gate 2 attempt 2), the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 (ADR-0038) DRAFTED 2026-09-03, Gate 2 IN
-PROGRESS (attempts 1 and 2 FAIL with bounded remediation, both
-remediated; attempt 3 launched blind).** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
+REVIEW COMPLETE 2026-09-03 (attempts 1 and 2 FAIL with bounded
+remediation, both remediated; attempt 3 PASS WITH CONDITIONS, conditions
+applied) — STOPPED, AWAITING FRANCESCO'S RATIFICATION OF ADR-0038.** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
 D1 eight converter pairs + a held two-bit latch + a per-period presence
 buffer; D3 the sprite phase inside `den_tick` between R0427's steps 5
 and 6 (equality match at lores position HSTART — one axis with the
@@ -1102,7 +1103,24 @@ boundary (no clamp, no source for one), obligation 9b added; C1
 node006F's disposition → USED, four inherited citations named; C2 three
 more claim sites dispositioned; C3 pf1/pf2 = 0 outside dual mode; C4
 this paragraph's "steps 4 and 6" → 5 and 6; C5/C6 folded. The model now
-adds NO constant.** The
+adds NO constant. Attempt 3 (blind Opus, `gate2_review_attempt3.md`):
+PASS WITH CONDITIONS — zero blockers, attempt 2's items closed on the
+merits (offset 0 re-derived independently), the sweep reproduced
+exactly; eight text conditions applied 2026-09-03: C1 the outlier's
+mechanism corrected (chapter 4 adds a HALVED window offset to the true
+sprite axis — the spaceship's POS byte $60 is HSTART 192 = the chapter's
+own X; the record's "POS byte halved" explanation withdrawn); C2 the
+record's stale "p − 65"; C3 two more claim sites (the `den_colour` "no
+sprites in this release" comment; the accessor doc block); C4 ADR-0037
+C-DN8's definition gains "+ sprite presence" (annotated; row below); C5
+a CTL write mid-shift lets the current sixteen bits finish — Figure
+4-13's latch gates only the load; node00C8's "or to the screen" the
+recorded outlier — C-DS10; C6 node0071 named among the inherited
+citations, node004C removed; C7 obligation 8's numbers explicit (445 vs
+448; the vertical 44…243 case as the strongest axis evidence); C8 the
+release document's "V = 65, H = 128" qualified.** Next: **Francesco's
+ratification of ADR-0038** — the only pause. After it: Gate 3 on Opus
+within D8's bounds, Gate 4, Gate 5; then R0429 (collisions). The
 Denise phase's second release, opened autonomously after R0427 froze
 (the standing rule): sprite serializers and comparators, attach, colours
 16–31, fixed sprite priority, the BPLCON2 placements, the merge into the

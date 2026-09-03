@@ -8,8 +8,12 @@
   (blind Opus, `gate2_review_attempt2.md`) returned FAIL with bounded
   remediation — two blockers B1–B2 (the sprite/window offset is 0, not
   +65; C-DS7 had no mechanism), six conditions C1–C6 — all applied,
-  marked "*Gate 2 attempt 2: Bn/Cn*"**; awaiting the fresh blind attempt
-  3 and Francesco's ratification (Manifest §4.1, §6.3).
+  marked "*Gate 2 attempt 2: Bn/Cn*"**; **Gate 2 attempt 3 (blind Opus,
+  `gate2_review_attempt3.md`): PASS WITH CONDITIONS — zero blockers,
+  eight text conditions C1–C8, all applied and marked "*attempt 3 Cn*";
+  attempt 2's items verified closed on the merits, the Gate 0 sweep
+  reproduced exactly.** Awaiting Francesco's ratification (Manifest
+  §4.1, §6.3).
   Model: drafted on the session's model; the Gate Model Policy escalates
   R0428 to Opus for Gates 2 and 3 by Gate 0's dependency analysis.
   Release document: `releases/R0428_Denise_Sprites/R0428_Denise_Sprites.md`.
@@ -30,7 +34,9 @@
   and the accessor a third pointer; the `spr_tick` → `den_tick` order
   becomes a CONSTRAINT, as D6 predicted); ADR-0037 C-DN2 (the HAM hold
   is the PLAYFIELD path's output, refined by C-DS9 — annotated in
-  place). ADR-0026, ADR-0036, ADR-0015: not touched (no fetch, no bus,
+  place); ADR-0037 C-DN8 (the Display Representation's definition,
+  "colour + planar code per hires period", gains "+ sprite presence" —
+  annotated in place and in the live register's row, *attempt 3 C4*). ADR-0026, ADR-0036, ADR-0015: not touched (no fetch, no bus,
   no memory access in this release).
 - **Ground truth:** AHRM chapter 4 (nodes 00AE–00D1) read in full,
   chapter 7's priority nodes (0155–0159), Appendix A/B (003F, 0040,
@@ -124,8 +130,12 @@ state (§14.2, §15.6).
      corpus decides for 0: node00B1 and node006F declare one (0,0) axis
      for sprites and the window, in which the window's edge is DIWSTRT
      $81 = 129; node02D2's own comment calls that value "Horizontal
-     start * 2 in low byte", i.e. chapter 4's "64" is the register value
-     HALVED — the POS byte SH8-1, not a lores position; and node02D3,
+     start * 2 in low byte", i.e. chapter 4's WINDOW OFFSET "64" is the
+     window's register value HALVED (129/2), while chapter 4's sprite X
+     values are HSTART itself in lores — the spaceship's POS byte $60 =
+     96 is HSTART 192 = the chapter's own X (*attempt 3 C1* corrected
+     the mechanism: the chapter adds a halved window offset to an
+     unhalved sprite axis, so its "H = 128" is 65 short); and node02D3,
      sprite_move.asm, bounces the ship over POS bytes 64…215 = HSTART
      128…430 against the 129…448 window, touching both edges under
      offset 0 and running off the line under +65; C-DS1 keeps only the
@@ -136,7 +146,15 @@ state (§14.2, §15.6).
      A match while a converter is still shifting reloads it (C-DS2).
      The comparison is an EQUALITY at one lores position per line
      (F-DS13); an unarmed channel never matches (node0040: "Writing to
-     the SPRxCTL register disables the sprite").
+     the SPRxCTL register disables the sprite"). **A CTL write while a
+     converter is shifting (*attempt 3 C5*):** it clears `spr_armed`
+     (R0412), so no FURTHER load happens; the current sixteen bits
+     finish shifting — Figure 4-13 wires the ARM latch's reset only into
+     the AND that gates the load L, not into the converters; node00C8's
+     prose "This prevents the system from sending any output from the
+     data registers to the serial converter or to the screen" reads the
+     other way and is recorded as the outlier (a block diagram over a
+     gloss — C-DS10, with a hardware trigger).
    - **Shift.** If `spr_sr_left[n]` > 0: `spr_out[n]` := (bit 15 of
      `spr_sr_b[n]`) ≪ 1 | (bit 15 of `spr_sr_a[n]`); both converters
      ≪= 1; `spr_sr_left[n]` −= 1. Else `spr_out[n]` := 0 (the converter
@@ -309,7 +327,13 @@ with these bounds, exhaustive:
   an R0428 entry, and its R0427 entry's "There is still no sprite pixel,
   no priority and no collision (R0428/R0429)" is DATED history, left as
   written with this reason (ADR-0037 D2's chronicle precedent).
-  Three more sites from attempt 2's sweep (*C2*): `am_chipset.c`'s
+  Two more from attempt 3's sweep (*attempt 3 C3*): `am_chipset.c`'s
+  `den_colour` comment "with no sprites in this release the rule is
+  exactly front-then-back-then-background" → reworded (the sprite merge
+  follows in `den_sprites`); the `am_display_line_t` doc block ("its
+  12-bit colours, its six-bit planar codes, its length and the line
+  number") → gains the presence buffer. Three more sites from attempt
+  2's sweep (*C2*): `am_chipset.c`'s
   C-DN5 comment ("node00BE's vertical bar … is R0428's") → present
   tense ("is R0428's, rendered by `den_sprites`"); `am_chipset.h`'s
   `spr_armed` entry's "R0427 makes the PLAYFIELD pipeline and merges no
@@ -337,7 +361,8 @@ with these bounds, exhaustive:
   `den_hold` assigned from the playfield colour at exactly one site;
 - ADR annotations in place: ADR-0028 (the four-element F-SP11
   accounting of the Amends header), ADR-0037 (D5 buffer/accessor, D6
-  constraint, C-DN2 refinement, step 6's one-assignment change);
+  constraint, C-DN2 refinement, C-DN8's definition, step 6's
+  one-assignment change);
 - no other file; `test_denise_playfield.c` is NOT edited — a machine
   with no sprite armed must produce the identical Display Representation
   (obligation 10).
@@ -347,8 +372,9 @@ Gate 4 acceptance, white-box on the Display Representation:
 1. **sprite_display.asm as a real program** (the R0427 method): the
    spaceship (node00BD's data): lines 109–113 (VSTART $6D), **lores
    positions 192–207** (HSTART 192 = POS byte $60 ≪ 1; the listing's own
-   "V = 65, H = 128" comment is the manual's halved horizontal
-   arithmetic — the ship lands 63 lores pixels into the window, *B1*)
+   "V = 65, H = 128" comment adds chapter 4's halved window offset 64 to
+   the true sprite axis — the ship actually lands 63 lores pixels into
+   the 129-based window, *B1/attempt 3 C1*)
    show node00BC's codes
    → COLOR17 $0FF0 / COLOR18 $00FF / COLOR19 $0F0F, code-0 pixels
    showing the playfield (bitplane $FFFF → COLOR01 $0000) and, outside
@@ -388,13 +414,21 @@ Gate 4 acceptance, white-box on the Display Representation:
 8. **Coordinate axis (C-DS1, *B1*):** HSTART 129 puts the sprite's
    first pixel at lores position 129 = DIWSTRT $81's first window pixel;
    HSTART 128 puts it one pixel left of it, clipped; SH0 moves it one
-   lores pixel. **node02D3's own limits as a second oracle:** with
-   sprite_move.asm's constants, POS byte 64 (HSTART 128) leaves the
-   leftmost pixel one position outside the window and byte 215 (HSTART
-   430) leaves the rightmost three positions inside it (445 < 448) — the
-   cheapest regression test for the axis.
+   lores pixel. **node02D3's own limits as a second oracle (*attempt 3
+   C7* made the numbers explicit):** with sprite_move.asm's constants,
+   POS byte 64 (HSTART 128) puts the sprite's pixels at 128–143 — the
+   leftmost one position outside the window that opens at 129; POS byte
+   215 (HSTART 430) puts them at 430–445, the rightmost at 445 with
+   positions 446 and 447 free before HSTOP's 448; and vertically, VSTART
+   44…238 with VSTOP = VSTART + 6 puts the sprite's last line at 243 =
+   the window's last line (DIWSTOP $F4 → 244 exclusive) — the vertical
+   axis coinciding with the register's exactly is the strongest evidence
+   that the horizontal one does too.
 9. **HAM hold (C-DS9):** a HAM line with a sprite over it — the pixels
    right of the sprite are what they would be without the sprite.
+9c. **CTL mid-shift (C-DS10, *attempt 3 C5*):** a CTL write in the
+   middle of a sprite's sixteen pixels — the remaining pixels still
+   emitted on this line, nothing on the next.
 9b. **Line-end crossing (C-DS7, *attempt 2 B2/C5*):** a sprite matching
    at lores 450 emits its first pixels at the end of line N and the
    remainder at positions 0… of line N+1, presence recorded in both
@@ -426,6 +460,7 @@ Gate 4 acceptance, white-box on the Display Representation:
 | C-DS7 | a sprite whose 16 pixels cross the line's end continues into the next line's first positions — the converters have no line-end reset, R0427's boundary rule applied unchanged (D3; *attempt 2 B2*: the Gate 1 row said "cut", which D3 never implemented) | hardware capture of a sprite matched near the line's end |
 | C-DS8 | ATT, PF1P/PF2P/PF2PRI read per period (D3, D4) | hardware trace |
 | C-DS9 | the HAM hold follows the playfield path's colour, not the merged colour (D4) | a hardware capture of a HAM line with a sprite over it |
+| C-DS10 | a CTL write mid-shift stops further loads but lets the current sixteen bits finish (Figure 4-13's latch gates only the load; node00C8's "or to the screen" recorded as the outlier) (D3) | hardware trace of a CTL write during a sprite's sixteen pixels |
 
 ## Alternatives considered and rejected
 
