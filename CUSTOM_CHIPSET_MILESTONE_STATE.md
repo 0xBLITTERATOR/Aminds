@@ -21,7 +21,15 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0426** (BLITTER — the last Agnus DMA engine:
+**Last frozen release: R0427** (DENISE PLAYFIELD — the machine's first
+pixels: ADR-0037 ratified 2026-09-03, implemented on Opus, frozen the
+same day — six serializers loaded by BPL1DAT, the history tap for the
+fetch-to-display latency and BPLCON1 scroll, the 32-colour table,
+single/dual/HAM/EHB selection, the display window and border, and the
+Display Representation — the last completed line, colour + planar code
+per hires period; the Exec §18.3 publication boundary decided at Gate 2:
+option (b); verify 27,801/0; conventions C-DN1–C-DN10 below). Before it:
+**R0426** (BLITTER — the last Agnus DMA engine:
 ADR-0036 ratified 2026-09-02, implemented on Opus, frozen 2026-09-03 —
 the open-slot participant with the third arbiter predicate, both
 datapaths, Table 6-2's cycle engine, nasty, BBUSY/BZERO/BLIT/BFD live;
@@ -404,7 +412,7 @@ range is not an enumeration** — every live item is listed.
 | **SRC-7** (DSKBYTR.DMAON: ch.8's three-way AND vs App A's two-way mirror omitting DSKEN — the chapter's dedicated table wins) | three-way modelled, R0416 | trigger: hardware evidence; owner: the milestone release flow |
 | **The two documented disk hardware bugs** (last 3 written bits lost — below word granularity; last read word "may not come in" — nondeterministic; the model transfers exactly LENGTH and ALWAYS fires DSKBLK where hardware may withhold it) | recorded, not modeled, R0416 | trigger: the drive layer or hardware evidence; owner: the milestone release flow |
 | **Read-only-by-discipline** (the storage view is non-const since R0416; every engine but dsk_tick still only reads — GUARDED by check_bus_discipline check (4)) | the D9 residual, R0416 | trigger: any second storage-writing participant (the blitter) re-argues D9; owner: the milestone release flow |
-| **The $DFF180 witness** (test_agnus_skeleton:1073's COLOR00 "unclaimed" probe will rot when Denise's colour registers land) | named at R0416 (m-20) | trigger: the Denise release applies the permanent-witness convention ($DFF1F6's RESERVED-block precedent); owner: the Denise release |
+| **The $DFF180 witness** — **RETIRED at R0427**: COLOR00 is live (ADR-0037 D2); the five `$180`/`$102`/`$104` witness sites moved to the permanent `$DFF1F6` witness (node0060's RESERVED block $1E6–$1FC) or turned positive, each a claim correction | closed, R0427 | closed |
 | **CC-24** (the fourth refresh cycle, unplaced: the figure draws it IN FRAME at CCK −1 under its own "adjusted chart" footnote; node0042 states "four refresh time slots" in text; $35/$37 positively excluded — the figure's −2 fetch block covers $34-$37 as bitplane DMA) | convention, R0414 | trigger: modelling the Agnus strobe registers (the Denise/beam work), or a source placing it; owner: the milestone release flow |
 | **CC-24, observable since R0426**: the blitter takes any open odd slot, so a three-slot REFRESH class offers a blit ONE more open slot per scan line than the hardware's four would (ADR-0036 D6); every R0426 timing assertion is on the model's grid | consequence, R0426 | trigger: as CC-24 — the row above reopens both; owner: the milestone release flow |
 | **C-BL1** (every blit step, idle included, holds one obtained slot — reversed from the Gate 0 draft on node002F/node012B) | convention, R0426 (ADR-0036 D5) | trigger: hardware trace showing the CPU inside a blit's idle slots with BLTPRI = 1; owner: the milestone release flow |
@@ -428,6 +436,19 @@ range is not an enumeration** — every live item is listed.
 | **C-BL19** (the last word of an AREA blit holds the template's full N slots; Table 6-2's six truncated tails, rows C/8/6/4/2/1, are outliers) | convention, R0426 (D5) | trigger: as C-BL11; owner: the milestone release flow |
 | **R-1/R-2/R-5** (Gate 3 renderings of ADR-0036 silences: the word's datapath runs at the END of its cycle, after the D-slot — except D-only+USED, in the D-slot before the write; `blt_step_kind` records the TRANSFER (an empty D-slot and an ONEDOT-suppressed write record IDLE); a NULL storage view claims and steps nothing) | rendering, R0426 (ADR-0036 annotated in place) | trigger: a hardware bus trace, or a program observing `blt_step_kind`-level timing; owner: the milestone release flow |
 | **am_chipset.c TU split is BLOCKED, not deferred** (6,320 lines after R0426; R0427 adds an eighth engine, `den_tick`, and the colour path — ADR-0037 Consequences): `check_bus_discipline.sh` check (4) exempts the translation unit BY NAME as the licensed storage-writer TU (ADR-0031 D9, ADR-0036 D5), so an `am_blitter.c` or `am_denise.c` split trips the guard | constraint, R0426, extended R0427 | trigger: a maintainability release that first re-cuts check (4) to a licensed-function list, then splits; owner: the milestone release flow |
+| **The chipset tick is no longer a no-op for an unprogrammed machine** (from R0427 `den_tick` emits a colour and a planar code per hires period whatever is programmed — §19.3; `test_timing_master_clock.c`'s whole-chipset memcmp became a pre-R0427-prefix memcmp plus a positive `den_units` check — Gate 3 departure D-1, ADR-0037 D8 annotated) | fact, R0427 | trigger: none — a standing fact any future whole-chipset memcmp across time must respect; owner: the milestone release flow |
+| **C-DN1** (a Denise register write — COLORxx, BPLCON0/1/2, DIWSTRT/DIWSTOP, BPLxDAT — takes effect from the first hires period emitted after it lands: the write's own CCK for a Copper MOVE or DMA landing, the next for a CPU access) | convention, R0427 (ADR-0037 D3/D6) | trigger: hardware trace of a mid-line COLOR change against the beam; owner: the milestone release flow |
+| **C-DN2** (HAM's held colour = the previous EMITTED colour, border and line boundaries included, never reset) | convention, R0427 (D4) | trigger: hardware pixel dump of a HAM line whose first window pixel modifies; owner: the milestone release flow |
+| **C-DN3** (HOMOD with HIRES = 1, DBLPF = 1 or BPU < 5 → HAM inactive; the fall-through drops plane 6 (`code & 31`); BPU = 7 → every plane masked, CC-14's mirror) | convention, R0427 (D3/D4) | trigger: hardware result for HOMOD with HIRES or BPU 4, or for BPU = 7; owner: the milestone release flow |
+| **C-DN4** (EHB half-intensity = each 4-bit component ≫ 1) | convention, R0427 (D4) | trigger: hardware measurement of an EHB colour; owner: the milestone release flow |
+| **C-DN5** (a serializer with no BPL1DAT reload runs dry after 16 pixels and emits 0 — BPLEN-off with BPU ≠ 0 shows COLOR00; node00BE's vertical bar is a SPRITE fact, R0428's) | convention, R0427 (D3) | trigger: hardware capture of a BPLEN-off display with BPU ≠ 0; owner: the milestone release flow |
+| **C-DN6** (reset: COLORxx, BPLCON1/2, serializers, history, hold, buffers all 0; COLOR stored masked to 12 bits; `den_units` = 80 after `am_machine_reset` by the reset's tick structure) | convention, R0427 (D1) | trigger: a source stating a non-zero reset value or a readable upper nibble; owner: the milestone release flow |
+| **C-DN7** (a BPL1DAT load while serializing replaces the serializers at once, same latency) | convention, R0427 (D3) | trigger: hardware trace of a CPU-written BPL1DAT mid-word; owner: the milestone release flow |
+| **C-DN8** (the Display Representation = the last completed line, double-buffered, colour + planar code per hires period, pointers borrowed until the next line boundary; the Exec §18.3 publication boundary = option (b), decided at R0427's Gate 2 and confirmed three times; Exec §18.3's "priority feeds machine state" sentence corrected — Francesco's to amend in that document) | decision, R0427 (D5) | trigger: measured Core 0 per-line video cost on the Pi 4 exceeding the Platform Output line budget — remedy on the presentation side, never moving HAM out of the machine; owner: **the Platform Output ADR** |
+| **C-DN9** (BPLCON1 delay unit = one lores pixel = two hires periods in both modes) | convention, R0427 (D3) | trigger: hardware trace of hires scroll; owner: the milestone release flow |
+| **C-DN10** (F-DN7's fetch-to-display latency rendered as a fixed 6-period tap after the BPL1DAT landing, both resolutions — a labelled inference from node0072's 8.5/4.5 arithmetic) | convention, R0427 (D3) | trigger: a hardware or Visual-derived trace of the first pixel against the BPL1DAT landing; owner: the milestone release flow |
+| **Figure 6-9 not re-opened at R0427** (A-iv-quater deviation: the session's viewer refuses the 2400-pixel bitmap; the figure was read at R0414 and by two reviewers at R0426; nothing in R0427 rests on it beyond F-BP12's frozen tables) | deviation, R0427 | trigger: R0428's Gate 0 (a session with a working viewer opens it and closes the row); owner: the Denise-phase release flow |
+| **The hires listing's LOF = 1 arm is unreachable** (VPOSR's LOF reads 0 permanently under I-6; node02CD's VLOOP always loads $20050) | fact, R0427 | trigger: the interlace-timing release (I-6's own); owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
 | **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
 | **Sprite trace gap** (no bus-trace representation; steal_wait cannot carry it — sprites never contend with the CPU) | deferred at R0412 (ADR-0028 C-15) | trigger: the blitter release needs "was the odd slot REQUESTED" (node012B's open-slot rule) and owns the request-scalar decision; owner: the blitter release |
@@ -574,6 +595,7 @@ two corpus properties worth not rediscovering.
 | **R0416** | DISK DMA: the first memory-writing channel — the fourteen-signature fold (three ratified ADRs amended in place, check (4) added), the arming interlock, WORDSYNC sync-markers, READ_EFFECT class, ten scalars; four Gate 2 attempts (the cascade measured 5→7→14 by compiler; two guide rules installed); verify 27,017/0; ADR-0031 RATIFIED 2026-08-28 |
 | **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |
 | **R0426** | BLITTER: the last Agnus DMA engine — open-slot participant (third arbiter predicate, `dma_slot_taken` single-writer-per-CCK by slot-class disjointness), AREA/LINE datapaths (per-channel immediate-data model verified on Figure 6-4; fill bit-exact; Bresenham from the setup coefficients), Table 6-2's template + one-slot flush, nasty three-then-yield via the first bus→chipset notification, BBUSY/BZERO/BLIT presented in the end CCK (derive block to the tail of the tick), BFD on WAIT and SKIP; Gate 2 FAIL (B1–B9) then PASS WITH CONDITIONS (C1–C7), corpus re-fetched mid-session; Gate 3 Opus on a branch, F-1 (C-BL18 Copper clause unreachable — D6 governs), R-1–R-6, D-1–D-3; verify 27,613/0, 141/141; ADR-0036 RATIFIED 2026-09-02, FROZEN 2026-09-03 |
+| **R0427** | DENISE PLAYFIELD: the machine's first pixels — six serializers loaded by BPL1DAT (plane 1 last in the frozen cell tables), a per-plane 64-bit history with the tap 6 + 2·d unifying the 8.5/4.5-CCK fetch-to-display latency and BPLCON1 scroll, the 32-colour table, single/dual/HAM/EHB selection, the display window and border, the Display Representation (last completed line, colour + planar code per hires period, double-buffered) and its accessor; the Exec §18.3 publication boundary DECIDED at Gate 2: option (b); Gate 2 FAIL ×3 (attempt 3 relaunched after an Opus session limit) then PASS WITH CONDITIONS; Gate 3 Opus — the three chapter-3 listings run as real 68000 programs, departure D-1 (the chipset tick is no longer a no-op), R-1–R-4; verify 27,801/0; ADR-0037 RATIFIED 2026-09-03 ("Continua"), FROZEN 2026-09-03 |
 
 ## 6. Input surface — keyboard (ADR-0034, DRAFT rev 1)
 
@@ -984,7 +1006,16 @@ Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 REVIEW COMPLETE 2026-09-03
 (attempts 1–3 FAIL with bounded remediation, all remediated; attempt 4
 PASS WITH CONDITIONS, conditions applied) — ADR-0037 RATIFIED by
 Francesco 2026-09-03 ("Continua", in reply to the ratification summary);
-Gate 3 IN PROGRESS on Opus.**
+Gate 3 COMPLETE 2026-09-03 (Opus, branch `release/r0427-denise-playfield`,
+merged edda771); Gate 4 COMPLETE 2026-09-03 (independent verify
+27,801/0; `releases/R0427_Denise_Playfield/tests/host/validation_report.md`);
+**FROZEN (Gate 5) 2026-09-03.** Gate 3 departure D-1: a sixth witness
+site (`test_timing_master_clock.c`'s whole-chipset "no-op" memcmp —
+false from R0427 for every machine, split into the pre-R0427 prefix plus
+`den_units` == 880), accepted at Gate 4 and annotated in ADR-0037 D8
+with the general fact rowed below; renderings R-1–R-4 annotated; the
+three chapter-3 listings ran as real 68000 programs with no missing
+instruction; eight test-authoring bugs recorded in the notes.**
 Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
 Denise phase is several releases under R0412's F-SP11 partial order;
 the kickoff cut: **R0427** the playfield serializer + colour + the
@@ -1127,8 +1158,11 @@ consecutive reviews). The image-read path failed for attempts 3 and 4;
 A-iv-quater was verified structurally; the 6-9 deviation stands.**
 **ADR-0037 RATIFIED 2026-09-03 ("Continua", his reply to the summary
 whose only pending decision was this ratification — recorded verbatim;
-the reading follows his two previous ratifications' form).** Next: Gate
-3 on Opus within D8's bounds, Gate 4, Gate 5.
+the reading follows his two previous ratifications' form).** Next in the
+Denise phase: **R0428** — sprite serializers, comparators, ATTACH, the
+BPLCON2 placements and the merge into the Display Representation
+(F-SP11's first element; its Gate 0 must open Figures 4-11/4-13 — done
+at R0427, in the mirror — and 6-9).
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
