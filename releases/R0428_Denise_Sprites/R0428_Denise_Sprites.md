@@ -1,13 +1,13 @@
 # R0428 — Denise, part 2: sprite serializers, priority, and the merge
 
-**Status:** **OPEN — Gate 2 REVIEW COMPLETE 2026-09-03, awaiting
-Francesco's ratification of ADR-0038.** Gate 0 complete; Gate 1 ADR-0038
-drafted; Gate 2 attempts 1 and 2 (blind Opus) FAIL with bounded
-remediation, both remediated (attempt 2 corrected the sprite/window axis
-to offset 0); attempt 3 PASS WITH CONDITIONS (eight text conditions,
-applied). The second release of the Denise phase; F-SP11's elements 1, 2
-and the BPLCON2 half of 4 (R0412) are this release's. **Date opened:**
-2026-09-03. Written at kickoff (Manifest §30.3).
+**Status:** **FROZEN (Gate 5), 2026-09-03.** Gates 0–5 complete. The
+sprite serializers, attachment, video priority and the merge into the
+Display Representation are implemented per ADR-0038 D1–D7, merged to
+main at e9f6bcf, and full verify is green (27,997 assertions, 0
+failures; `test_denise_sprites` 182 checks). Host-side only; no
+bare-metal step. Gate 3 departure D-1 and renderings R-1–R-7 annotated
+in the ratified ADR in place (rule 14). ADR-0038 ratified 2026-09-03
+("Continua"). **Date opened:** 2026-09-03. Written at kickoff.
 **Milestone:** Custom Chipset. **ADR:** a new ADR is expected (Gate 1),
 blind-reviewed at Gate 2, ratified by Francesco before implementation
 (Manifest §4.1, §6.3). **Model policy:** decided once by Gate 0's
@@ -115,6 +115,17 @@ Kickstart 1.3 target; PAL, OCS Agnus 8371, OCS Denise 8362.
   stale "p − 65" in the record; C3 two more claim sites; C4 ADR-0037
   C-DN8's definition annotated; C5 a CTL write mid-shift — C-DS10; C6
   the inherited citations; C7 obligation 8's numbers and the vertical
-  case; C8 this document's "V = 65, H = 128"), applied. Now: Francesco's
-  ratification — the release's only pause.
-- **Gate 3 / 4 / 5:** as R0427.
+  case; C8 this document's "V = 65, H = 128"), applied. ADR-0038
+  RATIFIED 2026-09-03.
+- **Gate 3 (2026-09-03, complete):** Opus on `release/r0428-denise-sprites`:
+  specification, the 182-check suite (fourteen groups), the structural
+  check's four new checks, the implementation inside D8's bounds;
+  sprite_display.asm run as a real 68000 program; one departure (D-1:
+  the Denise block header's reads/writes comment), renderings R-1–R-7,
+  seventeen mutation tests all caught, three test-authoring bugs
+  recorded. Notes: `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-03, complete):** independent re-run of full
+  `verify`: 27,997 pass, 0 fail; every obligation mapped; bounds audited
+  by diff; D-1 accepted. Report: `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-03):** FROZEN. Merged to main (e9f6bcf). Next:
+  R0429 (collisions), the Denise phase's last element.
