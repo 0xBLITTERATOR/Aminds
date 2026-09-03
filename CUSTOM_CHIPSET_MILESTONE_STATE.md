@@ -1075,12 +1075,45 @@ of `main`, which carries the frozen versions.
 **REMAINING Input item — R-e (integration + bare-metal validation),
 not yet opened.** R0422's driver exists and R0424's firmware feeds it,
 but the keyboard is bound into a STANDALONE SMOKE HARNESS on the Pi
-(`src/hal/rpi4/main.c`), not into a running Amiga: the poll site inside
-the machine loop and the Deterministic Event Boundary queue (Exec v1.4
-§10, still PROPOSED — §6.3 forbids building it unilaterally) are R-e's
-scope, and its bare-metal step is Francesco's alone. It is NOT a
-blocker for the chipset component order, which continues on the Denise
-work.
+(`src/hal/rpi4/main.c`), not into a running Amiga. R-e's scope is the
+poll site inside the machine loop and the delivery of Ordered Input
+Events at the event boundary; its bare-metal step is Francesco's alone.
+It is NOT a blocker for the chipset component order, which continues on
+the Denise work.
+
+**CORRECTION 2026-09-03 — R-e is NOT waiting on a ratification, and
+this file said it was.** The paragraph above previously read that "the
+Deterministic Event Boundary queue (Exec v1.4 §10, still PROPOSED —
+§6.3 forbids building it unilaterally)" was in R-e's scope, i.e. that
+R-e was architecturally blocked. Francesco asked why a ratification
+would be needed, and the authority chain does not support the claim:
+
+1. **The event boundary's architecture is already ratified.**
+   **ADR-0034 D2** fixes the whole path, the invariant ("no physical
+   input driver directly changes CIA state"), the Ordered Input Event
+   kinds {MAKE, BREAK, RESET, STATUS} and the **scanline-boundary
+   visibility rule** (reusing ADR-0033's seam discipline). ADR-0034 is
+   RATIFIED (rev 4); R0422's own header already cites "ADR-0034 D2
+   (ratified)". There is nothing left to ratify for R-e to deliver
+   events at the boundary.
+2. **Exec v1.4 is advisory, not binding.** Its own Status section says
+   it is "an *advisory* input to other Gates, never a binding one" and
+   has "no place in the authority hierarchy until an ADR adopts its
+   content" (§11.1). "Still PROPOSED in Exec §10" therefore blocks
+   nothing by itself.
+3. **The cross-core queue is not needed at all yet.** Exec §10's queue
+   exists to carry events *from a secondary core*; `boot.S` parks cores
+   1-3 in `wfe` and the machine runs entirely on core 0. Building a
+   cross-core delivery mechanism now would be architecture nobody
+   asked for.
+
+What WOULD require a ratification is moving input onto a secondary core
+— new core architecture under §6.3 — and that is not R-e's scope.
+**The real reason to sequence R-e after the R0428 branch merges is
+mundane: R-e edits `src/hal/rpi4/main.c`, which that branch currently
+has uncommitted changes in.** A file collision, not an authority
+question — recorded so the next session does not re-derive the false
+blocker from the old wording.
 
 ### FROZEN — **R0425 — CPU Prefetch Queue (DS-1)** (opened + frozen 2026-09-02)
 
