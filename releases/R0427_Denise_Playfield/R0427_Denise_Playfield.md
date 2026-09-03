@@ -1,12 +1,16 @@
 # R0427 — Denise: playfield serializer, colour, and the Display Representation
 
-**Status:** **OPEN — Gate 0 (research) in progress, 2026-09-03.** Opened
-by Francesco's instruction "continua con Denise" after R0426 (Blitter)
-froze; the component order (CIA A → CIA B → Agnus → Copper → Paula →
-Blitter → **Denise**) reaches its last component. **Date opened:**
-2026-09-03. Written at kickoff this time — R0426's own release document
-was found missing at Gate 2 (Manifest §30.3 makes this file the
-release's entry point and engineering contract).
+**Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
+Gate 0 research record complete (commit 117f3d8, quote fixes 5410962);
+Gate 1 ADR-0037 drafted (ae4dea5); Gate 2 attempt 1 (blind Opus) FAIL
+with bounded remediation — four blockers, eight conditions, the
+architecture endorsed and the Exec §18.3 publication boundary decided
+(option (b)) — remediation applied, attempt 2 launched blind. Opened by
+Francesco's instruction "continua con Denise" after R0426 (Blitter)
+froze; the component order reaches its last component. **Date opened:**
+2026-09-03. Written at kickoff — R0426's own release document was found
+missing at Gate 2 (Manifest §30.3 makes this file the release's entry
+point and engineering contract).
 **Milestone:** Custom Chipset. **ADR:** a new ADR is expected (see
 §Architecture) — proposed at Gate 1, blind-reviewed at Gate 2, ratified
 by Francesco before any implementation (Manifest §4.1, §6.3). **Model
@@ -150,10 +154,18 @@ A500's; the corpus is checked for which Denise features are ECS-only).
 
 ## Gate plan
 
-- **Gate 0 (2026-09-03, in progress):** `docs/research_gate0.md`.
-- **Gate 1:** the ADR.
-- **Gate 2:** blind review (Opus if Gate 0 escalates), including Exec
-  §18.3's publication-boundary decision.
+- **Gate 0 (2026-09-03, complete):** `docs/research_gate0.md` — 271
+  body-text hits of 745 dispositioned, chapter 3 in full, four image
+  figures opened (3-12, 3-23, 3-24, and 7-2 after Gate 2's B1),
+  F-DN1–F-DN17, C-DN1–C-DN9, the release cut, Opus for Gates 2–3.
+- **Gate 1 (2026-09-03, complete):** ADR-0037 drafted.
+- **Gate 2 (2026-09-03, in progress):** attempt 1 blind Opus — FAIL
+  with bounded remediation (B1 the figure inventory; B2 the $180 witness
+  blast radius; B3 the lores sixteenth-pixel wording; B4 the lores
+  listing's NTSC window and the hires listing's derived property; C1–C8),
+  the Exec §18.3 boundary DECIDED: option (b); all applied; attempt 2
+  launched blind on the corrected artifacts. Then Francesco's
+  ratification — the release's only pause.
 - **Gate 3 / 4 / 5:** as R0426.
 
 ## Scope boundary

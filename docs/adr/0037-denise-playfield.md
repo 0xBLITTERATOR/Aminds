@@ -1,7 +1,13 @@
 # ADR-0037 — Denise, part 1: the playfield serializer, the colour table, and the Display Representation
 
-- **Status:** **Proposed** — Gate 1 draft 2026-09-03, awaiting the blind
-  Opus Gate 2 review and Francesco's ratification (Manifest §4.1, §6.3).
+- **Status:** **Proposed** — Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+  (blind Opus, `releases/R0427_Denise_Playfield/docs/gate2_review_attempt1.md`)
+  returned FAIL with bounded remediation — four blockers B1–B4, eight
+  conditions C1–C8, the architecture endorsed, and the Exec §18.3
+  publication boundary DECIDED by that Gate (option (b), D5) — all
+  applied in this revision, marked "*Gate 2 attempt 1: Bn/Cn*"**;
+  awaiting the fresh blind attempt 2 and Francesco's ratification
+  (Manifest §4.1, §6.3).
   Model: drafted on the session's model; the Gate Model Policy escalates
   R0427 to Opus for Gates 2 and 3 by Gate 0's dependency analysis
   (research record, "Dependency analysis"). Release document:
@@ -74,15 +80,18 @@ explicit):
 | scalar | width | what it is |
 |---|---|---|
 | `bplcon1`, `bplcon2` | u16 | as written (F-DN3). Consumed: PF1H (bits 3-0), PF2H (7-4), PF2PRI (bit 6). PF2P/PF1P (bits 5-0 of BPLCON2) are STORED for R0428 |
-| `color[32]` | u16 | COLOR00–COLOR31, stored as `value & $0FFF` (F-DN4: bits 15-12 "Unused (set these to 0)"; write-only, so the mask has no register observable — C-DN6 notes the choice) |
+| `color[32]` | u16 | COLOR00–COLOR31, stored as `value & $0FFF` (F-DN4: bits 15-12 "Unused (set these to 0)"; write-only, so the mask has no register observable — C-DN6 notes the choice). Why masked at the write while `bplcon1`/`bplcon2` are stored whole: the colour is consumed 908 times per line and the mask would otherwise be spelled at every consumer, whereas the BPLCON fields are extracted once per period by named macros — one spelling each way (*attempt-1 observation*) |
 | `den_sr[6]` | u16 | the six parallel-to-serial registers, plane 1 at index 0; loaded together from `bpl_dat[0..5]` at the trigger (D3), shifted left one bit per lores pixel (MSB first, F-DN5) |
 | `den_sr_left` | u8 | bits remaining in the serializers, 16 at a load, 0 = dry (C-DN5) |
+| `den_out` | u8 | the six planes' HELD serializer outputs (bit i−1 = plane i), taken at a pixel boundary and held through a lores pixel's second period (D3 step 1, *B3*) |
+| `den_line_vpos` | u16 | the vpos latched when the line being built started (D3 line boundary, *C2*) |
 | `den_hist[6]` | u64 | per plane, the serializer's output history, one bit per HIRES pixel period (bit 0 = this period), shifted every period. The delay tap (D3 step 3) reads it: tap 6 + 2·d, d = the plane's playfield delay 0–15 — the F-DN7 latency and the F-DN3 scroll in one mechanism, at most bit 36 |
 | `den_hold` | u16 | the last colour emitted, whatever it was — HAM's "pixel immediately to the left" (F-DN11, C-DN2). Never reset except at power-on |
 | `den_line[2][912]` | u16 | the Display Representation: two line buffers of 12-bit colours, one hires pixel period per entry (4 per colour clock; 908 used on a 227-CCK line, 912 on an NTSC long line — F-DN16), `den_line[den_cur]` being built, the other the last completed line |
 | `den_code[2][912]` | u8 | the same two lines' PLANAR CODES: bits 5-0 = the six plane bits after BPU masking and delay, before colour lookup — what R0429's collision logic and R0428's merge read (F-DN15). Border/BPU-0 positions carry 0 |
 | `den_cur` | u8 | which buffer is being built (0/1) |
-| `den_done_vpos`, `den_done_units` | u16 | the completed buffer's line number and length in hires periods (908/912) |
+| `den_units` | u16 | hires periods emitted into the buffer being built so far (the index of the next entry; reset to 0 at the line boundary) — the line's length is COUNTED, never queried from the timing (*C2*) |
+| `den_done_vpos`, `den_done_units` | u16 | the completed buffer's line number (latched at the START of that line from the timing's vpos, so the frame wrap and NTSC's alternating lengths are handled without a timing query — *C2*) and its length in emitted periods (908 or 912) |
 
 Reset: every scalar 0 (C-DN6: LPEN/LACE/ERSY "reset on power up" are
 BPLCON0's and already handled; COLORxx, BPLCON1/2, the serializers and
@@ -110,9 +119,23 @@ argument) and `sizeof(am_machine_t)` moves — D8 lists the assertion.
 Every one of the 34 is in the Copper-writable class already (none is
 in the CDANG window). Reads of all of them stay the window placeholder
 (F-DN4: write-only; C-BL10's owner decides read-back for the whole
-window). The `$DFF180` "unclaimed" witness in `test_agnus_skeleton.c`
-moves to an offset in the reserved block ($1F0–$1FE, the $DFF1F6
-precedent its register row names) — a test edit, listed in D8.
+window). **Blast radius of $180 becoming live, swept not enumerated
+(*Gate 2 attempt 1: B2*):** four pre-R0427 test sites use COLOR00 as
+the "unclaimed offset" witness — `test_agnus_skeleton.c` (read/write
+placeholder), `test_sprite_dma.c` (asserts `$0180` decodes to
+CLASS_NONE — a hard FAIL after D2), `test_machine_interrupts.c`
+(`REG_UNCLAIMED_W`, a swallowed write — would pass on a false sentence
+after D2), `test_copper.c` (`OFF_COLOR00`, a "vanishing" MOVE in one
+assertion and an inert MOVE target in six more — the same silent rot).
+All four move to the permanently unclaimed witness `$DFF1F6` (the
+reserved block $1F0–$1FE, the precedent the register row names), each
+edit a claim correction and not a behaviour change; the new suite adds
+the POSITIVE counterparts (a CPU write to $180 lands in `color[0]`; a
+Copper MOVE to $180 no longer vanishes). Two stale in-code claims in the
+same radius — `am_chipset.h`'s "BPLCON1 $102 and BPLCON2 $104 are NOT
+here … until Denise decides their semantics" and `am_chipset.c`'s
+"ABSENT ON PURPOSE" — are the comments this release exists to
+discharge; both reworded (D8), so the 8c697c8 erratum is not repeated.
 
 ### D3 — The pixel engine `den_tick`: four hires periods per colour clock, one mechanism for latency and scroll
 
@@ -120,16 +143,19 @@ precedent its register row names) — a test edit, listed in D8.
 place) and performs, for q = 0, 1, 2, 3 (the four hires pixel periods
 of colour clock `hpos`, period index u = 4·hpos + q in the line):
 
-1. **Serializer step (lores: every second period).** If `den_sr_left`
-   > 0 and (HIRES, or q is even): for each plane i, out_i := bit 15 of
-   `den_sr[i]`; then, in lores only on even q and in hires every q,
-   `den_sr[i]` <<= 1 and `den_sr_left` −= 1 (the decrement once per
-   pixel, not per plane). If `den_sr_left` = 0: out_i := 0 — the
-   serializer is dry (C-DN5). In lores the same out_i is presented for
-   both periods of the pixel (one lores pixel = two hires periods,
-   F-DN6). A load (step 0 below) sets `den_sr_left` := 16 and refills all
-   six, and the first out after a load is bit 15 — the load's own period
-   emits it.
+1. **Serializer step — two cases, stated separately (*Gate 2 attempt 1:
+   B3* — the Gate 1 wording, read literally, dropped the second period
+   of every word's sixteenth lores pixel).** out_i is a HELD OUTPUT
+   LATCH per plane (six bits of state, `den_out`, listed in D1 and in
+   D8's reset). *Case A — a pixel boundary* (HIRES, or q even): if
+   `den_sr_left` > 0, then for each plane out_i := bit 15 of `den_sr[i]`,
+   every `den_sr[i]` <<= 1, and `den_sr_left` −= 1 once; else (dry,
+   C-DN5) out_i := 0. *Case B — lores, q odd:* nothing happens; the latch
+   holds the pixel's first-period value, so a lores pixel is two
+   identical periods, the sixteenth of a word included (one lores pixel
+   = two hires periods, F-DN6). A load (step 0 below) sets `den_sr_left`
+   := 16 and refills all six, and the first Case A after a load takes
+   bit 15 — the load's own colour clock's first period emits it.
 2. **History.** `den_hist[i]` := (`den_hist[i]` << 1) | out_i.
 3. **Delay tap.** b_i := bit (6 + 2·d_i) of `den_hist[i]`, where d_i =
    PF1H for odd planes (1, 3, 5) and PF2H for even planes (2, 4, 6)
@@ -153,8 +179,11 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
    also displayed outside the defined display window, in the border
    area"), skip to step 6.
 5. **Colour selection (D4)** from the six b_i → (code, rgb).
-6. **Emit.** `den_line[den_cur][u]` := rgb; `den_code[den_cur][u]` :=
-   code; `den_hold` := rgb.
+6. **Emit.** `den_line[den_cur][den_units]` := rgb;
+   `den_code[den_cur][den_units]` := code; `den_units` += 1; `den_hold`
+   := rgb. `den_units` equals 4·hpos + q by construction and is bounded
+   by 4 × 228 = 912; Gate 3 asserts the bound explicitly rather than
+   leaving it derivable (*attempt-1 observation*).
 
 **Step 0 — the trigger** is not inside `den_tick`: `den_load(chipset)`
 copies `bpl_dat[0..5]` into `den_sr[0..5]` and sets `den_sr_left` :=
@@ -174,10 +203,15 @@ u + 4.5. A CPU write lands after its colour clock's tick (the timed bus
 path; the same asymmetry ADR-0036 C-BL18 records) and is therefore
 serialized from the NEXT colour clock's first period — C-DN1.
 
-**Line boundary.** At hpos = 0, before period 0: `den_done_vpos` := the
-line just finished, `den_done_units` := 4 × its length (the timing's
-227 or 228), `den_cur` ^= 1. Nothing else resets: serializers keep
-draining, `den_hist` keeps shifting, `den_hold` keeps the last colour.
+**Line boundary (*C2*).** At hpos = 0, before period 0: `den_done_units`
+:= `den_units` (the periods actually emitted into the finished buffer —
+908 on a 227-CCK line, 912 on an NTSC long line, whichever the timing
+gave, without asking it), `den_done_vpos` := `den_line_vpos` (the vpos
+latched when THAT line started, so the last line of a frame is
+published as its own number and not as the new frame's 0), then
+`den_cur` ^= 1, `den_units` := 0, `den_line_vpos` := the timing's vpos
+now. Nothing else resets: serializers keep draining, `den_hist` keeps
+shifting, `den_hold` keeps the last colour, `den_out` holds.
 (A window may legally extend to lores position 511, past a 454-position
 line — F-DN8's ranges; the positions that exist are the line's, and the
 window simply stays open to its end.)
@@ -204,8 +238,13 @@ Let b1..b6 be the tapped, BPU-masked plane bits; code := Σ b_i ≪ (i−1)
    3-10/3-11: code 000 is "Transparent mode"; PF2's 001–111 select
    COLOR9–COLOR15; Figure 3-12: "The background color shows through
    where there are transparent sections of both playfields"). Hires
-   dual playfield needs no special case: planes 5 and 6 have no fetch
-   cells in hires (F-BP12) and b5 = b6 = 0, which is Table 3-12.
+   dual playfield has no rule of its own in Denise (*C1*): Denise
+   serializes all six latches in both resolutions; in hires the FETCH
+   engine never refills planes 5 and 6 (no cells, F-BP12), so with
+   nothing else writing them they stay at their reset 0 and Tables
+   3-12/3-18's limits EMERGE from the fetch pattern. A CPU that writes
+   BPL5DAT/BPL6DAT in hires with BPU = 6 gets them serialized — the
+   register-level behaviour, pinned by a Gate 4 obligation.
 2. **Hold-and-modify** (HOMOD = 1 ∧ DBLPF = 0 ∧ HIRES = 0 ∧ BPU ≥ 5 —
    F-DN11's four conditions): ctrl := b6≪1 | b5, data := code & $F.
    ctrl 00: rgb := `color[data]`; 01: rgb := (`den_hold` & $FF0) | data
@@ -223,14 +262,18 @@ Let b1..b6 be the tapped, BPU-masked plane bits; code := Σ b_i ≪ (i−1)
 4. **Otherwise** (single playfield, HOMOD set with its conditions unmet
    included — C-DN3): rgb := `color[code & 31]` (F-DN9: the plane bits
    form the register number, plane 5 most significant; Table 3-17;
-   hires is limited to 16 colours by the same fetch-cell fact as above).
+   hires is limited to 16 colours by the same emergent fetch-cell fact
+   as in step 1). HIRES, like every BPLCON field, is read at the emit
+   period (C-DN1): a mid-line HIRES change produces a hybrid word — the
+   shift rate changes at the write's colour clock — and C-DN1 is what
+   defines it (*attempt-1 observation*).
 
 The code stored in `den_code` is the six-bit planar code in every mode
 (F-DN15: collision detection "depends only on the actual bits present
 in the odd-numbered or even-numbered bitplanes", whatever the display
 mode).
 
-### D5 — The Display Representation, and the publication boundary this ADR recommends to Gate 2
+### D5 — The Display Representation, and the publication boundary — DECIDED at Gate 2: option (b)
 
 **What it is.** The machine's Display Representation (Manifest §21.3) is
 the last completed scan line: `den_done_units` entries of 12-bit colour
@@ -242,6 +285,15 @@ nothing (ADR-0026 D3's "READS the fact" discipline). It is what the
 host tests read (D8) and what a Platform Output layer will consume,
 line by line, after the machine's colour clock that closes the line.
 
+**Lifetime contract (*C3*).** The pointers the accessor returns are
+BORROWED and valid only until the machine's next line boundary (one
+line time, 64 µs of machine time); a consumer that holds them across a
+boundary reads a buffer being rewritten. The Display Representation is
+the machine's STATE, not an inter-core work item: the queue that carries
+a line to a presentation worker, its depth and its copy discipline
+belong to the Platform Output ADR, which must copy within the window
+this contract gives it.
+
 **Why a line and not a frame.** Exec Architecture v1.4 §18 publishes
 per line ("Presentation Work Description" per line or line band; the
 annex's lag argument rests on it); a frame buffer in the machine would
@@ -249,7 +301,8 @@ be 312 × 912 × 3 ≈ 850 KB of state whose only reader wants lines, and
 would fix a frame-rate coupling between machine and presentation that
 §18 leaves to the governor. Two buffers, not one, so that the completed
 line is stable for a whole line time while the next is built — the
-minimum a consumer outside the tick needs.
+minimum a consumer outside the tick needs, and exactly the window the
+contract above states.
 
 **Why colour AND planar code, per pixel, in the machine.** The colour
 is the machine's video state: HAM and EHB compute it from the previous
@@ -260,28 +313,59 @@ is computed from, in the authoritative domain (R0429), and what the
 sprite merge (R0428) needs for transparency. Keeping both costs 3 bytes
 per period and forecloses nothing.
 
-**Recommendation to Gate 2 on Exec §18.3.** The register-level facts
-(F-DN14, F-DN15): the only machine-visible consequence of pixel
-generation is collision, a planar-domain function of the six plane
-bits and the sprite bits at each pixel position, configured by CLXCON
-and read-and-cleared through CLXDAT; priority affects only which colour
-is emitted and is readable by no register (Exec §18.3's "sprite
-priority resolution likewise feeds machine state" has no AHRM support
-and is corrected); the colour registers and BPLxDAT are write-only; the
-registers effective mid-line are COLORxx, BPLCON0/1/2 and BPLxDAT, by
-Copper MOVE at 2-CCK resolution or by CPU write. Under those facts this
-ADR recommends **option (b): the machine rasterizes to native
-resolution — colour per pixel period plus planar code — in the
-authoritative domain; the presentation layer only converts, scales and
-paces.** Option (a)'s planar cut (Annex A.1) is admissible on the same
-facts, but it would move HAM/EHB/palette application out of the
-machine, against §19.3, to save a per-line lookup of 908 entries whose
-cost is not the bottleneck the annex describes (it is the scaling). The
-Display Representation above serves either cut: a presentation layer
-that prefers the planar form can read `den_code` and the palette
-change list is the Copper's own list. **The decision is Gate 2's** and
-Francesco's; this ADR states the facts, the recommendation and its
-reason, and the representation that keeps both doors open.
+**The publication boundary (Exec v1.4 §18.3) — decided by Gate 2
+attempt 1 on this release, carried to Francesco with this ADR
+(*C4*).** The register-level facts (F-DN14, F-DN15, re-derived by the
+reviewer): the only machine-visible consequence of pixel generation is
+collision, a planar-domain function of the six plane bits and the
+sprite bits at each pixel position, configured by CLXCON and
+read-and-cleared through CLXDAT; priority affects only which colour is
+emitted and is readable by no register — **Exec §18.3's sentence
+"sprite priority resolution likewise feeds machine state" has no AHRM
+support and is corrected on the record here; Francesco should read this
+correction as an amendment to that advisory document**; the colour
+registers and BPLxDAT are write-only; the mid-line-effective set is
+COLORxx, BPLCON0/1/2 and BPLxDAT, by Copper MOVE at 2-CCK resolution or
+CPU write. **Decision: option (b).** The machine rasterizes to native
+resolution — one 12-bit colour and one six-bit planar code per hires
+period — in the authoritative domain; the presentation layer only
+converts, scales and paces. The decisive reason, beyond §19.3's letter:
+hold-and-modify makes each pixel's colour a function of the PREVIOUS
+EMITTED colour (node008F), a sequential dependency running the length
+of the line, across the border, across every mid-line COLORxx write,
+and interacting with EHB and the BPLCON1 delay — so a planar work item
+plus a palette change-list does not determine the picture, and option
+(a) would require the colour-domain worker to carry a full HAM/EHB
+state machine: Denise's colour path reconstructed a second time on the
+non-authoritative side, against §19.3, §14.3 ("The recreated machine
+defines behavior. The platform adapts") and §7.2. Annex A.1's own
+admission criterion — the work that leaves the authoritative domain
+"carries no machine-visible feedback" — is not met by colour application
+in a machine with HAM, because HAM makes colour feed back into colour.
+**Annex A.1's three conditions, dispositioned:** (1) *pixel-exact planar
+collision honouring CLXCON* — held open by this release and made
+possible by it: `den_code` carries the six-bit planar code at every
+period, before colour lookup, in the machine; **R0429 inherits the
+explicit obligation** to compute CLXDAT from `den_code` and the sprite
+bits, in the authoritative domain. (2) *A copy, never a pointer into
+live chip RAM* — satisfied by construction: latch → serializer → line
+buffer; nothing downstream follows a bitplane pointer, so a blitter or
+CPU rewrite after the DMA slot cannot change a rendered line. (3)
+*Colour and control state as a change-list with beam positions, never
+an end-of-line snapshot* — DISSOLVED: under (b) there is neither
+snapshot nor list; a Copper MOVE at colour clock w affects the periods
+from 4w on because `cop_tick` runs before `den_tick` (D6), so mid-line
+palette, scroll and control changes are reproduced at pixel granularity
+by the machine itself. **What the decision costs, stated:** the
+per-line video work Annex A.1 wanted minimal on Core 0 is spent here —
+about 908 periods × (six shift-and-tap steps + one selection) per line
+inside a 64 µs line time — unmeasured yet; accepted because §7.3 ranks
+fidelity and architectural correctness above performance, and because
+the annex's own rule is that mechanisms are adopted by measurement. If
+measurement later shows Core 0 cannot hold the line deadline, the
+remedy is scheduling and line-banding on the presentation side, never
+moving HAM out of the machine. C-DN8 records this decision with a real
+reopening trigger and owner (D10).
 
 ### D6 — Engine order: `den_tick` after the fetch engine and the Copper, before the blitter
 
@@ -309,7 +393,14 @@ Manifest §16.4:
   test; `den_tick` claims nothing and touches no bus state, so it may
   run on either side, and running before keeps ADR-0036's structural
   check ("`blt_tick` is the last engine call") literally true (§6.5:
-  no change to a frozen release's guard).
+  no change to a frozen release's guard). **Coverage note (*C5*):**
+  `check_blitter_structure.sh` check (1) matches only the seven named
+  `*_tick` calls, so it cannot see `den_tick` and would pass with
+  `den_tick` on either side of `blt_tick`; its intent narrows to "last
+  among the seven" the moment an eighth engine exists. The new
+  `check_denise_structure.sh` therefore asserts `den_tick`'s own
+  position (after `spr_tick`, before `blt_tick`) explicitly — recorded
+  here so the narrowing is a known fact, not a discovery.
 
 `den_tick` reads `bplcon0`, `bplcon1`, `bplcon2`, `diwstrt`, `diwstop`,
 `color[]`, `bpl_dat[]` (through the load) and the timing's hpos/vpos;
@@ -350,12 +441,23 @@ with these bounds, exhaustive:
   `sizeof(am_machine_t)` figure moves by exactly the D1 growth (the
   R0426 D-1 precedent, listed this time);
 - `tests/machine/test_denise_playfield.c` (new, registered in CMake and
-  in `verify`), `tests/check_denise_structure.sh` (new: `den_tick`
-  position, the two `den_load` sites, the COLOR mask, reset lines);
-- `tests/machine/test_agnus_skeleton.c`: the `$DFF180` witness moved to
-  the reserved block (the register row's own plan; the assertion's
-  meaning — "an unclaimed address swallows writes and reads the
-  placeholder" — unchanged);
+  in `verify`), `tests/check_denise_structure.sh` (new: `den_tick`'s
+  position after `spr_tick` and before `blt_tick` asserted by name
+  (*C5*), the two `den_load` sites, the COLOR mask at the write, every
+  D1 reset line, the `den_units` bound assertion);
+- the four `$180`-witness test sites, each a claim correction (*B2*):
+  `tests/machine/test_agnus_skeleton.c` (`REG_COLOR00` → `$DFF1F6`,
+  message reworded), `tests/machine/test_sprite_dma.c` (the third
+  neighbour probe `$0180` → `$01F6`, message reworded),
+  `tests/machine/test_machine_interrupts.c` (`REG_UNCLAIMED_W` →
+  `$DFF1F6`, message reworded), `tests/machine/test_copper.c`
+  (`OFF_COLOR00` → an `OFF_UNCLAIMED` `$01F6` at all seven uses; the
+  "vanishes because Denise does not exist yet" message reworded to the
+  reserved-block reason). Nothing else in those files changes;
+- the two stale comments (*B2*): `include/aminds/am_chipset.h`'s
+  BPLCON1/BPLCON2 "NOT here … until Denise decides" paragraph and
+  `src/machine/am_chipset.c`'s "ABSENT ON PURPOSE" note, both reworded
+  to say R0427 added them;
 - ADR annotations in place: ADR-0026 (dowry consumed), ADR-0028 (F-SP11
   first element discharged), ADR-0025 (window set);
 - nothing in `am_bus.c`, `am_memory.c`, the CPU, the timing, the Copper
@@ -369,17 +471,30 @@ the completed line through the accessor):
 1. **The three listings as register programs** (their instruction
    streams driven from the harness where the CPU does not decode an
    instruction — the R0426 D11.1 substitution, recorded): lores
-   (node02CC) — from line 44 to 299, lores positions 129–448 alternate
-   eight pixels of COLOR01 $0FF0 and eight of COLOR00 $0F00 starting
-   with COLOR01 (bitplane $FF00FF00, MSB first), every other position
-   COLOR00; hires (node02CD, run as one field: LACE stored, not
-   consumed) — 640 hires pixels of the CHARLIST pattern in white on
-   blue, the character rows repeating every 8 lines, blue border; HAM
-   (node02D1) — every pixel of one line computed by D4 from the six
-   fixed patterns with all colours black, checked against an
-   independent generator written from the record's F-DN11 text (not
-   from the implementation), and hand-checked for the first sixteen
-   pixels in the test's own comment.
+   (node02CC) — the listing writes the NTSC window DIWSTOP $F4C1, so
+   VSTOP = 244 (V7 = 1 ⇒ V8 = 0; *B4* corrected the Gate 1 draft's
+   "44–299", which is the PAL $2CC1 window the listing does not write,
+   and the listing's 8,000-byte fill is exactly 200 lines): **lines
+   44–243**, lores positions 129–448 alternate eight pixels of COLOR01
+   $0FF0 and eight of COLOR00 $0F00 starting with COLOR01 (bitplane
+   $FF00FF00, MSB first), every other position COLOR00; hires (node02CD,
+   run under a recorded substitution: LACE stored and not consumed, LOF
+   permanently 0 per I-6, so the listing's own VLOOP takes its LOF = 0
+   branch and loads BPL1PTH with $20050 = memory line 1 every field) —
+   the property DERIVED from the listing's arithmetic (*B4*): the fill
+   writes 400 memory lines of 80 bytes, memory line k being twenty
+   copies of the 32-bit CHARLIST entry k mod 8; with BPL1MOD = 80 the
+   pointer advances 160 bytes per displayed line, so displayed line j
+   (from line 44) shows memory line 2j + 1 — the glyph's odd rows 1, 3,
+   5, 7 only, repeating every 4 displayed lines, twenty 32-pixel glyphs
+   across 640 hires pixels, white $0FFF on blue $000F, blue border,
+   window lines 44–243; HAM (node02D1) — every pixel of one line
+   computed by D4 from the six fixed patterns with all colours black
+   (the listing's loop also writes $1C0, an unclaimed offset — the
+   placeholder is exercised for free), checked against an independent
+   generator written from the record's F-DN11 text (not from the
+   implementation), and hand-checked for the first sixteen pixels in the
+   test's own comment.
 2. **Figure 3-4:** five planes loaded with the figure's four columns
    give COLOR28, COLOR18, COLOR11, COLOR6 in that order.
 3. **Dual playfield:** Tables 3-10/3-11 (every PF1 and PF2 code, lores),
@@ -412,15 +527,22 @@ the completed line through the accessor):
 10. **No data:** BPU = 0 → COLOR00 everywhere inside the window; BPLEN
     off with BPU ≠ 0 and a CPU-written BPL1DAT → sixteen pixels of data
     then COLOR00 (C-DN5); planes above BPU ignored though `bpl_dat`
-    holds data.
-11. **Invariance:** every pre-R0427 suite green and unmodified except
-    the witness relocation; two machines byte-identical after a PAL
-    frame with display, Copper and sprites live (the buffers included);
-    a machine that writes no Denise register shows $000 everywhere.
-12. **Structural:** `den_tick` after `spr_tick` and before `blt_tick`;
-    `den_load` at exactly two sites; every D1 scalar reset; the COLOR
-    mask at the write; `blt_tick` still the last engine call
-    (ADR-0036's check untouched).
+    holds data; **each of a lores word's sixteen pixels is two identical
+    hires periods, the sixteenth included** (*B3*); **hires with BPU = 6
+    and CPU-written BPL5DAT/BPL6DAT serializes planes 5 and 6** (*C1*:
+    the 16-colour hires limit is the fetch pattern's, not Denise's).
+11. **Invariance (*B2*):** every pre-R0427 suite green and unmodified
+    except the four witness sites named in the bounds, each change a
+    claim correction and not a behaviour change; two machines
+    byte-identical after a PAL frame with display, Copper and sprites
+    live (the buffers included); a machine that writes no Denise
+    register shows $000 everywhere; on the NTSC profile the published
+    `den_done_units` alternates 908/912 and `den_done_vpos` is the
+    finished line's own number across the frame wrap (*C2*).
+12. **Structural:** `den_tick` after `spr_tick` and before `blt_tick`,
+    asserted by name (*C5*); `den_load` at exactly two sites; every D1
+    scalar reset; the COLOR mask at the write; the `den_units` bound;
+    `blt_tick` still the last engine call (ADR-0036's check untouched).
 
 ### D9 — Deferred, named, with owners
 
@@ -446,7 +568,7 @@ D5's accessor.
 | C-DN5 | a serializer with no reload runs dry after 16 pixels and emits 0 (code 0 → background/transparent) (D3) | hardware capture of a BPLEN-off display with BPU ≠ 0 |
 | C-DN6 | reset: COLORxx, BPLCON1/2, serializers, history, hold and buffers all 0; COLOR stored masked to 12 bits (D1) | a source stating a non-zero reset value or a readable upper nibble |
 | C-DN7 | a BPL1DAT load while serializing replaces the serializers at once, same latency (D3) | hardware trace of a CPU-written BPL1DAT mid-word |
-| C-DN8 | the Display Representation is the last completed line, double-buffered, colour + planar code per hires period (D5) | Gate 2 (the publication boundary) |
+| C-DN8 | the Display Representation is the last completed line, double-buffered, colour + planar code per hires period, borrowed until the next line boundary; the publication boundary is option (b), decided by Gate 2 attempt 1 on this release (D5) | measured Core 0 per-line video cost on the Pi 4 exceeding the Platform Output milestone's line budget — owner: the Platform Output ADR (the remedy is banding/scheduling on the presentation side, never moving HAM out of the machine) |
 | C-DN9 | BPLCON1 delay unit = one lores pixel = two hires periods in both modes (D3) | hardware trace of hires scroll |
 | C-DN10 | F-DN7's latency rendered as a fixed 6-period tap after the load (D3) — the record's labelled inference | hardware or Visual-derived trace of the first pixel against the BPL1DAT landing |
 
@@ -463,9 +585,15 @@ The live register carries each row with owner and trigger at Gate 5.
   writes are machine state; §19.3 requires the output to originate in
   the recreated Denise. Rejected — the planar code is kept alongside
   the colour instead, so the planar cut stays available (D5).
-- **The planar/colour cut as this ADR's decision** (Annex A.1). Not
-  this ADR's to take: Exec §18.3 assigns the boundary to Gate 2. The ADR
-  states the facts and a recommendation (D5) and keeps both forms.
+- **The planar/colour cut** (Annex A.1, option (a)). Considered by
+  this release's Gate 2 — the Gate Exec §18.3 assigns the boundary to —
+  and REJECTED: HAM makes each pixel's colour depend on the previous
+  emitted colour, so a planar item plus a palette list does not
+  determine the picture and the colour-domain worker would have to
+  re-implement Denise's colour path outside the authoritative domain
+  (§19.3, §14.3, §7.2). The planar code is still published beside the
+  colour (D5), so a presentation layer that wants the planar form has
+  it; what it may not do is compute the colour itself.
 - **A load queue for the scroll delay.** Up to three pending loads per
   plane in hires with per-plane due times; the history tap is one
   register per plane and is the hardware's own shape (serializer →

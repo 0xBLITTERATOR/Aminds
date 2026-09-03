@@ -76,13 +76,19 @@ scratchpad's `ahrm_full/` (the R0414 corpus was lost with the session's
 run under A-iv-bis (`LC_ALL=C /bin/grep -a`):
 
 ```
-BPLCON|COLOR0[0-9]|COLOR1[0-9]|COLOR2[0-9]|COLOR3[01]|COLORxx|COLOR [0-9]|
+LC_ALL=C /bin/grep -laiE '<pattern>' node*.html      # -i: case-insensitive
+pattern = BPLCON|COLOR0[0-9]|COLOR1[0-9]|COLOR2[0-9]|COLOR3[01]|COLORxx|COLOR [0-9]|
 DIWSTRT|DIWSTOP|DIWHIGH|BPL[1-6]DAT|BPLxDAT|playfield|DBLPF|HOMOD|
 hold.and.modify|HAM |extra.half|EHB|HIRES|high.resolution|border|
 shift register|serializ|genlock|GAUD|ERSY|Denise|pixel|low.resolution|
 half.brite|color table|palette|CLXCON|CLXDAT|collision|PF2PRI|PF[12]H|
 video priorit
 ```
+
+*(Gate 2 attempt 1, C6: the body-text counting pass used the same
+pattern case-insensitively — `re.I` — which the first printing of this
+block did not say; a case-sensitive run returns 257 nodes, a strict
+subset. The invocation above is the reproducible one.)*
 
 **A sweep artefact, recorded (Family A, mechanism A2 in reverse):** the
 file-level `grep -l` returned ALL 745 files, because every page's
@@ -98,14 +104,33 @@ judgment.
 nodes except three that exist only as images: **Figure 3-12 "A
 Dual-playfield Display" (node02CE), Figure 3-23 "Vertical Scrolling"
 (node02CF), Figure 3-24 "Horizontal Scrolling" (node02D0)** — all three
-fetched and OPENED (contents in F-DN10, F-DN3 below). Figure 7-2
-"Analogy for Video Priority" (node0158) has no drawing in any node —
-text only. Figure 4-13 "Sprite Control Circuitry" (node02D6) is
-R0428's; it was not opened here and R0428's Gate 0 must open it. The
-Hard_Pics inventory of the corpus is twelve nodes (02CB, 02CE, 02CF,
-02D0, 02D4, 02D5, 02D6, 02D7, 02D8, 02DA, 02DB, 02DC); the three
-chapter-3 ones are dispositioned above, 6-9 was R0414's, 4-11/4-13 are
-R0428's, 5-x are audio's, 1-1 is the block diagram.
+fetched and OPENED (contents in F-DN10, F-DN3 below).
+
+*Gate 2 attempt 1, B1 — an A-iv-quater miss, caught at review and
+repaired here.* The first version of this paragraph said "Figure 7-2
+'Analogy for Video Priority' (node0158) has no drawing in any node —
+text only" and listed a twelve-node Hard_Pics inventory. Both were
+false: node0158 (dispositioned USED) links to **node02E2 =
+Hard_Pics/7-2.pic**, and the inventory is **nineteen** nodes. Mechanism,
+recorded so it is not repeated: the inventory was produced by a title
+search whose output was cut at twelve lines (`head -12`) and read as
+complete — A2's "survey by text layer" in a new costume (a tool's
+truncation taken as the corpus's extent). **Figure 7-2 (node02E2)
+fetched and OPENED:** two hands — the left hand's two fingers labelled
+PF1 and PF2 (the playfields), the right hand's four labelled SP01,
+SP23, SP45, SP67 (the sprite groups), interleaved, with "In front
+(higher priority)" upward and "Behind" downward — the analogy node0158
+describes in words; no register fact beyond it; consumed by **R0428**
+(playfield placement among the sprite groups). **The nineteen Hard_Pics
+nodes and their owners:** 02CB (1-1 block diagram — chapter 1), 02CE
+3-12 / 02CF 3-23 / 02D0 3-24 (this release, opened), 02D4 6-9 (R0414,
+opened there), 02D5 4-11 and 02D6 4-13 (R0428 — its Gate 0 MUST open
+both), 02D7 5-1 / 02D8 5-2 / 02DA 5-3 / 02DB 5-4 / 02DC 5-8 (audio,
+R0413), 02DD 6-13 (R0426, opened there), 02E2 7-2 (this release, opened
+— R0428's subject), 02E4 8-1 / 02E5 8-3 / 02E6 8-5 / 02E7 8-6 / 02E8
+8-10 (chapter 8 — R0418's ports work opened 8-3; the others are
+connector and keyboard drawings outside this milestone's remaining
+scope).
 
 **RKRM.** Not fetched this release: the graphics.library's display
 database and ViewPort machinery are software (node0090 sends the reader
@@ -454,10 +479,17 @@ register summary and the mode's own section) govern.
 BPLCON1: bits 3-0 PF1H3-0 "Playfield 1 delay" (planes 1, 3, 5), bits
 7-4 PF2H3-0 "Playfield 2 delay" (planes 2, 4, 6), bits 15-8 not used.
 Delay is in PIXELS OF THE DISPLAY: "For each pixel of delay, the
-on-screen data shifts one pixel to the right … You can have up to 15
-pixels of delay. In high resolution mode, scrolling is in increments of
-2 pixels" (node0088) — so the delay unit is one LORES pixel in both
-modes (one hires delay step = 2 hires pixels). The mechanism: "an extra
+on-screen data shifts one pixel to the right each display field. The
+greater the delay, the greater the speed of scrolling. You can have up
+to 15 pixels of delay. In high resolution mode, scrolling is in
+increments of 2 pixels" (node0088). *(Gate 2 attempt 1, C7: the first
+printing elided "each display field", which is what makes the manual's
+sentence one about scroll SPEED — a program that increments the delay
+every field — rather than about a static offset; the static reading,
+"a delay of d shows the data d pixels further right", is the hardware
+fact underneath it and Figure 3-24 states it directly.)* So the delay
+unit is one LORES pixel in both modes (one hires delay step = 2 hires
+pixels). The mechanism: "an extra
 word of data is fetched but not immediately displayed. The extra word
 is placed just to the left of the window's leftmost edge and before
 normal data fetch. As the display shifts to the right, the bits in
@@ -765,6 +797,7 @@ C-DN5.
 | Sprite priority bits for a single playfield | node0159's "Be careful" (PF2P2-0 for non-dual playfields) — no dissent | R0428 constraint, carried |
 | Exec v1.4 §18.3 "priority feeds machine state" | no AHRM support (F-DN15) | corrected as an input to Gate 2; the Exec document is advisory (Roadmap "Already in hand") |
 | node00B2's "pixel 64 to pixel 383" window | vs DIWSTRT $81 | chapter 4 counts from its own origin ("add its left offset"); the register values of F-DN8 govern positions |
+| node007A "Bits from PLANE 0 have the lowest significance" | vs the same node's "bitplanes 1, 3, and 5" | a slip for PLANE 1 (there is no plane 0); the ADR uses planes 1/3/5 (*attempt-1 observation*) |
 
 ## Conventions — silences named, each with owner R0427/its ADR and a trigger
 

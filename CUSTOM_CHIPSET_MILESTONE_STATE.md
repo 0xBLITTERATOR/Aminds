@@ -980,7 +980,8 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03,
-Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (blind Opus).**
+Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (attempt 1 FAIL
+with bounded remediation, remediated; attempt 2 launched blind).**
 Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
 Denise phase is several releases under R0412's F-SP11 partial order;
 the kickoff cut: **R0427** the playfield serializer + colour + the
@@ -1022,8 +1023,43 @@ to Gate 2 on Exec §18.3, D6 `den_tick` after `cop_tick`/`bpl_tick`,
 before `blt_tick`, D8 exhaustive bounds incl. the static assertion and
 the $DFF180 witness move, D10 C-DN1–C-DN10.** Also: ERRATUM 2026-09-03
 (8c697c8) — the `blt_tick` call-site comment still stated C-BL18's
-unreachable same-CCK first step; corrected, comment only. Next: blind
-Opus Gate 2, remediate, then Francesco's ratification — the only pause.
+unreachable same-CCK first step; corrected, comment only. **Gate 2
+attempt 1 (blind Opus, `releases/R0427_Denise_Playfield/docs/gate2_review_attempt1.md`,
+committed at 1bbb061 — whose message described this remediation
+prematurely; the remediation itself is the following commit): FAIL with
+bounded remediation — delay tap, latency rendering, engine placement,
+the four colour rules, the window derivation, the two-site trigger and
+the Display Representation's shape all endorsed; **the Exec §18.3
+publication boundary DECIDED by the Gate: option (b) — rasterize to
+colour + planar code in the machine; option (a) rejected because HAM
+makes colour depend on the previous emitted colour**, the three Annex
+A.1 conditions dispositioned (1 held open for R0429, 2 by construction,
+3 dissolved), Exec §18.3's "priority feeds machine state" corrected (for
+Francesco to note). Blockers, all applied 2026-09-03: B1 an
+A-iv-quater miss — Figure 7-2 exists as node02E2 and the Hard_Pics
+inventory is nineteen nodes, not twelve (a `head -12` truncation read
+as the corpus; the figure fetched, opened, dispositioned; R0428 told to
+open 4-11/4-13); B2 the $180 blast radius swept — four test sites
+(agnus_skeleton, sprite_dma's CLASS_NONE probe = a hard FAIL,
+machine_interrupts' REG_UNCLAIMED_W and copper's OFF_COLOR00 = silent
+rot) plus two stale comments added to D8's bounds, all moving to the
+$DFF1F6 reserved-block witness; B3 D3 step 1 rewritten as two cases
+with a held output latch `den_out` (the literal reading dropped the
+sixteenth lores pixel's second period); B4 the lores listing's window is
+NTSC $F4C1 → lines 44–243 (not 44–299), the hires listing's oracle
+derived (LOF = 0 branch, BPL1MOD 80 ⇒ odd glyph rows every 4 lines).
+Conditions C1 (hires planes 5/6 emergent from the fetch pattern, not a
+Denise rule), C2 (line length counted, vpos latched at line start — NTSC
+and frame wrap), C3 (accessor lifetime: borrowed until the next line
+boundary; the work-item queue is Platform Output's), C4 (D5 rewritten as
+the decision; C-DN8 gets a measurement trigger owned by the Platform
+Output ADR), C5 (`check_denise_structure.sh` asserts `den_tick`'s place
+by name; the blitter check's coverage narrowing recorded), C6 (sweep
+invocation with `-i`), C7 ("each display field" restored in F-DN3), C8
+(release document status). Observations folded: COLOR mask rationale,
+HIRES read at emit, node007A's "PLANE 0" slip, the `den_units` bound,
+the HAM listing's 33rd colour write.** Next: blind Opus Gate 2 attempt
+2, then Francesco's ratification — the only pause.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
