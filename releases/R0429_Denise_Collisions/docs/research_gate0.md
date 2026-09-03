@@ -21,10 +21,12 @@ Corpus: the 745-node AHRM mirror (`ahrm_full/`, `corpus_flat.txt`).
 Body-text sweep (tags stripped, entities decoded, `<title>` included,
 case-insensitive): `CLXCON|CLXDAT|collision|collide|ENSP|ENBP|MVBP|overlap`.
 **45 of 745 nodes** have body hits; every one is dispositioned below.
-**A-iv-quater:** no figure of the corpus concerns collision (node01AD's
-list has none in chapter 7 beyond 7-1…7-4, all read: 7-1/7-3 ASCII,
-7-2 opened at R0427, 7-4 the interrupt-priority table); the USED nodes
-link to no image node. Inherited sources re-read: node0060's legend
+**A-iv-quater:** no figure of the corpus concerns collision: node01AD's
+chapter-7 figures are 7-1 (node0156), 7-2 (node0158, whose image twin
+node02E2 was opened at R0427), 7-3 (node0159) and 7-4 (node016F) — all
+inline ASCII in their own nodes (*Gate 2 attempt 1, C8* corrected this
+sentence's first form), none about collision; the USED nodes link to no
+image node. Inherited sources re-read: node0060's legend
 ("*" = not writable by the Copper), R0427's F-DN15, R0428's F-DS10.
 
 ## Disposition of all 45 nodes (A-ii)

@@ -1,12 +1,12 @@
 # R0429 — Denise, part 3: collision detection (CLXCON / CLXDAT)
 
-**Status:** **OPEN — Gate 0 (research) complete 2026-09-03; Gate 1 in
-progress.** The third and last release of the Denise phase, opened after
-R0428 (Denise sprites) froze; F-SP11's remaining element (R0412) and
-Exec Architecture v1.4 §18.3's one machine-visible consequence of pixel
-generation (R0427 F-DN15, Annex A.1 condition 1 held open by R0427) are
-this release's. **Date opened:** 2026-09-03. Written at kickoff
-(Manifest §30.3).
+**Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
+Gate 0 complete; Gate 1 ADR-0039 drafted; Gate 2 attempt 1 (blind Opus)
+FAIL with bounded remediation — two blockers (the D5 site list
+enumerated not swept; the reset-state $0001 never stated), ten
+conditions, the mechanism endorsed — remediation applied, attempt 2
+launched blind. The third and last release of the Denise phase.
+**Date opened:** 2026-09-03. Written at kickoff (Manifest §30.3).
 **Milestone:** Custom Chipset. **ADR:** a new ADR (Gate 1), blind-reviewed
 (Gate 2), ratified before implementation (§4.1, §6.3). **Model policy:**
 decided once by Gate 0's dependency analysis (below): Opus for Gates 2
@@ -50,8 +50,9 @@ determinism (two u16 scalars).
 
 ## Expected behaviour
 
-With all bitplanes disabled in CLXCON, bit 0 (PF1–PF2) sets on every
-displayed pixel ("continuous"); with ENBP1 set and MVBP1 = 1, a
+With all bitplanes disabled in CLXCON — which is the RESET state, so an
+unprogrammed machine reads CLXDAT = $0001 from reset onward — bit 0
+(PF1–PF2) sets on every displayed pixel ("continuous"); with ENBP1 set and MVBP1 = 1, a
 playfield-1 collision with sprite 0 registers exactly where plane 1 is 1
 under a non-transparent sprite-0 pixel; odd sprites join only under
 ENSPx; CLXDAT reads its accumulated bits and reads 0 immediately after;
@@ -71,5 +72,8 @@ Unchanged.
 
 - **Gate 0 (2026-09-03, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-03, complete):** ADR-0039 drafted.
-- **Gate 2 (2026-09-03, in progress):** blind Opus review. **Gate 3/4/5:**
-  as R0428.
+- **Gate 2 (2026-09-03, in progress):** attempt 1 blind Opus — FAIL with
+  bounded remediation (B1 the site list enumerated not swept — two live
+  assertions in the R0427/R0428 suites; B2 the reset-state $0001;
+  C1–C10), all applied; attempt 2 launched blind. **Gate 3/4/5:** as
+  R0428.
