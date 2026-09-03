@@ -1001,6 +1001,16 @@ does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
+**R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 IN PROGRESS.** The
+Denise phase's second release, opened autonomously after R0427 froze
+(the standing rule): sprite serializers and comparators, attach, colours
+16–31, fixed sprite priority, the BPLCON2 placements, the merge into the
+Display Representation, the DMA-off vertical bar, per-period sprite
+presence for R0429. Release document written at kickoff
+(`releases/R0428_Denise_Sprites/R0428_Denise_Sprites.md`); kickoff record
+`docs/research_gate0.md`. Its Gate 0 must open Figure 6-9 (R0427's
+deviation row).
+
 **R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03,
 Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 REVIEW COMPLETE 2026-09-03
 (attempts 1–3 FAIL with bounded remediation, all remediated; attempt 4

@@ -1,0 +1,99 @@
+# R0428 — Denise, part 2: sprite serializers, priority, and the merge
+
+**Status:** **OPEN — Gate 0 (research) in progress, 2026-09-03.** The
+second release of the Denise phase, opened after R0427 (Denise
+playfield) froze; F-SP11's first element (R0412) — the sprites' video
+semantics — is this release's. **Date opened:** 2026-09-03. Written at
+kickoff (Manifest §30.3).
+**Milestone:** Custom Chipset. **ADR:** a new ADR is expected (Gate 1),
+blind-reviewed at Gate 2, ratified by Francesco before implementation
+(Manifest §4.1, §6.3). **Model policy:** decided once by Gate 0's
+dependency analysis; the expectation is new architecture (eight
+serializers with horizontal comparators, the attach mechanism, the
+five-position playfield/sprite priority, and the merge into R0427's
+Display Representation), hence Opus for Gates 2 and 3. **Ground truth:**
+AHRM chapter 4 in full (nodes 00AE–00D1), chapter 7's priority nodes
+(0155–0159), Appendix A's sprite and colour nodes, Figure 4-13 (the
+sprite control circuitry, opened at R0427) and Figures 4-11/7-2, the
+sprite listings (node02D2 sprite_display.asm, node02D3 sprite_move.asm),
+the RKRM only for corroboration; Emu68/WinUAE are not sources.
+
+## Objective
+
+Make the eight sprites visible: for each channel, a horizontal
+comparator that starts the channel's two parallel-to-serial converters
+when the beam reaches HSTART while the channel is armed, the two-bit
+(or, attached, four-bit) colour code per pixel from SPRxDATA/SPRxDATB,
+the colour lookup in registers 16–31 with code 0 transparent, the fixed
+inter-sprite priority, the playfield/sprite placement BPLCON2's PF1P/
+PF2P select, and the merge of the winning colour into the per-period
+Display Representation R0427 created — keeping the per-pixel planar
+codes and adding the per-pixel sprite presence R0429's collision logic
+will consume.
+
+## Scope
+
+IN: the sprite serializers (per channel: the comparator against
+HSTART at lores-pixel resolution, the ARM latch R0412 already stores,
+the two shift registers, one shift per lores pixel — node00C8); attached
+sprites (ATT in the odd channel's CTL, four-bit codes, Tables 4-5/4-7);
+sprite colour lookup (Tables 4-6/4-7); fixed sprite priority (lower
+number in front); the playfield placements PF1P2-0/PF2P2-0 of BPLCON2
+(Tables 7-1/7-2, including node0159's "PF2P are the priority bits for
+normal (non-dual) playfields"); the merge into `den_line`; a per-period
+sprite-presence record for R0429; the DMA-off vertical bar (node00BE:
+the most recently fetched line keeps displaying); manual-mode display
+(F-SP9); the sprite side of the display window (node006F: sprites are
+clipped by it); Figure 4-13 read as the block diagram it is.
+
+## Exclusions
+
+- **Collisions** (CLXCON/CLXDAT) — R0429; this release records what it
+  needs (per-period sprite presence per pair) and nothing else.
+- **Interlace timing** — its own release.
+- **ECS/AGA sprite features** (SuperHires positioning, 70 ns sprites,
+  BPLCON3/4, FMODE) — Roadmap §12.
+- **Light pen, genlock, physical output** — as R0427.
+- **Bare-metal target validation** — none in this release.
+
+## Constraints
+
+As R0427: Manifest §7.3, §6.4 (every rule traces to chapter 4/7 text,
+figure or worked example), §7.2, §6.5 (R0427's `den_tick` is extended at
+its merge point D3 step 5 — the ADR names the exact insertion; the
+playfield pipeline is not refactored); the F-SP11 partial order; R0412's
+stored-not-consumed state (`spr_armed`, HSTART, ATT, SPRxDATA/DATB)
+consumed, not re-modelled; determinism (scalars only); invariance: every
+pre-R0428 suite green, R0427's suite unchanged (no sprite armed → the
+playfield alone).
+
+## Expected behaviour
+
+The manual's own vectors: the spaceship sprite (node00B8/00C6) at
+V = 65, H = 128 appears with its transparent pixels showing the
+background, the attached version with fifteen colours from registers
+17–31; sprite_display.asm's display; Figure 7-3's disappearing sprite
+under PF1P = 0 / PF2P = 2 with PF2PRI = 1; overlapped sprites (Figure
+4-11) with the lower number in front; a sprite clipped by the window;
+sprite DMA turned off mid-sprite leaving the vertical bar (node00BE).
+
+## Completion criteria
+
+1. Gate 0 record under the two-family protocol — including Figure 6-9
+   opened (the R0427 deviation row's trigger) and Figures 4-11/4-13/7-2
+   re-dispositioned from the R0427 mirror.
+2. ADR proposed, blind-reviewed, ratified.
+3. Gate 3 within the ADR's bounds; Gate 4 on the Display Representation;
+   full verify green with the pre-R0428 suite unchanged.
+4. Gate 5 freeze, register rows, push.
+
+## Machine configuration baseline (Manifest §10.2)
+
+Unchanged: 512 KB chip RAM, 512 KB slow RAM at $C00000, no fast RAM,
+Kickstart 1.3 target; PAL, OCS Agnus 8371, OCS Denise 8362.
+
+## Gate plan
+
+- **Gate 0 (2026-09-03, in progress):** `docs/research_gate0.md`.
+- **Gate 1:** the ADR. **Gate 2:** blind review (Opus if escalated).
+- **Gate 3 / 4 / 5:** as R0427.
