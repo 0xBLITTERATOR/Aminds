@@ -412,10 +412,10 @@ vertical bar to appear on the screen" (node00BE) — the consequence of
 F-DS3's reload-at-every-comparison while armed. Manual mode: "You
 display sprites manually by writing to the sprite data registers
 SPRxDATB and SPRxDATA, in that order … The data written will then be
-displayed on every line, at the horizontal position given in the 'H'
+displayed on every line, at the horizontal position given in the "H"
 portion of the position registers SPRxPOS and SPRxCTL. If the data is
 unchanged, the result will be a vertical bar … The sprite can be
-terminated ('disarmed') by writing to the SPRxCTL register. If you write
+terminated ("disarmed") by writing to the SPRxCTL register. If you write
 to the SPRxPOS register, you can manually move the sprite horizontally
 at any time" (node00C7); "Sprites can be activated manually even when
 the sprite DMA is turned off".
