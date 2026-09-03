@@ -260,6 +260,34 @@ are Denise's, on the named deferral list (F-SP11).
    priority registers (CLXCON/CLXDAT/BPLCON2's sprite fields —
    Denise/collision release).
 
+   > **Annotation, 2026-09-03 (R0428 Gate 3, ADR-0038's Amends
+   > header, applied in place — this ADR is frozen and is not
+   > rewritten).** The list above has **four elements**, and all four
+   > are now dispositioned:
+   >
+   > 1. *serial output and all video semantics* — **DISCHARGED at
+   >    R0428** (ADR-0038 D3/D4/D5): the horizontal comparator, the two
+   >    parallel-to-serial converters, the two-bit and attached
+   >    four-bit colour codes, colours 16–31, the fixed inter-sprite
+   >    priority, the display-window clip and the merge into the
+   >    Display Representation.
+   > 2. *the DMA-off vertical bar* — **DISCHARGED at R0428**, and it
+   >    emerges rather than being implemented: the channel stays armed,
+   >    so the comparator reloads the unchanged holding registers on
+   >    every line (node00BE, F-DS8).
+   > 3. *the blitter's use of open odd slots* — **DISCHARGED at
+   >    R0426** (ADR-0036, annotated there).
+   > 4. *collision and priority registers* — **HALF discharged.**
+   >    BPLCON2's sprite fields PF2P2-0 and PF1P2-0 are consumed at
+   >    R0428 (ADR-0038 D2/D4); **CLXCON and CLXDAT stay deferred to
+   >    R0429**, which reads `den_spr` and `den_code`.
+   >
+   > So F-SP11 retains exactly one open item after R0428: CLXCON /
+   > CLXDAT. `spr_armed`, HSTART and ATT are consumed at last, and the
+   > stored-not-consumed row for SRC-3 (SPRxCTL bit 3) stands
+   > unchanged — Appendix C explains it as ECS's SHSH0 (ADR-0038's
+   > F-DS12), and ECS is out of Roadmap §12 scope.
+
 ## Alternatives rejected
 
 - **(A) Per-CCK 227-entry sprite slot table** — rejected: derived
