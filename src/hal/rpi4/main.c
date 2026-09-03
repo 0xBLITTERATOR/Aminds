@@ -64,11 +64,20 @@ void kernel_main(uint64_t entry_exception_level);
  * erratum's own remedy working as intended. The deviation is recorded
  * in releases/R0426_Blitter/docs/gate3_implementation_notes.md.
  *
+ * R0427: 1,311,496 -> 1,317,112, Denise's playfield state (ADR-0037
+ * Decision 1: 5,616 bytes of am_chipset_t - two 912-entry line buffers
+ * of 12-bit colour and six-bit planar code, the thirty-two colour
+ * registers, the six serializers and their 64-bit histories, and the
+ * boundary scalars; still no allocation and no pointer). ADR-0037 D8
+ * DOES list this file and mmu.h, exactly because R0426 had to record
+ * the omission as a deviation: the bounds now name the two places the
+ * figure is written.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1311496u,
+_Static_assert(sizeof(am_machine_t) == 1317112u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,

@@ -106,7 +106,7 @@ static int g_failures = 0;
  * covers the rest of the window. */
 #define REG_VPOSW    0x00DFF02Au
 #define REG_VHPOSW   0x00DFF02Cu
-#define REG_COLOR00  0x00DFF180u
+#define REG_RESERVED 0x00DFF1F6u   /* R0427: the permanent witness (see below) */
 
 /* Chip-RAM layout, copied from test_machine_interrupts.c so the VERTB
  * chain below enters through a handler of its own. */
@@ -1069,11 +1069,15 @@ static void test_the_claimed_set_and_the_new_api(void)
      * and the rest of the window did not move. */
     CHECK(bus_read16(&m, REG_INTENAR) == 0x0000u && bus_read16(&m, REG_INTREQR) == 0x0000u,
           "R0407's two read addresses still answer, unchanged by this release");
-    CHECK(bus_read16(&m, REG_COLOR00) == 0x0000u
-              && bus_write16(&m, REG_COLOR00, 0xFFFFu) == AM_OK
-              && bus_read16(&m, REG_COLOR00) == 0x0000u,
-          "an unclaimed address ($DFF180, COLOR00) still reads and swallows the "
-          "placeholder - EIGHT registers were claimed, not the window (H-M2)");
+    CHECK(bus_read16(&m, REG_RESERVED) == 0x0000u
+              && bus_write16(&m, REG_RESERVED, 0xFFFFu) == AM_OK
+              && bus_read16(&m, REG_RESERVED) == 0x0000u,
+          "an unclaimed address ($DFF1F6, inside node0060's RESERVED block) still "
+          "reads and swallows the placeholder - EIGHT registers were claimed, not "
+          "the window (H-M2). R0427 moved this probe off $DFF180: ADR-0037 D2 "
+          "claims COLOR00 there, so the old address would have gone on PASSING "
+          "while the sentence it makes went false - a CLAIM CORRECTION, no "
+          "behaviour change");
     /*
      * R0416 (ADR-0031 Consequences, B-5/B-9): THIS WITNESS MOVED, and
      * the move is a repair rather than a tidy-up. It used to probe
@@ -1092,11 +1096,13 @@ static void test_the_claimed_set_and_the_new_api(void)
      * is unclaimed because the manual RESERVES it, not merely because
      * no register happened to be printed there.
      *
-     * The second rot-prone witness in this file is NOT this one and is
-     * deliberately left alone: $DFF180/COLOR00 above will rot when the
-     * colour registers land, and it is NAMED for the Denise release in
-     * ADR-0031's rows-at-freeze (m-20). R0416 establishes the
-     * permanent-witness convention; Denise applies it.
+     * The second rot-prone witness in this file WAS $DFF180/COLOR00
+     * above, NAMED for the Denise release in ADR-0031's rows-at-freeze
+     * (m-20). R0427 IS that release: ADR-0037 D2 claims $180-$1BE, so
+     * the probe moved to $DFF1F6 as well and BOTH witnesses in this file
+     * now sit in the reserved block. R0416 established the
+     * permanent-witness convention; Denise applied it, as m-20 said it
+     * would.
      */
     CHECK(bus_read16(&m, 0x00DFF1F6u) == 0x0000u,
           "and so does $DFF1F6, one of the twelve even offsets node0060's address "

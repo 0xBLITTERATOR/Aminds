@@ -131,7 +131,15 @@ static int g_failures = 0;
 #define OFF_BPLCON0   0x0100u
 #define OFF_BPL1MOD   0x0108u
 #define OFF_BPL2MOD   0x010Au
-#define OFF_COLOR00   0x0180u   /* >= $80, unclaimed here: allowed, and vanishes */
+/* R0427 (ADR-0037 D2): this was OFF_UNCLAIMED $0180 until Denise claimed
+ * the thirty-two colour registers. Every use below needs an offset that
+ * is >= $80 (so CDANG does not block it) AND unclaimed (so the MOVE
+ * vanishes and only the Copper's own progress is observable). $01F6 is
+ * both, permanently: it is one of the twelve even offsets node0060's
+ * address table never lists, and its terminal rows declare $1E6-$1FC
+ * RESERVED. A CLAIM CORRECTION at every site - the assertions are about
+ * the COPPER, and none of them was ever about COLOR00. */
+#define OFF_UNCLAIMED 0x01F6u   /* >= $80, RESERVED: allowed, and vanishes */
 
 #define DMACON_SET    0x8000u
 #define DMACON_DMAEN  0x0200u   /* F-AG5 Table 7-6 bit 9 */
@@ -625,9 +633,9 @@ static void test_group2_move(void)
 
     /* THE FOUR COLOUR CLOCKS, F-CP1's own printed figure. */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
-    list_put(&g_m, LIST1, 0u, move_ir1(OFF_COLOR00), 0x0F00u);
-    list_put(&g_m, LIST1, 1u, move_ir1(OFF_COLOR00), 0x0E00u);
-    list_put(&g_m, LIST1, 2u, move_ir1(OFF_COLOR00), 0x0D00u);
+    list_put(&g_m, LIST1, 0u, move_ir1(OFF_UNCLAIMED), 0x0F00u);
+    list_put(&g_m, LIST1, 1u, move_ir1(OFF_UNCLAIMED), 0x0E00u);
+    list_put(&g_m, LIST1, 2u, move_ir1(OFF_UNCLAIMED), 0x0D00u);
     list_put(&g_m, LIST1, 3u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
     if (drive_to_hpos(&g_m, 0x001Fu)) {
         arm(&g_m, LIST1);
@@ -662,11 +670,13 @@ static void test_group2_move(void)
           "state the model exposes, where the hardware exposes only COPINS's dummy "
           "address on the bus");
 
-    /* A MOVE to an offset the map does not claim VANISHES - and $180 is
-     * the manual's own COLOR00, which this milestone has not reached. */
+    /* A MOVE to an offset the map does not claim VANISHES - and $1F6 is
+     * one of node0060's own RESERVED offsets, which no release can
+     * claim (R0427 moved this probe off COLOR00 $180, which ADR-0037 D2
+     * claims). */
     {
         CHECK(compose(&g_m) == AM_OK, "a machine composes");
-        list_put(&g_m, LIST1, 0u, move_ir1(OFF_COLOR00), 0xABCDu);
+        list_put(&g_m, LIST1, 0u, move_ir1(OFF_UNCLAIMED), 0xABCDu);
         list_put(&g_m, LIST1, 1u, wait_ir1(0xFFu, 0xFEu), wait_ir2(0x7Fu, 0xFEu));
         if (drive_to_hpos(&g_m, 0x0020u)) {
             arm(&g_m, LIST1);
@@ -677,9 +687,9 @@ static void test_group2_move(void)
                       && g_m.chipset.copcon == 0u && g_m.chipset.ddfstrt == 0u
                       && g_m.chipset.diwstrt == 0u && g_m.chipset.bpl_dat[0] == 0u,
                   "*** a MOVE to an offset the map does not claim changes nothing but "
-                  "the Copper's own progress - COLOR00 $180 is allowed (>= $80) and "
-                  "vanishes, because Denise does not exist yet and a stored-but-"
-                  "meaningless register is what Sec 7.2 forbids");
+                  "the Copper's own progress - the RESERVED $1F6 is allowed (>= $80) "
+                  "and vanishes, because node0060's address table never lists it and "
+                  "no register lives there to store into");
         } else {
             CHECK(0, "the machine reached hpos $20");
         }
@@ -1483,8 +1493,8 @@ static void test_group9_priority_and_determinism(void)
           "both are wired the way am_machine_init wires a machine, and the wiring "
           "pointers are what machine_state_equal excludes");
     for (i = 0u; i < 8u; i++) {
-        list_put(&g_a, LIST1, i, move_ir1(OFF_COLOR00), (uint16_t)(0x0100u + i));
-        list_put(&g_b, LIST1, i, move_ir1(OFF_COLOR00), (uint16_t)(0x0100u + i));
+        list_put(&g_a, LIST1, i, move_ir1(OFF_UNCLAIMED), (uint16_t)(0x0100u + i));
+        list_put(&g_b, LIST1, i, move_ir1(OFF_UNCLAIMED), (uint16_t)(0x0100u + i));
     }
     list_put(&g_a, LIST1, 8u, wait_ir1(200u, 0u), wait_ir2(0x7Fu, 0xFEu));
     list_put(&g_b, LIST1, 8u, wait_ir1(200u, 0u), wait_ir2(0x7Fu, 0xFEu));
@@ -1523,7 +1533,7 @@ static void test_group9_priority_and_determinism(void)
      */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     for (i = 0u; i < 4u; i++) {
-        list_put(&g_m, LIST1, i, move_ir1(OFF_COLOR00), (uint16_t)(0x0200u + i));
+        list_put(&g_m, LIST1, i, move_ir1(OFF_UNCLAIMED), (uint16_t)(0x0200u + i));
     }
     list_put(&g_m, LIST1, 4u, 0xFFFFu, 0xFFFEu);        /* the stop idiom */
     if (drive_to_hpos(&g_m, 0x0020u)) {
@@ -1557,7 +1567,7 @@ static void test_group9_priority_and_determinism(void)
     /* ---- BPU=4 HIRES LOCKS THE COPPER OUT OF THE WHOLE DDF WINDOW ---- */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     for (i = 0u; i < 40u; i++) {
-        list_put(&g_m, LIST1, i, move_ir1(OFF_COLOR00), (uint16_t)(0x0300u + i));
+        list_put(&g_m, LIST1, i, move_ir1(OFF_UNCLAIMED), (uint16_t)(0x0300u + i));
     }
     list_put(&g_m, LIST1, 40u, 0xFFFFu, 0xFFFEu);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0081u);
@@ -1601,7 +1611,7 @@ static void test_group9_priority_and_determinism(void)
      *      does not take (cells 0 and 4 of Figure 6-11's eight) ---- */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
     for (i = 0u; i < 40u; i++) {
-        list_put(&g_m, LIST1, i, move_ir1(OFF_COLOR00), (uint16_t)(0x0400u + i));
+        list_put(&g_m, LIST1, i, move_ir1(OFF_UNCLAIMED), (uint16_t)(0x0400u + i));
     }
     list_put(&g_m, LIST1, 40u, 0xFFFFu, 0xFFFEu);
     chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0081u);
@@ -1679,8 +1689,8 @@ static void test_group9_priority_and_determinism(void)
 
     /* ---- the claim predicate reads a recorded fact ---- */
     CHECK(compose(&g_m) == AM_OK, "a machine composes");
-    list_put(&g_m, LIST1, 0u, move_ir1(OFF_COLOR00), 0x0F00u);
-    list_put(&g_m, LIST1, 1u, move_ir1(OFF_COLOR00), 0x0E00u);
+    list_put(&g_m, LIST1, 0u, move_ir1(OFF_UNCLAIMED), 0x0F00u);
+    list_put(&g_m, LIST1, 1u, move_ir1(OFF_UNCLAIMED), 0x0E00u);
     list_put(&g_m, LIST1, 2u, 0xFFFFu, 0xFFFEu);
     if (drive_to_hpos(&g_m, 0x0020u)) {
         arm(&g_m, LIST1);

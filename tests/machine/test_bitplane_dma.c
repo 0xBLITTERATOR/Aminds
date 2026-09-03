@@ -15,9 +15,12 @@
  * am_chipset_bitplane_claims, the threaded storage argument and the
  * trace record's steal_wait field existed, which is the point.
  *
- * WHAT IS UNDER TEST, and what deliberately is not. There is no Denise
- * in this release: the observable is THE ARBITER AND THE REGISTERS, not
- * pixels (ADR-0026 Context). So every assertion below is about one of
+ * WHAT IS UNDER TEST, and what deliberately is not. There was no Denise
+ * when this file was written: R0410's observable is THE ARBITER AND THE
+ * REGISTERS, not pixels (ADR-0026 Context), and that is still what this
+ * file asserts. The pixels arrived at R0427 (ADR-0037) and are
+ * tests/machine/test_denise_playfield.c's, not this file's. So every
+ * assertion below is about one of
  *
  *   which colour clocks Agnus CLAIMS      (bpl_claimed, and the CPU
  *                                          wait patterns that follow)
@@ -100,8 +103,8 @@ static int g_failures = 0;
 #define REG_BPLPTH(n) (0x00DFF0E0u + ((uint32_t)(n) * 4u))   /* n = 0..5 */
 #define REG_BPLPTL(n) (0x00DFF0E2u + ((uint32_t)(n) * 4u))
 #define REG_BPLDAT(n) (0x00DFF110u + ((uint32_t)(n) * 2u))
-#define REG_BPLCON1   0x00DFF102u   /* NOT claimed - Denise's (D1) */
-#define REG_BPLCON2   0x00DFF104u   /* NOT claimed - Denise's (D1) */
+#define REG_BPLCON1   0x00DFF102u   /* Denise's; CLAIMED at R0427 (ADR-0037 D2) */
+#define REG_BPLCON2   0x00DFF104u   /* Denise's; CLAIMED at R0427 (ADR-0037 D2) */
 
 #define DMACON_SET    0x8000u
 #define DMACON_DMAEN  0x0200u       /* F-AG5 Table 7-6 bit 9 */
@@ -1600,10 +1603,14 @@ static void test_group9_latches_and_decode(void)
               "written for the family and inherited unchanged");
     }
     CHECK(bus_write16(&m, REG_BPLCON1, 0x1234u) == AM_OK
-              && bus_write16(&m, REG_BPLCON2, 0x5678u) == AM_OK,
-          "*** BPLCON1 $102 and BPLCON2 $104 are NOT claimed (D1: chip column D, "
-          "Denise's) - the writes are the window's placeholder and store nothing, "
-          "which is why there is no field here to inspect");
+              && bus_write16(&m, REG_BPLCON2, 0x5678u) == AM_OK
+              && m.chipset.bplcon1 == 0x1234u && m.chipset.bplcon2 == 0x5678u,
+          "*** BPLCON1 $102 and BPLCON2 $104 ARE claimed since R0427 (ADR-0037 D2) "
+          "and store the word WHOLE - R0410 left them on the placeholder because its "
+          "chip-column rule waits for the release that CONSUMES a pure-Denise control "
+          "register, and R0427 is it. This assertion was the negative one ('store "
+          "nothing') until then: a CLAIM CORRECTION, turned positive, because left "
+          "alone it would have gone on passing on a false sentence");
 }
 
 /* ================================================================== *

@@ -1615,6 +1615,52 @@ target_link_libraries(test_disk_dma PRIVATE aminds_machine)
 add_executable(test_blitter tests/machine/test_blitter.c)
 target_link_libraries(test_blitter PRIVATE aminds_machine)
 
+# R0427 - Custom Chipset: DENISE, THE PLAYFIELD SERIALIZER, THE COLOUR
+# TABLE AND THE DISPLAY REPRESENTATION (ADR-0037, RATIFIED by Francesco
+# 2026-09-03 after four blind Opus Gate 2 attempts). The model's FIRST
+# PIXEL-PRODUCING participant, and the first per-colour-clock work that
+# scales with PIXELS rather than with slots: four hires periods per
+# colour clock, six serializers shifted and tapped in each, one colour
+# selected and one entry written per period. It is also the release that
+# gives the machine a new KIND of state - the Display Representation
+# (Manifest Sec 21.3), the last completed scan line, double-buffered,
+# carrying a 12-bit colour AND a six-bit planar code per period, read
+# through am_chipset_display_line by the host tests today and by the
+# Platform Output layer later.
+#
+# Twelve groups, the specification's own list
+# (releases/R0427_Denise_Playfield/specs/denise_playfield_implementation.md
+# S-9, which maps each of ADR-0037 D8's twelve Gate 4 obligations onto a
+# group): THE THREE CHAPTER-3 LISTINGS RUN AS PROGRAMS on the model's own
+# 68000, each checked pixel by pixel; Figure 3-4's four columns; all
+# sixty-four dual-playfield code pairs with PF2PRI both ways, plus
+# Table 3-12's hires case and independent PF1H/PF2H delays; Table 3-19's
+# four hold-and-modify control codes with the hold running across the
+# border; all sixty-four extra-half-brite colours from thirty-two
+# registers; Figure 3-24's scroll in both resolutions with a mid-line
+# BPLCON1 change by Copper MOVE; the display window and the border,
+# horizontally and vertically; node0072's fetch-to-display arithmetic in
+# both resolutions and the two writer paths' one-colour-clock asymmetry;
+# a mid-line COLOR change at pixel granularity; the no-data cases
+# including a dry serializer's sixteen pixels; C-15 invariance with the
+# reset state, the 904/908/912 line lengths and cross-instance
+# determinism over a whole PAL frame; and the structural obligations'
+# runtime face.
+#
+# THE ORACLES are the manual's own figures and tables - Figure 3-4,
+# Tables 3-10/3-11/3-12/3-17/3-19, Figure 3-12, Figure 3-24, node0072,
+# node006F/node0071, node0098, node0068 - the three executable listings
+# of node02CC/node02CD/node02D1, which Commodore wrote and which run on
+# real hardware, and an INDEPENDENT HAM GENERATOR written from the Gate 0
+# record's F-DN11 text. The listings' machine words are COMMITTED rather
+# than assembled at build time, deliberately and for R0426's reason:
+# `verify` must run on a clean checkout with no m68k cross toolchain.
+#
+# NO EXTERNAL ORACLE COVERS ANY OF IT: SingleStepTests and MCL68 are
+# CPU-only and never touch $DFF000, Agnus or Denise.
+add_executable(test_denise_playfield tests/machine/test_denise_playfield.c)
+target_link_libraries(test_denise_playfield PRIVATE aminds_machine)
+
 # R0417 - Custom Chipset: THE SERIAL UART (ADR-0032, Accepted subject to
 # ratification after three Gate 2 attempts). Paula's UART is the model's
 # FIRST BIT-SERIAL MACHINERY - no DMA, no grid slot, no arbiter surface,
@@ -2250,6 +2296,7 @@ add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
+add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
@@ -2557,6 +2604,10 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_blitter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0426 blitter structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_blitter_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise, the playfield serializer, the colour table and the first Display Representation: the first participant that produces pixels - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_playfield>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0427 Denise structural check..."
+    COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_denise_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
     COMMAND $<TARGET_FILE:test_ports>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
@@ -2664,7 +2715,7 @@ add_custom_target(verify
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
-            test_blitter
+            test_blitter test_denise_playfield
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap

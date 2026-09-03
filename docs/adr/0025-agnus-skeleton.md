@@ -71,6 +71,17 @@ hardware-driven interrupt source beyond the CIAs.
    Direction mismatches and unclaimed window addresses: placeholder,
    exactly as ADR-0023 D2 rules.
 
+   > **Annotated in place by R0427 (ADR-0037 D2, RATIFIED 2026-09-03) —
+   > this Decision is not rewritten.** The window's UNCLAIMED SET
+   > shrinks by thirty-four even offsets: $102 BPLCON1, $104 BPLCON2
+   > and $180–$1BE COLOR00–COLOR31 become live WRITE registers. The
+   > window PLACEHOLDER itself is unchanged, and so is the rule that
+   > produces it; what changes is which offsets reach it. One
+   > consequence for the test suites, recorded because it moved five
+   > witness assertions: $DFF180 is no longer an unclaimed-address
+   > witness, and the permanent witness R0416 established — $DFF1F6,
+   > inside node0060's RESERVED block $1E6–$1FC — takes its place.
+
 2. **The beam registers read the master clock, through an explicit
    attach — no stored pointer in the chipset, no state duplication.**
    New entry point `am_chipset_beam_read(const am_chipset_t *, const

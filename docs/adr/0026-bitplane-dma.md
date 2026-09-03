@@ -120,6 +120,23 @@ BPLxDAT latches as inspectable state.
    claimed** (chip column D — Denise's; writes stay placeholder,
    named).
 
+   > **Annotated in place by R0427 (ADR-0037 D2/D4, RATIFIED
+   > 2026-09-03) — this Decision is not rewritten.** The dowry this
+   > Decision listed is largely SPENT. BPLCON0's **HOMOD (11) and
+   > DBLPF (10) are now CONSUMED** by `den_tick`'s colour rule (F-DN2,
+   > F-DN11); COLOR (9), GAUD (8), LPEN (3), LACE (2) and ERSY (1)
+   > stay stored-not-consumed, each now with a SOURCED no-effect
+   > reason rather than only a named one (F-DN13). **DIWSTRT/DIWSTOP's
+   > HORIZONTAL halves are CONSUMED** by `den_tick`'s window compare
+   > (HSTART = bits 7-0, HSTOP = bits 7-0 + 256; F-DN8). **BPLxDAT is
+   > consumed**: a BPL1DAT write — CPU, Copper or this engine's own
+   > plane-1 landing — triggers the parallel-to-serial conversion
+   > (F-DN5, node0023). **BPLCON1 and BPLCON2 ARE NOW CLAIMED**
+   > (ADR-0037 D2), which does not contradict this Decision but
+   > discharges it: the chip-column rule said a pure-Denise control
+   > register waits for the release that CONSUMES it, and R0427 is
+   > that release.
+
 2. **The fetch engine, defined by its observables.** On a line where
    the vertical window is active (VSTART ≤ vpos < VSTOP) and
    `DMAEN && BPLEN` hold, the engine claims fetch slots inside the
@@ -318,6 +335,13 @@ BPLxDAT latches as inspectable state.
    collision — banked); no Copper (next component); no interlace
    timing (D6). The horizontal DIW half and the stored-not-consumed
    BPLCON0 bits are Denise's dowry, listed.
+
+   > **Annotated in place by R0427 (ADR-0037):** this scope boundary
+   > CLOSES for the playfield. R0427 adds the pixels, BPLCON1/2 and the
+   > thirty-two colour registers, and spends the dowry as the D1
+   > annotation above records. Still open after it: sprite video and
+   > priority (R0428), collisions (R0429) and interlace timing (its own
+   > release) — so D6's LACE/I-6 deferral is untouched.
 
 ## Alternatives considered
 

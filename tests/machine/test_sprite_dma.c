@@ -473,13 +473,20 @@ static void test_group1_registers(void)
         (void)am_chipset_custom_decode(0x011Eu, &sel, &cls);
         neighbours_clean = neighbours_clean
                            && (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
-        (void)am_chipset_custom_decode(0x0180u, &sel, &cls);
+        /* R0427 (ADR-0037 D2): the third probe was $0180/COLOR00, which
+         * this release CLAIMS - a hard FAIL if left. It moves to $01F6,
+         * inside node0060's RESERVED block $1E6-$1FC, the permanent
+         * witness R0416 established. A CLAIM CORRECTION: the assertion
+         * still says "the forty-eight rows claim exactly what F-SP2
+         * prints", which is what it always meant. */
+        (void)am_chipset_custom_decode(0x01F6u, &sel, &cls);
         neighbours_clean = neighbours_clean
                            && (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
         CHECK(neighbours_clean,
-              "...and the region's neighbours stay UNCLAIMED - $11C, $11E and COLOR00 "
-              "$180 decode to CLASS_NONE, so the forty-eight rows claim exactly what "
-              "F-SP2 prints and nothing is masked into an offset that exists");
+              "...and the region's neighbours stay UNCLAIMED - $11C, $11E and the "
+              "reserved $1F6 decode to CLASS_NONE, so the forty-eight rows claim "
+              "exactly what F-SP2 prints and nothing is masked into an offset that "
+              "exists");
     }
 
     /* ---- the composing pointer pairs (F-SP7, BPLxPT's exact shape) ---- */

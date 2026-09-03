@@ -84,11 +84,16 @@ static int g_failures = 0;
  * $0000, which is what this file's probe has always asserted. The
  * address is kept, the sentence is corrected, and nothing numeric moves.
  *
- * $DFF180 (COLOR00, Denise's) is the one still genuinely unclaimed, and
- * it is what carries the no-mirrors assertion from here on.
+ * $DFF1F6 is the one still genuinely unclaimed, and it is what carries
+ * the no-mirrors assertion from here on. It used to be $DFF180
+ * (COLOR00, Denise's) until R0427 (ADR-0037 D2) claimed the thirty-two
+ * colour registers; the probe moved to the reserved block $1E6-$1FC,
+ * which node0060's own terminal rows declare RESERVED and no release
+ * can claim. A CLAIM CORRECTION, not a behaviour change: a swallowed
+ * write to an unclaimed address is still a swallowed write.
  */
 #define REG_DMACONR      0x00DFF002u   /* claimed by R0409 (Agnus) */
-#define REG_UNCLAIMED_W  0x00DFF180u   /* COLOR00 - still unclaimed */
+#define REG_UNCLAIMED_W  0x00DFF1F6u   /* reserved block - permanently unclaimed */
 
 /* The CIA decode, as test_machine_cia.c spells it (ADR-0022 D3). */
 #define CIAA_REG(r)  (0x00BFE001u + ((uint32_t)(r) << 8))
@@ -490,7 +495,8 @@ static void test_register_protocol(void)
           "answers there");
     CHECK(bus_write16(&m, REG_UNCLAIMED_W, 0xFFFFu) == AM_OK
               && bus_read16(&m, REG_UNCLAIMED_W) == 0x0000u,
-          "and an unclaimed write address ($DFF180, COLOR00) still swallows its write");
+          "and an unclaimed write address ($DFF1F6, node0060's RESERVED block) still "
+          "swallows its write");
 
     /* A 32-bit access is TWO word cycles - faithful, per the existing
      * per-cycle resolution (design Sec 3). */
