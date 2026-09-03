@@ -1,8 +1,9 @@
 # R0430 — Keymap Reachability Corrective
 
-**Status:** host-complete, **awaiting Francesco's on-device
-confirmation of three keys** (`host/validation_report.md`) before Gate
-5. **Date:** 2026-09-03. **ADR:** none — no new architecture, no new
+**Status: FROZEN (Gate 5) 2026-09-03.** Host-complete and **confirmed on
+the device by Francesco the same day — End → HELP `0x5F`, Insert →
+numpad `(` `0x5A`, Home → numpad `)` `0x5B`, all three PASS**
+(`host/validation_report.md`). **Date:** 2026-09-03. **ADR:** none — no new architecture, no new
 state; ADR-0034 D5 (the keymap runs on the RP2040) is unchanged.
 **Corrective to R0424** (frozen 2026-09-03), which is not edited: its
 record stands and this release carries the repair, per §10.1.
@@ -56,7 +57,11 @@ alias) are unchanged and keep their triggers.
   entry → **Right Amiga unreachable**, i.e. the invariant catches
   R0424's original on-device defect as well, which is the test this
   release is really for.
-- **Gate 5:** pending Francesco's three-key check on the device.
+- **Gate 5 (2026-09-03): FROZEN.** Francesco flashed the rebuilt image
+  and confirmed all three keys on the board. `verify` re-run green at
+  the freeze on a **clean checkout of `main` in a separate worktree**
+  — a fresh configure and build, not the incremental tree the work was
+  done in — **143/143 ctest, 0 failures**.
 
 ## The judgement worth recording
 
@@ -72,7 +77,8 @@ a modifier bit.
 ## Honest limitations
 
 1. **The invariant is about PC keyboards in general, not about one
-   keyboard.** It cannot know whether the board on the desk has a
+   keyboard.** *(Closed for the reference keyboard by the on-device
+   check above; the general limitation stands for any other board.)* It cannot know whether the board on the desk has a
    numeric keypad, an Insert key, or a Menu key; a compact keyboard
    that shares them behind Fn will still reach them, but one that omits
    a block entirely loses those Amiga keys and the suite cannot see it.
