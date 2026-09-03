@@ -1191,7 +1191,8 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 
 **R0429 (Denise collisions) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03
 (45-node sweep, F-CX1–F-CX6, C-CX1–C-CX5; no figure exists; Opus for
-Gates 2–3), Gate 1 IN PROGRESS.** The Denise phase's last element:
+Gates 2–3), Gate 1 (ADR-0039) DRAFTED 2026-09-03, Gate 2 IN PROGRESS
+(blind Opus).** The Denise phase's last element:
 CLXCON ($098) and CLXDAT ($00E, the window's second READ_EFFECT register)
 computed per hires period inside `den_tick` from R0427's planar codes and
 R0428's per-channel presence — the machine-visible effect Exec §18.3

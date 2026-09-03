@@ -70,5 +70,6 @@ Unchanged.
 ## Gate plan
 
 - **Gate 0 (2026-09-03, complete):** `docs/research_gate0.md`.
-- **Gate 1:** the ADR. **Gate 2:** blind Opus review. **Gate 3/4/5:** as
-  R0428.
+- **Gate 1 (2026-09-03, complete):** ADR-0039 drafted.
+- **Gate 2 (2026-09-03, in progress):** blind Opus review. **Gate 3/4/5:**
+  as R0428.

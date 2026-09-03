@@ -96,9 +96,9 @@ POSITION and is about planar presence, not colour.
 ### F-CX2 — CLXCON (node0025, node015D)
 
 $098, write-only, Denise's. Bits 15-12 ENSP7/5/3/1 "Enable sprite 7
-(ORed with sprite 6)" etc.; bits 11-6 ENBP6-1 "Enable bitplane n (match
-required for collision)"; bits 5-0 MVBP6-1 "Match value for bitplane n
-collision". "Bits 15-12 let you specify that collisions with a sprite
+(ORed with sprite 6)" etc.; bits 11-6 ENBP6-1 — "Enable bitplane 6 (match
+required for collision)" down to bitplane 1; bits 5-0 MVBP6-1 — "Match
+value for bitplane 6 collision" down to bitplane 1. "Bits 15-12 let you specify that collisions with a sprite
 pair are to include the odd-numbered sprite of a pair of sprites. The
 even-numbered sprites always are included in the collision detection.
 Bits 11-6 let you specify whether to include or exclude specific
