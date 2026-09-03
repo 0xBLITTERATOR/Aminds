@@ -156,8 +156,8 @@ PF1"). Then:
   PF2} → R0427's `rgb` (PF2PRI's order between them, unchanged).
 - **Single playfield** (DBLPF = 0): the playfield is present iff
   R0427's planar `code` ≠ 0, and its placement is **PF2P** — node0159's
-  "Be careful: PF2P2 - PF2P0, bits 5-3, are the priority bits for normal
-  (non-dual) playfields"; PF1P is not consulted. Sprite in front iff g <
+  "Be careful" box: "PF2P2 - PF2P0, bits 5-3, are the priority bits for
+  normal (non-dual) playfields"; PF1P is not consulted. Sprite in front iff g <
   v2 or the playfield is absent; otherwise R0427's `rgb` (HAM and EHB
   included — the playfield's own colour is the combined one in single
   mode).

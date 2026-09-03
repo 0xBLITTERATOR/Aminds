@@ -1001,7 +1001,20 @@ does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
-**R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW +65 coordinate relation derived, the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 IN PROGRESS.** The
+**R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW +65 coordinate relation derived, the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 (ADR-0038) DRAFTED 2026-09-03, Gate 2 IN
+PROGRESS (blind Opus).** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
+D1 eight converter pairs + a held two-bit latch + a per-period presence
+buffer; D3 the sprite phase inside `den_tick` between R0427's steps 4
+and 6 (equality match at lores position HSTART + 65 — C-DS1 — load,
+shift once per lores pixel, attach as one four-bit object per pair);
+D4 the priority resolver from Table 7-2 and node0159's worked cyclic
+case (sprite in front of PFn iff group < PFnP; the playfields not beaten
+by the sprite decide, PF2PRI between two; single playfield uses PF2P);
+the HAM hold follows the playfield path (C-DS9, ADR-0037 C-DN2 to be
+annotated); D5 `den_spr` and the accessor's third pointer; D6 `spr_tick`
+< `den_tick` a constraint; D8 bounds and eleven Gate 4 obligations
+(sprite_display.asm as a program, attachment, Figure 7-3, clipping, the
+vertical bar, manual mode, C-DS1); C-DS1–C-DS9. The
 Denise phase's second release, opened autonomously after R0427 froze
 (the standing rule): sprite serializers and comparators, attach, colours
 16–31, fixed sprite priority, the BPLCON2 placements, the merge into the
