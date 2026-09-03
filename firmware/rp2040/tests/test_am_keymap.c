@@ -77,6 +77,28 @@ int main(void) {
     CHECK(am_keymap_modifier(2) == AM_MOD_LALT,   "HID bit2 -> Left Alt 0x64\n");
     CHECK(am_keymap_modifier(3) == AM_MOD_LAMIGA, "HID bit3 -> Left Amiga\n");
 
+    // ---- 6b. Right Amiga must be reachable on a PC keyboard ----------------
+    // A PC keyboard whose bottom-right block is AltGr / Fn / Menu / Ctrl has
+    // NO right GUI key, so modifier bit 7 never arrives and the
+    // Ctrl-Amiga-Amiga reset combo is unreachable through the modifier byte
+    // alone. That is how it failed on the device on 2026-09-03. The
+    // Application/Menu key carries Right Amiga so the combo exists on those
+    // keyboards, in both form factors.
+    CHECK(map[HID_USAGE_APPLICATION] == AM_MOD_RAMIGA,
+          "ISO: Menu key expected Right Amiga 0x67, got 0x%02X\n",
+          map[HID_USAGE_APPLICATION]);
+    CHECK(am_keymap_modifier(7) == AM_MOD_RAMIGA,
+          "HID bit7 (RGUI) still reaches Right Amiga too\n");
+    {
+        uint8_t ansi_map[256];
+        am_keymap_build(ansi_map, AM_KEYMAP_ANSI);
+        CHECK(ansi_map[HID_USAGE_APPLICATION] == AM_MOD_RAMIGA,
+              "ANSI: Menu key expected Right Amiga 0x67, got 0x%02X\n",
+              ansi_map[HID_USAGE_APPLICATION]);
+        CHECK(am_keymap_validate(ansi_map),
+              "the Menu mapping must not create a duplicate Amiga code\n");
+    }
+
     // ---- 7. ISO adds exactly the two national keys --------------------------
     uint8_t ansi[256];
     am_keymap_build(ansi, AM_KEYMAP_ANSI);

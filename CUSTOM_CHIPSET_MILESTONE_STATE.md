@@ -931,6 +931,58 @@ Francesco, that is its resolution path. (3) **R-e POSTPONED** — no
 RP2040 (Pico) hardware in hand yet; Francesco will provide a prompt to
 run the verifications once he has everything.
 
+**ON-DEVICE VALIDATION, 2026-09-03 (Francesco, at the hardware).** He
+ran the R0422/R0424 on-device checks: **6 of 7 PASS** (build, enumerate,
+a keypress, the Caps Lock lock, unplug/detach, and the Pi decoding the
+whole session with `bad_sync`/`bad_frame`/`seq_gaps` all 0). **The reset
+combo was KO: no RESET packet was ever emitted.**
+
+Diagnosis: not the logic — the whole chain re-run host-side emits
+exactly one RESET in every ordering — but the **keymap's reachability
+assumption**. Right Amiga (0x67) was produced only from HID modifier
+bit 7 (Right GUI), and the validation keyboard has no right Windows key
+(bottom-right block: AltGr, Fn, Menu, Ctrl). Ctrl and Left Amiga
+reached the Pi; the third qualifier could not exist, so the combo never
+completed.
+
+**Why the host suite missed it, and the lesson it repeats.**
+`test_reset_combo` injected `AM_KEY_RIGHT_AMIGA` straight into the
+state machine — an event that hardware cannot produce — so it proved
+the latch while assuming the input. This is the **second** defect of
+that shape in R0424 (the first: the HID report-diff logic living as
+comments inside the untestable `main.c`). Recorded as a standing
+lesson: *a seam the host suite reaches only by injecting its input is a
+seam the device can still fail at, and the suite's greenness says
+nothing about it.*
+
+**Repair (2026-09-03).** `am_keymap.c` gives the Application/Menu key
+(HID usage 0x65) the Right Amiga position — the only key in that block
+with no Amiga equivalent (AltGr *is* Right Alt 0x65; Fn never reaches
+the host) — while Right GUI keeps its mapping, so full-size keyboards
+are unaffected. Declared for what it is: an **adapter accommodation for
+a PC form factor**, not Amiga ground truth. `test_rp2040_firmware` now
+links `am_hid_report.c` + `am_keymap.c` and drives the combo from HID
+boot reports through the full chain to the Pi decoder, with Right Amiga
+arriving from a key slot; `test_am_keymap` and `test_am_hid_report`
+gained their own cases; all three fail on the mutation that removes the
+mapping. verify **143/143 ctest, 0 failed**.
+
+**RESIDUAL R0424-KM-2 — owner: Francesco.** The Right Amiga alias is
+NOT folded: HID modifier bit 7 and the Menu key both produce 0x67, and
+`am_hid_report.c` diffs the modifier byte and the key slots
+independently, so on a keyboard that has *both* keys, holding both and
+releasing one emits a Right Amiga BREAK while the other is still down.
+Left unfolded deliberately — the fold crosses the modifier/key-slot
+boundary and would disturb the qualifier-before-key edge ordering the
+chord depends on, to repair a case the reference keyboard cannot
+produce. **Trigger:** reopen if validation moves to a keyboard with
+both keys and a stray Right Amiga BREAK is observed, or if the fold is
+wanted on its own merits.
+
+**OPEN — the reset row awaits re-test** on a re-flashed `.uf2`
+(`releases/R0424_RP2040_Firmware/host/validation_report.md`). Until
+then R0422/R0424 stay at the hold below.
+
 **HOLD STATE (Input milestone).** R0422 (R-c) and R0424 (R-d) are both
 **host-complete and Gate-2-cleared**, but **NOT frozen**: each ends in
 on-device validation (Francesco's alone), which is part of acceptance

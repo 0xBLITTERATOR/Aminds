@@ -2,7 +2,9 @@
 
 **Status:** host-complete; **Gate 2 approved by Francesco 2026-09-02**
 (scoping resolved — the keymap rides in R0424 as explicitly-gated
-scope; residual R0424-KM-1 to be verified by Francesco in review). The
+scope; residual R0424-KM-1 to be verified by Francesco in review).
+**On-device validation 2026-09-03: 6 of 7 checks PASS, the reset combo
+KO and repaired (see below) — the reset row awaits re-test.** The
 keymap is landed and cross-checked. **NOT frozen:** the on-device USB
 validation (part of acceptance, Francesco's alone) is **deferred
 pending RP2040 hardware**, together with R-e — Francesco will drive it
@@ -87,6 +89,46 @@ anti-storm case pins the "one RESET per completed combo" behaviour.
    code and now catches M3 (both reproduced). The overstated comment is
    corrected to what each case actually shows.
 
+## On-device validation, 2026-09-03 — the reset combo was unreachable
+
+Francesco validated the on-device checks: six of seven PASS, the reset
+combo **KO — no RESET packet ever emitted**. The defect was not in the
+logic, which emits exactly one RESET in every ordering when re-run
+host-side, but in the **keymap's reachability assumption**: Right Amiga
+was produced only from HID modifier bit 7 (Right GUI), and the keyboard
+in use has no right Windows key at all (its bottom-right block is
+AltGr, Fn, Menu, Ctrl). Ctrl (0x63) and Left Amiga (0x66) arrived on
+the Pi; Right Amiga (0x67) could not, so the combo never completed.
+
+**Why every host test stayed green.** `test_reset_combo` injects
+`AM_KEY_RIGHT_AMIGA` straight into the state machine — an Amiga raw
+code the real hardware could never produce for this keyboard. The test
+proved the latch and assumed the event. This is the second defect of
+that exact shape in this release (the first was the report-diff logic
+living as comments inside `main.c`): **a seam the host suite reaches
+only by injecting its input is a seam the device can still fail at.**
+
+**The repair.** `am_keymap.c` gives the Application/Menu key (HID usage
+`0x65`) the Right Amiga position. It is the only key in that block with
+no Amiga equivalent — AltGr *is* the Amiga's Right Alt `0x65`, and Fn
+never reaches the host — and it sits in the same region of the bottom
+row. Right GUI still maps to Right Amiga, so full-size keyboards are
+unaffected. Stated for what it is: an **adapter accommodation for a PC
+form factor**, not Amiga ground truth (the A500 has no Menu key), and
+nothing downstream of the table can tell which physical key produced
+`0x67`.
+
+**The regression net.** `test_rp2040_firmware` now links
+`am_hid_report.c` and `am_keymap.c` and drives the combo from HID boot
+reports — the bytes a USB keyboard actually sends — through the full
+chain to the Pi decoder, with Right Amiga arriving from a *key slot*.
+`test_am_keymap` and `test_am_hid_report` gained their own cases. All
+three suites fail when the Menu mapping is removed (mutation-checked,
+the Condition 2 discipline). `verify` green: **143/143 ctest**.
+
+**Still not frozen:** the reset row awaits Francesco's re-test on a
+re-flashed image.
+
 ## Honest limitations
 
 1. **The keymap table is landed** (supplied 2026-09-02), host-green
@@ -100,7 +142,21 @@ anti-storm case pins the "one RESET per completed combo" behaviour.
    verify against the AHRM figure or the RKRM table at review or during
    on-device validation, where a wrong entry shows as one wrong key.
    The remaining USB-path validation is on-device (Francesco's).
-2. **The SDK image was not built** (no Pico SDK here; hardware domain).
+2. **Residual R0424-KM-2 (Francesco): the Right Amiga alias is not
+   folded.** HID modifier bit 7 (Right GUI) and the Application/Menu key
+   (usage 0x65, a key slot) both produce `AM_MOD_RAMIGA`, and
+   `am_hid_report.c` diffs the two halves of the report independently.
+   On a keyboard that has *both* keys, holding both and releasing one
+   emits a Right Amiga BREAK while the other is still down. Left
+   deliberately unfolded: the fold would have to cross the
+   modifier/key-slot boundary and would disturb the
+   qualifier-before-key edge ordering the chord depends on, to repair a
+   case that cannot arise on a keyboard with only one of the two keys —
+   including the reference keyboard, which has no right GUI key.
+   Trigger: reopen if a keyboard with both keys is used for validation
+   and a stray Right Amiga BREAK is observed, or if the fold is wanted
+   for its own sake.
+3. **The SDK image was not built** (no Pico SDK here; hardware domain).
    The host-testable logic is compiled and tested in the root `verify`;
    `main.c`/`tusb_config.h`/the SDK `CMakeLists.txt` are skeletons for
    Francesco's `build-rp2040`.

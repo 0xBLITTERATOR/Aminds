@@ -51,6 +51,7 @@ static void feed(am_hid_report_t *st, rec_t *r,
 #define HID_A        0x04u
 #define HID_B        0x05u
 #define HID_CAPSLOCK 0x39u
+#define HID_APPLICATION HID_USAGE_APPLICATION   /* the Menu key -> Right Amiga */
 
 /* HID modifier bits, as MASKS. */
 #define M_LCTRL  0x01u
@@ -154,6 +155,32 @@ int main(void)
               "*** Ctrl, Left Amiga and Right Amiga all present - this is what "
               "am_kbd_state.c turns into the single RESET the Pi decodes");
     }
+
+    printf("\ntest_the_chord_also_forms_when_right_amiga_comes_from_the_menu_key\n");
+    /* The keyboard used for on-device validation has no right GUI key, so
+     * modifier bit 7 is never set and the chord above cannot be typed on
+     * it. Right Amiga arrives instead from the Application/Menu key, which
+     * is an ordinary KEY SLOT - a different path through this module. */
+    am_hid_report_init(&st);
+    feed(&st, &r, (uint8_t)(M_LCTRL | M_LGUI), HID_APPLICATION, 0u, 0u);
+    CHECK(r.n == 3, "Ctrl + Left Amiga + Menu is also exactly three MAKEs");
+    {
+        int saw_ctrl = 0, saw_l = 0, saw_r = 0, all_down = 1, i;
+        for (i = 0; i < r.n; i++) {
+            if (r.e[i].code == AM_MOD_CTRL)   saw_ctrl = 1;
+            if (r.e[i].code == AM_MOD_LAMIGA) saw_l = 1;
+            if (r.e[i].code == AM_MOD_RAMIGA) saw_r = 1;
+            if (!r.e[i].down) all_down = 0;
+        }
+        CHECK(saw_ctrl && saw_l && saw_r && all_down,
+              "*** the Menu key delivers Right Amiga 0x67 from a key slot, so "
+              "the reset chord exists on a keyboard with no right GUI key");
+    }
+    CHECK(r.n == 3 && r.e[2].code == AM_MOD_RAMIGA,
+          "and it arrives AFTER both modifiers - qualifiers precede the key "
+          "slots they qualify, which is what makes this a chord and not a race");
+    feed(&st, &r, 0u, 0u, 0u, 0u);
+    CHECK(r.n == 3, "releasing all three emits three BREAKs, Menu included");
 
     printf("\ntest_a_rollover_report_is_not_evidence_that_keys_were_released\n");
     am_hid_report_init(&st);

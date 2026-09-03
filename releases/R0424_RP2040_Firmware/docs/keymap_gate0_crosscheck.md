@@ -55,6 +55,21 @@ Text-form raw-code assignments were swept across every keyboard node
 3. **Range consistency.** The block is internally consistent with the
    text-verified 0x40–0x67 ranges (no overlap, no gap misuse).
 
+## The one entry that is NOT AHRM-derived (2026-09-03)
+
+`{0x65, AM_MOD_RAMIGA}` — the HID Application/Menu key mapped to the
+Amiga's Right Amiga position — traces to **no** ground-truth node, and
+must not be read as if it did. The A500 has no Menu key. The entry is
+an **adapter accommodation for a PC form factor**, added after
+on-device validation found the Ctrl-Amiga-Amiga reset combo physically
+unreachable on a keyboard with no right Windows key (HID modifier bit 7
+never set). Its justification is reachability, not fidelity: the Menu
+key is the only key in that keyboard block with no Amiga equivalent —
+AltGr *is* the Amiga's Right Alt 0x65, and Fn never reaches the host —
+and nothing downstream of the table can tell which physical key
+produced 0x67. The AHRM-derived RGUI → 0x67 mapping is unchanged and
+still applies to keyboards that have the key.
+
 ## Residual (owner + reopening trigger)
 
 - **R0424-KM-1 — 0x00–0x3F absolute values unverified against a text
@@ -65,6 +80,12 @@ Text-form raw-code assignments were swept across every keyboard node
   as one key producing the wrong character and is caught immediately).
   Until then the block stands on its cited source + the structural
   invariants above.
+- **R0424-KM-2 — the Right Amiga alias is not folded.** Owner:
+  **Francesco.** HID modifier bit 7 and the Menu key both produce 0x67
+  through different halves of the boot report, and `am_hid_report.c`
+  diffs the two independently. Trigger: reopen if a keyboard carrying
+  both keys is used and a stray Right Amiga BREAK is observed. See the
+  release document for why the fold was declined.
 
 ## Interface surface introduced with the landing (documented, not silent)
 

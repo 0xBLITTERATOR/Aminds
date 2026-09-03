@@ -1753,10 +1753,18 @@ target_include_directories(test_input_bridge PRIVATE ${CMAKE_SOURCE_DIR}/include
 # proven through the FULL R-d -> R-c loop: state machine -> packetizer ->
 # bytes -> the Pi decoder, all against the one shared am_packet.h. The
 # USB HID host and the UART/PIO transmit are the SDK glue, handed off.
+# 2026-09-03: am_hid_report.c and am_keymap.c joined this target so the
+# reset combo can be driven from the BYTES A USB KEYBOARD ACTUALLY SENDS,
+# not from an injected Amiga raw code. The old case injected 0x67 (Right
+# Amiga) directly - an event Francesco's keyboard, which has no right GUI
+# key, can never produce; the combo failed on the device with every host
+# test green.
 add_executable(test_rp2040_firmware
     firmware/rp2040/tests/test_rp2040_firmware.c
     firmware/rp2040/src/am_kbd_state.c
     firmware/rp2040/src/am_packetizer.c
+    firmware/rp2040/src/am_hid_report.c
+    firmware/rp2040/src/am_keymap.c
     ${CMAKE_SOURCE_DIR}/src/hal/am_input_bridge.c)
 target_include_directories(test_rp2040_firmware PRIVATE
     ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/firmware/rp2040/include)

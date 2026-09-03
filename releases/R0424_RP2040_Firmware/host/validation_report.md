@@ -26,6 +26,40 @@ order inside a report means nothing.
 **Rebuild the `.uf2` before you test.** The one you flashed on
 2026-09-02 predates all of this.
 
+## UPDATE 2026-09-03 (later) — the reset combo was physically unreachable
+
+You reported the reset row KO: no `RESET` line ever appeared on the Pi.
+The cause is not the logic — the whole chain was re-run host-side and
+emits exactly one RESET in every ordering — it is the **keyboard**.
+
+Your keyboard's bottom-right block is AltGr, Fn, Menu, Ctrl: there is
+**no right Windows key**. Right Amiga was reachable only from HID
+modifier bit 7 (Right GUI), a bit your keyboard can never set. Ctrl
+(`0x63`) and Left Amiga (`0x66`) arrived; Right Amiga (`0x67`) did not,
+so the combo never completed and no RESET was ever emitted. Every host
+test stayed green because the old combo test injected `0x67` straight
+into the state machine — an event this hardware cannot produce.
+
+**The repair.** The Menu / Application key (HID usage `0x65`) now
+carries Right Amiga. It is the only key in that block with no Amiga
+equivalent — AltGr is the Amiga's Right Alt `0x65` and Italian typing
+needs it, and Fn never reaches the host at all. Right GUI still maps to
+Right Amiga too, so a full-size keyboard is unaffected. This is an
+adapter accommodation for a PC form factor, not a claim about Amiga
+hardware; it is recorded as such in `am_keymap.c` and in the release
+document.
+
+**The regression net.** `test_rp2040_firmware` now drives the combo
+from the bytes a USB keyboard actually sends — HID boot report →
+`am_hid_report` → `am_keymap` → state machine → packetizer → the Pi
+decoder — with Right Amiga arriving from a key slot, the only way your
+keyboard can produce it. `test_am_keymap` and `test_am_hid_report`
+gained their own cases. All three fail if the Menu mapping is removed
+(mutation-checked). Full `verify` green: **143/143 ctest, 0 failures**.
+
+**Rebuild and re-flash the `.uf2` before re-testing this row** — the
+image on the board is from 21:00 and predates the fix.
+
 ## Blocking prerequisite: the keymap (RESOLVED)
 
 R-d could not land `am_keymap.*` (the plan's "reuse wholesale" file is
@@ -44,7 +78,7 @@ cmake -B build-rp2040 -S firmware/rp2040 \
   -DCMAKE_C_COMPILER=/usr/bin/arm-none-eabi-gcc \
   -DCMAKE_ASM_COMPILER=/usr/bin/arm-none-eabi-gcc \
   --fresh
-cmake --build build-rp2040        # -> aminds_kbd.uf2  (hold BOOTSEL, copy)
+cmake --build build-rp2040  # -> aminds_kbd.uf2  (hold BOOTSEL, copy)
 ```
 
 ## The on-device checks (yours)
@@ -52,15 +86,21 @@ cmake --build build-rp2040        # -> aminds_kbd.uf2  (hold BOOTSEL, copy)
 | Check | Expected | Observed | Pass? |
 |---|---|---|---|
 | Image builds with the SDK + keymap present | aminds_kbd.uf2 | | PASS |
-| USB keyboard enumerates | mount cb fires, STATUS attached sent | | ☐ |
-| A keypress | one MAKE packet, correct Amiga raw code (keymap) | | ☐ |
-| Caps Lock pressed once | one MAKE 0x62; the LED-off press later → BREAK 0x62 | | ☐ |
-| Ctrl+Left-Amiga+Right-Amiga | exactly one RESET packet, no key storm | | ☐ |
-| Unplug the keyboard | STATUS detached | | ☐ |
-| The Pi (R-c) decodes the whole session | `bad_sync`/`bad_frame`/`seq_gaps` all 0 | | ☐ |
+| USB keyboard enumerates | mount cb fires, STATUS attached sent | | PASS |
+| A keypress | one MAKE packet, correct Amiga raw code (keymap) | | PASS |
+| Caps Lock pressed once | one MAKE 0x62; the LED-off press later → BREAK 0x62 | | PASS |
+| Ctrl+Left-Amiga+**Menu** | exactly one RESET packet, no key storm | | *re-test after re-flash* |
+| Unplug the keyboard | STATUS detached | | PASS |
+| The Pi (R-c) decodes the whole session | `bad_sync`/`bad_frame`/`seq_gaps` all 0 | | PASS |
 
 The R-d → R-c loop is already proven, so a failure here is USB-physical
 (enumeration, keymap coverage) or wiring (UART baud/pins), not a
-framing bug.
+framing bug. The reset row's failure on 2026-09-03 was exactly that:
+keymap coverage, not framing.
+
+Note the changed reset row: on **your** keyboard the combo is Ctrl +
+left Windows + **Menu** (the context-menu key, between AltGr/Fn and the
+right Ctrl). On a keyboard that has a right Windows key, that one still
+works too.
 
 **I stop here. On-device validation is yours alone.**

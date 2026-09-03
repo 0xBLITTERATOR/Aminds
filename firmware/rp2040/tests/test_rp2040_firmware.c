@@ -9,6 +9,8 @@
  */
 #include "am_kbd_state.h"
 #include "am_packetizer.h"
+#include "am_hid_report.h"
+#include "am_keymap.h"
 #include "aminds/am_input_bridge.h"
 #include <stdio.h>
 #include <string.h>
@@ -128,6 +130,94 @@ static void test_reset_combo(void) {
     CHECK(ctrl_makes >= 1, "Ctrl still transmits as an ordinary MAKE - usable as a normal key");
 }
 
+/*
+ * THE DEFECT THIS CASE EXISTS FOR (2026-09-03, on-device validation).
+ *
+ * test_reset_combo above injects AM_KEY_RIGHT_AMIGA straight into the
+ * state machine, so it proves the LATCH but assumes an event the real
+ * hardware may never produce. On Francesco's keyboard it never did: the
+ * block right of the space bar is AltGr, Fn, Menu, Ctrl - there is no
+ * right GUI key, HID modifier bit 7 is never set, and the reset combo
+ * was physically unreachable while every host test stayed green. Ctrl
+ * and Left Amiga arrived; the RESET packet never did.
+ *
+ * This case therefore drives the WHOLE chain from the bytes a USB
+ * keyboard actually sends: HID boot report -> am_hid_report (edges) ->
+ * am_keymap (HID position -> Amiga raw) -> am_kbd_state -> packetizer ->
+ * the Pi decoder. Right Amiga arrives from the Application/Menu key in a
+ * KEY SLOT, not from the modifier byte, which is the only way this
+ * keyboard can produce it.
+ */
+static void feed_report(am_hid_report_t *st, const uint8_t *map,
+                        am_hid_key_fn on_key, void *ctx,
+                        uint8_t mods, uint8_t k0, uint8_t k1)
+{
+    uint8_t report[8];
+    memset(report, 0, sizeof report);
+    report[0] = mods;
+    report[2] = k0; report[3] = k1;
+    am_hid_report_feed(st, report, (uint16_t)sizeof report, map, on_key, ctx);
+}
+
+static void hid_edge(void *ctx, uint8_t amiga_code, bool down) {
+    (void)ctx;
+    am_kbd_mcu_key(&g_mcu, amiga_code, down);
+}
+
+static void test_reset_combo_from_a_keyboard_without_a_right_gui_key(void) {
+    loop_t L; loop_init(&L);
+    am_hid_report_t st;
+    uint8_t map[256];
+    int resets, i;
+    /* HID modifier masks: Left Ctrl, Left GUI. Right GUI (0x80) is never
+     * set - this keyboard has no such key. */
+    const uint8_t M_LCTRL = 0x01u, M_LGUI = 0x08u;
+
+    printf("the reset combo on a keyboard with NO right GUI key:\n");
+    am_keymap_build(map, AM_KEYMAP_ISO);
+    CHECK(map[HID_USAGE_APPLICATION] == AM_MOD_RAMIGA,
+          "the Menu/Application key carries Right Amiga (0x67) in the keymap");
+
+    am_hid_report_init(&st);
+    feed_report(&st, map, hid_edge, &L, M_LCTRL, 0u, 0u);
+    feed_report(&st, map, hid_edge, &L, (uint8_t)(M_LCTRL | M_LGUI), 0u, 0u);
+    resets = 0;
+    for (i = 0; i < L.n; i++) if (L.ev[i].kind == REC_RESET) resets++;
+    CHECK(resets == 0, "Ctrl and Left Amiga alone do not reset");
+
+    /* Menu pressed: the third qualifier, from a key slot. */
+    feed_report(&st, map, hid_edge, &L,
+                (uint8_t)(M_LCTRL | M_LGUI), HID_USAGE_APPLICATION, 0u);
+    resets = 0;
+    for (i = 0; i < L.n; i++) if (L.ev[i].kind == REC_RESET) resets++;
+    CHECK(resets == 1,
+          "*** Ctrl + Left Amiga + Menu completes the combo and the Pi decodes "
+          "exactly one RESET - the combo this keyboard could not reach before");
+
+    /* Everything released: no second RESET, and the qualifiers break. */
+    feed_report(&st, map, hid_edge, &L, 0u, 0u, 0u);
+    resets = 0;
+    for (i = 0; i < L.n; i++) if (L.ev[i].kind == REC_RESET) resets++;
+    CHECK(resets == 1, "releasing the combo emits no further RESET");
+    {
+        int broke_ramiga = 0;
+        for (i = 0; i < L.n; i++)
+            if (L.ev[i].kind == AM_KBD_EV_BREAK && L.ev[i].code == AM_MOD_RAMIGA)
+                broke_ramiga = 1;
+        CHECK(broke_ramiga,
+              "and Right Amiga breaks like any other key - the Menu key is an "
+              "ordinary Amiga key, not a special combo trigger");
+    }
+
+    /* Re-arm: pressing Menu again with the other two still held fires once more. */
+    feed_report(&st, map, hid_edge, &L, (uint8_t)(M_LCTRL | M_LGUI), 0u, 0u);
+    feed_report(&st, map, hid_edge, &L,
+                (uint8_t)(M_LCTRL | M_LGUI), HID_USAGE_APPLICATION, 0u);
+    resets = 0;
+    for (i = 0; i < L.n; i++) if (L.ev[i].kind == REC_RESET) resets++;
+    CHECK(resets == 2, "re-pressing Menu with the other two held re-arms and fires again");
+}
+
 static void test_status_and_seq(void) {
     loop_t L; loop_init(&L);
     printf("STATUS bring-up, and SEQ survives a long stream + wrap:\n");
@@ -164,6 +254,7 @@ int main(void) {
     test_key_roundtrip();
     test_caps_lock_locking();
     test_reset_combo();
+    test_reset_combo_from_a_keyboard_without_a_right_gui_key();
     test_status_and_seq();
     test_detached();
     if (g_failures == 0) { printf("\nALL TESTS PASSED\n"); return 0; }

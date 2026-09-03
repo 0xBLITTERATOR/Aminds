@@ -55,6 +55,7 @@
 // HID usage IDs the firmware treats specially
 #define HID_USAGE_CAPSLOCK   0x39u
 #define HID_USAGE_SCROLLLOCK 0x47u
+#define HID_USAGE_APPLICATION 0x65u  // Menu key -> Right Amiga; see am_keymap.c
 
 typedef enum {
     AM_KEYMAP_ANSI = 0,
@@ -70,6 +71,17 @@ const char* am_keymap_variant_name(am_keymap_variant_t variant);
 // HID modifier bit (0..7, per the boot-protocol modifier byte) -> Amiga code.
 // Note: HID bit 4 (Right Ctrl) maps to AM_MOD_CTRL, the same code as bit 0,
 // because the Amiga has no right Ctrl. The caller MUST de-duplicate.
+//
+// A SECOND alias exists since 2026-09-03 and is NOT folded: HID bit 7 (Right
+// GUI) and the Application/Menu key (usage 0x65, in the key-slot table) both
+// produce AM_MOD_RAMIGA, so that keyboards without a right GUI key can still
+// reach the reset combo. The two live in different halves of the report and
+// am_hid_report.c diffs them independently, so on a keyboard that has BOTH,
+// holding both and releasing one emits a Right Amiga BREAK while the other is
+// still down. Deliberately left unfolded: the fold would have to cross the
+// modifier/key-slot boundary and would disturb the qualifier-before-key edge
+// ordering the chord depends on, to repair a case that cannot arise on a
+// keyboard with only one of the two keys. Residual R0424-KM-2.
 uint8_t     am_keymap_modifier(uint8_t hid_modifier_bit);
 
 // Self-check used by the unit test / boot assertion: verifies that no two

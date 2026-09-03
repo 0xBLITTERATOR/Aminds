@@ -54,6 +54,24 @@ static const am_pair_t k_common[] = {
     {0x4C, 0x46},   // Delete
     {0x75, 0x5F},   // HID Help -> Amiga HELP
 
+    // RIGHT AMIGA ON A PC KEYBOARD (2026-09-03, on-device validation).
+    // The Amiga's Right Amiga key is reached from HID modifier bit 7
+    // (Right GUI) -- see k_modifiers below -- but a large class of PC
+    // keyboards has no right GUI key at all: the block right of the space
+    // bar is AltGr, Fn, Menu, Ctrl. On those the Ctrl-Amiga-Amiga reset
+    // combo is not merely awkward, it is UNREACHABLE, which is exactly how
+    // it failed on Francesco's keyboard: Ctrl (0x63) and Left Amiga (0x66)
+    // arrived, Right Amiga (0x67) never did, and the RESET packet was never
+    // emitted. The Menu / Application key is given the position because it
+    // is the only key in that block that has NO Amiga equivalent (AltGr is
+    // the Amiga's Right Alt 0x65 and Italian typing needs it; Fn never
+    // reaches the host at all) and because it sits in the same region of
+    // the bottom row. This is an ADAPTER accommodation for a PC form
+    // factor, not a claim about Amiga hardware: the A500 has no Menu key,
+    // and nothing downstream of this table can tell which physical key
+    // produced 0x67.
+    {0x65, AM_MOD_RAMIGA},   // Application / Menu -> Right Amiga
+
     // Cursor keys
     {0x4F, 0x4E},   // Right
     {0x50, 0x4F},   // Left
