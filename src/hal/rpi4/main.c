@@ -73,11 +73,22 @@ void kernel_main(uint64_t entry_exception_level);
  * the omission as a deviation: the bounds now name the two places the
  * figure is written.
  *
+ * R0428: 1,317,112 -> 1,318,984, Denise's SPRITE state (ADR-0038
+ * Decision 1: 1,872 bytes of am_chipset_t - a third 912-entry line
+ * buffer carrying one sprite-presence byte per hires period, 1,824
+ * bytes, plus 48 for the eight channels' two 16-bit converters, bit
+ * counter and held two-bit output; still no allocation and no pointer).
+ * The ADR PREDICTED 1,318,984 and said the figure written here is the
+ * COMPILER'S rather than the prediction - both terms are multiples of 8
+ * and the struct's alignment is 8 by den_hist, so the two agree, and
+ * the rule is what matters rather than the agreement. ADR-0038 D8 lists
+ * this file and mmu.h, as ADR-0037 D8 did.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1317112u,
+_Static_assert(sizeof(am_machine_t) == 1318984u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,

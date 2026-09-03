@@ -82,6 +82,25 @@
  * still no sprite pixel, no priority and no collision (R0428/R0429),
  * and no physical output: the Platform Output milestone consumes what
  * this release produces.
+ *
+ * R0428 - Denise, part 2: THE SPRITE SERIALIZERS, ATTACHMENT, VIDEO
+ * PRIORITY AND THE MERGE (ADR-0038) makes the eight channels R0412
+ * fetches VISIBLE, and discharges the first two elements of F-SP11
+ * together with the BPLCON2 half of its fourth. Per channel: a
+ * horizontal comparator against HSTART on the SAME lores beam axis the
+ * display window uses (convention C-DS1) and two parallel-to-serial
+ * converters shifting once per LORES pixel whatever the playfield's
+ * resolution. Per pair: the ATTACH bit of the odd channel's control
+ * word, which turns two channels into one four-bit object. Per period:
+ * the fixed inter-sprite priority, BPLCON2's five playfield placements
+ * - the model's FIRST NON-TRANSITIVE RESOLVER, since the manual's own
+ * worked case is PF1 in front of SP01 in front of PF2 in front of PF1
+ * (node0159, Figure 7-3) - the display window's clip, and the merge
+ * into den_line. The Display Representation gains a third buffer,
+ * den_spr, one presence bit per channel per period, which R0429's
+ * collision logic will read. No new register decodes and no new
+ * constant enters the model. What is still missing is collision
+ * (R0429) and physical output.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -1153,13 +1172,35 @@ enum {
  *
  * BPLCON2 bit 6 is PF2PRI, "Playfield 2 (even planes) has priority over
  * (appears in front of) playfield 1 (odd planes)". Bits 5-3 PF2P2-0 and
- * 2-0 PF1P2-0 are the sprite/playfield placements of Table 7-2: STORED
- * AND NOT CONSUMED until R0428 (ADR-0037 D7), because no sprite pixel
- * reaches the playfield pipeline in this release.
+ * 2-0 PF1P2-0 are the sprite/playfield placements of Table 7-2, and
+ * SINCE R0428 THEY ARE CONSUMED (ADR-0038 D2/D4): den_sprites reads
+ * them once per period and a sprite GROUP g is in front of playfield
+ * PFn if and only if g < PFnP. That single relation is the only one
+ * admitting both of Table 7-2's end rows - "000  PF1 SP01 SP23 SP45
+ * SP67" and "100  SP01 SP23 SP45 SP67 PF1". node0159's "Be careful" box
+ * adds the rule a reader loses otherwise: "PF2P2 - PF2P0, bits 5-3, are
+ * the priority bits for normal (non-dual) playfields", so a SINGLE
+ * playfield is placed by PF2P and PF1P is not consulted at all.
  */
 #define AM_CHIPSET_BPLCON1_PF1H_MASK ((uint16_t)0x000Fu) /* bits 3-0 */
 #define AM_CHIPSET_BPLCON1_PF2H_SHIFT 4u                 /* bits 7-4 */
 #define AM_CHIPSET_BPLCON2_PF2PRI ((uint16_t)0x0040u)    /* bit 6 */
+#define AM_CHIPSET_BPLCON2_PF2P_MASK ((uint16_t)0x0038u) /* bits 5-3 (R0428) */
+#define AM_CHIPSET_BPLCON2_PF2P_SHIFT 3u
+#define AM_CHIPSET_BPLCON2_PF1P_MASK ((uint16_t)0x0007u) /* bits 2-0 (R0428) */
+
+/*
+ * SPRxCTL's ATTACH BIT (F-DS5, node00BB/node00CE/node00C6), consumed
+ * since R0428 (ADR-0038 D3).
+ *
+ * "Attachment is in effect only when the ATTACH bit, bit 7 in sprite
+ * control word 2, is set to 1 in the data structure for the ODD-
+ * numbered sprite" - so the pair 2k / 2k+1 is one four-bit object when
+ * bit 7 of spr_ctl[2k + 1] is set, and bit 7 of an EVEN channel's
+ * control word means nothing at all (node003F prints the row as "odd
+ * sprites"). The odd channel contributes the code's HIGH two bits.
+ */
+#define AM_CHIPSET_SPRCTL_ATT ((uint16_t)0x0080u)        /* bit 7 (R0428) */
 
 /*
  * THE COLOUR REGISTER'S LIVE FIELD (F-DN4, node0067): "bits 11-8 red,
@@ -1458,15 +1499,43 @@ typedef struct am_chipset {
      *             mode, by the processor (F-SP9).
      * spr_armed - set by a DATA write, cleared by a CTL write (F-SP4/
      *             F-SP9 - "writing this address disables sprite
-     *             horizontal comparator circuit"). STORED AND NOT
-     *             CONSUMED until the Denise SPRITE release (R0428), and
-     *             named as such (C-12, the LACE/I-6 precedent): the
-     *             write semantics are this release's, the video meaning
-     *             is the sprite release's. R0427 makes the PLAYFIELD
-     *             pipeline and merges no sprite pixel (ADR-0037 D9), so
-     *             this field is still consumed by nothing.
+     *             horizontal comparator circuit"). CONSUMED SINCE R0428
+     *             (ADR-0038 D3): den_sprites tests it at every lores
+     *             pixel boundary, and only an ARMED channel can match
+     *             its HSTART and load the converters below. R0412 wrote
+     *             the write semantics and R0428 gave them their video
+     *             meaning; nothing about the write path changed. A CTL
+     *             write clears it and therefore stops any FURTHER load,
+     *             but a converter already shifting finishes its sixteen
+     *             bits - Figure 4-13 wires the ARM latch's reset into
+     *             the load gate only (convention C-DS10).
      * spr_state - one of the three AM_CHIPSET_SPR_* values above.
      *
+     * R0428 (ADR-0038 D1) ADDS DENISE'S HALF OF THESE CHANNELS - the
+     * four arrays below, which are the sprite side of Figure 4-13 and
+     * are written by den_tick, never by spr_tick:
+     *
+     * spr_sr_a /
+     * spr_sr_b  - the two PARALLEL-TO-SERIAL CONVERTERS per channel,
+     *             loaded from spr_data / spr_datb when the beam's lores
+     *             position equals HSTART = (spr_pos & $FF) << 1 |
+     *             (spr_ctl & 1) and the channel is armed ("When a
+     *             horizontal comparison occurs, the buffers are dumped
+     *             into shift registers and serially outputted to the
+     *             display, MSB first on the left" - node0040). Shifted
+     *             LEFT once per LORES pixel, whatever the playfield's
+     *             resolution (F-DS9).
+     * spr_sr_left - bits remaining, 16 at a load, 0 = the converter has
+     *             emitted all sixteen and outputs 0 - transparent until
+     *             the next load (F-DS3's grounded shift-in).
+     * spr_out   - the channel's HELD two-bit code for the current LORES
+     *             pixel: bit 0 from spr_sr_a (the LOW descriptor word,
+     *             SPRxDATA), bit 1 from spr_sr_b (the HIGH one,
+     *             SPRxDATB) - F-DS5, node00BC/node00C8. It is a LATCH
+     *             and not a temporary, the den_out shape: taken at the
+     *             pixel boundary and held through the pixel's second
+     *             hires period, which is what makes a sprite pixel
+     *             1/320th of the screen in both resolutions.     *
      * NO spr_claimed EXISTS, and the absence is a decision (ADR-0028
      * D4, C-15): the sprite slots are ODD, so a sprite claim can never
      * deny the 68000 or the Copper and the arbiter has no question to
@@ -1490,6 +1559,10 @@ typedef struct am_chipset {
     uint16_t spr_datb[8];
     uint8_t  spr_armed[8];
     uint8_t  spr_state[8];
+    uint16_t spr_sr_a[8];
+    uint16_t spr_sr_b[8];
+    uint8_t  spr_sr_left[8];
+    uint8_t  spr_out[8];
 
     /*
      * R0413 (ADR-0029 Decision 1) - THE FOUR AUDIO CHANNELS, FOURTEEN
@@ -2072,8 +2145,9 @@ typedef struct am_chipset {
      *
      * bplcon1 / bplcon2 - stored WHOLE, as bplcon0 is. den_tick
      *             consumes PF1H (bits 3-0), PF2H (7-4) and PF2PRI
-     *             (BPLCON2 bit 6); BPLCON2 bits 5-0 are stored for
-     *             R0428 (ADR-0037 D7).
+     *             (BPLCON2 bit 6); BPLCON2's bits 5-0, PF2P2-0 and
+     *             PF1P2-0, are CONSUMED SINCE R0428 by den_sprites as
+     *             Table 7-2's five playfield placements (ADR-0038 D2).
      * den_color - COLOR00-COLOR31, stored MASKED to 12 bits
      *             (AM_CHIPSET_COLOR_MASK). The mask's argument is at
      *             the macro.
@@ -2105,14 +2179,22 @@ typedef struct am_chipset {
      * den_hold  - the last colour EMITTED, whatever it was: HAM's "the
      *             pixel immediately to the left" (F-DN11). Border and
      *             line boundaries included, never cleared (C-DN2).
-     * den_line / den_code - THE DISPLAY REPRESENTATION (Manifest Sec
-     *             21.3), two line buffers each: 12-bit colour and
-     *             six-bit PLANAR CODE, one entry per hires period. The
-     *             code is what R0429's collisions and R0428's merge will
-     *             read (F-DN15: collision "depends only on the actual
-     *             bits present in the odd-numbered or even-numbered
-     *             bitplanes", whatever the display mode), so it is kept
-     *             beside the colour and costs three bytes a period.
+     * den_line / den_code / den_spr - THE DISPLAY REPRESENTATION
+     *             (Manifest Sec 21.3), two line buffers each: 12-bit
+     *             colour, six-bit PLANAR CODE and, since R0428, one
+     *             SPRITE-PRESENCE byte, one entry per hires period.
+     *             den_line carries the MERGED colour (ADR-0038 D5) and
+     *             den_code stays the playfield's own planar code, which
+     *             is what R0429's collisions read (F-DN15: collision
+     *             "depends only on the actual bits present in the
+     *             odd-numbered or even-numbered bitplanes", whatever the
+     *             display mode) and what R0428's merge reads for
+     *             transparency. den_spr's bit n is set where sprite n's
+     *             OWN two-bit code is non-zero - attached or not, inside
+     *             the window or in the border alike, because presence is
+     *             the raw fact and R0429 decides what the window means
+     *             for a collision (ADR-0038 D5, convention C-DS4). The
+     *             three together cost four bytes a period.
      *             On a 227-CCK line entries 908-911 keep the PREVIOUS
      *             line's values - stale but unread, because
      *             den_done_units bounds every consumer.
@@ -2145,6 +2227,7 @@ typedef struct am_chipset {
     uint16_t den_done_units;
     uint16_t den_line[2][AM_CHIPSET_DEN_LINE_PERIODS];
     uint8_t  den_code[2][AM_CHIPSET_DEN_LINE_PERIODS];
+    uint8_t  den_spr[2][AM_CHIPSET_DEN_LINE_PERIODS];
     uint8_t  den_sr_left;
     uint8_t  den_out;
     uint8_t  den_cur;
@@ -2154,8 +2237,9 @@ typedef struct am_chipset {
  * THE DISPLAY REPRESENTATION AS A CONSUMER SEES IT (ADR-0037 D5).
  *
  * The machine's video state is THE LAST COMPLETED SCAN LINE: its 12-bit
- * colours, its six-bit planar codes, its length and the line number it
- * belongs to. Not a frame - Exec Architecture v1.4 Sec 18 publishes per
+ * colours, its six-bit planar codes, its per-period SPRITE PRESENCE
+ * (R0428, ADR-0038 D5), its length and the line number it belongs to.
+ * Not a frame - Exec Architecture v1.4 Sec 18 publishes per
  * line, a frame buffer inside am_machine_t would be ~850 KB of state
  * whose only reader wants lines, and it would fix a frame-rate coupling
  * Sec 18 leaves to the governor.
@@ -2172,9 +2256,19 @@ typedef struct am_chipset {
 typedef struct am_display_line {
     const uint16_t *colour;  /* `units` entries, 12-bit RGB, one per period */
     const uint8_t  *code;    /* `units` entries, the six-bit planar code    */
+    const uint8_t  *sprites; /* `units` entries, bit n = sprite n PRESENT   */
     uint16_t        units;   /* periods actually emitted: 904 / 908 / 912   */
     uint16_t        vpos;    /* the finished line's OWN number              */
 } am_display_line_t;
+
+/*
+ * WHOSE `sprites` IS IT (ADR-0038 D5, condition C9)? The HOST HARNESS's.
+ * R0429's collision logic runs INSIDE the machine and reads den_spr
+ * directly; publishing the presence across the Sec 21.3 boundary exists
+ * so that this release's Gate 4 and R0429's can OBSERVE the fact without
+ * owning it (Sec 15.7) - the same reason ADR-0037 D5 gave for `code`.
+ * The borrowed-pointer lifetime contract above covers all three.
+ */
 
 /*
  * THE FIXED DMA SLOT GRID (R0395). AHRM Figure 6-9, "DMA Time Slot
@@ -2908,11 +3002,13 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
                                  uint8_t reg, uint16_t *out_value);
 
 /*
- * THE DISPLAY REPRESENTATION'S ONE ACCESSOR (R0427, ADR-0037 D5).
+ * THE DISPLAY REPRESENTATION'S ONE ACCESSOR (R0427, ADR-0037 D5;
+ * a THIRD POINTER since R0428, ADR-0038 D5).
  *
- * Hands back the LAST COMPLETED scan line: pointers into the buffer
- * den_tick is not currently writing, the number of periods that line
- * actually emitted, and the line's own vpos. It RECOMPUTES NOTHING -
+ * Hands back the LAST COMPLETED scan line: THREE pointers into the
+ * buffer den_tick is not currently writing - colour, planar code and
+ * sprite presence - the number of periods that line actually emitted,
+ * and the line's own vpos. It RECOMPUTES NOTHING -
  * ADR-0026 Decision 3's "READS the fact" discipline, the same one
  * am_chipset_bitplane_claims keeps - so no consumer can ever see a
  * prediction instead of what the machine did.
@@ -2924,8 +3020,9 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  * copy this model refuses to make (no allocation, Manifest Sec 7.3).
  *
  * BEFORE THE FIRST LINE BOUNDARY the reset state is reported honestly:
- * units = 0 and vpos = 0, with both pointers into buffer 1 (den_cur is
- * 0 at reset, so the "completed" buffer is the one never written). A
+ * units = 0 and vpos = 0, with all three pointers into buffer 1
+ * (den_cur is 0 at reset, so the "completed" buffer is the one never
+ * written). A
  * caller that respects `units` reads nothing at all, which is the truth
  * - no line has completed yet.
  *

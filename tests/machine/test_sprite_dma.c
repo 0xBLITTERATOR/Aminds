@@ -45,13 +45,19 @@
  * am_chipset_slot_class - the frozen function, not this release's
  * formula - so the two can never silently disagree again.
  *
- * WHAT IS DELIBERATELY NOT ASSERTED, because it does not exist yet
- * (F-SP11): serial output, colours 16-31, the attach bit's meaning,
- * sprite/playfield priority, collision, and node00BE's DMA-off
- * vertical bar. spr_armed and HSTART are STORED AND NOT CONSUMED
- * (ADR-0028's C-12 row, the LACE/I-6 precedent); the suite asserts the
- * write semantics that produce them and claims nothing about what
- * Denise will do with them.
+ * WHAT IS DELIBERATELY NOT ASSERTED HERE, and the reason changed at
+ * R0428 (a claim correction, ADR-0038 D8 - this suite is a WITNESS
+ * SITE and its SCOPE is unchanged): serial output, colours 16-31, the
+ * attach bit's meaning, sprite/playfield priority and node00BE's
+ * DMA-off vertical bar are all CONSUMED SINCE R0428 (ADR-0038), and
+ * spr_armed and HSTART with them - they are asserted by
+ * tests/machine/test_denise_sprites.c, on the far side of the chip
+ * boundary, because they are DENISE'S. Collision alone still does not
+ * exist (F-SP11's fourth element, R0429). This file asserts the write
+ * semantics that PRODUCE spr_armed and the raw POS/CTL words, and
+ * claims nothing about what Denise does with them - which is what it
+ * always did, and is now true for a better reason than "it does not
+ * exist yet".
  *
  * THE TWO WRITE PATHS, and why both, exactly as R0410's and R0411's
  * suites use them:
@@ -924,8 +930,9 @@ static void test_group3_the_spaceship(void)
               "which is why the recommended idiom is an all-zero longword");
         CHECK(g_m.chipset.spr_data[0] == 0xA500u && g_m.chipset.spr_datb[0] == 0xB500u,
               "...and the last-fetched line is still in the holding registers, "
-              "untouched - the state node00BE's DMA-off vertical bar will one day be "
-              "rendered from (F-SP11, the Denise release's)");
+              "untouched - the state node00BE's DMA-off vertical bar is rendered from "
+              "since R0428 (ADR-0038 D3, in den_sprites; asserted by "
+              "test_denise_sprites.c group 6)");
     } else {
         CHECK(0, "the machine reached the end of the frame");
     }

@@ -714,7 +714,7 @@ static void test_group1_listing(void)
                   "background\"). den_spr carries bit 0 exactly where the code is "
                   "non-zero and nowhere else (C-DS4)");
         } else {
-            char msg[160];
+            char msg[512];
 
             (void)snprintf(msg, sizeof(msg),
                            "...and on line %u, from that line's own descriptor pair - "
@@ -855,7 +855,7 @@ static void test_group2_attachment(void)
 
     for (l = 0u; l < 5u; l++) {
         int picture_ok = 1;
-        char msg[200];
+        char msg[512];
 
         if (l > 0u) {
             if (!drive_to_hpos(&g_m, 5u)) {
@@ -1141,12 +1141,29 @@ static void test_group4_placement(void)
               "whenever any playfield beats the sprite would give COLOR09 in the "
               "overlap and is exactly the reading ADR-0038 D4 rejects");
     }
+    {
+        int code_ok = 1;
+
+        for (k = 0u; k < 16u; k++) {
+            uint8_t want = (uint8_t)(((k < 8u) ? 1u : 0u) | ((k >= 4u && k < 12u) ? 2u : 0u));
+
+            if (code_at(&line, PF_FIRST + k) != want) {
+                code_ok = 0;
+            }
+        }
+        CHECK(code_ok,
+              "...and den_code is UNTOUCHED by the merge: it still carries the six-bit "
+              "PLANAR code of the playfield at every position, sprite or no sprite "
+              "(ADR-0038 D5). Collision \"depends only on the actual bits present in "
+              "the odd-numbered or even-numbered bitplanes\" (node015C), so R0429 needs "
+              "the planar form and would be broken by a merge that overwrote it");
+    }
 
     /* ---- Table 7-2, every value against every group ---- */
     dual_words(words, 0xFFFFu, 0x0000u);
     for (g = 0u; g < 4u; g++) {
         int table_ok = 1;
-        char msg[220];
+        char msg[512];
 
         for (v = 0u; v < 8u; v++) {
             int visible;
@@ -1358,7 +1375,7 @@ static void test_group6_no_data(void)
           "DMACON write with SET/CLR clear");
     for (v = 150u; v <= 200u; v += 50u) {
         int bar_ok = 1;
-        char msg[190];
+        char msg[512];
 
         if (!run_to_completed_line(&g_m, (uint16_t)v)) {
             CHECK(0, "the machine reached the sampled line");
@@ -1493,7 +1510,7 @@ static void test_group7_serialization(void)
         uint16_t bplcon0 = (uint16_t)(BPU(0) | (mode ? BPLCON0_HIRES : 0u));
         int span_ok = 1;
         int pair_ok = 1;
-        char msg[210];
+        char msg[512];
 
         if (!stage(&g_m, bplcon0, BPLCON2_OF(0, 4, 4)) || !drive_to_hpos(&g_m, 5u)) {
             CHECK(0, "the machine stages");
