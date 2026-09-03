@@ -1,13 +1,14 @@
 # R0427 — Denise: playfield serializer, colour, and the Display Representation
 
-**Status:** **OPEN — Gate 2 REVIEW COMPLETE 2026-09-03, awaiting
-Francesco's ratification of ADR-0037.** Gate 0 research record complete;
-Gate 1 ADR-0037 drafted; Gate 2 attempts 1–3 (blind Opus) FAIL with
-bounded remediation, each remediated; attempt 4 PASS WITH CONDITIONS
-(six text conditions, applied); the Exec §18.3 publication boundary
-decided at attempt 1 (option (b)) and confirmed at attempts 2, 3 and 4.
-Opened by Francesco's instruction "continua con Denise" after R0426
-(Blitter) froze. **Date opened:** 2026-09-03. Written at kickoff.
+**Status:** **FROZEN (Gate 5), 2026-09-03.** Gates 0–5 complete. The
+playfield serializer, the colour table and the machine's Display
+Representation are implemented per ADR-0037 D1–D7, merged to main at
+edda771, and full verify is green (27,801 assertions, 0 failures;
+`test_denise_playfield` 154 checks + `check_denise_structure.sh`). Host-
+side only; no bare-metal step. Gate 3 departure D-1 (a sixth witness
+site) and renderings R-1–R-4 are annotated in the ratified ADR in place
+(rule 14). ADR-0037 ratified 2026-09-03 ("Continua"). **Date opened:**
+2026-09-03. Written at kickoff.
 **Milestone:** Custom Chipset. **ADR:** a new ADR is expected (see
 §Architecture) — proposed at Gate 1, blind-reviewed at Gate 2, ratified
 by Francesco before any implementation (Manifest §4.1, §6.3). **Model
@@ -182,8 +183,23 @@ A500's; the corpus is checked for which Denise features are ECS-only).
   mid-line set; C3 a hires unit is 16 periods; C4 the NTSC phase and the
   accessor's reset state pinned; C5 node0072's 4.5-vs-8.5 prose/arithmetic
   outlier recorded; C6 the `am_chipset.c` growth residual given its
-  owner/trigger), applied. Now: Francesco's ratification — the release's
-  only pause.
+  owner/trigger), applied. ADR-0037 RATIFIED 2026-09-03.
+- **Gate 3 (2026-09-03, complete):** Opus `gate-new-mechanism-implementation`
+  on `release/r0427-denise-playfield`: specification, the 154-check
+  suite (twelve groups, one per D8 obligation), `check_denise_structure.sh`
+  (7 mutation-tested checks), the implementation inside D8's bounds; the
+  three chapter-3 listings run as real 68000 programs; one departure
+  (D-1: `test_timing_master_clock.c`'s whole-chipset "no-op" memcmp split
+  into the pre-R0427 prefix plus a positive `den_units` check — the
+  chipset tick is no longer a no-op for an unprogrammed machine), four
+  renderings R-1–R-4, eight test-authoring bugs recorded. Notes:
+  `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-03, complete):** independent re-run of full
+  `verify`: exit 0, 27,801 pass, 0 fail; every D8 obligation mapped to a
+  passing group; bounds audited by diff; D-1 accepted and annotated.
+  Report: `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-03):** FROZEN. Merged to main (edda771). Next in
+  the Denise phase: R0428 (sprite serializers, priority, merge).
 - **Gate 3 / 4 / 5:** as R0426.
 
 ## Scope boundary
