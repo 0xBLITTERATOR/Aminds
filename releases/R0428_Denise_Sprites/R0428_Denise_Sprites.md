@@ -1,11 +1,13 @@
 # R0428 — Denise, part 2: sprite serializers, priority, and the merge
 
 **Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
-Gate 0 complete; Gate 1 ADR-0038 drafted; Gate 2 blind Opus review
-launched. The second release of the Denise phase, opened after R0427
-(Denise playfield) froze; F-SP11's first element (R0412) — the sprites'
-video semantics — is this release's. **Date opened:** 2026-09-03.
-Written at kickoff (Manifest §30.3).
+Gate 0 complete; Gate 1 ADR-0038 drafted; Gate 2 attempt 1 (blind Opus)
+FAIL with bounded remediation — two blockers, eleven conditions, the
+architecture endorsed — remediation applied, attempt 2 launched blind.
+The second release of the Denise phase, opened after R0427 (Denise
+playfield) froze; F-SP11's elements 1, 2 and the BPLCON2 half of 4
+(R0412) are this release's. **Date opened:** 2026-09-03. Written at
+kickoff (Manifest §30.3).
 **Milestone:** Custom Chipset. **ADR:** a new ADR is expected (Gate 1),
 blind-reviewed at Gate 2, ratified by Francesco before implementation
 (Manifest §4.1, §6.3). **Model policy:** decided once by Gate 0's
@@ -99,5 +101,7 @@ Kickstart 1.3 target; PAL, OCS Agnus 8371, OCS Denise 8362.
   body-text hits dispositioned, chapter 4 in full, Figures 4-11/4-13/7-2
   re-read and 6-9 opened, F-DS1–F-DS14, C-DS1–C-DS8, Opus for Gates 2–3.
 - **Gate 1 (2026-09-03, complete):** ADR-0038 drafted.
-- **Gate 2 (2026-09-03, in progress):** blind Opus review.
+- **Gate 2 (2026-09-03, in progress):** attempt 1 blind Opus — FAIL with
+  bounded remediation (B1 the bounds enumerated not swept; B2 the D1
+  growth arithmetic; C1–C11), all applied; attempt 2 launched blind.
 - **Gate 3 / 4 / 5:** as R0427.

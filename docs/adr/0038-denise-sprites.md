@@ -1,7 +1,11 @@
 # ADR-0038 — Denise, part 2: sprite serializers, attachment, video priority, and the merge
 
-- **Status:** **Proposed** — Gate 1 draft 2026-09-03, awaiting the blind
-  Opus Gate 2 review and Francesco's ratification (Manifest §4.1, §6.3).
+- **Status:** **Proposed** — Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+  (blind Opus, `releases/R0428_Denise_Sprites/docs/gate2_review_attempt1.md`)
+  returned FAIL with bounded remediation — two blockers B1–B2, eleven
+  conditions C1–C11, the architecture endorsed — all applied in this
+  revision, marked "*Gate 2 attempt 1: Bn/Cn/On*"**; awaiting the fresh
+  blind attempt 2 and Francesco's ratification (Manifest §4.1, §6.3).
   Model: drafted on the session's model; the Gate Model Policy escalates
   R0428 to Opus for Gates 2 and 3 by Gate 0's dependency analysis.
   Release document: `releases/R0428_Denise_Sprites/R0428_Denise_Sprites.md`.
@@ -10,10 +14,14 @@
   `releases/R0428_Denise_Sprites/docs/research_gate0.md` (commit fa37f6e)
   — every F-DSn and C-DSn cited below is defined there; F-SPn are
   R0412's, F-DNn and C-DNn R0427's.
-- **Amends:** ADR-0028 D6 (F-SP11's first element — serial output, the
-  horizontal comparison, colours 16–31, attachment, sprite/playfield
-  priority, the DMA-off bar — is DISCHARGED here; collision stays
-  deferred to R0429; ADR-0028 is annotated in place); ADR-0037 D5/D6
+- **Amends:** ADR-0028 D6 — its F-SP11 list has FOUR elements (*C11*):
+  (1) serial output and all video semantics, (2) the DMA-off vertical
+  bar, (3) the blitter's use of open odd slots, (4) collision and
+  priority registers. Element 3 was discharged at R0426 (ADR-0036,
+  annotated there). **This ADR discharges elements 1 and 2 and the
+  BPLCON2-placement half of element 4**; CLXCON/CLXDAT — the other half
+  of element 4 — stay deferred to R0429. ADR-0028 is annotated in place
+  with exactly that accounting; ADR-0037 D5/D6
   (the Display Representation gains a per-period sprite-presence buffer
   and the accessor a third pointer; the `spr_tick` → `den_tick` order
   becomes a CONSTRAINT, as D6 predicted); ADR-0037 C-DN2 (the HAM hold
@@ -68,8 +76,14 @@ No new registers. `spr_armed`, `spr_pos`, `spr_ctl`, `spr_data`,
 DATA arms, CTL disarms — F-DS1). `bplcon2` bits 5-0 (PF2P2-0, PF1P2-0),
 stored since R0427, are consumed here. Reset: every new scalar 0 (each
 with its explicit reset line; the buffers by a loop, R0427's R-3 form).
-Growth: 2 × 912 + 8 × 5 = 1,864 bytes; `sizeof(am_machine_t)` moves and
-the RPi4 static assertion with it (D8).
+Growth by D1's own table: 2 × 912 + 8 × (2 + 2 + 1 + 1) = 1,824 + 48 =
+**1,872 bytes** (*B2* — the Gate 1 draft counted five bytes per
+channel and omitted `spr_out`); `sizeof(am_machine_t)` moves and the
+RPi4 static assertion with it (D8). The figure Gate 3 writes into
+`main.c` and `mmu.h` is the COMPILER's — the sum plus any alignment
+padding (both 1,317,112 and 1,872 are multiples of 8 and the struct's
+alignment is 8 by `den_hist`, so 1,318,984 is expected) — R0427's own
+Gate 3 recorded the same rule.
 
 ### D2 — Registers: nothing new; two fields become consumed
 
@@ -83,10 +97,17 @@ sprite horizontally at any time" is the sourced half of that.
 
 ### D3 — The sprite pipeline, per hires period, inside `den_tick`
 
-Between ADR-0037 D3's step 4 (the window compare, which yields the
-playfield's `code`/`rgb` for the period and `in_window`) and its step 6
-(emit), `den_tick` performs, for the period at lores position p =
-2·hpos + (q ≥ 2):
+Between ADR-0037 D3's step 5 (colour selection — which, with step 4's
+window compare, yields the playfield's `code`/`rgb` for the period and
+`in_window`; *C10b* aligned the step number with ADR-0037 D9 and the
+record) and its step 6 (emit), `den_tick` performs, for the period at
+lores position p = 2·hpos + (q ≥ 2). That `den_tick` reads
+`spr_data`/`spr_datb`/`spr_pos`/`spr_ctl`/`spr_armed` directly is
+licensed by the chip columns (*O7*): node0060 gives SPRxDATA/SPRxDATB
+column D and SPRxPOS/SPRxCTL columns A D — these are Denise's own
+registers, which Agnus's DMA merely writes (ADR-0028's chip-column
+rule); Denise reading them is not one engine reaching into another's
+state (§14.2, §15.6).
 
 1. **Pixel boundary work (q even only — sprites are lores objects,
    F-DS3/F-DS9; on odd q the latches hold).** For each channel n:
@@ -170,15 +191,26 @@ behind any non-zero playfield pixel, and shows them over the background
 
 **The HAM hold (C-DS9).** ADR-0037's `den_hold` is updated with the
 PLAYFIELD path's colour (R0427's `rgb`), before the sprite merge, not
-with the merged colour: node008F describes the hold inside the colour
-selection that follows the bitplanes ("the value in the color output
-circuitry is held, and one of the three components … is modified by
-bits coming from certain preselected bitplanes"), sprites are merged
-"to video priority" after the converters (Figure 4-13), and the
-alternative would make a HAM picture change to the right of every
-sprite — a rendering no source describes. Corpus-silent in the letter;
-convention with a hardware trigger; ADR-0037 C-DN2 annotated ("emitted"
-→ "emitted by the playfield path").
+with the merged colour. **This overrides a literal reading, and says so
+(*C4*):** node008F's own words are "the color of the pixel immediately
+to the left of this pixel is duplicated and then modified", and read
+literally "the color of the pixel" is the DISPLAYED, merged colour. The
+discriminator is the same node's placement of the hold — "the value in
+the color output circuitry is held, and one of the three components …
+is modified by bits coming from certain preselected bitplanes", the
+circuitry that follows the bitplanes — together with Figure 4-13, which
+sends the sprite converters' output "to video priority", i.e. the merge
+is DOWNSTREAM of the circuitry whose value is held; the literal reading
+would also make a HAM picture change to the right of every sprite,
+which no source describes. So: a convention over an overridden
+sentence, not over a silence, with a hardware trigger; ADR-0037 C-DN2
+annotated ("emitted" → "emitted by the playfield path"), R0427's frozen
+behaviour unchanged (no sprite armed ⇒ playfield path = emitted).
+**Mechanically (*C1*):** ADR-0037 D3 step 6 changes by one assignment —
+`den_line`/`den_spr` take the merged colour and the presence byte,
+`den_hold` takes the playfield `rgb` — listed in D8 and pinned by the
+structural check (`den_hold` assigned from the playfield colour at
+exactly one site).
 
 ### D5 — The Display Representation gains sprite presence; the merge is the only write
 
@@ -186,8 +218,12 @@ convention with a hardware trigger; ADR-0037 C-DN2 annotated ("emitted"
 stays the PLANAR code of the playfield (unchanged — collision "depends
 only on the actual bits present in the odd-numbered or even-numbered
 bitplanes", node015C); `den_spr[..][u]` receives the eight presence
-bits. `am_display_line_t` gains `const uint8_t *sprites`; the lifetime
-contract (ADR-0037 D5, C3) covers it. Presence is recorded on every
+bits. `am_display_line_t` gains `const uint8_t *sprites`, whose READER
+is the host harness (*C9*: R0429's collision logic runs inside the
+machine and reads `den_spr` directly; publishing the presence across
+§21.3's boundary exists so Gate 4 here and R0429's Gate 4 can observe
+it without owning it — §15.7 — the same reason ADR-0037 D5 gave for
+`den_code`); the lifetime contract (ADR-0037 D5, C3) covers it. Presence is recorded on every
 period, border included, so R0429 has the raw fact and decides the
 window question itself (its own Gate 0).
 
@@ -221,21 +257,58 @@ with these bounds, exhaustive:
   chronicle gains an R0428 entry; the `spr_armed` "until R0428" and the
   R0412 block's "STORED AND NOT CONSUMED" comments reworded (consumed);
 - `src/machine/am_chipset.c`: reset lines; D3's sprite phase inside
-  `den_tick` between its steps 4 and 6 — the only change to `den_tick`
-  — as one static helper `den_sprites(...)` returning the merged colour
-  and the presence byte; the accessor fills `sprites`; the sprite
-  engine's block comment ("R0428 is the release that serializes these
-  channels") and the `spr_vstart` comment on HSTART ("deliberately NOT
-  derived here") reworded to say where it now is; `bpl_tick`,
-  `cop_tick`, `spr_tick`, `blt_tick`, the decode table: untouched;
+  `den_tick` between its steps 5 and 6 as one static helper
+  `den_sprites(...)` returning the merged colour and the presence byte;
+  **the step-6 change of C-DS9** — `den_hold` := the playfield `rgb`,
+  `den_line` := the merged colour, `den_spr` := presence (*C1*; the Gate
+  1 draft's "the only change to `den_tick`" was false); **`den_colour`'s
+  signature widened** to return the dual-playfield codes pf1/pf2 beside
+  `rgb` and `code`, so `den_sprites` never re-derives ADR-0037 D4 step
+  1's odd/even split — ONE spelling (*C2*; re-extracting pf1/pf2 from
+  `code` inside `den_sprites` is forbidden); the accessor fills
+  `sprites`; `bpl_tick`, `cop_tick`, `spr_tick`, `blt_tick`, the decode
+  table: untouched;
+- **the claim sites R0428 falsifies, SWEPT (*B1*), each with its
+  disposition — all comment or message edits, no behaviour change:**
+  `src/machine/am_chipset.c` — the sprite engine's block comment
+  ("R0428 is the release that serializes these channels") and the
+  `spr_vstart` comment ("HSTART … deliberately NOT derived here") →
+  reworded to say where it now is; the BPLCON2 write-case comment
+  ("stored for R0428") → consumed; the decode-table comment ("bits 5-0's
+  sprite placements are stored for R0428") → consumed; the `den_colour`
+  doc line ("R0428's merge needs it") → present tense; the tick-order
+  comment ("RELATIVE TO `spr_tick` IT IS FREE THIS RELEASE … R0428 MAKES
+  IT A CONSTRAINT") → the constraint stated (D6). `include/aminds/
+  am_chipset.h` — the `spr_armed` "until R0428" line and the R0412
+  block's "STORED AND NOT CONSUMED" phrases → consumed; the BPLCON2
+  "STORED AND NOT CONSUMED until R0428 … because no sprite pixel reaches
+  the playfield pipeline" paragraph → consumed; the ADR-0037 D7 "BPLCON2
+  bits 5-0 are stored for R0428" note → consumed; the `den_code` doc's
+  "R0428's merge will read" → present tense; the release chronicle gains
+  an R0428 entry, and its R0427 entry's "There is still no sprite pixel,
+  no priority and no collision (R0428/R0429)" is DATED history, left as
+  written with this reason (ADR-0037 D2's chronicle precedent).
+  `tests/machine/test_sprite_dma.c` — a WITNESS SITE (it already is one
+  from R0427's D8): its header's "because it does not exist yet (F-SP11)
+  … `spr_armed` and HSTART are STORED AND NOT CONSUMED" → reworded
+  (consumed at R0428, this suite's scope unchanged); its assertion
+  message "will one day be rendered from (F-SP11, the Denise release's)"
+  → "is rendered from since R0428" — both claim corrections, no
+  behaviour change. `tests/machine/test_denise_playfield.c` — NOT
+  edited (obligation 10 rests on it): its "read by nothing here"
+  message and its header are DATED to R0427's own scope ("here" = this
+  suite), stated so, the R0427 precedent for `test_bitplane_dma.c`;
 - `src/hal/rpi4/main.c`, `src/hal/rpi4/mmu.h`: the `sizeof(am_machine_t)`
   figure moves by exactly the D1 growth;
 - `tests/machine/test_denise_sprites.c` (new, registered in CMake and
-  `verify`); `tests/check_denise_structure.sh` extended (the three-way
-  order `spr_tick` < `den_tick` < `blt_tick`; the `den_spr` bound; the
-  new reset lines; `den_sprites` called from exactly one site);
-- ADR annotations in place: ADR-0028 (F-SP11 first element discharged),
-  ADR-0037 (D5 buffer/accessor, D6 constraint, C-DN2 refinement);
+  `verify`); `tests/check_denise_structure.sh` extended with the
+  genuinely new checks only (*C10a*: its check (1) already asserts
+  `spr_tick` < `den_tick` < `blt_tick` by name): the `den_spr` bound;
+  the new reset lines; `den_sprites` called from exactly one site;
+  `den_hold` assigned from the playfield colour at exactly one site;
+- ADR annotations in place: ADR-0028 (the four-element F-SP11
+  accounting of the Amends header), ADR-0037 (D5 buffer/accessor, D6
+  constraint, C-DN2 refinement, step 6's one-assignment change);
 - no other file; `test_denise_playfield.c` is NOT edited — a machine
   with no sprite armed must produce the identical Display Representation
   (obligation 10).
@@ -271,7 +344,9 @@ Gate 4 acceptance, white-box on the Display Representation:
    line repeats on every following line at HSTART (node00BE's vertical
    bar) until CTL is written; manual mode (DMA off): DATB then DATA
    written → a bar from that line on; a CTL write ends it; a POS write
-   moves it on the next line (node00C7).
+   moves it on the next line unless the new position is still ahead of
+   the beam on this line, in which case it re-matches now (node00C7;
+   C-DS2 — *O6*).
 7. **Serialization facts:** sixteen lores pixels per line, each two
    identical hires periods whether HIRES is set or not (F-DS9); the
    seventeenth pixel transparent; a POS rewrite to a later position
@@ -283,6 +358,12 @@ Gate 4 acceptance, white-box on the Display Representation:
    HSTART h + 1 moves it one lores pixel; SH0 is that bit.
 9. **HAM hold (C-DS9):** a HAM line with a sprite over it — the pixels
    right of the sprite are what they would be without the sprite.
+9a. **Three one-assertion cases (*C8*):** ATT set in an EVEN channel's
+   CTL has no effect (node003F: "odd sprites"); under attach `den_spr`
+   still carries each channel's OWN presence bit (C-DS4 — the even
+   channel's bit clear where only the odd channel's bits are set, and
+   vice versa); a Copper MOVE to BPLCON2 at colour clock w changes the
+   placement from w's first period (C-DS5/C-DS8).
 10. **Invariance:** every pre-R0428 suite green and unmodified,
     `test_denise_playfield.c` included; with no sprite armed the
     Display Representation is byte-identical to R0427's for the three
@@ -295,12 +376,12 @@ Gate 4 acceptance, white-box on the Display Representation:
 
 | id | convention | trigger |
 |---|---|---|
-| C-DS1 | sprite HSTART h displays from lores position h + 65 (F-DS4's two worked coordinate systems) (D3) | a hardware capture aligning a sprite's left edge with the window's |
+| C-DS1 | sprite HSTART h displays from lores position h + 65 (F-DS4's two worked coordinate systems: 64 ↔ DIWSTRT $81 = 129; the spaceship's HSTART 192 for "H = 128"). **The evidence against, recorded (*C3*):** (i) the offset-0 reading — one beam axis shared by the sprite and DIW comparators, chapter 4's "0 to 447 / 64 to 383" being a user coordinate system — is the natural hardware hypothesis; (ii) node00B2's "from 0 to 447" is nearly a whole line of lores positions (455), and under +65 the chapter's stated maximum lands at 512, off the line's end; (iii) node00B4 calls 64 and 44 "normal" values, and if the manual rounds a true 65 the offset is 64 and every model sprite sits one lores pixel right of the hardware's. What decides for +65 here: 44 is exact against $2C (the vertical origins coincide, so the chapter's numbers are not loose), 64 is used arithmetically ("94 + 64 = 158"), and the offset-0 and offset-1 readings put the chapter's "normally visible" left-edge sprite (h = 64) inside horizontal blanking (F-DS4) (D3) | a hardware capture aligning a sprite's left edge with the window's — the single photograph that settles it; until then the row stands over three named alternatives |
 | C-DS2 | a match while a converter is shifting reloads it (D3) | hardware trace of a POS rewrite mid-shift |
 | C-DS3 | attached pair with one channel absent: the four-bit rule with the absent channel's bits 0 — node00C6's revert sentence generalised (D3) | hardware capture |
 | C-DS4 | presence per channel = its own code ≠ 0, attach or not, recorded on every period, window-independent (D3, D5) | R0429's Gate 0 |
 | C-DS5 | mid-line POS/CTL/DATA/DATB/BPLCON2 writes take effect at the next period (D2) | hardware trace |
-| C-DS6 | no separate sprite pipeline latency: alignment to the playfield is C-DS1 alone (D3) | hardware trace of a sprite's edge against a bitplane edge |
+| C-DS6 | no separate sprite pipeline latency: alignment to the playfield is C-DS1 alone (D3) — so sprite/playfield registration rests on the SUM of C-DS1 and R0427's C-DN10 (the playfield's 6-period tap), and the trigger tests that sum, not either alone (*O5*) | hardware trace of a sprite's edge against a bitplane edge |
 | C-DS7 | a sprite whose 16 pixels cross the line's end is cut at the line (D3) | hardware capture |
 | C-DS8 | ATT, PF1P/PF2P/PF2PRI read per period (D3, D4) | hardware trace |
 | C-DS9 | the HAM hold follows the playfield path's colour, not the merged colour (D4) | a hardware capture of a HAM line with a sprite over it |
@@ -330,8 +411,15 @@ Gate 4 acceptance, white-box on the Display Representation:
 
 ## Consequences
 
-- `am_chipset_t` grows by 1,864 bytes; the static assertion moves; the
-  fifteen determinism suites cover the new state.
+- `am_chipset_t` grows by 1,872 bytes (*B2*); the static assertion
+  moves to the compiler's figure; the SIXTEEN files that define
+  `machine_state_equal` at R0428's start (*C6* — `test_denise_playfield.c`
+  was the sixteenth; `test_denise_sprites.c` makes seventeen) cover the
+  new state for nothing.
+- `am_chipset.c` grows again — 7,090 lines at R0428's start, plus the
+  sprite phase (*C6*); the live register's TU-split row is extended with
+  this release, owner and trigger unchanged (the §16.2 residual is
+  carried, not resolved).
 - `den_tick` gains per colour clock: eight comparisons and shifts at
   the two lores boundaries, four pair evaluations and one resolver per
   period — constant, allocation-free; still unmeasured on the Pi 4

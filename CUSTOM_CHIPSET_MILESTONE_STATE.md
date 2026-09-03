@@ -435,7 +435,7 @@ range is not an enumeration** — every live item is listed.
 | **C-BL18** (start instant: a CPU-written blit exists from the next CCK; a Copper-MOVE blit is live in the write's own CCK but steps at the next OPEN slot — Gate 3 finding F-1 corrected the ADR's unreachable "same-CCK first step", D6 governs) | convention, R0426 (D5, annotated) | trigger: a hardware trace of the start instant on either path; owner: the milestone release flow |
 | **C-BL19** (the last word of an AREA blit holds the template's full N slots; Table 6-2's six truncated tails, rows C/8/6/4/2/1, are outliers) | convention, R0426 (D5) | trigger: as C-BL11; owner: the milestone release flow |
 | **R-1/R-2/R-5** (Gate 3 renderings of ADR-0036 silences: the word's datapath runs at the END of its cycle, after the D-slot — except D-only+USED, in the D-slot before the write; `blt_step_kind` records the TRANSFER (an empty D-slot and an ONEDOT-suppressed write record IDLE); a NULL storage view claims and steps nothing) | rendering, R0426 (ADR-0036 annotated in place) | trigger: a hardware bus trace, or a program observing `blt_step_kind`-level timing; owner: the milestone release flow |
-| **am_chipset.c TU split is BLOCKED, not deferred** (6,320 lines after R0426; R0427 adds an eighth engine, `den_tick`, and the colour path — ADR-0037 Consequences): `check_bus_discipline.sh` check (4) exempts the translation unit BY NAME as the licensed storage-writer TU (ADR-0031 D9, ADR-0036 D5), so an `am_blitter.c` or `am_denise.c` split trips the guard | constraint, R0426, extended R0427 | trigger: a maintainability release that first re-cuts check (4) to a licensed-function list, then splits; owner: the milestone release flow |
+| **am_chipset.c TU split is BLOCKED, not deferred** (6,320 lines after R0426; 7,090 after R0427's eighth engine `den_tick` and the colour path; R0428 adds the sprite phase inside it — ADR-0037/0038 Consequences): `check_bus_discipline.sh` check (4) exempts the translation unit BY NAME as the licensed storage-writer TU (ADR-0031 D9, ADR-0036 D5), so an `am_blitter.c` or `am_denise.c` split trips the guard | constraint, R0426, extended R0427 | trigger: a maintainability release that first re-cuts check (4) to a licensed-function list, then splits; owner: the milestone release flow |
 | **The chipset tick is no longer a no-op for an unprogrammed machine** (from R0427 `den_tick` emits a colour and a planar code per hires period whatever is programmed — §19.3; `test_timing_master_clock.c`'s whole-chipset memcmp became a pre-R0427-prefix memcmp plus a positive `den_units` check — Gate 3 departure D-1, ADR-0037 D8 annotated) | fact, R0427 | trigger: none — a standing fact any future whole-chipset memcmp across time must respect; owner: the milestone release flow |
 | **C-DN1** (a Denise register write — COLORxx, BPLCON0/1/2, DIWSTRT/DIWSTOP, BPLxDAT — takes effect from the first hires period emitted after it lands: the write's own CCK for a Copper MOVE or DMA landing, the next for a CPU access) | convention, R0427 (ADR-0037 D3/D6) | trigger: hardware trace of a mid-line COLOR change against the beam; owner: the milestone release flow |
 | **C-DN2** (HAM's held colour = the previous EMITTED colour, border and line boundaries included, never reset) | convention, R0427 (D4) | trigger: hardware pixel dump of a HAM line whose first window pixel modifies; owner: the milestone release flow |
@@ -446,7 +446,7 @@ range is not an enumeration** — every live item is listed.
 | **C-DN7** (a BPL1DAT load while serializing replaces the serializers at once, same latency) | convention, R0427 (D3) | trigger: hardware trace of a CPU-written BPL1DAT mid-word; owner: the milestone release flow |
 | **C-DN8** (the Display Representation = the last completed line, double-buffered, colour + planar code per hires period, pointers borrowed until the next line boundary; the Exec §18.3 publication boundary = option (b), decided at R0427's Gate 2 and confirmed three times; Exec §18.3's "priority feeds machine state" sentence corrected — Francesco's to amend in that document) | decision, R0427 (D5) | trigger: measured Core 0 per-line video cost on the Pi 4 exceeding the Platform Output line budget — remedy on the presentation side, never moving HAM out of the machine; owner: **the Platform Output ADR** |
 | **C-DN9** (BPLCON1 delay unit = one lores pixel = two hires periods in both modes) | convention, R0427 (D3) | trigger: hardware trace of hires scroll; owner: the milestone release flow |
-| **C-DN10** (F-DN7's fetch-to-display latency rendered as a fixed 6-period tap after the BPL1DAT landing, both resolutions — a labelled inference from node0072's 8.5/4.5 arithmetic; *R0428 Gate 0: Figure 6-9's text box says the $38 fetch is displayable at $45, 4.5 CCK later — a recorded outlier, the arithmetic and the standard DDF/DIW pairs govern, F-DS11*) | convention, R0427 (D3) | trigger: a hardware or Visual-derived trace of the first pixel against the BPL1DAT landing; owner: the milestone release flow |
+| **C-DN10** (F-DN7's fetch-to-display latency rendered as a fixed 6-period tap after the BPL1DAT landing, both resolutions — a labelled inference from node0072's 8.5/4.5 arithmetic; *R0428 Gate 0: Figure 6-9's text box says the $38 fetch is displayable at $45, 4.5 CCK later — a recorded outlier, the arithmetic and the standard DDF/DIW pairs govern, F-DS11 — the convention now stands over a corpus CONFLICT, not a silence*) | convention, R0427 (D3) | trigger: a hardware or Visual-derived trace of the first pixel against the BPL1DAT landing, OR a third primary statement placing the first pixel (R0428 Gate 2 C7 added the cheaper trigger); owner: the milestone release flow |
 | **Figure 6-9 not re-opened at R0427** — **CLOSED at R0428's Gate 0**: decoded in pure Python into two viewable halves and read; it carries a text box ("Five clocks … $38 → $45") that conflicts with R0427's F-DN7/C-DN10 by 4.5 colour clocks — recorded as a Family-B outlier against node0072's worked arithmetic (R0428 record F-DS11); C-DN10 unchanged, its row gains the source | closed, R0428 | closed |
 | **The hires listing's LOF = 1 arm is unreachable** (VPOSR's LOF reads 0 permanently under I-6; node02CD's VLOOP always loads $20050) | fact, R0427 | trigger: the interlace-timing release (I-6's own); owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
@@ -1002,7 +1002,8 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW +65 coordinate relation derived, the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 (ADR-0038) DRAFTED 2026-09-03, Gate 2 IN
-PROGRESS (blind Opus).** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
+PROGRESS (attempt 1 FAIL with bounded remediation, remediated; attempt 2
+launched blind).** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
 D1 eight converter pairs + a held two-bit latch + a per-period presence
 buffer; D3 the sprite phase inside `den_tick` between R0427's steps 4
 and 6 (equality match at lores position HSTART + 65 — C-DS1 — load,
@@ -1014,7 +1015,26 @@ the HAM hold follows the playfield path (C-DS9, ADR-0037 C-DN2 to be
 annotated); D5 `den_spr` and the accessor's third pointer; D6 `spr_tick`
 < `den_tick` a constraint; D8 bounds and eleven Gate 4 obligations
 (sprite_display.asm as a program, attachment, Figure 7-3, clipping, the
-vertical bar, manual mode, C-DS1); C-DS1–C-DS9. The
+vertical bar, manual mode, C-DS1); C-DS1–C-DS9. **Gate 2 attempt 1
+(blind Opus, `gate2_review_attempt1.md`): FAIL with bounded remediation —
+architecture endorsed (the attach rule, D4's reproduction of node0159's
+cyclic case, the HAM hold on the playfield path); B1 the D8 bounds were
+enumerated not swept — eight falsified in-code claims plus
+`test_sprite_dma.c`'s header and message added as a witness site, two
+dated sites dispositioned; B2 the D1 growth is 1,872 bytes, not 1,864
+(`spr_out` omitted), the compiler's figure named the authority; C1 the
+step-6 `den_hold` change listed; C2 `den_colour` returns pf1/pf2 — one
+spelling; C3 C-DS1's row carries the offset-0/±1 readings and node00B2's
+"0 to 447" against it; C4 C-DS9 names node008F's literal counter-reading
+and its discriminator; C5 node00C8's "Y value" comparator bullet added
+to the Family-B table; C6 sixteen determinism suites, the TU row at
+7,090 lines; C7 F-DS11's justification corrected (C-DN10 stands over a
+conflict; second trigger added); C8 three obligations added (even-ATT
+inert, `den_spr` layout under attach, mid-line BPLCON2); C9 the
+`sprites` pointer's reader named (the host harness); C10 the structural
+check already asserts the order, the merge is after step 5; C11 the
+four-element F-SP11 accounting; O2 the Figure 6-9 halves' paths stated;
+O5–O7 folded. All applied 2026-09-03.** The
 Denise phase's second release, opened autonomously after R0427 froze
 (the standing rule): sprite serializers and comparators, attach, colours
 16–31, fixed sprite priority, the BPLCON2 placements, the merge into the

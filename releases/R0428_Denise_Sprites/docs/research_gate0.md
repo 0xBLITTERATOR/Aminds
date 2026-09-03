@@ -83,7 +83,11 @@ video priority". Chapter 7's 7-2 (node02E2) was opened at R0427
 closing R0427's deviation row: the GIF was decoded by a pure-Python LZW
 decoder and written as two 1200-pixel PNG halves the session's viewer
 accepts (the row's own trigger, "a session with a working viewer opens
-it"). What it shows, read again: the legend's footnote marker is
+it") — the files are `ahrm_full/fig69_0.png` and `ahrm_full/fig69_1.png`
+in the session scratchpad, written 2026-09-03 (*Gate 2 attempt 1, O2:
+the reviewer found differently named halves dated 2026-09-02 elsewhere
+in the scratchpad — an earlier session's, not this act's; the paths are
+stated so the account is checkable*). What it shows, read again: the legend's footnote marker is
 "‡" ("Slots available for Blitter, Copper and 68000 ‡ … ‡ These
 operations only take slots if the associated operation is being
 performed. Note: Copper Data Move instruction require 4 slots. Copper
@@ -453,9 +457,16 @@ standard pairs — which no part of the manual describes. The box's own
 "Data fetch completed for cycle $38" at $40 agrees with the arithmetic's
 "one unit"; its extra "five clocks" does not. Resolution: the arithmetic
 governs (B-i: convergent with the whole standard setup), the box is a
-RECORDED OUTLIER — exactly the kind of second primary statement C-DN10's
-trigger anticipates; C-DN10 stands unchanged, its row gains this source,
-and a hardware trace remains the arbiter. Not a reopening.
+RECORDED OUTLIER. *Gate 2 attempt 1, C7 corrected the next sentence:*
+C-DN10's trigger is "a hardware or Visual-derived trace of the first
+pixel against the BPL1DAT landing" — a figure's text box is neither, so
+nothing fired; what changes is that **C-DN10 now stands over a corpus
+CONFLICT rather than a corpus silence**, a stronger statement about the
+convention, and its row gains a second, cheaper discharge trigger (a
+third primary statement, or a Visual-derived trace). Not a reopening; a
+corrective release on the R0414 precedent is not warranted, because
+there the figure was decisive against axis-label proximity, whereas
+here the competing basis is node0072's explicit worked arithmetic.
 
 ### F-DS12 — ECS discriminators (node00A5, node00A3, node00A4)
 
@@ -486,6 +497,7 @@ line's DATA/DATB are in place before the comparison that displays them.
 |---|---|---|
 | Figure 6-9's "five clocks … $45" | vs node0072's arithmetic and the standard DDF/DIW pairs (R0427 F-DN7) | arithmetic governs (a worked system over a single box); recorded against C-DN10 (F-DS11) |
 | Figure 4-13's second "ARM" label near the DATB load decode | vs node0040/node00C7/node00C8 (DATA arms) | text ×3 governs; DATA arms |
+| node00C8's "Comparator" bullet: "compares the value of the beam counter to the Y value in the position register SPRxPOS … the comparator issues a load signal to the serial-to-parallel converter" | vs Figure 4-13 (the comparator is against SPRxPOS horiz.), node0040 ("whenever the beam counter equals the sprite horizontal position value") and node00C8's own later bullets | the horizontal reading governs for the per-line load (figure + register summary + the node's own detail bullets); the Y comparison is the DMA channel's VSTART test (F-SP4) — *Gate 2 attempt 1, C5* |
 | chapter 4's window "pixel 64 to 383" | vs DIWSTRT $81 = 129 for the same edge | two coordinate systems; the +65 relation derived (F-DS4, C-DS1) |
 | node00CE "only when their edges overlay one another" | vs node00C6's revert rule (17–19 / 20, 24, 28) | the same four-bit rule with the partner's bits 0; no overlap test (F-DS5) |
 | SRC-3 (CTL bit 3) | node00BB "6-3 make zero" vs node003F "06-04" | ECS's SHSH0 explains the gap; still not consumed (F-DS12) |
