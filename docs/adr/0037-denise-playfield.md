@@ -6,7 +6,14 @@
   (read as the ratification his two previous ones took the same form:
   "Ratifico, vai al Gate 3" for ADR-0035, "ok procedi con il Gate3" for
   ADR-0036; recorded verbatim so the reading is his to correct). Gate 3
-  follows on Opus within D8's bounds. History: Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+  follows on Opus within D8's bounds. **Gate 3/4 annotations (2026-09-03,
+  rule 14, in place — this ADR is ratified and is not rewritten):** one
+  bounded departure from D8 (D-1, a sixth witness site, below in D8),
+  four renderings of ADR silences (R-1–R-4, at the decision each fills),
+  one inherited fact (the hires listing's LOF = 1 arm is unreachable
+  under I-6). Full account:
+  `releases/R0427_Denise_Playfield/docs/gate3_implementation_notes.md`.
+  History: Gate 1 draft 2026-09-03; **Gate 2 attempt 1
   (blind Opus, `releases/R0427_Denise_Playfield/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — four blockers B1–B4, eight
   conditions C1–C8, the architecture endorsed, and the Exec §18.3
@@ -105,7 +112,7 @@ explicit):
 | scalar | width | what it is |
 |---|---|---|
 | `bplcon1`, `bplcon2` | u16 | as written (F-DN3). Consumed: PF1H (bits 3-0), PF2H (7-4), PF2PRI (bit 6). PF2P/PF1P (bits 5-0 of BPLCON2) are STORED for R0428 |
-| `color[32]` | u16 | COLOR00–COLOR31, stored as `value & $0FFF` (F-DN4: bits 15-12 "Unused (set these to 0)"; write-only, so the mask has no register observable — C-DN6 notes the choice). Why masked at the write while `bplcon1`/`bplcon2` are stored whole: an unmasked $F000 in a write-only colour register would be dead state that splits two behaviourally identical machines under the determinism memcmp — the POTGO precedent in `am_chipset_tick` rejects exactly that — whereas `bplcon0` is already stored whole and `bplcon1`/`bplcon2` follow it (*attempt-1 and attempt-2 observations*) |
+| `color[32]` (*Gate 3 rendering R-1: spelled `den_color[32]` in the code, the engine's prefix like every other Denise scalar*) | u16 | COLOR00–COLOR31, stored as `value & $0FFF` (F-DN4: bits 15-12 "Unused (set these to 0)"; write-only, so the mask has no register observable — C-DN6 notes the choice). Why masked at the write while `bplcon1`/`bplcon2` are stored whole: an unmasked $F000 in a write-only colour register would be dead state that splits two behaviourally identical machines under the determinism memcmp — the POTGO precedent in `am_chipset_tick` rejects exactly that — whereas `bplcon0` is already stored whole and `bplcon1`/`bplcon2` follow it (*attempt-1 and attempt-2 observations*) |
 | `den_sr[6]` | u16 | the six parallel-to-serial registers, plane 1 at index 0; loaded together from `bpl_dat[0..5]` at the trigger (D3), shifted left one bit per lores pixel (MSB first, F-DN5) |
 | `den_sr_left` | u8 | bits remaining in the serializers, 16 at a load, 0 = dry (C-DN5) |
 | `den_out` | u8 | the six planes' HELD serializer outputs (bit i−1 = plane i), taken at a pixel boundary and held through a lores pixel's second period (D3 step 1, *B3*) |
@@ -118,8 +125,11 @@ explicit):
 | `den_units` | u16 | hires periods emitted into the buffer being built so far (the index of the next entry; reset to 0 at the line boundary) — the line's length is COUNTED, never queried from the timing (*C2*). The one D1 scalar that is NOT zero after `am_machine_reset`: reset ticks the chipset twenty times (hpos 1–20), so `den_units` = 80 when reset returns (*Gate 2 attempt 3: B1*) |
 | `den_done_vpos`, `den_done_units` | u16 | the completed buffer's line number (latched at the START of that line from the timing's vpos, so the frame wrap and NTSC's alternating lengths are handled without a timing query — *C2*) and its length in emitted periods (908 or 912) |
 
-Reset: every scalar 0 (C-DN6: LPEN/LACE/ERSY "reset on power up" are
-BPLCON0's and already handled; COLORxx, BPLCON1/2, the serializers and
+Reset: every scalar 0 (*Gate 3 rendering R-3:* the five arrays are
+reset by loops over their own indices, the scalars by explicit lines;
+the structural check counts the scalar lines and the five loops)
+(C-DN6: LPEN/LACE/ERSY "reset on power up" are BPLCON0's and already
+handled; COLORxx, BPLCON1/2, the serializers and
 the buffers have no reset statement in the corpus — recorded, trigger a
 source stating a non-zero value). A machine that never writes a Denise
 register therefore displays COLOR00 = $000 everywhere: black, which is
@@ -252,7 +262,14 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
 6. **Emit.** `den_line[den_cur][den_units]` := rgb;
    `den_code[den_cur][den_units]` := code; `den_units` += 1; `den_hold`
    := rgb. `den_units` is bounded by 4 × 228 = 912 and Gate 3 asserts
-   the bound explicitly (*attempt-1 observation*). It is NOT stated to
+   the bound explicitly (*attempt-1 observation*; *Gate 3 rendering R-2:*
+   the assertion is a defensive guard — an out-of-range period is not
+   emitted and the tick stays infallible per ADR-0015 — not an abort;
+   the structural check pins the guard's presence). *Gate 3 rendering
+   R-4:* HIRES, BPU, PF1H, PF2H and the window bounds are read once at
+   the head of each colour clock and BPLCON0/BPLCON2/the palette per
+   period — behaviourally identical to "read at the emit period",
+   because no writer runs between two periods of one colour clock. It is NOT stated to
    equal 4·hpos + q (*Gate 2 attempt 3: B1* withdrew that identity: it is
    false on line 0, see the line boundary below, and it bought nothing).
 
@@ -564,6 +581,18 @@ with these bounds, exhaustive:
   nothing" assertion turned POSITIVE: the writes land in `bplcon1` and
   `bplcon2`, inspected; its header's "There is no Denise in this
   release" reworded). Nothing else in those files changes;
+- *Gate 3 departure D-1 (2026-09-03, rule 14, accepted at Gate 4): a
+  SIXTH witness site, `tests/machine/test_timing_master_clock.c`, whose
+  whole-chipset memcmp across 100 NOP steps asserted that the per-CCK
+  hook is "a genuine no-op". From R0427 that sentence is false for every
+  machine — Denise is gated by nothing and emits a colour per period
+  whatever is programmed (§19.3) — and no implementation could keep it
+  without breaking obligation 11's own `den_units` = 80 / 904 facts. The
+  assertion is split, not weakened: the memcmp runs over the struct's
+  whole pre-R0427 prefix (`offsetof(am_chipset_t, den_hist)`), and a
+  positive assertion pins `den_units` = 880 (80 + 4 × 200). The general
+  fact — the chipset tick is no longer a no-op for an unprogrammed
+  machine — goes to the live register with an owner.*
 - the in-code claims D2 lists (*attempt 2 B2*): `include/aminds/am_chipset.h`
   (the BPLCON1/BPLCON2 "NOT here … until Denise decides" paragraph; the
   "pure-Denise CONTROL register … stays absent, as BPLCON1/2 have been
@@ -614,7 +643,11 @@ the completed line through the accessor):
    long words = 84 bytes, block b holding 21 copies of CHARLIST[b mod 8];
    with BPL1MOD = 80 the pointer advances 160 bytes per displayed line;
    so for displayed line j (0 ≤ j < 200, from line 44) and hires pixel x
-   (0 ≤ x < 640) the source long word sits at byte m = 80 + 160·j +
+   (0 ≤ x < 640) — *Gate 3 fact, inherited by the interlace release: the
+   listing's LOF = 1 arm (`$20000`) is unreachable, VPOSR's LOF reading 0
+   permanently under I-6; the harness runs the listing as a real 68000
+   program and only the LOF = 0 arm executes* — the source long word
+   sits at byte m = 80 + 160·j +
    4·⌊x/32⌋, in block ⌊m/84⌋, and the pixel is white $0FFF iff bit
    31 − (x mod 32) of CHARLIST[⌊m/84⌋ mod 8] is set, else blue $000F —
    a line generally shows two adjacent CHARLIST entries with the
