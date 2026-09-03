@@ -1189,6 +1189,16 @@ does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
+**R0429 (Denise collisions) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03
+(45-node sweep, F-CX1–F-CX6, C-CX1–C-CX5; no figure exists; Opus for
+Gates 2–3), Gate 1 IN PROGRESS.** The Denise phase's last element:
+CLXCON ($098) and CLXDAT ($00E, the window's second READ_EFFECT register)
+computed per hires period inside `den_tick` from R0427's planar codes and
+R0428's per-channel presence — the machine-visible effect Exec §18.3
+placed in the authoritative domain. Release document
+`releases/R0429_Denise_Collisions/R0429_Denise_Collisions.md`; record
+`docs/research_gate0.md`.
+
 **R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW coordinate relation derived (+65 at Gate 0, corrected to offset 0 at Gate 2 attempt 2), the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 (ADR-0038) DRAFTED 2026-09-03, Gate 2 IN
 REVIEW COMPLETE 2026-09-03 (attempts 1 and 2 FAIL with bounded
 remediation, both remediated; attempt 3 PASS WITH CONDITIONS, conditions
