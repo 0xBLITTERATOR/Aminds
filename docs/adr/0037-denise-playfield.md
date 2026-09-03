@@ -261,7 +261,16 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
 5. **Colour selection (D4)** from the six b_i → (code, rgb).
 6. **Emit.** `den_line[den_cur][den_units]` := rgb;
    `den_code[den_cur][den_units]` := code; `den_units` += 1; `den_hold`
-   := rgb. `den_units` is bounded by 4 × 228 = 912 and Gate 3 asserts
+   := rgb.
+   > **Annotation, 2026-09-03 (R0428 Gate 3, ADR-0038 D4/D8, in
+   > place).** This step changes by **one assignment**: `den_line` and
+   > the new `den_spr` take the values the sprite merge produced
+   > (`den_sprites` runs between step 5 and this step), while `den_hold`
+   > keeps taking **`rgb`, the PLAYFIELD path's colour** — convention
+   > C-DS9, which overrides a literal reading of node008F and is pinned
+   > by a structural check. `den_code` is untouched. With no sprite
+   > armed the merged colour equals `rgb`, so R0427's frozen behaviour
+   > is unchanged. `den_units` is bounded by 4 × 228 = 912 and Gate 3 asserts
    the bound explicitly (*attempt-1 observation*; *Gate 3 rendering R-2:*
    the assertion is a defensive guard — an out-of-range period is not
    emitted and the tick stays infallible per ADR-0015 — not an abort;
@@ -385,7 +394,19 @@ the last completed scan line: `den_done_units` entries of 12-bit colour
 stamped with `den_done_vpos`. One accessor,
 `am_chipset_display_line(const am_chipset_t *, am_display_line_t *out)`,
 returns pointers into the completed buffers and the stamp; it recomputes
-nothing (ADR-0026 D3's "READS the fact" discipline). It is what the
+nothing (ADR-0026 D3's "READS the fact" discipline).
+
+> **Annotation, 2026-09-03 (R0428 Gate 3, ADR-0038 D5, applied in place
+> — this ADR is ratified and is not rewritten).** A **THIRD BUFFER**
+> joins the two: `den_spr[2][912]`, one byte per hires period whose
+> bit *n* is set where sprite *n*'s own two-bit code is non-zero,
+> recorded on EVERY period including the border, and a **third borrowed
+> pointer** `sprites` in `am_display_line_t`. `den_line` now carries the
+> **merged** colour (playfield resolved against sprites by ADR-0038 D4)
+> and `den_code` is unchanged — still the six-bit PLANAR code, which is
+> what R0429's collision logic needs. The lifetime contract below covers
+> all three pointers without change. Nothing about the option-(b)
+> publication decision moves. It is what the
 host tests read (D8) and what a Platform Output layer will consume,
 line by line, after the machine's colour clock that closes the line.
 
@@ -499,6 +520,15 @@ Manifest §16.4:
   (the sprite serializers must have shifted before the merge) and
   places the merge inside or after `den_tick` — recorded so R0428 does
   not discover it.
+  > **Annotation, 2026-09-03 (R0428 Gate 3, ADR-0038 D6, in place).**
+  > It is now a **CONSTRAINT**, exactly as predicted, and the merge went
+  > INSIDE `den_tick`: `spr_tick` lands a line's SPRxDATA/SPRxDATB at
+  > colour clocks $15–$33 and `den_sprites` compares HSTART and shifts
+  > in the same tick, so a word landing at colour clock *w* must precede
+  > *w*'s four periods. **No engine call moved** and
+  > `check_denise_structure.sh` check (1) already asserted the order by
+  > name; what changed is the reason, from a free choice to a
+  > requirement.
 - **Before `blt_tick` is DELIBERATE:** ADR-0036 D6 makes `blt_tick` the
   last engine so that every CLAIM precedes the blitter's open-slot
   test; `den_tick` claims nothing and touches no bus state, so it may
@@ -741,13 +771,13 @@ D5's accessor.
 | id | convention as decided | trigger |
 |---|---|---|
 | C-DN1 | a Denise register write takes effect from the first hires period emitted after it lands: the write's own colour clock for a Copper MOVE or a DMA landing, the next for a CPU access (D3, D6) | hardware trace of a mid-line COLOR change against the beam |
-| C-DN2 | HAM's held colour is the previous EMITTED colour, border and line boundaries included; never reset (D4) | hardware pixel dump of a HAM line whose first window pixel modifies |
+| C-DN2 | HAM's held colour is the previous colour EMITTED **BY THE PLAYFIELD PATH**, border and line boundaries included; never reset (D4). *Annotated 2026-09-03 at R0428's Gate 3 (ADR-0038 C-DS9, in place — this ADR is frozen and is not rewritten): "emitted" is refined to "emitted by the playfield path", i.e. `den_hold` takes `rgb` before the sprite merge and not the merged colour. R0427's own behaviour is UNCHANGED — with no sprite armed the playfield path's colour IS the emitted one — which is why the refinement is an annotation and not an erratum.* | hardware pixel dump of a HAM line whose first window pixel modifies; and, for the refinement, a hardware capture of a HAM line with a sprite over it (ADR-0038 C-DS9's own trigger) |
 | C-DN3 | HOMOD with HIRES = 1, DBLPF = 1 or BPU < 5: HAM inactive, normal/dual selection applies; in the single-playfield fall-through plane 6's bit is DROPPED (`code & 31` — Table 3-17 is five bits, the corpus is silent; *attempt 3 C5* named it); BPU = 7 ("Value not used", node0068): every plane masked to 0, mirroring CC-14's fetch-side "claims nothing" (D3 step 3, D4) | hardware result for HOMOD with HIRES or BPU 4; a hardware result for BPU = 7 |
 | C-DN4 | EHB half-intensity = each 4-bit component ≫ 1 (D4) | hardware measurement of an EHB colour |
 | C-DN5 | a serializer with no reload runs dry after 16 pixels and emits 0 (code 0 → background/transparent) (D3) | hardware capture of a BPLEN-off display with BPU ≠ 0 |
 | C-DN6 | reset: COLORxx, BPLCON1/2, serializers, history, hold and buffers all 0; COLOR stored masked to 12 bits (D1) | a source stating a non-zero reset value or a readable upper nibble |
 | C-DN7 | a BPL1DAT load while serializing replaces the serializers at once, same latency (D3) | hardware trace of a CPU-written BPL1DAT mid-word |
-| C-DN8 | the Display Representation is the last completed line, double-buffered, colour + planar code per hires period, borrowed until the next line boundary; the publication boundary is option (b), decided by Gate 2 attempt 1 on this release (D5) | measured Core 0 per-line video cost on the Pi 4 exceeding the Platform Output milestone's line budget — owner: the Platform Output ADR (the remedy is banding/scheduling on the presentation side, never moving HAM out of the machine) |
+| C-DN8 | the Display Representation is the last completed line, double-buffered, colour + planar code **+ sprite presence** per hires period, borrowed until the next line boundary; the publication boundary is option (b), decided by Gate 2 attempt 1 on this release (D5). *Annotated 2026-09-03 at R0428's Gate 3 (ADR-0038 D5/Amends, in place): the definition gains the third buffer `den_spr` — one presence bit per sprite channel per period, recorded window-independently — and the accessor a third borrowed pointer, under the same lifetime contract. The publication-boundary decision itself is untouched.* | measured Core 0 per-line video cost on the Pi 4 exceeding the Platform Output milestone's line budget — owner: the Platform Output ADR (the remedy is banding/scheduling on the presentation side, never moving HAM out of the machine) |
 | C-DN9 | BPLCON1 delay unit = one lores pixel = two hires periods in both modes (D3) | hardware trace of hires scroll |
 | C-DN10 | F-DN7's latency rendered as a fixed 6-period tap after the load (D3) — the record's labelled inference | hardware or Visual-derived trace of the first pixel against the BPL1DAT landing |
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 #
-# R0427 - DENISE'S STRUCTURAL CHECKS (ADR-0037 D8, Gate 4 obligation 12).
+# R0427/R0428 - DENISE'S STRUCTURAL CHECKS (ADR-0037 D8 obligation 12,
+# extended by ADR-0038 D8 obligation 11).
 #
-# Seven facts about the SOURCE that no running-machine test can assert,
+# ELEVEN facts about the SOURCE that no running-machine test can assert,
 # because each of them is a property of where code SITS rather than of
 # what it computes. They are checked here for the reason
 # check_blitter_structure.sh's own four are: a constraint nobody checks
@@ -66,6 +67,38 @@
 #       line-period bound, the am_display_line_t type and the accessor
 #       (ADR-0037 D1/D5/D8).
 #
+# R0428 EXTENDS THIS FILE WITH FOUR CHECKS AND NOTHING ELSE (ADR-0038
+# D8's own list: "extended with the genuinely new checks only"). Check
+# (1) above ALREADY asserts spr_tick < den_tick < blt_tick by name, so
+# D6's promotion of that order from a freedom to a CONSTRAINT needs no
+# new check - it needed a new reason, and ADR-0038 D6 states it.
+#
+#   (8) THE den_spr BOUND. den_spr is assigned in exactly one place
+#       outside reset and that place is INSIDE the same
+#       AM_CHIPSET_DEN_LINE_PERIODS guard that bounds den_line and
+#       den_code (ADR-0038 D5). One guard, three buffers: a fourth
+#       assignment, or one outside the guard, would be a write past the
+#       end of a 912-entry array in a tick that ADR-0015 forbids to
+#       fail.
+#
+#   (9) EVERY ADR-0038 D1 FIELD HAS ITS OWN RESET ASSIGNMENT - the four
+#       sprite arrays and den_spr, by the same rendering R0427 recorded
+#       (loops over their own indices, naming these fields and no
+#       others, because 1,856 unrolled lines are not a spelling).
+#
+#  (10) den_sprites IS CALLED FROM EXACTLY ONE SITE, and that site is
+#       inside den_tick (ADR-0038 D8). The sprite phase has ONE owner
+#       and ONE insertion point between ADR-0037 D3's steps 5 and 6; a
+#       second call would be a second merge.
+#
+#  (11) den_hold IS ASSIGNED FROM THE PLAYFIELD COLOUR AT EXACTLY ONE
+#       SITE (ADR-0038 D4, convention C-DS9). This is the one place
+#       where the release OVERRIDES a literal sentence of the manual -
+#       node008F's "the color of the pixel immediately to the left" -
+#       and the override is invisible in the emitted line whenever no
+#       sprite is armed, which is precisely why it needs a structural
+#       guard rather than only a behavioural one.
+#
 # COMMENTS ARE STRIPPED BEFORE EVERY GREP, exactly as
 # check_blitter_structure.sh and check_bus_discipline.sh do it and for
 # the same reason: this file's own prose and am_chipset.c's would
@@ -79,7 +112,7 @@ HDR="include/aminds/am_chipset.h"
 BLT="tests/check_blitter_structure.sh"
 STRIP_CC="${CC:-cc}"
 
-echo "R0427 Denise structural check (ADR-0037 D8, Gate 4 obligation 12)"
+echo "R0427/R0428 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11)"
 
 code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
 if [ -z "$code" ]; then
@@ -226,6 +259,78 @@ if grep -q 'AM_CHIPSET_BPLCON0_HOMOD' "$HDR" \
 else
     echo "  [FAIL] the header is missing one of ADR-0037 D1/D5/D8's macros, the"
     echo "         am_display_line_t type or the am_chipset_display_line accessor"
+    FAIL=1
+fi
+
+
+# --- (8) the den_spr bound, R0428 --------------------------------------
+n=$(printf '%s\n' "$engine" | grep -cE 'chipset->den_spr\[[^]]*\]\[[^]]*\][[:space:]]*=')
+guarded=$(printf '%s\n' "$engine" \
+          | grep -A4 -E 'chipset->den_units[[:space:]]*<[[:space:]]*AM_CHIPSET_DEN_LINE_PERIODS' \
+          | grep -c 'chipset->den_spr\[')
+if [ "$n" -eq 1 ] && [ "$guarded" -eq 1 ]; then
+    echo "  [PASS] den_spr is assigned in exactly ONE place outside reset and that place"
+    echo "         is INSIDE the AM_CHIPSET_DEN_LINE_PERIODS guard that already bounds"
+    echo "         den_line and den_code (ADR-0038 D5). One guard, three buffers: the"
+    echo "         chipset tick may not fail (ADR-0015), so the bound is a guard on the"
+    echo "         store and every store must sit behind it"
+else
+    echo "  [FAIL] den_spr has $n assignments outside reset and $guarded of them are"
+    echo "         inside the den_units bound guard - ADR-0038 D5 licenses exactly one,"
+    echo "         guarded"
+    FAIL=1
+fi
+
+# --- (9) every R0428 D1 field has its own reset line --------------------
+missing=""
+for field in spr_sr_a spr_sr_b spr_sr_left spr_out den_spr; do
+    if ! printf '%s\n' "$reset_body" | grep -qE "chipset->$field\["; then
+        missing="$missing $field[]"
+    fi
+done
+if [ -z "$missing" ]; then
+    echo "  [PASS] every ADR-0038 D1 field is assigned in am_chipset_reset - the four"
+    echo "         per-channel sprite arrays and the presence buffer, through loops over"
+    echo "         their own indices (R0427's recorded rendering R-3, unchanged). Reset"
+    echo "         may not memset the struct and one omission is a non-deterministic"
+    echo "         machine after a RESET instruction"
+else
+    echo "  [FAIL] these R0428 fields have no reset assignment:$missing"
+    FAIL=1
+fi
+
+# --- (10) den_sprites at exactly one call site --------------------------
+n=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_sprites\(chipset')
+sites=$(printf '%s\n' "$engine" \
+        | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+               /(^|[^a-zA-Z_])den_sprites\(chipset/ { print fn }' \
+        | sed -E 's/.*[^a-zA-Z_](den_tick)\(.*/\1/' \
+        | sort -u | tr '\n' ' ')
+if [ "$n" -eq 1 ] && [ "$sites" = "den_tick " ]; then
+    echo "  [PASS] den_sprites is CALLED from exactly ONE place, and that place is inside"
+    echo "         den_tick (ADR-0038 D8): the sprite phase has one owner and one"
+    echo "         insertion point, between ADR-0037 D3's step 5 and its step 6. A second"
+    echo "         call would be a second merge of the same period"
+else
+    echo "  [FAIL] den_sprites is called $n times, in functions: $sites"
+    echo "         ADR-0038 D8 licenses exactly one, in den_tick, and nowhere else"
+    FAIL=1
+fi
+
+# --- (11) den_hold takes the PLAYFIELD colour, at one site --------------
+n=$(printf '%s\n' "$engine" | grep -cE 'chipset->den_hold[[:space:]]*=')
+from_rgb=$(printf '%s\n' "$engine" | grep -cE 'chipset->den_hold[[:space:]]*=[[:space:]]*rgb;')
+if [ "$n" -eq 1 ] && [ "$from_rgb" -eq 1 ]; then
+    echo "  [PASS] den_hold is assigned outside reset at exactly ONE site, from the"
+    echo "         PLAYFIELD path's colour \`rgb\` and not from the merged one (ADR-0038"
+    echo "         D4, convention C-DS9). This is where the release overrides a literal"
+    echo "         sentence of node008F on the strength of the same node's placement of"
+    echo "         the hold and of Figure 4-13's \"output to video priority\" downstream"
+    echo "         of it - an override that is INVISIBLE in the emitted line whenever no"
+    echo "         sprite is armed, which is exactly why it needs a structural guard"
+else
+    echo "  [FAIL] den_hold has $n assignments outside reset, $from_rgb of them from the"
+    echo "         playfield colour \`rgb\` - ADR-0038 D4 licenses exactly one, from rgb"
     FAIL=1
 fi
 

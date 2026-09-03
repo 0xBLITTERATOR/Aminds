@@ -1661,6 +1661,50 @@ target_link_libraries(test_blitter PRIVATE aminds_machine)
 add_executable(test_denise_playfield tests/machine/test_denise_playfield.c)
 target_link_libraries(test_denise_playfield PRIVATE aminds_machine)
 
+# R0428 - Custom Chipset: DENISE, PART 2 - THE SPRITE SERIALIZERS,
+# ATTACHMENT, VIDEO PRIORITY AND THE MERGE (ADR-0038, RATIFIED by
+# Francesco 2026-09-03 after three blind Opus Gate 2 attempts). The
+# eight sprite channels R0412 fetches finally produce PIXELS: per
+# channel a horizontal comparator against HSTART and two
+# parallel-to-serial converters shifting once per LORES pixel, per pair
+# the attached four-bit code, and per period a video-priority resolver
+# whose relations are NOT transitive - the manual's own worked case is
+# PF1 > SP01 > PF2 > PF1 (node0159, Figure 7-3). The Display
+# Representation gains a third buffer, one sprite-presence bit per
+# channel per period, which R0429's collision logic will read.
+#
+# Fourteen groups, the specification's own list
+# (releases/R0428_Denise_Sprites/specs/denise_sprites_implementation.md
+# S-9, which maps each of ADR-0038 D8's Gate 4 obligations 1-11 - with
+# 9a, 9b and 9c - onto a group): node02D2's sprite_display.asm RUN AS A
+# PROGRAM on the model's own 68000, its spaceship checked pixel by
+# pixel; node00C6's PRINTED PICTURE of the attached spaceship
+# reproduced digit for digit from the same node's two data structures;
+# fixed inter-sprite priority with a transparent pixel showing the
+# sprite behind; Figure 7-3's cyclic case branch by branch and Table
+# 7-2 for every placement value against every sprite group; clipping at
+# both window edges with presence still recorded; node00BE's DMA-off
+# vertical bar and node00C7's manual mode; the serialization facts in
+# both resolutions; THE COORDINATE AXIS, driven through node02D3's own
+# bounce limits on node02D2's own sprite structure; the HAM hold
+# following the playfield path and not the merged colour; three
+# one-assertion cases; a sprite crossing the line's end; a CTL write
+# mid-shift; invariance over the three chapter-3 listings; and the
+# structural obligations' runtime face.
+#
+# THE ORACLES are the manual's own: two executable listings (node02D2,
+# node02D3) which Commodore wrote and which run on real hardware, the
+# PRINTED picture of node00C6 - the one place the manual gives both the
+# inputs and the answer - and Tables 4-5/4-6/4-7, 7-1/7-2 with
+# node0159's own worked case. The listing's machine words are COMMITTED
+# rather than assembled at build time, for R0426's reason: `verify` must
+# run on a clean checkout with no m68k cross toolchain.
+#
+# NO EXTERNAL ORACLE COVERS ANY OF IT: SingleStepTests and MCL68 are
+# CPU-only and never touch $DFF000, Agnus or Denise.
+add_executable(test_denise_sprites tests/machine/test_denise_sprites.c)
+target_link_libraries(test_denise_sprites PRIVATE aminds_machine)
+
 # R0417 - Custom Chipset: THE SERIAL UART (ADR-0032, Accepted subject to
 # ratification after three Gate 2 attempts). Paula's UART is the model's
 # FIRST BIT-SERIAL MACHINERY - no DMA, no grid slot, no arbiter surface,
@@ -2305,6 +2349,7 @@ add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
+add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
@@ -2616,6 +2661,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_playfield>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0427 Denise structural check..."
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_denise_structure.sh
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
     COMMAND $<TARGET_FILE:test_ports>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
@@ -2723,7 +2770,7 @@ add_custom_target(verify
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
-            test_blitter test_denise_playfield
+            test_blitter test_denise_playfield test_denise_sprites
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap
