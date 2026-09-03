@@ -4,8 +4,22 @@
   "Continua" to the ratification summary that presented this ADR as the
   only pending decision after attempt 3's PASS WITH CONDITIONS (the same
   form as his ADR-0037 ratification; recorded verbatim so the reading is
-  his to correct). Gate 3 follows on Opus within D8's bounds. History:
-  Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+  his to correct). **Gate 3/4 annotations (2026-09-03, rule 14, in
+  place — this ADR is ratified and is not rewritten):** one bounded
+  departure from D8 (D-1, a sixth swept comment site — the Denise block
+  header's "WHAT IT READS / WHAT IT WRITES" sentences, which carry no
+  release number and so escaped every release-number grep; corrected and
+  named in the comment), seven renderings R-1–R-7 (the helper's
+  parameter list and field placement; obligations 6/7 read as one rule —
+  "later" in obligation 7 means a position the beam has already passed;
+  byte-identity as proof plus one whole line; obligation 8's vertical
+  clause asserted on lines 242/244 because node00BD's terminator makes
+  243 invisible; obligation 2's odd-alone case fed the even channel's
+  words because SPRITE1's printed DATB is 0; sprite_move.asm used as an
+  oracle of LIMITS, not executed). Full account:
+  `releases/R0428_Denise_Sprites/docs/gate3_implementation_notes.md`.
+  Gate 3 ran on Opus within D8's bounds. History: Gate 1 draft
+  2026-09-03; **Gate 2 attempt 1
   (blind Opus, `releases/R0428_Denise_Sprites/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — two blockers B1–B2, eleven
   conditions C1–C11, the architecture endorsed — all applied in this
@@ -331,6 +345,15 @@ with these bounds, exhaustive:
   an R0428 entry, and its R0427 entry's "There is still no sprite pixel,
   no priority and no collision (R0428/R0429)" is DATED history, left as
   written with this reason (ADR-0037 D2's chronicle precedent).
+  *Gate 3 departure D-1 (2026-09-03, rule 14, accepted at Gate 4): a
+  sixth `am_chipset.c` comment site — the Denise block header above
+  `den_load`, whose "WHAT IT READS" and "WHAT IT WRITES" sentences the
+  sprite phase made incomplete (it now also reads BPLCON2's placements
+  and the eight channels' POS/CTL/DATA/DATB/armed, and writes D1's
+  scalars); corrected, the departure named in the comment. General
+  lesson, carried to the live register: block comments describing a
+  FUNCTION's inputs and outputs carry no release number and are missed
+  by release-number sweeps — sweep for the function's name too.*
   Two more from attempt 3's sweep (*attempt 3 C3*): `am_chipset.c`'s
   `den_colour` comment "with no sprites in this release the rule is
   exactly front-then-back-then-background" → reworded (the sprite merge
