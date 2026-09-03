@@ -982,8 +982,9 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 **R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03,
 Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 REVIEW COMPLETE 2026-09-03
 (attempts 1–3 FAIL with bounded remediation, all remediated; attempt 4
-PASS WITH CONDITIONS, conditions applied) — STOPPED, AWAITING FRANCESCO'S
-RATIFICATION OF ADR-0037.**
+PASS WITH CONDITIONS, conditions applied) — ADR-0037 RATIFIED by
+Francesco 2026-09-03 ("Continua", in reply to the ratification summary);
+Gate 3 IN PROGRESS on Opus.**
 Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
 Denise phase is several releases under R0412's F-SP11 partial order;
 the kickoff cut: **R0427** the playfield serializer + colour + the
@@ -1124,8 +1125,10 @@ machine-visible" correction implies, and `CLAUDE.md`'s `effortLevel:
 max` claim, untrue of `~/.claude/settings.json` (recorded by four
 consecutive reviews). The image-read path failed for attempts 3 and 4;
 A-iv-quater was verified structurally; the 6-9 deviation stands.**
-Next: **Francesco's ratification of ADR-0037** — the only pause. After
-it: Gate 3 on Opus within D8's bounds, Gate 4, Gate 5.
+**ADR-0037 RATIFIED 2026-09-03 ("Continua", his reply to the summary
+whose only pending decision was this ratification — recorded verbatim;
+the reading follows his two previous ratifications' form).** Next: Gate
+3 on Opus within D8's bounds, Gate 4, Gate 5.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt

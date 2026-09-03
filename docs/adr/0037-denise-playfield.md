@@ -1,6 +1,12 @@
 # ADR-0037 — Denise, part 1: the playfield serializer, the colour table, and the Display Representation
 
-- **Status:** **Proposed** — Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+- **Status:** **RATIFIED by Francesco, 2026-09-03** — his reply
+  "Continua", given to the ratification summary that presented this ADR
+  as the only pending decision after attempt 4's PASS WITH CONDITIONS
+  (read as the ratification his two previous ones took the same form:
+  "Ratifico, vai al Gate 3" for ADR-0035, "ok procedi con il Gate3" for
+  ADR-0036; recorded verbatim so the reading is his to correct). Gate 3
+  follows on Opus within D8's bounds. History: Gate 1 draft 2026-09-03; **Gate 2 attempt 1
   (blind Opus, `releases/R0427_Denise_Playfield/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — four blockers B1–B4, eight
   conditions C1–C8, the architecture endorsed, and the Exec §18.3
@@ -17,8 +23,8 @@
   (blind Opus, `gate2_review_attempt4.md`): PASS WITH CONDITIONS — zero
   blockers, six text conditions C1–C6, all applied and marked "*attempt
   4 Cn*"; attempt 3's items verified closed, the Gate 0 sweep reproduced
-  exactly, option (b) confirmed a third time.** Awaiting Francesco's
-  ratification (Manifest §4.1, §6.3).
+  exactly, option (b) confirmed a third time.** Ratified as above (Manifest §4.1,
+  §6.3).
   *(The first launch of attempt 3 was cut off by an API session limit
   before it wrote anything and was relaunched on the same model once the
   limit reset — recorded per the "model changes are never a reason to
