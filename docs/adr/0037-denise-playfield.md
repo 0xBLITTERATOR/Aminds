@@ -13,8 +13,12 @@
   (blind Opus, `gate2_review_attempt3.md`) returned FAIL with bounded
   remediation — two blockers B1–B2, seven conditions C1–C7, both prior
   attempts' items verified closed, option (b) confirmed a second time —
-  all applied, marked "*Gate 2 attempt 3: Bn/Cn*"**; awaiting the fresh
-  blind attempt 4 and Francesco's ratification (Manifest §4.1, §6.3).
+  all applied, marked "*Gate 2 attempt 3: Bn/Cn*"**; **Gate 2 attempt 4
+  (blind Opus, `gate2_review_attempt4.md`): PASS WITH CONDITIONS — zero
+  blockers, six text conditions C1–C6, all applied and marked "*attempt
+  4 Cn*"; attempt 3's items verified closed, the Gate 0 sweep reproduced
+  exactly, option (b) confirmed a third time.** Awaiting Francesco's
+  ratification (Manifest §4.1, §6.3).
   *(The first launch of attempt 3 was cut off by an API session limit
   before it wrote anything and was relaunched on the same model once the
   limit reset — recorded per the "model changes are never a reason to
@@ -115,10 +119,11 @@ source stating a non-zero value). A machine that never writes a Denise
 register therefore displays COLOR00 = $000 everywhere: black, which is
 what an unprogrammed A500 shows before Kickstart sets its colours.
 Growth: 2 × 912 × 3 bytes of buffers plus 64 bytes of colours plus the
-scalars ≈ 5.6 KB, inside `am_chipset_t`, so the eleven cross-instance
-memcmp determinism suites — fifteen files define and call
-`machine_state_equal` at R0427 (*attempt 3 C4* recounted; ADR-0026 said
-eight at R0410, ADR-0036 eleven) — cover the whole block for nothing
+scalars ≈ 5.6 KB, inside `am_chipset_t`, so the fifteen cross-instance
+memcmp determinism suites (fifteen files define and call
+`machine_state_equal` at R0427 — *attempt 3 C4* recounted, *attempt 4
+C1* removed the stale "eleven"; ADR-0026 said eight at R0410, ADR-0036
+eleven) cover the whole block for nothing
 (ADR-0028's argument) and `sizeof(am_machine_t)` moves — D8 lists the assertion.
 
 ### D2 — Register decode: 34 offsets become live WRITE registers
@@ -293,7 +298,8 @@ window simply stays open to its end.)
 
 **Why a history tap and not a load queue.** With a delay up to 15 lores
 pixels plus the 6-period latency, up to three hires units' loads would
-be "in flight" at once (units every 8 periods, latency up to 36); a
+be "in flight" at once (hires units every 16 periods, latency up to
+36 — *attempt 4 C3* corrected "8"); a
 queue of pending loads needs per-plane FIFOs and due-times. The history
 register is the hardware's own shape — a serializer feeding a delay
 line whose tap the scroll register selects — and its state is one u64
@@ -665,10 +671,14 @@ the completed line through the accessor):
     writes no Denise register shows $000 everywhere; `den_units` == 80
     immediately after `am_machine_reset` (*attempt 3 B1*), the first
     published line is the 904-period line that hpos 0's unobservability
-    implies (PAL and NTSC alike), and from the second line on the PAL
+    implies (PAL and NTSC alike); before that first boundary the
+    accessor reports the reset state, `den_done_units` = 0 and
+    `den_done_vpos` = 0 (*attempt 4 C4*); from the second line on the PAL
     length is 908 and the NTSC profile's `den_done_units` alternates
-    908/912, with `den_done_vpos` the finished line's own number across
-    the frame wrap (*C2*).
+    with the phase pinned — 912 for vpos 1 (the odd line is the long
+    one, `current_line_length`), 908 for vpos 2, and so on — with
+    `den_done_vpos` the finished line's own number across the frame
+    wrap (*C2*).
 12. **Structural:** `den_tick` after `spr_tick` and before `blt_tick`,
     asserted by name (*C5*); `den_load` at exactly two sites; every D1
     scalar reset; the COLOR mask at the write; the `den_units` bound;
@@ -763,6 +773,14 @@ entries 908–911 of the buffers keep the previous line's values —
 stale-but-unread, since `den_done_units` bounds every consumer and both
 instances of a memcmp pair carry the same tail (*attempt 3
 observation*).
+- **`am_chipset.c` grows again** — an eighth engine and the colour path
+  in a 6,324-line translation unit (*attempt 4 C6*). Not split here
+  (§6.5), and the split is BLOCKED by `check_bus_discipline.sh` check
+  (4)'s by-name exemption (R0426's register row); the §16.2 residual is
+  carried in the live register with an owner (the milestone release
+  flow) and a trigger (a maintainability release that first re-cuts
+  check (4) to a licensed-function list, then splits — the R0426 row,
+  extended to name R0427's addition).
 - `am_chipset_tick` gains one engine call per colour clock that does
   4 × 6 shift-and-tap steps and one colour selection per period: the
   first per-CCK work that scales with pixels, not slots (§7.3-5:

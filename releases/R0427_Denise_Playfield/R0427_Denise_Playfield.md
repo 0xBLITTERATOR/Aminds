@@ -1,16 +1,13 @@
 # R0427 — Denise: playfield serializer, colour, and the Display Representation
 
-**Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
-Gate 0 research record complete; Gate 1 ADR-0037 drafted; Gate 2
-attempts 1, 2 and 3 (blind Opus) each FAIL with bounded remediation and
-each remediated (see the Gate plan below for the items); the Exec §18.3
-publication boundary decided at attempt 1 (option (b)) and confirmed at
-attempts 2 and 3; attempt 4 launched blind on the corrected artifacts.
+**Status:** **OPEN — Gate 2 REVIEW COMPLETE 2026-09-03, awaiting
+Francesco's ratification of ADR-0037.** Gate 0 research record complete;
+Gate 1 ADR-0037 drafted; Gate 2 attempts 1–3 (blind Opus) FAIL with
+bounded remediation, each remediated; attempt 4 PASS WITH CONDITIONS
+(six text conditions, applied); the Exec §18.3 publication boundary
+decided at attempt 1 (option (b)) and confirmed at attempts 2, 3 and 4.
 Opened by Francesco's instruction "continua con Denise" after R0426
-(Blitter) froze; the component order reaches its last component.
-**Date opened:** 2026-09-03. Written at kickoff — R0426's own release
-document was found missing at Gate 2 (Manifest §30.3 makes this file the
-release's entry point and engineering contract).
+(Blitter) froze. **Date opened:** 2026-09-03. Written at kickoff.
 **Milestone:** Custom Chipset. **ADR:** a new ADR is expected (see
 §Architecture) — proposed at Gate 1, blind-reviewed at Gate 2, ratified
 by Francesco before any implementation (Manifest §4.1, §6.3). **Model
@@ -179,9 +176,14 @@ A500's; the corpus is checked for which Denise features are ECS-only).
   unswept; C1 the hires boundary moves right; C2 a Consequences sentence;
   C3 DIWSTRT/DIWSTOP in the mid-line set; C4 fifteen determinism suites;
   C5 C-DN3 names the dropped plane 6 and BPU = 7; C6 the `spr_armed`
-  locator; C7 this status block), option (b) CONFIRMED; all applied;
-  attempt 4 launched blind. Then Francesco's ratification — the
-  release's only pause.
+  locator; C7 this status block), option (b) CONFIRMED; all applied.
+  Attempt 4 blind Opus — PASS WITH CONDITIONS, zero blockers, six text
+  conditions (C1 "eleven" → fifteen; C2 DIWSTRT/DIWSTOP in the record's
+  mid-line set; C3 a hires unit is 16 periods; C4 the NTSC phase and the
+  accessor's reset state pinned; C5 node0072's 4.5-vs-8.5 prose/arithmetic
+  outlier recorded; C6 the `am_chipset.c` growth residual given its
+  owner/trigger), applied. Now: Francesco's ratification — the release's
+  only pause.
 - **Gate 3 / 4 / 5:** as R0426.
 
 ## Scope boundary

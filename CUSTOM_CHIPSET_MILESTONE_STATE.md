@@ -427,7 +427,7 @@ range is not an enumeration** — every live item is listed.
 | **C-BL18** (start instant: a CPU-written blit exists from the next CCK; a Copper-MOVE blit is live in the write's own CCK but steps at the next OPEN slot — Gate 3 finding F-1 corrected the ADR's unreachable "same-CCK first step", D6 governs) | convention, R0426 (D5, annotated) | trigger: a hardware trace of the start instant on either path; owner: the milestone release flow |
 | **C-BL19** (the last word of an AREA blit holds the template's full N slots; Table 6-2's six truncated tails, rows C/8/6/4/2/1, are outliers) | convention, R0426 (D5) | trigger: as C-BL11; owner: the milestone release flow |
 | **R-1/R-2/R-5** (Gate 3 renderings of ADR-0036 silences: the word's datapath runs at the END of its cycle, after the D-slot — except D-only+USED, in the D-slot before the write; `blt_step_kind` records the TRANSFER (an empty D-slot and an ONEDOT-suppressed write record IDLE); a NULL storage view claims and steps nothing) | rendering, R0426 (ADR-0036 annotated in place) | trigger: a hardware bus trace, or a program observing `blt_step_kind`-level timing; owner: the milestone release flow |
-| **am_chipset.c TU split is BLOCKED, not deferred** (6,320 lines after R0426): `check_bus_discipline.sh` check (4) exempts the translation unit BY NAME as the licensed storage-writer TU (ADR-0031 D9, ADR-0036 D5), so an `am_blitter.c` split trips the guard | constraint, R0426 | trigger: a maintainability release that first re-cuts check (4) to a licensed-function list, then splits; owner: the milestone release flow |
+| **am_chipset.c TU split is BLOCKED, not deferred** (6,320 lines after R0426; R0427 adds an eighth engine, `den_tick`, and the colour path — ADR-0037 Consequences): `check_bus_discipline.sh` check (4) exempts the translation unit BY NAME as the licensed storage-writer TU (ADR-0031 D9, ADR-0036 D5), so an `am_blitter.c` or `am_denise.c` split trips the guard | constraint, R0426, extended R0427 | trigger: a maintainability release that first re-cuts check (4) to a licensed-function list, then splits; owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
 | **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
 | **Sprite trace gap** (no bus-trace representation; steal_wait cannot carry it — sprites never contend with the CPU) | deferred at R0412 (ADR-0028 C-15) | trigger: the blitter release needs "was the odd slot REQUESTED" (node012B's open-slot rule) and owns the request-scalar decision; owner: the blitter release |
@@ -980,9 +980,10 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03,
-Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (attempts 1, 2
-and 3 FAIL with bounded remediation, all remediated; attempt 4 launched
-blind).**
+Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 REVIEW COMPLETE 2026-09-03
+(attempts 1–3 FAIL with bounded remediation, all remediated; attempt 4
+PASS WITH CONDITIONS, conditions applied) — STOPPED, AWAITING FRANCESCO'S
+RATIFICATION OF ADR-0037.**
 Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
 Denise phase is several releases under R0412's F-SP11 partial order;
 the kickoff cut: **R0427** the playfield serializer + colour + the
@@ -1106,8 +1107,25 @@ Observations folded: node0060's terminal rows are bit patterns; the
 the PAL buffer tail stale-but-unread; `bpl_vertical_open` already
 exists. The reviewer could not open images this session (its image
 hook timed out) and verified A-iv-quater structurally; the 6-9
-deviation stays recorded.** Next: blind Opus Gate 2 attempt 4, then
-Francesco's ratification — the only pause.
+deviation stays recorded.** **Gate 2 attempt 4 (blind Opus,
+`gate2_review_attempt4.md`): PASS WITH CONDITIONS — zero blockers; the
+904 / `den_units` 80 / hpos-0 facts re-derived independently, all three
+claim-family sweeps reproduced site for site, the Gate 0 sweep reproduced
+exactly (271/265/257, 76 USED, nineteen Hard_Pics), option (b) confirmed
+a third time; six text conditions applied 2026-09-03: C1 the stale
+"eleven" suites; C2 DIWSTRT/DIWSTOP in the record's mid-line set and
+C-DN1's row; C3 a hires unit is 16 periods; C4 the NTSC 912/908 phase
+(vpos 1 long) and the accessor's pre-first-boundary state pinned; C5
+node0072's "4.5" prose vs its own 8.5/4.5 arithmetic recorded as a
+Family-B outlier; C6 the `am_chipset.c` growth residual carried in the
+TU-split row with owner and trigger. Two items the reviewers hand to
+Francesco: the amendment to Exec v1.4 §18.3 that the "priority is not
+machine-visible" correction implies, and `CLAUDE.md`'s `effortLevel:
+max` claim, untrue of `~/.claude/settings.json` (recorded by four
+consecutive reviews). The image-read path failed for attempts 3 and 4;
+A-iv-quater was verified structurally; the 6-9 deviation stands.**
+Next: **Francesco's ratification of ADR-0037** — the only pause. After
+it: Gate 3 on Opus within D8's bounds, Gate 4, Gate 5.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt

@@ -834,13 +834,14 @@ C-DN5.
 | node00B2's "pixel 64 to pixel 383" window | vs DIWSTRT $81 | chapter 4 counts from its own origin ("add its left offset"); the register values of F-DN8 govern positions |
 | node007A "Bits from PLANE 0 have the lowest significance" | vs the same node's "bitplanes 1, 3, and 5" | a slip for PLANE 1 (there is no plane 0); the ADR uses planes 1/3/5 (*attempt-1 observation*) |
 | node0060's terminal rows "RESERVED 1110X" / "RESERVED 1111X" | an address column of three hex digits elsewhere | the rows are address-BIT PATTERNS covering $1C0–$1FE, not literal offsets — the only reading that fits R0416's twelve-unlisted-offsets count ($1E6–$1FC unlisted, $1FE listed as NO-OP(NULL)); a later release should not look for a literal "$1E6" row (*Gate 2 attempt 3 observation*) |
+| node0072's prose "a difference between the value of window start and data-fetch start of 4.5 color clocks" | vs its own arithmetic three lines below ($81/2 − 8.5 = $38 lores; $81/2 − 4.5 = $3C hires) | the arithmetic governs (a worked example over a gloss, B-ii): 8.5 in lores, 4.5 in hires — F-DN7 derives from the arithmetic; the prose states only the hires figure (*Gate 2 attempt 4 C5*) |
 | node02CD's comments "Write 400 lines of data" / "Write 20 long words per line" | vs its code `MOVE.W #400,d1 … MOVE.W #20,d0 … DBRA` (DBRA runs N+1 times: 401 blocks of 21 long words = 84 bytes) | the CODE governs (an executable listing over its own comment, B-ii); the same off-by-one makes node02CC's and node02D1's fills 2,001 long words and node02D1's colour loop 33 writes — harmless there, load-bearing for the hires oracle (*Gate 2 attempt 2, B1*) |
 
 ## Conventions — silences named, each with owner R0427/its ADR and a trigger
 
 | id | convention (proposed for the ADR) | what the corpus DOES say adjacent | trigger |
 |---|---|---|---|
-| C-DN1 | a COLORxx / BPLCON0 / BPLCON1 / BPLCON2 / BPLxDAT write takes effect from the first pixel emitted after it lands (the write's own colour clock for a Copper MOVE, the next for a CPU access — the tick order R0426's C-BL18 established) | changes are beam-synchronous to Copper resolution (F-DN14); nothing about pixel-level latency | a hardware trace of a mid-line COLOR change against the beam |
+| C-DN1 | a COLORxx / BPLCON0 / BPLCON1 / BPLCON2 / DIWSTRT / DIWSTOP / BPLxDAT write takes effect from the first pixel emitted after it lands (the write's own colour clock for a Copper MOVE, the next for a CPU access — the tick order R0426's C-BL18 established) | changes are beam-synchronous to Copper resolution (F-DN14); nothing about pixel-level latency | a hardware trace of a mid-line COLOR change against the beam |
 | C-DN2 | HAM's "pixel immediately to the left" is the last colour the machine emitted, border pixels included — the hold register is the previous emitted colour with no extra state and no reset (*Gate 1 refinement: the record first wrote "starts each line at COLOR00"; ADR-0037 D4 drops the per-line reset — it is a consequence of the border preceding the window under a standard DIW, not a rule, and a window reaching the line's end would make it false*) | node008F defines the rule per pixel; the border is COLOR00 (node0067) | a hardware pixel dump of a HAM line whose first window pixel modifies |
 | C-DN3 | HOMOD = 1 with HIRES = 1, DBLPF = 1, or BPU < 5: HAM is not active and selection is the normal (or dual-playfield) rule with the planes present | node008F lists the four conditions that "must be set for hold-and-modify mode to be active" | a hardware result for HOMOD with HIRES or BPU 4 |
 | C-DN4 | EHB half-intensity = each 4-bit component shifted right by one | "shifted to half-intensity" (node0098) | a hardware measurement of an EHB colour |
@@ -872,9 +873,10 @@ and its own trigger rather than listed here.
 - **I-6 / LACE** — untouched; interlace timing is its own release.
 - **node00BE's DMA-off bar** — a sprite fact, R0428's (F-DN17).
 - **Exec v1.4 §18.3 / Annex A.1 VERIFY items** — answered in F-DN14
-  and F-DN15: mid-line-effective registers are COLORxx, BPLCON0/1/2 and
-  BPLxDAT (all by Copper MOVE or CPU write, at Copper resolution or
-  finer); the machine-visible effect is collision alone (planar,
+  and F-DN15: mid-line-effective registers are COLORxx, BPLCON0/1/2,
+  DIWSTRT/DIWSTOP (the window is compared every pixel — *Gate 2 attempt
+  4 C2*, attempt 3's C3 carried into the record) and BPLxDAT (all by
+  Copper MOVE or CPU write, at Copper resolution or finer); the machine-visible effect is collision alone (planar,
   CLXCON-configured, pixel-exact); priority is not machine-visible;
   the data the display uses is BPLxDAT as latched (a copy by
   construction — the annex's condition 2).
