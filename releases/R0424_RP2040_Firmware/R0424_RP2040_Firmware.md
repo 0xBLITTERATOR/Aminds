@@ -1,14 +1,15 @@
 # R0424 — RP2040 Firmware for Solution B (R-d)
 
-**Status:** host-complete; **Gate 2 approved by Francesco 2026-09-02**
+**Status: FROZEN (Gate 5) 2026-09-03.** **Gate 2 approved by Francesco 2026-09-02**
 (scoping resolved — the keymap rides in R0424 as explicitly-gated
 scope; residual R0424-KM-1 to be verified by Francesco in review).
-**On-device validation 2026-09-03: 6 of 7 checks PASS, the reset combo
-KO and repaired (see below) — the reset row awaits re-test.** The
-keymap is landed and cross-checked. **NOT frozen:** the on-device USB
-validation (part of acceptance, Francesco's alone) is **deferred
-pending RP2040 hardware**, together with R-e — Francesco will drive it
-with a prompt when the hardware is in hand. **Date:** 2026-09-02. **ADR:** ADR-0034
+**FROZEN (Gate 5) 2026-09-03: on-device validation COMPLETE, all seven
+checks PASS.** The first pass returned 6 of 7 with the reset combo KO;
+the cause was found, repaired and re-tested on a re-flashed image the
+same day (see below). The
+keymap is landed and cross-checked. The on-device USB validation (part of
+acceptance, Francesco's alone) was run on the board 2026-09-03 and is
+complete. **Dates:** opened 2026-09-02, frozen 2026-09-03. **ADR:** ADR-0034
 D3.5/D3.6/D4/D5; no new ADR. **The second codebase** — a separate
 firmware tree with its own provenance and build.
 
@@ -126,8 +127,11 @@ chain to the Pi decoder, with Right Amiga arriving from a *key slot*.
 three suites fail when the Menu mapping is removed (mutation-checked,
 the Condition 2 discipline). `verify` green: **143/143 ctest**.
 
-**Still not frozen:** the reset row awaits Francesco's re-test on a
-re-flashed image.
+**Re-tested and PASS (2026-09-03).** Francesco re-flashed the repaired
+image: Ctrl + left Windows + Menu produces exactly one RESET packet, no
+key storm. All seven on-device checks PASS, acceptance is complete, and
+the release is **FROZEN at Gate 5** with `verify` green — **143/143
+ctest, 0 failures**.
 
 ## Honest limitations
 

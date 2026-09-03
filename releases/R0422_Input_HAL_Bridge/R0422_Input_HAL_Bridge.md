@@ -1,9 +1,11 @@
 # R0422 — Input HAL Bridge (R-c)
 
-**Status:** host-verified, **awaiting Gate 2**, then the on-hardware
-UART-ingest hand-off to Francesco. **Date:** 2026-09-02. **ADR:**
-ADR-0034 D2 (ratified); no new ADR. **The Input work's FIRST
-hardware-touching release.**
+**Status: FROZEN (Gate 5) 2026-09-03.** Host-verified, Gate 2
+CONDITION PASS, and **on-hardware UART ingest validated by Francesco on
+the board 2026-09-03 — all six checks PASS** (`host/validation_report.md`).
+**Dates:** opened 2026-09-02, frozen 2026-09-03. **ADR:** ADR-0034 D2
+(ratified); no new ADR. **The Input work's FIRST hardware-touching
+release.**
 
 ## Scope
 
@@ -41,7 +43,14 @@ machine integration on the Pi (R-e).
   its own probes and mutation set: no valid packet ever dropped, no
   invalid one ever decoded, resync never loops, the ARG mask is safe,
   RESET routes only through its sink.
-- **Gate 2:** pending.
+- **Gate 5 (2026-09-03): FROZEN.** The on-hardware ingest table is
+  complete — link-up, keypress make/break, a minute of typing with
+  `bad_sync`/`bad_frame` at 0, detach release-all, and the RESET event
+  routed through `on_reset` rather than the SDR. The last row became
+  genuinely observable only after R0424's reset combo was repaired the
+  same day (its qualifier was unreachable on the validation keyboard);
+  the report says so rather than leaving the earlier mark unexplained.
+  `verify` green at the freeze: **143/143 ctest, 0 failures.**
 - **Bare-metal:** the on-hardware UART-ingest check
   (`host/validation_report.md`) is **Francesco's alone** — the agent
   prepares the artifact and STOPS here, as the plan requires of the

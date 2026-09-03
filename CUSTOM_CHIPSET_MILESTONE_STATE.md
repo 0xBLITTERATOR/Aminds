@@ -21,7 +21,14 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Last frozen release: R0427** (DENISE PLAYFIELD — the machine's first
+**Most recent freezes: R0422 and R0424** (the Input work's two
+hardware-touching releases — the Pi-side packet decoder and the RP2040
+keyboard firmware — both frozen 2026-09-03 after Francesco validated
+them on the board; the whole path from a USB keypress to the CIA-A
+model now exists and is validated on real hardware, and only **R-e**,
+binding the keyboard into a running machine, remains of the Input
+work). The chipset component order's own last frozen release, and the
+resumption point for it: **R0427** (DENISE PLAYFIELD — the machine's first
 pixels: ADR-0037 ratified 2026-09-03, implemented on Opus, frozen the
 same day — six serializers loaded by BPL1DAT, the history tap for the
 fetch-to-display latency and BPLCON1 scroll, the 32-colour table,
@@ -595,6 +602,8 @@ two corpus properties worth not rediscovering.
 | **R0416** | DISK DMA: the first memory-writing channel — the fourteen-signature fold (three ratified ADRs amended in place, check (4) added), the arming interlock, WORDSYNC sync-markers, READ_EFFECT class, ten scalars; four Gate 2 attempts (the cascade measured 5→7→14 by compiler; two guide rules installed); verify 27,017/0; ADR-0031 RATIFIED 2026-08-28 |
 | **R0414** | GRID ANCHOR CORRECTIVE: Figure 6-9 read for the first time (the completeness family's FIFTH occurrence — 19 image-only nodes; R0395 anchored on axis-label proximity); regions re-anchored (disk $07-$0B, audio $0D-$13, sprites $15-$33), H-M8 retired, I-9/I-10 transcriptions, CC-24; the clamp invariant (sprite 0 structurally undeniable); Gate 2 PASS WITH CONDITIONS — reading independently confirmed, counter-hypothesis killed six ways, twelve suites proven byte-identical in advance; Gate 3 main session (rule 11, recorded), test_chipset_slot_grid.c primary per Francesco; verify 26,614/0; ADR-0030 RATIFIED 2026-08-28 |
 | **R0426** | BLITTER: the last Agnus DMA engine — open-slot participant (third arbiter predicate, `dma_slot_taken` single-writer-per-CCK by slot-class disjointness), AREA/LINE datapaths (per-channel immediate-data model verified on Figure 6-4; fill bit-exact; Bresenham from the setup coefficients), Table 6-2's template + one-slot flush, nasty three-then-yield via the first bus→chipset notification, BBUSY/BZERO/BLIT presented in the end CCK (derive block to the tail of the tick), BFD on WAIT and SKIP; Gate 2 FAIL (B1–B9) then PASS WITH CONDITIONS (C1–C7), corpus re-fetched mid-session; Gate 3 Opus on a branch, F-1 (C-BL18 Copper clause unreachable — D6 governs), R-1–R-6, D-1–D-3; verify 27,613/0, 141/141; ADR-0036 RATIFIED 2026-09-02, FROZEN 2026-09-03 |
+| **R0422** | INPUT HAL BRIDGE (R-c): the Pi-side packet decoder — byte-wise resync on the 0xA1 anchor, SEQ-gap and detach release-all in deterministic ascending order, the packet→Ordered-Input-Event mapping into the R-b model, the shared `am_packet.h` (contract §6 verbatim), the RPi4 driver + non-blocking UART RX; Gate 2 CONDITION PASS (the blocking one: `kbd_input.c` compiled nowhere and was broken — a freestanding syntax check now guards the class); the Deterministic Event Boundary queue deliberately NOT built (still PROPOSED, §6.3); **on-hardware ingest validated by Francesco 2026-09-03, six checks PASS**; verify 143/143; FROZEN 2026-09-03 |
+| **R0424** | RP2040 FIRMWARE (R-d), the second codebase: the keyboard-MCU state machine (Caps Lock LOCKING owned keyboard-side per node0175, the Ctrl-Amiga-Amiga combo → a distinct RESET packet, D3.6), the packetizer, the HID→Amiga keymap (supplied, then Gate-0 cross-checked), the HID report→edge module, and mount counting per INTERFACE; the proposal's reentrancy bug (tuh_task in the reset path) NOT carried; Gate 2 PASS WITH CONDITIONS (2, both applied — the vacuous anti-storm test among them); **on-device validation by Francesco 2026-09-03 found two defects host testing could not reach** (the report-diff logic stranded as comments in `main.c`; Right Amiga reachable only from a Right GUI key the validation keyboard does not have), both repaired with regression nets that fail on their mutations; seven checks PASS; verify 143/143; FROZEN 2026-09-03 |
 | **R0427** | DENISE PLAYFIELD: the machine's first pixels — six serializers loaded by BPL1DAT (plane 1 last in the frozen cell tables), a per-plane 64-bit history with the tap 6 + 2·d unifying the 8.5/4.5-CCK fetch-to-display latency and BPLCON1 scroll, the 32-colour table, single/dual/HAM/EHB selection, the display window and border, the Display Representation (last completed line, colour + planar code per hires period, double-buffered) and its accessor; the Exec §18.3 publication boundary DECIDED at Gate 2: option (b); Gate 2 FAIL ×3 (attempt 3 relaunched after an Opus session limit) then PASS WITH CONDITIONS; Gate 3 Opus — the three chapter-3 listings run as real 68000 programs, departure D-1 (the chipset tick is no longer a no-op), R-1–R-4; verify 27,801/0; ADR-0037 RATIFIED 2026-09-03 ("Continua"), FROZEN 2026-09-03 |
 
 ## 6. Input surface — keyboard (ADR-0034, DRAFT rev 1)
@@ -853,9 +862,10 @@ returns. Neither is frozen.
    small CIA/TOD pilot with COLOR00-sequence verdicts is the proposed
    first step. This opens as its own release (R0415 is frozen; its V1
    finding is superseded, recorded there, not edited — §11.2).
-### R-c EXECUTED — **R0422 — Input HAL Bridge** (2026-09-02)
+### FROZEN — **R0422 — Input HAL Bridge** (R-c, 2026-09-02, frozen 2026-09-03)
 
-Host-verified, awaiting Gate 2, then the bare-metal hand-off.
+Host-verified, Gate 2 CONDITION PASS, and **on-hardware UART ingest
+validated by Francesco 2026-09-03 — all six checks PASS**.
 - The Pi packet decoder (`src/hal/am_input_bridge.c`, platform-neutral):
   byte-wise resync on the `0xA1` anchor, SEQ-gap and detach release-all
   (ascending order, deterministic), version handling — all host-tested
@@ -872,14 +882,17 @@ Host-verified, awaiting Gate 2, then the bare-metal hand-off.
   syntax-checks both driver files host-side. The image link is the first
   line of the validation report, Francesco's.
 
-**Gate 2: CONDITION PASS** (2026-09-02) - one blocking (the driver did not compile) + four non-blocking, all applied. **Next action:** R0422's Gate 2, then **R-d — the RP2040 firmware**
-(USB HID → keymap → packetizer over UART; owns Caps Lock locking and
-the Ctrl-Amiga-Amiga combo → RESET packet; reuses `am_keymap.*`; its
-own host tests; a separate firmware tree). R-c ∥ R-d can proceed in
-parallel behind the frozen packet contract.
+**Gate 2: CONDITION PASS** (2026-09-02) - one blocking (the driver did
+not compile) + four non-blocking, all applied. **Gate 5: FROZEN
+2026-09-03**, after the on-hardware ingest table was completed by
+Francesco (see the hold-lifted note under R0424 below). *(This entry
+used to end in a "Next action: R0422's Gate 2, then R-d" line; R-d
+shipped as R0424 and both are frozen, so the pointer is retired rather
+than left to disagree with the ledger.)*
 
-### R-d EXECUTED (host core) — **R0424 — RP2040 Firmware** (2026-09-02)
-Host-verified core, awaiting Gate 2. The second codebase, a separate
+### FROZEN — **R0424 — RP2040 Firmware** (R-d, 2026-09-02, frozen 2026-09-03)
+Host-verified core, Gate 2 approved, and **on-device USB validation
+complete 2026-09-03 — all seven checks PASS**. The second codebase, a separate
 tree (firmware/rp2040/). The state machine (Caps Lock LOCKING owned
 keyboard-side per node0175; Ctrl-Amiga-Amiga -> a distinct RESET packet,
 D3.6) and the packetizer (the contract am_pkt_encode, running SEQ),
@@ -979,24 +992,38 @@ produce. **Trigger:** reopen if validation moves to a keyboard with
 both keys and a stray Right Amiga BREAK is observed, or if the fold is
 wanted on its own merits.
 
-**OPEN — the reset row awaits re-test** on a re-flashed `.uf2`
-(`releases/R0424_RP2040_Firmware/host/validation_report.md`). Until
-then R0422/R0424 stay at the hold below.
+**RE-TESTED AND PASS (2026-09-03).** Francesco re-flashed the repaired
+image and confirmed the row: Ctrl + left Windows + Menu produces
+exactly one RESET packet, no key storm
+(`releases/R0424_RP2040_Firmware/host/validation_report.md`, all seven
+checks PASS).
 
-**HOLD STATE (Input milestone).** R0422 (R-c) and R0424 (R-d) are both
-**host-complete and Gate-2-cleared**, but **NOT frozen**: each ends in
-on-device validation (Francesco's alone), which is part of acceptance
-and is now deferred with R-e pending the RP2040. Freezing host-side
-before that acceptance step would be out of Gate order, so both sit at
-this documented hold. R0419/R0420 (the pure-host fidelity core) remain
-the last frozen Input releases.
+**HOLD LIFTED — BOTH FROZEN (Gate 5) 2026-09-03.** Francesco re-flashed
+the repaired firmware and reported the validation reports OK for both
+releases. Acceptance is therefore complete on both sides of the wire:
+R0424's seven on-device checks and R0422's six on-hardware ingest
+checks all PASS, `verify` green at the freeze (**143/143 ctest, 0
+failures**). R0419, R0420, R0422 and R0424 are now the frozen Input
+releases — the whole keyboard path from a USB keypress to the CIA-A
+model exists and is validated on real hardware.
 
-**Input hold (Francesco-gated):** await Francesco's prompt once the
-RP2040 hardware is in hand — then the on-device validations of
-R0422/R0424 and **R-e — integration + bare-metal validation**
-(Francesco alone at the hardware step), after which R0422/R0424/R-e
-reach their freezes. **The Input hold does not stall the milestone:**
-the host-side component order proceeds on R0425 below.
+**What the hardware step actually bought.** It found two defects no
+host suite had any way to reach, both in R0424: the HID report-diff
+logic left as comments inside the untestable `main.c` (the device could
+enumerate but never send a key), and the reset combo's unreachable
+qualifier. Neither was a fidelity error; both were seams the suite
+covered only by injecting their input. This is the standing lesson of
+the Input work and it is recorded above under R0424.
+
+**REMAINING Input item — R-e (integration + bare-metal validation),
+not yet opened.** R0422's driver exists and R0424's firmware feeds it,
+but the keyboard is bound into a STANDALONE SMOKE HARNESS on the Pi
+(`src/hal/rpi4/main.c`), not into a running Amiga: the poll site inside
+the machine loop and the Deterministic Event Boundary queue (Exec v1.4
+§10, still PROPOSED — §6.3 forbids building it unilaterally) are R-e's
+scope, and its bare-metal step is Francesco's alone. It is NOT a
+blocker for the chipset component order, which continues on the Denise
+work.
 
 ### FROZEN — **R0425 — CPU Prefetch Queue (DS-1)** (opened + frozen 2026-09-02)
 

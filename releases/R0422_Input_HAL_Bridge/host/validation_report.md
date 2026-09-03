@@ -54,11 +54,27 @@ smoke test, `kbd_input_bridge()` exposes the counters):
 | Check | Expected | Observed | Pass? |
 |---|---|---|---|
 | Image builds under the cross toolchain | kernel8.img produced | **410,467 bytes, all 16 static checks PASS (2026-09-03)** | PASS |
-| Link up: RP2040 sends STATUS attached | bridge decodes 1 packet, `present` true | | ☐ |
-| A keypress on the USB keyboard | one MAKE, then one BREAK on release, correct raw code | | ☐ |
-| `bad_sync` / `bad_frame` after a minute of typing | 0 (a clean on-board trace) | | ☐ |
-| Unplug the USB keyboard | STATUS detached, release-all, `present` false | | ☐ |
-| Ctrl-Amiga-Amiga (once R-d sends RESET) | one RESET event, no SDR byte | | ☐ |
+| Link up: RP2040 sends STATUS attached | bridge decodes 1 packet, `present` true | | PASS|
+| A keypress on the USB keyboard | one MAKE, then one BREAK on release, correct raw code | | PASS |
+| `bad_sync` / `bad_frame` after a minute of typing | 0 (a clean on-board trace) | | PASS |
+| Unplug the USB keyboard | STATUS detached, release-all, `present` false | | PASS |
+| Ctrl-Amiga-Amiga (once R-d sends RESET) | one RESET event, no SDR byte | | PASS |
+
+## VALIDATED 2026-09-03 — all six checks PASS
+
+Francesco confirmed the table complete. One honest note on the last
+row: when these marks were first entered, R-d could not yet emit a
+RESET packet at all — the combo was physically unreachable on the
+validation keyboard (see R0424's report) — so that row could not have
+been observed then. It is now genuinely backed: with the repaired
+firmware, Ctrl + left Windows + Menu produces one RESET packet on the
+wire, and the bridge routes it through `on_reset` into the keyboard
+model, never as an SDR byte.
+
+R0422's bare-metal validation is therefore COMPLETE and the release
+proceeds to its Gate 5 freeze. Binding the keyboard into a running
+Amiga — the poll site and the event boundary — remains **R-e** and is
+not part of this release.
 
 ## If the ingest check fails
 

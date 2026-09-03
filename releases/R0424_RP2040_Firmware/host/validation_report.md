@@ -1,5 +1,15 @@
 # R0424 (R-d) — On-Device Validation Report — for Francesco
 
+## VALIDATED 2026-09-03 — all seven checks PASS
+
+Francesco re-flashed the repaired image and re-tested the reset row:
+**Ctrl + left Windows + Menu produces exactly one RESET packet, no key
+storm.** With the other six checks already passing, the on-device
+validation of R0424 — and of R0422's UART ingest alongside it — is
+COMPLETE, and both releases proceed to their Gate 5 freezes. The
+history below is kept as the record of how the two defects this
+validation found were reached.
+
 **The hand-off.** The state machine, the packetizer, the Caps Lock
 lock and the reset combo are proven host-side through the full
 R-d → R-c loop (`test_rp2040_firmware`, in `verify` at 27,369/0). What
@@ -89,7 +99,7 @@ cmake --build build-rp2040  # -> aminds_kbd.uf2  (hold BOOTSEL, copy)
 | USB keyboard enumerates | mount cb fires, STATUS attached sent | | PASS |
 | A keypress | one MAKE packet, correct Amiga raw code (keymap) | | PASS |
 | Caps Lock pressed once | one MAKE 0x62; the LED-off press later → BREAK 0x62 | | PASS |
-| Ctrl+Left-Amiga+**Menu** | exactly one RESET packet, no key storm | | *re-test after re-flash* |
+| Ctrl+Left-Amiga+**Menu** | exactly one RESET packet, no key storm | | PASS|
 | Unplug the keyboard | STATUS detached | | PASS |
 | The Pi (R-c) decodes the whole session | `bad_sync`/`bad_frame`/`seq_gaps` all 0 | | PASS |
 
