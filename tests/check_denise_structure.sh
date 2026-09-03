@@ -1,0 +1,232 @@
+#!/usr/bin/env bash
+#
+# R0427 - DENISE'S STRUCTURAL CHECKS (ADR-0037 D8, Gate 4 obligation 12).
+#
+# Seven facts about the SOURCE that no running-machine test can assert,
+# because each of them is a property of where code SITS rather than of
+# what it computes. They are checked here for the reason
+# check_blitter_structure.sh's own four are: a constraint nobody checks
+# is a comment, and every one of these is a constraint whose violation
+# would be silent, plausible and wrong.
+#
+#   (1) ENGINE ORDER, BY NAME. den_tick must be called AFTER spr_tick
+#       and BEFORE blt_tick in am_chipset_tick (ADR-0037 D6). Asserting
+#       it HERE is not redundant with check_blitter_structure.sh: that
+#       check's own grep matches only the SEVEN engines that existed at
+#       R0426, so it cannot see an eighth and would pass with den_tick
+#       on either side of blt_tick. ADR-0037 D6 records that coverage
+#       narrowing as a known fact rather than a discovery, and this is
+#       the check that closes it.
+#
+#   (2) ADR-0036's CHECK IS UNTOUCHED. check_blitter_structure.sh must
+#       still exist and still assert its own seven-engine order. R0427
+#       may not weaken a frozen release's guard (Manifest Sec 6.5), and
+#       running den_tick BEFORE blt_tick is exactly what keeps
+#       ADR-0036 D6's "blt_tick is the last engine call" literally true.
+#
+#   (3) den_load's TWO CALL SITES, and only two. The plane-1 landing in
+#       bpl_tick and the BPL1DAT case of am_chipset_custom_write
+#       (ADR-0037 D6). This is the project's FIRST direct cross-engine
+#       call: every other inter-engine fact travels through a recorded
+#       scalar a later reader consults. A flag would not do, because
+#       node0023 triggers a conversion on EACH BPL1DAT write and a DMA
+#       landing plus a same-colour-clock Copper MOVE are two loads that
+#       must not collapse into one (C-DN7). The call carries an EVENT,
+#       and its blast radius is bounded by this count.
+#
+#   (4) THE COLOUR MASK IS AT THE WRITE. den_color is assigned in
+#       exactly one place outside reset - the COLOR00-COLOR31 write case
+#       - and that assignment applies AM_CHIPSET_COLOR_MASK (ADR-0037
+#       D1, convention C-DN6). A second, unmasked assignment would put
+#       dead state into a write-only register and split two
+#       behaviourally identical machines under the determinism memcmp.
+#
+#   (5) EVERY D1 FIELD HAS ITS OWN RESET LINE. The acceptance suite
+#       asserts the RESULT is zero; this asserts the SPELLING is
+#       explicit, because am_chipset_reset may not memset the struct and
+#       a field that is zero today by accident is a non-deterministic
+#       machine tomorrow.
+#
+#       A RECORDED RENDERING (ADR-0037 D1 says "every reset line
+#       explicit"): the four large arrays - den_color[32], den_sr[6],
+#       den_hist[6] and the two 912-entry line buffers - are zeroed by
+#       LOOPS over their own indices, not by 1,876 unrolled lines. The
+#       loop is not a memset in disguise: it names these fields and no
+#       others, which is the property the rule exists to protect. This
+#       check therefore looks for an assignment TO EACH NAMED FIELD
+#       inside am_chipset_reset, whatever its index expression.
+#
+#   (6) THE VERTICAL WINDOW HAS ONE SPELLING. bpl_vertical_open is
+#       defined once and V8 = /V7 appears nowhere else: ADR-0037 D8
+#       forbids a second spelling, and den_tick calls the helper R0410
+#       already wrote rather than repeating node0071's complement rule.
+#
+#   (7) THE HEADER CARRIES THE NEW SURFACE. The BPLCON0 HOMOD/DBLPF
+#       macros, BPLCON1/BPLCON2's field macros, the colour mask, the
+#       line-period bound, the am_display_line_t type and the accessor
+#       (ADR-0037 D1/D5/D8).
+#
+# COMMENTS ARE STRIPPED BEFORE EVERY GREP, exactly as
+# check_blitter_structure.sh and check_bus_discipline.sh do it and for
+# the same reason: this file's own prose and am_chipset.c's would
+# otherwise trip it. If the stripper is unavailable the check FAILS
+# LOUDLY rather than passing on unstripped text (R0387's rule).
+
+set -u
+FAIL=0
+SRC="src/machine/am_chipset.c"
+HDR="include/aminds/am_chipset.h"
+BLT="tests/check_blitter_structure.sh"
+STRIP_CC="${CC:-cc}"
+
+echo "R0427 Denise structural check (ADR-0037 D8, Gate 4 obligation 12)"
+
+code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
+if [ -z "$code" ]; then
+    echo "  [FAIL] could not strip comments from $SRC with"
+    echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+    echo "         is reported as failed rather than silently skipped"
+    exit 1
+fi
+
+reset_body=$(printf '%s\n' "$code" | sed -n '/^am_status_t am_chipset_reset/,/^}/p')
+engine=$(printf '%s\n' "$code" | sed '/^am_status_t am_chipset_reset/,/^}/d')
+
+# --- (1) den_tick's position, by name -------------------------------
+order=$(printf '%s\n' "$code" \
+        | sed -n '/^am_status_t am_chipset_tick/,/^}/p' \
+        | grep -oE '(spr_tick|den_tick|blt_tick)\(chipset' \
+        | sed -E 's/\(chipset//')
+expected='spr_tick
+den_tick
+blt_tick'
+if [ "$order" = "$expected" ]; then
+    echo "  [PASS] am_chipset_tick calls den_tick AFTER spr_tick and BEFORE blt_tick"
+    echo "         (ADR-0037 D6): after the fetch engine and the Copper is a"
+    echo "         CONSTRAINT - the plane-1 landing must serialize in its own colour"
+    echo "         clock and a Copper MOVE at N must be seen at N - and before the"
+    echo "         blitter is DELIBERATE, so ADR-0036 D6's 'blt_tick is the last"
+    echo "         engine call' stays literally true"
+else
+    echo "  [FAIL] den_tick is not between spr_tick and blt_tick in am_chipset_tick."
+    echo "         Found:"
+    printf '%s\n' "$order" | sed 's/^/           /'
+    echo "         Expected:"
+    printf '%s\n' "$expected" | sed 's/^/           /'
+    FAIL=1
+fi
+
+# --- (2) ADR-0036's own check is untouched ---------------------------
+if [ -f "$BLT" ] && grep -q "blt_tick LAST" "$BLT" \
+        && grep -q "aud_tick|dsk_tick|ser_tick|bpl_tick|cop_tick|spr_tick|blt_tick" "$BLT"; then
+    echo "  [PASS] tests/check_blitter_structure.sh still carries ADR-0036 D6's own"
+    echo "         seven-engine order check, unmodified by this release - R0427 may"
+    echo "         not weaken a frozen release's guard (Manifest Sec 6.5). Its grep"
+    echo "         matches only those seven names, which is exactly why check (1)"
+    echo "         above exists (ADR-0037 D6's coverage note)"
+else
+    echo "  [FAIL] tests/check_blitter_structure.sh is missing or its engine-order"
+    echo "         check has been altered - ADR-0036 is frozen"
+    FAIL=1
+fi
+
+# --- (3) den_load's two call sites ------------------------------------
+n=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_load\(chipset\)')
+sites=$(printf '%s\n' "$engine" \
+        | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+               /(^|[^a-zA-Z_])den_load\(chipset\)/ { print fn }' \
+        | sed -E 's/.*[^a-zA-Z_](am_chipset_custom_write|bpl_tick)\(.*/\1/' \
+        | sort -u | tr '\n' ' ')
+if [ "$n" -eq 2 ] && [ "$sites" = "am_chipset_custom_write bpl_tick " ]; then
+    echo "  [PASS] den_load is CALLED from exactly TWO places, in exactly two"
+    echo "         functions - bpl_tick's plane-1 landing and am_chipset_custom_write's"
+    echo "         BPL1DAT case (ADR-0037 D6). It is the project's first direct"
+    echo "         cross-engine call and its blast radius is this count; a third site"
+    echo "         must be argued, not discovered"
+else
+    echo "  [FAIL] den_load is called $n times, in functions: $sites"
+    echo "         ADR-0037 D6 licenses exactly two, in bpl_tick and"
+    echo "         am_chipset_custom_write, and nowhere else"
+    FAIL=1
+fi
+
+# --- (4) the colour mask, at the write --------------------------------
+n=$(printf '%s\n' "$engine" | grep -cE 'chipset->den_color\[[^]]*\][[:space:]]*=')
+masked=$(printf '%s\n' "$engine" \
+         | grep -A2 -E 'chipset->den_color\[[^]]*\][[:space:]]*=' \
+         | grep -c 'AM_CHIPSET_COLOR_MASK')
+if [ "$n" -eq 1 ] && [ "$masked" -ge 1 ]; then
+    echo "  [PASS] den_color is assigned in exactly ONE place outside reset - the"
+    echo "         COLOR00-COLOR31 write case - and that assignment applies"
+    echo "         AM_CHIPSET_COLOR_MASK (ADR-0037 D1, C-DN6): F-DN4's bits 15-12 are"
+    echo "         \"Unused (set these to 0)\", and an unmasked \$F000 in a write-only"
+    echo "         register would be dead state splitting two behaviourally identical"
+    echo "         machines under the determinism memcmp"
+else
+    echo "  [FAIL] den_color has $n assignments outside reset and $masked of them are"
+    echo "         masked - ADR-0037 D1 licenses exactly one, masked"
+    FAIL=1
+fi
+
+# --- (5) every D1 field has its own reset line ------------------------
+missing=""
+for field in bplcon1 bplcon2 den_sr_left den_out den_hold den_line_vpos \
+             den_cur den_units den_done_vpos den_done_units; do
+    if ! printf '%s\n' "$reset_body" | grep -qE "chipset->$field[[:space:]]*="; then
+        missing="$missing $field"
+    fi
+done
+for field in den_color den_sr den_hist den_line den_code; do
+    if ! printf '%s\n' "$reset_body" | grep -qE "chipset->$field\["; then
+        missing="$missing $field[]"
+    fi
+done
+if [ -z "$missing" ]; then
+    echo "  [PASS] every ADR-0037 D1 field is assigned in am_chipset_reset - the ten"
+    echo "         scalars on their own lines and the five arrays through loops over"
+    echo "         their own indices. Reset may not memset the struct (\`initialized\`"
+    echo "         must survive) and one omission is a non-deterministic machine after"
+    echo "         a RESET instruction (C-DN6)"
+else
+    echo "  [FAIL] these Denise fields have no reset assignment:$missing"
+    FAIL=1
+fi
+
+# --- (6) the vertical window has one spelling -------------------------
+defs=$(printf '%s\n' "$code" | grep -cE '^static int bpl_vertical_open')
+callers=$(printf '%s\n' "$code" | grep -cE '[^a-zA-Z_]bpl_vertical_open\(chipset')
+complements=$(printf '%s\n' "$code" | grep -cE '\(~\(chipset->diwstop >> 15\)\)')
+if [ "$defs" -eq 1 ] && [ "$callers" -eq 2 ] && [ "$complements" -eq 1 ]; then
+    echo "  [PASS] bpl_vertical_open is defined ONCE and called TWICE - by bpl_tick"
+    echo "         since R0410 and by den_tick since R0427 - and node0071's V8 = /V7"
+    echo "         complement rule appears exactly once in the file. ADR-0037 D8"
+    echo "         forbids a second spelling, and node002C is why one serves both:"
+    echo "         \"the vertical bitplane DMA timing is identical to the display"
+    echo "         windows\""
+else
+    echo "  [FAIL] bpl_vertical_open: $defs definitions, $callers callers,"
+    echo "         $complements spellings of the V8 = /V7 complement (want 1, 2, 1)"
+    FAIL=1
+fi
+
+# --- (7) the header carries the new surface ---------------------------
+if grep -q 'AM_CHIPSET_BPLCON0_HOMOD' "$HDR" \
+        && grep -q 'AM_CHIPSET_BPLCON0_DBLPF' "$HDR" \
+        && grep -q 'AM_CHIPSET_BPLCON1_PF1H_MASK' "$HDR" \
+        && grep -q 'AM_CHIPSET_BPLCON1_PF2H_SHIFT' "$HDR" \
+        && grep -q 'AM_CHIPSET_BPLCON2_PF2PRI' "$HDR" \
+        && grep -q 'AM_CHIPSET_COLOR_MASK' "$HDR" \
+        && grep -q 'AM_CHIPSET_DEN_LINE_PERIODS' "$HDR" \
+        && grep -q 'am_display_line_t' "$HDR" \
+        && grep -q 'am_chipset_display_line' "$HDR"; then
+    echo "  [PASS] the header carries ADR-0037 D8's new surface: the BPLCON0"
+    echo "         HOMOD/DBLPF macros, BPLCON1's PF1H/PF2H and BPLCON2's PF2PRI, the"
+    echo "         12-bit colour mask, the 912-period bound, am_display_line_t and"
+    echo "         am_chipset_display_line"
+else
+    echo "  [FAIL] the header is missing one of ADR-0037 D1/D5/D8's macros, the"
+    echo "         am_display_line_t type or the am_chipset_display_line accessor"
+    FAIL=1
+fi
+
+exit $FAIL

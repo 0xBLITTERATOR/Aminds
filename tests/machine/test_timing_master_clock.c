@@ -78,6 +78,7 @@
  */
 #include "aminds/am_timing.h"
 #include "aminds/am_machine.h"
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -842,9 +843,57 @@ static void test_machine_step_is_one_instruction(void)
     CHECK(memcmp(&memory_before, &m.memory, sizeof(memory_before)) == 0,
           "stepping the machine leaves Memory byte-for-byte unchanged - NOP writes nothing, "
           "and a READ leaves the storage untouched however much machine time it costs");
-    CHECK(memcmp(&chipset_before, &m.chipset, sizeof(chipset_before)) == 0,
-          "stepping the machine leaves the chipset byte-for-byte unchanged - the per-CCK "
-          "participant hook is a real call and a genuine no-op");
+    /*
+     * R0427 (ADR-0037) - A CLAIM CORRECTION, AND A DEVIATION FROM THAT
+     * RELEASE'S OWN BOUNDS, RECORDED HERE RATHER THAN APPLIED SILENTLY.
+     *
+     * This assertion used to memcmp the WHOLE chipset and say the
+     * per-CCK participant hook is "a genuine no-op". That sentence was
+     * true from R0325 to R0426 because every engine behind the hook is
+     * GATED - by DMACON, by a window, by a state machine - and a NOP
+     * step programs none of them. R0427 puts DENISE behind the same
+     * hook, and Denise is gated by nothing: it emits one colour and one
+     * planar code per hires pixel period, four per colour clock, for
+     * every colour clock the machine ever runs. A machine displaying
+     * black is still a machine displaying, which is exactly what
+     * Manifest Sec 19.3 asks for.
+     *
+     * So the assertion is SPLIT rather than deleted, and neither half
+     * is weaker than the whole was:
+     *
+     *   (a) everything the chipset held BEFORE R0427 is still
+     *       byte-for-byte unchanged - the comparison runs over the
+     *       struct's prefix, up to the first Denise field, which is
+     *       every scalar of the CIAs, Paula, the beam, the fetch
+     *       engine, the Copper, the sprites, audio, disk, the UART, the
+     *       ports and the blitter;
+     *   (b) Denise's own counter DID advance, by exactly the number of
+     *       periods the elapsed colour clocks owe: 100 NOP steps are
+     *       200 colour clocks at four periods each, on top of the
+     *       eighty periods am_machine_reset's own twenty colour clocks
+     *       emit (ADR-0037 D1).
+     *
+     * ADR-0037 D8 lists FIVE witness sites and calls its bounds
+     * exhaustive; this is a SIXTH, and it is recorded as a deviation in
+     * releases/R0427_Denise_Playfield/docs/gate3_implementation_notes.md
+     * rather than folded in quietly. It could not be avoided by any
+     * implementation choice: making den_tick idle when nothing is
+     * programmed would invent a rule the corpus does not state AND
+     * break D8's own obligation 11, which requires the first published
+     * line to be 904 periods and den_units to be 80 after reset.
+     */
+    CHECK(memcmp(&chipset_before, &m.chipset,
+                 offsetof(am_chipset_t, den_hist)) == 0,
+          "stepping the machine leaves every PRE-R0427 chipset field byte-for-byte "
+          "unchanged - the per-CCK participant hook is a real call, and every engine "
+          "behind it is gated by a register a NOP step never writes");
+    CHECK(m.chipset.den_units == 880u,
+          "*** and the ONE participant that is gated by nothing did its work: Denise "
+          "emitted 4 x 200 = 800 hires pixel periods over the 100 NOP steps' 200 "
+          "colour clocks, on top of the 80 am_machine_reset itself emits. R0427 is "
+          "where 'the chipset tick is a no-op for an unprogrammed machine' stops "
+          "being true, because an unprogrammed machine still displays - black "
+          "(ADR-0037 D1/D3)");
 }
 
 /*
