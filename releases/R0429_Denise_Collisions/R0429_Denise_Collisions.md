@@ -1,12 +1,11 @@
 # R0429 — Denise, part 3: collision detection (CLXCON / CLXDAT)
 
 **Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
-Gate 0 complete; Gate 1 ADR-0039 drafted; Gate 2 attempt 1 (blind Opus)
-FAIL with bounded remediation — two blockers (the D5 site list
-enumerated not swept; the reset-state $0001 never stated), ten
-conditions, the mechanism endorsed — remediation applied, attempt 2
-launched blind. The third and last release of the Denise phase.
-**Date opened:** 2026-09-03. Written at kickoff (Manifest §30.3).
+Gate 0 complete; Gate 1 ADR-0039 drafted; Gate 2 attempts 1 and 2 (blind
+Opus) FAIL with bounded remediation, both remediated (attempt 2 proved
+the reset-state CLXDAT = $0001 by probe and completed the sweep);
+attempt 3 launched blind. The third and last release of the Denise
+phase. **Date opened:** 2026-09-03. Written at kickoff (Manifest §30.3).
 **Milestone:** Custom Chipset. **ADR:** a new ADR (Gate 1), blind-reviewed
 (Gate 2), ratified before implementation (§4.1, §6.3). **Model policy:**
 decided once by Gate 0's dependency analysis (below): Opus for Gates 2
@@ -44,9 +43,11 @@ light pen; genlock; physical output; bare-metal validation (none).
 ## Constraints
 
 As R0427/R0428 (§7.3, §6.4, §7.2, §6.5: `den_tick` extended at one
-point after `den_sprites`; nothing else refactored); invariance: every
-pre-R0429 suite green and unmodified except claim corrections D8 lists;
-determinism (two u16 scalars).
+point after `den_sprites`; nothing else refactored);
+determinism (two u16 scalars); invariance: every pre-R0429 suite green
+and unmodified except the claim corrections ADR-0039 D5 lists (three
+suites, four assertions/sentences — *Gate 2 attempt 2, C5* corrected a
+stale "D8" pointer).
 
 ## Expected behaviour
 
@@ -75,5 +76,10 @@ Unchanged.
 - **Gate 2 (2026-09-03, in progress):** attempt 1 blind Opus — FAIL with
   bounded remediation (B1 the site list enumerated not swept — two live
   assertions in the R0427/R0428 suites; B2 the reset-state $0001;
-  C1–C10), all applied; attempt 2 launched blind. **Gate 3/4/5:** as
-  R0428.
+  C1–C10), all applied. Attempt 2 blind Opus — FAIL with bounded
+  remediation (B1 the sweep still incomplete — a phantom quote, the
+  second decode-table site, `test_ports.c`, ADR-0028's C-13, the
+  168-hit CPU "collision" false-positive family unnamed; B2 the $0001
+  fact not propagated — both frozen suites go red, four "bit not set"
+  oracles need clearing reads; C1–C7), all applied; attempt 3 launched
+  blind. **Gate 3/4/5:** as R0428.

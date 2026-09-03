@@ -154,11 +154,14 @@ formed under CLXCON.
 
 ### F-CX6 — What the corpus does NOT say (A-v)
 
-(a) Whether collisions register outside the display window: node015B
-speaks of "pixel positions on the screen" and R0427's planar codes are
-0 outside the window (border), so playfield collisions cannot occur
-there; sprite-sprite overlap outside the window is a silence →
-convention C-CX1. (b) The exact instant a bit becomes readable relative
+(a) Whether collisions register outside the display window: a SILENCE
+— node015B's "on the screen" qualifies its display sentence ("For each
+of the pixel positions on the screen, the color of the highest priority
+object is displayed"), and its collision sentence carries no window
+qualifier (*Gate 2 attempt 2, C1* corrected this record's first
+reading); R0427's planar codes are 0 outside the window (border), so
+playfield collisions cannot occur there; sprite-sprite overlap outside
+the window → convention C-CX1. (b) The exact instant a bit becomes readable relative
 to the pixel: silence → the period it occurs (C-CX2). (c) Whether a CPU
 read and a same-cycle collision race: the read returns the bits as of
 its cycle and clears them; a collision in the same colour clock after

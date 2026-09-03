@@ -1203,7 +1203,19 @@ Copper is stopped by the below-$040 offset gate, not the class; C6 the
 period's locals, not the buffers, are the inputs; C7 the ADR
 annotation targets named and `docs/adr/` swept; C8 the record's
 figure sentence; C9 growth vs the compiler's figure; C10 the register
-rows closed/opened named — all applied 2026-09-03; attempt 2 launched
+rows closed/opened named — all applied 2026-09-03; attempt 2 FAIL with
+bounded remediation: B1 the sweep still incomplete (a phantom pre-R0427
+quote; the real second decode-table site; `test_ports.c`'s scoped
+READ_EFFECT check; ADR-0028's C-13 rule text; ADR-0032/0033 clauses;
+the 168-hit CPU/dispatch "collision" false-positive family now named);
+B2 the $0001 reset fact not propagated — the R0428 suite's collision
+check goes RED (timed bus cycles tick Denise before the read), the
+R0427 suite needs two assertions edited, obligations 1/2/3/7 get
+clearing reads and "any in-window period"; C1 the Alternatives' node015B
+over-reading; C2 DENISEID is node0060's one read row above $040; C3
+C-DS4 re-rowed, not closed; C4 owners/triggers for the two standing
+facts; C5 the release document's stale "D8"; C6 three guard comments;
+C7 the bound-guard clause — all applied 2026-09-03; attempt 3 launched
 blind).** The Denise phase's last element:
 CLXCON ($098) and CLXDAT ($00E, the window's second READ_EFFECT register)
 computed per hires period inside `den_tick` from R0427's planar codes and
