@@ -4,8 +4,12 @@
   (blind Opus, `releases/R0428_Denise_Sprites/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — two blockers B1–B2, eleven
   conditions C1–C11, the architecture endorsed — all applied in this
-  revision, marked "*Gate 2 attempt 1: Bn/Cn/On*"**; awaiting the fresh
-  blind attempt 2 and Francesco's ratification (Manifest §4.1, §6.3).
+  revision, marked "*Gate 2 attempt 1: Bn/Cn/On*"**; **Gate 2 attempt 2
+  (blind Opus, `gate2_review_attempt2.md`) returned FAIL with bounded
+  remediation — two blockers B1–B2 (the sprite/window offset is 0, not
+  +65; C-DS7 had no mechanism), six conditions C1–C6 — all applied,
+  marked "*Gate 2 attempt 2: Bn/Cn*"**; awaiting the fresh blind attempt
+  3 and Francesco's ratification (Manifest §4.1, §6.3).
   Model: drafted on the session's model; the Gate Model Policy escalates
   R0428 to Opus for Gates 2 and 3 by Gate 0's dependency analysis.
   Release document: `releases/R0428_Denise_Sprites/R0428_Denise_Sprites.md`.
@@ -54,9 +58,10 @@ analysis): eight per-channel comparator/serializer pairs running at
 lores-pixel resolution inside the hires-period pipeline; the attach
 mechanism, which turns two channels into one four-bit object; the video
 priority resolver, whose relations are not transitive and whose one
-worked case the manual resolves in prose (F-DS6); and a coordinate
-relation between sprite HSTART and the display window that the corpus
-gives only through two worked examples (F-DS4, C-DS1).
+worked case the manual resolves in prose (F-DS6); and the sprite
+coordinate axis, which chapter 4's prose states in halved units and the
+manual's own moving-sprite program settles (F-DS4, C-DS1 — *Gate 2
+attempt 2: B1*).
 
 ## Decisions
 
@@ -113,12 +118,21 @@ state (§14.2, §15.6).
    F-DS3/F-DS9; on odd q the latches hold).** For each channel n:
    - **Match.** HSTART_n := ((`spr_pos[n]` & $FF) ≪ 1) | (`spr_ctl[n]` &
      1) (F-SP3/F-DS4, nine bits of lores pixels). If `spr_armed[n]` and
-     p == HSTART_n + 65 (**C-DS1**: the sprite coordinate origin sits 65
-     lores positions left of the window coordinate's — F-DS4's
-     derivation from "pixel 64" ↔ DIWSTRT $81 and the spaceship's HSTART
-     192 for H = 128): `spr_sr_a[n]` := `spr_data[n]`, `spr_sr_b[n]` :=
-     `spr_datb[n]`, `spr_sr_left[n]` := 16 (node0040: "When a horizontal
-     comparison occurs, the buffers are dumped into shift registers").
+     **p == HSTART_n** — the sprite comparator and the display-window
+     comparator share ONE lores beam axis, offset 0 (*Gate 2 attempt 2:
+     B1* — the Gate 1 draft added 65 from chapter 4's "pixel 64"; the
+     corpus decides for 0: node00B1 and node006F declare one (0,0) axis
+     for sprites and the window, in which the window's edge is DIWSTRT
+     $81 = 129; node02D2's own comment calls that value "Horizontal
+     start * 2 in low byte", i.e. chapter 4's "64" is the register value
+     HALVED — the POS byte SH8-1, not a lores position; and node02D3,
+     sprite_move.asm, bounces the ship over POS bytes 64…215 = HSTART
+     128…430 against the 129…448 window, touching both edges under
+     offset 0 and running off the line under +65; C-DS1 keeps only the
+     ±1 pipeline residual the corpus cannot settle): `spr_sr_a[n]` :=
+     `spr_data[n]`, `spr_sr_b[n]` := `spr_datb[n]`, `spr_sr_left[n]` :=
+     16 (node0040: "When a horizontal comparison occurs, the buffers are
+     dumped into shift registers").
      A match while a converter is still shifting reloads it (C-DS2).
      The comparison is an EQUALITY at one lores position per line
      (F-DS13); an unarmed channel never matches (node0040: "Writing to
@@ -150,9 +164,14 @@ state (§14.2, §15.6).
    is R0427's `rgb` and D4 is skipped.
 4. **D4's resolution** produces the period's colour.
 
-The 65 in step 1 is the only constant this release adds; D3's comparison
-could equivalently be written HSTART_n == p − 65, and the ADR states it
-once.
+This release adds NO constant (*B1*: the Gate 1 draft's 65 is
+withdrawn). **Line boundary (*B2*):** the sprite converters are NOT reset
+at hpos 0 — they keep shifting across the boundary exactly as R0427's
+serializers do (ADR-0037 D3: "Nothing else resets: serializers keep
+draining"); node00C8's "continues until all 16 bits have been
+transferred" is unconditional and no source mentions a line-end clamp,
+so a sprite matching near the line's end spends its remaining pixels at
+the next line's first positions (C-DS7, restated).
 
 ### D4 — Video priority: the resolver, from Table 7-2 and node0159's own case
 
@@ -266,8 +285,10 @@ with these bounds, exhaustive:
   `rgb` and `code`, so `den_sprites` never re-derives ADR-0037 D4 step
   1's odd/even split — ONE spelling (*C2*; re-extracting pf1/pf2 from
   `code` inside `den_sprites` is forbidden); the accessor fills
-  `sprites`; `bpl_tick`, `cop_tick`, `spr_tick`, `blt_tick`, the decode
-  table: untouched;
+  `sprites` — pf1/pf2 are DEFINED in every mode: the odd/even codes in
+  dual-playfield mode, 0 otherwise (D4's single-playfield branch never
+  reads them — *attempt 2 C3*); `bpl_tick`, `cop_tick`, `spr_tick`,
+  `blt_tick`, the decode table: untouched;
 - **the claim sites R0428 falsifies, SWEPT (*B1*), each with its
   disposition — all comment or message edits, no behaviour change:**
   `src/machine/am_chipset.c` — the sprite engine's block comment
@@ -288,6 +309,14 @@ with these bounds, exhaustive:
   an R0428 entry, and its R0427 entry's "There is still no sprite pixel,
   no priority and no collision (R0428/R0429)" is DATED history, left as
   written with this reason (ADR-0037 D2's chronicle precedent).
+  Three more sites from attempt 2's sweep (*C2*): `am_chipset.c`'s
+  C-DN5 comment ("node00BE's vertical bar … is R0428's") → present
+  tense ("is R0428's, rendered by `den_sprites`"); `am_chipset.h`'s
+  `spr_armed` entry's "R0427 makes the PLAYFIELD pipeline and merges no
+  sprite pixel … so this field is still consumed by nothing" → consumed
+  (the whole entry reworded, not only its first line); the R0412
+  chronicle entry's "not sprite pixels" — DATED history, left with this
+  reason (the chronicle rule covers R0412 and R0427 alike).
   `tests/machine/test_sprite_dma.c` — a WITNESS SITE (it already is one
   from R0427's D8): its header's "because it does not exist yet (F-SP11)
   … `spr_armed` and HSTART are STORED AND NOT CONSUMED" → reworded
@@ -316,8 +345,11 @@ with these bounds, exhaustive:
 Gate 4 acceptance, white-box on the Display Representation:
 
 1. **sprite_display.asm as a real program** (the R0427 method): the
-   spaceship (node00BD's data) at V = 65, H = 128: lines 109–113 (VSTART
-   $6D), lores positions 257–272 (HSTART 192 + 65) show node00BC's codes
+   spaceship (node00BD's data): lines 109–113 (VSTART $6D), **lores
+   positions 192–207** (HSTART 192 = POS byte $60 ≪ 1; the listing's own
+   "V = 65, H = 128" comment is the manual's halved horizontal
+   arithmetic — the ship lands 63 lores pixels into the window, *B1*)
+   show node00BC's codes
    → COLOR17 $0FF0 / COLOR18 $00FF / COLOR19 $0F0F, code-0 pixels
    showing the playfield (bitplane $FFFF → COLOR01 $0000) and, outside
    the window, the border $0008; BPLCON2 $0024 puts the sprite in front
@@ -353,11 +385,20 @@ Gate 4 acceptance, white-box on the Display Representation:
    after the match does nothing until the next line (equality, F-DS13);
    a second match within the same line (POS rewritten to a position
    still ahead) reloads (C-DS2).
-8. **Coordinate relation (C-DS1):** HSTART 64 puts the sprite's first
-   pixel at lores position 129 = DIWSTRT $81's first window pixel;
-   HSTART h + 1 moves it one lores pixel; SH0 is that bit.
+8. **Coordinate axis (C-DS1, *B1*):** HSTART 129 puts the sprite's
+   first pixel at lores position 129 = DIWSTRT $81's first window pixel;
+   HSTART 128 puts it one pixel left of it, clipped; SH0 moves it one
+   lores pixel. **node02D3's own limits as a second oracle:** with
+   sprite_move.asm's constants, POS byte 64 (HSTART 128) leaves the
+   leftmost pixel one position outside the window and byte 215 (HSTART
+   430) leaves the rightmost three positions inside it (445 < 448) — the
+   cheapest regression test for the axis.
 9. **HAM hold (C-DS9):** a HAM line with a sprite over it — the pixels
    right of the sprite are what they would be without the sprite.
+9b. **Line-end crossing (C-DS7, *attempt 2 B2/C5*):** a sprite matching
+   at lores 450 emits its first pixels at the end of line N and the
+   remainder at positions 0… of line N+1, presence recorded in both
+   published lines, no reset at the boundary.
 9a. **Three one-assertion cases (*C8*):** ATT set in an EVEN channel's
    CTL has no effect (node003F: "odd sprites"); under attach `den_spr`
    still carries each channel's OWN presence bit (C-DS4 — the even
@@ -376,13 +417,13 @@ Gate 4 acceptance, white-box on the Display Representation:
 
 | id | convention | trigger |
 |---|---|---|
-| C-DS1 | sprite HSTART h displays from lores position h + 65 (F-DS4's two worked coordinate systems: 64 ↔ DIWSTRT $81 = 129; the spaceship's HSTART 192 for "H = 128"). **The evidence against, recorded (*C3*):** (i) the offset-0 reading — one beam axis shared by the sprite and DIW comparators, chapter 4's "0 to 447 / 64 to 383" being a user coordinate system — is the natural hardware hypothesis; (ii) node00B2's "from 0 to 447" is nearly a whole line of lores positions (455), and under +65 the chapter's stated maximum lands at 512, off the line's end; (iii) node00B4 calls 64 and 44 "normal" values, and if the manual rounds a true 65 the offset is 64 and every model sprite sits one lores pixel right of the hardware's. What decides for +65 here: 44 is exact against $2C (the vertical origins coincide, so the chapter's numbers are not loose), 64 is used arithmetically ("94 + 64 = 158"), and the offset-0 and offset-1 readings put the chapter's "normally visible" left-edge sprite (h = 64) inside horizontal blanking (F-DS4) (D3) | a hardware capture aligning a sprite's left edge with the window's — the single photograph that settles it; until then the row stands over three named alternatives |
+| C-DS1 | the sprite comparator and the display-window comparator share ONE lores beam axis — HSTART h displays from lores position h (offset 0); what the corpus cannot settle is a ±1 pipeline offset in Denise's sprite path (D3). *History (*attempt 1 C3, attempt 2 B1*): the Gate 1 draft derived +65 from chapter 4's "pixel 64" against DIWSTRT $81; the corpus decides for 0 — node00B1/node006F's shared (0,0) axis, node02D2's "Horizontal start * 2 in low byte" (chapter 4's 64 is the halved register value, the POS byte), and node02D3's bounce limits (POS bytes 64…215 touch the 129…448 window's edges under 0 and run off the line under +65); chapter 4's "add 64"/"H = 128" prose is a RECORDED OUTLIER (F-DS4, the record's Family-B table)* | a hardware capture aligning a sprite's left edge with the window's — settles the ±1 residual |
 | C-DS2 | a match while a converter is shifting reloads it (D3) | hardware trace of a POS rewrite mid-shift |
 | C-DS3 | attached pair with one channel absent: the four-bit rule with the absent channel's bits 0 — node00C6's revert sentence generalised (D3) | hardware capture |
 | C-DS4 | presence per channel = its own code ≠ 0, attach or not, recorded on every period, window-independent (D3, D5) | R0429's Gate 0 |
 | C-DS5 | mid-line POS/CTL/DATA/DATB/BPLCON2 writes take effect at the next period (D2) | hardware trace |
 | C-DS6 | no separate sprite pipeline latency: alignment to the playfield is C-DS1 alone (D3) — so sprite/playfield registration rests on the SUM of C-DS1 and R0427's C-DN10 (the playfield's 6-period tap), and the trigger tests that sum, not either alone (*O5*) | hardware trace of a sprite's edge against a bitplane edge |
-| C-DS7 | a sprite whose 16 pixels cross the line's end is cut at the line (D3) | hardware capture |
+| C-DS7 | a sprite whose 16 pixels cross the line's end continues into the next line's first positions — the converters have no line-end reset, R0427's boundary rule applied unchanged (D3; *attempt 2 B2*: the Gate 1 row said "cut", which D3 never implemented) | hardware capture of a sprite matched near the line's end |
 | C-DS8 | ATT, PF1P/PF2P/PF2PRI read per period (D3, D4) | hardware trace |
 | C-DS9 | the HAM hold follows the playfield path's colour, not the merged colour (D4) | a hardware capture of a HAM line with a sprite over it |
 
@@ -405,9 +446,14 @@ Gate 4 acceptance, white-box on the Display Representation:
   (D4, C-DS9). Rejected.
 - **Consuming SRC-3's bit 3.** It is ECS's SHSH0 (F-DS12); on OCS no
   meaning. Rejected.
-- **Deriving the 65 from a hardware model of Denise's counter.** No
-  such counter is in the corpus; the two worked coordinate systems are
-  what the manual gives, and the offset is recorded with its trigger.
+- **A +65 sprite/window offset** (the Gate 1 draft, from chapter 4's
+  "pixel 64"). Rejected at Gate 2 attempt 2 on node00B1/node006F,
+  node02D2's halving comment and node02D3's bounce limits (C-DS1's
+  history). Recorded here because it was ratified in no version and
+  must not return from the same chapter-4 prose.
+- **A line-end clamp for sprite converters** (the Gate 1 draft's C-DS7
+  wording). No source; R0427's boundary rule already says serializers
+  keep draining. Rejected (D3, C-DS7).
 
 ## Consequences
 
@@ -426,6 +472,8 @@ Gate 4 acceptance, white-box on the Display Representation:
   (C-DN8's trigger).
 - ADR-0028's F-SP11 loses its first element; `spr_armed`, HSTART and
   ATT are consumed at last; ADR-0028 and ADR-0037 annotated.
+- No new constant enters the model: the sprite axis is the window's
+  (C-DS1), the only numbers being the manual's register encodings.
 - Kickstart 1.3's pointer (a sprite) becomes visible when the Historical
   Boot milestone reaches it.
 

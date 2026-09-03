@@ -65,7 +65,11 @@ clipped|arm(ed|s)? the sprite|CLXCON|CLXDAT|collision
 ```
 
 **156 of 745 nodes** have body hits; every one is dispositioned below.
-Nothing was excluded by chapter or relevance.
+Nothing was excluded by chapter or relevance. Four nodes cited in the
+Findings carry no sweep term and are R0427's inherited sources, read
+there and re-read here: node004C (Copper horizontal resolution and
+blanking), node0070 (DIWSTRT $81), node0072 (the DDF/DIW arithmetic),
+node02D4 (Figure 6-9) (*attempt 2 C1*).
 
 **A-iv-quater (figures by link).** Chapter 4's thirteen figures
 (node01AD: 4-1 … 4-13) are ASCII inside their nodes except **4-11
@@ -130,7 +134,7 @@ cycle $38" drawn at $40.
 | node0063 | 3 / About Amiga Playfields / How Amiga's Video Display is Produced (2) | CONSULTED — colour indirection |
 | node0067 | 3 / / Bitplanes and Color / The Color Table (1) | CONSULTED — off-topic hit (read at the hit; no sprite-video fact) |
 | node006B | 3 / / Allocating Memory for Bitplanes / NTSC Example of Bitplane Size (1) | CONSULTED — off-topic hit (read at the hit; no sprite-video fact) |
-| node006F | 3 / Forming Basic Playfield / Defining the Size of the Display Window (1) | CONSULTED — off-topic hit (read at the hit; no sprite-video fact) |
+| node006F | 3 / Forming Basic Playfield / Defining the Size of the Display Window (1) | **USED** — F-DS7 (sprites are clipped by the display window: "affects the entire display area, including the border and the sprites"; "You cannot display objects outside of the defined display window") and F-DS4 (the shared (0,0) axis with $81 as the first horizontal position) — *attempt 2 C1 corrected an "off-topic" disposition that contradicted the findings citing it* |
 | node0078 | 3 Playfield Hardware / Forming a Dual-playfield Display (3) | CONSULTED — dual playfield (R0427) |
 | node007A | 3 / Dual-playfield Display / Color Registers in Dual-Playfield Mode (6) | CONSULTED — dual playfield colours (R0427) |
 | node007B | 3 / Dual-playfield Display / Dual-Playfield Priority and Control (12) | **USED** — F-DS6 (PF2PRI; "You can also control the relative priority of playfields and sprites") |
@@ -328,20 +332,36 @@ pixel 383" horizontally and "from line 44 to line 243" vertically
 (node00B2/node00B3 — 320 × 200), and the same window is written as
 DIWSTRT $2C81 / DIWSTOP $F4C1 by sprite_display.asm (node02D2) and by
 chapter 3 (node0070/0071: HSTART $81 = 129, VSTART $2C = 44). Vertically
-the origins coincide (44 = 44). Horizontally the window's left edge is
-sprite X 64 and DIW position 129, and the spaceship "at H = 128" is
-encoded HSTART 192 = 128 + 64 (node00BD's `$6D60,$7200`: SH8-1 = $60) —
-so **a sprite HSTART h places the sprite's leftmost pixel at lores
-position p = h + 65 in R0427's window coordinates** (129 − 64). This
-offset is a DERIVATION from the two coordinate systems' worked values,
-not a printed constant; recorded as C-DS1 with a hardware trigger, with
-the alternative reading named (the chapter's 64/44 "normal" values being
-approximate — but 44 is exact against $2C, and 64 is used arithmetically
-in "94 + 64 = 158", so the chapter treats it as exact). A consequence
-worth stating: the +65 reading keeps a "normal" left-edge sprite (h =
-64) at p = 129, outside horizontal blanking; a +1 reading would put it
-at p = 65 = colour clock 32, inside blanking ($0F–$35, node004C) — so
-the chapter's own "normally visible" claim discriminates.
+the origins coincide (44 = 44). Horizontally chapter 4 says the window's
+left edge is "pixel 64" while the register holds $81 = 129.
+
+*Gate 2 attempt 2, B1 — RE-ADJUDICATED. The first version of this
+finding derived "p = h + 65" from those two numbers. The corpus decides
+for offset 0, on four strands the first version did not weigh:* (1)
+node00B1 (this record's own F-DS4 source) and node006F (chapter 3)
+declare ONE coordinate system — "Position (0,0), where X = 0 and Y = 0,
+is the upper left-hand corner of the display" / "the coordinates begin
+at (0,0) in the upper left-hand corner of the screen, the first
+horizontal position normally used is $81" — the same drawing (Figures
+4-1 and 3-9), the same "low resolution, non-interlaced" unit; in that
+one system the window's edge is 129. (2) The vertical case shows chapter
+4's offsets are raw register values where they can be checked (44 = $2C);
+horizontally 64 is 129 halved, and node02D2's own comment on `MOVE.W
+#$2C81,DIWSTRT` says so: "Horizontal start * 2 in low byte" — chapter
+4's "64" is the POS-byte figure (SH8-1 = HSTART ≫ 1), not a lores
+position. (3) node02D3 (sprite_move.asm) bounces the ship "whenever it
+reaches an edge" over POS bytes 64…215 = HSTART 128…430 (16 wide:
+128–143 … 430–445) against the 129…448 window: under offset 0 it touches
+the left edge (one pixel clipped) and stops three pixels short of the
+right; under +65 it would sit 64 pixels inside on the left and run off
+the 455-position line for the last part of every sweep. (4) Under offset
+0 chapter 4's X = 0 is the beam counter's 0 (node00B1); under +65 it sat
+in horizontal blanking. The first version's discriminator ("a sprite at
+X = 64 would be inside blanking under offset 0") assumed the chapter's
+64 was on the true axis — the point in dispute. **So: HSTART h displays
+from lores position h; chapter 4's "add 64" / "H = 128" prose is a
+RECORDED OUTLIER (the halved figure); C-DS1 keeps only the ±1 pipeline
+residual the corpus cannot settle, with the same hardware trigger.**
 
 ### F-DS5 — Colour codes, registers, attachment (node00BC, node00B9, node00C8, node00B7, node00C2, node00D0, node00C6, node00CE, node00BB, node00C4, node0053)
 
@@ -490,6 +510,10 @@ screen display. This arms the sprite horizontal comparators" — the
 sprite slots are $15–$33 (colour clocks 21–51, lores positions 42–102),
 all before the first visible position of any standard window; so the
 line's DATA/DATB are in place before the comparison that displays them.
+*(Attempt 2 C6: with offset 0 an HSTART of 42–102 would place the
+comparison INSIDE the sprite DMA region itself; the model is
+well-defined either way because `spr_tick` lands the words before
+`den_tick` compares in the same colour clock — D6's constraint.)*
 
 ## Family B — conflicts and outliers
 
@@ -498,7 +522,7 @@ line's DATA/DATB are in place before the comparison that displays them.
 | Figure 6-9's "five clocks … $45" | vs node0072's arithmetic and the standard DDF/DIW pairs (R0427 F-DN7) | arithmetic governs (a worked system over a single box); recorded against C-DN10 (F-DS11) |
 | Figure 4-13's second "ARM" label near the DATB load decode | vs node0040/node00C7/node00C8 (DATA arms) | text ×3 governs; DATA arms |
 | node00C8's "Comparator" bullet: "compares the value of the beam counter to the Y value in the position register SPRxPOS … the comparator issues a load signal to the serial-to-parallel converter" | vs Figure 4-13 (the comparator is against SPRxPOS horiz.), node0040 ("whenever the beam counter equals the sprite horizontal position value") and node00C8's own later bullets | the horizontal reading governs for the per-line load (figure + register summary + the node's own detail bullets); the Y comparison is the DMA channel's VSTART test (F-SP4) — *Gate 2 attempt 1, C5* |
-| chapter 4's window "pixel 64 to 383" | vs DIWSTRT $81 = 129 for the same edge | two coordinate systems; the +65 relation derived (F-DS4, C-DS1) |
+| chapter 4's horizontal offset 64 ("pixel 64 to 383", "94 + 64 = 158", "H = 128" for HSTART 192) | vs chapter 3's $81 = 129 on the SHARED (0,0) axis (node00B1, node006F), node02D2's "Horizontal start * 2 in low byte", node02D3's bounce limits | the register-level and program-level statements govern: offset 0; chapter 4's "add 64" is a RECORDED OUTLIER — the halved (POS-byte) figure (F-DS4 re-adjudicated at Gate 2 attempt 2, B1) |
 | node00CE "only when their edges overlay one another" | vs node00C6's revert rule (17–19 / 20, 24, 28) | the same four-bit rule with the partner's bits 0; no overlap test (F-DS5) |
 | SRC-3 (CTL bit 3) | node00BB "6-3 make zero" vs node003F "06-04" | ECS's SHSH0 explains the gap; still not consumed (F-DS12) |
 | node00B2 "X … from 0 to 447" | vs nine bits (0–511) | the usable range as the chapter states it; the register holds nine bits; no model rule rests on 447 |
@@ -507,13 +531,13 @@ line's DATA/DATB are in place before the comparison that displays them.
 
 | id | convention (proposed) | adjacent source | trigger |
 |---|---|---|---|
-| C-DS1 | sprite HSTART h → lores position h + 65 in the window's coordinates (F-DS4's derivation) | the two worked coordinate systems | a hardware capture aligning a sprite's left edge with the window's edge |
+| C-DS1 | sprite HSTART h → lores position h (one axis with the window; offset 0); the ±1 pipeline residual is what stays conventional (F-DS4 as re-adjudicated) | node00B1/node006F, node02D2, node02D3 | a hardware capture aligning a sprite's left edge with the window's edge |
 | C-DS2 | a second comparator match while a converter is still shifting reloads it (node00C8's "does not begin again until the next time this converter is loaded") | F-DS3 | hardware trace of a POS rewrite mid-shift |
 | C-DS3 | ATT with the partner unarmed: the four-bit rule with the partner's bits 0 (F-DS5's revert case, generalised to "not present") | node00C6 | hardware capture |
 | C-DS4 | per-period sprite presence recorded as one bit per sprite (model choice for R0429) | node015C's pairing | R0429 |
 | C-DS5 | mid-line POS/CTL/DATA/DATB/BPLCON2 writes take effect at the next period (C-DN1's shape) | node00C7 "at any time" | hardware trace |
 | C-DS6 | the sprite pixel and the playfield pixel are aligned by C-DS1 alone; no separate sprite pipeline latency | none | hardware trace |
-| C-DS7 | a sprite whose HSTART + 16 crosses the line's end is cut at the line (no wrap) | none | hardware capture |
+| C-DS7 | a sprite whose HSTART + 16 crosses the line's end continues into the next line's first positions — the converters have no line-end reset (ADR-0037's boundary rule; *attempt 2 B2* replaced the first version's "cut") | node00C8's unconditional 16-bit run | hardware capture of a sprite matched near the line's end |
 | C-DS8 | ATT is read from the odd sprite's CTL per pixel; PF1P/PF2P/PF2PRI per pixel | node0159 | hardware trace |
 
 ## Inherited items, disposed

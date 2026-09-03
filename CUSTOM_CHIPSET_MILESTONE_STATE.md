@@ -1001,19 +1001,20 @@ does). Inherits the odd free slots $35/$37, the slot-request scalar
 question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
-**R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW +65 coordinate relation derived, the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 (ADR-0038) DRAFTED 2026-09-03, Gate 2 IN
-PROGRESS (attempt 1 FAIL with bounded remediation, remediated; attempt 2
-launched blind).** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
+**R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW coordinate relation derived (+65 at Gate 0, corrected to offset 0 at Gate 2 attempt 2), the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 (ADR-0038) DRAFTED 2026-09-03, Gate 2 IN
+PROGRESS (attempts 1 and 2 FAIL with bounded remediation, both
+remediated; attempt 3 launched blind).** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
 D1 eight converter pairs + a held two-bit latch + a per-period presence
-buffer; D3 the sprite phase inside `den_tick` between R0427's steps 4
-and 6 (equality match at lores position HSTART + 65 — C-DS1 — load,
+buffer; D3 the sprite phase inside `den_tick` between R0427's steps 5
+and 6 (equality match at lores position HSTART — one axis with the
+window, offset 0, after attempt 2's B1 — load,
 shift once per lores pixel, attach as one four-bit object per pair);
 D4 the priority resolver from Table 7-2 and node0159's worked cyclic
 case (sprite in front of PFn iff group < PFnP; the playfields not beaten
 by the sprite decide, PF2PRI between two; single playfield uses PF2P);
 the HAM hold follows the playfield path (C-DS9, ADR-0037 C-DN2 to be
 annotated); D5 `den_spr` and the accessor's third pointer; D6 `spr_tick`
-< `den_tick` a constraint; D8 bounds and eleven Gate 4 obligations
+< `den_tick` a constraint; D8 bounds and thirteen Gate 4 obligations
 (sprite_display.asm as a program, attachment, Figure 7-3, clipping, the
 vertical bar, manual mode, C-DS1); C-DS1–C-DS9. **Gate 2 attempt 1
 (blind Opus, `gate2_review_attempt1.md`): FAIL with bounded remediation —
@@ -1034,7 +1035,22 @@ inert, `den_spr` layout under attach, mid-line BPLCON2); C9 the
 `sprites` pointer's reader named (the host harness); C10 the structural
 check already asserts the order, the merge is after step 5; C11 the
 four-element F-SP11 accounting; O2 the Figure 6-9 halves' paths stated;
-O5–O7 folded. All applied 2026-09-03.** The
+O5–O7 folded. All applied 2026-09-03. **Attempt 2 (blind Opus,
+`gate2_review_attempt2.md`): FAIL with bounded remediation — attempt 1's
+B1/B2 and ten of eleven conditions verified closed (the growth compiled:
+1,318,984); B1 the sprite/window offset is 0, not +65: node00B1/node006F
+declare one (0,0) axis, node02D2's "Horizontal start * 2 in low byte"
+shows chapter 4's 64 is the halved register value, and sprite_move.asm's
+bounce limits (POS bytes 64…215) touch the 129…448 window's edges under
+0 and run off the line under +65 — F-DS4 re-adjudicated, D3's match is
+`p == HSTART`, C-DS1 keeps the ±1 residual, obligations 1 and 8
+corrected (positions 192–207; node02D3's limits as a second oracle); B2
+C-DS7 had no mechanism — the converters keep shifting across the line
+boundary (no clamp, no source for one), obligation 9b added; C1
+node006F's disposition → USED, four inherited citations named; C2 three
+more claim sites dispositioned; C3 pf1/pf2 = 0 outside dual mode; C4
+this paragraph's "steps 4 and 6" → 5 and 6; C5/C6 folded. The model now
+adds NO constant.** The
 Denise phase's second release, opened autonomously after R0427 froze
 (the standing rule): sprite serializers and comparators, attach, colours
 16–31, fixed sprite priority, the BPLCON2 placements, the merge into the
