@@ -833,6 +833,7 @@ C-DN5.
 | Exec v1.4 §18.3 "priority feeds machine state" | no AHRM support (F-DN15) | corrected as an input to Gate 2; the Exec document is advisory (Roadmap "Already in hand") |
 | node00B2's "pixel 64 to pixel 383" window | vs DIWSTRT $81 | chapter 4 counts from its own origin ("add its left offset"); the register values of F-DN8 govern positions |
 | node007A "Bits from PLANE 0 have the lowest significance" | vs the same node's "bitplanes 1, 3, and 5" | a slip for PLANE 1 (there is no plane 0); the ADR uses planes 1/3/5 (*attempt-1 observation*) |
+| node0060's terminal rows "RESERVED 1110X" / "RESERVED 1111X" | an address column of three hex digits elsewhere | the rows are address-BIT PATTERNS covering $1C0–$1FE, not literal offsets — the only reading that fits R0416's twelve-unlisted-offsets count ($1E6–$1FC unlisted, $1FE listed as NO-OP(NULL)); a later release should not look for a literal "$1E6" row (*Gate 2 attempt 3 observation*) |
 | node02CD's comments "Write 400 lines of data" / "Write 20 long words per line" | vs its code `MOVE.W #400,d1 … MOVE.W #20,d0 … DBRA` (DBRA runs N+1 times: 401 blocks of 21 long words = 84 bytes) | the CODE governs (an executable listing over its own comment, B-ii); the same off-by-one makes node02CC's and node02D1's fills 2,001 long words and node02D1's colour loop 33 writes — harmless there, load-bearing for the hires oracle (*Gate 2 attempt 2, B1*) |
 
 ## Conventions — silences named, each with owner R0427/its ADR and a trigger

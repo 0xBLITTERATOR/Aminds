@@ -1,16 +1,16 @@
 # R0427 — Denise: playfield serializer, colour, and the Display Representation
 
 **Status:** **OPEN — Gate 2 (Architecture Review) in progress, 2026-09-03.**
-Gate 0 research record complete (commit 117f3d8, quote fixes 5410962);
-Gate 1 ADR-0037 drafted (ae4dea5); Gate 2 attempt 1 (blind Opus) FAIL
-with bounded remediation — four blockers, eight conditions, the
-architecture endorsed and the Exec §18.3 publication boundary decided
-(option (b)) — remediation applied, attempt 2 launched blind. Opened by
-Francesco's instruction "continua con Denise" after R0426 (Blitter)
-froze; the component order reaches its last component. **Date opened:**
-2026-09-03. Written at kickoff — R0426's own release document was found
-missing at Gate 2 (Manifest §30.3 makes this file the release's entry
-point and engineering contract).
+Gate 0 research record complete; Gate 1 ADR-0037 drafted; Gate 2
+attempts 1, 2 and 3 (blind Opus) each FAIL with bounded remediation and
+each remediated (see the Gate plan below for the items); the Exec §18.3
+publication boundary decided at attempt 1 (option (b)) and confirmed at
+attempts 2 and 3; attempt 4 launched blind on the corrected artifacts.
+Opened by Francesco's instruction "continua con Denise" after R0426
+(Blitter) froze; the component order reaches its last component.
+**Date opened:** 2026-09-03. Written at kickoff — R0426's own release
+document was found missing at Gate 2 (Manifest §30.3 makes this file the
+release's entry point and engineering contract).
 **Milestone:** Custom Chipset. **ADR:** a new ADR is expected (see
 §Architecture) — proposed at Gate 1, blind-reviewed at Gate 2, ratified
 by Francesco before any implementation (Manifest §4.1, §6.3). **Model
@@ -171,8 +171,17 @@ A500's; the corpus is checked for which Denise features are ECS-only).
   C2 no F-SP11 element is discharged here; C3 two D5 sentences; C4
   Figures 4-11/4-13 opened, 6-9 a recorded deviation; C5 the partial
   first line after reset), attempt 1's items verified closed, option (b)
-  CONFIRMED; all applied; attempt 3 launched blind. Then Francesco's
-  ratification — the release's only pause.
+  CONFIRMED; all applied. Attempt 3 blind Opus (relaunched once after an
+  API session limit cut the first run before it wrote anything) — FAIL
+  with bounded remediation (B1 the first published line is 904 periods,
+  not 828 — hpos 0 is the one colour clock no engine observes, and
+  `den_units` is 80 after reset; B2 the BPLCON0-dowry claim family
+  unswept; C1 the hires boundary moves right; C2 a Consequences sentence;
+  C3 DIWSTRT/DIWSTOP in the mid-line set; C4 fifteen determinism suites;
+  C5 C-DN3 names the dropped plane 6 and BPU = 7; C6 the `spr_armed`
+  locator; C7 this status block), option (b) CONFIRMED; all applied;
+  attempt 4 launched blind. Then Francesco's ratification — the
+  release's only pause.
 - **Gate 3 / 4 / 5:** as R0426.
 
 ## Scope boundary

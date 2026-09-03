@@ -9,8 +9,16 @@
   (blind Opus, `gate2_review_attempt2.md`) returned FAIL with bounded
   remediation — two blockers B1–B2, five conditions C1–C5, attempt 1's
   items verified closed and the option-(b) boundary CONFIRMED — all
-  applied, marked "*Gate 2 attempt 2: Bn/Cn*"**; awaiting the fresh
-  blind attempt 3 and Francesco's ratification (Manifest §4.1, §6.3).
+  applied, marked "*Gate 2 attempt 2: Bn/Cn*"**; **Gate 2 attempt 3
+  (blind Opus, `gate2_review_attempt3.md`) returned FAIL with bounded
+  remediation — two blockers B1–B2, seven conditions C1–C7, both prior
+  attempts' items verified closed, option (b) confirmed a second time —
+  all applied, marked "*Gate 2 attempt 3: Bn/Cn*"**; awaiting the fresh
+  blind attempt 4 and Francesco's ratification (Manifest §4.1, §6.3).
+  *(The first launch of attempt 3 was cut off by an API session limit
+  before it wrote anything and was relaunched on the same model once the
+  limit reset — recorded per the "model changes are never a reason to
+  stop" rule; no fallback model was used.)*
   Model: drafted on the session's model; the Gate Model Policy escalates
   R0427 to Opus for Gates 2 and 3 by Gate 0's dependency analysis
   (research record, "Dependency analysis"). Release document:
@@ -97,7 +105,7 @@ explicit):
 | `den_line[2][912]` | u16 | the Display Representation: two line buffers of 12-bit colours, one hires pixel period per entry (4 per colour clock; 908 used on a 227-CCK line, 912 on an NTSC long line — F-DN16), `den_line[den_cur]` being built, the other the last completed line |
 | `den_code[2][912]` | u8 | the same two lines' PLANAR CODES: bits 5-0 = the six plane bits after BPU masking and delay, before colour lookup — what R0429's collision logic and R0428's merge read (F-DN15). Border/BPU-0 positions carry 0 |
 | `den_cur` | u8 | which buffer is being built (0/1) |
-| `den_units` | u16 | hires periods emitted into the buffer being built so far (the index of the next entry; reset to 0 at the line boundary) — the line's length is COUNTED, never queried from the timing (*C2*) |
+| `den_units` | u16 | hires periods emitted into the buffer being built so far (the index of the next entry; reset to 0 at the line boundary) — the line's length is COUNTED, never queried from the timing (*C2*). The one D1 scalar that is NOT zero after `am_machine_reset`: reset ticks the chipset twenty times (hpos 1–20), so `den_units` = 80 when reset returns (*Gate 2 attempt 3: B1*) |
 | `den_done_vpos`, `den_done_units` | u16 | the completed buffer's line number (latched at the START of that line from the timing's vpos, so the frame wrap and NTSC's alternating lengths are handled without a timing query — *C2*) and its length in emitted periods (908 or 912) |
 
 Reset: every scalar 0 (C-DN6: LPEN/LACE/ERSY "reset on power up" are
@@ -108,8 +116,10 @@ register therefore displays COLOR00 = $000 everywhere: black, which is
 what an unprogrammed A500 shows before Kickstart sets its colours.
 Growth: 2 × 912 × 3 bytes of buffers plus 64 bytes of colours plus the
 scalars ≈ 5.6 KB, inside `am_chipset_t`, so the eleven cross-instance
-memcmp determinism suites cover the whole block for nothing (ADR-0028's
-argument) and `sizeof(am_machine_t)` moves — D8 lists the assertion.
+memcmp determinism suites — fifteen files define and call
+`machine_state_equal` at R0427 (*attempt 3 C4* recounted; ADR-0026 said
+eight at R0410, ADR-0036 eleven) — cover the whole block for nothing
+(ADR-0028's argument) and `sizeof(am_machine_t)` moves — D8 lists the assertion.
 
 ### D2 — Register decode: 34 offsets become live WRITE registers
 
@@ -155,17 +165,34 @@ have been since R0410"; `am_chipset.c`'s "ABSENT ON PURPOSE" and its
 "CLXCON, CLXDAT and BPLCON2's sprite fields … keep the window's
 placeholder until the display release decides them"; `am_chipset.h`'s
 DIW "HORIZONTAL halves are stored-not-consumed until Denise". One
-claim is made precise rather than false: `am_chipset.h`'s SPRxDATA
-"STORED AND NOT CONSUMED until Denise" → "until the Denise sprite
-release (R0428)". The scope statements "There is no Denise, so nothing
+claim is made precise rather than false: `am_chipset.h`'s `spr_armed`
+entry (not SPRxDATA's — *attempt 3 C6* corrected the locator) "STORED
+AND NOT CONSUMED until Denise" → "until the Denise sprite release
+(R0428)". The scope statements "There is no Denise, so nothing
 here produces a pixel" (the fetch engine's and the sprite engine's
 block comments in `am_chipset.c`) and `test_bitplane_dma.c`'s "There is
 no Denise in this release" are reworded to say whose the pixels are
 (`den_tick`, R0427); the header's release chronicle lines "There is
 still no Denise" (its R0410 and R0412 entries) are DATED history and
-are left as written, with an R0427 entry added to the chronicle. The
-sweep behind this paragraph covered both families across `src/`,
-`include/`, `tests/` and `tools/`; both are now enumerated from it.
+are left as written, with an R0427 entry added to the chronicle. **The
+third family, BPLCON0's dowry bits becoming consumed (*Gate 2 attempt
+3: B2* — the Amends header states it, nobody had swept it):**
+`am_chipset.h`'s BPLCON0 field comment ("The remaining bits — HOMOD(11),
+DBLPF(10), … — are STORED AND NOT CONSUMED … only the two below are
+read") sits directly above the macros Gate 3 adds and becomes false in
+the same edit — reworded (HOMOD and DBLPF join the consumed list; "the
+four below"); `am_chipset.c`'s BPLCON0 write-case comment ("consuming
+them would invent behaviour") — reworded (the write path still stores
+whole; `den_tick` now reads two more of the stored bits, from a source);
+`am_chipset.c`'s DIWSTRT write-case comment ("the HORIZONTAL half is
+Denise's dowry, kept where it was sourced") — reworded (consumed by
+`den_tick` since R0427), the twin of the header line already listed;
+`test_bitplane_dma.c`'s two assertion messages ("including the bits
+Denise consumes and this release does not"; "the horizontal half is
+Denise's dowry") are DATED statements about R0410's own scope and are
+left as written, with the reason: they describe what R0410 stored, which
+is still what it stores. The sweep behind this paragraph covered all
+THREE families across `src/`, `include/`, `tests/` and `tools/`.
 
 ### D3 — The pixel engine `den_tick`: four hires periods per colour clock, one mechanism for latency and scroll
 
@@ -192,8 +219,10 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
    (F-DN3). The 6 is F-DN7's latency (1.5 colour clocks = 6 hires
    periods after the BPL1DAT landing, both modes); the 2·d is F-DN3's
    delay in lores-pixel units (hires "scrolling is in increments of 2
-   pixels", C-DN9). Then BPU masking: b_i := 0 for i > BPU (F-DN2's Table 3-5 — a BPU code
-   names PLANES 1 through n and no other; F-DN11's "the data from the sixth plane is
+   pixels", C-DN9). Then BPU masking: b_i := 0 for i > BPU, and for BPU = 7 every
+   b_i := 0 (node0068's "Value not used"; CC-14's fetch engine already
+   claims nothing for it — C-DN3, *attempt 3 C5*) (F-DN2's Table 3-5 — a
+   BPU code names PLANES 1 through n and no other; F-DN11's "the data from the sixth plane is
    automatically supplied with the value as 0"); with BPU = 0 every b_i
    is 0.
 4. **Window.** in_window := (VSTART ≤ vpos < VSTOP) ∧ (HSTART ≤ p <
@@ -211,9 +240,10 @@ of colour clock `hpos`, period index u = 4·hpos + q in the line):
 5. **Colour selection (D4)** from the six b_i → (code, rgb).
 6. **Emit.** `den_line[den_cur][den_units]` := rgb;
    `den_code[den_cur][den_units]` := code; `den_units` += 1; `den_hold`
-   := rgb. `den_units` equals 4·hpos + q by construction and is bounded
-   by 4 × 228 = 912; Gate 3 asserts the bound explicitly rather than
-   leaving it derivable (*attempt-1 observation*).
+   := rgb. `den_units` is bounded by 4 × 228 = 912 and Gate 3 asserts
+   the bound explicitly (*attempt-1 observation*). It is NOT stated to
+   equal 4·hpos + q (*Gate 2 attempt 3: B1* withdrew that identity: it is
+   false on line 0, see the line boundary below, and it bought nothing).
 
 **Step 0 — the trigger** is not inside `den_tick`: `den_load(chipset)`
 copies `bpl_dat[0..5]` into `den_sr[0..5]` and sets `den_sr_left` :=
@@ -242,12 +272,21 @@ published as its own number and not as the new frame's 0), then
 `den_cur` ^= 1, `den_units` := 0, `den_line_vpos` := the timing's vpos
 now. Nothing else resets: serializers keep draining, `den_hist` keeps
 shifting, `den_hold` keeps the last colour, `den_out` holds. **The
-first published line after reset is PARTIAL (*Gate 2 attempt 2: C5*):**
-the machine's reset ends at CCK 20 (the §24.3 first-frame gap
-`am_chipset_tick` already discloses for VERTB), so `den_tick` first runs
-part-way through line 0 and the first `den_done_units` is
-4 × (line length − 20) = 828 on PAL — an inherited consequence of the
-reset gap, not a Denise rule; every later line is full.
+first published line after reset is PARTIAL by exactly one colour clock
+(*Gate 2 attempt 2: C5; attempt 3: B1* corrected the number and the
+mechanism):** inside `enter_one_cck` the timing ticks BEFORE the chipset
+is called, so hpos 0 of line 0 is the one colour clock no engine ever
+observes; `den_tick` runs from hpos 1 — including the twenty ticks
+`am_machine_reset` itself performs (hpos 1–20) — so line 0 emits 226
+colour clocks and the first `den_done_units` is 4 × (line length − 1) =
+**904** on PAL and on the NTSC profile (vpos 0 is a short line); every
+later line is full. This is the same structural fact the VERTB
+first-frame gap rests on, stated at the right level; it is inherited,
+not a Denise rule. During those twenty reset ticks the window is open
+(DIWSTRT = DIWSTOP = 0) but the serializers are dry, so the eighty
+periods emitted carry code 0 and colour $000: the buffers, `den_hist`,
+`den_out` and `den_hold` are still all-zero when reset returns; only
+`den_units` (80) is not.
 (A window may legally extend to lores position 511, past a 454-position
 line — F-DN8's ranges; the positions that exist are the line's, and the
 window simply stays open to its end.)
@@ -361,8 +400,10 @@ emitted and is readable by no register — **Exec §18.3's sentence
 support and is corrected on the record here; Francesco should read this
 correction as an amendment to that advisory document**; the colour
 registers and BPLxDAT are write-only; the mid-line-effective set is
-COLORxx, BPLCON0/1/2 and BPLxDAT, by Copper MOVE at 2-CCK resolution or
-CPU write. **Decision: option (b).** The machine rasterizes to native
+COLORxx, BPLCON0/1/2, DIWSTRT/DIWSTOP (D3 step 4 recomputes the window
+every period, so a Copper MOVE to DIWSTRT moves the border mid-line —
+*attempt 3 C3*) and BPLxDAT, by Copper MOVE at 2-CCK resolution or CPU
+write. **Decision: option (b).** The machine rasterizes to native
 resolution — one 12-bit colour and one six-bit planar code per hires
 period — in the authoritative domain; the presentation layer only
 converts, scales and paces. The decisive reason (*Gate 2 attempt 2: C3*
@@ -484,10 +525,11 @@ with these bounds, exhaustive:
   class) and their write cases; `den_load` called from exactly two
   sites (the plane-1 landing in `bpl_tick`, the BPL1DAT write case);
   `den_tick` placed per D6; the VSTART/VSTOP/HSTART/HSTOP derivation
-  shared with `bpl_tick`'s existing vertical gate (one spelling — if
-  the existing code computes the vertical bounds inline, it is lifted
-  into one static helper used by both, the only refactor licensed, and
-  it must leave every existing suite byte-identical);
+  shared with `bpl_tick`'s existing vertical gate (one spelling: the helper
+  `bpl_vertical_open` already exists and `den_tick` calls it — no
+  refactor is needed, *attempt 3's reading*; if a horizontal twin is
+  written it lives beside it, and every existing suite stays
+  byte-identical);
 - `src/hal/rpi4/main.c`, `src/hal/rpi4/mmu.h`: the
   `sizeof(am_machine_t)` figure moves by exactly the D1 growth (the
   R0426 D-1 precedent, listed this time);
@@ -514,12 +556,18 @@ with these bounds, exhaustive:
   (the BPLCON1/BPLCON2 "NOT here … until Denise decides" paragraph; the
   "pure-Denise CONTROL register … stays absent, as BPLCON1/2 have been
   since R0410" sentence; the DIW "stored-not-consumed until Denise"
-  line; the SPRxDATA "until Denise" made "until R0428"; an R0427 entry
-  in the header's release chronicle, the dated R0410/R0412 lines left),
+  line; the `spr_armed` entry's "until Denise" made "until R0428"
+  (*attempt 3 C6*); an R0427 entry in the header's release chronicle,
+  the dated R0410/R0412 lines left),
   `src/machine/am_chipset.c` (the "ABSENT ON PURPOSE" note; the "keep
   the window's placeholder until the display release decides them"
   sentence; the two "There is no Denise, so nothing here produces a
   pixel" block comments) — all comment-only;
+- the BPLCON0-dowry family (*attempt 3 B2*): `include/aminds/am_chipset.h`'s
+  BPLCON0 field comment above `AM_CHIPSET_BPLCON0_HIRES` (reworded as D2
+  says), `src/machine/am_chipset.c`'s BPLCON0 write-case comment and its
+  DIWSTRT write-case "dowry" comment (reworded); `test_bitplane_dma.c`'s
+  two dated messages left, with the reason — comment-only;
 - ADR annotations in place: ADR-0026 (dowry consumed), ADR-0025 (window
   set). ADR-0028 is NOT annotated (*attempt 2 C2*: nothing in it changes
   — R0428 will annotate it when the first F-SP11 element is discharged);
@@ -558,9 +606,13 @@ the completed line through the accessor):
    4·⌊x/32⌋, in block ⌊m/84⌋, and the pixel is white $0FFF iff bit
    31 − (x mod 32) of CHARLIST[⌊m/84⌋ mod 8] is set, else blue $000F —
    a line generally shows two adjacent CHARLIST entries with the
-   boundary moving two long words left per line (line 0: one long word
-   of entry 0, then nineteen of entry 1); blue border; window lines
-   44–243; the code/comment discrepancy is recorded as a Family-B
+   boundary moving two long words RIGHT per line (*Gate 2 attempt 3:
+   C1*: line 0 = one long word of entry 0 then nineteen of entry 1;
+   line 1 = three of entry 2 then seventeen of entry 3; line 2 = five of
+   entry 4 then fifteen of entry 5 — equivalently the line's START
+   OFFSET inside its 84-byte block moves two long words left: 80, 72,
+   64, …); the last byte the display reads, 31,996, lies inside the
+   33,684-byte fill; blue border; window lines 44–243; the code/comment discrepancy is recorded as a Family-B
    outlier in the record; HAM (node02D1) — every pixel of one line
    computed by D4 from the six fixed patterns with all colours black
    (each plane's fill is likewise 8,004 bytes, inside the 8,192-byte
@@ -610,12 +662,13 @@ the completed line through the accessor):
     the bounds, each change a claim correction and not a behaviour
     change; two machines byte-identical after a PAL frame with display,
     Copper and sprites live (the buffers included); a machine that
-    writes no Denise register shows $000 everywhere; the first published
-    line after reset is the partial 828-period line the reset gap
-    implies, and from the second line on the PAL length is 908 and the
-    NTSC profile's `den_done_units` alternates 908/912, with
-    `den_done_vpos` the finished line's own number across the frame
-    wrap (*C2*).
+    writes no Denise register shows $000 everywhere; `den_units` == 80
+    immediately after `am_machine_reset` (*attempt 3 B1*), the first
+    published line is the 904-period line that hpos 0's unobservability
+    implies (PAL and NTSC alike), and from the second line on the PAL
+    length is 908 and the NTSC profile's `den_done_units` alternates
+    908/912, with `den_done_vpos` the finished line's own number across
+    the frame wrap (*C2*).
 12. **Structural:** `den_tick` after `spr_tick` and before `blt_tick`,
     asserted by name (*C5*); `den_load` at exactly two sites; every D1
     scalar reset; the COLOR mask at the write; the `den_units` bound;
@@ -640,7 +693,7 @@ D5's accessor.
 |---|---|---|
 | C-DN1 | a Denise register write takes effect from the first hires period emitted after it lands: the write's own colour clock for a Copper MOVE or a DMA landing, the next for a CPU access (D3, D6) | hardware trace of a mid-line COLOR change against the beam |
 | C-DN2 | HAM's held colour is the previous EMITTED colour, border and line boundaries included; never reset (D4) | hardware pixel dump of a HAM line whose first window pixel modifies |
-| C-DN3 | HOMOD with HIRES = 1, DBLPF = 1 or BPU < 5: HAM inactive, normal/dual selection applies (D4) | hardware result for HOMOD with HIRES or BPU 4 |
+| C-DN3 | HOMOD with HIRES = 1, DBLPF = 1 or BPU < 5: HAM inactive, normal/dual selection applies; in the single-playfield fall-through plane 6's bit is DROPPED (`code & 31` — Table 3-17 is five bits, the corpus is silent; *attempt 3 C5* named it); BPU = 7 ("Value not used", node0068): every plane masked to 0, mirroring CC-14's fetch-side "claims nothing" (D3 step 3, D4) | hardware result for HOMOD with HIRES or BPU 4; a hardware result for BPU = 7 |
 | C-DN4 | EHB half-intensity = each 4-bit component ≫ 1 (D4) | hardware measurement of an EHB colour |
 | C-DN5 | a serializer with no reload runs dry after 16 pixels and emits 0 (code 0 → background/transparent) (D3) | hardware capture of a BPLEN-off display with BPU ≠ 0 |
 | C-DN6 | reset: COLORxx, BPLCON1/2, serializers, history, hold and buffers all 0; COLOR stored masked to 12 bits (D1) | a source stating a non-zero reset value or a readable upper nibble |
@@ -683,6 +736,12 @@ The live register carries each row with owner and trigger at Gate 5.
   rule the corpus does not state; the previous-emitted-colour rule
   needs no reset and gives COLOR00 anyway wherever the border precedes
   the window. Rejected (C-DN2).
+- **Routing the fetch engine's plane-1 landing through the custom
+  write path**, so node0023's trigger has one spelling for all three
+  writers (*attempt 3 observation*). Rejected: it changes a frozen
+  engine's internals (`bpl_tick`'s landing is a direct latch store since
+  R0410) for a cosmetic gain (§6.5); the two-site `den_load` call with a
+  structural check is the smaller change and names the coupling.
 - **Running `den_tick` after `blt_tick`.** No need (it claims nothing)
   and it would loosen ADR-0036's "last engine" structural check.
   Rejected (D6).
@@ -698,8 +757,12 @@ The live register carries each row with owner and trigger at Gate 5.
 - `am_chipset_t` grows by ≈ 5.6 KB (two line buffers of colour and
   code, 32 colours, the serializer block); `sizeof(am_machine_t)` moves
   by that amount and the RPi4 static assertion with it (D8). The
-  determinism suites cover the new state for nothing; a
-  `machine_state_equal` step now compares ≈ 5.6 KB more.
+  fifteen determinism suites cover the new state for nothing; a
+  `machine_state_equal` step now compares ≈ 5.6 KB more. On a 227-CCK line
+entries 908–911 of the buffers keep the previous line's values —
+stale-but-unread, since `den_done_units` bounds every consumer and both
+instances of a memcmp pair carry the same tail (*attempt 3
+observation*).
 - `am_chipset_tick` gains one engine call per colour clock that does
   4 × 6 shift-and-tap steps and one colour selection per period: the
   first per-CCK work that scales with pixels, not slots (§7.3-5:
@@ -710,8 +773,10 @@ The live register carries each row with owner and trigger at Gate 5.
 - The machine now has a video state a Platform Output layer can
   consume per line; the first display release of that milestone starts
   from `am_chipset_display_line`, not from the latches.
-- ADR-0026's dowry is largely consumed; ADR-0028's F-SP11 list loses
-  its first element; both annotated in place.
+- ADR-0026's dowry is largely consumed and ADR-0026 is annotated in
+  place; ADR-0028 is unchanged (no F-SP11 element is discharged here —
+  R0428 discharges the first; *attempt 3 C2* removed the earlier
+  sentence).
 - Kickstart 1.3's boot screen (a single-playfield display set up by the
   ROM) becomes computable when the Historical Boot milestone reaches
   it; nothing in this release runs it.

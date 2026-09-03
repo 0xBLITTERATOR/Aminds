@@ -980,8 +980,8 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03,
-Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (attempts 1 and
-2 FAIL with bounded remediation, both remediated; attempt 3 launched
+Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (attempts 1, 2
+and 3 FAIL with bounded remediation, all remediated; attempt 4 launched
 blind).**
 Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
 Denise phase is several releases under R0412's F-SP11 partial order;
@@ -1083,8 +1083,31 @@ sites"; F-DN9 annotated; the release document's "DMA-off bar" removed
 from the cut; "body text" includes `<title>`. The reviewer also flagged
 `CLAUDE.md`'s claim that `~/.claude/settings.json` forces
 `effortLevel: max` — the file carries no such key: Francesco's to fix.**
-Next: blind Opus Gate 2 attempt 3, then Francesco's ratification — the
-only pause.
+**Gate 2 attempt 3 (blind Opus, `gate2_review_attempt3.md`; the first
+launch was cut off by an API session limit before writing anything and
+relaunched on the same model after the reset — no fallback model used):
+FAIL with bounded remediation — both prior attempts' items verified
+closed, option (b) CONFIRMED a second time; B1 the partial first line is
+904 periods, not 828: `enter_one_cck` ticks the timing before the
+chipset, so hpos 0 of line 0 is the one colour clock no engine observes,
+`den_tick` runs from hpos 1 including reset's twenty ticks, `den_units`
+is 80 after reset — the false `4·hpos + q` identity withdrawn; B2 the
+third claim family (BPLCON0's HOMOD/DBLPF becoming consumed) swept —
+the header's BPLCON0 field comment above the macros Gate 3 adds, the
+BPLCON0 and DIWSTRT write-case comments, two dated test messages
+dispositioned; C1 the hires oracle's boundary moves RIGHT (lines 0–2
+tabulated); C2 the Consequences sentence about F-SP11 removed; C3
+DIWSTRT/DIWSTOP added to the mid-line-effective set; C4 fifteen
+determinism suites; C5 C-DN3 names plane 6's drop in the fall-through
+and BPU = 7 → all planes masked (CC-14's mirror); C6 the "until Denise"
+sentence is `spr_armed`'s; C7 the release document's status block.
+Observations folded: node0060's terminal rows are bit patterns; the
+"route plane 1 through the custom write path" alternative rejected;
+the PAL buffer tail stale-but-unread; `bpl_vertical_open` already
+exists. The reviewer could not open images this session (its image
+hook timed out) and verified A-iv-quater structurally; the 6-9
+deviation stays recorded.** Next: blind Opus Gate 2 attempt 4, then
+Francesco's ratification — the only pause.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt
