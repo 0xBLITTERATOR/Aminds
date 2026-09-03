@@ -56,8 +56,9 @@ serializer plus CC-20's gate-off freeze. The exact release cut is Gate
   pixels, both resolutions, both playfields, the horizontal display
   window, BPLCON1 scroll, EHB and HAM colour modes if the corpus
   places them in OCS Denise, the 32 colour registers and the colour
-  lookup, the border, the DMA-off bar — and the Display Representation
-  itself. Sprite pixels are NOT merged in this release: the
+  lookup, the border, the playfield's own no-data behaviour (C-DN5;
+  node00BE's DMA-off vertical bar is a SPRITE fact and R0428's — Gate 0
+  F-DN17) — and the Display Representation itself. Sprite pixels are NOT merged in this release: the
   representation shows the playfield alone, which is exactly what a
   machine with no sprites armed displays.
 - **R0428 (next):** the sprite serializers and comparators, attached
@@ -163,8 +164,14 @@ A500's; the corpus is checked for which Denise features are ECS-only).
   with bounded remediation (B1 the figure inventory; B2 the $180 witness
   blast radius; B3 the lores sixteenth-pixel wording; B4 the lores
   listing's NTSC window and the hires listing's derived property; C1–C8),
-  the Exec §18.3 boundary DECIDED: option (b); all applied; attempt 2
-  launched blind on the corrected artifacts. Then Francesco's
+  the Exec §18.3 boundary DECIDED: option (b); all applied. Attempt 2
+  blind Opus — FAIL with bounded remediation (B1 the hires oracle
+  derived from the listing's comments, not its DBRA code; B2 the
+  $102/$104 witness family unswept; C1 the reserved block is $1E6–$1FC;
+  C2 no F-SP11 element is discharged here; C3 two D5 sentences; C4
+  Figures 4-11/4-13 opened, 6-9 a recorded deviation; C5 the partial
+  first line after reset), attempt 1's items verified closed, option (b)
+  CONFIRMED; all applied; attempt 3 launched blind. Then Francesco's
   ratification — the release's only pause.
 - **Gate 3 / 4 / 5:** as R0426.
 

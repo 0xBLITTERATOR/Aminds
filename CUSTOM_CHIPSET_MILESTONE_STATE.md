@@ -980,8 +980,9 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 → Gate 2 → Francesco's ratification before implementation.
 
 **R0427 (Denise playfield) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03,
-Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (attempt 1 FAIL
-with bounded remediation, remediated; attempt 2 launched blind).**
+Gate 1 (ADR-0037) DRAFTED 2026-09-03, Gate 2 IN PROGRESS (attempts 1 and
+2 FAIL with bounded remediation, both remediated; attempt 3 launched
+blind).**
 Francesco: "continua con Denise" (2026-09-03) after R0426 froze. The
 Denise phase is several releases under R0412's F-SP11 partial order;
 the kickoff cut: **R0427** the playfield serializer + colour + the
@@ -1058,8 +1059,32 @@ by name; the blitter check's coverage narrowing recorded), C6 (sweep
 invocation with `-i`), C7 ("each display field" restored in F-DN3), C8
 (release document status). Observations folded: COLOR mask rationale,
 HIRES read at emit, node007A's "PLANE 0" slip, the `den_units` bound,
-the HAM listing's 33rd colour write.** Next: blind Opus Gate 2 attempt
-2, then Francesco's ratification — the only pause.
+the HAM listing's 33rd colour write.** **Gate 2 attempt 2 (blind Opus,
+`gate2_review_attempt2.md`): FAIL with bounded remediation — attempt
+1's B1–B4/C1–C8 verified closed, option (b) CONFIRMED; B1 the hires
+oracle had been derived from node02CD's COMMENTS while its DBRA code
+writes 401 blocks of 84 bytes → the oracle is now a formula over the
+code's layout (a Family-B code-vs-comment outlier added to the
+record); B2 the $102/$104 family was unswept — test_bitplane_dma.c's
+"NOT claimed … store nothing" assertion becomes the fifth witness site
+(turned positive), four false in-code register claims and three scope
+statements dispositioned in D8; C1 the reserved block is $1E6–$1FC with
+$1FE listed as NO-OP(NULL) (attempt 1's own "$1F0–$1FE" was wrong); C2
+R0427 discharges no F-SP11 element — ADR-0028 is not amended or
+annotated; C3 D5's argument re-grounded on §19.3/§14.3/§7.2 and the
+cross-line HAM hold, the misread Annex A.1 criterion withdrawn; C4
+Figures 4-11 and 4-13 fetched and opened (R0428 inherits them), 6-9 a
+recorded rule-14 deviation (the viewer's size limit); C5 the first
+published line after reset is partial (828 periods) — stated, obligation
+11 excludes it. Observations folded: `bpl_tick → den_load` argued as the
+first direct cross-engine call (an event, not a fact); the COLOR mask's
+determinism argument; `den_hold`'s reset wording; "seven assertion
+sites"; F-DN9 annotated; the release document's "DMA-off bar" removed
+from the cut; "body text" includes `<title>`. The reviewer also flagged
+`CLAUDE.md`'s claim that `~/.claude/settings.json` forces
+`effortLevel: max` — the file carries no such key: Francesco's to fix.**
+Next: blind Opus Gate 2 attempt 3, then Francesco's ratification — the
+only pause.
 
 **R0426 (Blitter) OPENED 2026-09-02 — Gate 0 COMPLETE 2026-09-02, Gate 1
 (ADR-0036) DRAFTED 2026-09-02, Gate 2 REVIEW COMPLETE 2026-09-02 (attempt

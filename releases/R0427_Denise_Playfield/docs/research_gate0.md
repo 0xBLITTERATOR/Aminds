@@ -88,7 +88,11 @@ video priorit
 *(Gate 2 attempt 1, C6: the body-text counting pass used the same
 pattern case-insensitively — `re.I` — which the first printing of this
 block did not say; a case-sensitive run returns 257 nodes, a strict
-subset. The invocation above is the reproducible one.)*
+subset. The invocation above is the reproducible one. Attempt 2: "body
+text" here means the file with tags stripped, `<title>` INCLUDED — six
+nodes (0090, 0156, 01D3, 01DF, 01E9, 01F1) match only in their title;
+stripping `<head>` gives 265. All six are dispositioned; none is
+load-bearing.)*
 
 **A sweep artefact, recorded (Family A, mechanism A2 in reverse):** the
 file-level `grep -l` returned ALL 745 files, because every page's
@@ -131,6 +135,34 @@ R0413), 02DD 6-13 (R0426, opened there), 02E2 7-2 (this release, opened
 8-10 (chapter 8 — R0418's ports work opened 8-3; the others are
 connector and keyboard drawings outside this milestone's remaining
 scope).
+
+*Gate 2 attempt 2, C4 — the residual, closed by opening and by one
+recorded deviation.* Three figure nodes are reachable from nodes this
+record dispositions USED and were not opened in the first two versions:
+**node02D5 (Figure 4-11, from node00C5) and node02D6 (Figure 4-13, from
+node00C8) — now fetched and OPENED.** 4-11 "Overlapping Sprites (Not
+Attached)": a monkey sprite and a cage sprite combined by overlap,
+legend "Individual sprites can be combined by simple overlap" and
+"Built-in sprite 'priority' displays one sprite behind the other when
+overlapped" — no register fact; R0428's. 4-13 "Sprite Control
+Circuitry": the beam counter (horizontal position) feeding a comparator
+against SPRxPOS (horiz.); the comparator's "equal" ANDed with an "ARM"
+S/R latch — SET by the SPRxDATA load decode (68000 or DMA), RESET by
+the SPRxCTL load decode — producing the load signal L into two
+parallel-to-serial converters fed from SPRxDATA and SPRxDATB, whose
+shift-in is grounded (zeros) and whose outputs are "sprite serial video
+data — output to video priority"; SPRxDATB's load decode also arms. The
+figure is the sprite serializer's block diagram and belongs to R0428,
+which inherits it opened; it corroborates F-SP9's write semantics
+(ADR-0028) as drawn. **node02D4 (Figure 6-9, from node012B) — NOT
+re-opened here: a recorded deviation.** The figure was decoded and read
+at R0414 (ADR-0030), re-read by two blind Gate 2 reviewers at R0426, and
+this release takes nothing from it beyond F-BP12's cell order, which is
+in the frozen tables; the session's image viewer refuses the 2400-pixel
+bitmap and no image tool is installed, so re-opening would have needed
+a crop utility this session does not have. Deviation from A-iv-quater's
+letter, rule-14 style, with the reason; a Gate 2 reviewer with a viewer
+may open `node02D4.gif` and confirm nothing here depends on it.*
 
 **RKRM.** Not fetched this release: the graphics.library's display
 database and ViewPort machinery are software (node0090 sends the reader
@@ -618,11 +650,14 @@ pixels), which selects the colour register (Table 3-17, lores, planes
 5,4,3,2,1 → 0..31; a plane above BPU contributes 0, node006D's
 one-plane playfield: 0 = COLOR00, 1 = COLOR01). Hires: "you can have up
 to four bitplanes in the playfield and, therefore, up to 16 colors"
-(node0069; Table 3-18 planes 4,3,2,1 → 0..15). The model's BPU already
-limits hires to the planes that have fetch cells (F-BP12: hires cells
-carry planes 4, 2, 3, 1 only), so planes 5 and 6 never receive data in
-hires and contribute 0 — the register-level reason for the 16-colour
-limit.
+(node0069; Table 3-18 planes 4,3,2,1 → 0..15). In hires the fetch
+pattern has cells for planes 4, 2, 3, 1 only (F-BP12), so planes 5 and 6
+are never REFILLED by DMA and, unless the processor writes their
+latches, contribute 0 — the 16-colour limit EMERGES from the fetch
+pattern; Denise itself serializes all six latches in both resolutions
+(*Gate 2 attempt 1 C1 / attempt 2 observation: the first wording,
+"never receive data in hires", was contingent, not structural; ADR-0037
+D4 pins the register-level behaviour*).
 
 ### F-DN10 — Dual playfield (node0078–node007C, node0095, node0096, Figure 3-12)
 
@@ -798,6 +833,7 @@ C-DN5.
 | Exec v1.4 §18.3 "priority feeds machine state" | no AHRM support (F-DN15) | corrected as an input to Gate 2; the Exec document is advisory (Roadmap "Already in hand") |
 | node00B2's "pixel 64 to pixel 383" window | vs DIWSTRT $81 | chapter 4 counts from its own origin ("add its left offset"); the register values of F-DN8 govern positions |
 | node007A "Bits from PLANE 0 have the lowest significance" | vs the same node's "bitplanes 1, 3, and 5" | a slip for PLANE 1 (there is no plane 0); the ADR uses planes 1/3/5 (*attempt-1 observation*) |
+| node02CD's comments "Write 400 lines of data" / "Write 20 long words per line" | vs its code `MOVE.W #400,d1 … MOVE.W #20,d0 … DBRA` (DBRA runs N+1 times: 401 blocks of 21 long words = 84 bytes) | the CODE governs (an executable listing over its own comment, B-ii); the same off-by-one makes node02CC's and node02D1's fills 2,001 long words and node02D1's colour loop 33 writes — harmless there, load-bearing for the hires oracle (*Gate 2 attempt 2, B1*) |
 
 ## Conventions — silences named, each with owner R0427/its ADR and a trigger
 
