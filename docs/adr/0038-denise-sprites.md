@@ -1,6 +1,11 @@
 # ADR-0038 — Denise, part 2: sprite serializers, attachment, video priority, and the merge
 
-- **Status:** **Proposed** — Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+- **Status:** **RATIFIED by Francesco, 2026-09-03** — his reply
+  "Continua" to the ratification summary that presented this ADR as the
+  only pending decision after attempt 3's PASS WITH CONDITIONS (the same
+  form as his ADR-0037 ratification; recorded verbatim so the reading is
+  his to correct). Gate 3 follows on Opus within D8's bounds. History:
+  Gate 1 draft 2026-09-03; **Gate 2 attempt 1
   (blind Opus, `releases/R0428_Denise_Sprites/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — two blockers B1–B2, eleven
   conditions C1–C11, the architecture endorsed — all applied in this
@@ -12,8 +17,7 @@
   `gate2_review_attempt3.md`): PASS WITH CONDITIONS — zero blockers,
   eight text conditions C1–C8, all applied and marked "*attempt 3 Cn*";
   attempt 2's items verified closed on the merits, the Gate 0 sweep
-  reproduced exactly.** Awaiting Francesco's ratification (Manifest
-  §4.1, §6.3).
+  reproduced exactly.** Ratified as above (Manifest §4.1, §6.3).
   Model: drafted on the session's model; the Gate Model Policy escalates
   R0428 to Opus for Gates 2 and 3 by Gate 0's dependency analysis.
   Release document: `releases/R0428_Denise_Sprites/R0428_Denise_Sprites.md`.

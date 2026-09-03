@@ -1083,7 +1083,8 @@ question, BLTDDAT's ER class membership, BFD/I-7. New architecture → ADR
 **R0428 (Denise sprites) OPENED 2026-09-03 — Gate 0 COMPLETE 2026-09-03 (156-node sweep, F-DS1–F-DS14, C-DS1–C-DS8, Figure 6-9 opened and its "five clocks" box recorded against C-DN10, the sprite/DIW coordinate relation derived (+65 at Gate 0, corrected to offset 0 at Gate 2 attempt 2), the attached-sprite rule shown to need no overlap test, node0159's cyclic priority case resolved from its own text; Opus for Gates 2–3), Gate 1 (ADR-0038) DRAFTED 2026-09-03, Gate 2 IN
 REVIEW COMPLETE 2026-09-03 (attempts 1 and 2 FAIL with bounded
 remediation, both remediated; attempt 3 PASS WITH CONDITIONS, conditions
-applied) — STOPPED, AWAITING FRANCESCO'S RATIFICATION OF ADR-0038.** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
+applied) — ADR-0038 RATIFIED by Francesco 2026-09-03 ("Continua", in
+reply to the ratification summary); Gate 3 IN PROGRESS on Opus.** ADR-0038 (`docs/adr/0038-denise-sprites.md`):
 D1 eight converter pairs + a held two-bit latch + a per-period presence
 buffer; D3 the sprite phase inside `den_tick` between R0427's steps 5
 and 6 (equality match at lores position HSTART — one axis with the
@@ -1145,9 +1146,10 @@ a CTL write mid-shift lets the current sixteen bits finish — Figure
 recorded outlier — C-DS10; C6 node0071 named among the inherited
 citations, node004C removed; C7 obligation 8's numbers explicit (445 vs
 448; the vertical 44…243 case as the strongest axis evidence); C8 the
-release document's "V = 65, H = 128" qualified.** Next: **Francesco's
-ratification of ADR-0038** — the only pause. After it: Gate 3 on Opus
-within D8's bounds, Gate 4, Gate 5; then R0429 (collisions). The
+release document's "V = 65, H = 128" qualified.** **ADR-0038 RATIFIED
+2026-09-03 ("Continua", his reply to the summary whose only pending
+decision was this ratification — recorded verbatim).** Next: Gate 3 on
+Opus within D8's bounds, Gate 4, Gate 5; then R0429 (collisions). The
 Denise phase's second release, opened autonomously after R0427 froze
 (the standing rule): sprite serializers and comparators, attach, colours
 16–31, fixed sprite priority, the BPLCON2 placements, the merge into the
