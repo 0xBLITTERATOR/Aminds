@@ -132,8 +132,9 @@ static void ser_tick(am_chipset_t *chipset, int *changed)
 }
 ```
 
-The order between the halves stays free (ADR-0032 D6): each
-re-derivation reads only its own half's fields.
+The order between the halves stays free (the `ser_tick` comment's
+statement, re-verified — ADR-0032 D7 governs the engine's order among
+its neighbours): each re-derivation reads only its own half's fields.
 
 ### D4 — The proof: equivalence at every instant, and the serial-state golden
 
