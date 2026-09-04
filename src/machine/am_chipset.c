@@ -278,6 +278,24 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
      * requires. Recorded as rendering R-7 in the Gate 3 notes.)
      */
     chipset->aud_quiet = 0x0Fu;
+    /*
+     * R0433 (ADR-0042 D1) - THE TWO DENISE QUIESCENCE FLAGS, here for
+     * exactly the reason the R0432 line above and the R0418 block
+     * further up give: a field whose canonical value is not zero is set
+     * in BOTH init and reset, or a freshly composed machine and a
+     * freshly reset one are not the same machine - and D1's placement
+     * argument is precisely that two machines in the same state carry
+     * the same flags at every instant.
+     *
+     * (ADR-0042 D1 and D2 name RESET only. Init is the sibling site
+     * that argument requires, the same one-line departure R0432
+     * recorded as its deviation D-1, and it is the reason the fifteenth
+     * structural check enforces THREE setting functions rather than the
+     * two D5 predicted: am_chipset_init, am_chipset_reset and den_tick.
+     * Recorded as rendering R-2 in the Gate 3 notes.)
+     */
+    chipset->den_pf_quiet = 1u;
+    chipset->den_spr_quiet = 1u;
     status = am_cia_init(&chipset->cia_a);
     if (status != AM_OK) {
         return status;
@@ -824,6 +842,24 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     }
     chipset->den_sr_left = 0u;
     chipset->den_out = 0u;
+    /*
+     * R0433 (ADR-0042 D1) - THE TWO QUIESCENCE FLAGS, ON THEIR OWN
+     * LINES and 1 rather than 0.
+     *
+     * 1 is not a posture: it is each PREDICATE evaluated on the machine
+     * the lines above have just produced. Every serializer, every
+     * history word and den_out are 0 three lines up; every spr_armed,
+     * spr_sr_left and spr_out is 0 in the R0428 block above (ADR-0037
+     * C-DN6, ADR-0038 D1). Writing 0 instead would still be SOUND - an
+     * unset flag claims nothing - and the playfield half would converge
+     * after one colour clock and the sprite half after one line, which
+     * is exactly why this needs its own direct assertion rather than
+     * the invariant check: the only symptom of getting it wrong is a
+     * saving that silently is not there (the R0432 precedent, attempt
+     * 2's C-7b).
+     */
+    chipset->den_pf_quiet = 1u;
+    chipset->den_spr_quiet = 1u;
     chipset->den_hold = 0u;
     chipset->den_line_vpos = 0u;
     chipset->den_cur = 0u;
@@ -1590,6 +1626,31 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
     case AM_CHIPSET_CUSTOM_SPR7DATA: case AM_CHIPSET_CUSTOM_SPR7DATB: {
         unsigned index = (unsigned)reg - (unsigned)AM_CHIPSET_CUSTOM_SPR0POS;
         unsigned channel = index >> 2;
+
+        /*
+         * R0433 (ADR-0042 D2) - THE SPRITE QUIESCENCE FLAG IS CLEARED
+         * HERE, FOR ALL FOUR REGISTER KINDS AND ALL EIGHT CHANNELS, AND
+         * THE OVER-APPROXIMATION IS DELIBERATE.
+         *
+         * Only DATA arms and only CTL disarms, but POS feeds the
+         * comparator and DATB the shifter, and a rule that named two of
+         * the four would be a distinction this one case does not make -
+         * "any sprite register write clears the flag" is the rule a
+         * reader can check against the code in front of them. A cleared
+         * flag claims nothing, so clearing early and clearing widely is
+         * always SOUND; the flag comes back at the next line boundary
+         * if the predicate is true.
+         *
+         * IT COVERS THREE WRITERS, not one: sprite DMA delivers through
+         * this very case - spr_deliver composes a SPR0POS + 4*channel +
+         * kind select and calls am_chipset_custom_write (ADR-0028 D3's
+         * "one dispatch, three writers") - and so does a Copper MOVE.
+         * That is why no clear is needed anywhere in the DMA path.
+         *
+         * BEFORE the inner switch, because that is the one position
+         * that is a single statement for all four kinds.
+         */
+        chipset->den_spr_quiet = 0u;
 
         switch (index & 3u) {
         case 0u:
@@ -6438,6 +6499,25 @@ static void den_load(am_chipset_t *chipset)
 {
     unsigned i;
 
+    /*
+     * R0433 (ADR-0042 D2) - THE PLAYFIELD QUIESCENCE FLAG IS CLEARED
+     * HERE, INSIDE THE CALLEE, AND THAT PLACEMENT IS THE WHOLE POINT.
+     *
+     * This function has exactly TWO callers by D6's rule above, and
+     * BOTH end quiescence: the BPL1DAT register case, which a CPU write
+     * and a Copper MOVE reach, and bpl_tick's plane-1 landing, which
+     * the fetch engine reaches. Clearing at the register case alone -
+     * ADR-0042's own Gate 1 draft - would have left every DMA-FED
+     * DISPLAY GATED, i.e. blank, which is the defect Gate 2 attempt 1's
+     * B-1 found. One line in the callee covers both writers, keeps the
+     * call count at two (check 3) and adds no third cross-engine call.
+     *
+     * It is unconditional and needs no test: the assignment below sets
+     * den_sr_left to 16, so the predicate is false the moment this
+     * function returns, whatever it was before.
+     */
+    chipset->den_pf_quiet = 0u;
+
     for (i = 0u; i < 6u; i++) {
         chipset->den_sr[i] = chipset->bpl_dat[i];
     }
@@ -6652,6 +6732,33 @@ static uint16_t den_sprites(am_chipset_t *chipset, unsigned q, uint16_t p,
     uint8_t v2;
     int pf1_blocks;
     int pf2_blocks;
+
+    /*
+     * R0433 (ADR-0042 D3) - THE SPRITE SKIP, AS THE FIRST STATEMENT OF
+     * THE FUNCTION, INSIDE THE ONE CALL SITE'S CALLEE.
+     *
+     * By D1's predicate no converter can RELOAD (none is armed), SHIFT
+     * (none is loaded) or HOLD a stale code (every spr_out is 0), so
+     * step 1 would write nothing, step 2's presence byte is 0, step 3
+     * finds no object and steps 4's resolver is never reached. The
+     * ungated function returns `rgb` with *out_present 0 - and that is
+     * exactly what these two lines do.
+     *
+     * IT RETURNS `rgb` AND NOT `sprite_rgb`, and the distinction is a
+     * mutation ADR-0042 D5 obligation 10 names: `sprite_rgb` is the
+     * local's initial 0 here, and returning it would paint black over
+     * every idle line. *out_present is written BEFORE the return, so
+     * the period's presence still reaches den_collide and the den_spr
+     * buffer, carrying the 0 the ungated loop would have carried
+     * (ADR-0038 D5, C-DS4).
+     *
+     * The eight spr_out stay 0, which is what the ungated loop would
+     * have left them.
+     */
+    if (chipset->den_spr_quiet != 0u) {
+        *out_present = 0u;
+        return rgb;
+    }
 
     /*
      * STEP 1 - THE PIXEL BOUNDARY, AND ONLY ON AN EVEN q.
@@ -6947,9 +7054,29 @@ static uint16_t den_sprites(am_chipset_t *chipset, unsigned q, uint16_t p,
  * NO EARLY-OUT ON THE CONTINUOUS PATH, deliberately (ADR-0039's
  * Consequences): with CLXCON = 0 every in-window period sets bit 0, and
  * that is a fidelity requirement rather than a degenerate case to
- * optimise away. The cost - a dozen bit operations per period - is the
- * same order as R0427's tap and is accepted under Manifest Sec 7.3.
- * Recorded here so nobody later "improves" it.
+ * optimise away. Recorded here so nobody later "improves" it.
+ *
+ * R0433 (ADR-0042 D3, amending ADR-0039 D3 and D4's "no early-out"
+ * register row IN PLACE) SHARPENS THAT SENTENCE TO WHAT IT ACTUALLY
+ * PROTECTS, WHICH IS THE WRITE.
+ *
+ * The bit is still set on EVERY in-window period, gated or not; that
+ * has not moved and is what must never be "improved" away. What HAS
+ * gone is the six-plane loop that computed a constant: when `code` is 0
+ * and `present` is 0 - which is every period of a quiescent engine, and
+ * a great many periods of a busy one - the fifteen-bit evaluation
+ * reduces to three operations, and the closed form below computes the
+ * SAME answer the loop computed. It is a simplification of the
+ * function, not a gate on it: it runs whether or not either quiescence
+ * flag is set, and the golden covers it on every scenario.
+ *
+ * The derivation, spelled because Manifest Sec 7.2 forbids an
+ * unexplained constant: with code = 0 every plane's bit is 0, so the
+ * loop clears cpf1/cpf2 exactly for the ENABLED planes whose MVBP bit
+ * is 1; cpf1 && cpf2 is therefore true iff no CLXCON-enabled plane has
+ * its match value set. With present = 0 every sp[k] is false, so the
+ * four sprite-playfield rows and the six sprite-sprite rows contribute
+ * nothing and no sprite bit can appear. hits is PF1_PF2 or 0.
  * ====================================================================
  */
 static void den_collide(am_chipset_t *chipset, uint8_t code, uint8_t present,
@@ -6983,116 +7110,130 @@ static void den_collide(am_chipset_t *chipset, uint8_t code, uint8_t present,
     }
 
     /*
-     * STEP 2 - PLAYFIELD PRESENCE (F-CX2, F-CX3).
-     *
-     * "Playfield 1 is all odd-numbered enabled bitplanes. Playfield 2 is
-     * all even-numbered enabled bitplanes" (node0026), and a playfield
-     * is PRESENT at this pixel iff EVERY ENABLED plane of it carries its
-     * match value - an AND, which the loop below spells as "any
-     * mismatch clears the accumulator".
-     *
-     * BOTH START TRUE, and that is the whole of node0025's NOTE:
-     * "Disabled bitplanes cannot prevent collisions. Therefore if all
-     * bitplanes are disabled, collisions will be continuous, regardless
-     * of the match values". The PER-PLAYFIELD case - ENBP1 alone leaves
-     * playfield 2 present everywhere, so bits 5-8 fire wherever a sprite
-     * is - is a DERIVATION from node0026's "enabled" plus the AND
-     * structure and not a printed sentence: convention C-CX8, trigger a
-     * hardware capture with one playfield's planes enabled and the
-     * other's all disabled.
-     *
-     * `code` IS R0427'S BPU-MASKED PLANAR CODE, which carries two facts
-     * this function does not restate. First, the display MODE plays no
-     * part - "collision detection does not change when you select either
-     * single- or dual-playfield mode ... depends only on the actual bits
-     * present in the odd-numbered or even-numbered bitplanes"
-     * (node015C) - because the code is the same value in every mode.
-     * Second, A PLANE ABOVE BPU CONTRIBUTES 0 and can therefore never
-     * match MVBP = 1: convention C-CX6, a CONSEQUENCE of R0427's masking
-     * rather than a corpus statement, in C-DN3's family, trigger a
-     * hardware capture of a collision against a plane outside BPU whose
-     * latch holds data.
-     *
-     * SPELLED cpf1/cpf2 AND NOT pf1/pf2: den_tick already has pf1/pf2
-     * for den_colour's dual-playfield codes, which are a different
-     * thing entirely (ADR-0039 D3).
+     * R0433 (ADR-0042 D3) - THE CLOSED FORM OF THE code = 0,
+     * present = 0 CASE, in three operations, EXACT for those operands.
+     * The header above derives it; the named constants are the same
+     * ones steps 2 and 4 use, so 6 and 0x3F have exactly one spelling
+     * in this function (Gate 2 attempt 2's C-10).
      */
-    for (i = 1u; i <= 6u; i++) {
-        unsigned bit = (unsigned)(i - 1u);
+    if (code == 0u && present == 0u) {
+        hits = (((clxcon >> AM_CHIPSET_CLXCON_ENBP_SHIFT) & clxcon
+                 & AM_CHIPSET_CLXCON_MVBP_MASK) == 0u)
+               ? AM_CHIPSET_CLXDAT_PF1_PF2 : 0u;
+    } else {
+        /*
+         * STEP 2 - PLAYFIELD PRESENCE (F-CX2, F-CX3).
+         *
+         * "Playfield 1 is all odd-numbered enabled bitplanes. Playfield 2 is
+         * all even-numbered enabled bitplanes" (node0026), and a playfield
+         * is PRESENT at this pixel iff EVERY ENABLED plane of it carries its
+         * match value - an AND, which the loop below spells as "any
+         * mismatch clears the accumulator".
+         *
+         * BOTH START TRUE, and that is the whole of node0025's NOTE:
+         * "Disabled bitplanes cannot prevent collisions. Therefore if all
+         * bitplanes are disabled, collisions will be continuous, regardless
+         * of the match values". The PER-PLAYFIELD case - ENBP1 alone leaves
+         * playfield 2 present everywhere, so bits 5-8 fire wherever a sprite
+         * is - is a DERIVATION from node0026's "enabled" plus the AND
+         * structure and not a printed sentence: convention C-CX8, trigger a
+         * hardware capture with one playfield's planes enabled and the
+         * other's all disabled.
+         *
+         * `code` IS R0427'S BPU-MASKED PLANAR CODE, which carries two facts
+         * this function does not restate. First, the display MODE plays no
+         * part - "collision detection does not change when you select either
+         * single- or dual-playfield mode ... depends only on the actual bits
+         * present in the odd-numbered or even-numbered bitplanes"
+         * (node015C) - because the code is the same value in every mode.
+         * Second, A PLANE ABOVE BPU CONTRIBUTES 0 and can therefore never
+         * match MVBP = 1: convention C-CX6, a CONSEQUENCE of R0427's masking
+         * rather than a corpus statement, in C-DN3's family, trigger a
+         * hardware capture of a collision against a plane outside BPU whose
+         * latch holds data.
+         *
+         * SPELLED cpf1/cpf2 AND NOT pf1/pf2: den_tick already has pf1/pf2
+         * for den_colour's dual-playfield codes, which are a different
+         * thing entirely (ADR-0039 D3).
+         */
+        for (i = 1u; i <= 6u; i++) {
+            unsigned bit = (unsigned)(i - 1u);
 
-        if ((clxcon & (uint16_t)(1u << (AM_CHIPSET_CLXCON_ENBP_SHIFT + bit))) == 0u) {
-            continue;
-        }
-        if (((unsigned)(code >> bit) & 1u) != ((unsigned)(mvbp >> bit) & 1u)) {
-            if ((i & 1u) != 0u) {
-                cpf1 = 0;
-            } else {
-                cpf2 = 0;
+            if ((clxcon & (uint16_t)(1u << (AM_CHIPSET_CLXCON_ENBP_SHIFT + bit))) == 0u) {
+                continue;
+            }
+            if (((unsigned)(code >> bit) & 1u) != ((unsigned)(mvbp >> bit) & 1u)) {
+                if ((i & 1u) != 0u) {
+                    cpf1 = 0;
+                } else {
+                    cpf2 = 0;
+                }
             }
         }
-    }
 
-    /*
-     * STEP 3 - PAIR PRESENCE (F-CX5, node0157: "For playfield priority
-     * and collision purposes only, sprites are treated as four groups of
-     * two sprites each"). The EVEN channel always; the ODD one only
-     * under its ENSP bit - "the even-numbered sprites always are
-     * included in the collision detection" (node015D).
-     *
-     * ATTACHMENT PLAYS NO PART, convention C-CX7: `present` is R0428's
-     * per-CHANNEL record (C-DS4), no source relates ATT to collision,
-     * and counting an attached pair's channels by their own bits under
-     * the same ENSP rule is the only reading that does not invent a
-     * second meaning for ENSPx. Trigger: a hardware capture of an
-     * attached pair against a playfield with ENSP clear.
-     */
-    for (k = 0u; k < 4u; k++) {
-        unsigned even = (unsigned)(present >> (2u * k)) & 1u;
-        unsigned odd = (unsigned)(present >> (2u * k + 1u)) & 1u;
-        unsigned ensp = (unsigned)(clxcon >> (AM_CHIPSET_CLXCON_ENSP_SHIFT + k)) & 1u;
+        /*
+         * STEP 3 - PAIR PRESENCE (F-CX5, node0157: "For playfield priority
+         * and collision purposes only, sprites are treated as four groups of
+         * two sprites each"). The EVEN channel always; the ODD one only
+         * under its ENSP bit - "the even-numbered sprites always are
+         * included in the collision detection" (node015D).
+         *
+         * ATTACHMENT PLAYS NO PART, convention C-CX7: `present` is R0428's
+         * per-CHANNEL record (C-DS4), no source relates ATT to collision,
+         * and counting an attached pair's channels by their own bits under
+         * the same ENSP rule is the only reading that does not invent a
+         * second meaning for ENSPx. Trigger: a hardware capture of an
+         * attached pair against a playfield with ENSP clear.
+         */
+        for (k = 0u; k < 4u; k++) {
+            unsigned even = (unsigned)(present >> (2u * k)) & 1u;
+            unsigned odd = (unsigned)(present >> (2u * k + 1u)) & 1u;
+            unsigned ensp = (unsigned)(clxcon >> (AM_CHIPSET_CLXCON_ENSP_SHIFT + k)) & 1u;
 
-        sp[k] = (even != 0u) || (odd != 0u && ensp != 0u);
-    }
+            sp[k] = (even != 0u) || (odd != 0u && ensp != 0u);
+        }
 
-    /*
-     * STEP 4 - THE FIFTEEN BITS, Table 7-3 row by row (F-CX3). Bit 15
-     * is "not used" and is never set: there are fifteen ORs here and no
-     * sixteenth, which is why no mask is needed to keep it clear.
-     *
-     * clxdat is ORed and never assigned: a bit set in a period stays set
-     * until a CPU read clears it (convention C-CX2).
-     */
-    if (cpf1 && cpf2) {
-        hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_PF1_PF2);
-    }
-    for (k = 0u; k < 4u; k++) {
-        if (sp[k]) {
-            if (cpf1) {
-                hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF1_SP01 << k));
-            }
-            if (cpf2) {
-                hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF2_SP01 << k));
+        /*
+         * STEP 4 - THE FIFTEEN BITS, Table 7-3 row by row (F-CX3). Bit 15
+         * is "not used" and is never set: there are fifteen ORs here and no
+         * sixteenth, which is why no mask is needed to keep it clear.
+         *
+         * clxdat is ORed and never assigned: a bit set in a period stays set
+         * until a CPU read clears it (convention C-CX2).
+         */
+        if (cpf1 && cpf2) {
+            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_PF1_PF2);
+        }
+        for (k = 0u; k < 4u; k++) {
+            if (sp[k]) {
+                if (cpf1) {
+                    hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF1_SP01 << k));
+                }
+                if (cpf2) {
+                    hits = (uint16_t)(hits | (uint16_t)(AM_CHIPSET_CLXDAT_PF2_SP01 << k));
+                }
             }
         }
+        if (sp[0] && sp[1]) {
+            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP23);
+        }
+        if (sp[0] && sp[2]) {
+            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP45);
+        }
+        if (sp[0] && sp[3]) {
+            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP67);
+        }
+        if (sp[1] && sp[2]) {
+            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP45);
+        }
+        if (sp[1] && sp[3]) {
+            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP67);
+        }
+        if (sp[2] && sp[3]) {
+            hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP45_SP67);
+        }
     }
-    if (sp[0] && sp[1]) {
-        hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP23);
-    }
-    if (sp[0] && sp[2]) {
-        hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP45);
-    }
-    if (sp[0] && sp[3]) {
-        hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP01_SP67);
-    }
-    if (sp[1] && sp[2]) {
-        hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP45);
-    }
-    if (sp[1] && sp[3]) {
-        hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP23_SP67);
-    }
-    if (sp[2] && sp[3]) {
-        hits = (uint16_t)(hits | AM_CHIPSET_CLXDAT_SP45_SP67);
-    }
+
     chipset->clxdat = (uint16_t)(chipset->clxdat | hits);
 }
 
@@ -7126,10 +7267,23 @@ static void den_collide(am_chipset_t *chipset, uint8_t code, uint8_t present,
  * the same fact the VERTB first-frame gap rests on, stated at the level
  * where it is visible.
  *
- * NOTHING ELSE HAPPENS AT THE BOUNDARY: the serializers keep draining,
- * den_hist keeps shifting, den_hold keeps the last colour and den_out
- * holds. A scan line is not an event in Denise; it is where the beam
- * happens to be.
+ * NOTHING ELSE HAPPENS TO THE PIXEL PIPELINE AT THE BOUNDARY: the
+ * serializers keep draining, den_hist keeps shifting, den_hold keeps
+ * the last colour and den_out holds. A scan line is not an event in
+ * Denise; it is where the beam happens to be.
+ *
+ * R0433 (ADR-0042 D3, amending this rendering of ADR-0037 D3 IN PLACE -
+ * Gate 2 attempt 2's C-5) ADDS THE ONE THING THAT NOW DOES HAPPEN
+ * THERE, and states it so the sentence above stays exact rather than
+ * becoming folklore: at the END of the hpos == 0 tick, and nowhere
+ * else, den_spr_quiet is re-derived. NO PIXEL DEPENDS ON IT. It reads
+ * eight arm flags, eight converter counters and eight held codes and
+ * writes one byte no register read can see; it cannot change a colour,
+ * a planar code, a presence bit, the hold or CLXDAT, and it runs after
+ * the four periods have already emitted. The boundary is still not an
+ * event for the PIPELINE - it is now the one place a derived flag about
+ * the pipeline is refreshed, which is a different claim and is made
+ * here rather than left to be discovered.
  */
 static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
 {
@@ -7193,96 +7347,125 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
         int in_window;
 
         /*
-         * STEP 1 - THE SERIALIZER, IN TWO CASES (ADR-0037 D3 step 1).
+         * R0433 (ADR-0042 D3) - THE PLAYFIELD SKIP, ONE GUARD OVER
+         * STEPS 1, 2 AND 3, INSIDE THE PER-PERIOD LOOP.
          *
-         * CASE A, A PIXEL BOUNDARY (hires, or q even): take bit 15 of
-         * every serializer into the held output latch, shift all six
-         * left, and spend one of the sixteen bits. "The MSB is output
-         * first, and is, therefore, always on the left" (F-DN5).
+         * With den_pf_quiet set, D1's predicate holds: den_sr_left is
+         * 0, so step 1's shift would spend nothing and would write
+         * den_out = 0 over a den_out that is already 0; every history
+         * word is 0, so step 2 would shift a 0 into a register of
+         * zeros and leave it a register of zeros; and step 3's tap
+         * reads bit 6 + 2*d of a zero history FOR ANY BPU AND ANY
+         * BPLCON1, so `b` stays 0 - which is exactly the value it is
+         * initialised to at the top of this loop body. Every one of
+         * the six taps, the six shifts and the six history writes the
+         * guard skips would have produced a value the guard's absence
+         * already carries.
          *
-         * CASE B, LORES WITH q ODD: nothing happens at all. den_out
-         * holds, so the pixel's second period repeats its first - the
-         * sixteenth pixel of a word included, which is the case a
-         * "shift every other period" reading silently drops.
-         *
-         * A DRY SERIALIZER EMITS 0 (convention C-DN5, over the corpus's
-         * silence about BPU != 0 with no BPL1DAT arriving): code 0 is
-         * background in single playfield and transparent in dual, so
-         * this is the rendering that adds no rule. The only "turned off
-         * mid-display" sentence in the corpus (node00BE's vertical bar)
-         * is about SPRITES, is R0428's, and is rendered by den_sprites -
-         * where it EMERGES from the reload-at-every-comparison rule
-         * rather than being implemented. Trigger: a hardware capture
-         * of a BPLEN-off display with BPU != 0.
+         * NOTHING MOVES ABOVE THE LOOP. hires, bpu, pf1h, pf2h,
+         * hstart, hstop and vertical_open are computed exactly as they
+         * were, the window test below is still the per-period one, and
+         * bpl_vertical_open still has two callers (check 6): a gate
+         * above the loop would have needed a second spelling of
+         * node0071's rule, a fourth den_spr assignment, a second
+         * den_hold site and a third clxdat writer, and would have made
+         * this function a second producer of presence and collision
+         * bits (ADR-0042's rejected alternative (G), Gate 2 attempt
+         * 1's B-3).
          */
-        if (hires || (q & 1u) == 0u) {
-            uint8_t out = 0u;
-
-            if (chipset->den_sr_left > 0u) {
-                for (i = 0u; i < 6u; i++) {
-                    out = (uint8_t)(out | (uint8_t)(((chipset->den_sr[i] >> 15) & 1u) << i));
-                    chipset->den_sr[i] = (uint16_t)(chipset->den_sr[i] << 1);
-                }
-                chipset->den_sr_left--;
-            }
-            chipset->den_out = out;
-        }
-
-        /*
-         * STEP 2 - THE HISTORY, one bit per plane per HIRES period, bit
-         * 0 = this period. STEP 3 - THE DELAY TAP, bit 6 + 2*d.
-         *
-         * ONE MECHANISM FOR TWO FACTS, which is ADR-0037 D3's central
-         * rendering and its reason for choosing a history register over
-         * a queue of pending loads:
-         *
-         *   THE 6 is F-DN7's fetch-to-display latency. The manual gives
-         *   it as a DIFFERENCE between window start and data-fetch start
-         *   - 8.5 colour clocks in lores, 4.5 in hires - and F-BP12's
-         *   cell order puts plane 1's landing at unit + 7 (lores) or
-         *   unit + 3 (hires), so in BOTH modes the first pixel of a word
-         *   appears 1.5 colour clocks = SIX HIRES PERIODS after its
-         *   BPL1DAT lands. The equality of the two latencies is a
-         *   LABELLED INFERENCE from the two standard pairs, convention
-         *   C-DN10; trigger, a hardware or Visual-derived trace of the
-         *   first pixel against the BPL1DAT landing.
-         *
-         *   THE 2*d is BPLCON1's scroll. "For each pixel of delay, the
-         *   on-screen data shifts one pixel to the right"; the unit is
-         *   one LORES pixel in both modes, because "in high resolution
-         *   mode, scrolling is in increments of 2 pixels" (node0088) -
-         *   two hires periods, convention C-DN9. PF1H delays the ODD
-         *   planes 1, 3, 5; PF2H the EVEN planes 2, 4, 6 (F-DN3), which
-         *   is what lets the two playfields scroll separately.
-         *
-         * The tap is therefore at most bit 6 + 30 = 36, which is why
-         * den_hist is 64 bits and no wider.
-         */
-        for (i = 0u; i < 6u; i++) {
-            unsigned d = ((i & 1u) == 0u) ? (unsigned)pf1h : (unsigned)pf2h;
-            unsigned tap = 6u + 2u * d;
-
-            chipset->den_hist[i] = (uint64_t)((chipset->den_hist[i] << 1)
-                                              | (uint64_t)((chipset->den_out >> i) & 1u));
+        if (chipset->den_pf_quiet == 0u) {
             /*
-             * BPU MASKING, AT THE TAP. Table 3-5's BPU code names planes
-             * 1 through n and no other (F-DN2), so a plane above the
-             * count contributes 0 - which is also F-DN11's "the data
-             * from the sixth plane is automatically supplied with the
-             * value as 0" for BPU = 5. The latches and the history keep
-             * their data either way: BPU is a DISPLAY decision, not a
-             * loading one.
+             * STEP 1 - THE SERIALIZER, IN TWO CASES (ADR-0037 D3 step 1).
              *
-             * BPU = 7 MASKS EVERY PLANE, convention C-DN3: node0068
-             * prints "Value not used" for 111 and CC-14 already renders
-             * that as "the fetch engine claims nothing", so Denise
-             * showing only the background mirrors it rather than
-             * inventing a seventh-plane rule. BPU = 0 falls out of the
-             * same test - "Shows only a background color; no playfield
-             * is visible" (node0068).
+             * CASE A, A PIXEL BOUNDARY (hires, or q even): take bit 15 of
+             * every serializer into the held output latch, shift all six
+             * left, and spend one of the sixteen bits. "The MSB is output
+             * first, and is, therefore, always on the left" (F-DN5).
+             *
+             * CASE B, LORES WITH q ODD: nothing happens at all. den_out
+             * holds, so the pixel's second period repeats its first - the
+             * sixteenth pixel of a word included, which is the case a
+             * "shift every other period" reading silently drops.
+             *
+             * A DRY SERIALIZER EMITS 0 (convention C-DN5, over the corpus's
+             * silence about BPU != 0 with no BPL1DAT arriving): code 0 is
+             * background in single playfield and transparent in dual, so
+             * this is the rendering that adds no rule. The only "turned off
+             * mid-display" sentence in the corpus (node00BE's vertical bar)
+             * is about SPRITES, is R0428's, and is rendered by den_sprites -
+             * where it EMERGES from the reload-at-every-comparison rule
+             * rather than being implemented. Trigger: a hardware capture
+             * of a BPLEN-off display with BPU != 0.
              */
-            if (bpu != 7u && (unsigned)(i + 1u) <= (unsigned)bpu) {
-                b = (uint8_t)(b | (uint8_t)((uint8_t)((chipset->den_hist[i] >> tap) & 1u) << i));
+            if (hires || (q & 1u) == 0u) {
+                uint8_t out = 0u;
+
+                if (chipset->den_sr_left > 0u) {
+                    for (i = 0u; i < 6u; i++) {
+                        out = (uint8_t)(out | (uint8_t)(((chipset->den_sr[i] >> 15) & 1u) << i));
+                        chipset->den_sr[i] = (uint16_t)(chipset->den_sr[i] << 1);
+                    }
+                    chipset->den_sr_left--;
+                }
+                chipset->den_out = out;
+            }
+
+            /*
+             * STEP 2 - THE HISTORY, one bit per plane per HIRES period, bit
+             * 0 = this period. STEP 3 - THE DELAY TAP, bit 6 + 2*d.
+             *
+             * ONE MECHANISM FOR TWO FACTS, which is ADR-0037 D3's central
+             * rendering and its reason for choosing a history register over
+             * a queue of pending loads:
+             *
+             *   THE 6 is F-DN7's fetch-to-display latency. The manual gives
+             *   it as a DIFFERENCE between window start and data-fetch start
+             *   - 8.5 colour clocks in lores, 4.5 in hires - and F-BP12's
+             *   cell order puts plane 1's landing at unit + 7 (lores) or
+             *   unit + 3 (hires), so in BOTH modes the first pixel of a word
+             *   appears 1.5 colour clocks = SIX HIRES PERIODS after its
+             *   BPL1DAT lands. The equality of the two latencies is a
+             *   LABELLED INFERENCE from the two standard pairs, convention
+             *   C-DN10; trigger, a hardware or Visual-derived trace of the
+             *   first pixel against the BPL1DAT landing.
+             *
+             *   THE 2*d is BPLCON1's scroll. "For each pixel of delay, the
+             *   on-screen data shifts one pixel to the right"; the unit is
+             *   one LORES pixel in both modes, because "in high resolution
+             *   mode, scrolling is in increments of 2 pixels" (node0088) -
+             *   two hires periods, convention C-DN9. PF1H delays the ODD
+             *   planes 1, 3, 5; PF2H the EVEN planes 2, 4, 6 (F-DN3), which
+             *   is what lets the two playfields scroll separately.
+             *
+             * The tap is therefore at most bit 6 + 30 = 36, which is why
+             * den_hist is 64 bits and no wider.
+             */
+            for (i = 0u; i < 6u; i++) {
+                unsigned d = ((i & 1u) == 0u) ? (unsigned)pf1h : (unsigned)pf2h;
+                unsigned tap = 6u + 2u * d;
+
+                chipset->den_hist[i] = (uint64_t)((chipset->den_hist[i] << 1)
+                                                  | (uint64_t)((chipset->den_out >> i) & 1u));
+                /*
+                 * BPU MASKING, AT THE TAP. Table 3-5's BPU code names planes
+                 * 1 through n and no other (F-DN2), so a plane above the
+                 * count contributes 0 - which is also F-DN11's "the data
+                 * from the sixth plane is automatically supplied with the
+                 * value as 0" for BPU = 5. The latches and the history keep
+                 * their data either way: BPU is a DISPLAY decision, not a
+                 * loading one.
+                 *
+                 * BPU = 7 MASKS EVERY PLANE, convention C-DN3: node0068
+                 * prints "Value not used" for 111 and CC-14 already renders
+                 * that as "the fetch engine claims nothing", so Denise
+                 * showing only the background mirrors it rather than
+                 * inventing a seventh-plane rule. BPU = 0 falls out of the
+                 * same test - "Shows only a background color; no playfield
+                 * is visible" (node0068).
+                 */
+                if (bpu != 7u && (unsigned)(i + 1u) <= (unsigned)bpu) {
+                    b = (uint8_t)(b | (uint8_t)((uint8_t)((chipset->den_hist[i] >> tap) & 1u) << i));
+                }
             }
         }
 
@@ -7306,7 +7489,26 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
         p = (uint16_t)(2u * timing->hpos + ((q >= 2u) ? 1u : 0u));
         in_window = (vertical_open && p >= hstart && p < hstop);
         if (in_window) {
-            rgb = den_colour(chipset, b, &code, &pf1, &pf2);
+            /*
+             * R0433 (ADR-0042 D3) - THE COLOUR SKIP. With b = 0 -
+             * which is what the guard above guarantees - den_colour
+             * returns den_color[0] in ALL FOUR of its paths: dual
+             * playfield (both three-bit codes 0, "transparent mode" in
+             * Tables 3-10 and 3-11, so the background), hold-and-modify
+             * (control bits 00 selects a register and the register is
+             * 0), extra half-brite (bit 5 of code 0 is clear, so full
+             * intensity of register 0) and ordinary selection
+             * (den_color[0]). It also writes *out_code = 0 and
+             * *out_pf1 = *out_pf2 = 0, which are the values `code`,
+             * `pf1` and `pf2` already hold from the top of this loop
+             * body. So the skip is the same colour and the same three
+             * operands, in one load instead of a selection - and
+             * COLOR00 is read PER PERIOD, exactly as C-DN1 requires, so
+             * a mid-line write still takes effect from the next period.
+             */
+            rgb = (chipset->den_pf_quiet != 0u)
+                      ? chipset->den_color[0]
+                      : den_colour(chipset, b, &code, &pf1, &pf2);
         } else {
             code = 0u;
             rgb = chipset->den_color[0];
@@ -7385,6 +7587,66 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
             chipset->den_units++;
         }
         chipset->den_hold = rgb;
+    }
+
+    /*
+     * R0433 (ADR-0042 D2) - THE TWO RE-DERIVATIONS, AT THE END OF THE
+     * TICK, AND THEY DIFFER BY DESIGN.
+     *
+     * THE PLAYFIELD FLAG, while 0, is re-derived at the END of EVERY
+     * tick from its definition - eight operations - so it EQUALS its
+     * predicate at every inter-tick instant and is a pure function of
+     * current state. The cost on a busy display is about one per cent
+     * of a clock that already spends four periods on six serializer
+     * taps, a colour selection, eight converter steps, a merge and a
+     * fifteen-bit test; and this is the half that gates under
+     * Intuition - a mouse pointer keeps the sprite half ungated for
+     * good, while the playfield half gates whenever no bitplane data
+     * flows - so exactness is worth paying for here.
+     *
+     * THE SPRITE FLAG, while 0, is re-derived at the END of the
+     * hpos == 0 tick ONLY: twenty-four compares per line rather than
+     * per clock. AT THE END and not at the top, because the tick's own
+     * q = 0 must first have cleared any spr_out that the previous
+     * clock's SIXTEENTH SHIFT latched in the same period it zeroed the
+     * counter (Gate 2 attempt 1's B-2); a re-derivation at the top
+     * would read that stale code and hold the flag down for a whole
+     * extra line. What the placement gives up is stated rather than
+     * hidden: liveness late by at most one line - after the last
+     * converter finishes mid-line the flag stays 0 until the next
+     * boundary - and never safety.
+     *
+     * BOTH ONLY EVER SET. The guard on the current value is not an
+     * optimisation: it is what keeps this function a SETTER of the two
+     * flags and never a clearer, so that each flag has exactly one
+     * clearing site (den_load and the SPRx write case) and
+     * tests/check_denise_structure.sh check (15) can say so.
+     *
+     * While a flag is 1 nothing but its own write site can change its
+     * inputs, so no check is needed then; while it is 0 the ungated
+     * path runs, which is always safe.
+     */
+    if (chipset->den_pf_quiet == 0u
+            && chipset->den_sr_left == 0u
+            && chipset->den_out == 0u
+            && (chipset->den_hist[0] | chipset->den_hist[1]
+                | chipset->den_hist[2] | chipset->den_hist[3]
+                | chipset->den_hist[4] | chipset->den_hist[5]) == 0u) {
+        chipset->den_pf_quiet = 1u;
+    }
+    if (timing->hpos == 0u && chipset->den_spr_quiet == 0u) {
+        unsigned n;
+        int quiet = 1;
+
+        for (n = 0u; n < 8u; n++) {
+            if (chipset->spr_armed[n] != 0u || chipset->spr_sr_left[n] != 0u
+                    || chipset->spr_out[n] != 0u) {
+                quiet = 0;
+            }
+        }
+        if (quiet) {
+            chipset->den_spr_quiet = 1u;
+        }
     }
 }
 

@@ -2422,6 +2422,72 @@ typedef struct am_chipset {
      *             den_done_units bounds every consumer.
      * den_cur   - which of the two buffers is being built (0/1); the
      *             other is the completed line the accessor publishes.
+     * den_pf_quiet / den_spr_quiet - R0433 (ADR-0042 D1), THE TWO
+     *             QUIESCENCE FLAGS, and they are DERIVED state: no
+     *             register read can see either, and nothing about the
+     *             emitted line, CLXDAT or the HAM hold depends on
+     *             them. Each is 1 exactly when the per-period pipeline
+     *             of its half would produce CONSTANTS, so the steps
+     *             that compute those constants may be skipped:
+     *
+     *               den_pf_quiet  = 1 iff den_sr_left == 0 AND
+     *                               den_out == 0 AND den_hist[0..5]
+     *                               are all 0;
+     *               den_spr_quiet = 1 iff spr_armed[0..7],
+     *                               spr_sr_left[0..7] and
+     *                               spr_out[0..7] are all 0.
+     *
+     *             Two implications complete each predicate and are
+     *             stated rather than relied on silently:
+     *             den_sr_left == 0 implies den_sr[i] == 0 (a load sets
+     *             the counter to 16 and sixteen left shifts of a u16
+     *             leave 0), and den_hist[i] == 0 for all six implies
+     *             den_out == 0 at every inter-tick instant (the
+     *             history's bit 0 IS the last den_out bit) - so the
+     *             den_out term is REDUNDANT DEFENCE, kept under
+     *             Manifest Sec 7.2 for the reader who does not carry
+     *             the implication. The same argument covers
+     *             spr_sr_left[n] == 0 implying spr_sr_a[n] ==
+     *             spr_sr_b[n] == 0.
+     *
+     *             THE TWO DIFFER IN KIND, and the difference is the
+     *             design's rather than an accident. den_pf_quiet is a
+     *             PURE FUNCTION of current state: den_tick re-derives
+     *             it at the END of every tick, so it equals its
+     *             predicate at every inter-tick instant - the derived
+     *             per-CCK scalars of R0410-R0426 (bpl_claimed,
+     *             cop_claimed, blt_claimed, dma_slot_taken) are its
+     *             precedent. den_spr_quiet is a function of the
+     *             machine's TRAJECTORY: it is re-derived only at the
+     *             END of the hpos == 0 tick, so between quiescence
+     *             reached mid-line and the next line boundary the
+     *             predicate is true and the flag is 0 - LATE BY AT
+     *             MOST ONE LINE, NEVER UNSAFE. It is machine state
+     *             (two machines fed identical inputs from reset carry
+     *             identical flags at every instant, so every
+     *             cross-instance memcmp holds) and it MUST NOT BE
+     *             RE-DERIVED ANYWHERE ELSE; the price of the placement
+     *             is one line of ungated sprite work after the last
+     *             converter finishes, and the return is that a live
+     *             mouse pointer - which never lets the sprite half
+     *             gate at all - costs twenty-four compares a line
+     *             instead of twenty-four a clock.
+     *
+     *             THEY ARE DECLARED AFTER den_hist, AND THE POSITION
+     *             IS A CONSTRAINT, the same one ADR-0039 D1 recorded
+     *             for clxcon/clxdat: test_timing_master_clock.c and
+     *             test_denise_collisions.c compare this struct's
+     *             PREFIX up to offsetof(am_chipset_t, den_hist), and a
+     *             field declared before den_hist would break those
+     *             frozen assertions for a reason no reader would
+     *             connect to quiescence. They sit at the very END of
+     *             the struct, with the other u8 scalars, because
+     *             MEASURED that is where they cost nothing: den_cur is
+     *             the last live byte at offset 8,048 of an 8,056-byte
+     *             struct, so seven bytes of tail padding follow it and
+     *             sizeof(am_machine_t) does not move (ADR-0042 D5's
+     *             own measurement obligation - the figure is measured
+     *             at Gate 3, never predicted).
      * den_units - hires periods emitted into the buffer being built so
      *             far, i.e. the index of the next entry. The line's
      *             length is COUNTED, never queried from the timing.
@@ -2462,6 +2528,8 @@ typedef struct am_chipset {
     uint8_t  den_sr_left;
     uint8_t  den_out;
     uint8_t  den_cur;
+    uint8_t  den_pf_quiet;   /* R0433 (ADR-0042 D1) */
+    uint8_t  den_spr_quiet;
 } am_chipset_t;
 
 /*

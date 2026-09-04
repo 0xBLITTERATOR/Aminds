@@ -1915,6 +1915,24 @@ static void test_group5_clxdat(void)
           "engine is quiescent or not, so a read between two ticks is followed by "
           "exactly the re-set the ungated model performs");
 
+    /*
+     * THE WINDOW IS OPENED WIDE BEFORE THE SWEEP, and the line exists
+     * because the sweep was WRONG WITHOUT IT - a test-authoring bug
+     * this suite had and its own first run found (Gate 3 notes Sec 5).
+     * The RESET window - DIWSTRT = DIWSTOP = 0 - is HSTART 0 and HSTOP
+     * 256 in LORES positions, so its four periods are in the window
+     * only while 2*hpos < 256, i.e. for colour clocks 0..127 of a
+     * 227-clock line. On the other 99 clocks den_collide returns at its
+     * in_window test and CLXDAT stays 0 whatever CLXCON says, and a
+     * sweep that steps one colour clock per combination walks straight
+     * through them. DIWSTOP $00FF is HSTOP 255 + 256 = 511, past the
+     * 454 positions a PAL line has (F-DN8), so every period of every
+     * clock is inside; the vertical half stays open to line 256 by the
+     * V8 = /V7 rule, and 4,096 clocks are eighteen lines.
+     */
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x0000u);
+    chip_write(&g_m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x00FFu);
+
     /* the closed form's own operands, walked over the whole CLXCON
      * space that can matter to it - the test computes the expected bit
      * from node0025's rule in its own words */
