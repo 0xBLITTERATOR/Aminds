@@ -42,7 +42,7 @@ release's own (i)–(vii).
 | 4 the 372-clock window | G3: the TX bit 0 on every clock of the final bit interval, 1 when the rest arc zeroes the count |
 | 5 two seam calls between ticks | G-rxbounce golden and the invariant |
 | 6 break then release | G-breakrx golden: one character then silence |
-| 7 host figure | Gate 3: 3.261 → 3.154 s (24.19 → 23.40 ns/CCK, −3.3%; expected ≈4%). Gate 4 re-run, this session, Release, three runs:  see below. The target figure (88 ns/CCK ungated in session 1) is owed to RTF-3's campaign |
+| 7 host figure | Gate 3: 3.261 → 3.154 s (24.19 → 23.40 ns/CCK, −3.3%; expected ≈4%). Gate 4 re-run, this session, Release, three runs: 3.117 / 3.120 / 3.141 s → median 3.120 s (23.1 ns/CCK; the same session's pre-R0434 base was not re-measured, Gate 3's 24.19 stands as the base). The target figure (88 ns/CCK ungated in session 1) is owed to RTF-3's campaign |
 | 8 mutations | eleven of D5's plus three of Gate 3's; all caught except **M2, M3 and M11, which are EQUIVALENT MUTANTS** (Gate 3 §5a): at the re-derivation instant `ser_dat == 0` and `ser_tsr == $0001` are implied by `ser_tx_cnt == 0` (every other exit of `ser_tx` leaves the count ≥ 1) and `ser_rx_prev == ser_rxd` by `ser_rx`'s unconditional `ser_rx_prev = level`; the terms are kept (D1 is ratified; ADR-0042's `den_out` precedent for redundant defence) and G9 pins the fact by counting sole-falsifier instants over 7.2 M post-tick instants (`ser_tx_cnt == 0` 4,760; `ser_rx_cnt == 0` 71,434; the other three 0). ADR-0043 D5 obligation 8 predicted detectors for two mutations that cannot exist — a specification defect, disclosed, not a code defect |
 
 ## Bounds audit (Manifest §6.5)

@@ -1,6 +1,11 @@
 # R0434 — Serial quiescence gate (RTF-3, third release)
 
-**Status:** **OPEN — ADR-0043 RATIFIED 2026-09-04; Gate 3 in progress.**
+**Status:** **FROZEN (Gate 5), 2026-09-04.** Gates 0–5 complete.
+ADR-0043 ratified and implemented per D1–D5; merged to main at 40d83c6;
+verify 28,567 / 0 (`test_serial_quiescence` 105 checks; eighteen goldens
+under `tests/machine/frozen/`). Host-side; the target figure is owed to
+RTF-3's campaign (Francesco's). The clean ratified ADR text was produced
+at this gate; the attempt history is `docs/adr_history.md`.
 **Date opened:** 2026-09-04, on session 2's finding: the gated machine's
 remaining idle cost above the floor (84.6 ns/CCK on the target) is
 essentially the ungated serial engine (87.7 ns/CCK measured in session
@@ -73,4 +78,15 @@ Unchanged.
   Attempt 2 (targeted) — PASS WITH CONDITIONS: the mechanism untouched
   and re-derived; the two blockers' missed sites and six text conditions
   applied. **Handed to Francesco for ratification.**
-- **Gate 3 / 4 / 5:** as R0432's, with the serial-state golden.
+- **Gate 3 (2026-09-04, complete):** Opus on
+  `release/r0434-serial-quiescence-gate`: c1225e1 the suite and eighteen
+  goldens from the unmodified engine (parent 0f2d9b7), 16772fa the gate,
+  9d5df8e mutations/G9/sweep/annotations/notes; three equivalent mutants
+  found among the predicate terms and pinned; deviations D-1–D-5. Notes:
+  `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-04, complete):** independent verify 28,567 / 0;
+  obligations mapped; host proxy re-run 3.120 s; bounds audited. Report:
+  `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-04):** FROZEN. Merged to main (40d83c6). Clean
+  ADR-0043 text; `docs/adr_history.md`; state file: opener, the RTF-3
+  target row for R0434, §3d row, ledger.
