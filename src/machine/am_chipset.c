@@ -266,6 +266,18 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
     chipset->joy_pins = 0xFFu;
     chipset->ser_rxd = 1u;
     chipset->ser_rx_prev = 1u;
+    /*
+     * R0432 (ADR-0041 Decision 1) - THE QUIESCENCE MASK, and it is here
+     * for exactly the reason the block above gives: a nonzero field is
+     * set in BOTH init and reset, or a freshly composed machine and a
+     * freshly reset one are not the same machine. All four channels are
+     * in 000 with DMACON 0 and percnt == per == 0, so all three terms
+     * of D1's definition hold and the honest value is 0x0F. (The ADR's
+     * D2 names reset only; init is the sibling site its own placement
+     * argument - two machines in the same state carry the same mask -
+     * requires. Recorded as rendering R-7 in the Gate 3 notes.)
+     */
+    chipset->aud_quiet = 0x0Fu;
     status = am_cia_init(&chipset->cia_a);
     if (status != AM_OK) {
         return status;
@@ -512,10 +524,19 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     /*
      * R0413 (ADR-0029 Decision 1), under the SAME node0171 sentence a
      * fourth time: the four audio channels reset with the rest of the
-     * chipset, and every one of their fifty-seven fields has its own
-     * line here for the reason the three blocks above give - a field
-     * left out keeps its pre-reset value, and one omission is a
-     * non-deterministic machine.
+     * chipset, and every one of their fifty-seven fields PLUS R0432's
+     * MASK has its own line here for the reason the three blocks above
+     * give - a field left out keeps its pre-reset value, and one
+     * omission is a non-deterministic machine.
+     *
+     * The count is re-worded rather than left alone (ADR-0041 D5's own
+     * sweep): "fifty-seven" is ADR-0029 D1's FIELD count, 14 x 4 plus
+     * adkcon, and R0432 does not change it - `aud_quiet` is ADR-0041's
+     * field, derived rather than modelled. But the sentence AROUND the
+     * count says "every one of THEIR fields has its own line here", and
+     * that sentence becomes false the moment this block gains a line
+     * the count does not cover. So the count stays and the sentence is
+     * made true again.
      *
      * THE VALUES ARE CONVENTION CC-23, over the same node0171 silence
      * CC-13/CC-17/CC-19 stand on. All zeros is the deterministic choice
@@ -590,6 +611,22 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->aud_datpend[1] = 0u;
     chipset->aud_datpend[2] = 0u;
     chipset->aud_datpend[3] = 0u;
+    /*
+     * R0432 (ADR-0041 Decision 1) - THE QUIESCENCE MASK, ON ITS OWN
+     * LINE and 0x0F rather than 0.
+     *
+     * 0x0F is not a posture: it is the DEFINITION evaluated on the
+     * machine this function has just produced. Every channel is in 000
+     * (four lines above), `dmacon` is 0 (so AUDxON is false for all
+     * four), and aud_percnt == aud_per == 0 - all three terms of D1's
+     * predicate hold for every channel. Writing 0 instead would still
+     * be SOUND (an unset bit claims nothing) and would still converge
+     * after one colour clock, which is exactly why it needs its own
+     * direct assertion rather than the invariant check: the only
+     * symptom of getting it wrong is a saving that silently is not
+     * there (attempt 2's C-2).
+     */
+    chipset->aud_quiet = 0x0Fu;
     chipset->adkcon = 0u;
     /*
      * R0416 (ADR-0031 Decision 1), under the SAME node0171 sentence a
@@ -1622,6 +1659,44 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
         unsigned index = (unsigned)reg - (unsigned)AM_CHIPSET_CUSTOM_AUD0LCH;
         unsigned channel = index / 6u;
 
+        /*
+         * R0432 (ADR-0041 Decision 2) - THE QUIESCENCE MASK'S SECOND
+         * INVALIDATION SITE, and it is here, BEFORE the inner switch,
+         * on purpose.
+         *
+         * SIX REGISTERS, NO EXCEPTIONS. AUDxDAT can take 000->010
+         * inside this very write (aud_dat_write_event below), so the
+         * channel's STATE changes and the bit must go; AUDxPER changes
+         * the value the idle self-arc reloads, so the next colour
+         * clock's arc must perform that reload exactly when the ungated
+         * model would; LCH/LCL/LEN/VOL change nothing a channel in 000
+         * consumes and are cleared anyway, because a rule with six
+         * registers and no exceptions is the one a reader can check
+         * against this case - which handles all six in one switch. The
+         * cost is one extra arc evaluation per write, never one per
+         * colour clock.
+         *
+         * BEFORE THE SWITCH, because AUDxDAT's branch RETURNS from
+         * inside it (it owns its own derive_ipl call), so a clear
+         * placed after the switch would miss the one register that can
+         * change the state. Clearing early is always sound: a cleared
+         * bit asserts nothing.
+         *
+         * AND THIS IS WHERE THE ATTACH DELIVERY IS CAUGHT. aud_attach
+         * delivers channel x's word into channel x+1's PERIOD or VOLUME
+         * latch through aud_deliver, which composes a select and calls
+         * am_chipset_custom_write - ADR-0029 D5's "one spelling, three
+         * writers" - so the delivery arrives HERE and clears the
+         * RECEIVING channel's bit. Verified by grep, not by assumption:
+         * `aud_per` and `aud_vol` have exactly one non-reset writer
+         * each, the two cases below. R0432 is the first release to
+         * depend on D5 for CORRECTNESS rather than for tidiness.
+         *
+         * The delivery's timing is what makes aud_tick's ASCENDING
+         * channel order load-bearing; see aud_tick's own comment.
+         */
+        chipset->aud_quiet &= (uint8_t)~(uint8_t)(1u << channel);
+
         switch (index % 6u) {
         case 0u:
             chipset->aud_lc[channel] =
@@ -2141,6 +2216,40 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
             && (value & AM_CHIPSET_INT_SETCLR) == 0u
             && (value & AM_CHIPSET_INT_RBF) != 0u) {
         chipset->ser_ovrun = 0u;
+    }
+    /*
+     * R0432 (ADR-0041 Decision 2) - THE QUIESCENCE MASK'S FIRST
+     * INVALIDATION SITE, and THE SECOND ENGINE-STATE WRITE THIS SHARED
+     * TAIL HAS EVER CARRIED. Manifest Sec 16.3 asks for a new coupling
+     * to be named rather than discovered, so it is named here, beside
+     * the first (R0417's OVRUN clear above).
+     *
+     * ALL FOUR BITS, UNCONDITIONALLY - the cheap, over-approximate rule
+     * ADR-0041 chose deliberately. AUDxON is DMAEN AND AUDxEN
+     * (node0170) and both live in this one register, so any write of
+     * either polarity can change the answer for any channel; the next
+     * colour clock's arcs re-derive all four bits at their own cost of
+     * one evaluation each. A channel sitting in 000 whose AUDxON has
+     * just become true takes 000->001 at the next tick, and its arc
+     * must run for that to happen.
+     *
+     * ONE CLAUSE, NOT THREE, and the difference from the OVRUN
+     * precedent above is the point: node01A3 makes that clear specific
+     * to a CLEAR of one named bit, so its guard is three clauses. Here
+     * every DMACON write can change aud_on, and narrowing the guard
+     * would invent a rule the source does not state. The SELECT clause
+     * is load-bearing for the same reason it is there: INTENA, INTREQ
+     * and ADKCON reach this same tail, and a write to any of them must
+     * leave the mask exactly where it was (ADKCON in particular - an
+     * attach bit's CONSEQUENCE for a quiescent channel arrives as a
+     * PER/VOL write through the AUDx case, F-AQ5(b)).
+     *
+     * IT IS NOT FOLDED INTO THE STORE ABOVE, for the reason R0417 gives
+     * for its own clause: that store's arithmetic is F-II2's, shared by
+     * four registers.
+     */
+    if (reg == (uint8_t)AM_CHIPSET_CUSTOM_DMACON) {
+        chipset->aud_quiet = 0u;
     }
     /*
      * ADR-0023 Decision 3's second deterministic derivation point.
@@ -4852,6 +4961,39 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
 }
 
 /*
+ * R0432 (ADR-0041 Decision 2) - THE ONE PLACE A QUIESCENCE BIT IS EVER
+ * SET, and the one place the predicate is spelled.
+ *
+ * The mask is a CACHE of a definition, so the definition exists exactly
+ * once, in this function, and every other site only CLEARS. A reader
+ * who wants to know what `aud_quiet` means reads these three
+ * conditions and nothing else.
+ *
+ * IT IS CALLED AFTER aud_arc, NEVER BEFORE. The arc is what moves the
+ * channel; re-deriving before it would cache the answer to last colour
+ * clock's question. Called from aud_tick alone, immediately after the
+ * one aud_arc call site there is - which is what lets ADR-0029 D2's
+ * arc-by-arc transcription, with its eight returns, stay untouched
+ * (Gate 2 attempt 1's C-3).
+ *
+ * The third condition is the one worth reading twice: see the field's
+ * own comment in am_chipset.h for why an equality between two counters
+ * belongs in a predicate about idleness.
+ */
+static void aud_requiet(am_chipset_t *chipset, unsigned channel)
+{
+    uint8_t bit = (uint8_t)(1u << channel);
+
+    if (chipset->aud_state[channel] == (uint8_t)AM_CHIPSET_AUD_IDLE
+            && !aud_on(chipset, channel)
+            && chipset->aud_percnt[channel] == chipset->aud_per[channel]) {
+        chipset->aud_quiet |= bit;
+    } else {
+        chipset->aud_quiet &= (uint8_t)~bit;
+    }
+}
+
+/*
  * ONE COLOUR CLOCK OF AUDIO DMA - four channels, service then arc.
  *
  * THE ORDER WITHIN THE COLOUR CLOCK IS SERVICE FIRST (M-10's pin): a
@@ -4859,33 +5001,75 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
  * colour clock, which is CC-22's same-CCK delivery, and D9's "in state
  * 001" is read before any arrival-driven transition can change it.
  *
- * THE ORDER AMONG THE FOUR CHANNELS IS FREE, and stated rather than
- * accidental (ADR-0029 D7 / M-4): the channels touch disjoint INTREQ
- * bits (7+x), disjoint state, and disjoint slots ($0D + 2x, so at most
- * one channel can be served in any colour clock). The one thing that
- * crosses channels is the attach delivery, which writes channel x+1's
- * VOLUME or PERIOD register - a back-up latch neither channel's arcs
- * read within the same colour clock, because both are consumed at
- * reload points of the receiving channel's own later arcs.
+ * THE ORDER AMONG THE FOUR CHANNELS IS ASCENDING, AND IT IS
+ * LOAD-BEARING. Until R0432 this comment said the order was FREE and
+ * gave a reason - "a back-up latch neither channel's arcs read within
+ * the same colour clock, because both are consumed at reload points of
+ * the receiving channel's own later arcs". THAT REASON IS FALSE, and
+ * the claim it supported is false with it. Channel x's attach delivery
+ * writes channel x+1's PERIOD or VOLUME latch, and the receiving
+ * channel's 000 self-arc IS a reload point and IS in the same colour
+ * clock; so is its own percntrld at 010->011. Rebuilding this loop
+ * DESCENDING and changing nothing else makes two attach-linked
+ * channels at equal periods diverge on 321 of 600 colour clocks and
+ * never re-converge - a guest-observable difference (R0432's Gate 2
+ * attempt 2). The order was therefore already load-bearing at R0413,
+ * before this release existed, and ADR-0029 D7's "their order among
+ * themselves is FREE - stated, not accidental" is AMENDED (a
+ * ratification act of 2026-09-04, taken together with ADR-0041's).
  *
- * No enable gate wraps this loop, and the absence is deliberate: AUDxON
- * is a PER-CHANNEL condition on the arcs themselves (the figure's own
- * causes), not a freeze switch like SPREN. A channel whose DMA is
- * turned off in mid-output stays in the main loop until its own exit
- * arc fires - which is node00E1's documented behaviour and would be
- * lost to an early return here.
+ * The parts of the old reasoning that ARE true survive: the channels
+ * touch disjoint INTREQ bits (7+x), disjoint state, and disjoint slots
+ * ($0D + 2x, so at most one channel can be served in any colour clock).
+ * The attach delivery is the one thing that crosses channels, and it is
+ * exactly what the order settles.
+ *
+ * R0432 ADDS A SECOND DEPENDENCY ON THE SAME ORDER: `aud_quiet` is read
+ * PER ITERATION and never snapshotted before the loop, so the delivery -
+ * which routes through am_chipset_custom_write and clears the receiving
+ * channel's bit there - lands before channel x+1's own iteration reads
+ * the mask. Snapshot the mask and the receiving channel is skipped for
+ * one colour clock; the ungated model does not skip it.
+ *
+ * No enable gate wraps this loop, and the absence is still deliberate:
+ * AUDxON is a PER-CHANNEL condition on the arcs themselves (the
+ * figure's own causes), not a freeze switch like SPREN. A channel whose
+ * DMA is turned off in mid-output stays in the main loop until its own
+ * exit arc fires - node00E1's documented behaviour, and it would be
+ * lost to an early return keyed on the enable.
+ *
+ * WHAT R0432 ADDS IS NOT AN ENABLE GATE (ADR-0041, amending ADR-0029's
+ * reasoning in place rather than contradicting it). The gate is keyed
+ * on QUIESCENCE - the channel's own STATE being 000, its DMA being off
+ * AND its period counter already equalling its period register - so a
+ * channel in the main loop with DMA off is not quiescent and runs
+ * exactly as before, and a channel in 000 whose AUDxON has just become
+ * true has had its bit cleared by the DMACON write itself. For a
+ * quiescent channel the ungated colour clock does precisely one thing,
+ * `aud_percnt := aud_per`, which is a no-op exactly when the third term
+ * holds; aud_service returns at its first line (aud_dr == 0 ||
+ * !aud_on - the second holds by definition) before any side effect,
+ * including the dma_slot_taken write. So the skip is an EQUIVALENCE at
+ * every instant, not an approximation.
  */
 static void aud_tick(am_chipset_t *chipset, const struct am_timing *timing,
                      const struct am_memory *storage, int *changed)
 {
     unsigned channel;
 
+    if (chipset->aud_quiet == 0x0Fu) {
+        return;         /* all four in 000, DMA off, counters loaded */
+    }
     for (channel = 0u; channel < 4u; channel++) {
+        if ((chipset->aud_quiet & (uint8_t)(1u << channel)) != 0u) {
+            continue;
+        }
         if (timing->hpos
                 == (uint16_t)(AM_CHIPSET_AUD_SLOT0 + (uint16_t)(2u * channel))) {
             aud_service(chipset, channel, storage);
         }
         aud_arc(chipset, channel, changed);
+        aud_requiet(chipset, channel);
     }
 }
 
