@@ -1064,11 +1064,44 @@ static void test_group4_reset(void)
     CHECK(elapse1(&g_m) && quiet_mask(&g_m.chipset) != 0x0Fu,
           "with channel 0 started and channel 1's period just written, the mask is NOT "
           "0x0F - so the reset check below runs on a dirty mask");
-    CHECK(am_machine_reset(&g_m) == AM_OK, "the machine resets");
+    /*
+     * am_chipset_reset DIRECTLY, and NOT through am_machine_reset - the
+     * distinction is this group's whole point and it is a
+     * test-authoring bug this suite had and mutation testing found
+     * (Gate 3 notes Sec 5). am_machine_reset ends with am_cpu_reset,
+     * whose four reset-vector bus cycles cost EIGHT COLOUR CLOCKS; on
+     * every one of them aud_tick runs (the mask is not 0x0F, so there
+     * is no early return) and aud_requiet re-derives all four bits. A
+     * mask left at 0 by a mutated reset line is therefore REPAIRED
+     * before an assertion taken after am_machine_reset can see it, and
+     * the mutation survives. Taken here, with no colour clock in
+     * between, it does not - which is exactly what ADR-0041 D5
+     * obligation 2 asks for when it says "directly".
+     */
+    CHECK(am_chipset_reset(&g_m.chipset) == AM_OK, "the chipset is reset directly");
     CHECK(quiet_mask(&g_m.chipset) == 0x0Fu,
           "*** and am_chipset_reset puts the mask back to 0x0F with its own explicit "
-          "line - a field left out of reset keeps its pre-reset value, and one "
-          "omission is a non-deterministic machine");
+          "line, WITH NO COLOUR CLOCK IN BETWEEN - a field left out of reset keeps its "
+          "pre-reset value, and one omission is a non-deterministic machine. Soundness "
+          "cannot catch this (an unset bit claims nothing) and neither can any check "
+          "taken after a tick, so it is asserted at the instant reset returns");
+
+    /* and the machine-level reset, which is a different claim: after
+     * am_machine_reset the mask is 0x0F too - here it may have been
+     * re-derived by the CPU's own reset cycles rather than written, and
+     * the message says so rather than implying more than it tests */
+    CHECK(compose(&g_m), "a machine composes");
+    park_the_copper(&g_m);
+    set_channel(&g_m, 2u, MARK_BASE, 4u, 999u, 0x0040u);
+    CHECK(drive_to(&g_m, 60u, 0u) && quiet_mask(&g_m.chipset) == 0x0Fu,
+          "a machine that has only ever written registers of an idle channel settles "
+          "back to 0x0F on its own");
+    enable_audio(&g_m, 2u);
+    CHECK(elapse1(&g_m) && quiet_mask(&g_m.chipset) != 0x0Fu, "channel 2 starts");
+    CHECK(am_machine_reset(&g_m) == AM_OK && quiet_mask(&g_m.chipset) == 0x0Fu,
+          "and after am_machine_reset the mask reads 0x0F - written by the chipset's "
+          "own reset and, for the eight colour clocks the CPU's reset-vector fetches "
+          "cost, re-derivable anyway");
 }
 
 /* ================================================================== *
