@@ -1,6 +1,9 @@
 # ADR-0043 — The serial quiescence gate: skipping a transmitter at rest and a receiver hunting on an unchanged pin
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-04; **revised the same
+- **Status:** **RATIFIED by Francesco, 2026-09-04** ("ok ratifico", on the
+  summary that presented this ADR alone; recorded verbatim so the
+  reading is his to correct). Gate 3 follows on a release branch,
+  goldens first. History: Proposed as a Gate 1 draft, 2026-09-04; **revised the same
   day after Gate 2 attempt 1** — blind Opus,
   `releases/R0434_Serial_Quiescence_Gate/docs/gate2_review_attempt1.md`,
   FAIL with bounded remediation: the mechanism D1–D3 verified correct

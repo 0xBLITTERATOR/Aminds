@@ -1,6 +1,6 @@
 # R0434 — Serial quiescence gate (RTF-3, third release)
 
-**Status:** **OPEN — Gate 1 complete, Gate 2 in progress (2026-09-04).**
+**Status:** **OPEN — ADR-0043 RATIFIED 2026-09-04; Gate 3 in progress.**
 **Date opened:** 2026-09-04, on session 2's finding: the gated machine's
 remaining idle cost above the floor (84.6 ns/CCK on the target) is
 essentially the ungated serial engine (87.7 ns/CCK measured in session
