@@ -1,0 +1,88 @@
+# R0431 — Interlace timing: LACE, the long/short field flop (LOF), the NTSC line flop
+
+**Status:** **OPEN — Gate 1 complete, Gate 2 in progress (2026-09-04).**
+**Date opened:** 2026-09-04. Written at kickoff. **Milestone:** Custom
+Chipset — the release the component order left behind at R0429 and the
+discharge trigger of interpretation I-6 (open since R0409). **ADR:** a
+new ADR (ADR-0040, Gate 1), blind-reviewed (Gate 2), ratified before
+implementation (§4.1, §6.3); amends ADR-0013 Decision 1 in place.
+**Model policy:** decided once by Gate 0's dependency analysis: Opus
+for Gates 2 and 3 — the change touches the master clock's frame
+structure and adds the clock's first input from the chipset. **Ground
+truth:** AHRM node004D (fields and the four-field pattern), node0045 /
+node015F / node018A (LOF), node0069 (LACE), node0085 (Table 3-13),
+node005C (the Copper across fields), node0074, node02CD
+(hires_playfield.asm). Gate 0 record: `docs/research_gate0.md`.
+
+## Objective
+
+Make BPLCON0's LACE bit do to the beam counter what the hardware does:
+alternate long and short fields (PAL 313/312, NTSC 263/262), expose the
+field type in VPOSR's LOF bit with the documented polarity ("0 = short
+frame"), and carry NTSC's long/short LINE alternation as the free-running
+flop node004D's four-field pattern requires — while leaving every LACE =
+0 behaviour, and therefore every frozen suite's LACE = 0 expectation,
+exactly as it is.
+
+## Scope
+
+IN: `am_timing_t` state for the LACE input, the field flop and the line
+flop; the field length as base + LOF; the line length from the flop; the
+input path from the chipset's BPLCON0 to the clock (through the bus's
+per-CCK entry, D3); VPOSR bit 15 from the flop (I-6's literal retired);
+reset; the claim corrections owed to the R0427 suite (hires_playfield.asm
+now takes both arms) and to the R0409 suite's VPOSW message; the HAL
+size assertion; the ADR annotations in ADR-0013/0025/0026/0027/0037/0039.
+
+## Exclusions
+
+VPOSW/VHPOSW (still unclaimed — no consumer); the half-line VSYNC offset
+and any physical output (Platform Output milestone); ECS (BEAMCON0,
+VTOTAL, LOL readback, HCENTER); light pen; genlock; the Copper (no change
+— its per-field restart already exists); the blitter (field-blind,
+node0069); bare-metal validation (host-side release, none).
+
+## Constraints
+
+§7.3, §6.4, §7.2, §6.5: the clock changes in the two functions that own
+the line and frame lengths and in reset/init; one call added to the bus's
+per-CCK entry; one accessor added to the chipset; the VPOSR composition
+reads the flop; nothing else refactored. Determinism (three u8 scalars).
+Invariance: every pre-R0431 suite green and unmodified except the claim
+corrections ADR-0040 D6 lists.
+
+## Expected behaviour
+
+With LACE = 0 (reset): fields of 312 (PAL) / 262 (NTSC) lines, LOF = 0,
+NTSC line lengths as before — bit-for-bit the R0430 machine. With LACE
+written 1: the field in progress completes; the next is long (313/263,
+LOF = 1), the one after short (LOF = 0), alternating; VPOSR read after
+VERTB shows the new field's LOF; on NTSC the four-field ending-line
+pattern of node004D appears verbatim and 4 fields take exactly 238,875
+colour clocks; hires_playfield.asm loads BPL1PTH with $20000 on long
+fields and $20050 on short ones and its picture shifts by one bitplane
+line between fields. With LACE written 0 again: the field in progress
+completes; every following field is short with LOF = 0.
+
+## Completion criteria
+
+Gate 0 record (complete); ADR proposed, reviewed, ratified; Gate 3 within
+bounds; Gate 4 on the four-field pattern, the PAL alternation, LOF, the
+listing's two arms, LACE = 0 invariance; Gate 5 freeze closing I-6.
+
+## Machine configuration baseline (Manifest §10.2)
+
+Unchanged (PAL A500 profile; NTSC exercised on the bench as every timing
+suite already does).
+
+## Gate plan
+
+- **Gate 0 (2026-09-04, complete):** `docs/research_gate0.md`.
+- **Gate 1 (2026-09-04, complete):** ADR-0040 drafted.
+- **Gate 2 (2026-09-04, in progress):** blind Opus architecture review.
+- **Gate 3:** Opus, on a release branch, within ADR-0040 D6's bounds.
+- **Gate 4:** independent re-run of full `verify`; report in
+  `tests/host/validation_report.md`.
+- **Gate 5:** freeze; state file: I-6 closed, H-1 row re-worded (the
+  mechanism is a flop; the phase stays open), the R0427 LOF row closed,
+  ledger row, opener.
