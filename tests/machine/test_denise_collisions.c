@@ -550,6 +550,7 @@ static void test_group2_polarity(void)
     int match1_ok = 1;
     int match0_ok = 1;
     int even_ok = 1;
+    int alone_ok = 1;
     int above_bpu_ok = 1;
 
     printf("test_group2_polarity\n");
@@ -565,9 +566,15 @@ static void test_group2_polarity(void)
         got[j] = one_clock(&g_m);
     }
     for (j = 0u; j < 10u; j++) {
-        uint16_t want = (j >= 1u && j <= 5u)
-                        ? (uint16_t)(CLX_PF1_PF2 | CLX_PF1_SP(0)) : 0x0000u;
+        uint16_t want;
 
+        if (j == 0u) {
+            want = 0x0000u;                  /* before the pattern and the sprite */
+        } else if (j <= 5u) {
+            want = (uint16_t)(CLX_PF1_PF2 | CLX_PF1_SP(0) | CLX_PF2_SP(0));
+        } else {
+            want = CLX_PF2_SP(0);            /* the sprite alone, under vacuous PF2 */
+        }
         if (got[j] != want) {
             match1_ok = 0;
         }
@@ -577,8 +584,13 @@ static void test_group2_polarity(void)
           "five colour clocks that carry the eight ONE bits of BPL1DAT $FF00 under a "
           "present sprite 0, and on none of the five that carry its eight ZERO bits or "
           "precede the pattern - each clock bracketed by its own clearing read, so "
-          "this is ten positions and not one accumulation. Bit 0 rides with it because "
-          "PF2 has no enabled plane and is vacuously present (C-CX8)");
+          "this is ten positions and not one accumulation. TWO MORE BITS RIDE WITH IT "
+          "AND THEY ARE C-CX8's whole content: with NO EVEN plane enabled, playfield 2 "
+          "is vacuously present everywhere, so bit 0 (PF1-PF2) follows bit 1 exactly "
+          "and bit 5 (PF2 to pair 0) is set on every clock the SPRITE covers, pattern "
+          "or no pattern. \"ENBP1 alone leaves PF2 present everywhere, so bits 5-8 fire "
+          "wherever a sprite is\" is ADR-0039 D3's own sentence, and this is it "
+          "measured");
 
     /* ---- MVBP1 = 0: the polarity INVERTS, background included ---- */
     CHECK(stage(&g_m, BPU(1), CLX_ENBP(1)),
@@ -593,26 +605,29 @@ static void test_group2_polarity(void)
     for (j = 0u; j < 10u; j++) {
         uint16_t want;
 
-        if (j <= 1u) {
-            want = CLX_PF1_PF2;              /* background matches, sprite not yet */
+        if (j == 0u) {
+            want = CLX_PF1_PF2;              /* background matches, no sprite yet   */
+        } else if (j == 1u) {
+            want = (uint16_t)(CLX_PF1_PF2 | CLX_PF2_SP(0));
         } else if (j <= 4u) {
-            want = 0x0000u;                  /* the eight ONE bits, now mismatched */
+            want = CLX_PF2_SP(0);            /* the eight ONE bits, now mismatched  */
         } else {
-            want = (uint16_t)(CLX_PF1_PF2 | CLX_PF1_SP(0));
+            want = (uint16_t)(CLX_PF1_PF2 | CLX_PF1_SP(0) | CLX_PF2_SP(0));
         }
         if (got[j] != want) {
             match0_ok = 0;
         }
     }
     CHECK(match0_ok,
-          "*** ...and MVBP1 = 0 inverts the answer position by position: the five "
-          "clocks that matched now set nothing and the five that did not now set bits "
-          "0 and 1, while the two clocks of BACKGROUND before the pattern arrives - "
-          "with the sprite not yet reached - set bit 0 alone. \"Bits 5-0 let you "
-          "specify the polarity (true-false condition) of bits that will cause a "
-          "collision\" (node015D), and a ZERO bit in an enabled plane is as much a "
-          "match as a one - which is why an unwritten playfield collides continuously "
-          "under MVBP = 0");
+          "*** ...and MVBP1 = 0 INVERTS THE ANSWER POSITION BY POSITION: the five "
+          "clocks whose plane-1 bits matched now contribute no PF1 bit at all and the "
+          "five that did not now set bits 0 and 1, while the first clock - background "
+          "before the pattern, with the sprite not yet reached - sets bit 0 alone. "
+          "\"Bits 5-0 let you specify the polarity (true-false condition) of bits that "
+          "will cause a collision\" (node015D), and a ZERO bit in an enabled plane is "
+          "as much a match as a one, which is why an unwritten playfield collides "
+          "continuously under MVBP = 0. Bit 5 tracks the sprite throughout, for "
+          "C-CX8's reason again");
 
     /* ---- ENBP2/MVBP2: the EVEN planes are playfield 2, bit 5 ---- */
     CHECK(stage(&g_m, BPU(2), (uint16_t)(CLX_ENBP(2) | CLX_MVBP(2))),
@@ -646,6 +661,30 @@ static void test_group2_polarity(void)
           "playfield 1 is vacuously present everywhere - the per-playfield reading of "
           "the all-disabled rule, convention C-CX8, a DERIVATION from node0026's "
           "\"enabled\" plus the AND structure and not a printed sentence");
+
+    /* ---- and with BOTH playfields enabled, bit 5 stands ALONE ---- */
+    CHECK(stage(&g_m, BPU(2), (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1)
+                                         | CLX_ENBP(2) | CLX_MVBP(2))),
+          "a machine stages with BOTH playfields enabled and match value 1");
+    arm_sprite(&g_m, 0u, SCAN_HSTART, 0, 0xFFFFu, 0x0000u);
+    (void)bus_clx(&g_m);
+    CHECK(drive_to_hpos(&g_m, SCAN_H), "the beam reaches the load clock");
+    load_planes(&g_m, planes_2);
+    for (j = 0u; j < 10u; j++) {
+        uint16_t want = (j >= 1u && j <= 5u) ? CLX_PF2_SP(0) : 0x0000u;
+
+        got[j] = one_clock(&g_m);
+        if (got[j] != want) {
+            alone_ok = 0;
+        }
+    }
+    CHECK(alone_ok,
+          "*** ...and with ENBP1 enabled too - so playfield 1 is no longer vacuous and, "
+          "its plane being all zeros against MVBP1 = 1, is ABSENT - bit 5 stands "
+          "ALONE on those same five clocks: no bit 0, because PF1 and PF2 are never "
+          "both present, and no bit 1, because PF1 is never present at all. The same "
+          "plane data, the same sprite, and which BIT lights is decided entirely by "
+          "which PLANE carries it");
 
     /* ---- a plane ABOVE BPU never matches MVBP = 1 (C-CX6) ---- */
     CHECK(stage(&g_m, BPU(1), (uint16_t)(CLX_ENBP(2) | CLX_MVBP(2))),
@@ -1089,15 +1128,16 @@ static void test_group8_hires(void)
     printf("test_group8_hires\n");
 
     CHECK(stage(&g_m, (uint16_t)(BPLCON0_HIRES | BPU(1)),
-                (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1))),
-          "a machine stages in HIRES with BPU 1 and CLXCON = ENBP1 + MVBP1");
+                (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1) | CLX_ENBP(2) | CLX_MVBP(2))),
+          "a machine stages in HIRES with BPU 1 and BOTH playfields enabled at match "
+          "value 1, so playfield 2 - whose planes are all zero - is absent and bit 1 "
+          "stands alone");
     arm_sprite(&g_m, 0u, SCAN_HSTART, 0, 0xFFFFu, 0x0000u);
     (void)bus_clx(&g_m);
     CHECK(drive_to_hpos(&g_m, SCAN_H), "the beam reaches the load clock");
     load_planes(&g_m, alternating);
     for (j = 0u; j < 7u; j++) {
-        uint16_t want = (j >= 1u && j <= 5u)
-                        ? (uint16_t)(CLX_PF1_PF2 | CLX_PF1_SP(0)) : 0x0000u;
+        uint16_t want = (j >= 1u && j <= 5u) ? CLX_PF1_SP(0) : 0x0000u;
 
         got[j] = one_clock(&g_m);
         if (got[j] != want) {
@@ -1115,7 +1155,7 @@ static void test_group8_hires(void)
           "accumulation; the clock before the pattern and the one after it set nothing");
 
     CHECK(stage(&g_m, (uint16_t)(BPLCON0_HIRES | BPU(1)),
-                (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1))),
+                (uint16_t)(CLX_ENBP(1) | CLX_MVBP(1) | CLX_ENBP(2) | CLX_MVBP(2))),
           "the same machine stages again for the control");
     arm_sprite(&g_m, 0u, SCAN_HSTART, 0, 0xFFFFu, 0x0000u);
     (void)bus_clx(&g_m);
@@ -1191,6 +1231,10 @@ static void test_group9_invariance(void)
 
     /* ---- (ii) THE RESET STATE IS $0001 ---- */
     CHECK(compose(&g_m) == AM_OK, "an unprogrammed machine composes");
+    CHECK(am_machine_reset(&g_m) == AM_OK, "and is RESET - am_machine_init composes "
+                                           "the machine but does not run reset's own "
+                                           "twenty colour clocks; am_machine_reset "
+                                           "does, and D5 obligation 9(ii) says so");
     CHECK(g_m.chipset.clxdat == CLX_PF1_PF2 && g_m.chipset.clxcon == 0x0000u,
           "*** (ii) CLXDAT READS $0001 IMMEDIATELY AFTER RESET on an unprogrammed "
           "machine, and CLXCON is 0. Reset leaves DIWSTRT = DIWSTOP = 0, which is an "

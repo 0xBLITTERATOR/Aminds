@@ -259,7 +259,16 @@ later without re-deciding anything.
    (`memory->chipset` is non-const, nothing laundered),
    `am_chipset_custom_read`'s const contract intact; NAMED AS NEW
    SURFACE — the first register with both a readable value and a
-   read side effect (a strobe has no value)**; DSKDATR as a plain
+   read side effect (a strobe has no value)** *(**annotated by R0429
+   (ADR-0039 D2), 2026-09-04: the READ_EFFECT class this decision
+   created has a SECOND MEMBER — CLXDAT $00E, "This address reads (and
+   clears) the collision detection register" (node0026). DSKBYTR is
+   still the FIRST register in the model with both, and still the
+   table's first READ_EFFECT row; what changed is that the class it
+   created took a second member with no new mechanism, no change to
+   `am_memory.c`'s class-driven dispatch and no widening of any const
+   contract — which is the argument for having made it a class rather
+   than a special case*)*; DSKDATR as a plain
    READ select of `dsk_dat` — **CC-27, REWRITTEN at rev 3 (attempt
    2's B-8: the "unsourced" premise was FALSE — node0060, a node
    this release's own record marks USED, carries the legend

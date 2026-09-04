@@ -55,10 +55,9 @@
  * boundary, because they are DENISE'S. Collision was F-SP11's last open
  * element and is CLAIMED at R0429 (ADR-0039), which closes the list.
  * This file asserts the write semantics that PRODUCE spr_armed and the
- * raw POS/CTL words, and
- * claims nothing about what Denise does with them - which is what it
- * always did, and is now true for a better reason than "it does not
- * exist yet".
+ * raw POS/CTL words, and claims nothing about what Denise does with
+ * them - which is what it always did, and is now true for a better
+ * reason than "it does not exist yet".
  *
  * THE TWO WRITE PATHS, and why both, exactly as R0410's and R0411's
  * suites use them:

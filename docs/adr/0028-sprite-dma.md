@@ -287,6 +287,14 @@ are Denise's, on the named deferral list (F-SP11).
    > stored-not-consumed row for SRC-3 (SPRxCTL bit 3) stands
    > unchanged — Appendix C explains it as ECS's SHSH0 (ADR-0038's
    > F-DS12), and ECS is out of Roadmap §12 scope.
+   >
+   > **Annotated again by R0429 (ADR-0039 D2), 2026-09-04: item 4 is
+   > now FULLY discharged and F-SP11 CLOSES.** CLXCON $098 and CLXDAT
+   > $00E are claimed and consumed — by `den_collide`, from the
+   > period's own planar code and sprite presence rather than from the
+   > two buffers this annotation named (ADR-0039 D1's C6). The list has
+   > no open element left; SRC-3's stored-not-consumed row is
+   > unaffected and stands.
 
 ## Alternatives rejected
 
@@ -361,6 +369,12 @@ are Denise's, on the named deferral list (F-SP11).
   ownership: the chipset owns all 56 new fields; Denise, when it
   arrives, is a READER, never a second owner.
 
+  > **Annotated by R0429 (ADR-0039 D2), 2026-09-04:** the RULE stands
+  > unchanged and is unamended; its example list is now entirely
+  > HISTORICAL. BPLCON1/2 were claimed at R0427 and CLXCON/CLXDAT at
+  > R0429, each by the release that CONSUMED it — which is the rule
+  > running its course, not an exception to it.
+
   > **AMENDED IN PLACE by ADR-0033 D8 (R0418) — RATIFIED by
   > Francesco, in writing, 2026-08-29, together with R0418.** C-13's admission
   > test above ("Agnus's own DMA writes it") does not admit
@@ -387,7 +401,10 @@ are Denise's, on the named deferral list (F-SP11).
   > function. C-13's last sentence is unchanged and still governs:
   > exactly one owner, Denise a READER when it arrives.
   > BPLCON1/2 and CLXCON/CLXDAT stay deferred exactly as before —
-  > they are display control, which the new clause excludes. So is
+  > they are display control, which the new clause excludes (**R0429,
+  > 2026-09-04: dated at R0418; all four have since been claimed by
+  > the releases that consume them, R0427 and R0429 — the clause's
+  > exclusion is what deferred them, not what forbade them**). So is
   > DENISEID ($07C): Denise-housed, no Agnus writer, no display
   > semantics, but no continuous pin author either — it is excluded
   > by the clause's own positive test, which is the negative test

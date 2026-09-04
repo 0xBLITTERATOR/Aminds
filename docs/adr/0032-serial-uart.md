@@ -228,6 +228,11 @@ slice: the first external-oracle run of the whole chipset.
 - **(D) SERDATR as READ_EFFECT** — rejected: node01A3 is explicit
   that clearing is INTREQ's job; the read has no side effect.
 
+  > **Annotated by R0429 (ADR-0039 D2), 2026-09-04:** still true, and
+  > the rejection is unaffected by the class gaining a second member.
+  > READ_EFFECT now holds DSKBYTR $01A and CLXDAT $00E — and neither
+  > is SERDATR, on this decision's own grounds.
+
 ## Consequences
 
 - Blast radius: ELEVEN scalars (computed from D1's table), 3

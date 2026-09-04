@@ -375,13 +375,14 @@ static int custom_reg_for_cycle(const am_memory_t *memory, uint32_t masked,
     case AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT:
         /*
          * R0416 (ADR-0031 D6): READS ONLY, exactly like CLASS_READ -
-         * DSKBYTR is a read-only address in node0060's direction
-         * column, and a WRITE to it falls to the window's placeholder
-         * like any other wrong-direction access. What makes it its own
-         * class is not the direction but the ENTRY POINT: the read
-         * changes the chip, so it cannot go to am_chipset_custom_read,
-         * whose const contract is deliberately kept (see
-         * custom_read_word below).
+         * both members of the class, DSKBYTR $01A and, since R0429,
+         * CLXDAT $00E, are read-only addresses in node0060's direction
+         * column, and a WRITE to either falls to the window's
+         * placeholder like any other wrong-direction access. What makes
+         * this its own class is not the direction but the ENTRY POINT:
+         * the read changes the chip, so it cannot go to
+         * am_chipset_custom_read, whose const contract is deliberately
+         * kept (see custom_read_word below).
          */
         if (is_write) {
             return 0;
@@ -445,6 +446,13 @@ static uint16_t custom_read_word(const am_memory_t *memory, uint8_t reg, uint8_t
          * word of node0193's five fields AND the clearing of DSKBYT
          * "when the DSKBYTR register is read". It is the first register
          * in this model with both.
+         *
+         * THE CLASS HAS TWO MEMBERS SINCE R0429 (ADR-0039 D2) and this
+         * dispatch needed no line to take the second: CLXDAT $00E, "This
+         * address reads (and clears) the collision detection register"
+         * (node0026), arrives through the same class and the same entry
+         * point. The route is class-driven, which is exactly what makes
+         * a second member free.
          *
          * The route is the strobe's exactly: a dedicated non-const
          * chipset entry point, called from here, so that
