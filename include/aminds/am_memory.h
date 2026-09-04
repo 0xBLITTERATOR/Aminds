@@ -403,8 +403,10 @@ am_status_t am_memory_attach_chipset(am_memory_t *memory,
  *   - $DFF02A VPOSW and $DFF02C VHPOSW are DELIBERATELY NOT CLAIMED
  *     (Decision 4): the counters are Master Machine Time's own, and a
  *     device-window write that rewrote them would let a memory access
- *     move machine time BACKWARDS. Trigger: a real consumer, or the
- *     interlace work.
+ *     move machine time BACKWARDS. Trigger: A REAL CONSUMER - R0431
+ *     narrowed it (ADR-0025 D4 as amended by ADR-0040 D4): the
+ *     interlace work arrived and needed neither register, because the
+ *     field mechanism never writes the counters.
  *
  * The window's own row is untouched - still DEVICE, still ARBITRATED by
  * inference H-M7, which the beam registers make consequential in a new

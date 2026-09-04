@@ -16,8 +16,9 @@
 
 /*
  * Enters one colour clock, in ADR-0015 Decision 4's order and no other:
- * Timing first, then every clocked participant in the AHRM's historical
- * priority order. R0352 wrote "today that participant list is one no-op
+ * since R0431 (ADR-0040 D3, which AMENDS that Decision) step (0) - the
+ * publication of BPLCON0's LACE to the master clock - then Timing, then
+ * every clocked participant in the AHRM's historical priority order. R0352 wrote "today that participant list is one no-op
  * hook"; it is called anyway, so that the order is structural code and
  * the Custom Chipset milestone fills a slot that already exists rather
  * than inventing one (Manifest Sec 7.2 - the order is not a comment).
@@ -34,10 +35,49 @@
  * The arbiter test is deliberately NOT here: whether a pending access
  * may be granted at the CCK just entered is the caller's step (3), and
  * an idle elapse has nothing pending to test.
+ *
+ * STEP (0), R0431 (ADR-0040 D3) - THE MASTER CLOCK'S FIRST INPUT FROM A
+ * PARTICIPANT, and the bus carries it because the bus is the one
+ * component that already holds both pointers non-const for exactly this
+ * purpose (ADR-0015 E3's wiring). One bit - BPLCON0's LACE - travels
+ * chipset -> clock, and the clock consults it only at the field wrap
+ * (convention C-IL1). The alternatives are on ADR-0040's record: a tick
+ * parameter (fifteen call sites for a value that is 0 at fourteen of
+ * them), a non-const timing pointer inside the chipset (ADR-0013
+ * D3(d)'s boundary, for one bit), the machine layer (which does not
+ * tick), and the clock reading the chipset (a dependency from the clock
+ * to a participant - the wrong direction for the component everything
+ * else is timed by).
+ *
+ * IT PUBLISHES ON A CHANGE, comparing against THE CLOCK'S OWN `lace`
+ * and not against a shadow held here (ratification condition C-R2). The
+ * property the "no invented latency" claim rests on is that the mirror
+ * EQUALS its source at every colour clock, and the comparison is what
+ * holds it: a shadow could disagree with the clock whenever the clock
+ * is reset without it, and would then suppress the very publication
+ * that restores agreement. So a BPLCON0 write landing on the last
+ * colour clock of a field - by the CPU or by a Copper MOVE - is seen by
+ * that field's wrap, because the next entry publishes first and its
+ * tick IS the wrap. Reading bus->timing->lace directly is the shape
+ * cpu_slot_is_eligible already established with bus->timing->hpos.
+ *
+ * THE STATUS IS PROPAGATED although the failure is structurally
+ * unreachable - the setter fails only on a NULL or uninitialized clock,
+ * both rejected at am_bus_init - because the very next line propagates
+ * am_timing_tick's identical unreachable failure, and one function with
+ * two treatments of the same unreachable failure is a reader's puzzle.
  */
 static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
 {
     am_status_t status;
+
+    if (am_chipset_interlace_enabled(bus->chipset) != bus->timing->lace) {
+        status = am_timing_set_interlace(bus->timing,
+                                         am_chipset_interlace_enabled(bus->chipset));
+        if (status != AM_OK) {
+            return status;
+        }
+    }
 
     status = am_timing_tick(bus->timing);
     if (status != AM_OK) {

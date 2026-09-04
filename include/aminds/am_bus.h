@@ -37,8 +37,13 @@
  * while the slot grid does not. Hypothesis H-3 (the one-CCK wait a
  * mis-phased access pays) is unchanged and still a hypothesis.
  *
- * THE PER-CCK ORDER, and no other (ADR-0015 Decision 4):
- *   (1) Timing - am_timing_tick advances cck/hpos/vpos/frame;
+ * THE PER-CCK ORDER, and no other (ADR-0015 Decision 4, AMENDED BY
+ * ADR-0040 D3 at R0431 - the step (0) below is the amendment):
+ *   (0) the bus publishes BPLCON0's LACE to the master clock, on a
+ *       change (R0431: the clock's first input from a participant - one
+ *       bit, consulted by the clock only at the field wrap);
+ *   (1) Timing - am_timing_tick advances cck/hpos/vpos/frame, and since
+ *       R0431 the two flops that carry the field and line lengths;
  *   (2) every clocked participant, in the AHRM's historical priority
  *       order (F-6: fixed DMA channels, Copper, blitter) - today the
  *       single no-op hook am_chipset_tick, present so the order is
@@ -47,7 +52,11 @@
  * A pending access is tested FIRST against the CCK the machine is
  * already at - its start CCK - whose participants' state is current by
  * construction, established either by the tick that arrived there or,
- * at the origin, by reset itself.
+ * at the origin, by reset itself. Step (0) does not weaken that
+ * convention: nothing observes the machine between (0) and (1), and the
+ * register value it reads was final at the end of the previous colour
+ * clock, because every writer - the CPU's granted access, or a Copper
+ * MOVE inside the previous am_chipset_tick - ran before this entry.
  *
  * STRUCTURAL RULES (ADR-0015 Decision 1, adopted from Alternative E3 as
  * decision text - they are what makes the Memory -> Bus -> Chipset ->

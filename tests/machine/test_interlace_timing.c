@@ -237,18 +237,27 @@ static int run_to_wrap(am_machine_t *m)
 /*
  * THE FIELD MEASUREMENT, and every length in this file comes from it.
  *
- * Called with the machine standing ON a field boundary, it elapses one
- * colour clock at a time to the NEXT boundary and reports: the field's
- * length in COLOUR CLOCKS (from timing.cck, so a bus read taken inside
- * the field is counted rather than lost), the highest `vpos` the field
- * reached (312 says PAL long, 311 says PAL short) and the length of the
- * field's LAST LINE, which is what node004D's four-field pattern is
- * stated in.
+ * It elapses one colour clock at a time to the next field boundary and
+ * reports: the field's length in COLOUR CLOCKS, measured from the
+ * caller's own ANCHOR - the `timing.cck` at which the field began - the
+ * highest `vpos` the field reached (312 says PAL long, 311 says PAL
+ * short) and the length of the field's LAST LINE, which is what
+ * node004D's four-field pattern is stated in.
+ *
+ * THE ANCHOR IS A PARAMETER RATHER THAN THE CALL SITE, and that is a
+ * test-authoring bug this suite found in itself: measuring from the
+ * call would report only the REMAINDER of a field whenever the caller
+ * had driven the machine partway into it - which is exactly what the
+ * mid-field-write groups do - and would also lose the colour clocks a
+ * deferred bus-cycle debt pays at the next access. Measured from the
+ * boundary the field began at, both are inside the count, which is
+ * what makes 70,824 and 71,051 mean what they say. run_field() is the
+ * convenience form for a caller that is standing ON the boundary.
  */
-static int run_field(am_machine_t *m, uint32_t *out_cck, uint16_t *out_max_vpos,
-                     uint16_t *out_last_line_cck)
+static int run_field_from(am_machine_t *m, uint64_t anchor, uint32_t *out_cck,
+                          uint16_t *out_max_vpos, uint16_t *out_last_line_cck)
 {
-    uint64_t start = m->timing.cck;
+    uint64_t start = anchor;
     uint32_t frame = m->timing.frame;
     uint16_t max_vpos = m->timing.vpos;
     uint16_t line_cck = 0u;
@@ -281,6 +290,12 @@ static int run_field(am_machine_t *m, uint32_t *out_cck, uint16_t *out_max_vpos,
     *out_max_vpos = max_vpos;
     *out_last_line_cck = line_cck;
     return 1;
+}
+
+static int run_field(am_machine_t *m, uint32_t *out_cck, uint16_t *out_max_vpos,
+                     uint16_t *out_last_line_cck)
+{
+    return run_field_from(m, m->timing.cck, out_cck, out_max_vpos, out_last_line_cck);
 }
 
 /* ================================================================== *
@@ -409,12 +424,14 @@ static void test_group2_pal_alternation(void)
     uint16_t last_len = 0u;
     uint16_t lines = 0u;
     uint16_t vposr;
+    uint64_t field_start;
 
     printf("test_group2_pal_alternation\n");
 
     CHECK(compose(&g_m) == AM_OK, "a PAL machine composes");
     CHECK(run_to_wrap(&g_m), "and runs to a field boundary, so every field below is "
                              "measured from its own first colour clock");
+    field_start = g_m.timing.cck;
 
     /* The write lands mid-field, through the register path. */
     CHECK(elapse(&g_m, 10u * LINE_CCK + 50u), "ten lines and fifty colour clocks in");
@@ -432,7 +449,7 @@ static void test_group2_pal_alternation(void)
     chip_write(&g_m, AM_CHIPSET_CUSTOM_INTREQ, (uint16_t)INT_VERTB);
     CHECK((g_m.chipset.intreq & INT_VERTB) == 0u,
           "VERTB is cleared first, so the latch asserted below is this wrap's own");
-    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len)
+    CHECK(run_field_from(&g_m, field_start, &cck, &max_vpos, &last_len)
               && cck == PAL_SHORT_CCK && max_vpos == PAL_SHORT_LINES - 1u,
           "*** THE FIELD IN PROGRESS ENDS AT 312 LINES (70,824 CCK, highest vpos 311): "
           "LACE is sampled at the wrap ONLY, so a field keeps the length it began "
@@ -447,24 +464,26 @@ static void test_group2_pal_alternation(void)
           "VERTB is latched at this very colour clock - (hpos 0, vpos 0) is the frame "
           "wrap's own definition (F-AG8), and the tick ran BEFORE the chipset, so the "
           "flop already describes the new field");
+    field_start = g_m.timing.cck;
     vposr = bus_read16(&g_m, REG_VPOSR);
     CHECK((vposr & VPOSR_LOF) != 0u,
           "*** and VPOSR read THROUGH THE BUS right after VERTB reports LOF = 1 - "
           "F-IL8's protocol as Commodore's own listing performs it, on the long "
           "field it describes (node018A: \"0=short frame\")");
 
-    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len)
+    CHECK(run_field_from(&g_m, field_start, &cck, &max_vpos, &last_len)
               && cck == PAL_LONG_CCK && max_vpos == PAL_LONG_LINES - 1u,
           "*** THE LONG FIELD RUNS 313 LINES - 71,051 CCK, and vpos reaches 312, a "
           "line this model has never produced before (ADR-0025 Decision 1's \"the "
           "literal 313 is unreachable in a 312-line model\" is retired)");
+    field_start = g_m.timing.cck;
     vposr = bus_read16(&g_m, REG_VPOSR);
     CHECK((vposr & VPOSR_LOF) == 0u && g_m.timing.lof == 0u
               && am_timing_lines_per_frame(&g_m.timing, &lines) == AM_OK
               && lines == PAL_SHORT_LINES,
           "...and the field after it is SHORT again with LOF = 0: the flop toggles at "
           "every wrap while LACE stands");
-    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len)
+    CHECK(run_field_from(&g_m, field_start, &cck, &max_vpos, &last_len)
               && cck == PAL_SHORT_CCK && max_vpos == PAL_SHORT_LINES - 1u,
           "*** 312, 313, 312: the alternation is the mechanism, not a one-off");
     CHECK(last_len == LINE_CCK,
@@ -884,6 +903,12 @@ static int run_field_counting(am_machine_t *m, struct field_events *ev)
 
     memset(ev, 0, sizeof(*ev));
     m->chipset.spr_state[0] = (uint8_t)AM_CHIPSET_SPR_ACTIVE;
+    /* INTREQ is a LATCH whose only clears are a program's own write and
+     * am_chipset_reset (F-II1), so the VERTB of the wrap this field
+     * begins on - and the previous field's COPER - are still standing
+     * here. Cleared first, so what follows counts THIS field's events.
+     * (Found by the first run: without this the counts were 2.) */
+    chip_write(m, AM_CHIPSET_CUSTOM_INTREQ, (uint16_t)(INT_VERTB | INT_COPER));
     while (guard < 4u * PAL_LONG_CCK) {
         if (!elapse(m, 1u)) {
             return 0;
@@ -976,11 +1001,13 @@ static void test_group7_mid_field(void)
     uint16_t max_vpos = 0u;
     uint16_t last_len = 0u;
     uint16_t lines = 0u;
+    uint64_t field_start;
 
     printf("test_group7_mid_field\n");
 
     /* (a) C-IL1 - a write mid-field changes nothing until the wrap. */
     CHECK(compose(&g_m) == AM_OK && run_to_wrap(&g_m), "a PAL machine at a boundary");
+    field_start = g_m.timing.cck;
     CHECK(elapse(&g_m, 200u * LINE_CCK), "two hundred lines into the field");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPLCON0, (uint16_t)BPLCON0_LACE);
     CHECK(elapse(&g_m, 1u) && g_m.timing.lace == 1u && g_m.timing.lof == 0u
@@ -990,12 +1017,14 @@ static void test_group7_mid_field(void)
           "its line count is still 312 and LOF is still 0 (C-IL1 - the corpus is "
           "silent on mid-field sampling, F-IL9 a, and this is the convention over "
           "that silence)");
-    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len) && cck == PAL_SHORT_CCK,
+    CHECK(run_field_from(&g_m, field_start, &cck, &max_vpos, &last_len)
+              && cck == PAL_SHORT_CCK,
           "...and it ends at 312 lines exactly, as if LACE had never been written");
     CHECK(g_m.timing.lof == 1u,
           "the NEXT field is the long one - the wrap is the only place LACE is read");
 
     /* (b) C-IL3 - LACE cleared during a long field. */
+    field_start = g_m.timing.cck;
     CHECK(elapse(&g_m, 100u * LINE_CCK), "a hundred lines into the LONG field");
     chip_write(&g_m, AM_CHIPSET_CUSTOM_BPLCON0, 0x0000u);
     CHECK(elapse(&g_m, 1u) && g_m.timing.lace == 0u && g_m.timing.lof == 1u
@@ -1004,7 +1033,7 @@ static void test_group7_mid_field(void)
           "*** LACE is CLEARED mid-field and the clock sees it at once - step (0) "
           "publishes on a change in either direction - but the long field in progress "
           "keeps its 313 lines (C-IL3)");
-    CHECK(run_field(&g_m, &cck, &max_vpos, &last_len)
+    CHECK(run_field_from(&g_m, field_start, &cck, &max_vpos, &last_len)
               && cck == PAL_LONG_CCK && max_vpos == PAL_LONG_LINES - 1u,
           "...and completes at 313, its 312th line displayed like any other");
     CHECK(g_m.timing.lof == 0u,
