@@ -1705,6 +1705,43 @@ target_link_libraries(test_denise_playfield PRIVATE aminds_machine)
 add_executable(test_denise_sprites tests/machine/test_denise_sprites.c)
 target_link_libraries(test_denise_sprites PRIVATE aminds_machine)
 
+# R0429 - Custom Chipset: DENISE, PART 3 - COLLISION DETECTION
+# (ADR-0039, RATIFIED by Francesco 2026-09-04 after three blind Opus
+# Gate 2 attempts). The last release of the Denise phase, and the one
+# that makes the planar overlap of playfields and sprites SOFTWARE
+# VISIBLE: CLXCON $098 selects which bitplanes take part in the presence
+# test and with what polarity and whether an odd sprite joins its pair,
+# and CLXDAT $00E accumulates fifteen pairwise collision bits per hires
+# period and CLEARS ON READ. Two genuinely new shapes: the model first
+# pixel-derived, software-readable state, and the Denise window first
+# READ-AND-CLEAR register - the class R0416 created for DSKBYTR gains
+# its second member.
+#
+# Ten groups, the specification own list
+# (releases/R0429_Denise_Collisions/specs/denise_collisions_implementation.md
+# S-6, which maps each of ADR-0039 D5 Gate 4 obligations 1-10 onto a
+# group): the continuous rule at BPU 0, 1 and 6 and its suppression by a
+# closed window; polarity and enable, ten bracketed colour clocks per
+# case, with a plane above BPU that never matches; the four sprite pairs
+# and ENSP, every pair combination, and an attached pair whose odd
+# channel counts by its own bits; two consecutive BUS reads of $DFF00E
+# under a CLXCON that makes the second meaningful; the same six planes
+# in extra half-brite, dual playfield, hold-and-modify and ordinary
+# selection giving one answer; a Copper MOVE to $00E that lands nowhere
+# and one to $098 that lands whole; sprite-to-sprite overlap in the
+# border; a hires pattern under a lores sprite; and four invariance
+# claims including CLXDAT reading $0001 from reset onward.
+#
+# THE ORACLES are the manual own: node0025 CLXCON bit map with its
+# all-disabled NOTE, node0026 and Table 7-3 fifteen bits, node015C mode
+# independence and read-and-clear sentences, node0157 four groups of two
+# sprites, node0060 chip columns and its star legend.
+#
+# NO EXTERNAL ORACLE COVERS ANY OF IT: SingleStepTests and MCL68 are
+# CPU-only and never touch $DFF000, Agnus or Denise.
+add_executable(test_denise_collisions tests/machine/test_denise_collisions.c)
+target_link_libraries(test_denise_collisions PRIVATE aminds_machine)
+
 # R0417 - Custom Chipset: THE SERIAL UART (ADR-0032, Accepted subject to
 # ratification after three Gate 2 attempts). Paula's UART is the model's
 # FIRST BIT-SERIAL MACHINERY - no DMA, no grid slot, no arbiter surface,
@@ -2350,6 +2387,7 @@ add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
+add_test(NAME denise_collisions COMMAND test_denise_collisions)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
@@ -2663,6 +2701,8 @@ add_custom_target(verify
     COMMAND bash ${CMAKE_SOURCE_DIR}/tests/check_denise_structure.sh
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 2, the sprite serializers, attachment, video priority and the merge: the model first non-transitive priority resolver - test suite..."
     COMMAND $<TARGET_FILE:test_denise_sprites>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_collisions>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
     COMMAND $<TARGET_FILE:test_ports>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
@@ -2771,6 +2811,7 @@ add_custom_target(verify
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
             test_blitter test_denise_playfield test_denise_sprites
+            test_denise_collisions
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap

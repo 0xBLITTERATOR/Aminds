@@ -69,9 +69,12 @@
  *
  * WHAT IS DELIBERATELY NOT ASSERTED:
  *
- *   - ANY SPRITE PIXEL, PRIORITY OR COLLISION. R0428 and R0429
- *     (ADR-0037 D9). The representation here shows the playfield alone,
- *     which is exactly what a machine with no sprites armed displays.
+ *   - ANY SPRITE PIXEL OR PRIORITY. R0428's (ADR-0037 D9). The
+ *     representation here shows the playfield alone, which is exactly
+ *     what a machine with no sprites armed displays. COLLISION is
+ *     CLAIMED at R0429 (ADR-0039 D2): group 12 asserts that $098 and
+ *     $00E now DECODE, and what they do is
+ *     tests/machine/test_denise_collisions.c's.
  *   - ANY ECS BEHAVIOUR. BPLCON3 $106, DIWHIGH $1E4 and DENISEID $07C
  *     stay on the window's placeholder (Roadmap Sec 12); group 12
  *     asserts that they DO, which is what keeps the extension additive.
@@ -2203,30 +2206,39 @@ static void test_group12_structural_consequences(void)
         uint8_t cls = 0xFFu;
         int ecs_clean = 1;
 
+        uint8_t clx_sel = 0xFFu;
+        uint8_t clx_cls = 0xFFu;
+        uint8_t clxdat_sel = 0xFFu;
+        uint8_t clxdat_cls = 0xFFu;
+
         (void)am_chipset_custom_decode(0x0106u, &sel, &cls);
         ecs_clean = (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
         (void)am_chipset_custom_decode(0x01E4u, &sel, &cls);
         ecs_clean = ecs_clean && (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
         (void)am_chipset_custom_decode(0x007Cu, &sel, &cls);
         ecs_clean = ecs_clean && (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
-        (void)am_chipset_custom_decode(0x0098u, &sel, &cls);
-        ecs_clean = ecs_clean && (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
-        (void)am_chipset_custom_decode(0x000Eu, &sel, &cls);
-        ecs_clean = ecs_clean && (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
         (void)am_chipset_custom_decode(0x01F6u, &sel, &cls);
         ecs_clean = ecs_clean && (cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_NONE);
+        (void)am_chipset_custom_decode(0x0098u, &clx_sel, &clx_cls);
+        (void)am_chipset_custom_decode(0x000Eu, &clxdat_sel, &clxdat_cls);
         CHECK(ecs_clean,
-              "*** and FIVE NEIGHBOURS STAY UNCLAIMED, each for its own named reason: "
+              "*** and THREE NEIGHBOURS STAY UNCLAIMED, each for its own named reason: "
               "BPLCON3 $106, DIWHIGH $1E4 and DENISEID $07C are ECS and absent on the "
-              "8362 (F-DN1, Roadmap Sec 12), CLXCON $098 and CLXDAT $00E are collision "
-              "and R0429's (ADR-0037 D9). $1F6 stays the permanent witness");
+              "8362 (F-DN1, Roadmap Sec 12). $1F6 stays the permanent witness. R0429 "
+              "CLAIMED the other two of R0427's five (ADR-0039 D2), so this check names "
+              "three - the claim correction that release's own D5 prescribes");
+        CHECK(clx_cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_WRITE
+                  && clxdat_cls == (uint8_t)AM_CHIPSET_CUSTOM_CLASS_READ_EFFECT,
+              "*** ...and CLXCON $098 now decodes as a WRITE register and CLXDAT $00E "
+              "as the READ_EFFECT class's SECOND member (R0429, ADR-0039 D2; the first "
+              "is DSKBYTR $01A). What they DO is tests/machine/test_denise_collisions.c's "
+              "to assert; that they decode at all is what this suite records, because "
+              "it is what changed underneath R0427's own claim");
         CHECK(bus_write16(&g_m, REG_BPLCON3, 0xFFFFu) == AM_OK
                   && bus_write16(&g_m, REG_DIWHIGH, 0xFFFFu) == AM_OK
-                  && bus_read16(&g_m, REG_DENISEID) == 0x0000u
-                  && bus_read16(&g_m, REG_CLXDAT) == 0x0000u
-                  && bus_write16(&g_m, REG_CLXCON, 0xFFFFu) == AM_OK,
-              "...and all five still answer the window's placeholder in both "
-              "directions - which is what keeps the ECS extension and R0429 additive");
+                  && bus_read16(&g_m, REG_DENISEID) == 0x0000u,
+              "...and all three ECS registers still answer the window's placeholder in "
+              "both directions - which is what keeps the ECS extension additive");
     }
 
     /* ---- den_load's two sites: C-DN7's two loads in one colour clock ---- */

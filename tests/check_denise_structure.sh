@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 #
-# R0427/R0428 - DENISE'S STRUCTURAL CHECKS (ADR-0037 D8 obligation 12,
-# extended by ADR-0038 D8 obligation 11).
+# R0427/R0428/R0429 - DENISE'S STRUCTURAL CHECKS (ADR-0037 D8 obligation
+# 12, extended by ADR-0038 D8 obligation 11 and ADR-0039 D5 obligation
+# 10).
 #
-# ELEVEN facts about the SOURCE that no running-machine test can assert,
+# FOURTEEN facts about the SOURCE that no running-machine test can assert,
 # because each of them is a property of where code SITS rather than of
 # what it computes. They are checked here for the reason
 # check_blitter_structure.sh's own four are: a constraint nobody checks
@@ -99,6 +100,31 @@
 #       sprite is armed, which is precisely why it needs a structural
 #       guard rather than only a behavioural one.
 #
+# R0429 EXTENDS IT WITH THREE MORE AND NOTHING ELSE (ADR-0039 D5's own
+# list: den_collide's single site, the two reset lines, and clxdat's two
+# writers).
+#
+#  (12) den_collide IS CALLED FROM EXACTLY ONE SITE, that site is inside
+#       den_tick, and it comes AFTER the den_sprites call in the same
+#       function (ADR-0039 D3/D5). The order is the whole reason the
+#       helper can read the period's sprite presence at all: den_sprites
+#       is the one place that computes it (ADR-0038 D6), and a
+#       den_collide placed before it would silently evaluate the
+#       PREVIOUS period's sprites - a defect no picture would show,
+#       because collisions are invisible on screen.
+#
+#  (13) EVERY ADR-0039 D1 FIELD HAS ITS OWN RESET LINE - clxcon and
+#       clxdat, spelled, for the reason checks (5) and (9) exist: reset
+#       may not memset the struct.
+#
+#  (14) clxdat IS WRITTEN OUTSIDE RESET IN EXACTLY TWO FUNCTIONS -
+#       den_collide, which ORs the period's bits in, and
+#       am_chipset_custom_read_effect, which clears it after reporting
+#       it. A third writer would be a second owner of the model's first
+#       read-and-clear register; a write from the ordinary write path
+#       would make CLXDAT writable, which node0060's direction column
+#       forbids.
+#
 # COMMENTS ARE STRIPPED BEFORE EVERY GREP, exactly as
 # check_blitter_structure.sh and check_bus_discipline.sh do it and for
 # the same reason: this file's own prose and am_chipset.c's would
@@ -112,7 +138,7 @@ HDR="include/aminds/am_chipset.h"
 BLT="tests/check_blitter_structure.sh"
 STRIP_CC="${CC:-cc}"
 
-echo "R0427/R0428 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11)"
+echo "R0427/R0428/R0429 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10)"
 
 code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
 if [ -z "$code" ]; then
@@ -331,6 +357,72 @@ if [ "$n" -eq 1 ] && [ "$from_rgb" -eq 1 ]; then
 else
     echo "  [FAIL] den_hold has $n assignments outside reset, $from_rgb of them from the"
     echo "         playfield colour \`rgb\` - ADR-0038 D4 licenses exactly one, from rgb"
+    FAIL=1
+fi
+
+# --- (12) den_collide at one call site, after den_sprites -------------
+n=$(printf '%s\n' "$engine" | grep -cE '(^|[^a-zA-Z_])den_collide\(chipset')
+sites=$(printf '%s\n' "$engine" \
+        | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+               /(^|[^a-zA-Z_])den_collide\(chipset/ { print fn }' \
+        | sed -E 's/.*[^a-zA-Z_](den_tick)\(.*/\1/' \
+        | sort -u | tr '\n' ' ')
+order=$(printf '%s\n' "$engine" \
+        | sed -n '/^static void den_tick/,/^}/p' \
+        | grep -oE '(den_sprites|den_collide)\(chipset' \
+        | sed -E 's/\(chipset//')
+expected_pair='den_sprites
+den_collide'
+if [ "$n" -eq 1 ] && [ "$sites" = "den_tick " ] && [ "$order" = "$expected_pair" ]; then
+    echo "  [PASS] den_collide is CALLED from exactly ONE place, that place is inside"
+    echo "         den_tick, and it comes AFTER den_sprites (ADR-0039 D3/D5). The order"
+    echo "         is the reason the helper can read the period own sprite presence:"
+    echo "         den_sprites is the one site that computes it (ADR-0038 D6), and a"
+    echo "         collision phase placed before it would evaluate the PREVIOUS period"
+    echo "         sprites - a defect no picture would ever show"
+else
+    echo "  [FAIL] den_collide is called $n times, in functions: $sites"
+    echo "         den_tick calls, in order:"
+    printf '%s\n' "$order" | sed 's/^/           /'
+    echo "         ADR-0039 D5 licenses exactly one call, in den_tick, after den_sprites"
+    FAIL=1
+fi
+
+# --- (13) the two R0429 reset lines -----------------------------------
+missing=""
+for field in clxcon clxdat; do
+    if ! printf '%s\n' "$reset_body" | grep -qE "chipset->$field[[:space:]]*="; then
+        missing="$missing $field"
+    fi
+done
+if [ -z "$missing" ]; then
+    echo "  [PASS] both ADR-0039 D1 fields are assigned in am_chipset_reset - clxcon and"
+    echo "         clxdat, on their own lines (convention C-CX4: no source states a"
+    echo "         non-zero power-up value, and reset may not memset the struct)"
+else
+    echo "  [FAIL] these R0429 fields have no reset assignment:$missing"
+    FAIL=1
+fi
+
+# --- (14) clxdat has exactly two writers outside reset ----------------
+n=$(printf '%s\n' "$engine" | grep -cE 'chipset->clxdat[[:space:]]*=')
+writers=$(printf '%s\n' "$engine" \
+          | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                 /chipset->clxdat[[:space:]]*=/ { print fn }' \
+          | sed -E 's/.*[^a-zA-Z_](den_collide|am_chipset_custom_read_effect)\(.*/\1/' \
+          | sort -u | tr '\n' ' ')
+if [ "$n" -eq 2 ] && [ "$writers" = "am_chipset_custom_read_effect den_collide " ]; then
+    echo "  [PASS] clxdat is written outside reset in exactly TWO functions -"
+    echo "         den_collide, which ORs the period bits in, and"
+    echo "         am_chipset_custom_read_effect, which clears it AFTER reporting it"
+    echo "         (ADR-0039 D2/D3). A third writer would be a second owner of the"
+    echo "         model first read-and-clear register, and a write from the ordinary"
+    echo "         write path would make CLXDAT writable, which node0060 direction"
+    echo "         column forbids"
+else
+    echo "  [FAIL] clxdat has $n assignments outside reset, in functions: $writers"
+    echo "         ADR-0039 licenses exactly two: den_collide and"
+    echo "         am_chipset_custom_read_effect"
     FAIL=1
 fi
 
