@@ -1,0 +1,9 @@
+| image | C/ASM flags | opt | kernel8.img sha256 | bytes | build checks |
+|---|---|---|---|---|---|
+| BASE_GATED | — | -O2 (fixed) | 7013880c4c061273… | 417091 | 14 PASS / 0 FAIL |
+| PMU_GATED_SET1 | -DAM_RESEARCH_PMU -DAM_RESEARCH_PMU_SET=1 | -O2 (fixed) | 781de83cc231cacc… | 419219 | 14 PASS / 0 FAIL |
+| PMU_GATED_SET2 | -DAM_RESEARCH_PMU -DAM_RESEARCH_PMU_SET=2 | -O2 (fixed) | c77624fd96835d9c… | 419203 | 14 PASS / 0 FAIL |
+| BOOTMARK_BASE | -DAM_RESEARCH_BOOTMARK | -O2 (fixed) | 883923d55b3112f4… | 417163 | 14 PASS / 0 FAIL |
+| BOOTMARK_MCPU | -DAM_RESEARCH_BOOTMARK | -O2 -mcpu=cortex-a72 | 5b2c036d573662ec… | 420299 | 14 PASS / 0 FAIL |
+| BOOTMARK_MCPU_STRICT | -DAM_RESEARCH_BOOTMARK | -O2 -mcpu=cortex-a72 -mstrict-align | 6744adfc89079af6… | 429131 | 14 PASS / 0 FAIL |
+| BOOTMARK_O3_STRICT | -DAM_RESEARCH_BOOTMARK | -O3 -mstrict-align | 0ed8dab5693c7416… | 481675 | 14 PASS / 0 FAIL |
