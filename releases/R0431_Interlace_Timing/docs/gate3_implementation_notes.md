@@ -3,7 +3,9 @@
 **Gate:** 3 — Acceptance Test Definition and Implementation, per the
 Aminds Development Manifest v1.3 §5.1, §5.5, §6.5.
 **Branch:** `release/r0431-interlace-timing`, cut from `main` at
-`356154a`, four commits, **not merged**.
+`356154a`, **five commits, not merged and not pushed** (spec; tests;
+implementation; mutations/sweep/annotations/these notes; and one
+amendment to these notes recording the cross build).
 **Authority followed:** Manifest → `R0431_Interlace_Timing.md` →
 **ADR-0040, RATIFIED WITH CONDITIONS by Francesco 2026-09-04 (C-R1,
 C-R2)** → the acceptance tests → the code (§11.1). The ADR is the
@@ -51,7 +53,8 @@ is not merged and not pushed.
    precedent).
 3. **Implementation** (commit `0696e8e`), inside D6's bounds.
 4. **Mutation testing, the two assertions it produced, the sweep, the
-   ADR annotations and these notes** (this commit).
+   ADR annotations and these notes** (commit `4d362f3`, amended by
+   `26e00f5` with the cross-build fact in §9).
 
 ---
 
