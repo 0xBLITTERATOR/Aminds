@@ -16,8 +16,18 @@
   263-line wrap hid), eleven conditions C-1–C-11, the mechanism
   verified correct a second time, attempt 1's items checked closed one
   by one — all applied in this revision, marked "*attempt 2: Bn/Cn/On*";
-  the reviewer asked for one targeted blind re-review of C-IL6 alone,
-  which follows).
+  the reviewer asked for one targeted blind re-review of C-IL6 alone;
+  **Gate 2 attempt 3** — targeted blind Opus, `gate2_review_attempt3.md`,
+  C-IL6 FAIL: the wrap is transcribed, not a convention — node0186
+  says "Nothing in the system prevents the counters from overflowing
+  (wrapping past a count of 255)" — and ADR-0033 already ratified it,
+  in-screen, on PAL (B-1, B-2); the `test_ports.c` "263" hits were the
+  item's own live site, dismissed on a false description (B-3); C-1–C-3;
+  attempt 2's other thirteen items verified closed at HEAD — the
+  remedy applied in this revision, marked "*attempt 3: Bn/Cn/On*":
+  C-IL6 dropped, ADR-0033 named in Amends, the bullet re-worded as a
+  sourced consequence; the reviewer's own standing statement: with
+  this item remedied ADR-0040 stands at PASS WITH CONDITIONS).
   **Model, read from the settings files and not assumed (*attempt 1:
   B-4, C-12*):** `.claude/settings.json` carries a `permissions` block
   and nothing else; `~/.claude/settings.json` carries `"model":
@@ -54,7 +64,16 @@
   field), Decision 4 and Alternative E (VPOSW/VHPOSW's trigger narrows
   to "a real consumer"; E's "no BPLCON0 exists" reason is spent),
   Alternative C (confronted in D3 — `lace` is its mirror image, and the
-  difference is argued, *attempt 2: C-10*); **ADR-0026 Decision 6**
+  difference is argued, *attempt 2: C-10*); **ADR-0033** (*attempt 3:
+  B-2* — its per-line paragraph's sentence that the NTSC 262 − 7 = 255
+  arithmetic "is *why* the manual can promise the counter 'cannot
+  overflow within the span of a single screen'" is narrowed in place:
+  the identity is a coincidence of the NTSC SHORT field, not the
+  mechanism — the guarantee rests on node0188's charge envelope, and an
+  open input is outside it by construction, as ADR-0033's own words
+  already say for PAL's in-screen wrap; nothing else in ADR-0033
+  changes — its ratified "increment (wrapping 255→0)" is exactly what
+  happens in a 263-line field); **ADR-0026 Decision 6**
   (the LACE/I-6 deferral fires); **ADR-0027 Decision 7** (node005C
   taken, no Copper change); **ADR-0037** D2's LACE row and D8.1's
   "inherited by the interlace release" fact (the LOF = 1 arm is now
@@ -290,20 +309,14 @@ wrap that finds LACE = 1 is long — order sourced by node004D, anchoring
 conventional), C-IL3 (LACE = 0 at a wrap forces the flop to 0; a long
 field in progress completes), C-IL4 (the line flop resets 0 and runs
 free on both standards — H-1's phase stays open under H-1's own
-trigger), C-IL5 (`frame` counts fields), **C-IL6 (*attempt 2: B-3*,
-new in this revision): in a 263-line NTSC field an OPEN-input POT
-counter — incremented once per line while running, "held" only when
-the charge crosses the preset, which an open input never does — takes
-its 256th increment and WRAPS to 0 under the model's existing
-unsigned arithmetic; node0186's guarantee that the counter "cannot
-overflow within the span of a single screen" is stated for the
-non-interlaced 262-line screen (262 − 7 = 255, the identity the POT
-stage records) and the corpus says nothing about the 263-line field.
-The wrap is the behaviour that ADDS NO RULE (no saturation is
-invented); it is a convention, not a reading. Owner: this ADR.
-Trigger: hardware evidence of the counter's value read after a
-263-line field with an open input.** Triggers as the Gate 0 table.
-All six go to the state file's register at ratification, verbatim.
+trigger), C-IL5 (`frame` counts fields). Triggers as the Gate 0 table.
+All five go to the state file's register at ratification, verbatim.
+*(Attempt 2's B-3 had this revision add a C-IL6 for the POT counter's
+wrap in a 263-line field; attempt 3 struck it: the wrap is SOURCED —
+node0186, verbatim: "Nothing in the system prevents the counters from
+overflowing (wrapping past a count of 255)" — and already ratified by
+ADR-0033, so it is a consequence with an existing owner, recorded
+under Consequences, not a convention of this ADR's.)*
 
 ### D6 — Gate 3 bounds and Gate 4 obligations
 
@@ -381,15 +394,24 @@ re-worded to "any VSTOP beyond the current field's last line" (312 is
 the PAL SHORT field's count; VSTOP = 312 is a displayed line in a long
 field); and the POT stage's sourced identity "262 − 7 = 255 … WHY the
 manual can promise the counter cannot overflow within the span of a
-single screen" gains the sentence C-IL6 states (below): node0186's
-promise is a non-interlaced statement, and in a 263-line NTSC field an
-OPEN-input counter takes its 256th increment and wraps. **Two sweep hits verified harmless
+single screen" gains one sentence (ADR-0033 as amended by R0431,
+*attempt 3*): the counter free-runs, one increment per line boundary
+after the discharge window, wrapping past 255 as node0186 states and
+ADR-0033 ratified; the 262 − 7 = 255 identity is the NTSC short
+field's coincidence, and in a 263-line field the 256th boundary lands
+in-screen — as it already does on PAL (312 − 8 = 304). **Two sweep hits verified harmless
 and left as written (*attempt 1: C-9*):** `tests/machine/test_copper.c`'s
 Copper MOVE of `$1234` to BPLCON0 (the repository's only other LACE = 1
 write — the machine is recomposed per group and the assertion runs
 sixteen colour clocks later inside one line, so no wrap occurs) and
-`tests/machine/test_ports.c`'s "263" (a sprite-position sum, a false
-positive). Gate 3 SWEEPS the repository for `interlac`, `LOF`, `LACE`,
+**`tests/machine/test_ports.c`'s two "263" hits are NOT false positives
+(*attempt 3: B-3* corrected this disposition, which had called them a
+sprite-position sum): both sit in its open-input test — the comment
+"NTSC does not wrap in-screen (7+256 = 263 > 262)" and the message "it
+has NOT wrapped in-screen (it would need a 263rd boundary)" — and both
+become claim corrections, "under LACE = 0" (the assertions stay green:
+the suite writes BPLCON0 nowhere, its only `0x0100` hits being POTGOR's
+DATLX mask, so its fields remain 262/312).** Gate 3 SWEEPS the repository for `interlac`, `LOF`, `LACE`,
 `313`, `263`, `long_line`, `vpos & 1`, **the parity spellings the
 first list cannot reach — `odd vpos`, `long line`, `short line`, `long
 field`, `short field`, `parity`, `I-6`** (*attempt 1: B-5*), **and the
@@ -543,10 +565,21 @@ the literal.
   `cop_condition_met` already documents the same aliasing for 44/300 —
   a faithful consequence, recorded (*attempt 1: O-9*; *attempt 2: C-8*
   worded it exactly).
-- The POT stage's open-input counter wraps in a 263-line NTSC field
-  (C-IL6): the only behavioural change outside the clock and VPOSR,
-  disclosed with its owner and trigger; under LACE = 0 the 262 − 7 =
-  255 identity holds as before.
+- The POT stage (*attempt 3: C-1, C-2*): R0431 extends to the NTSC
+  long field the in-screen open-input wrap ADR-0033 already ratified
+  and disclosed for PAL. No POT code changes; the effect is downstream
+  of the clock change. The mechanism, stated as the model implements
+  it: the counter free-runs, one increment per line boundary after the
+  discharge window, and wraps 256 boundaries later wherever that lands
+  — a 263-line NTSC field simply makes that boundary the field's own —
+  as node0186 states ("Nothing in the system prevents the counters from
+  overflowing (wrapping past a count of 255)") and ADR-0033 ratified;
+  saturation would contradict that documented rule, not merely add an
+  undocumented one (*attempt 3: O-1*). Owner and trigger are ADR-0033's
+  own residual row (a source giving the PAL charge envelope, or
+  hardware evidence); no second owner is created (*attempt 3: C-3*).
+  Under LACE = 0 the 262 − 7 = 255 identity holds as before, and
+  `test_ports.c` asserts it.
 - The R0427 harness becomes a genuine interlace test: both arms of
   Commodore's listing execute.
 - `sizeof(am_machine_t)` grows by the three bytes plus padding; the HAL

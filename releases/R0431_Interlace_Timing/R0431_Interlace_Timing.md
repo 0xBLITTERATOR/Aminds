@@ -96,8 +96,14 @@ suite already does).
   "313 unreachable" clause; B-3 the sweep terms could not reach
   312/262 — CC-21's reasoning and the POT counter's 263-line wrap, the
   latter now convention C-IL6; C-1–C-11), all applied; attempt 1's
-  items verified closed one by one. A targeted blind re-review of
-  C-IL6 alone follows, as the reviewer asked.
+  items verified closed one by one. Attempt 3, targeted blind Opus on
+  C-IL6 alone — FAIL for the item (the wrap is sourced in node0186 and
+  ratified in ADR-0033: not a convention, not new; the `test_ports.c`
+  "263" hits mis-dispositioned), remedy applied (C-IL6 dropped,
+  ADR-0033 named, consequence re-worded); attempt 2's thirteen other
+  items verified closed at HEAD; the reviewer's standing statement:
+  with the item remedied, ADR-0040 stands at PASS WITH CONDITIONS.
+  Handed to Francesco for ratification.
 - **Gate 3:** Opus, on a release branch, within ADR-0040 D6's bounds.
 - **Gate 4:** independent re-run of full `verify`; report in
   `tests/host/validation_report.md`.
