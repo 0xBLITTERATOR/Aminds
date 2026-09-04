@@ -501,6 +501,35 @@ static void test_group1_continuous(void)
           "displays no playfield at all, so the rule is ANY IN-WINDOW PERIOD and not "
           "any displayed pixel - which is exactly what makes the reset state $0001");
 
+    /* ---- "REGARDLESS OF THE MATCH VALUES", the NOTE's own clause ---- */
+    {
+        uint16_t with_matches;
+        uint16_t with_one_enable;
+
+        CHECK(stage(&g_m, BPU(1), AM_CHIPSET_CLXCON_MVBP_MASK),
+              "a machine stages with EVERY match value set and NO plane enabled");
+        (void)bus_clx(&g_m);
+        CHECK(elapse(&g_m, 1u), "one colour clock passes");
+        with_matches = g_m.chipset.clxdat;
+
+        CHECK(stage(&g_m, BPU(1), (uint16_t)(CLX_ENBP(1)
+                                             | AM_CHIPSET_CLXCON_MVBP_MASK)),
+              "and again with plane 1 ENABLED and every match value still set");
+        (void)bus_clx(&g_m);
+        CHECK(elapse(&g_m, 1u), "one colour clock passes");
+        with_one_enable = g_m.chipset.clxdat;
+
+        CHECK(with_matches == CLX_PF1_PF2 && with_one_enable == 0x0000u,
+              "*** \"REGARDLESS OF THE MATCH VALUES\" IS TESTED LITERALLY: with all six "
+              "MVBP bits set and NO plane enabled, bit 0 still sets on the next colour "
+              "clock - a disabled plane's match value is not consulted at all, which is "
+              "node0025's NOTE in its own words. ENABLING plane 1 against the same "
+              "match values changes the answer to nothing, because an all-zero plane 1 "
+              "cannot carry MVBP1 = 1. The control is what makes the first half mean "
+              "something: the match values ARE there, and only the enable decides "
+              "whether they are read");
+    }
+
     /* ---- and the window CLOSES it (C-CX1) ---- */
     CHECK(compose(&g_m) == AM_OK, "a machine composes for the closed-window case");
     park_the_copper(&g_m);
