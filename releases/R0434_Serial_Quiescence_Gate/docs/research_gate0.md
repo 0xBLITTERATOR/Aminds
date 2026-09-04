@@ -40,8 +40,11 @@ liveness question to be stated (R0433 C-3).
   normative spelling.
 - **Model:** `ser_tick`, `ser_tx`, `ser_rx`, `ser_bit_interval`, the
   SERDAT/SERPER/ADKCON write cases, `am_chipset_serial_rx` (the RXD
-  seam), `am_chipset_serial_tx_level` (the TXD derivation), reset and
-  init; `tests/machine/test_serial_uart.c` (R0417's 111 checks).
+  seam — whose only clients are R0417's suite and its loopback harness:
+  the keyboard path feeds CIA-A through `am_cia_serial_input` and never
+  touches it; *Gate 2 attempt 1, B-1*), `am_chipset_serial_tx` (the TXD
+  observable, ADR-0032 D5), reset and init; `tests/machine/test_serial_uart.c`
+  (R0417's 111 checks).
 - **Measurement:** target, session 1: NO_SERIAL saved 11.82 s / 87.7
   ns/CCK of BASE's 140.4 s; with the two gates in (session 2), 23.5 s
   against a 12.1 s floor. Host proxy: 1.25 ns/CCK of 62.77 — the host
@@ -95,13 +98,16 @@ rest — `ser_tsr == $0001`, `ser_dat == 0` — the whole per-clock effect
 is `ser_tx_cnt = 0`**, a no-op once `ser_tx_cnt` is already 0 (it is 0
 one clock after the last stop bit: the count reaches 1, the idle arc
 sets it 0). R0432's lesson applies literally: the predicate must
-include `ser_tx_cnt == 0`, because the exit from the last bit leaves it
-at 1 for one clock.
+include `ser_tx_cnt == 0`, because the shift that brings the shifter to
+$0001 reloads the count to RATE + 1, and for that whole final bit
+interval — 372 clocks at 9600 baud — the first two terms hold while the
+count runs down; the rest arc zeroes it on the clock after it reaches 1
+(*Gate 2 attempt 1, C-7* corrected "for one clock").
 
 RX per colour clock (`ser_rx`): with `ser_rx_cnt == 0` (hunting), read
 the pin level; if the previous sample was 1 and the level is 0, a start
 edge — arm the receiver (`ser_rsr = 0`, `ser_rx_nbits = 0`,
-`ser_rx_cnt = 3·(RATE+1)/2`, C-SR's phase convention); then
+`ser_rx_cnt = 3·(RATE+1)/2`, CC-28's phase convention); then
 `ser_rx_prev = level` and return. So **while hunting with the pin
 unchanged — `ser_rx_prev == ser_rxd` — the whole per-clock effect is
 `ser_rx_prev = ser_rxd`**, a no-op. The interval and the data-bit count
@@ -110,7 +116,7 @@ below the hunt (they are pure of `ser_per`).
 
 Neither idle arc sets `changed`, raises an interrupt, or makes a bus
 cycle. Under UARTBRK the pin is masked at the TXD DERIVATION
-(`am_chipset_serial_tx_level`), not in the tick — ADR-0032 D2's "a mask
+(`am_chipset_serial_tx`), not in the tick — ADR-0032 D2's "a mask
 on the pin, never a stop of the shifter".
 
 ### F-SQ2 — What can start a transmission (node01A4, verbatim)
@@ -158,7 +164,7 @@ exactly as the ungated model would.
 
 Nothing here is a hardware question; the gate is a statement about the
 model's own ratified arcs (as R0433's F-DQ5). No convention is
-proposed; C-SR (the sampling phase) and ADR-0032's m-13 (0 = empty) are
+proposed; CC-28 (the sampling phase) and ADR-0032's m-13 (0 = empty) are
 consumed unchanged.
 
 ## Dependency analysis — model policy
@@ -182,8 +188,9 @@ groups 2–7 plus this release's own: SERDAT written while idle; RXD
 driven 1→0→1 between two ticks; the last-bit exit (`ser_tx_cnt` 1 → 0);
 SERPER changed while idle; UARTBRK set and cleared while idle; a break
 looped back; 100 idle frames); D5 bounds, sweep terms (`ser_tick`,
-`ser_quiet`, `at rest`, `hunting`, `every colour clock`, `UARTBRK IS
-NOT HERE`, `am_chipset_serial_rx(`, `ser_rx_prev`, `ser_tx_cnt`),
+`ser_quiet`, `at rest`, `hunting`, `UARTBRK IS NOT HERE`, `every DMA
+channel off`, `order between them is`, `am_chipset_serial_rx(`,
+`ser_rx_prev`, `ser_tx_cnt`, each verified to match in its file),
 obligations and mutations (each term dropped; the re-derivation before
 the arc; the seam clear removed; the SERDAT clear removed; reset/init
 leaving a bit 0 — with a direct post-reset check).

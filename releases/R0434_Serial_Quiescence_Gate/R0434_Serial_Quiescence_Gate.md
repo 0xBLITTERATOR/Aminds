@@ -28,7 +28,7 @@ figure; the ADR-0032 annotation.
 
 ## Exclusions
 
-Any change to the arcs, the interval, the sampling phase (C-SR), the
+Any change to the arcs, the interval, the sampling phase (CC-28), the
 SERDATR composition or UARTBRK's pin mask; the input bridge; other
 engines; the build reserve; the target measurement (RTF-3's campaign,
 Francesco's).
@@ -36,8 +36,8 @@ Francesco's).
 ## Constraints
 
 §7.3, §6.4, §7.2, §6.5; determinism; invariance: R0417's 111 checks
-unchanged and green; the R0419/R0420 keyboard suites (which drive the
-seam) unchanged and green. The gate is an equivalence, proven by the
+unchanged and green (the keyboard suites do not use this seam — they
+feed CIA-A's SP/CNT — and are unaffected by construction). The gate is an equivalence, proven by the
 golden, not asserted.
 
 ## Expected behaviour
@@ -45,9 +45,9 @@ golden, not asserted.
 The R0362 guest (no serial traffic) runs with `ser_tick` returning at
 its first line on every colour clock; host `timed68k` falls by about
 the `NO_SERIAL` variant's 1.25 ns/CCK (the host under-weighs this
-engine; the target figure is the point); R0417's suite, DiagROM's
-serial path and the keyboard receive path produce byte-identical
-serial-state goldens.
+engine; the target figure is the point); R0417's suite, its loopback
+harness and DiagROM's serial path produce byte-identical serial-state
+goldens.
 
 ## Completion criteria
 
@@ -63,5 +63,12 @@ Unchanged.
 
 - **Gate 0 (2026-09-04, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-04, complete):** ADR-0043 drafted.
-- **Gate 2 (2026-09-04, in progress):** blind Opus architecture review.
+- **Gate 2 (2026-09-04, in progress):** attempt 1 blind Opus — FAIL
+  with bounded remediation, the mechanism verified: B-1 the keyboard
+  suites do not use the RXD seam (a wrong fact behind one scenario and
+  one mutation detector); B-2 the ordering decision is ADR-0032 D7 and
+  the quoted sentence was the code comment's; C-1–C-8 (function name,
+  CC-28, two empty sweep terms, the structural decision recorded, both
+  reset paths, the host base, the 372-clock window, D2 precision).
+  Targeted second pass pending.
 - **Gate 3 / 4 / 5:** as R0432's, with the serial-state golden.
