@@ -135,7 +135,8 @@ ungated clock would write: the four buffer entries (`COLOR00`, 0, 0),
 `clxdat |= hits_idle` if any of the four periods is in the window —
 using the same window arithmetic the ungated clock uses (`vertical_open`
 per line; `p` against HSTART/HSTOP per period, or its closed form: the
-four `p` values of one clock are consecutive, so "any in window" is one
+four periods of one clock take only TWO lores positions, `2·hpos` and
+`2·hpos + 1` (each covering two periods), so "any in window" is one
 range test). Everything else (serializers, histories, converters,
 `spr_out`, `den_out`) is unchanged by both models. Reads land between
 ticks and see identical state. Therefore: **identical state at every
