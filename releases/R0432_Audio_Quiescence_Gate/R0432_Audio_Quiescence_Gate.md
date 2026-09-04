@@ -71,7 +71,11 @@ Unchanged.
 
 - **Gate 0 (2026-09-04, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-04, complete):** ADR-0041 drafted.
-- **Gate 2 (2026-09-04, in progress):** blind Opus architecture review.
+- **Gate 2 (2026-09-04, in progress):** attempt 1 blind Opus — FAIL
+  with bounded remedy: B-1 the equivalence proof false (the exit arcs
+  into 000 leave `aud_percnt` stale; the predicate gains the equality);
+  B-2 a fabricated node0013 quotation, re-sourced; C-1–C-10 applied.
+  Targeted second pass pending.
 - **Gate 3:** Opus, release branch, within ADR-0041 D5's bounds; the
   goldens generated from main BEFORE any engine edit.
 - **Gate 4:** independent verify; host figure before/after; report in

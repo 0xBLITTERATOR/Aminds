@@ -61,7 +61,7 @@ re-checked on the flattened text.
 | node00F2 | 5 / The Audio State Machine (12) | **USED** — F-AQ1, F-AQ2 |
 | node0170 | 7 / DMA Control (1) | CONSULTED — AUDxEN bits 0-3 of DMACON with DMAEN (F-AG5's table, R0409) |
 | node01AD | List of Figures (1) | CONSULTED — Figure 5-8 located |
-| node01CE | Glossary / clock (1) | CONSULTED — "clock constant" |
+| node01CE | Glossary / clock (1) | FALSE POSITIVE — "clocking state machines on Zorro II cards" (*Gate 2 attempt 1, C-7*; the same family as node0291) |
 | node0245 | A Index (1) | CONSULTED — index |
 | node024A | Audio Index (1) | CONSULTED — index |
 | node0291 | K / Zorro II Compatibility (1) | CONSULTED — false positive ("state machine" of the bus) |
@@ -104,14 +104,29 @@ time. The model matches: `aud_arc`'s IDLE case does exactly
 `aud_dat_write_event` takes 000→010 inside the AUDxDAT write itself,
 before any tick, and otherwise sets `aud_datpend`.
 
-### F-AQ3 — Direct mode is write-driven (node0013, verbatim)
+### F-AQ3 — Direct mode is write-driven (node0013 and node00F2, verbatim — re-sourced at Gate 2 attempt 1, B-2)
 
-"AUDxDAT … Audio channel x data. This register is the audio channel x
-(x=0,1,2,3) DMA data register. It contains 2 bytes of data that are each
-7 bits plus sign. The data is used to modulate the audio output. Writing
-this register starts the state machine" — the interrupt-driven path's
-entry is the write. In the model it is the write handler's
-`aud_dat_write_event`, which is why a gate over the TICK cannot miss it.
+*The first form of this finding quoted node0013 with words that are not
+in the corpus ("starts the state machine", "7 bits plus sign",
+"modulate the audio", "DMA data register") — a §6.4 failure, found by
+the blind reviewer's string match; the blast radius was this heading
+and one sentence of the dependency analysis, both replaced. The
+quotations below are string-matched against the flattened corpus.*
+
+node0013: "This register is the audio channel x (x=0,1,2,3) DMA data
+buffer. It contains 2 bytes of data that are each 2's complement and
+are outputted sequentially (with digital-to-analog conversion) to the
+audio output pins. (LSB = 3 MV) The DMA controller automatically
+transfers data to this register from RAM. The processor can also write
+directly to this register."
+
+node00F2: "In interrupt-driven operation, transfer to the main loop
+(states 010 and 011) occurs immediately after data is written by the
+processor."
+
+So the interrupt-driven path's entry is the processor's write. In the
+model it is the write handler's `aud_dat_write_event`, which is why a
+gate over the TICK cannot miss it.
 
 ### F-AQ4 — DMA off is honoured by the main loop's own arcs (node00E1, verbatim)
 
@@ -130,7 +145,12 @@ off is not idle and keeps running its arcs to its own exit.
 reload — `percntrld` in 000 is the figure's own annotation; the model
 performs it every clock. (b) Whether ADKCON writes (attach bits) affect
 a channel in 000: the arcs say no — AUDxAP/AUDxAV appear only on the
-main-loop arcs; the model's `aud_napnav` is read only outside IDLE.
+main-loop arcs and in the attach delivery; the model reads `aud_ap` /
+`aud_av` at four sites, all outside a channel's own IDLE arc, and the
+CONSEQUENCE of an attach bit for a quiescent channel is a write to its
+PER/VOL latch that arrives through `am_chipset_custom_write` (*Gate 2
+attempt 1, C-6*: node00F2's glossary — percntrld "can also be written
+by attach mode").
 (c) Whether INTREQ writes affect a channel in 000: AUDxIP appears only
 as a gate on the direct-mode entry (write-triggered) and on the
 main-loop exits; the model reads `aud_ip` only there. Re-checked on the
@@ -138,8 +158,11 @@ flattened corpus: no other cause on any arc out of 000.
 
 ### F-AQ6 — The observable-equivalence argument, from the above
 
-Define a channel **quiescent** iff `aud_state[x] == IDLE` and
-`!aud_on(x)`. For a quiescent channel, one colour clock of the ungated
+Define a channel **quiescent** iff `aud_state[x] == IDLE`, `!aud_on(x)`
+**and `aud_percnt[x] == aud_per[x]`** (the third term added at Gate 2
+attempt 1, B-1: the exit arcs into 000 carry no actions, so a channel
+enters 000 with a stale period counter — 1 at perfin — and the idle
+self-arc's reload on the next clock is not a no-op). For a quiescent channel, one colour clock of the ungated
 model does: `aud_service` → returns at once (`aud_dr == 0 || !aud_on`;
 the second holds); `aud_arc` → the IDLE case with `!on` → `aud_percnt =
 aud_per`. It sets no `changed`, touches no other field, makes no bus
@@ -153,8 +176,11 @@ AUDx registers; the next colour clock's arc runs once and re-derives it
 anyway).** Between writes, `aud_percnt == aud_per` holds in both
 models; at the instant after a write, both models carry the stale value
 until the next tick; at that tick both reload. Equivalence holds at
-every instant, not merely at colour-clock boundaries — stronger than
-R0429's C-CX3 quantisation, and the reason no new convention is needed.
+every instant, and no new convention is needed (*Gate 2 attempt 1,
+C-8* removed a comparison with C-CX3; *B-1* added the term the argument
+was missing — the equality `aud_percnt == aud_per` is part of the
+predicate, because the exit arcs into 000 leave it false for one
+clock).
 
 ## Family B
 

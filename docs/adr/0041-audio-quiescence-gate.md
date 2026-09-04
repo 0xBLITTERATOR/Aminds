@@ -1,7 +1,17 @@
 # ADR-0041 — The audio quiescence gate: skipping a channel's evaluation while it can do nothing
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-04). Blind Gate 2
-  review pending. **Model, read from the settings files:** the project's
+- **Status:** **Proposed** (Gate 1 draft, 2026-09-04; **revised the same
+  day after Gate 2 attempt 1** — blind Opus,
+  `releases/R0432_Audio_Quiescence_Gate/docs/gate2_review_attempt1.md`,
+  FAIL with bounded remedy: B-1 the equivalence proof was FALSE — every
+  exit arc into 000 leaves `aud_percnt` stale (011→000 fires at perfin,
+  so a channel enters 000 with `aud_percnt == 1`) and the idle
+  self-arc's reload on the NEXT clock is exactly what a frozen R0413
+  assertion checks; the predicate gains the equality the idle arc
+  restores; B-2 F-AQ3's node0013 quotation was not in the corpus — a
+  §6.4 failure, re-sourced from node0013's real text and node00F2;
+  C-1–C-10 applied; marked "*attempt 1: Bn/Cn*"). Targeted second
+  blind pass pending on D1/D2/D4 and the re-sourced F-AQ3. **Model, read from the settings files:** the project's
   `.claude/settings.json` carries a `permissions` block and nothing
   else; `~/.claude/settings.json` carries `"model": "opus"` — Gates 0
   and 1 configured on Opus, a rule-13 deviation recorded under rule 14;
@@ -51,8 +61,19 @@ changes.
 ### D1 — State: `aud_quiet`, a derived mask, reset 0x0F
 
 `am_chipset_t` gains `uint8_t aud_quiet`: bit x set iff channel x is
-QUIESCENT, defined as `aud_state[x] == AM_CHIPSET_AUD_IDLE &&
-!aud_on(chipset, x)` (`aud_on` = DMAEN and AUDxEN both set, node0170).
+QUIESCENT, defined as **`aud_state[x] == AM_CHIPSET_AUD_IDLE &&
+!aud_on(chipset, x) && aud_percnt[x] == aud_per[x]`** (`aud_on` =
+DMAEN and AUDxEN both set, node0170). The third term is *attempt 1's
+B-1*: the three exit arcs into 000 (001→000, 101→000, 011→000) carry no
+actions (ADR-0029 D2), and 011→000 fires at perfin, so a channel
+ENTERS 000 with `aud_percnt == 1` and the idle self-arc's `percntrld`
+on the next clock is real work the ungated model performs — R0413's
+suite asserts it ("the idle self-arc's [percntrld] keeps the period
+counter loaded"). **The reusable form of the finding: a quiescence
+predicate must include every equality the idle arc would restore, not
+merely the state and the enable.** With the term, a channel becomes
+quiescent one clock after entering 000 — after the reload — and stays
+so until a write changes `aud_per`, DMACON, or the state.
 It is a cache of that definition, never a decision of its own; the
 invariant "bit x == definition(x)" holds at every colour-clock boundary
 after the chipset tick, and is asserted by the acceptance suite at
@@ -68,8 +89,12 @@ read.
 
 ### D2 — Invalidation: any write that could change the answer clears the bit; the arc re-derives it
 
-- **DMACON write** (`am_chipset_custom_write`, the DMACON case): after
-  the SET/CLR application, `aud_quiet = 0` (all four bits) — the cheap,
+- **DMACON write** — at the shared SET/CLR tail of
+  `am_chipset_custom_write` (the case itself only selects
+  `target`/`mask`; the store happens in the tail), guarded on `reg ==
+  AM_CHIPSET_CUSTOM_DMACON` in the form R0417's three-clause precedent
+  established there, and named as the tail's second engine-state write
+  (*attempt 1: C-2*): `aud_quiet = 0` (all four bits) — the cheap,
   over-approximate rule; the next colour clock's arcs re-derive the
   four bits. Reason: `aud_on` depends on DMAEN and AUDxEN, both in this
   register, and a channel in 000 whose AUDxON becomes true takes
@@ -84,11 +109,31 @@ read.
   six registers and no exceptions is the one a reader can verify
   against the write case, which handles all six in one `switch` — the
   cost is one extra arc evaluation per write, not per colour clock.
-- **Every `aud_arc` invocation ends by re-deriving its own channel's
-  bit** from the definition (the state it leaves the channel in and
-  `aud_on` as of this clock). This is the only place a bit is SET.
-- **Not invalidated, with the reason stated (F-AQ5):** ADKCON writes
-  (attach bits are read only by the main-loop arcs' `napnav`); INTREQ
+- **After every `aud_arc` call, `aud_tick` re-derives that channel's
+  bit** from the definition (state, `aud_on`, `aud_percnt == aud_per`)
+  — one line in `aud_tick` immediately after the call, `aud_arc` being
+  called from nowhere else; `aud_arc`'s eight returns and ADR-0029 D2's
+  arc-by-arc transcription are untouched (*attempt 1: C-3*). This is
+  the only place a bit is SET.
+- **The attach delivery is a second writer of a quiescent channel's
+  `aud_per`/`aud_vol`** (*attempt 1: C-1*; node00F2's glossary:
+  percntrld "can also be written by attach mode"): channel x's
+  `aud_attach` delivers to channel **x + 1** (never to itself; channel
+  3 delivers to nothing) through `aud_deliver`, which routes through
+  `am_chipset_custom_write` (ADR-0029 D5's one spelling, three writers)
+  — so the AUDx write-site clear above catches it. The gate depends on
+  three facts, stated as dependencies (§16.3): (i) that routing; (ii)
+  the x + 1 direction; (iii) `aud_tick`'s ASCENDING channel order, so
+  the clear lands before the receiving channel's own iteration reads
+  the mask (the mask is read per iteration, never snapshotted before
+  the loop). ADR-0029 D7's "the order among the four channels is free"
+  is narrowed by this release to "free, except that the mask is read
+  live" — annotated there.
+- **Not invalidated, with the reason stated (F-AQ5, *attempt 1: C-6*):**
+  ADKCON writes — an attach bit's CONSEQUENCE for a quiescent channel is
+  a write to its PER/VOL latch that arrives through the write path
+  (above), and the bits themselves are read only by the main-loop arcs
+  and by `aud_attach`, never by a channel in 000; INTREQ
   writes (`aud_ip` gates only the write-triggered direct-mode entry and
   the main-loop exits); `am_chipset_reset` sets the mask directly to
   0x0F; a channel's own arcs while NOT quiescent re-derive the bit at
@@ -112,7 +157,8 @@ static void aud_tick(...)
         if (timing->hpos == AUD_SLOT0 + 2 * channel) {
             aud_service(chipset, channel, storage);
         }
-        aud_arc(chipset, channel, changed);   /* ends by re-deriving the bit */
+        aud_arc(chipset, channel, changed);
+        aud_requiet(chipset, channel);        /* the one place a bit is SET (D2) */
     }
 }
 ```
@@ -126,20 +172,35 @@ request as before.
 
 ### D4 — The proof: equivalence at every instant, and the instrument that shows it
 
-**The argument (F-AQ6).** For a quiescent channel the ungated model's
-colour clock performs exactly `aud_percnt := aud_per` and nothing else:
-no `changed`, no bus cycle, no interrupt, no other field. `aud_percnt`
-and `aud_per` can differ only between a write to AUDxPER and the next
-tick; D2 makes that tick's arc run in the gated model; so at every
-instant — after any write, after any tick — the two models hold
-identical state. There is no colour-clock quantisation to disclose and
-no convention to row.
+**The argument (F-AQ6, corrected by *attempt 1: B-1*).** For a channel
+in 000 with DMA off the ungated model's colour clock performs exactly
+`aud_percnt := aud_per` and nothing else: no `changed`, no bus cycle,
+no interrupt, no other field. That assignment is a no-op iff
+`aud_percnt == aud_per` already — which is the third term of D1's
+predicate. The two can differ (a) after a write to AUDxPER or an attach
+delivery into the channel (both clear the bit at the write site, D2),
+and (b) on the clock a channel ENTERS 000 by an action-less exit arc
+(the bit is re-derived after that arc and is 0 because `aud_percnt` is
+stale; the next clock's self-arc reloads it and the re-derivation then
+sets the bit). So at every instant — after any write, after any tick —
+the gated and ungated models hold identical state. No convention is
+rowed.
 
-**The instrument — the audio-state golden.** A generator inside the new
-suite records, for each scenario, a per-colour-clock snapshot of the
-audio observables: the fourteen per-channel fields × 4 (ADR-0029 D1),
-`adkcon`, DMACON's audio bits, INTREQ's audio bits and the `changed`
-flag's consequence (`am_chipset_ipl`). Gate 3 runs the generator on
+**The instrument — the audio-state golden, specified as an artifact
+(*attempt 1: C-10*).** Location: `tests/machine/golden/audio_state_<scenario>.golden`,
+text, one record per colour clock, fields in this fixed order: `cck`;
+for channel 0..3 the fourteen ADR-0029 D1 fields in D1's order (`lc,
+len, per, vol, dat, ptr, lencnt, percnt, outbuf, state, dr, dmasen,
+intreq2, datpend`); then `adkcon`, `dmacon & 0x020F` (DMAEN + AUDxEN),
+`intreq & 0x0780` (the four audio bits), `dma_slot_taken`, and the IPL
+`am_chipset_ipl` reports. Driver: the new suite's scenario functions,
+each a deterministic register script on a freshly reset machine; length
+bound: two PAL frames per scenario (141,648 records), the 100-frame idle
+scenario sampled once per line. Generator: the suite itself, invoked
+with `--generate <dir>`; the same binary in check mode compares. Commit
+order, auditable: the goldens land in their own commit whose PARENT is
+the last commit before any engine edit, and the Gate 3 notes record
+that parent's hash and the goldens' sha256. Gate 3 runs the generator on
 main BEFORE any engine edit (commit b27d9f4) and commits the goldens
 under `tests/machine/golden/audio_state_<scenario>.golden`; the
 post-R0432 build must reproduce every golden byte for byte. Scenarios:
@@ -148,10 +209,16 @@ chaining, enable/disable including DMA off mid-output, direct mode,
 attach), node02D9's sinewave listing, and this release's own: AUDxPER
 written while idle (the stale-then-reload sequence), DMACON toggled at
 every colour clock of a line, a channel left with `aud_dr` pending by
-001→000 and re-enabled, and a 100-frame idle run. Second instrument:
-the R0396 per-cycle bus trace over one PAL frame (70,824 CCK) with
-channel 0 playing a DMA waveform, at two offsets, pre- and post-change
-identical. Third: `test_audio_dma.c` unchanged and green.
+001→000 and re-enabled, a 100-frame idle run, and **the B-1 witness**: a
+channel that exits 011→000 at perfin, whose `aud_percnt` must read 1 on
+the exit clock and `aud_per` on the next, in both models. Second
+instrument, re-labelled (*attempt 1: C-5*): the R0396 per-cycle bus
+trace records granted CPU bus cycles only and is BLIND to audio DMA; it
+is kept as a NON-INTERFERENCE check (one PAL frame, channel 0 playing,
+two offsets: the CPU's cycles and grants identical pre and post), and
+the audio DMA's own timing is covered by the golden's `dma_slot_taken`
+and `aud_ptr` per clock. Third: `test_audio_dma.c` unchanged and
+green.
 
 ### D5 — Gate 3 bounds and Gate 4 obligations
 
@@ -159,15 +226,24 @@ identical. Third: `test_audio_dma.c` unchanged and green.
 `aud_tick` description), `src/machine/am_chipset.c` (`aud_tick`,
 `aud_arc`'s re-derivation, the DMACON and AUDx write cases, reset, the
 comment that ADR-0029 ratified — annotated, not deleted),
-`src/hal/rpi4/main.c` and `mmu.h` (the `sizeof` figure: +1 byte plus
-alignment — measured, not predicted), a new
+`src/hal/rpi4/main.c` (two sites: the assertion and its comment) and
+`mmu.h` (the `sizeof` figure: +1 byte plus alignment — measured, not
+predicted; *attempt 1: C-4*), a new
 `tests/machine/test_audio_quiescence.c`, the goldens under
-`tests/machine/golden/`, `CMakeLists.txt`, the release folder, the
-state file at Gate 5, ADR-0029's annotation. **No other file.** No
-frozen suite changes (a claim, to be verified by the sweep: `aud_tick`,
+`tests/machine/golden/`, `CMakeLists.txt`, the release folder,
+ADR-0029's annotation, and — the live register (*attempt 1: C-9*):
+the Roadmap revision is approved but not yet written into
+`Aminds_Strategic_Roadmap_v1.4.md` and no RTF state file exists, so
+**R0432 freezes into `CUSTOM_CHIPSET_MILESTONE_STATE.md` §3d (the
+performance cadence and its campaign rows) as an interim**, stated
+here so the rows have a referent; the Roadmap v1.5 text and an RTF
+state file are owed as a separate act. **No other file.** No frozen
+suite changes (a claim, to be verified by the sweep: `aud_tick`,
 `aud_quiet`, `no enable gate`, `freeze switch`, `AUDxON`, `percntrld`,
-`every colour clock` across `src/`, `include/`, `tests/`, `docs/adr/`,
-the state file).
+`every colour clock`, `fifty-seven|FIFTY-SEVEN` — the select count,
+unchanged by this release, five hits in `test_audio_dma.c` to
+disposition as unchanged — across `src/`, `include/`, `tests/`,
+`docs/adr/`, the state file).
 
 **Obligations:**
 1. **Goldens** (D4): generated from main before the edit; reproduced
@@ -187,7 +263,11 @@ the state file).
    `aud_datpend` and the channel stays quiescent until INTREQ is
    cleared AND the next write arrives (the entry is write-triggered).
 7. **AUDxPER while idle:** after the write `aud_percnt` is stale in
-   both models; after the next tick it equals `aud_per` in both.
+   both models; after the next tick it equals `aud_per` in both. **The
+   exit into 000:** on the clock a channel leaves 011 (or 001, 101) for
+   000, `aud_percnt` holds the value the exit left (1 at perfin); one
+   clock later it equals `aud_per`; the bit is 0 on the exit clock and 1
+   after the reload (*attempt 1: B-1*).
 8. **The figure, host:** `timed68k` Release wall clock before and after
    on the same host, same session; expected saving ≈ 7 ns/CCK (the
    `NO_AUDIO` variant); recorded in the validation report, labelled as
@@ -202,7 +282,15 @@ the state file).
     re-derivation placed before the arc instead of after; the early
     return keyed on DMAEN instead of the mask (a channel in the main
     loop with DMA off frozen — node00E1's case); reset leaving the mask
-    0 (no saving — caught by the invariant check, not by a golden).
+    0 (no saving — caught by the invariant check, not by a golden);
+    **the `aud_percnt == aud_per` term dropped from the predicate (the
+    B-1 witness: `aud_percnt` frozen at 1 after 011→000 — caught by
+    the golden AND by R0413's own assertion); the mask snapshotted
+    before `aud_tick`'s loop instead of read per iteration (an attach
+    delivery to channel x + 1 in the same clock is missed for one
+    clock); `aud_attach` short-circuited to a direct store into
+    `aud_per` (bypassing the write path and its clear)** (*attempt 1:
+    C-1*).
 
 ## Alternatives considered and rejected
 
@@ -234,7 +322,11 @@ the state file).
 - The audio engine costs nothing on a colour clock on which it can do
   nothing, and exactly what it cost before on every other clock.
 - ADR-0029's "no enable gate" sentence is annotated in place: still
-  true of the arcs; the gate is on quiescence, not on enable.
+  true of the arcs; the gate is on quiescence, not on enable. Its D7
+  ("the order among the four channels is free") gains the note that
+  the mask is read live per iteration and the loop is ascending, which
+  is what makes an attach delivery to x + 1 visible in the same clock
+  (*attempt 1: C-1*).
 - `sizeof(am_machine_t)` grows by one byte plus alignment; the HAL
   assertion moves.
 - The audio-state golden is a new frozen instrument
