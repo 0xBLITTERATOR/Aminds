@@ -342,9 +342,19 @@ VERIFY_EXIT = 0
   assertions are evaluated by a target nobody has to remember to run
   (the 2026-09-02 erratum, "a check nobody runs is a comment"). **That
   is the target which evaluates `_Static_assert(sizeof(am_machine_t) ==
-  1319000u)`, and it was evaluated: [PASS].** No image is produced and
-  none is implied; the cross build itself is not run here and is not
-  needed for the assertion.
+  1319000u)` inside `verify`, and it was evaluated: [PASS].** No image
+  is produced by it and none is implied.
+* **The real cross build was ALSO run, and it also evaluates the
+  assertion**: `cmake --build build-rpi4` with the
+  `aarch64-none-elf` toolchain compiles `src/hal/rpi4/main.c` and links
+  `aminds_rpi4_boot.elf` / `kernel8.img` — **exit 0, the assertion
+  holds against the cross compiler's own `sizeof`** (the only warning is
+  the pre-existing `LOAD segment with RWX permissions` linker note,
+  unrelated to this release). **Building an image is not Bare-Metal
+  Target Validation and is not offered as any**: nothing was flashed,
+  booted, captured or measured. It is stated here only because the state
+  file's own erratum asks which target evaluates the assertion, and the
+  honest answer is now two of them.
 * **`tests/check_bus_discipline.sh`: all six checks PASS**, including
   the two that bind `am_chipset.c`/`am_cia.c` — the new edge is a
   `const`-taking getter *called from* `am_bus.c`, which trips none of
@@ -354,6 +364,10 @@ VERIFY_EXIT = 0
   an allocation.
 * **`tests/check_denise_structure.sh` and `tests/check_blitter_structure.sh`:
   unchanged and green.**
+* **Reproduced from a CLEAN build directory**: a fresh
+  `cmake -S . -B <new dir>` + build + `verify` gives the same
+  28,205 / 0 / 159 with zero compiler warnings, so nothing in the figure
+  depends on the incremental tree.
 * The only pre-R0431 files touched are the ten `git show --name-only`
   lists for the implementation commit plus the six frozen suites and
   `CMakeLists.txt` — every one named in D6's bounds, except the two
