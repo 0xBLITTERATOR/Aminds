@@ -170,6 +170,19 @@ slice: the first external-oracle run of the whole chipset.
    the MODELED SERPER** (DiagROM writes 373 → 374 CCK/bit), never
    an assumed constant.
 
+   > **ANNOTATED 2026-09-04 by R0434 (ADR-0043) — UNCHANGED, and the
+   > mention is the point.** The gate skips a half's arc, never this
+   > observable: `am_chipset_serial_tx` is a pure read of `ser_tsr`
+   > bit 0 under ADKCON's UARTBRK mask, it is not called from
+   > `ser_tick`, and neither quiescence predicate reads `adkcon`. So
+   > UARTBRK needs no invalidation — setting or clearing it on an idle
+   > machine leaves `ser_quiet` at 0x03 while TXD changes, which
+   > R0434's suite drives directly rather than argues (scenario
+   > `peridle`, group G7) — and the polling contract above is
+   > unaffected: the level a consumer reads once per colour clock
+   > after the tick is the same level the ungated model produced, at
+   > every colour clock of every one of the eighteen frozen goldens.
+
 6. **Registers:** SERDAT $030 W (the machine event), SERDATR $018
    R (plain read, D4), SERPER $032 W (store). Three rows; ADKCON
    bit 11 consumed. **The select sweep is DONE (the reviewer
@@ -184,6 +197,42 @@ slice: the first external-oracle run of the whole chipset.
    verified against the backbone); **relative to `bpl_tick`
    vacuously free (no slot, no storage)**. Register writes seen
    at N+1.
+
+   > **ANNOTATED 2026-09-04 by R0434 (ADR-0043, RATIFIED) — the
+   > ordering above is UNCHANGED, and it was RE-VERIFIED rather than
+   > inherited.** R0434 puts a quiescence gate inside `ser_tick`
+   > (`ser_quiet`, two bits). The gate reads ONLY serial fields —
+   > `ser_tsr`, `ser_dat`, `ser_tx_cnt` for the transmitter,
+   > `ser_rx_cnt`, `ser_rx_prev`, `ser_rxd` for the receiver — and no
+   > audio, disk, INTENA or DMACON state whatever, so the freedom this
+   > decision gives `ser_tick` **among its three neighbours** is
+   > untouched: the disjointness argument above is about state and
+   > INTREQ bits, and the gate adds neither. Nothing here is amended.
+   >
+   > **A second freedom, and it is NOT this decision's — it is the CODE
+   > COMMENT's.** The sentence "two halves that share a register pair
+   > and nothing else, so the order between them is FREE" lives at
+   > `ser_tick` in `src/machine/am_chipset.c` and appears nowhere in
+   > this ADR (Gate 2 attempt 1's B-2 corrected an earlier draft of
+   > ADR-0043 that attributed it here). It too was re-verified at
+   > R0434's Gate 3 and it holds: each half's flag is re-derived from
+   > **that half's own fields** immediately after **that half's** arc,
+   > by a helper that reads nothing the other half writes, so swapping
+   > the two blocks inside `ser_tick` still gives identical state at
+   > every instant. **The gate adds no cross-half read** — which is the
+   > opposite of what R0432 found in ADR-0029 D7 (where reversing
+   > `aud_tick`'s channel loop became guest-observable, and that
+   > decision had to be amended). The two cases are recorded side by
+   > side here so a later reader does not confuse them.
+   >
+   > **The code comment's own citation was wrong and is corrected in
+   > the same act:** it read "(ADR-0032 Decision 6)", and item 6 above
+   > is the REGISTER TABLE; this item, 7, is the ordering decision it
+   > describes. Corrected at `src/machine/am_chipset.c`. The same stale
+   > citation survives at `tests/machine/test_serial_uart.c:1064`,
+   > which ADR-0043 D5 puts explicitly out of R0434's bounds
+   > (§6.5) — **owner: the next release that edits that file for a
+   > reason of its own; trigger: any edit to R0417's suite.**
 
 8. **The DiagROM instrument (R0415's adoption, scoped):**
    `tools/fetch_diagrom.sh` (official binary, gitignored — the

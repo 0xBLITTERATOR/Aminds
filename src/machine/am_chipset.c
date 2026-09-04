@@ -5408,6 +5408,14 @@ static uint16_t ser_bit_interval(const am_chipset_t *chipset)
  * write itself restarts the bit counter", with the counter and not a
  * flag as the memory.
  *
+ * R0434's gate does not weaken that sentence, and the reason is worth
+ * one line here because "every colour clock is a bit boundary" is now
+ * true of colour clocks this function may not be called on: a SERDAT
+ * write CLEARS `ser_quiet` bit 0 in the write itself (ADR-0043 D2), so
+ * the colour clock after the write is always ungated and the first
+ * boundary after the write is still the one that performs the move.
+ * This function's body is unchanged by that release.
+ *
  * THE ORDER AT A BOUNDARY IS CHECK-BEFORE, and it is Gate 2's B-2
  * executed rather than asserted: the terminal condition
  * `ser_tsr == $0001` is tested BEFORE any shift. Check-AFTER would

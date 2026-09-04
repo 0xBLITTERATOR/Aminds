@@ -242,6 +242,53 @@ static int oracle_rx_quiet(const am_chipset_t *c)
            && c->ser_rx_prev == c->ser_rxd;
 }
 
+/* ------------------------------------------------------------------ *
+ * THE FOUR TERMS, AND WHICH OF THEM IS LOAD-BEARING (G9).
+ *
+ * A term of a predicate is load-bearing only if some reachable instant
+ * makes it the SOLE reason the predicate is false; a term with no such
+ * instant is REDUNDANT DEFENCE - true and worth keeping for the reader
+ * (Manifest Sec 7.2, and ADR-0042's own `den_out` paragraph is the
+ * house precedent), but not something any behavioural test can pin.
+ * These four counters, accumulated over every post-tick instant of
+ * every scenario, say which is which as a MEASURED fact instead of an
+ * argued one - and they exist because Gate 3's mutation run found that
+ * ADR-0043 D5 obligation 8 predicts a witness for two terms that
+ * cannot have one. See the Gate 3 notes.
+ * ------------------------------------------------------------------ */
+#define TERM_TX_TSR   0u
+#define TERM_TX_DAT   1u
+#define TERM_TX_CNT   2u
+#define TERM_RX_CNT   3u
+#define TERM_RX_PREV  4u
+#define TERM_COUNT    5u
+
+static uint64_t g_term_witness[TERM_COUNT];
+
+static void note_terms(const am_chipset_t *c)
+{
+    /* TX: the sole falsifier, term by term */
+    if (c->ser_dat == 0u && c->ser_tx_cnt == 0u
+            && c->ser_tsr != (uint16_t)TSR_IDLE) {
+        g_term_witness[TERM_TX_TSR]++;
+    }
+    if (c->ser_tsr == (uint16_t)TSR_IDLE && c->ser_tx_cnt == 0u
+            && c->ser_dat != 0u) {
+        g_term_witness[TERM_TX_DAT]++;
+    }
+    if (c->ser_tsr == (uint16_t)TSR_IDLE && c->ser_dat == 0u
+            && c->ser_tx_cnt != 0u) {
+        g_term_witness[TERM_TX_CNT]++;
+    }
+    /* RX: the same, for its two terms */
+    if (c->ser_rx_prev == c->ser_rxd && c->ser_rx_cnt != 0u) {
+        g_term_witness[TERM_RX_CNT]++;
+    }
+    if (c->ser_rx_cnt == 0u && c->ser_rx_prev != c->ser_rxd) {
+        g_term_witness[TERM_RX_PREV]++;
+    }
+}
+
 /*
  * THE MASK, READ THROUGH ONE ACCESSOR, AND THE PRE-GATE BUILD.
  *
@@ -823,6 +870,7 @@ static void note_equality(pass_result_t *r, const am_machine_t *m)
 {
     const am_chipset_t *c = &m->chipset;
 
+    note_terms(c);
     if (mask_bit(c, (uint8_t)QUIET_TX) != oracle_tx_quiet(c)) {
         if (r->equal_ok) {
             r->equal_cck = m->timing.cck;
@@ -1550,6 +1598,92 @@ static void test_group8_the_two_clears(void)
           "is added after the guards, not before them");
 }
 
+/* ================================================================== *
+ * G9 - WHICH TERMS ARE LOAD-BEARING, MEASURED OVER EVERY POST-TICK
+ *      INSTANT OF EVERY SCENARIO (163,808 of them plus idle100's
+ *      per-clock ones - 7.2 million in all).
+ *
+ * This group exists because Gate 3's mutation run refused to confirm
+ * ADR-0043 D5 obligation 8. Two of its ten mutations - "`ser_dat == 0`
+ * dropped" and "`ser_rx_prev == ser_rxd` dropped" - SURVIVED with zero
+ * failing checks anywhere, and no scenario could have caught them,
+ * because at the instant each flag is re-derived those two terms are
+ * IMPLIED by the others:
+ *
+ *   after ser_tx, `ser_tx_cnt == 0` can only be reached through the
+ *   REST branch, whose own guards are `ser_tsr == $0001` and
+ *   `ser_dat == 0`; every other exit - the countdown, the shift and the
+ *   move - leaves ser_tx_cnt >= 1. So at a re-derivation the count term
+ *   implies BOTH others, and this group measures that the OTHER TX
+ *   term, `ser_tsr == $0001`, is redundant there as well - which Gate 3
+ *   did not expect and obligation 8 does not mention;
+ *
+ *   after ser_rx, EVERY exit assigns `ser_rx_prev = level`, and level
+ *   IS ser_rxd normalised, so ser_rx_prev == ser_rxd always holds
+ *   there.
+ *
+ * Both terms are therefore REDUNDANT DEFENCE - kept under Manifest
+ * Sec 7.2 for the reader who does not carry the implication, exactly as
+ * ADR-0042 D1 keeps `den_out`. They are redundant BECAUSE the two
+ * invalidation sites exist; remove a site as well and the pair is
+ * caught at once (the M2+M5 and M3+M6 combinations of the Gate 3
+ * notes). What this group does is turn that from an argument into a
+ * MEASUREMENT, so that a later release which changes an arc and makes
+ * one of them load-bearing finds a red check rather than a silent
+ * gain.
+ * ================================================================== */
+static void test_group9_which_terms_are_load_bearing(void)
+{
+    char label[700];
+
+    printf("test_group9_which_terms_are_load_bearing\n");
+
+    (void)snprintf(label, sizeof(label),
+                   "*** the TX term `ser_tsr == $0001` is REDUNDANT DEFENCE too, and "
+                   "THIS ONE GATE 3 DID NOT EXPECT: %llu post-tick instants have it as "
+                   "the sole falsifier. Every exit of ser_tx that leaves the shifter "
+                   "loaded ALSO reloads ser_tx_cnt, so `ser_tx_cnt == 0` at a "
+                   "re-derivation already implies both other terms. Measured, not "
+                   "argued - and the reason this group exists at all",
+                   (unsigned long long)g_term_witness[TERM_TX_TSR]);
+    CHECK(g_term_witness[TERM_TX_TSR] == 0u, label);
+
+    (void)snprintf(label, sizeof(label),
+                   "*** the TX term `ser_tx_cnt == 0` IS LOAD-BEARING: %llu instants "
+                   "have it as the sole falsifier - the FINAL BIT INTERVAL, 372 colour "
+                   "clocks per word at SERPER 371, which is exactly the window Gate 2 "
+                   "attempt 1's C-7 sharpened and obligation 4 pins",
+                   (unsigned long long)g_term_witness[TERM_TX_CNT]);
+    CHECK(g_term_witness[TERM_TX_CNT] > 0u, label);
+
+    (void)snprintf(label, sizeof(label),
+                   "*** the RX term `ser_rx_cnt == 0` IS LOAD-BEARING: %llu instants "
+                   "have it as the sole falsifier - every colour clock inside a "
+                   "character",
+                   (unsigned long long)g_term_witness[TERM_RX_CNT]);
+    CHECK(g_term_witness[TERM_RX_CNT] > 0u, label);
+
+    (void)snprintf(label, sizeof(label),
+                   "*** the TX term `ser_dat == 0` is REDUNDANT DEFENCE, measured: %llu "
+                   "instants have it as the sole falsifier, and none is reachable - "
+                   "after ser_tx, `tsr == $0001 && tx_cnt == 0` is only reached through "
+                   "the rest branch, whose own guard is `ser_dat == 0`. ADR-0043 D5 "
+                   "obligation 8 predicts scenario (ii) catches it dropped; Gate 3 "
+                   "measured that nothing can, and the term is KEPT under Sec 7.2",
+                   (unsigned long long)g_term_witness[TERM_TX_DAT]);
+    CHECK(g_term_witness[TERM_TX_DAT] == 0u, label);
+
+    (void)snprintf(label, sizeof(label),
+                   "*** the RX term `ser_rx_prev == ser_rxd` is REDUNDANT DEFENCE, "
+                   "measured: %llu instants have it as the sole falsifier. Every exit "
+                   "of ser_rx assigns ser_rx_prev = level, so it holds at every "
+                   "re-derivation. It is what makes ADR-0043's Alternative (C) - "
+                   "gating the receiver on rx_cnt ALONE - unsafe only if the SEAM "
+                   "CLEAR is also removed, which the M3+M6 combination confirms",
+                   (unsigned long long)g_term_witness[TERM_RX_PREV]);
+    CHECK(g_term_witness[TERM_RX_PREV] == 0u, label);
+}
+
 /* ------------------------------------------------------------------ */
 int main(int argc, char **argv)
 {
@@ -1592,6 +1726,8 @@ int main(int argc, char **argv)
     test_group7_non_invalidations();
     printf("\n");
     test_group8_the_two_clears();
+    printf("\n");
+    test_group9_which_terms_are_load_bearing();
 
     printf("\n");
     if (g_failures == 0) {
