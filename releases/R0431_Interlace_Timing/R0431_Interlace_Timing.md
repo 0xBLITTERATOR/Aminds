@@ -51,9 +51,10 @@ the line and frame lengths and in reset/init; one call added to the bus's
 per-CCK entry; one accessor added to the chipset; the VPOSR composition
 reads the flop; nothing else refactored. Determinism (three u8 scalars).
 Invariance: every pre-R0431 suite green, and unmodified except the
-claim corrections ADR-0040 D6 names file by file (four suites; no
+claim corrections ADR-0040 D6 names file by file (five suites; no
 assertion moves under LACE = 0 — *Gate 2 attempt 1, B-5* widened the
-list from two suites to four and added two comment-only sites).
+list from two suites to four and added two comment-only sites; *attempt
+2, B-1* added the sprite suite, which runs the interlaced listing too).
 
 ## Expected behaviour
 
@@ -90,7 +91,13 @@ suite already does).
   paraphrase inside a "verbatim" block; B-4 the model statement wrong,
   the rule-13 deviation now recorded; B-5 D6's bounds and sweep terms
   incomplete; C-1–C-13), all applied; the mechanism D1–D4 verified
-  correct. Attempt 2 blind Opus pending.
+  correct. Attempt 2 blind Opus — FAIL with bounded remediation (B-1
+  the sprite suite's copy of the listing; B-2 ADR-0025 Decision 1's
+  "313 unreachable" clause; B-3 the sweep terms could not reach
+  312/262 — CC-21's reasoning and the POT counter's 263-line wrap, the
+  latter now convention C-IL6; C-1–C-11), all applied; attempt 1's
+  items verified closed one by one. A targeted blind re-review of
+  C-IL6 alone follows, as the reviewer asked.
 - **Gate 3:** Opus, on a release branch, within ADR-0040 D6's bounds.
 - **Gate 4:** independent re-run of full `verify`; report in
   `tests/host/validation_report.md`.

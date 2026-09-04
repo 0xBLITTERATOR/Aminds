@@ -119,7 +119,7 @@ milestone").
   (auto toggle control bit in BPLCON0)". The register's own name for
   the mechanism is a FLOP — a bistable — and its control is in BPLCON0.
 - node015F Table 7-5, verbatim: "Bit 15 LOF (Long-frame bit). Used to
-  initialize interlaced displays. Bits 14-1 Unused. Bit 0 High bit of
+  initialize interlaced displays. Bits 14-1 Unused Bit 0 High bit of
   the vertical position (V8). Allows PAL line counts (313) to appear in
   PAL versions of the Amiga."
 - node018A, verbatim: "VPOSR: Bit 15 Long frame/short frame. 0=short
@@ -215,8 +215,14 @@ recorded for the Platform Output milestone.
 *Gate 2 attempt 1, B-3: this finding's second quotation had dropped "or
 non-interlaced" without an ellipsis and F-IL6's third had paraphrased
 node005C's interrupt sentence inside a "verbatim" block; both restored
-to the corpus text, and every remaining quotation in this record was
-re-checked by string match.*
+to the corpus text. Gate 2 attempt 2, C-4 — the rendering rule for the
+whole record, declared once: quotations are compared to the flattened
+corpus (tags stripped, whitespace collapsed) and rendered with the
+table and list line breaks of the original written as " / ", the
+anchor-tag spacing before a closing parenthesis dropped, and no
+character inserted; under that rule every quotation in this record
+matches, and the one inserted period attempt 2 found (F-IL1's "Bits
+14-1 Unused") has been removed.*
 
 ### F-IL5 — LACE resets to 0 (node0022)
 
@@ -317,7 +323,7 @@ node states the line flop's power-up phase (the F-AG11 silence).
 |---|---|---|
 | NTSC interlaced line total: node005C "524" vs node004D "262, then 263" (525) and node0085 "=525-(21*2)" | narrative approximation vs the beam-position chapter and a numbered table | 262 + 263 (table and chapter outrank the gloss); the outlier stays recorded |
 | Line alternation under interlace: parity (H-1's R0325 convention) vs free-running flop | node004D's 4-field pattern is the only source that speaks | the flop (F-IL3); the non-interlaced case is unchanged, H-1's phase stays open |
-| "PAL line counts (313)" (node015F) vs "312 possible vertical positions" (node004D) and Table 3-13 (node0085) | register gloss vs chapter + table | 312 for the normal frame; 313 is the long field (F-IL9 e) |
+| "PAL line counts (313)" (node015F) vs node004D's "There are actually 262 NTSC (312 PAL) possible vertical positions" and Table 3-13 (node0085) | register gloss vs chapter + table | 312 for the normal frame; 313 is the long field (F-IL9 e) |
 | Polarity of LOF | node018A ("0=short frame"), node02CD (code), node0045/015F ("Long frame") | unanimous |
 
 ## Conventions — silences named (owner R0431/its ADR; trigger)

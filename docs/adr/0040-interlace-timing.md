@@ -8,7 +8,16 @@
   not in the corpus; the model statement wrong; D6's bounds
   incomplete), thirteen conditions C-1–C-13, the mechanism D1–D4
   verified correct item by item — all applied in this revision, marked
-  "*attempt 1: Bn/Cn/On*"). Second blind Gate 2 attempt pending.
+  "*attempt 1: Bn/Cn/On*"; **Gate 2 attempt 2** — blind Opus,
+  `gate2_review_attempt2.md`, FAIL with bounded remediation: three
+  blockers B-1–B-3 (a second frozen suite runs the interlaced listing;
+  ADR-0025 Decision 1's "313 unreachable" clause unnamed; the sweep
+  terms could not reach 312/262, behind which the POT counter's
+  263-line wrap hid), eleven conditions C-1–C-11, the mechanism
+  verified correct a second time, attempt 1's items checked closed one
+  by one — all applied in this revision, marked "*attempt 2: Bn/Cn/On*";
+  the reviewer asked for one targeted blind re-review of C-IL6 alone,
+  which follows).
   **Model, read from the settings files and not assumed (*attempt 1:
   B-4, C-12*):** `.claude/settings.json` carries a `permissions` block
   and nothing else; `~/.claude/settings.json` carries `"model":
@@ -38,9 +47,14 @@
   `include/aminds/am_bus.h`'s transcription of it is in D6's bounds);
   **ADR-0025** Interpretation I-6 (DISCHARGED — the literal becomes the
   flop's value; the interpretive step becomes the flop's reset/forced
-  value, corroborated by F-IL2's Table 3-13), Decision 4 and
-  Alternative E (VPOSW/VHPOSW's trigger narrows to "a real consumer";
-  E's "no BPLCON0 exists" reason is spent); **ADR-0026 Decision 6**
+  value, corroborated by F-IL2's Table 3-13), **Decision 1** (*attempt
+  2: B-2* — the VPOSR composition's LOF source becomes the field flop,
+  and its parenthetical "the literal 313 is unreachable in a 312-line
+  model — one line, stated" goes false: 313 is reachable in a long PAL
+  field), Decision 4 and Alternative E (VPOSW/VHPOSW's trigger narrows
+  to "a real consumer"; E's "no BPLCON0 exists" reason is spent),
+  Alternative C (confronted in D3 — `lace` is its mirror image, and the
+  difference is argued, *attempt 2: C-10*); **ADR-0026 Decision 6**
   (the LACE/I-6 deferral fires); **ADR-0027 Decision 7** (node005C
   taken, no Copper change); **ADR-0037** D2's LACE row and D8.1's
   "inherited by the interlace release" fact (the LOF = 1 arm is now
@@ -92,7 +106,13 @@ change does (F-IL9 → C-IL1–C-IL3).
 - `lace` — the INTERLACE REQUEST, an input: the value of BPLCON0 bit 2
   as last published to the clock (D3). Not a decision of the clock's
   own; stored so that the wrap can consult it without reaching into the
-  chipset.
+  chipset. That an Agnus-side copy of this bit exists is the hardware's
+  own structure, not a modelling duplication (*attempt 2: O-1*):
+  node0022's register summary writes BPLCON0 to BOTH chips — "BPLCON0
+  100 W A D( E )" (node0060: "AD( E )") — and the beam counter that
+  LOF belongs to is Agnus's, which in this model is the clock (§15.6:
+  the clock owns the counters; the chipset owns BPLCON0; `lace` is the
+  published mirror of one bit, with no public reader of its own).
 - `lof` — the FIELD FLOP: 1 while the current field is the long one
   (313 PAL / 263 NTSC lines), 0 while it is the short one. The bit
   VPOSR reports (D4). "Frame flop" is the register summary's own word
@@ -140,9 +160,17 @@ its carrier changes).
 
 ### D3 — The input path: the chipset publishes, the bus carries, the clock consumes
 
-- `am_chipset.h/.c`: `int am_chipset_interlace_enabled(const
+- `am_chipset.h`: `static inline int am_chipset_interlace_enabled(const
   am_chipset_t *chipset)` — BPLCON0 bit 2, nothing else (LACE moves from
-  the header's "stored and not consumed" list to consumed).
+  the header's "stored and not consumed" list to consumed). **The shape
+  is its three siblings' (*attempt 2: C-3*):** `am_chipset_bitplane_claims`,
+  `am_chipset_copper_claims` and `am_chipset_blitter_claims` are the
+  predicates the bus already consumes once per colour clock, each a
+  `static inline` in the header reading one recorded scalar under the
+  contract "`chipset` must be non-NULL — the bus's own wire, established
+  at `am_bus_init`" (which rejects a NULL chipset), and this bit is the
+  same kind of thing. The same contract applies here, stated in the
+  header; no NULL branch on the per-CCK path.
 - `am_timing.h/.c`: `am_status_t am_timing_set_interlace(am_timing_t
   *timing, int enabled)` — stores `lace`; rejects NULL and
   uninitialized like every other entry point; advances nothing.
@@ -193,12 +221,31 @@ its carrier changes).
   cross-module call inside the denial loop):** step (0) is two direct
   calls per colour clock on a path that already makes two heavier ones
   (the tick and the whole chipset tick); Performance is fifth in §7.3's
-  order and Historical Fidelity first, and the getter and the setter
-  are both branch-light leaf functions. If a bare-metal measurement ever
-  shows the pair to matter, the getter is a one-line macro away — a
-  later, measured change, not a pre-emptive one. The bench (a bare
-  `am_timing_t` with no bus) therefore never interlaces, which is the
-  correct bench posture: no BPLCON0, no LACE.
+  order and Historical Fidelity first; the getter is an inline read of
+  one scalar (the siblings' shape above) and the setter a branch-light
+  leaf function. If a bare-metal measurement ever shows the setter to
+  matter, that is a later, measured change, not a pre-emptive one.
+  **Step (0) has no bypass (*attempt 2: O-5*):** `src/` holds exactly
+  one `am_timing_tick` call, in `enter_one_cck`, and every
+  time-advancing entry of the bus routes through it — so the
+  publication precedes EVERY tick, which is what makes the "no
+  latency" statement above complete rather than usual. Every
+  pre-R0431 bench (a bare `am_timing_t` with no bus) keeps its
+  posture — no BPLCON0, no LACE, `lace` 0 forever — and obligation 9's
+  own bench sets `lace` through the setter deliberately (*attempt 2:
+  C-6*).
+- **ADR-0025 Alternative C, the mirror image, confronted (*attempt 2:
+  C-10*).** ADR-0025 rejected "cache hpos/vpos into chipset state each
+  tick" for "state duplication of the master clock (§15.6 — one owner),
+  and a stale-by-one-CCK read hazard". `lace` is that shape reflected:
+  a participant's register bit mirrored into the clock each colour
+  clock. It differs in the four ways that matter: the mirror is
+  refreshed unconditionally on every colour clock, so it cannot drift
+  (which is also alternative (e)'s real defect); it has no public
+  reader, so no second source of truth is exposed; the clock never
+  DECIDES the value, only consumes it at the wrap; and the direction is
+  participant → clock INPUT, not clock-state duplication. The hardware
+  has the same copy (D1's node0022 point).
 - **ADR-0013's pre-commitment, confronted (*attempt 1: B-2*).** ADR-0013's
   Future implications say interlace and H-1 "are revisited by the
   Custom Chipset milestone's Agnus/beam-counter work, through an
@@ -243,8 +290,20 @@ wrap that finds LACE = 1 is long — order sourced by node004D, anchoring
 conventional), C-IL3 (LACE = 0 at a wrap forces the flop to 0; a long
 field in progress completes), C-IL4 (the line flop resets 0 and runs
 free on both standards — H-1's phase stays open under H-1's own
-trigger), C-IL5 (`frame` counts fields). Triggers as the Gate 0 table.
-All five go to the state file's register at ratification, verbatim.
+trigger), C-IL5 (`frame` counts fields), **C-IL6 (*attempt 2: B-3*,
+new in this revision): in a 263-line NTSC field an OPEN-input POT
+counter — incremented once per line while running, "held" only when
+the charge crosses the preset, which an open input never does — takes
+its 256th increment and WRAPS to 0 under the model's existing
+unsigned arithmetic; node0186's guarantee that the counter "cannot
+overflow within the span of a single screen" is stated for the
+non-interlaced 262-line screen (262 − 7 = 255, the identity the POT
+stage records) and the corpus says nothing about the 263-line field.
+The wrap is the behaviour that ADDS NO RULE (no saturation is
+invented); it is a convention, not a reading. Owner: this ADR.
+Trigger: hardware evidence of the counter's value read after a
+263-line field with an open input.** Triggers as the Gate 0 table.
+All six go to the state file's register at ratification, verbatim.
 
 ### D6 — Gate 3 bounds and Gate 4 obligations
 
@@ -299,22 +358,53 @@ constant 0", the VPOSR message "LOF 0 (I-6)") re-worded to "LOF 0 — the
 short field, ADR-0040" (the assertions themselves stay green: the suite
 never sets LACE); `tests/machine/test_timing_master_clock.c` — no
 assertion changes (every one runs on a bare `am_timing_t`, `lace` 0
-forever); its two comments that describe the implementation as parity
-("R0325 adopts the convention 'odd vpos is long'", "the same H-1
-convention … the implementation does") re-worded to the flop with the
-same reset phase; its header's future-work line names this release.
-**No other frozen suite changes.** **Two sweep hits verified harmless
+forever), and **a rule rather than a count (*attempt 2: C-1*): every
+comment and every assertion message in that suite that names H-1 or
+"odd vpos"/"odd lines" as the MECHANISM of the NTSC line length (the
+header block, the closed-form oracle's comment, the future-work line,
+and the NTSC tick-semantics group's messages — at least a dozen sites)
+is re-worded to the flop with the same reset phase; each stays true of
+the outcome and is corrected about the cause**; its closed-form oracle
+stays parity-based on purpose, as obligation 1 says;
+`tests/machine/test_denise_sprites.c` (*attempt 2: B-1*) — it carries
+its own copy of node02CD's hires listing (`k_hires`, BPLCON0 `$9204`)
+and runs it in its group 10; its header's "the Display Representation
+is byte-identical to R0427's for the three listings" is re-worded to
+"for the two non-interlaced listings, and for the hires listing on
+short fields"; its hires assertions are field-independent and stay as
+written — `no_sprite_anywhere` holds on either arm and line 100 is
+reachable in a field of either length — stated there in one sentence.
+**No other frozen suite changes.** **Two further live sites inside
+`src/machine/am_chipset.c`, reachable only by the constants (*attempt
+2: B-3*):** CC-21's reasoning "any VSTOP >= 312, or VSTOP < VSTART" is
+re-worded to "any VSTOP beyond the current field's last line" (312 is
+the PAL SHORT field's count; VSTOP = 312 is a displayed line in a long
+field); and the POT stage's sourced identity "262 − 7 = 255 … WHY the
+manual can promise the counter cannot overflow within the span of a
+single screen" gains the sentence C-IL6 states (below): node0186's
+promise is a non-interlaced statement, and in a 263-line NTSC field an
+OPEN-input counter takes its 256th increment and wraps. **Two sweep hits verified harmless
 and left as written (*attempt 1: C-9*):** `tests/machine/test_copper.c`'s
 Copper MOVE of `$1234` to BPLCON0 (the repository's only other LACE = 1
 write — the machine is recomposed per group and the assertion runs
 sixteen colour clocks later inside one line, so no wrap occurs) and
 `tests/machine/test_ports.c`'s "263" (a sprite-position sum, a false
 positive). Gate 3 SWEEPS the repository for `interlac`, `LOF`, `LACE`,
-`313`, `263`, `long_line`, `vpos & 1`, **and the parity spellings the
+`313`, `263`, `long_line`, `vpos & 1`, **the parity spellings the
 first list cannot reach — `odd vpos`, `long line`, `short line`, `long
-field`, `short field`, `parity`, `I-6`** (*attempt 1: B-5*) — and
-dispositions every hit in its notes (the swept-not-enumerated rule; the
-list above is the expected set, not the sweep).
+field`, `short field`, `parity`, `I-6`** (*attempt 1: B-5*), **and the
+release's own constants and its enabling values — `312`, `262`,
+`BPLCON0` with a bit-2 check on every literal written to it, `$9204`,
+`$1234`** (*attempt 2: B-3*) — and dispositions every hit in its notes
+(the swept-not-enumerated rule; the list above is the expected set,
+not the sweep). One hit is closed history and is left alone:
+`CUSTOM_CHIPSET_MILESTONE_STATE.md`'s R0427 Gate 2 narrative ("the hires
+listing's oracle derived (LOF = 0 branch …)") (*attempt 2: O-12*).
+`include/aminds/am_timing.h`'s §15.7 sentence "Both leave `*out`
+unmodified on error" becomes "All three" (*attempt 2: C-11*).
+`docs/adr/0025-agnus-skeleton.md` joins the ADRs annotated in place
+and dated (Decision 1's 313 clause, I-6, Decision 4, Alternatives C
+and E).
 
 **Obligations (Gate 4 oracles, each from the record):**
 
@@ -322,7 +412,11 @@ list above is the expected set, not the sweep).
    assertion unchanged except the named claim corrections; the PAL
    70,824 and NTSC 59,605 per-frame totals and the NTSC line pattern
    under LACE = 0 identical to R0430's (the flop and the parity
-   coincide — F-IL3).
+   coincide — F-IL3). The R0325 suite's closed-form oracle derives
+   positions from `vpos` PARITY, deliberately not from the
+   implementation, and keeps doing so: its continued agreement with the
+   flop IS F-IL3's indistinguishability claim, checked by an oracle
+   written before the claim existed (*attempt 2: O-10*).
 2. **PAL alternation (node004D):** after a BPLCON0 write with bit 2 set,
    the field in progress ends at 312; the next has 313 lines and LOF =
    1; the next 312 and LOF = 0; and so on — lines counted by observing
@@ -333,12 +427,18 @@ list above is the expected set, not the sweep).
    ending on short line / long field ending on long line / short field
    ending on long line / long field ending on short line"), the field
    lengths 262/263/262/263, and the four fields total 238,875 CCK
-   (2 × 525 × 227½). The starting point is well-founded for ANY
-   enabling instant, not an accident of one trace (*attempt 1: O-2*):
-   every pre-enable NTSC field is 262 lines, so the long field after
-   enabling begins at an even total line count and the first short
-   field after it at an odd one — exactly the condition for a 262-line
-   field to end on a short line.
+   (2 × 525 × 227½). The starting point is well-founded for a FIRST
+   enabling from reset, and after any even number of completed
+   odd-length fields (*attempt 1: O-2*; *attempt 2: C-2* scoped it):
+   from reset every pre-enable NTSC field is 262 lines, so the long
+   field after enabling begins at an even total line count and the
+   first short field after it at an odd one — exactly the condition for
+   a 262-line field to end on a short line. After a prior interlace
+   episode that completed an odd number of 263-line fields (obligation
+   7's own scenario) the flop's field-start phase is inverted and the
+   cycle is entered one position later; the four-field pattern is the
+   same cycle either way, and the oracle states the phase condition
+   rather than assuming reset.
 4. **LOF via the register (F-IL1, F-IL8):** VPOSR bit 15 read through
    the bus right after VERTB equals the new field's type; in a long PAL
    field VPOSR bit 0 and VHPOSR compose vpos 312 (V8 = 1, V7–V0 = 56).
@@ -349,7 +449,11 @@ list above is the expected set, not the sweep).
    short ones — the same listing R0427 runs, now exercising both arms.
 6. **Per-field events (F-IL6):** the Copper's COP1LC restart, VERTB,
    CIA-A's TOD tick and the sprite CC-21 restart each occur exactly once
-   per field of either length (a 313-line field has one of each).
+   per field of either length (a 313-line field has one of each) —
+   while CIA-B's HSYNC-derived TOD, a per-LINE counter, ticks 313 times
+   in a 313-line field: faithful, and besides LOF the one observable a
+   program could use to tell the field lengths apart (*attempt 2:
+   C-7*).
 7. **C-IL1/C-IL3:** LACE written mid-field changes nothing until the
    wrap; LACE cleared during a long field lets it complete at 313 and
    every subsequent field is 312 with LOF = 0.
@@ -376,7 +480,9 @@ list above is the expected set, not the sweep).
 Mutations Gate 3 must catch, at minimum: `lof = lace ? !lof : 0` →
 `lof = lace` (no alternation); base + `lof` → base (no 313); the flop
 not toggled at the line wrap (parity restored) — obligation 3's pattern
-fails; the setter call placed after the tick (a one-field-late LACE)
+fails; the flop toggled BEFORE the length comparison (the wrap then
+uses the next line's length on every NTSC line — the likelier slip,
+*attempt 2: C-9*) — obligation 1's NTSC totals fail; the setter call placed after the tick (a one-field-late LACE)
 — obligation 7's "seen by that field's wrap" fails; VPOSR still reading
 the literal.
 
@@ -421,19 +527,26 @@ the literal.
   work, or any primary-source statement", a trigger that has now fired
   twice (R0409, R0431) without discharging the phase; both rows are
   re-worded to the narrowed trigger `CUSTOM_CHIPSET_MILESTONE_STATE.md`
-  already states ("a primary-source statement of the phase, or
-  hardware evidence"), with the reason the milestone's work cannot
+  already states — its row reads "phase: primary-source statement or
+  hardware evidence" (*attempt 2: C-5* — quoted as it stands) — with
+  the reason the milestone's work cannot
   discharge it: 262 is even, so under LACE = 0 the flop and the parity
   are indistinguishable and no beam-counter observation reaches the
   phase (F-IL3).
 - The per-CCK order of ADR-0015 Decision 4 is amended (D3): step (0),
   the LACE publication, precedes the tick; `am_bus.h` transcribes the
   amended order.
-- A Copper WAIT for VP 56 is satisfied twice in a long PAL field (vpos
-  56 and vpos 312, whose low byte is 56): the comparison is on the low
-  eight bits by node004D's own statement, and `cop_condition_met`
-  already documents the same aliasing for 44/300 — a faithful
-  consequence, recorded (*attempt 1: O-9*).
+- A Copper WAIT for VP 56 in a long PAL field: the comparison is `>=`
+  on the eight-bit masked vertical count (node004D's own statement), so
+  the condition holds continuously from vpos 56 to 255, fails from 256
+  to 311, and is RE-SATISFIED at vpos 312 alone, whose low byte is 56;
+  `cop_condition_met` already documents the same aliasing for 44/300 —
+  a faithful consequence, recorded (*attempt 1: O-9*; *attempt 2: C-8*
+  worded it exactly).
+- The POT stage's open-input counter wraps in a 263-line NTSC field
+  (C-IL6): the only behavioural change outside the clock and VPOSR,
+  disclosed with its owner and trigger; under LACE = 0 the 262 − 7 =
+  255 identity holds as before.
 - The R0427 harness becomes a genuine interlace test: both arms of
   Commodore's listing execute.
 - `sizeof(am_machine_t)` grows by the three bytes plus padding; the HAL
