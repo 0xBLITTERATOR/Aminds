@@ -1742,6 +1742,41 @@ target_link_libraries(test_denise_sprites PRIVATE aminds_machine)
 add_executable(test_denise_collisions tests/machine/test_denise_collisions.c)
 target_link_libraries(test_denise_collisions PRIVATE aminds_machine)
 
+# R0431 - Custom Chipset: INTERLACE TIMING - LACE, the field flop (LOF)
+# and the NTSC line flop (ADR-0040, RATIFIED WITH CONDITIONS by
+# Francesco 2026-09-04: C-R1 the frozen R0375 measurement at Gate 4,
+# C-R2 step (0) publish-on-change). The last item of the milestone's
+# chipset work, and the release that gives the MASTER CLOCK its first
+# input from a participant: BPLCON0 bit 2, published by the bus at step
+# (0) of every colour clock and consulted by the clock only at the field
+# wrap. Three flops in am_timing_t: the LACE request, the FIELD flop
+# (LOF - 313 PAL / 263 NTSC lines, the bit VPOSR now reports, retiring
+# interpretation I-6's literal), and the NTSC LINE flop, which replaces
+# the vpos-parity test because node004D's four-field pattern is
+# reproducible only by a free-running flop.
+#
+# Ten groups, the specification's own list
+# (releases/R0431_Interlace_Timing/specs/interlace_timing_implementation.md
+# S-8, one group per ADR-0040 Gate 4 obligation 1-10): the bench on a
+# bare clock (141,875 CCK = two wraps, the setter's rejections, reset);
+# the PAL 312/313 alternation with LOF read through the bus right after
+# VERTB; the NTSC four-field pattern with its 238,875-CCK total and no
+# per-field figure; vpos 312 through VPOSR/VHPOSR; both arms of
+# Commodore's own hires_playfield.asm, run on the model's 68000; the
+# per-field events against CIA-B's per-LINE 313; C-IL1/C-IL3 mid-field
+# writes; the 313th line through the Display Representation; node005C's
+# Copper-across-fields technique end to end; and LACE = 0 invariance.
+#
+# THE ORACLES are the manual's own: node004D (the fields, the four-field
+# pattern), node0045/node015F/node018A (LOF and its polarity), node0069/
+# node0092 (LACE), node0085 (Table 3-13), node005C (the Copper),
+# node02CD (hires_playfield.asm).
+#
+# NO EXTERNAL ORACLE COVERS ANY OF IT: SingleStepTests and MCL68 are
+# CPU-only and never touch $DFF000, Agnus or the beam counters.
+add_executable(test_interlace_timing tests/machine/test_interlace_timing.c)
+target_link_libraries(test_interlace_timing PRIVATE aminds_machine)
+
 # R0417 - Custom Chipset: THE SERIAL UART (ADR-0032, Accepted subject to
 # ratification after three Gate 2 attempts). Paula's UART is the model's
 # FIRST BIT-SERIAL MACHINERY - no DMA, no grid slot, no arbiter surface,
@@ -2388,6 +2423,7 @@ add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
+add_test(NAME interlace_timing COMMAND test_interlace_timing)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
@@ -2703,6 +2739,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
     COMMAND $<TARGET_FILE:test_denise_collisions>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - interlace timing: LACE, the field flop LOF and the NTSC line flop - the master clock first input from a participant - test suite..."
+    COMMAND $<TARGET_FILE:test_interlace_timing>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
     COMMAND $<TARGET_FILE:test_ports>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Input - the CIA-A serial receiver: the first serial INPUT surface in the model, and the keyboard shift clock - test suite..."
@@ -2811,7 +2849,7 @@ add_custom_target(verify
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_disk_dma
             test_blitter test_denise_playfield test_denise_sprites
-            test_denise_collisions
+            test_denise_collisions test_interlace_timing
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap
