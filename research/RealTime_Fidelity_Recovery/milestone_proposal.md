@@ -135,9 +135,16 @@ before the session.
 
 ### Milestone RTF-3 — Entry gates and decode (execution-architecture layer; one target session shared by all of its releases)
 
-- **Entry:** RTF-1 complete; for each engine gate, its owning ADR's
-  author (Audio ADR-0029, Serial ADR-0031, Denise ADR-0037/0038/0039)
-  consulted through that release's own Gate 2 — Francesco's rule 4: a
+- **Entry (amended 2026-09-04 by Francesco's decision "Confermo", on
+  the question "why not apply the solution directly"):** RTF-3's
+  host-side design work — Gate 0, ADR, Gate 2 — does NOT wait for RTF-1;
+  it spends no reserve and stays valid whatever the session says, so it
+  proceeds in parallel with the sitting (R0432, the audio gate, opened
+  the same day; the Denise gate's Gate 0 in parallel). What still waits
+  for RTF-1: the RTF-2/RTF-3 ORDER (which lever is spent), and the exit
+  figure. For each engine gate, its owning ADR's author (Audio
+  ADR-0029, Serial ADR-0031, Denise ADR-0037/0038/0039) is consulted
+  through that release's own Gate 2 — Francesco's rule 4: a
   gate that changes WHEN a register bit is written is a chipset design
   question and goes to its owner as an input, not into this milestone.
 - **Content, one release per layer-consistent change, all

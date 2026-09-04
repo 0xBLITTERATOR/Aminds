@@ -669,7 +669,10 @@ measures the output path) is APPROVED, and the M1 target session is
 AUTHORISED** — twelve images, thirteen captures, reordered so BASE and
 the two PMU images run first (`attribution.md` §5); the session is
 Francesco's to perform (bare-metal); its results go to `attribution.md`
-§7 and to this table. H-P1 stays open until capture 1. No release widens its scope to include it (§5.3, §33.3);
+§7 and to this table. H-P1 stays open until capture 1. **Same day,
+Francesco's "Confermo": RTF-3's design work proceeds in parallel with
+the session — R0432 (audio quiescence gate, ADR-0041) OPENED
+2026-09-04, Gate 2 in progress; the Denise gate's Gate 0 follows.** No release widens its scope to include it (§5.3, §33.3);
 R0431's Gate 3 notes only RECORD any unconditionally-ticked engine it
 notices in the files it touches.
 
