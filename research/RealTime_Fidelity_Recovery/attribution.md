@@ -281,3 +281,196 @@ point.
   Francesco's. M1 with a busy-screen image is the next research step
   if the criterion is missed after RTF-3.
 - **What is left unspent, and until when?** `ranking.md` §C.
+
+## 7. The M1 session — results (Francesco, 2026-09-04; captures in `data/images/target/`)
+
+Thirteen captures were attempted in the reordered run sheet; nine
+booted and completed; four produced no output at all (the four
+build-reserve images: O3, O2_MCPU, O3_MCPU, O2_LTO — §7.6). Every
+booted capture printed `26916013 steps, 134782603 colour clocks`
+(identical workload — condition 2 met) and passed R0375's own twenty
+checks; the twenty timed lines of each are byte-identical to
+`rulez68k.golden`, the totals line differing only by the two colour
+clocks R0425's X-C1 removed and recorded (605 → 603), exactly as
+R0425's own target report found — so every booted image is an
+admissible measurement. Captures 1 and 13 (BASE, first and last) differ
+by 0.4%: no thermal drift within the session.
+
+### 7.1 Capture 1 — the baseline, and H-P1
+
+| | wall clock | ns/CCK | speed | host proxy | host→target factor |
+|---|---|---|---|---|---|
+| **BASE (R0431's engine)** | **140.444 s** | **1042.0** | **0.27×** | 8.495 s | **16.5×** |
+| BASE, capture 13 | 139.834 s | 1037.5 | 0.27× | | |
+
+**The machine is at 0.27× real Amiga speed on the reference target** —
+an open §4.5.1/§17.7 violation, not eroded margin — and **the host
+proxy's prediction (55.6 s, 0.68×) was wrong by a factor of 2.5**: the
+6.5× host→target factor measured at R0396 and R0425 does not hold for
+the machine as it is now (§7.3). This capture also discharges R0431's
+obligation 11 (the R0375 method on the R0431 engine; the image was
+built from the research branch, whose only engine difference is the
+inert, undefined `AM_RESEARCH_SKIP_*` guards — `src/` otherwise
+byte-identical to main at 413eda2).
+
+**H-P1 is refuted, as labelled and as numbered.** No build measured
+today gives ~47.5 s: with Denise the machine takes 140 s; without
+Denise 20 s. The remembered figure fits nothing in the series and is
+discharged as evidence — it was never a capture (§35.8: the number
+without a capture was the weaker artifact, and so, it turns out, was
+the number).
+
+### 7.2 Engine attribution on the target (captures 4–8)
+
+| image | wall clock | ns/CCK | speed | saving vs BASE | share of BASE | host saving | factor |
+|---|---|---|---|---|---|---|---|
+| NO_ENGINES (the floor: CPU, memory, bus, timing, CIAs, POT) | 12.137 s | 90.0 | 3.13× | 128.31 s | 91.4% | 6.974 s | 18.4× |
+| NO_DENISE | 20.162 s | 149.6 | 1.88× | **120.28 s** | **85.6%** | 5.721 s | **21.0×** |
+| NO_AUDIO | 120.832 s | 896.5 | 0.31× | 19.61 s | 14.0% | 0.943 s | 20.8× |
+| NO_SERIAL | 128.628 s | 954.3 | 0.30× | 11.82 s | 8.4% | 0.168 s | 70× |
+| NO_BLITTER | 142.674 s | 1058.5 | 0.27× | −2.23 s | −1.6% | 0.060 s | — |
+
+The four single savings sum to 149.5 s against BASE − floor = 128.3 s:
+the engines cost less together than apart on the target too, by 21 s
+(shared cache and predictor state), so the single-engine figures are
+upper bounds. **Denise, idle, is 86% of the machine's per-clock cost on
+the target** (host proxy: 67%); audio 14% (host 11%); serial 8% (host
+2%); the Blitter within noise (host 0.7%). The ranking the host gave is
+confirmed; the magnitudes are not (§7.3).
+
+### 7.3 The host→target factor is not one number
+
+| what | host s | target s | factor |
+|---|---|---|---|
+| the floor (CPU interpreter + memory + bus + clock + CIAs) | 1.521 | 12.137 | 8.0× |
+| the machine without Denise | 2.774 | 20.162 | 7.3× |
+| Denise alone (BASE − NO_DENISE) | 5.721 | 120.28 | 21.0× |
+| audio alone | 0.943 | 19.61 | 20.8× |
+| serial alone | 0.168 | 11.82 | 70× |
+| the whole machine | 8.495 | 140.444 | 16.5× |
+
+The CPU-side path costs 7–8× more on the A72 than on the M1 (the
+R0396/R0425 calibration, still valid for what it measured); the
+per-colour-clock engines cost 20–70× more. The proxy remains valid for
+RANKING engines and for host-side equivalence work; it is **not** valid
+for predicting target magnitudes of per-CCK engine code, and every
+target prediction in the dossier that scaled a host figure by 6.5× is
+withdrawn (§7.7).
+
+### 7.4 The cost class — undetermined by the counters, but one fact fell out (captures 2–3)
+
+Both PMU images booted, read `PMCR_EL0.N = 6` and `PMCEID0_EL0 =
+7FFF0F3F` (every event used is implemented — bits 0–5, 8–11 and 16–30
+set), ran to completion, and reported:
+
+| set 1 | count over the run | set 2 | count over the run |
+|---|---|---|---|
+| CPU_CYCLES | 140,064,921,873 (**1,039 per CCK**) | CPU_CYCLES | 138,702,930,312 (1,029 per CCK) |
+| INST_RETIRED | 1,817,505,584 | MEM_ACCESS | 2,871,431,970 |
+| BR_MIS_PRED | 468,075,930 | L1D_CACHE | 2,870,304,529 |
+| BR_PRED | 3,359,001,726 | L1I_CACHE | 3,736,887,164 |
+| L1D_CACHE_REFILL | 3,718 | L2D_CACHE | 7,651 |
+| L1I_CACHE_REFILL | 203 | L1D_TLB_REFILL | 0 |
+| L2D_CACHE_REFILL | 173 | L1I_TLB_REFILL | 0 |
+
+**The six event counters are unusable: they wrapped.** ARMv8.0 event
+counters are 32 bits (the cycle counter alone was set 64-bit with
+`PMCR_EL0.LC`); over 140 s at ~1,000 cycles per colour clock every
+event above a few per clock exceeded 2³² many times, and the printed
+values are residues modulo 2³² — INST_RETIRED at 1.8 × 10⁹ against 1.4
+× 10¹¹ cycles is the give-away (13 instructions per 1,039 cycles is
+not a real IPC). The image did not read `PMOVSCLR_EL0`, so the number
+of wraps is unknown. **Cost class: undetermined by this session, for a
+stated instrument defect, repaired for the next session (§7.8): the
+overflow flags are polled in the step loop and each wrap adds 2³² to a
+software high word.** Nothing in the run sheet depended on these
+counters beyond the cost-class question, so the other captures are
+unaffected.
+
+**The fact that fell out: 1,039 core cycles per colour clock against
+1,042 ns per colour clock of wall time — the core ran at ≈ 1.0 GHz,
+not 1.5.** The Raspberry Pi 4's Cortex-A72 is rated at 1.5 GHz; 1.0
+GHz is exactly the SoC's thermal/undervoltage soft-throttle step, and
+it is also a plausible un-boosted firmware default for a bare-metal
+image that never asks the VideoCore for the maximum ARM clock. Which
+of the two it is, this session cannot say (**VERIFY**: the next PMU
+image queries the mailbox for the ARM clock's current and maximum rate
+and the throttled flags, at the start and at the end of the run). Both
+readings matter: a throttled board makes every figure above a
+worst-case one, and an un-boosted default is a platform-layer lever
+worth up to 1.5× for the price of one mailbox call — a Platform Output
+matter, not this Research's to spend, recorded here as the single
+largest unexamined factor in the deficit.
+
+### 7.5 The ordering rule, applied
+
+The rule (milestone_proposal.md, RTF-1): per-visit deficit → RTF-3
+first; instruction-bound → RTF-2 first; undetermined → RTF-3 first.
+The PMU could not classify (§7.4); the engine attribution is decisive
+on its own — 91% of the per-clock cost is the idle engines' visits,
+86% one engine's — and the rule's undetermined branch says the same.
+**RTF-3 first.** It was, by Francesco's decision of 2026-09-04, already
+under way when the session ran: R0432 (audio) and R0433 (Denise) are
+frozen, and their target figures are owed (§7.8). RTF-2 is in any case
+BLOCKED until §7.6 is understood.
+
+### 7.6 The four images that did not boot (captures 9–12)
+
+O3, O2_MCPU, O3_MCPU and O2_LTO produced no output whatever — not the
+R0374 banner, which is printed by `uart0_init` plus one `uart0_puts` at
+the top of `kernel_main`, before the MMU is enabled. So the failure is
+in the boot assembly, in `uart0_init`, or in the entry to C. What is
+established host-side: the four images' `.text.boot` is byte-identical
+in layout to BASE's (`_start` at 0x80000, the same first three symbols);
+their build-time checks passed (14/14; O2_LTO 11/14 for the LTO-vacuous
+symbol checks); `uart0_init` compiles to the same instructions in a
+different order under `-mcpu=cortex-a72`; the per-file
+`-fno-tree-loop-distribute-patterns` guard on `freestanding.c` is
+applied in every variant. What is NOT established: the cause. Two
+independent flag changes (`-O3` alone; `-mcpu=cortex-a72` alone at
+`-O2`) both break the boot, which points at code that is correct at
+`-O2`-generic by accident rather than by construction — undefined
+behaviour, an alignment assumption on Device memory before the MMU is
+on, or an ordering the -O2 schedule happens to respect. **VERIFY, next
+session, with three diagnostic images** (§7.8): a boot-marker image
+(the ACT LED driven from `boot.S` before C, and again after
+`uart0_init` returns — assembly, immune to the C flags) under
+`-mcpu=cortex-a72`; the same with `-mstrict-align`; and `-O3` with
+`-mstrict-align`. Until then **the build reserve is not spendable — it
+does not boot** — which is the opposite of what R0374 §8 assumed when
+it registered it, and RTF-2 cannot open.
+
+### 7.7 Corrections to earlier statements in this dossier
+
+- `attribution.md` §3's predictions (R0431 ≈ 55.6 s / 0.68×; R0426 ≈
+  18.1 s / 2.09×; R0428 ≈ 48.9 s) are **withdrawn**: measured, R0431 is
+  140.4 s / 0.27× and the R0426-like build (NO_DENISE) 20.2 s / 1.88×.
+  The R0426-like prediction was within 11%; the with-Denise prediction
+  was off by 2.5×, because Denise's per-CCK code carries a 21× factor,
+  not 6.5×.
+- `dossier.md` §10's arithmetic ("the two gates alone take the idle
+  machine from ≈ 0.68× to ≈ 3.2×") rested on the withdrawn factor. The
+  honest statement now: the NO_DENISE + NO_AUDIO images bound what a
+  perfect gate of those two engines could give on the target — about
+  **7 s / 5.4×** if their costs added linearly (they do not, §7.2; the
+  floor is 12.1 s / 3.13×) — and the actual R0432/R0433 gates recover
+  77% of Denise and 91% of audio on the host; **their target figure is
+  owed and is the next session's first capture.**
+- H-P1 is closed as refuted (§7.1). The state file's §3d row is
+  corrected in the same commit.
+
+### 7.8 What the next session needs (prepared on `research/rt-fidelity`, `data/images/session2/`)
+
+1. **BASE_GATED** — main after R0432 and R0433, the R0375 method: the
+   figure the two frozen releases owe, and the first capture.
+2. **PMU_GATED_SET1 / SET2** — the same engine, the overflow-safe PMU
+   (wraps counted through `PMOVSCLR_EL0`), plus the mailbox queries for
+   the ARM clock (current, maximum) and the throttled flags at start and
+   end.
+3. **BOOTMARK_MCPU**, **BOOTMARK_MCPU_STRICT**, **BOOTMARK_O3_STRICT** —
+   the §7.6 diagnostics; each either lights the ACT LED at `_start` (the
+   image loads and runs) and again after `uart0_init` (C entry and the
+   UART work), or does not, and prints if it can.
+4. BASE_GATED again, last.
+
+Six to seven captures, about fifteen minutes.

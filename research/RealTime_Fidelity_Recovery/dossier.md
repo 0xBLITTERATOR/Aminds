@@ -123,13 +123,15 @@ isolate each engine's idle cost independently of release order:
 The floor is R0396's 5.85 plus the prefetch queue's 4.12 plus ~1.3 of
 per-clock CIA/POT/derive work.
 
-**Prediction for the target (host × 6.5, the two recorded factors'
-mean), stated as a prediction:** R0431 ≈ 55 s wall clock, ≈ 410 ns/CCK,
-≈ **0.69×**; the R0426 build ("without Denise" if that is what was
-measured) ≈ 18 s, ≈ 2.1×. **H-P1's ~47.5 s does not fit an R0426 build
-under the proxy; it fits a build between R0427 and R0428.** The
-hypothesis is therefore probably mislabelled rather than wrong, and the
-M1 session's first capture decides it (`attribution.md` §3).
+**MEASURED on the target, 2026-09-04 (Francesco's M1 session,
+`attribution.md` §7) — the prediction that stood here (≈ 55 s, ≈ 0.69×)
+is WITHDRAWN:** R0431's engine runs the guest in **140.4 s — 1,042
+ns/CCK, 0.27× real Amiga speed**; the machine without Denise in 20.2 s
+(1.88×); the floor (no engines) in 12.1 s (3.13×). Denise, idle, is
+**86%** of the target's per-clock cost (the host said 67%): the
+host→target factor is 7–8× for the CPU path and clock, and 20–70× for
+the per-colour-clock engines. **H-P1 is refuted**: no build gives
+~47.5 s. The machine is in open violation of §4.5.1/§17.7 today.
 
 ## 4. Measurement hygiene — what must be excluded before any conclusion
 
@@ -162,9 +164,17 @@ chipset's shape supports it: per colour clock the tick touches
 guest RAM sits between hot fields), and every engine's early-out is a
 data-dependent branch.
 
-**Evidence available now: none from the target.** The host VM does not
-expose a PMU this dossier can cite, and the Arm ARM is admitted for
-host-platform questions only, which the M1 is not.
+**Evidence from the target (2026-09-04): the cycle count only.** Both
+PMU images ran; the six 32-bit event counters WRAPPED over the 140-s
+run (residues modulo 2³², `attribution.md` §7.4) — an instrument
+defect, repaired for the next session with overflow counting. The
+64-bit cycle counter gave **1,039 cycles per colour clock against 1,042
+ns of wall time: the core ran at ≈ 1.0 GHz, not its rated 1.5** —
+either the SoC's soft-throttle step or an un-boosted firmware default
+that a bare-metal image must lift through the mailbox. VERIFY next
+session (clock and throttle queries at start and end). Cost class:
+**undetermined**, honestly, for that stated reason; the engine
+attribution decided the ordering on its own (§7.5 of the attribution).
 
 **Evidence the M1 session produces.** Two images (`PMU_SET1`,
 `PMU_SET2`) count, over the whole guest run, with the architectural PMU
@@ -561,18 +571,22 @@ engines use, or generated from them).
 
 ## 9. Open questions and VERIFY obligations
 
-1. **VERIFY** H-P1 (the ~47.5 s run): first capture of M1, BASE image.
-   The host proxy predicts an R0426 build at ≈18 s and an R0431 build at
-   ≈55 s; H-P1's figure fits neither label as given.
-2. **VERIFY** the host→target factor at HEAD (predicted 6.5×; measured
-   at two points, both pre-Denise). If Denise's cost scales differently
-   on the A72 (a memory-bound loop would), the factor moves and every
-   prediction above with it.
-3. **VERIFY** that every `AM_RESEARCH_SKIP_*` image reproduces the
-   golden on the target as it does on the host (an image whose diff is
-   non-empty is discarded from the dataset and investigated).
-4. **VERIFY** the PMU image runs at EL1 on this board (MDCR_EL2 set-up;
-   `PMCEID0_EL0` bitmap printed) — its failure costs nothing else.
+1. ~~VERIFY H-P1~~ **REFUTED 2026-09-04** (capture 1: 140.4 s; no build
+   gives ~47.5 s).
+2. ~~VERIFY the host→target factor~~ **MEASURED: not one number** — 8.0×
+   for the floor, 7.3× without Denise, 21× for Denise, 21× for audio,
+   70× for serial, 16.5× overall. Every 6.5×-scaled prediction is
+   withdrawn.
+3. ~~VERIFY the exclusion images' goldens~~ **DONE**: all nine booted
+   images byte-identical on the twenty timed lines (the totals line
+   carries R0425's recorded −2 CCK, as R0425's own report did).
+4. ~~VERIFY the PMU image runs at EL1~~ **DONE**: it does (N = 6,
+   PMCEID0 = 7FFF0F3F); **but the event counters wrapped at 32 bits —
+   repaired for session 2.** NEW: **VERIFY the ARM clock** (≈ 1.0 GHz
+   measured by cycles/ns; throttle or default?) via the mailbox in the
+   next PMU image. NEW: **VERIFY why `-O3`, `-mcpu=cortex-a72` and
+   `-flto` images do not boot** — three boot-marker diagnostics
+   prepared; until then the build reserve is not spendable.
 5. **VERIFY** the A72's L1I/L1D/L2 sizes and issue width against the
    Cortex-A72 TRM before any I-cache argument for or against `-O3` is
    made on them; the PMU refill counts stand on their own without them.
@@ -652,11 +666,13 @@ SMP condition with it (owner: the Platform Output work).
 
 ## 11. Known weaknesses of this dossier
 
-1. **Every target figure after R0425 is a prediction from a host
-   proxy.** The proxy's validity rests on two points, both pre-Denise;
-   if the A72 punishes Denise's access pattern more than the M1 does,
-   the ranking holds but the magnitudes do not, and the 1.25×
-   arithmetic moves.
+1. ~~Every target figure after R0425 is a prediction from a host
+   proxy~~ **This weakness materialised exactly as written**: the A72
+   punishes the per-CCK engines 3× more than the M1 does relative to
+   the CPU path; the ranking held, the magnitudes did not. The target
+   figures now stand on captures (`attribution.md` §7); the remaining
+   predictions are the gated build's figure (owed to session 2) and
+   nothing else.
 2. **The cost class is inferred, not measured.** §5's decision rule is
    written before the data; if set 1 shows IPC near the core's width
    (instruction-bound), then `-O3`/LTO (B1/B3) outrank the gates, C1

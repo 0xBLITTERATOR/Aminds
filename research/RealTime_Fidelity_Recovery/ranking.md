@@ -6,7 +6,19 @@ Every row states the basis: **M-host** (measured on the host proxy),
 **M-target** (measured on the target, captured), **I** (inferred),
 **structural** (follows from the code's shape without measurement).
 
-## A. Ordered today
+## A0. After the M1 session (2026-09-04, `attribution.md` §7)
+
+The order is decided by measurement: **RTF-3 first** (91% of the
+target's per-clock cost is the idle engines' visits; Denise alone 86%),
+and it was already under way — R0432 and R0433 are frozen; their target
+figure is session 2's first capture. **RTF-2 is blocked**: the four
+build-reserve images do not boot (cause unknown — three diagnostics
+prepared). Two new rows enter the table: the ARM clock (≈ 1.0 GHz
+measured by cycles/ns — a platform-layer lever or a throttle, to be
+told apart by the mailbox queries) and the PMU instrument's 32-bit
+overflow (repaired). The cost class stays undetermined until session 2.
+
+## A. Ordered today (as written before the session; superseded where §A0 says)
 
 | rank | lever | basis | why it sits here | sessions |
 |---|---|---|---|---|

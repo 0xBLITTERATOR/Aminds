@@ -102,7 +102,16 @@ tuning a loop that is already efficient per visit. If undetermined,
 RTF-3 first: it is the only one whose return is measured on the host
 before the session.
 
-### Milestone RTF-2 — The build reserve (build layer only; one target session)
+> **RTF-1 outcome, 2026-09-04 (`attribution.md` §7):** the machine measured
+> at **0.27×** (140.4 s); Denise 86% of the per-clock cost, audio 14%,
+> serial 8%; the ordering rule → **RTF-3 first** (already executing);
+> the PMU event counters wrapped (cost class undetermined; repaired);
+> the core ran at ≈ 1.0 GHz (VERIFY: throttle or default); **the four
+> build-reserve images did not boot** — RTF-2's entry condition cannot
+> be met until the cause is known and fixed in its own corrective; H-P1
+> refuted; a second short session (six to seven captures) is prepared.
+
+### Milestone RTF-2 — The build reserve (build layer only; one target session) — BLOCKED 2026-09-04: the reserve images do not boot
 
 - **Entry:** RTF-1 complete and the ordering rule answered; Francesco's
   explicit decision to SPEND (this is the one-shot reserve of Roadmap
