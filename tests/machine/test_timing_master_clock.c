@@ -20,9 +20,22 @@
  *
  * H-1 (hypothesis, disclosed - Manifest Sec 6.4): the AHRM states that
  * NTSC lines alternate 227/228 but not WHICH line is the long one.
- * R0325 adopts the convention "odd vpos is long", isolated in one
+ * R0325 adopted the convention "line 0 is short", isolated in one
  * function, and every check below whose outcome depends on that phase
  * names H-1 explicitly in its message.
+ *
+ * R0431 (ADR-0040) CHANGES THE CARRIER AND NOT THE PHASE, so every
+ * assertion in this file is unchanged and every message that named the
+ * MECHANISM is corrected. The alternation is now a FREE-RUNNING LINE
+ * FLOP toggled at each line wrap and reset to 0, not a test of vpos's
+ * parity: node004D's four-field pattern is reproducible only by a flop
+ * (finding F-IL3). Under LACE = 0 - which is every clock in this file,
+ * all of them bare am_timing_t instances with no chipset to write
+ * BPLCON0 - the two are INDISTINGUISHABLE, because 262 is even and a
+ * flop toggled once per line returns to its reset value at every field
+ * boundary. So the outcomes below are exactly R0325's; only their
+ * stated cause is corrected, and H-1's phase stays open under its own
+ * trigger.
  *
  * DECLARED FRAGILITY (Gate 2 condition C7): every assertion in this
  * file that fixes an exact CCK count per am_machine_step - one CCK per
@@ -72,7 +85,8 @@
  * boundary: any CPU, DMA, Copper, blitter or display participation in
  * the step; instruction timing data; the bus path, arbiter or wait
  * states; interrupt polling and the STOP state; interlace / long fields
- * (LOF) and the VHPOSR encoding; wrap behaviour of cck or frame (none
+ * (LOF - R0431's own suite, tests/machine/test_interlace_timing.c) and
+ * the VHPOSR encoding; wrap behaviour of cck or frame (none
  * is specified, so none is tested); and any relationship between
  * machine time and host wall-clock time.
  */
@@ -117,10 +131,14 @@ static int tick_n(am_timing_t *timing, uint64_t n)
  * CLOSED FORM from the documented per-frame totals and line lengths -
  * deliberately NOT by replaying the implementation's own incremental
  * algorithm, so the two derivations are independent of each other. The
- * NTSC branch encodes the same H-1 convention (even vpos short, odd
- * vpos long) the implementation does; that phase is a hypothesis in
- * both places, and the frame TOTAL it produces is independent of it
- * (262 is even, so 131 lines of each length either way).
+ * NTSC branch derives the line length from vpos's PARITY (even short,
+ * odd long) and KEEPS DOING SO SINCE R0431, which is the point: the
+ * implementation now carries H-1's phase in a free-running flop, this
+ * oracle still computes it from the parity, and their continued
+ * agreement under LACE = 0 IS finding F-IL3's indistinguishability
+ * claim - checked by an oracle written before the claim existed
+ * (ADR-0040 obligation 1). The frame TOTAL is independent of the phase
+ * either way (262 is even, so 131 lines of each length).
  */
 static void expected_position(am_timing_standard_t standard, uint64_t ticks,
                               uint32_t *out_frame, uint16_t *out_vpos,
@@ -483,7 +501,7 @@ static void test_pal_frame_boundary(void)
     CHECK(timing.cck == 70824u, "PAL: cck is 70,824 - the clock never wraps at a frame");
 }
 
-/* --- Tick semantics, NTSC (H-1 convention) ------------------------------- */
+/* --- Tick semantics, NTSC (H-1's phase, carried by R0431's line flop) ---- */
 
 static void test_ntsc_line_alternation(void)
 {
@@ -494,16 +512,19 @@ static void test_ntsc_line_alternation(void)
 
     CHECK(tick_n(&timing, 227u), "NTSC: 227 ticks all return AM_OK");
     CHECK(timing.vpos == 1u && timing.hpos == 0u,
-          "NTSC: line 0 is 227 CCK long (short) - the H-1 convention makes even lines short");
+          "NTSC: line 0 is 227 CCK long (short) - the line flop resets to 0, which is "
+          "H-1's phase (C-IL4)");
 
     CHECK(tick_n(&timing, 227u), "NTSC: 227 further ticks all return AM_OK");
     CHECK(timing.vpos == 1u && timing.hpos == 227u,
           "NTSC: line 1 has not ended after 227 CCK - slot index 227 exists on it, because "
-          "under the H-1 convention odd lines are the long (228 CCK) ones");
+          "the line flop toggled at line 0's wrap and line 1 is therefore the long "
+          "(228 CCK) one");
 
     CHECK(am_timing_tick(&timing) == AM_OK, "NTSC: the 455th tick returns AM_OK");
     CHECK(timing.vpos == 2u && timing.hpos == 0u,
-          "NTSC: line 1 ends after 228 CCK (H-1: odd lines are long)");
+          "NTSC: line 1 ends after 228 CCK (the flop is set on it; H-1's phase, one "
+          "line on)");
     CHECK(timing.cck == 455u,
           "NTSC: two lines cost 227 + 228 = 455 CCK");
 }
@@ -517,19 +538,21 @@ static void test_ntsc_line_length_query(void)
     am_timing_init(&timing, AM_TIMING_STANDARD_NTSC);
 
     CHECK(am_timing_line_length(&timing, &length) == AM_OK && length == 227u,
-          "NTSC line 0 is 227 CCK (H-1: even lines short)");
+          "NTSC line 0 is 227 CCK (the flop at its reset value - H-1's phase)");
     tick_n(&timing, 227u);
     CHECK(timing.vpos == 1u && am_timing_line_length(&timing, &length) == AM_OK
           && length == 228u,
-          "NTSC line 1 is 228 CCK (H-1: odd lines long)");
+          "NTSC line 1 is 228 CCK (the flop toggled once)");
     tick_n(&timing, 228u);
     CHECK(timing.vpos == 2u && am_timing_line_length(&timing, &length) == AM_OK
           && length == 227u,
-          "NTSC line 2 is 227 CCK (H-1: even lines short)");
+          "NTSC line 2 is 227 CCK (the flop toggled twice, back to its reset value)");
     tick_n(&timing, 129u * 455u + 227u);
     CHECK(timing.vpos == 261u && am_timing_line_length(&timing, &length) == AM_OK
           && length == 228u,
-          "NTSC line 261, the last line of the frame, is 228 CCK (H-1: odd lines long)");
+          "NTSC line 261, the last line of the frame, is 228 CCK - the flop has "
+          "toggled 261 times and is set. With LACE = 1 this is the line node004D's "
+          "four-field pattern speaks about, and R0431's own suite asserts it there");
 }
 
 static void test_ntsc_frame_boundary(void)
@@ -543,14 +566,17 @@ static void test_ntsc_frame_boundary(void)
     CHECK(timing.frame == 0u, "NTSC: frame is still 0 one CCK before the frame boundary");
     CHECK(timing.vpos == 261u, "NTSC: vpos is 261 one CCK before the frame boundary");
     CHECK(timing.hpos == 227u,
-          "NTSC: hpos is 227 - not 226 - one CCK before the frame boundary, because line "
-          "261 is odd and therefore 228 CCK long under the H-1 convention; this is the "
-          "one place where H-1's phase is load-bearing");
+          "NTSC: hpos is 227 - not 226 - one CCK before the frame boundary, because "
+          "the line flop is set on line 261, which is therefore 228 CCK long; this is "
+          "the one place in this file where H-1's phase is load-bearing, and R0431 "
+          "changed the carrier of that phase without changing the phase");
 
     CHECK(am_timing_tick(&timing) == AM_OK, "NTSC: the 59,605th tick returns AM_OK");
     CHECK(timing.frame == 1u,
           "NTSC: frame is 1 after exactly 59,605 ticks - 131 x 227 + 131 x 228 CCK, a "
-          "total independent of H-1's phase because 262 is even");
+          "total independent of H-1's phase because 262 is even (and, since R0431, "
+          "the SHORT field's total: a long NTSC field is 263 lines and is not a fixed "
+          "CCK figure at all)");
     CHECK(timing.vpos == 0u, "NTSC: vpos returns to 0 at the frame boundary");
     CHECK(timing.hpos == 0u, "NTSC: hpos is 0 at the frame boundary");
     CHECK(timing.cck == 59605u, "NTSC: cck is 59,605 - the clock never wraps at a frame");
@@ -567,9 +593,11 @@ static void test_lines_per_frame_query(void)
     am_timing_init(&ntsc, AM_TIMING_STANDARD_NTSC);
 
     CHECK(am_timing_lines_per_frame(&pal, &lines) == AM_OK && lines == 312u,
-          "PAL has 312 vertical positions per non-interlaced frame");
+          "PAL has 312 vertical positions per non-interlaced frame - since R0431 the "
+          "SHORT field's count, and a long field is 313 (node004D)");
     CHECK(am_timing_lines_per_frame(&ntsc, &lines) == AM_OK && lines == 262u,
-          "NTSC has 262 vertical positions per non-interlaced frame");
+          "NTSC has 262 vertical positions per non-interlaced frame - since R0431 the "
+          "SHORT field's count, and a long field is 263 (node004D)");
 }
 
 /* --- Multi-frame determinism --------------------------------------------- */
@@ -620,7 +648,9 @@ static void test_multi_frame_determinism(void)
           "NTSC: frame matches the closed-form derivation from the per-frame total");
     CHECK(ntsc_a.vpos == expected_vpos && ntsc_a.hpos == expected_hpos,
           "NTSC: the residual vpos/hpos match the closed-form derivation from the "
-          "per-frame total and the alternating line lengths (H-1)");
+          "per-frame total and the alternating line lengths (H-1's phase, carried by "
+          "the line flop since R0431 and reproduced here from the parity - the two "
+          "agree under LACE = 0)");
 }
 
 /* --- Documentation constants (guarded against silent edits, Sec 7.2) ----- */
@@ -637,8 +667,11 @@ static void test_documentation_constants(void)
           "the 68000 clock is exactly 2 x CCK (AHRM: \"processor is twice this\")");
     CHECK(AM_TIMING_LINE_CCK_SHORT == 227u, "a short line is 227 CCK");
     CHECK(AM_TIMING_LINE_CCK_LONG == 228u, "a long line is 228 CCK");
-    CHECK(AM_TIMING_LINES_PER_FRAME_PAL == 312u, "PAL has 312 lines per frame");
-    CHECK(AM_TIMING_LINES_PER_FRAME_NTSC == 262u, "NTSC has 262 lines per frame");
+    CHECK(AM_TIMING_LINES_PER_FRAME_PAL == 312u,
+          "PAL has 312 lines per SHORT field (R0431 re-documented the constant; the "
+          "value is R0325's)");
+    CHECK(AM_TIMING_LINES_PER_FRAME_NTSC == 262u,
+          "NTSC has 262 lines per SHORT field (likewise)");
     CHECK(AM_TIMING_CCK_PER_FRAME_PAL == 312u * 227u,
           "AM_TIMING_CCK_PER_FRAME_PAL is exactly 312 x 227");
     CHECK(AM_TIMING_CCK_PER_FRAME_NTSC == 131u * 227u + 131u * 228u,

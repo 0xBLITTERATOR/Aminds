@@ -83,9 +83,15 @@
  *     "Only by looking at the screen can you find out the contents of
  *     each color register"), and C-BL10 leaves read-back to the window
  *     placeholder's owner.
- *   - INTERLACE, LOF, LACE. Its own release; the hires listing's own
- *     LOF branch is exercised and the model's permanent LOF = 0
- *     (interpretation I-6) is asserted rather than assumed.
+ *   - INTERLACE TIMING ITSELF. R0431's (ADR-0040), and it is asserted
+ *     there: the field alternation, the NTSC line flop, the four-field
+ *     pattern and both arms of node02CD's own LOF protocol. What this
+ *     suite carries since R0431 is a CLAIM CORRECTION (ADR-0040 D6):
+ *     the hires listing writes BPLCON0 $9204, LACE included, so its
+ *     fields alternate and its two arms both execute - the assertions
+ *     below read LOF and check the arm it selects, where R0427 asserted
+ *     "LOF = 0, PERMANENTLY (interpretation I-6)" and recorded the
+ *     LOF = 1 arm as unreachable.
  *   - PHYSICAL VIDEO OUTPUT. The Platform Output milestone consumes
  *     am_chipset_display_line; this release does not put a pixel on a
  *     pin.
@@ -588,6 +594,10 @@ static void test_group1_listings(void)
     unsigned steps;
     unsigned i;
     int ok;
+    /* R0431: the hires listing's own LOF arm, read from VPOSR and used
+     * by the two oracles below (ADR-0040 D6's claim correction). */
+    int listing_lof = 0;
+    unsigned lof_base = 80u;
 
     printf("test_group1_listings\n");
 
@@ -707,26 +717,34 @@ static void test_group1_listings(void)
           "Copper, which is what the listing enables");
     CHECK(g_m.chipset.bplcon0 == 0x9204u && g_m.chipset.bpl1mod == (int16_t)80
               && g_m.chipset.ddfstrt == 0x003Cu && g_m.chipset.ddfstop == 0x00D4u,
-          "...with BPLCON0 $9204 (HIRES, one bitplane, LACE - stored and not consumed, "
-          "the interlace release's), BPL1MOD 80 and the hires DDF $3C/$D4");
+          "...with BPLCON0 $9204 (HIRES, one bitplane, and LACE - CONSUMED since "
+          "R0431: bit 2 reaches the master clock through the bus's step (0) and the "
+          "fields alternate), BPL1MOD 80 and the hires DDF $3C/$D4");
     {
         uint16_t vposr = 0xFFFFu;
 
         (void)am_chipset_beam_read(&g_m.chipset, &g_m.timing,
                                    AM_CHIPSET_CUSTOM_VPOSR, &vposr);
-        CHECK((vposr & 0x8000u) == 0u,
-              "...and the model's VPOSR reads LOF = 0, PERMANENTLY (interpretation "
-              "I-6, R0409) - which is why the listing's own `BPL VL1` branch is taken "
-              "every field and BPL1PTH is loaded with $20050, byte 80 of the fill. "
-              "RECORDED for Gate 4: the listing's LOF = 1 arm is unreachable in this "
-              "model and stays so until the interlace release");
+        listing_lof = ((vposr & 0x8000u) != 0u) ? 1 : 0;
+        lof_base = listing_lof ? 0u : 80u;
+        CHECK(listing_lof == (g_m.timing.lof != 0u ? 1 : 0),
+              "*** and the model's VPOSR reads its LOF bit FROM THE FIELD FLOP (R0431, "
+              "ADR-0040 D4 - interpretation I-6 discharged, the literal retired). The "
+              "listing set LACE in its first instructions, so the fields alternate and "
+              "the bit selects which of its two arms the field under test takes. "
+              "R0427's own claim here - LOF = 0 PERMANENTLY, the LOF = 1 arm "
+              "unreachable - is corrected by R0431, not merely re-worded");
     }
     CHECK(step_to_frame_line(&g_m, g_m.timing.frame + 2u, 5u, 4000000u),
           "...two more fields run, so the listing's own VLOOP has serviced a VERTB at "
           "a frame wrap and the field under test is a clean one");
-    CHECK(g_m.chipset.bpl_pt[0] >= 0x00020050u && g_m.chipset.bpl_pt[0] < 0x00020400u,
-          "...and the listing reloaded BPL1PT from its LOF = 0 arm: $20050, byte 80 of "
-          "the fill, plus whatever the first few lines have already fetched");
+    CHECK(g_m.chipset.bpl_pt[0] >= (uint32_t)(0x00020000u + lof_base)
+              && g_m.chipset.bpl_pt[0] < (uint32_t)(0x00020000u + lof_base + 0x3B0u),
+          "...and the listing reloaded BPL1PT from the arm ITS OWN LOF READ selects: "
+          "$20000 on a long field, $20050 - byte 80 of the fill - on a short one "
+          "(F-IL8, node02CD's own comment), plus whatever the first few lines have "
+          "already fetched. Two fields on is the SAME field parity as the read above, "
+          "because the fields alternate one for one");
     {
         int shape_ok = 1;
         unsigned j;
@@ -750,9 +768,12 @@ static void test_group1_listings(void)
                  * times - 401 blocks of 84 bytes, block b holding 21
                  * copies of CHARLIST[b mod 8]. With BPL1MOD 80 the
                  * pointer advances 160 bytes per displayed line, and the
-                 * field starts at byte 80.
+                 * field starts at byte 80 on a SHORT field and byte 0 on
+                 * a LONG one - `lof_base`, the arm the listing's own
+                 * LOF read selected (R0431 claim correction, ADR-0040
+                 * D6; R0427 could only ever see the 80).
                  */
-                unsigned m = 80u + 160u * j + 4u * (i / 32u);
+                unsigned m = lof_base + 160u * j + 4u * (i / 32u);
                 unsigned bit = 31u - (i % 32u);
                 uint16_t want = ((k_charlist[(m / 84u) % 8u] >> bit) & 1u)
                                     ? 0x0FFFu : 0x000Fu;
@@ -766,8 +787,9 @@ static void test_group1_listings(void)
               "*** node02CD's picture, all 640 HIRES pixels of the first three "
               "displayed lines, against the formula the listing's own DBRA arithmetic "
               "gives: pixel x of displayed line j is white $0FFF iff bit 31 - (x mod "
-              "32) of CHARLIST[(80 + 160j + 4*(x/32)) / 84 mod 8] is set, else blue "
-              "$000F. In hires ONE period is ONE pixel, so 640 pixels fill 640 periods "
+              "32) of CHARLIST[(base + 160j + 4*(x/32)) / 84 mod 8] is set, else blue "
+              "$000F - where base is 0 on a long field and 80 on a short one, the two "
+              "arms of the listing's own LOF branch (R0431). In hires ONE period is ONE pixel, so 640 pixels fill 640 periods "
               "of the window's 320 lores positions");
     }
     {
@@ -2058,8 +2080,10 @@ static void test_group11_invariance(void)
     line = line_of(&g_m);
     CHECK(line.units == 912u && line.vpos == 1u,
           "*** and NTSC line 1 is 912 periods: \"Every other line is a long line (228 "
-          "color clocks)\" (F-DN16) and the model's own profile makes the ODD lines "
-          "the long ones (am_timing's current_line_length). The phase is PINNED here "
+          "color clocks)\" (F-DN16), and the model's LINE FLOP - reset to 0, toggled "
+          "at every line wrap (R0431/ADR-0040; this named vpos's parity, which was "
+          "the mechanism until then and is still the outcome under LACE = 0) - makes "
+          "line 1 the long one. The phase is PINNED here "
           "rather than assumed (Gate 2 attempt 4's C4), and 912 is also exactly "
           "AM_CHIPSET_DEN_LINE_PERIODS - the buffers' bound is the longest line the "
           "model can produce");

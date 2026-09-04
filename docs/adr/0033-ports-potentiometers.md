@@ -143,6 +143,22 @@ and the arithmetic closes node0186's guarantee exactly — NTSC
 can promise the counter "cannot overflow within the span of a single
 screen". `am_chipset.c` already reads `timing->standard` (the VPOSR
 chip-ID precedent), so keying on the profile costs nothing.
+
+> **NARROWED IN PLACE by R0431 (ADR-0040), 2026-09-04 — the "which is
+> *why*" clause only.** The 262 − 7 = 255 identity is a COINCIDENCE OF
+> THE NTSC SHORT FIELD, not the mechanism behind node0186's promise.
+> The mechanism is node0188's charge envelope, and an OPEN input is
+> outside it by construction — which is what this Decision's own words
+> already say for PAL, where 312 − 8 = 304 countable lines make the
+> wrap happen in-screen. R0431 makes a 263-line NTSC field reachable,
+> and in one the 256th boundary lands in-screen exactly as PAL's does.
+> **Nothing else in this ADR changes and no POT code changes:** the
+> ratified per-line rule — "increment (wrapping 255→0)" — is exactly
+> what happens in a 263-line field, so the effect is downstream of the
+> clock. The owner and trigger stay this Decision's own residual row (a
+> source giving the PAL charge envelope, or hardware evidence); R0431
+> creates no second owner. Under LACE = 0 the identity holds as before
+> and `test_ports.c` still asserts it, now saying "under LACE = 0".
 *Revision 1's CC-30 — "the source says seven or eight, pin 8 as a
 convention" — is **retired as a fabrication over an unread source**
 (§6.4); node010D was in the corpus and had been dispositioned

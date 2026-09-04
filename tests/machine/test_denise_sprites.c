@@ -2122,6 +2122,16 @@ static void test_group9c_ctl_midshift(void)
  * two machines byte-identical after a PAL frame with sprites, display
  * and Copper live."
  *
+ * R0431 CORRECTS THE MIDDLE CLAUSE (ADR-0040 D6): it holds for the two
+ * NON-INTERLACED listings, and for the hires listing ON SHORT FIELDS.
+ * node02CD's hires listing writes BPLCON0 $9204 - LACE included - and
+ * since R0431 that bit reaches the master clock, so its fields
+ * alternate and its long fields show the picture one bitplane line
+ * earlier ($20000 instead of $20050). THIS SUITE'S OWN HIRES CHECKS ARE
+ * FIELD-INDEPENDENT AND STAY EXACTLY AS WRITTEN: `no_sprite_anywhere`
+ * holds on either arm - no channel is armed in either - and line 100 is
+ * reachable in a field of either length.
+ *
  * The first clause is `verify`'s: test_denise_playfield.c is UNMODIFIED
  * by this release and its own 154 checks re-assert R0427's three
  * pictures against this release's code - which IS the byte-identity

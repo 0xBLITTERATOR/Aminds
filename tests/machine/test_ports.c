@@ -299,15 +299,24 @@ static void test_full_scale_and_wrap(void)
     (void)line(&m);
     CHECK(c->pot_cnt[0] == 255u,
           "*** and the 262nd - exactly ONE NTSC FRAME - reaches full scale 255. "
-          "This is the 262 - 7 = 255 identity that makes node0186's no-in-screen-"
-          "overflow guarantee true of the model, asserted rather than narrated");
+          "This is the 262 - 7 = 255 identity, a coincidence of the NTSC SHORT field "
+          "(R0431): under LACE = 0 it holds exactly as asserted here, and it is the "
+          "CHARGE ENVELOPE of node0188, not this arithmetic, that carries node0186's "
+          "no-in-screen-overflow guarantee");
     (void)line(&m);
     (void)line(&m);
     CHECK(c->pot_cnt[0] == 255u,
           "and it HOLDS at 255 - it does not wrap past its own target");
 
     /* (c) the OPEN input, which never crosses: NTSC does not wrap
-     * in-screen (7+256 = 263 > 262), PAL does (8+256 = 264 < 312). */
+     * in-screen (7+256 = 263 > 262), PAL does (8+256 = 264 < 312).
+     * BOTH STATEMENTS ARE UNDER LACE = 0 (R0431, ADR-0040's
+     * Consequences): 262 and 312 are the SHORT fields' line counts, and
+     * in an interlaced NTSC field of 263 lines the 256th boundary lands
+     * in-screen exactly as it already does on PAL. This suite writes
+     * BPLCON0 nowhere - its only $0100 hits are POTGOR's DATLX mask -
+     * so its fields are 262/312 and the assertions below hold as
+     * written. */
     memset(&m, 0, sizeof(m));
     (void)am_machine_init_with_profile(&m, &am_machine_profile_a500_ntsc);
     c = &m.chipset;
@@ -317,7 +326,10 @@ static void test_full_scale_and_wrap(void)
     }
     CHECK(c->pot_cnt[1] == 255u,
           "an OPEN channel on NTSC is at 255 after one frame - it has NOT wrapped "
-          "in-screen (it would need a 263rd boundary)");
+          "in-screen (it would need a 263rd boundary), UNDER LACE = 0: a 263-line "
+          "interlaced field has exactly that boundary, and node0186's \"Nothing in "
+          "the system prevents the counters from overflowing (wrapping past a count "
+          "of 255)\" is what happens there (ADR-0033 as amended by R0431)");
 
     memset(&m, 0, sizeof(m));
     (void)am_machine_init(&m);                 /* PAL, the reference machine */

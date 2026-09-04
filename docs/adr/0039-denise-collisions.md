@@ -499,5 +499,13 @@ read-effect path is exercised):
 
 - The interlace-timing release (LACE, LOF, I-6) is the Denise-adjacent
   item left in the phase's order; it touches Agnus's frame length and
-  the Copper's field alternation more than Denise.
+  the Copper's field alternation more than Denise. — **SHIPPED as R0431
+  (ADR-0040), 2026-09-04, and the estimate held.** It touches Denise
+  not at all: no engine, no buffer and no register decode moved. The
+  mechanism is the master clock's (three flops), the input path is the
+  bus's (a new step (0) amending ADR-0015 Decision 4), and the Copper
+  needed no change — node005C's field alternation is software's, and
+  the per-field COP1LC restart R0411 already ships fires once per field
+  of either length. What Denise sees is one extra published line, `vpos`
+  312, which its own `den_done_vpos` already carried.
 - Every trigger above joins the hardware-trace track.

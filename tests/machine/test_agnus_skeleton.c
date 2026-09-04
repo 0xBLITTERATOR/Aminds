@@ -174,7 +174,8 @@ static am_status_t bus_write8(am_machine_t *m, uint32_t address, uint8_t value)
  *                             there is no H0 bit)
  *   VPOSR  = LOF(15) : chip ID(14-8) : zeros(7-1) : V8(0)
  *
- * with LOF = 0 (I-6) and the chip ID per profile - PAL $00, NTSC $10
+ * with LOF 0 - the SHORT field, ADR-0040 - and the chip ID per profile
+ * - PAL $00, NTSC $10
  * (I-8 on node00A2). Both take the counters they are handed, so a test
  * calls them with the counters the machine was at WHEN THE TRANSFER
  * HAPPENED, never with a position predicted from an access cost.
@@ -188,7 +189,10 @@ static uint16_t expected_vposr(am_timing_standard_t standard, uint16_t vpos)
 {
     uint16_t chip_id = (standard == AM_TIMING_STANDARD_NTSC) ? 0x10u : 0x00u;
 
-    return (uint16_t)((0u << 15)                     /* LOF - I-6, constant 0 */
+    return (uint16_t)((0u << 15)                     /* LOF 0 - the short field,
+                                                      * ADR-0040: this suite never
+                                                      * writes LACE, so its every
+                                                      * field is the short one */
                       | ((uint16_t)chip_id << 8)     /* bits 14-8, per profile */
                       | ((vpos >> 8) & 0x0001u));    /* V8 */
 }
@@ -504,7 +508,9 @@ static void test_the_beam_registers(void)
      * $DFF004 placeholder could never have produced.
      */
     CHECK(bus_read16(&m, REG_VPOSR) == 0x0000u,
-          "at vpos < 256 a PAL VPOSR reads $0000 - LOF 0 (I-6), chip ID $00 (I-8, "
+          "at vpos < 256 a PAL VPOSR reads $0000 - LOF 0, the short field (ADR-0040; "
+          "R0409's interpretation I-6 discharged there, the value unchanged), chip ID "
+          "$00 (I-8, "
           "node00A2's PAL Agnus 8367/8371), bits 7-1 zero, V8 clear: byte-identical to "
           "the placeholder it replaced, which is why liveness is proven elsewhere");
     (void)am_bus_settle(&m.bus, &m.memory);
@@ -975,8 +981,10 @@ static void test_vposw_and_vhposw_are_not_claimed(void)
 
         CHECK(beam == expected_vhposr(m.timing.vpos, m.timing.hpos),
               "*** and VHPOSR still composes from the untouched counters afterwards - "
-              "the deferral is total, and its trigger is a real consumer or the "
-              "interlace work");
+              "the deferral is total, and its trigger is a real consumer (R0431 "
+              "narrowed it: the interlace work arrived and needed neither register - "
+              "the mechanism never writes the counters, ADR-0025 D4 as amended by "
+              "ADR-0040 D4)");
     }
 }
 

@@ -111,7 +111,9 @@
  * WHAT IS DELIBERATELY NOT ASSERTED:
  *
  *   - ANY ECS OR AGA COLLISION BEHAVIOUR. Roadmap Sec 12.
- *   - INTERLACE, LACE, LOF. Its own release.
+ *   - INTERLACE, LACE, LOF. R0431's (ADR-0040), which shipped them;
+ *     nothing here writes BPLCON0 bit 2, so every field this suite
+ *     drives is a short one with LOF = 0.
  *   - THE PRIORITY RESOLVER. R0428's, and collision is evaluated
  *     PRE-PRIORITY by construction (ADR-0039 D3's O1): a sprite hidden
  *     behind a playfield still collides, because `present` is written

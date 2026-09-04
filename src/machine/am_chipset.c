@@ -1234,10 +1234,14 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          * the fetch engine still reads HIRES and BPU2-0, and den_tick
          * now reads two more of them - HOMOD (bit 11) and DBLPF (bit
          * 10), from F-DN2/F-DN11's own sentences (ADR-0037 D4). The
-         * rest (COLOR, GAUD, LPEN, LACE, ERSY, bits 7-4 and 0) are
+         * rest (COLOR, GAUD, LPEN, ERSY, bits 7-4 and 0) are
          * still consumed by nothing, each for a sourced reason
          * (F-DN13); storing them loses nothing, and consuming them
-         * would still invent behaviour. */
+         * would still invent behaviour. LACE (bit 2) LEFT THAT LIST AT
+         * R0431 (ADR-0040 D3): the store is unchanged - this path
+         * still writes the whole word - but the bit is now read by
+         * am_chipset_interlace_enabled and consumed by the master
+         * clock, so a write landing here can lengthen the next field. */
         chipset->bplcon0 = value;
         return AM_OK;
     case AM_CHIPSET_CUSTOM_DDFSTRT:
@@ -2885,40 +2889,17 @@ am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
  */
 
 /*
- * INTERPRETATION I-6: LOF reads a constant 0.
- *
- * CONSTANCY is sourced. LOF is LACE's "auto toggle control bit"
- * (F-AG7); LACE lives in BPLCON0, which is "reset on power up" (F-AG13)
- * and does not exist in this model at all. No interlace, no toggling.
- *
- * The VALUE is the cache's own polarity statement applied to the model's
- * fixed frame: "0=short frame" (F-AG10, node018A), corroborated by
- * Commodore's own example code - "If LOF = 0, this is a short frame"
- * (F-AG19, node02CD) - and the 312-line PAL frame IS the short field
- * ("in PAL, 312, then 313 lines" - F-AG12; 262 likewise for NTSC).
- *
- * THE INTERPRETIVE STEP, NAMED: node004D scopes long/short FIELDS to
- * "(interlace only)", so mapping a non-interlaced fixed frame onto the
- * short-field polarity is itself the interpretation. Two things shrink
- * the residual to nearly nothing: LOF's own name is "long frame", and a
- * 312-line machine reading LOF = 1 would be asserting a 313th line it
- * does not have; and am_timing.h has classified 313/263 as the LONG
- * fields since R0325, so this agrees with the repository's own header
- * rather than contradicting it.
- *
- * DISCHARGE, RE-ANCHORED AT R0410 (ADR-0026 Decision 6, a contracted
- * correction rather than an incidental edit): this sentence used to
- * read "BPLCON0/LACE at the bitplane-DMA release", and the bitplane-DMA
- * release is now here. The CARRIER arrived - BPLCON0 exists, LACE is
- * stored - but its TIMING EFFECT (312/313 frame alternation and the LOF
- * toggle) is an am_timing change with no display path to observe it,
- * and shipping the toggle now would be machinery pretending to work.
- * I-6 therefore STANDS, and its discharge is the INTERLACE-TIMING
- * RELEASE, or contrary hardware evidence - either flips this one
- * literal and nothing else. Impact until then, stated: interlaced
- * software sees a permanently-short frame and no LOF toggle.
+ * INTERPRETATION I-6 (LOF reads a constant 0) IS DISCHARGED AT R0431,
+ * and the literal it named is gone: LOF is the master clock's FIELD
+ * FLOP, read through am_timing_field_is_long in the composition below
+ * (ADR-0040 D4). I-6's ratified VALUE survives as that flop's reset and
+ * forced value - the non-interlaced frame IS the short field, now
+ * corroborated by node0085's Table 3-13 as well as node004D - and its
+ * interpretive step survives as convention C-IL3's arm. The record of
+ * what I-6 said and why is ADR-0025's and ADR-0040's; the code no
+ * longer needs a constant to explain, which is why this block is four
+ * sentences and not thirty.
  */
-#define AM_CHIPSET_VPOSR_LOF  0u
 
 /*
  * INTERPRETATION I-8: bits 14-8 are the Agnus CHIP-ID field, and its
@@ -3151,13 +3132,25 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
         *out_value = (uint16_t)(((uint16_t)(timing->vpos & 0x00FFu) << 8)
                                 | (uint16_t)(timing->hpos & 0x00FFu));
         return AM_OK;
-    case AM_CHIPSET_CUSTOM_VPOSR:
+    case AM_CHIPSET_CUSTOM_VPOSR: {
+        int field_is_long = 0;
+        am_status_t field_status;
+
         /*
          * F-AG7 / F-AG16, composed: LOF(15) : chip ID(14-8) : 0(7-1) :
          * V8(0). Bit 0 is the line counter's ninth bit, which "allows
          * PAL line counts (313) to appear in PAL versions of the Amiga"
-         * - the literal 313 being unreachable in a 312-line model, one
-         * line, stated.
+         * - and SINCE R0431 that gloss is load-bearing rather than
+         * theoretical: a long PAL field HAS a line 312, whose low byte
+         * is 56, and V8 is the only bit that tells it from line 56.
+         *
+         * LOF COMES FROM THE MASTER CLOCK'S FIELD FLOP (ADR-0040 D4),
+         * through the query rather than the struct field, so that `lof`
+         * has a public reader on the production path and is not a
+         * hidden flag (ADR-0013's own pre-commitment). The status is
+         * propagated because this function already propagates its own;
+         * it can fail only on a NULL or uninitialized clock, and both
+         * are rejected above.
          *
          * BITS 7-1 READ 0 - A CONVENTION over an unstated hardware
          * behaviour, not a derivation. LOL (bit 7) and v10/v9 (bits 2-1)
@@ -3173,13 +3166,18 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
          * enumeration and am_timing_init rejects anything else, so PAL
          * here is the OTHER ENUMERATOR and not a silent default.
          */
+        field_status = am_timing_field_is_long(timing, &field_is_long);
+        if (field_status != AM_OK) {
+            return field_status;
+        }
         chip_id = (timing->standard == AM_TIMING_STANDARD_NTSC)
                       ? (uint16_t)AM_CHIPSET_VPOSR_CHIP_ID_NTSC
                       : (uint16_t)AM_CHIPSET_VPOSR_CHIP_ID_PAL;
-        *out_value = (uint16_t)(((uint16_t)AM_CHIPSET_VPOSR_LOF << 15)
+        *out_value = (uint16_t)(((uint16_t)(field_is_long ? 1u : 0u) << 15)
                                 | (uint16_t)(chip_id << 8)
                                 | (uint16_t)((timing->vpos >> 8) & 0x0001u));
         return AM_OK;
+    }
     default:
         /* A select this entry point does not own - including all four of
          * R0407's - is a caller routing defect, rejected exactly as
@@ -4057,8 +4055,11 @@ static void spr_deliver(am_chipset_t *chipset, unsigned channel, unsigned kind,
  *
  * CONVENTION CC-21, THE FIELD RESTART, IN TWO CLAUSES - not an
  * equivalence, because a channel still ACTIVE at the wrap (any VSTOP
- * >= 312, or VSTOP < VSTART) is reachable and the two clauses say
- * different things about it:
+ * beyond the current field's last line, or VSTOP < VSTART) is reachable
+ * and the two clauses say different things about it. (This read "any
+ * VSTOP >= 312" until R0431: 312 is the PAL SHORT field's count, and in
+ * a long field VSTOP = 312 is a DISPLAYED line - the field's last
+ * one - so the bound is the field's, not the standard's.):
  *   (1) every channel returns to FETCH_CONTROL at the vpos 0 -> 1
  *       boundary;
  *   (2) the engine performs NO FETCH ON LINE 0, whatever its state.
@@ -7375,11 +7376,29 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
              * convention - node010D: "For the first 7 (NTSC) or 8
              * (PAL) horizontal display lines, the analog input
              * capacitors are discharged and the positions counters
-             * ... are held reset." The NTSC arithmetic closes
+             * ... are held reset." The NTSC arithmetic meets
              * node0186's own guarantee exactly: 262 - 7 = 255, the
-             * full 8-bit range, which is WHY the manual can promise
-             * the counter "cannot overflow within the span of a
-             * single screen".
+             * full 8-bit range, so the counter reaches full scale on
+             * the frame's last boundary and no earlier.
+             *
+             * R0431 NARROWS THAT SENTENCE, which used to say the
+             * identity is WHY the manual can promise the counter
+             * "cannot overflow within the span of a single screen"
+             * (ADR-0033 as amended by ADR-0040). The counter
+             * free-runs: one increment per line boundary after the
+             * discharge window, wrapping past 255 wherever the 256th
+             * boundary lands - "Nothing in the system prevents the
+             * counters from overflowing (wrapping past a count of
+             * 255)" (node0186), which ADR-0033 ratified and this model
+             * already does IN-SCREEN on PAL (312 - 8 = 304). The
+             * 262 - 7 = 255 identity is a coincidence of the NTSC
+             * SHORT field; in a 263-line interlaced field the 256th
+             * boundary lands in-screen exactly as PAL's does. The
+             * guarantee rests on node0188's charge envelope, and an
+             * OPEN input is outside that envelope by construction -
+             * which is what ADR-0033's own words already say for PAL.
+             * No POT code changes here: the effect is downstream of
+             * the clock.
              *
              * CONSUMING THE BIT is not tidiness: POTGOR reads START
              * as 0 (D4), so a START left standing in `potgo` would be
@@ -7413,8 +7432,10 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
          * line 1. Getting this wrong costs exactly one line, and the
          * cost is visible in the release's own closure: with the
          * window running lines 1..7 on NTSC, count 255 lands 262
-         * boundaries after the write - one frame, which is when
-         * node0187 says the guest reads. Consuming a boundary for
+         * boundaries after the write - one SHORT field (R0431's
+         * qualification: an interlaced 263-line field has one boundary
+         * more, and the paragraph above says what happens there),
+         * which is when node0187 says the guest reads. Consuming a boundary for
          * START alone would put it at 263, one past the frame, and
          * the 262-7=255 identity would stop being true of the model.
          * (Caught by this release's own acceptance suite.)

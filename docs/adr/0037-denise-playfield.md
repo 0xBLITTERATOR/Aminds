@@ -570,7 +570,13 @@ no effect on the representation — F-DN13 sources each ("does not
 affect the RGB video signal"; ZD/BKGND during blanking; sync pads as
 inputs, no genlock in the reference configuration). LPEN: Francesco's
 row. LACE: the interlace release's (no Denise-side pixel effect in the
-corpus). BPLCON2 bits 5-0: stored for R0428. BPLCON0 bits 7-4, 0:
+corpus) — **DISPOSED at R0431 (ADR-0040 D3), 2026-09-04: LACE leaves
+this list, and this Decision's own reason for putting it here is
+confirmed rather than overturned.** There is still no Denise-side
+pixel effect: the bit is read by `am_chipset_interlace_enabled` and
+consumed by the MASTER CLOCK, which lengthens the field; Denise sees
+only the extra line the clock produces, through the same
+`den_done_vpos` it already publishes. BPLCON2 bits 5-0: stored for R0428. BPLCON0 bits 7-4, 0:
 stored, no meaning on OCS (F-DN1). The ZD pin's "background indicator"
 is exactly "code = 0 ∧ in_window, or border" — derivable from `den_code`
 if a genlock ever enters scope; not modelled.
@@ -681,7 +687,14 @@ the completed line through the accessor):
    (0 ≤ x < 640) — *Gate 3 fact, inherited by the interlace release: the
    listing's LOF = 1 arm (`$20000`) is unreachable, VPOSR's LOF reading 0
    permanently under I-6; the harness runs the listing as a real 68000
-   program and only the LOF = 0 arm executes* — the source long word
+   program and only the LOF = 0 arm executes* — **INHERITED AND CLOSED
+   at R0431 (ADR-0040 D4/D6), 2026-09-04: the LOF = 1 arm is reachable
+   and both arms execute, one per field.** The formula below is
+   therefore the SHORT field's; on a long field the byte offset is
+   160·j, because the listing loads `$20000` instead of `$20050`. R0427's
+   own harness carries the claim correction (its BPL1PT and 640-pixel
+   oracles became field-dependent) and R0431's suite asserts both arms
+   in one run — the source long word
    sits at byte m = 80 + 160·j +
    4·⌊x/32⌋, in block ⌊m/84⌋, and the pixel is white $0FFF iff bit
    31 − (x mod 32) of CHARLIST[⌊m/84⌋ mod 8] is set, else blue $000F —

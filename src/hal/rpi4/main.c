@@ -93,11 +93,25 @@ void kernel_main(uint64_t entry_exception_level);
  * a failing build, per D1's own rule. ADR-0039 D5 lists this file and
  * mmu.h, as its two predecessors did.
  *
+ * R0431 (ADR-0040 D1) is the first of these entries that does NOT grow
+ * am_chipset_t: it adds THREE uint8_t TO am_timing_t - the LACE
+ * request, the field flop (LOF) and the NTSC line flop - and the figure
+ * below is the COMPILER'S again: 1,319,000, which is EIGHT more and not
+ * three. am_timing_t goes 24 -> 32 because its alignment is 8 (uint64_t
+ * cck) and the three bytes appended after `frame` do not fit the four
+ * bytes of tail padding a 24-byte layout leaves. The prediction was
+ * "three bytes plus padding"; the SIZE is read off a failing build, per
+ * the rule R0428 wrote. ADR-0040 D6 lists this file. It does NOT list
+ * mmu.h, which carries the same figure in prose - the assertion message
+ * right below says to update both, so both are updated and the
+ * discrepancy with D6's bounds is recorded as a deviation in
+ * releases/R0431_Interlace_Timing/docs/gate3_implementation_notes.md.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1318992u,
+_Static_assert(sizeof(am_machine_t) == 1319000u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,

@@ -117,7 +117,19 @@
  * sprite presence, consumed where they are computed. One standing fact
  * rides with it: an unprogrammed machine's window is OPEN and its
  * CLXCON is 0, so CLXDAT reads $0001 from reset onward. What is still
- * missing is interlace timing and physical output.
+ * missing is physical output.
+ *
+ * R0431 - INTERLACE TIMING (ADR-0040) is the last item of the
+ * milestone's chipset work, and almost none of it lands in this file:
+ * the mechanism is the MASTER CLOCK's (am_timing.h's three flops - the
+ * LACE request, the field flop LOF and the NTSC line flop). What is
+ * here is the one bit that crosses the boundary - BPLCON0's LACE,
+ * exposed by am_chipset_interlace_enabled below and published to the
+ * clock by the bus at step (0) of every colour clock (ADR-0015 Decision
+ * 4 as amended) - and the VPOSR composition, whose LOF bit now comes
+ * from the field flop through am_timing_field_is_long instead of the
+ * constant 0 interpretation I-6 fixed at R0409. No engine changes, no
+ * register decode is added, and no field joins am_chipset_t.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -1256,21 +1268,29 @@ enum {
  * hold-and-modify and dual playfield in den_tick's colour rule), which
  * is why the four below are named here together.
  *
- * The remaining bits - COLOR(9), GAUD(8), LPEN(3), LACE(2), ERSY(1),
+ * LACE (bit 2) JOINED THEM AT R0431 (ADR-0040 D3) and is the FIFTH
+ * consumed field, which is why it is named below with the other four -
+ * "Bit 2 - LACE (interlace enable) 1 = interlaced mode enabled 0 =
+ * non-interlaced mode enabled" (node0092). It is the only one of them
+ * NO ENGINE IN THIS FILE READS: it is read by
+ * am_chipset_interlace_enabled and consumed by the MASTER CLOCK, one
+ * bit carried by the bus at step (0) of every colour clock.
+ *
+ * The remaining bits - COLOR(9), GAUD(8), LPEN(3), ERSY(1),
  * and 7-4 and 0 - are STORED AND NOT CONSUMED, each for a named and
  * now SOURCED reason (F-DN13): the composite colour-burst enable "does
  * not affect the RGB video signal", GAUD is genlock audio on the ZD pin
  * during blanking, ERSY makes the sync pads inputs for a genlock the
- * reference configuration does not have, LACE's frame alternation is the
- * interlace-timing release's, LPEN's latch awaits a light-pen device
- * entering Roadmap scope, and bits 7-4/0 have no meaning on OCS. The
- * whole word is stored, so nothing is lost; only the four below are
- * read.
+ * reference configuration does not have, LPEN's latch awaits a
+ * light-pen device entering Roadmap scope, and bits 7-4/0 have no
+ * meaning on OCS. The whole word is stored, so nothing is lost; only
+ * the five named here are read.
  */
 #define AM_CHIPSET_BPLCON0_HIRES ((uint16_t)0x8000u) /* bit 15 */
 #define AM_CHIPSET_BPLCON0_BPU_SHIFT 12u             /* bits 14-12, 0..7 */
 #define AM_CHIPSET_BPLCON0_HOMOD ((uint16_t)0x0800u) /* bit 11, HAM  (R0427) */
 #define AM_CHIPSET_BPLCON0_DBLPF ((uint16_t)0x0400u) /* bit 10, dual (R0427) */
+#define AM_CHIPSET_BPLCON0_LACE  ((uint16_t)0x0004u) /* bit  2, interlace (R0431) */
 
 /*
  * BPLCON1's and BPLCON2's consumed fields (F-DN3, node0022/node0092).
@@ -1486,7 +1506,13 @@ typedef struct am_chipset {
      * bplcon0   - stored WHOLE; the engine consumes HIRES (bit 15) and
      *             BPU2-0 (bits 14-12) and nothing else. Reset 0 is
      *             SOURCED for LPEN/LACE/ERSY ("reset on power up",
-     *             F-AG13/node0022) and convention for the rest.
+     *             F-AG13/node0022) and convention for the rest. SINCE
+     *             R0431 one more bit leaves this file: LACE (bit 2) is
+     *             read by am_chipset_interlace_enabled and consumed by
+     *             the master clock, and reset 0 there means a
+     *             chipset-only reset makes the next field the SHORT one
+     *             with no special case - the bus republishes the
+     *             difference before the next tick.
      * bpl_pt    - six 18-bit word pointers, bits 18:1 live, bit 0
      *             forced 0, MASKED AFTER EVERY UPDATE.
      * bpl1mod / bpl2mod - SIGNED (F-BP10: "the modulo is two counts
@@ -1718,7 +1744,10 @@ typedef struct am_chipset {
      *              forces maximum, bits 5-0 the 64 levels) is DAC-side
      *              and this release has no DAC, so the word is kept
      *              whole and consumed by nobody (the C-12/I-6
-     *              stored-not-consumed shape).
+     *              stored-not-consumed SHAPE, named by its historical
+     *              label: LACE itself left that family at R0431, when
+     *              the master clock began consuming it, and I-6 was
+     *              discharged in the same release).
      * aud_dat    - the holding latch. Written by the channel's own DMA
      *              and by the processor (F-AU2's P column), through the
      *              one write path.
@@ -2353,8 +2382,15 @@ typedef struct am_chipset {
      *             number and its length in emitted periods: 904 for the
      *             first published line (hpos 0 of line 0 is the one
      *             colour clock no engine ever observes), then 908 on
-     *             PAL, and 912/908 alternating on NTSC with the long
-     *             line at ODD vpos.
+     *             PAL, and 912/908 alternating on NTSC as the master
+     *             clock's LINE FLOP alternates (R0431/ADR-0040: this
+     *             said "with the long line at ODD vpos", a second
+     *             spelling of hypothesis H-1's phase that is true only
+     *             under LACE = 0. The flop resets to 0, so line 0 is
+     *             still the short one; under LACE = 1 the phase runs
+     *             free across the field boundary). den_done_vpos
+     *             reaches 312 in a long PAL field, which is why it is
+     *             a uint16_t and always was.
      */
     uint64_t den_hist[6];
     uint16_t clxcon;
@@ -2573,6 +2609,36 @@ static inline int am_chipset_copper_claims(const am_chipset_t *chipset)
 static inline int am_chipset_blitter_claims(const am_chipset_t *chipset)
 {
     return chipset->blt_claimed != 0u;
+}
+
+/*
+ * IS AN INTERLACED DISPLAY REQUESTED? (R0431, ADR-0040 D3 - the master
+ * clock's first input from a participant.)
+ *
+ * BPLCON0 bit 2 and nothing else: "To set interlaced or non-interlaced
+ * mode, you write to bit 2, LACE, in register BPLCON0" (node0069).
+ * THE THREE PREDICATES ABOVE ARE ITS SHAPE, and deliberately so: a
+ * static inline in this header reading ONE recorded scalar, consumed by
+ * the bus once per colour clock, recomputing nothing. What differs is
+ * where the consequence lands - the three above report a decision this
+ * chipset's own tick has already made for this colour clock, while this
+ * one reports a REGISTER BIT a program wrote, which the CLOCK decides
+ * what to do with (it consults it at the field wrap, and only there -
+ * convention C-IL1). Nothing in this file reads it.
+ *
+ * `chipset` must be non-NULL - the bus's own wire, established at
+ * am_bus_init, which rejects a NULL chipset. No NULL branch on the
+ * per-CCK path.
+ *
+ * THAT AGNUS HOLDS A COPY OF A DENISE-SIDE BIT IS THE HARDWARE'S OWN
+ * STRUCTURE, not a modelling duplication: node0022's register summary
+ * writes BPLCON0 to BOTH chips ("BPLCON0 100 W A D( E )"), and the beam
+ * counter LOF belongs to is Agnus's - which in this model is the master
+ * clock.
+ */
+static inline int am_chipset_interlace_enabled(const am_chipset_t *chipset)
+{
+    return (chipset->bplcon0 & AM_CHIPSET_BPLCON0_LACE) != 0u;
 }
 
 /*
@@ -3131,9 +3197,14 @@ am_status_t am_chipset_joy_pins(am_chipset_t *chipset, uint8_t port,
  *            no H0 bit, and timing.hpos counts exactly that. The NTSC
  *            long line's slot 227 encodes with no special case.
  *   VPOSR  = (LOF << 15) | (chip_id << 8) | ((vpos >> 8) & 1)
- *            with LOF constant 0 (interpretation I-6), chip_id derived
- *            PER READ from the clock's video standard (I-8), and bit 0
- *            the V8 overflow of the line counter.
+ *            with LOF read from the master clock's FIELD FLOP through
+ *            am_timing_field_is_long (R0431/ADR-0040 D4 - this said
+ *            "constant 0 (interpretation I-6)", and I-6 is discharged:
+ *            its value survives as the flop's reset and forced value),
+ *            chip_id derived PER READ from the clock's video standard
+ *            (I-8), and bit 0 the V8 overflow of the line counter -
+ *            which a long PAL field's line 312 finally makes
+ *            load-bearing.
  *
  * `chipset` is currently consulted for the INITIALIZED CHECK ONLY - a
  * forward provision for BPLCON0 and the light-pen latch (with LPEN set,
