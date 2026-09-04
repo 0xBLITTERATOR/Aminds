@@ -1,0 +1,72 @@
+# R0433 — Denise quiescence gate (RTF-3, second release)
+
+**Status:** **OPEN — Gate 0 complete, Gate 1 draft written; Gate 2
+queued behind R0432's (2026-09-04).** **Date opened:** 2026-09-04, in
+parallel with R0432 under Francesco's decision that RTF-3's design
+work does not wait for the RTF-1 session. **Milestone:** Real-Time
+Fidelity Recovery, RTF-3. **Design owner:** the Denise ADRs
+(ADR-0037/0038/0039) — this release's Gate 2 is the Denise owner's
+review, per Prompt 2 rule 4. **ADR:** ADR-0042 (Gate 1), blind-reviewed
+(Gate 2), ratified before implementation; amends ADR-0037 D3/D5,
+ADR-0038 D3/D5, ADR-0039 D3 in place. **Model policy:** Opus for Gates
+2 and 3. **Ground truth:** the R0427–R0429 records' findings (F-DN4,
+F-DN5, F-DN17, F-DS8, F-CX2) and the model's own ratified engine. Gate
+0 record: `docs/research_gate0.md`.
+
+## Objective
+
+Stop running the per-period pixel pipeline on colour clocks on which
+its outputs are constants — no serializer loaded, no history bit set,
+no sprite armed or shifting — and write those constants directly, with
+**no observable difference at any instant**: identical Display
+Representation lines, identical CLXDAT between any two ticks, identical
+HAM hold, identical resume when data arrives.
+
+## Scope
+
+IN: the two derived quiescence flags and the cached idle collision
+constant; their invalidation at BPL1DAT, the SPRx registers and CLXCON,
+and their re-derivation at the end of every ungated clock; the gated
+clock; the Denise-state golden generated from the pre-change build;
+the host figure; the ADR annotations.
+
+## Exclusions
+
+Any change to the pipeline's arcs, taps, colour selection, priority or
+collision rules; the per-line publication contract (ADR-0037 D5,
+C-DN8 — untouched); the presentation side; every other engine; the
+build reserve; the target measurement (RTF-3's campaign, Francesco's).
+
+## Constraints
+
+§7.3, §6.4, §7.2, §6.5; determinism (flags are pure functions of
+state, asserted); invariance: the R0427/R0428/R0429 suites (playfield,
+sprites, collisions) unchanged and green; the R0431 suite unchanged.
+The gate is an equivalence, proven by the golden, not asserted.
+
+## Expected behaviour
+
+The R0362 guest (window open, BPU 0, nothing armed) runs the gated
+clock throughout: host `timed68k` falls by most of the `NO_DENISE`
+variant's 42 ns/CCK; the three listings and the three suites produce
+byte-identical Denise-state goldens; CLXDAT still reads $0001 from
+reset and re-sets on the clock after each read while the window is
+open; Kickstart-style displays (BPU ≠ 0 with data) run the ungated
+clock exactly as today.
+
+## Completion criteria
+
+Gate 0 (complete); ADR reviewed and ratified; Gate 3 with goldens
+generated before the edit; Gate 4 green; Gate 5 freeze with the host
+figure and the campaign hand-off.
+
+## Machine configuration baseline (Manifest §10.2)
+
+Unchanged.
+
+## Gate plan
+
+- **Gate 0 (2026-09-04, complete):** `docs/research_gate0.md`.
+- **Gate 1 (2026-09-04, complete):** ADR-0042 drafted.
+- **Gate 2:** blind Opus architecture review, after R0432's completes.
+- **Gate 3 / 4 / 5:** as R0432's, with the Denise-state golden.
