@@ -474,3 +474,100 @@ it registered it, and RTF-2 cannot open.
 4. BASE_GATED again, last.
 
 Six to seven captures, about fifteen minutes.
+
+## 8. Session 2 — results (Francesco, 2026-09-04; `data/images/target/rtf-s2-*`)
+
+Seven images, all booted, all twenty timed lines byte-identical to the
+golden, all with the identical workload line. **Two of the seven were
+not the intended images:** captures 2 and 3 print `RESEARCH VARIANT:
+PMU_SET1` / `PMU_SET2` and run in 139.5 s — they are session 1's PMU
+images (the ungated engine, the 32-bit counters, no `CLOCK` lines), not
+`PMU_GATED_SET1/2`. Their data repeats session 1's (1,028–1,029 cycles
+per CCK; wrapped event residues) and adds nothing; the overflow-safe
+PMU images and the mailbox clock query are still unrun (§8.5).
+
+### 8.1 The two gates on the target (captures 1 and 4)
+
+| image | wall clock | ns/CCK | speed | against session 1's BASE (140.444 s) |
+|---|---|---|---|---|
+| **BASE_GATED** (main at cef4388: R0432 + R0433) | **23.531 s** | **174.6** | **1.61×** | **−116.9 s, −83.2%** |
+| BOOTMARK_BASE (the same engine plus the LED marker) | 23.525 s | 174.5 | 1.61× | (stable to 0.03%) |
+
+R0432 and R0433's owed target figures are these. The two gates take the
+idle machine from 0.27× to 1.61× on the reference target — **above the
+1.0× floor of §4.5.1 and above the proposed 1.25× criterion, with the
+reserve unspent, for the idle guest.** Against the session-1 bounds: the
+floor (no engines) is 12.1 s and NO_DENISE 20.2 s, so 23.5 s leaves
+**84.6 ns/CCK of idle engine cost on the target** (23.5 − 12.1 = 11.4
+s). Of that, the ungated serial engine measured **11.8 s / 88 ns/CCK**
+in session 1 — it is now, by itself, essentially the whole remaining
+gap between the gated machine and the floor. The Denise in-loop residual
+(four periods' window tests, helper entries, stores) and the audio mask
+are the rest and are small by subtraction.
+
+### 8.2 The build reserve boots (captures 5–7), and session 1's no-boot is not reproduced
+
+| image | wall clock | ns/CCK | speed | vs BASE_GATED |
+|---|---|---|---|---|
+| BOOTMARK_MCPU (`-O2 -mcpu=cortex-a72`) | 22.636 s | 167.9 | 1.67× | −3.8% |
+| BOOTMARK_MCPU_STRICT (`+ -mstrict-align`) | 23.460 s | 174.1 | 1.61× | −0.3% |
+| **BOOTMARK_O3_STRICT** (`-O3 -mstrict-align`) | **19.932 s** | **147.9** | **1.90×** | **−15.3%** |
+
+All three booted and ran to completion (Francesco: "boot e esecuzione
+con successo di tutte le sette immagini"). So `-mcpu=cortex-a72` and
+`-O3` do NOT by themselves prevent the boot on this board, and
+**session 1's four silent images are unexplained**: the only
+differences between session 1's O2_MCPU and session 2's BOOTMARK_MCPU
+are the gated engine (irrelevant before the banner), the rebased
+branch, and the boot-marker code itself — a few GPIO stores in `boot.S`
+before C, and one in `kernel_main` after `uart0_init`. That a handful of
+early stores should turn a hang into a boot is possible (a timing or
+ordering accident) but not established; a handling error in session 1
+(the wrong files copied, or the images not written — four consecutive
+silent captures is consistent with that too) is at least as likely and
+cannot be excluded after the fact (§35.8 again: nothing but the empty
+logs was captured). What stands: **the reserve is not known to be
+unbootable; RTF-2 is no longer blocked on that ground**, and the plain
+`-O3`, `-O3 -mcpu` and `-flto` images — this time built from the gated
+engine, without the marker — are session 3's job (§8.5). The first
+reserve figure: `-O3 -mstrict-align` alone is worth 15% on the gated
+machine (`-mcpu` 4%; strict alignment costs nothing measurable, which
+also says the code has no hot unaligned accesses).
+
+### 8.3 The clock, still
+
+Captures 2–3 (session 1's PMU images, ungated) repeat 1,028–1,029 core
+cycles per colour clock against 1,035 ns: **≈ 1.0 GHz again, on a
+different day's boot.** Two identical readings make the un-boosted
+default more likely than a thermal throttle that happened to be
+identical twice, but the mailbox query (`PMU_GATED_*`, unrun) is still
+the only evidence that can settle it. If it is a default, raising the
+ARM clock to its maximum is worth up to 1.5× on every figure above —
+the largest single lever in this dossier, and a platform-layer one.
+
+### 8.4 Where the numeric criterion stands
+
+Proposed criterion (dossier §10): ≥ 1.25× sustained, thermally
+stabilised, with the reserve's state named. **Idle guest, reserve
+unspent, after a 20-minute session with no measurable drift: 1.61×.**
+Met, for the only workload the frozen method has. What the criterion
+was written to guard — Platform Output's still-unmeasured output path,
+and the busy machine (display open, Copper running, sound playing) —
+remains unmeasured, and the two gates return nothing on it by design.
+The honest statement: **the idle machine is back above real time; the
+busy machine has never been measured on the target and needs its own
+frozen guest** (a second R0362-class program that opens a display —
+Research, not this session's).
+
+### 8.5 Session 3 — what remains (five to seven captures, about ten minutes; `data/images/session3/`)
+
+1. **PMU_GATED_SET1**, **PMU_GATED_SET2** (the session-2 images, unrun):
+   the cost class with wraps counted; the ARM clock and throttle flags at
+   start and end — look for the two `CLOCK …` lines and `(wraps N)` after
+   each counter.
+2. **GATED_O3**, **GATED_O3_MCPU**, **GATED_O2_LTO**, **GATED_O3_MCPU_LTO**
+   — the reserve, plain (no marker, no strict-align), on the gated
+   engine; the two LTO images carry the known-vacuous 11/14 build
+   checks. Any that does not boot reopens §8.2 with a clean pair
+   (marker vs no marker, same flags).
+3. BASE_GATED last (drift).

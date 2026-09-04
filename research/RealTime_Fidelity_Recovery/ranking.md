@@ -18,7 +18,18 @@ measured by cycles/ns — a platform-layer lever or a throttle, to be
 told apart by the mailbox queries) and the PMU instrument's 32-bit
 overflow (repaired). The cost class stays undetermined until session 2.
 
-## A. Ordered today (as written before the session; superseded where §A0 says)
+## A00. After session 2 (2026-09-04, `attribution.md` §8)
+
+The two RTF-3 gates measured on the target: **140.4 s → 23.5 s, 0.27× →
+1.61×**. The remaining idle cost above the floor is 84.6 ns/CCK, and the
+ungated serial engine alone measured 88 ns/CCK in session 1 — **A3, the
+serial gate, is RTF-3's next release and the first-ranked lever now.**
+The reserve boots (session 1's silence not reproduced); `-O3
+-mstrict-align` measured −15%: RTF-2 is unblocked on the boot ground and
+waits for session 3's plain figures and for Francesco's decision to
+spend. The clock query and the cost class are still owed to session 3.
+
+## A. Ordered today (as written before the session; superseded where §A0/§A00 say)
 
 | rank | lever | basis | why it sits here | sessions |
 |---|---|---|---|---|

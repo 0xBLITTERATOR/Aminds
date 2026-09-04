@@ -645,6 +645,14 @@ and with the **same named trigger**: the first Platform Output release
 that measures the output path re-derives the margin and restates the
 SMP condition with it (owner: the Platform Output work).
 
+**Status of the criterion after session 2 (2026-09-04, `attribution.md`
+§8.4):** the idle guest, reserve unspent, no drift over the session —
+**1.61×: met for the idle workload.** `-O3 -mstrict-align` alone would
+add 15% (1.90×) if spent. The busy machine has never been measured on
+the target and needs its own frozen guest; the criterion's "sustained"
+is unproven until it exists. The ARM clock (≈ 1.0 GHz on two boots) is
+the largest unexamined lever and still needs the mailbox reading.
+
 ## 10a. Governance notes recorded at approval (Prompt 3, 2026-09-04)
 
 - The Roadmap revision in `milestone_proposal.md` is **APPROVED** by

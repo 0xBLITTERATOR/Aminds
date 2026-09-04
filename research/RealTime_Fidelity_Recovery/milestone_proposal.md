@@ -111,7 +111,16 @@ before the session.
 > be met until the cause is known and fixed in its own corrective; H-P1
 > refuted; a second short session (six to seven captures) is prepared.
 
-### Milestone RTF-2 — The build reserve (build layer only; one target session) — BLOCKED 2026-09-04: the reserve images do not boot
+> **Session 2 (2026-09-04, `attribution.md` §8):** RTF-3's two gates
+> measured **1.61×** on the target (from 0.27×); the reserve images
+> boot with the diagnostic marker (`-O3 -mstrict-align` 1.90×) — the
+> session-1 no-boot is not reproduced; RTF-2 is unblocked on that ground
+> pending session 3's plain figures; RTF-3's next release is the serial
+> gate (88 ns/CCK on the target, the whole remaining idle gap); the
+> criterion is met for the idle guest with the reserve unspent, and a
+> busy-machine frozen guest is the missing instrument.
+
+### Milestone RTF-2 — The build reserve (build layer only; one target session) — unblocked 2026-09-04 after session 2; waits for session 3's plain figures and Francesco's decision to spend
 
 - **Entry:** RTF-1 complete and the ordering rule answered; Francesco's
   explicit decision to SPEND (this is the one-shot reserve of Roadmap
