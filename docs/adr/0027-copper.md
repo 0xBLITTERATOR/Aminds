@@ -259,7 +259,20 @@ WAIT/SKIP consume the beam counters R0409 exposed.
 7. **Scope boundary:** no blitter semantics (BFD, the CDANG-
    protected blitter registers' actual effects — $40-$7E writes with
    CDANG land on unclaimed offsets and vanish, stated); interlace
-   Copper behaviour banked (node005C); the ECS location-register
+   Copper behaviour banked (node005C) — **TAKEN at R0431 (ADR-0040),
+   2026-09-04, WITH NO COPPER CHANGE**: node005C's technique is a
+   software one (a separate list per field, swapped by a 68000 handler
+   the Copper itself interrupts), and the only machine-side part of it —
+   "during the vertical blanking interval, COP1LC will be automatically
+   reset" — is `cop_tick`'s existing restart at (hpos 0, vpos 0), which
+   fires once per field of EITHER length. R0431's acceptance suite runs
+   the whole documented technique end to end across a long field and a
+   short one; not one line of the Copper moved. One faithful consequence
+   is recorded there rather than here: a WAIT for VP 56 is re-satisfied
+   at vpos 312 in a long PAL field, because `cop_condition_met` masks
+   the vertical count to eight bits and $138's low byte is $38 — the
+   same aliasing this file already documents for 44/300 —; the ECS
+   location-register
    width banked. The Copper's own bus-trace visibility: its fetches
    are chipset-internal storage reads (like bitplane fetches, not
    traced as bus cycles) — consistent with R0410's precedent, stated

@@ -241,6 +241,28 @@ relationships), 6.4, 6.5, 7.2, 7.3.
    reading of this Decision that produces a different trace is the
    wrong reading.
 
+   > **AMENDED IN PLACE by R0431 (ADR-0040 D3, RATIFIED WITH CONDITIONS
+   > 2026-09-04) — the order gains a step (0), and this Decision's own
+   > words "in this order and no other" are why the amendment is named
+   > rather than performed quietly.** The amended order is:
+   > **(0) the bus publishes BPLCON0's LACE to the master clock**, on a
+   > change (R0431: the clock's first input from a participant — one
+   > bit, consulted by the clock only at the field wrap, convention
+   > C-IL1); **(1) Timing**; **(2) every clocked participant**;
+   > **(3) the CPU's pending access is tested**. `include/aminds/am_bus.h`
+   > transcribes the amended order.
+   >
+   > **Step (0) does not weaken the boundary convention above.** It is a
+   > participant READ performed ahead of the tick, and nothing observes
+   > the machine between (0) and (1): the register value it reads was
+   > final at the end of the previous colour clock, because every writer
+   > — the CPU's granted access, or a Copper MOVE inside the previous
+   > `am_chipset_tick` — ran before this entry. Nothing about grants,
+   > denials, cycle costs or the worked example changes, and with LACE =
+   > 0 the comparison never publishes at all. Decision 1/E3's wiring is
+   > untouched: the bus already holds both pointers non-const, which is
+   > exactly what makes step (0) the bus's to perform and no one else's.
+
 5. **`am_machine_step` clause (iii)** (executing case): at the step's
    start the machine polls for boundary exceptions (Decision 10; until
    R0353, no source exists and the poll is vacuous), then: zero

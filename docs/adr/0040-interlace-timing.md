@@ -54,6 +54,39 @@
   (`CLAUDE.md`: model changes are never a reason to stop). Gate 0's
   dependency analysis escalates Gates 2 and 3 to Opus. Release
   document: `releases/R0431_Interlace_Timing/R0431_Interlace_Timing.md`.
+  **GATE 3 ANNOTATIONS (2026-09-04, rule 14, in place — this ADR is
+  ratified and is not rewritten; the Gate 3 record is
+  `releases/R0431_Interlace_Timing/docs/gate3_implementation_notes.md`,
+  the specification
+  `releases/R0431_Interlace_Timing/specs/interlace_timing_implementation.md`):**
+  D1–D4 were implemented as written, and the mechanism needed no
+  reinterpretation. **Four renderings** the ADR left open (R-1 the three
+  fields go last in `am_timing_t`, in D1's order — the measured growth
+  is 24 → 32 bytes and `am_machine_t` 1,318,992 → **1,319,000**, the
+  compiler's figures; R-2 the toggles are spelled `x ^ 1u` on a
+  `uint8_t`; R-3 one named macro `AM_CHIPSET_BPLCON0_LACE` rather than a
+  bare `0x0004u` in a header, which moves LACE into the named
+  consumed-field set; R-4 a braced `case` block for the VPOSR query's
+  two locals). **One deviation, D-1:** `src/hal/rpi4/mmu.h` carries the
+  same `sizeof` figure in prose and is edited too, although D6's bounds
+  name only `main.c` — `main.c`'s own assertion message instructs
+  updating both. **Five sites the D6 sweep found beyond its enumerated
+  list, all inside files D6 names**, corrected as claim corrections and
+  recorded in the notes (D-2): `am_chipset.h`'s beam-read doc block
+  ("LOF constant 0 (interpretation I-6)"), the BPLCON0 write case's
+  "the rest … still consumed by nothing" list, the audio block's
+  "C-12/I-6 stored-not-consumed shape" label, the POT stage's "one
+  frame" sentence, and `test_denise_playfield.c`'s NTSC line-length
+  message naming vpos parity as the MECHANISM. **Mutation testing found
+  two real gaps in the acceptance suite** (not in the implementation):
+  D6's "setter after the tick" mutation SURVIVED until an assertion for
+  D3's own boundary claim — a BPLCON0 write on a field's LAST colour
+  clock is seen by that field's wrap — was added; and the reset
+  assertion ran on an already-clean clock, so a deleted `lof = 0u` line
+  failed nothing until a dirty-state reset check was added. Both are
+  now caught, along with every mutation D6 lists. **Obligation 11 is
+  NOT performed here** (Gate 4's, and its target measurement is
+  Francesco's alone), and the release is not frozen.
 - **Date:** 2026-09-04.
 - **Release:** R0431 (Interlace timing). Gate 0 record:
   `releases/R0431_Interlace_Timing/docs/research_gate0.md` — every

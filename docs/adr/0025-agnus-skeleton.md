@@ -109,7 +109,13 @@ hardware-driven interrupt source beyond the CIAs.
      omitted the ID term — the third attempt's NF-2). Bit 0 is V8
      ("Allows PAL
      line counts (313)"; the literal 313 is unreachable in a
-     312-line model — one line, stated). **Bits 14-8 are the Agnus chip-ID field, SOURCED PER PROFILE —
+     312-line model — one line, stated). **Annotated in place by R0431
+     (ADR-0040 D2/D4, RATIFIED WITH CONDITIONS 2026-09-04): the
+     parenthesis is now FALSE and is superseded, not rewritten.** A long
+     PAL field has 313 lines, so `vpos` reaches 312 and V8 is the bit
+     that distinguishes it from line 56 — the gloss this clause quotes
+     became load-bearing. The composition itself is unchanged except for
+     LOF's source (below). **Bits 14-8 are the Agnus chip-ID field, SOURCED PER PROFILE —
      I-8 re-derived on node00A2 (F-AG16), found by the EXECUTED
      register sweep** (the re-attempt's blocker: rev 2's "awaits ECS
      documentation" pointed at evidence already in the cache): **PAL
@@ -162,6 +168,18 @@ hardware-driven interrupt source beyond the CIAs.
      at the bitplane-DMA release; contrary hardware evidence flips
      one literal.
 
+     > **I-6 DISCHARGED at R0431 (ADR-0040 D4), 2026-09-04.** The
+     > literal is gone: LOF is the master clock's FIELD FLOP, read by
+     > the composition through `am_timing_field_is_long`. I-6's ratified
+     > VALUE survives as that flop's reset and forced value — the
+     > non-interlaced frame IS the short field — and the interpretive
+     > step named above is now corroborated by a second, independent
+     > source, node0085's Table 3-13 (241 = 262 − 21 and 283 = 312 − 29
+     > for the NORMAL frame; 483 = 525 − 42 and 567 = 625 − 58 for the
+     > interlaced pair). The trigger transfers to the flop's base value
+     > (hardware evidence), and the register row closes at R0431's
+     > Gate 5.
+
 3. **DMACON/DMACONR — register semantics through the R0407
    mechanism, gating nothing yet, and saying so.** Stored mask
    **$07FF** (bits 10-0: BLTPRI, DMAEN, BPLEN, COPEN, BLTEN, SPREN,
@@ -199,7 +217,13 @@ hardware-driven interrupt source beyond the CIAs.
    memory access move machine time backwards, a decision far above
    this release. The documented use is "counter synchronization with
    chip test patterns" (F-AG7) — no modelled consumer. Trigger: a
-   real consumer, or the interlace work.
+   real consumer, or the interlace work. — **NARROWED at R0431
+   (ADR-0040 D4), 2026-09-04: "a real consumer", full stop.** The
+   interlace work arrived and needed neither register: the field
+   mechanism never writes the counters, it lengthens the field the tick
+   already derives. Both places that STATE the trigger are corrected in
+   the same release (`include/aminds/am_memory.h`, and the R0409 suite's
+   own assertion message).
 
 5. **VERTB wires into the R0407 backbone at the frame wrap.** The
    chipset tick already observes `hpos == 0 && vpos == 0` (the CIA-A
@@ -288,12 +312,31 @@ hardware-driven interrupt source beyond the CIAs.
 - **(C) Cache hpos/vpos into chipset state each tick.** Rejected:
   state duplication of the master clock (§15.6 — one owner), and a
   stale-by-one-CCK read hazard the argument shape cannot have.
+  — **Confronted, and NOT contradicted, by R0431 (ADR-0040 D3),
+  2026-09-04.** R0431 mirrors a participant's register bit INTO the
+  clock (`lace`), which is this alternative reflected. It differs in the
+  four ways that matter: the mirror is COMPARED with its source before
+  every tick and corrected whenever they differ, so it cannot drift; it
+  has no public reader, so no second source of truth is exposed; the
+  clock never DECIDES the value, only consumes it at the wrap; and the
+  direction is participant → clock INPUT, not clock-state duplication.
+  The hardware has the same copy — node0022's summary writes BPLCON0 to
+  both chips.
 - **(D) Model VPOSW/VHPOSW as writes to the master clock.**
   Rejected — Decision 4's reason; would amend ADR-0013 for a
   consumer that does not exist.
 - **(E) LOF toggling per frame (interlace-ready).** Rejected: no
   BPLCON0 exists to control it, and a toggling LOF with no display
   path is unobservable-but-stateful — the wrong side of §6.4.
+  — **SPENT at R0431 (ADR-0040), 2026-09-04.** Both halves of the
+  rejection expired in order: BPLCON0 arrived at R0410 and the display
+  path at R0427, so a toggling LOF is now observable — through VPOSR,
+  through the field's own extra line, and through Commodore's own
+  hires_playfield.asm, whose LOF = 1 arm executes for the first time.
+  What R0431 ships is not this alternative as written, though: the flop
+  toggles only while LACE stands and is FORCED to 0 otherwise
+  (conventions C-IL2/C-IL3), because node0045 calls LACE the flop's
+  "auto toggle control bit".
 - **(F) Resolve beam reads through the already-attached bus
   (`memory->bus->timing`), avoiding a third attach.** Rejected
   (Gate 2 condition 10 asked for this to be weighed on the record):

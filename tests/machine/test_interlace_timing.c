@@ -398,6 +398,33 @@ static void test_group1_bench(void)
           "wraps, not three: obligation 9's own arithmetic, and `frame` counts "
           "FIELDS (C-IL5)");
 
+    /*
+     * THE RESET ASSERTION ABOVE RAN ON A CLOCK WHOSE `lof` AND
+     * `long_line` HAPPENED TO BE 0 ALREADY, so it could not have seen a
+     * missing reset line for either - which is precisely what mutation
+     * testing found (deleting `timing->lof = 0u;` from am_timing_reset
+     * failed nothing). This one runs on a clock DIRTY IN ALL THREE
+     * FLOPS AT ONCE, which is the only state in which the three lines
+     * are individually observable.
+     */
+    {
+        uint64_t guard = 0u;
+
+        while (!(t.lace != 0u && t.lof != 0u && t.long_line != 0u)
+                   && guard < 4u * (uint64_t)PAL_LONG_CCK) {
+            (void)am_timing_tick(&t);
+            guard++;
+        }
+        CHECK(t.lace == 1u && t.lof == 1u && t.long_line == 1u,
+              "the clock is driven into a long field on an odd line, so ALL THREE "
+              "flops are set at once");
+        CHECK(am_timing_reset(&t) == AM_OK && t.lace == 0u && t.lof == 0u
+                  && t.long_line == 0u && t.cck == 0u && t.vpos == 0u,
+              "*** and am_timing_reset clears all three FROM A DIRTY STATE - one "
+              "omitted line here is a machine that resumes an interlaced field after "
+              "a RESET instruction, which no other assertion in this file can see");
+    }
+
     /* The NTSC line flop, at the source: 262 toggles return it to 0,
      * which is F-IL3's indistinguishability argument in one assertion. */
     memset(&t, 0, sizeof(t));
@@ -1046,6 +1073,47 @@ static void test_group7_mid_field(void)
     CHECK(run_field(&g_m, &cck, &max_vpos, &last_len) && cck == PAL_SHORT_CCK
               && g_m.timing.lof == 0u,
           "...and the one after that too: the flop stays down while LACE is down");
+
+    /*
+     * (c) THE BOUNDARY CASE ADR-0040 D3 STATES IN SO MANY WORDS, and
+     * this suite did not assert until mutation testing found it
+     * missing: "a BPLCON0 write landing on the LAST colour clock of a
+     * field, by either writer, is seen by that field's wrap, because
+     * the next enter_one_cck publishes first and its tick IS the wrap."
+     * It is the one observation that distinguishes step (0) BEFORE the
+     * tick from step (0) after it - anywhere else in a field the two
+     * are indistinguishable, and a one-field-late LACE would go
+     * unnoticed.
+     */
+    {
+        uint32_t frame_before;
+
+        CHECK(g_m.timing.lof == 0u && g_m.chipset.bplcon0 == 0u,
+              "a short field with LACE down, and the beam driven to its very last "
+              "colour clock");
+        while (!(g_m.timing.vpos == PAL_SHORT_LINES - 1u
+                     && g_m.timing.hpos == LINE_CCK - 1u)) {
+            if (!elapse(&g_m, 1u)) {
+                break;
+            }
+        }
+        CHECK(g_m.timing.vpos == PAL_SHORT_LINES - 1u
+                  && g_m.timing.hpos == LINE_CCK - 1u,
+              "...(vpos 311, hpos 226 - the last colour clock of the last line of a "
+              "312-line field)");
+        frame_before = g_m.timing.frame;
+        chip_write(&g_m, AM_CHIPSET_CUSTOM_BPLCON0, (uint16_t)BPLCON0_LACE);
+        CHECK(elapse(&g_m, 1u) && g_m.timing.frame == frame_before + 1u,
+              "one more colour clock IS the field wrap");
+        CHECK(g_m.timing.lace == 1u && g_m.timing.lof == 1u,
+              "*** and that wrap SEES the write: BPLCON0's LACE was written on the "
+              "field's last colour clock and the field that opens is already the LONG "
+              "one. This is what step (0) being BEFORE the tick buys - the publication "
+              "precedes every tick, so no latency is invented (ADR-0040 D3; ADR-0015 "
+              "Decision 4 as amended)");
+        CHECK(run_field(&g_m, &cck, &max_vpos, &last_len) && cck == PAL_LONG_CCK,
+              "...and it runs its 313 lines");
+    }
 }
 
 /* ================================================================== *

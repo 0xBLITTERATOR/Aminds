@@ -1234,10 +1234,14 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          * the fetch engine still reads HIRES and BPU2-0, and den_tick
          * now reads two more of them - HOMOD (bit 11) and DBLPF (bit
          * 10), from F-DN2/F-DN11's own sentences (ADR-0037 D4). The
-         * rest (COLOR, GAUD, LPEN, LACE, ERSY, bits 7-4 and 0) are
+         * rest (COLOR, GAUD, LPEN, ERSY, bits 7-4 and 0) are
          * still consumed by nothing, each for a sourced reason
          * (F-DN13); storing them loses nothing, and consuming them
-         * would still invent behaviour. */
+         * would still invent behaviour. LACE (bit 2) LEFT THAT LIST AT
+         * R0431 (ADR-0040 D3): the store is unchanged - this path
+         * still writes the whole word - but the bit is now read by
+         * am_chipset_interlace_enabled and consumed by the master
+         * clock, so a write landing here can lengthen the next field. */
         chipset->bplcon0 = value;
         return AM_OK;
     case AM_CHIPSET_CUSTOM_DDFSTRT:
@@ -7428,8 +7432,10 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
          * line 1. Getting this wrong costs exactly one line, and the
          * cost is visible in the release's own closure: with the
          * window running lines 1..7 on NTSC, count 255 lands 262
-         * boundaries after the write - one frame, which is when
-         * node0187 says the guest reads. Consuming a boundary for
+         * boundaries after the write - one SHORT field (R0431's
+         * qualification: an interlaced 263-line field has one boundary
+         * more, and the paragraph above says what happens there),
+         * which is when node0187 says the guest reads. Consuming a boundary for
          * START alone would put it at 263, one past the frame, and
          * the 262-7=255 identity would stop being true of the model.
          * (Caught by this release's own acceptance suite.)

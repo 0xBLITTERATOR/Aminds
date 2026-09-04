@@ -2080,8 +2080,10 @@ static void test_group11_invariance(void)
     line = line_of(&g_m);
     CHECK(line.units == 912u && line.vpos == 1u,
           "*** and NTSC line 1 is 912 periods: \"Every other line is a long line (228 "
-          "color clocks)\" (F-DN16) and the model's own profile makes the ODD lines "
-          "the long ones (am_timing's current_line_length). The phase is PINNED here "
+          "color clocks)\" (F-DN16), and the model's LINE FLOP - reset to 0, toggled "
+          "at every line wrap (R0431/ADR-0040; this named vpos's parity, which was "
+          "the mechanism until then and is still the outcome under LACE = 0) - makes "
+          "line 1 the long one. The phase is PINNED here "
           "rather than assumed (Gate 2 attempt 4's C4), and 912 is also exactly "
           "AM_CHIPSET_DEN_LINE_PERIODS - the buffers' bound is the longest line the "
           "model can produce");

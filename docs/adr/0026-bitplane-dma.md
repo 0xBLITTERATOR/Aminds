@@ -310,7 +310,19 @@ BPLxDAT latches as inspectable state.
    arrives, so LACE is stored — but its timing effect (312/313
    frame alternation, the LOF toggle) is an `am_timing` change with
    no display path to observe it, DEFERRED with its own name: the
-   **interlace-timing release**, when a consumer exists. I-6 (LOF=0)
+   **interlace-timing release**, when a consumer exists.
+
+   > **THE DEFERRAL FIRES at R0431 (ADR-0040), 2026-09-04.** The
+   > interlace-timing release is R0431, and the consumer this Decision
+   > waited for exists twice over: the Display Representation (R0427)
+   > publishes the 313th line, and Commodore's own hires_playfield.asm —
+   > already running in R0427's harness — reads LOF and branches on it.
+   > LACE stops being stored-and-not-consumed: it is published to the
+   > master clock once per colour clock, on a change, and consulted at
+   > the field wrap. I-6 is discharged there (its value survives as the
+   > flop's reset value); the I-6 row this Decision added closes at
+   > R0431's Gate 5. LPEN's own deferral is untouched — no light-pen
+   > device has entered scope. I-6 (LOF=0)
    therefore stands; **an I-6 register row is ADDED** (none exists —
    rev 2's "re-anchors" was in error) pointing at the
    interlace-timing release, with this release recorded as the

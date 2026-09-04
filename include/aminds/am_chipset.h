@@ -1744,7 +1744,10 @@ typedef struct am_chipset {
      *              forces maximum, bits 5-0 the 64 levels) is DAC-side
      *              and this release has no DAC, so the word is kept
      *              whole and consumed by nobody (the C-12/I-6
-     *              stored-not-consumed shape).
+     *              stored-not-consumed SHAPE, named by its historical
+     *              label: LACE itself left that family at R0431, when
+     *              the master clock began consuming it, and I-6 was
+     *              discharged in the same release).
      * aud_dat    - the holding latch. Written by the channel's own DMA
      *              and by the processor (F-AU2's P column), through the
      *              one write path.
@@ -3194,9 +3197,14 @@ am_status_t am_chipset_joy_pins(am_chipset_t *chipset, uint8_t port,
  *            no H0 bit, and timing.hpos counts exactly that. The NTSC
  *            long line's slot 227 encodes with no special case.
  *   VPOSR  = (LOF << 15) | (chip_id << 8) | ((vpos >> 8) & 1)
- *            with LOF constant 0 (interpretation I-6), chip_id derived
- *            PER READ from the clock's video standard (I-8), and bit 0
- *            the V8 overflow of the line counter.
+ *            with LOF read from the master clock's FIELD FLOP through
+ *            am_timing_field_is_long (R0431/ADR-0040 D4 - this said
+ *            "constant 0 (interpretation I-6)", and I-6 is discharged:
+ *            its value survives as the flop's reset and forced value),
+ *            chip_id derived PER READ from the clock's video standard
+ *            (I-8), and bit 0 the V8 overflow of the line counter -
+ *            which a long PAL field's line 312 finally makes
+ *            load-bearing.
  *
  * `chipset` is currently consulted for the INITIALIZED CHECK ONLY - a
  * forward provision for BPLCON0 and the light-pen latch (with LPEN set,

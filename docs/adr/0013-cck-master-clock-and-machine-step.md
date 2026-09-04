@@ -193,6 +193,21 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
    alternating 227/228-CCK lines, 262 lines — non-interlaced; interlace is
    Agnus state for the Custom Chipset milestone). The 68000 clock is
    defined as exactly 2 × CCK. No frequency is used inside the machine.
+
+   > **Annotated in place by R0431 (ADR-0040 D1/D2, RATIFIED WITH
+   > CONDITIONS 2026-09-04) — this Decision is not rewritten.** The
+   > milestone the parenthesis names arrived. The counters are now
+   > derived from "per-standard historical constants **and the field
+   > flop**": the per-standard constants are re-documented as the SHORT
+   > field's, a long field is base + 1 (313 PAL / 263 NTSC, node004D),
+   > and the NTSC line length comes from a free-running LINE FLOP rather
+   > than from `vpos`'s parity — node004D's four-field pattern is
+   > reproducible only by a flop (F-IL3). Interlace is NOT "Agnus state"
+   > held in the chipset: the beam counters are this clock's, so the
+   > flops are too, and what crosses from the chipset is one INPUT BIT
+   > (BPLCON0's LACE), published by the bus at a new step (0) of the
+   > per-CCK order. Under LACE = 0 every figure in this Decision is
+   > unchanged, bit for bit.
 2. **`am_machine_step` advances the machine by the smallest amount of
    machine time after which the whole machine is again in a consistent,
    observable state. A step begins at an instruction boundary, or with no
@@ -358,7 +373,20 @@ by ADR-0014 at R0327, which may refine it without superseding this ADR)
 - **Interlace** (313/263-line long fields, the LOF bit) and the **NTSC
   long-line phase (H-1)** are revisited by the Custom Chipset milestone's
   Agnus/beam-counter work, through an explicit line-count interface on
-  `am_timing_t`, never a hidden flag.
+  `am_timing_t`, never a hidden flag. — **SATISFIED at R0431 (ADR-0040
+  D3/D4), 2026-09-04.** The interface is explicit in all three
+  directions: the INPUT is a named setter (`am_timing_set_interlace`);
+  the LINE COUNT is the existing §15.7 query `am_timing_lines_per_frame`,
+  re-documented as "the CURRENT FIELD's line count"; and the FIELD TYPE
+  is a new §15.7 query, `am_timing_field_is_long`, so a caller asks
+  instead of inferring. `lof` is therefore not a hidden flag — it has a
+  public reader, and the chipset's VPOSR composition uses that reader
+  rather than the struct field. **H-1 is NOT discharged**: its phase is
+  unchanged and only its carrier moved (a flop, reset 0 — convention
+  C-IL4), and under LACE = 0 the flop and the parity are
+  indistinguishable because 262 is even, so no beam-counter observation
+  this milestone can make reaches the phase. Its trigger narrows to a
+  primary-source statement of the phase, or hardware evidence.
 - **Machine profiles (Sec 15.2)** absorb `AM_MACHINE_VIDEO_STANDARD` when
   they arrive; the standard then becomes profile data. — **This happened
   at R0394/ADR-0020.** The standard is profile data; the macro is gone.
