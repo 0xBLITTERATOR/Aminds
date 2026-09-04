@@ -1544,6 +1544,49 @@ target_link_libraries(test_sprite_dma PRIVATE aminds_machine)
 add_executable(test_audio_dma tests/machine/test_audio_dma.c)
 target_link_libraries(test_audio_dma PRIVATE aminds_machine)
 
+# R0432 - Real-Time Fidelity Recovery, RTF-3's first release: THE AUDIO
+# QUIESCENCE GATE (ADR-0041, RATIFIED by Francesco 2026-09-04 together
+# with the amendment to ADR-0029 D7 that the same act ratified).
+#
+# The release changes NOTHING a program can observe: a channel in state
+# 000, with its DMA off, whose period counter already equals its period
+# register, has its whole colour clock skipped, because the only thing
+# the ungated model does on that clock is `aud_percnt := aud_per` - an
+# assignment that is a no-op exactly when that third term holds. So the
+# suite does not assert new behaviour; it tries to FALSIFY the
+# equivalence, with three instruments.
+#
+# THE FIRST IS A NEW KIND OF ARTIFACT FOR THIS TREE'S MACHINE SUITES:
+# the AUDIO-STATE GOLDEN (ADR-0041 D4). Fifteen deterministic
+# scenarios, one record per colour clock, sixty-two fields per record -
+# the fourteen ADR-0029 D1 fields of all four channels, ADKCON,
+# DMACON's DMAEN+AUDxEN, INTREQ's four audio bits, dma_slot_taken and
+# the presented IPL. The files under tests/machine/frozen/ were
+# GENERATED FROM THE PRE-CHANGE ENGINE, in their own commit whose
+# parent is the last commit before any engine edit, and every later
+# build must reproduce them BYTE FOR BYTE. The oracle is a file written
+# by the code the change replaces, which is the one oracle this
+# implementation cannot influence. The `frozen` directory name is the
+# one tests/execution/frozen/rulez68k.golden already established.
+#
+# The second is the invariant in its two parts - SOUNDNESS (a set bit
+# implies its definition) at every colour clock, COMPLETENESS (the bit
+# equals the definition) at the end of every tick on which no write
+# landed after aud_tick's point - and the third is the named cases of
+# ADR-0041's obligations 5, 6 and 7 plus the reset value asserted
+# directly, which soundness alone cannot reach.
+#
+# The suite also carries a --generate <dir> mode: it IS the generator,
+# and with -DAM_R0432_PREGATE it compiles against an engine that has no
+# aud_quiet field, so the goldens are re-derivable from the parent
+# commit by anyone. AM_SOURCE_DIR is the test_cpu_move_matrix
+# precedent - validation machinery only; nothing in src/machine knows
+# this definition exists (Manifest Sec 15.7).
+add_executable(test_audio_quiescence tests/machine/test_audio_quiescence.c)
+target_link_libraries(test_audio_quiescence PRIVATE aminds_machine)
+target_compile_definitions(test_audio_quiescence
+    PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # R0416 - Custom Chipset: DISK DMA (ADR-0031, Accepted subject to
 # ratification after four Gate 2 attempts). The fixed grid's DISK region
 # ($07/$09/$0B - R0414's corrected anchors) gets its first consumer, and
@@ -2418,6 +2461,7 @@ add_test(NAME bitplane_dma COMMAND test_bitplane_dma)
 add_test(NAME copper COMMAND test_copper)
 add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME audio_dma COMMAND test_audio_dma)
+add_test(NAME audio_quiescence COMMAND test_audio_quiescence)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
@@ -2723,6 +2767,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_sprite_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - audio DMA, the four request-driven channels and the third engine class - test suite..."
     COMMAND $<TARGET_FILE:test_audio_dma>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the audio quiescence gate: the equivalence at every colour clock, against fifteen goldens the PRE-CHANGE engine wrote - test suite..."
+    COMMAND $<TARGET_FILE:test_audio_quiescence>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - disk DMA, the double-write arming interlock, the drive boundary and the first memory-writing DMA channel in the model - test suite..."
     COMMAND $<TARGET_FILE:test_disk_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
@@ -2847,7 +2893,8 @@ add_custom_target(verify
             test_memory_map test_cpu_dispatch_index test_cpu_dispatch_restore
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
-            test_copper test_sprite_dma test_audio_dma test_disk_dma
+            test_copper test_sprite_dma test_audio_dma test_audio_quiescence
+            test_disk_dma
             test_blitter test_denise_playfield test_denise_sprites
             test_denise_collisions test_interlace_timing
             test_serial_uart test_ports test_cia_serial
