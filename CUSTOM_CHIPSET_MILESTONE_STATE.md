@@ -640,13 +640,18 @@ reference (annotated there in place, 2026-09-04).
 | measured at | build content | wall clock | ns/CCK | speed |
 |---|---|---|---|---|
 | R0375 (2026-08-25) | CPU + memory | 5.095 s | 37.8 | 7.45× |
-| R0426 | + Agnus, Copper, blitter, CIAs, Paula engines (everything through the blitter) | 20.788 s | 154.2 | 1.82× |
-| 2026-09-03 (Francesco) | R0429-era build **without Denise** | ~47.5 s | ~352 | **~0.80×** |
+| R0425 (2026-09-03, Francesco; `releases/R0425_CPU_Prefetch_Queue/target/validation_report.md`) | CIAs, interrupts, Agnus, bitplane DMA, Copper, sprite/audio/disk DMA, serial UART, prefetch — no Blitter, no Denise | 20.788 s | 154.2 | 1.82× |
+| 2026-09-03 (Francesco) — **HYPOTHESIS H-P1, not evidence: no capture exists in the repository** | a build **without Denise** (exact commit unrecorded) | ~47.5 s | ~352 | ~0.80× — *discharge trigger: the first capture of the Research's M1 target session (R0431 baseline image); until then the remediation is justified on the recorded 1.82×, and the two diagnoses (eroded margin vs an open §4.5.1/§17.7 violation) stay distinct* |
 | R0431 (frozen 2026-09-04) — **HANDED OFF, awaiting Francesco's run** | + Denise (R0427–R0429), interlace timing | — | — | — |
 | 1.0× threshold | — | 38.000 s | 282 | 1.00× |
 
-Everything that landed after R0426 costs roughly 198 ns/CCK, measured
-with Denise absent. Francesco's ruling, recorded verbatim in substance:
+If H-P1 holds, everything that landed after the 20.788 s build costs
+roughly 198 ns/CCK, measured with Denise absent. **Label correction
+(2026-09-04, Research pre-flight):** the 20.788 s / 1.82× figure is
+R0425's target measurement of a build that already contained the CIAs,
+the interrupt backbone, Agnus, bitplane DMA, the Copper, sprite DMA,
+audio DMA, disk DMA, the serial UART and the prefetch queue — not
+"Agnus + CIA" — and the 7.45× is R0377's. Francesco's ruling, recorded verbatim in substance:
 this is a Historical Fidelity finding (Manifest §4.5.1, §17.7 — frame
 pacing, DMA slot timing, Copper timing and input responsiveness are
 fidelity requirements; §7.3 puts fidelity first), not an optimisation
