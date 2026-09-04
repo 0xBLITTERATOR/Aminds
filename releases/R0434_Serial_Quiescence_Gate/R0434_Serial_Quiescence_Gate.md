@@ -45,9 +45,9 @@ golden, not asserted.
 The R0362 guest (no serial traffic) runs with `ser_tick` returning at
 its first line on every colour clock; host `timed68k` falls by about
 the `NO_SERIAL` variant's 1.25 ns/CCK (the host under-weighs this
-engine; the target figure is the point); R0417's suite, its loopback
-harness and DiagROM's serial path produce byte-identical serial-state
-goldens.
+engine; the target figure is the point); R0417's suite, including its
+break loopback and its two-machine determinism run (the seam's heaviest
+client), produces byte-identical serial-state goldens.
 
 ## Completion criteria
 
@@ -70,5 +70,7 @@ Unchanged.
   the quoted sentence was the code comment's; C-1–C-8 (function name,
   CC-28, two empty sweep terms, the structural decision recorded, both
   reset paths, the host base, the 372-clock window, D2 precision).
-  Targeted second pass pending.
+  Attempt 2 (targeted) — PASS WITH CONDITIONS: the mechanism untouched
+  and re-derived; the two blockers' missed sites and six text conditions
+  applied. **Handed to Francesco for ratification.**
 - **Gate 3 / 4 / 5:** as R0432's, with the serial-state golden.

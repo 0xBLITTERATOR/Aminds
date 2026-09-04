@@ -11,7 +11,18 @@
   release's own; B-2 the ordering statement is ADR-0032 **D7**, not D6,
   and the sentence quoted was the CODE COMMENT's, not the ADR's;
   C-1–C-8 applied, marked "*attempt 1: Cn*"). Targeted second pass
-  pending on D4/D5 and the Amends clause. **Model, read from the settings files:** project
+  pending on D4/D5 and the Amends clause; **Gate 2 attempt 2** — targeted
+  blind Opus, `gate2_review_attempt2.md`, **PASS WITH CONDITIONS**:
+  D1–D3 untouched and re-derived (the 372-clock window, the 4/2 site
+  counts, the placement, `sizeof` measured unchanged with the byte
+  inserted — 8,056 / 1,319,000); B-1 and B-2 each left one or two sites
+  the first remediation missed — applied from the headline, not the
+  enumerated list, the failure the blast-radius rule exists for — closed
+  here; C-1–C-6 applied (group 8 not 7; the two-machine determinism run
+  adopted as the seam's heaviest scenario; the seam has no `src/`
+  caller; `ser_quiet`'s zero-hit criterion; the structural mechanism
+  re-justified on R0433's check (15) as the only precedent; the helpers
+  `|=`-only), marked "*attempt 2: Cn*". **Ratifiable.** **Model, read from the settings files:** project
   `.claude/settings.json` — `permissions` only; user file — `"model":
   "opus"` (Gates 0/1 on Opus: a rule-13 deviation, recorded under rule
   14; Gate 0 escalates Gates 2 and 3 to Opus). Release document:
@@ -92,16 +103,21 @@ column), each with its own line.
   &= ~1`.
 - **The RXD seam `am_chipset_serial_rx`** (the only writer of `ser_rxd`
   outside reset and init; the CPU cannot write it; *attempt 1: B-1* —
-  its only clients today are R0417's own suite and the DiagROM/loopback
-  harness: the keyboard path does NOT use it, it feeds CIA-A's SP/CNT
-  through `am_cia_serial_input`): `ser_quiet &= ~2`. Several
+  the seam has NO caller in `src/` at all — its only callers in the
+  repository are six sites in `tests/machine/test_serial_uart.c`, groups
+  1, 4 and 8; the keyboard path feeds CIA-A's SP/CNT through
+  `am_cia_serial_input` and the DiagROM instrument is TX-only — *attempt
+  2: C-3*): `ser_quiet &= ~2`. Several
   seam calls between two ticks each clear the bit; the next tick's arc
   compares the final level with `ser_rx_prev`, as the ungated model
   does.
 - **In `ser_tick`, immediately after each arc that ran, that half's bit
   is re-derived from its definition** (three compares for TX, two for
   RX) — one line after `ser_tx` and one after `ser_rx`; the arcs are
-  untouched. This is the only place a bit is SET.
+  untouched. This is the only place a bit is SET, and **the two helpers
+  are `|=`-only — they never clear** (*attempt 2: C-6*): each is entered
+  only when its bit is already 0, so "cleared in exactly two places"
+  (D5) is a statement about the source, checkable by grep.
 - **Reset and init** both set 0x03 with their own lines (D1; *attempt
   1: C-8* — init is a required sibling site, R0432's R-7 and R0433's
   R-2).
@@ -155,10 +171,13 @@ shape: commit 1 the suite with `--generate` and the goldens from the
 UNMODIFIED engine (parent = the last pre-edit commit, recorded), commit
 2 the gate. Scenarios: R0417's groups 2–7 as scenario functions
 (transmit end to end at 9600 baud, UARTBRK, receive end to end in both
-LONG modes, OVRUN, the interrupts, the PAL/NTSC timing pair); the loopback harness R0417's group 7 uses (`am_chipset_serial_tx` fed
-back into the seam every clock — the seam's heaviest client) as a
-scenario (*attempt 1: B-1* — the first draft named "the keyboard
-receive path", which never touches this seam); and this release's own: (i)
+LONG modes, OVRUN, the interrupts, the PAL/NTSC timing pair); R0417's group 8 as two scenarios (*attempt 1: B-1; attempt 2: C-1, C-2,
+O-2*): its break loopback (`am_chipset_serial_tx` fed back into the
+seam, 320 seam calls) and — the seam's heaviest client by two orders of
+magnitude, adopted as the strongest instrument available — its
+two-machine determinism run (70,824 seam calls per machine over one PAL
+frame, the level toggling every five clocks and a SERDAT write every
+2,003, both halves active); and this release's own: (i)
 100 idle frames; (ii) SERDAT written while idle, then $0000, then a
 second word before the first finishes; (iii) the last-bit interval — the
 TX bit 0 on EVERY clock of the final bit interval after the shifter
@@ -176,28 +195,34 @@ pin reads 0).
 **Files:** `include/aminds/am_chipset.h` (the field after `den_hist`;
 the engine's description), `src/machine/am_chipset.c` (`ser_tick`, the
 two re-derivation helpers, the SERDAT case, `am_chipset_serial_rx`,
-reset, init; the engine header's "every DMA channel off" and D6's
-"order … FREE" comments annotated, not deleted), a new
+reset, init; the engine header's "every DMA channel off" and the
+`ser_tick` comment's "order between them is FREE" annotated, not
+deleted — *attempt 2: B-2*), a new
 `tests/machine/test_serial_quiescence.c` with its generator mode, the
 goldens, `CMakeLists.txt`, the release folder, ADR-0032's annotation,
 the live register (`CUSTOM_CHIPSET_MILESTONE_STATE.md` §3d, interim);
 `src/hal/rpi4/main.c`/`mmu.h` ONLY if the measured `sizeof` changes
 (the reviewer measured it with the byte inserted: `am_chipset_t` 8,056
-and `am_machine_t` 1,319,000 unchanged — not expected to). **No new
-structural script, and the reason (*attempt 1: C-4*, R0433's standard
-that "no new check" is a conclusion to justify):** no serial structural
-script exists and creating a fourth engine script is new scope (§6.5);
-the precedent is R0432, which added a mask with a remote invalidation
-site to an engine without a script and pinned the constraint in its
-suite instead. The constraint is therefore PINNED IN THE NEW SUITE as a
-structural assertion over the source: `ser_quiet` is cleared in exactly
+and `am_machine_t` 1,319,000 unchanged — not expected to). **The structural mechanism, chosen explicitly (*attempt 1: C-4;
+attempt 2: C-5*):** the constraint is "`ser_quiet` cleared in exactly
 two places (the SERDAT case and `am_chipset_serial_rx`) and set in
 exactly four (`am_chipset_init`, `am_chipset_reset`, and the two
-re-derivation helpers, both called only from `ser_tick`). **No other
+`|=`-only re-derivation helpers, called only from `ser_tick`)". The
+project's ONLY precedent for a site-count constraint of that shape is
+R0433's `check_denise_structure.sh` check (15), a shell structural
+script; R0432 pinned its invalidation BEHAVIOURALLY (goldens and the
+invariant), not by a site count. No serial structural script exists and
+creating a fourth engine script is new scope (§6.5); so this release
+pins the constraint in the new suite as a source-text site count over
+`am_chipset.c` (the `AM_SOURCE_DIR` mechanism `test_cpu_move_matrix`
+already uses) — **the first such count inside a C suite for an engine
+flag, stated as such**, and the behavioural pin (goldens, invariant)
+stands beside it as R0432's did. **No other
 file.** No frozen suite changes — verified by the sweep, every term
-checked to match at least once in the file it is for (*attempt 1: C-3*:
-two of the first draft's terms matched nothing and would have reported
-a clean sweep falsely): `ser_tick`, `ser_quiet`, `at rest`, `hunting`,
+checked to match at least once in the file it is for — EXCEPT
+`ser_quiet`, whose validity criterion is ZERO hits before the edit: a
+name-collision check, the opposite instrument (*attempt 1: C-3; attempt
+2: C-4*): `ser_tick`, `ser_quiet`, `at rest`, `hunting`,
 `UARTBRK IS NOT HERE`, `every DMA channel off`, `order between them is`
 (the comment line-wraps before FREE), and the code patterns
 `am_chipset_serial_rx(`, `chipset->ser_rx_prev`, `chipset->ser_tx_cnt`,
@@ -249,9 +274,12 @@ in `test_serial_uart.c`, each to disposition).
   clear).** Rejected: a program may poll SERDATR without interrupts
   (DiagROM does, ADR-0032 D2's polling contract) and the receiver must
   catch a start edge whatever INTENA holds.
-- **(B) One bit for both halves.** Rejected: the keyboard bridge drives
-  the seam while the transmitter is at rest (and DiagROM transmits while
-  nothing is received); two bits let the idle half stay gated.
+- **(B) One bit for both halves.** Rejected: the two halves have
+  independent clients — a program transmitting (DiagROM, any SERDAT
+  poller) while nothing arrives on RXD, and, once a serial-input bridge
+  exists, a receiver active while the transmitter rests (today the seam
+  has no `src/` caller at all — *attempt 2: B-1*); two bits let the idle
+  half stay gated.
 - **(C) Gate the receiver on `ser_rx_cnt == 0` alone.** Rejected: the
   hunt writes `ser_rx_prev` every clock; without the equality term a
   pin change between ticks would be missed until the next tick that
@@ -269,8 +297,10 @@ in `test_serial_uart.c`, each to disposition).
 - An idle serial engine costs one load and one compare per colour
   clock; a transmitting or receiving half costs what it did plus two or
   three compares per clock.
-- ADR-0032 D6's "order between the halves is free" is re-verified and
-  kept; the engine header's "every DMA channel off" stays true.
+- The `ser_tick` comment's "order between them is FREE" is re-verified
+  and kept, and ADR-0032 D7's freedom among the engines is untouched
+  (*attempt 2: B-2*); the engine header's "every DMA channel off" stays
+  true.
 - One byte, expected in tail padding; the HAL figure measured, not
   predicted.
 - The serial-state golden joins the audio and Denise goldens under
