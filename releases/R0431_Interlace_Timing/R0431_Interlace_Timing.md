@@ -1,7 +1,13 @@
 # R0431 — Interlace timing: LACE, the long/short field flop (LOF), the NTSC line flop
 
-**Status:** **OPEN — ADR-0040 RATIFIED WITH CONDITIONS (C-R1, C-R2)
-2026-09-04; Gate 3 in progress.**
+**Status:** **FROZEN (Gate 5), 2026-09-04.** Gates 0–5 complete.
+ADR-0040 ratified with conditions C-R1/C-R2 and implemented per D1–D6;
+merged to main at dd550d6; verify 28,205 / 0 (`test_interlace_timing`
+109 checks). Host-side release; **obligation 11's bare-metal R0375
+measurement is HANDED OFF to Francesco and outstanding at the freeze**
+(commands in `tests/host/validation_report.md`; the figure goes to the
+state file's §3d). The clean ratified ADR text was produced at this
+gate; the attempt history is `docs/adr_history.md`.
 **Date opened:** 2026-09-04. Written at kickoff. **Milestone:** Custom
 Chipset — the release the component order left behind at R0429 and the
 discharge trigger of interpretation I-6 (open since R0409). **ADR:** a
@@ -125,13 +131,20 @@ suite already does).
 - **Gate 3:** Opus, on a release branch, within ADR-0040 D6's bounds.
 - **Gate 4:** independent re-run of full `verify`; report in
   `tests/host/validation_report.md`.
-- **Gate 4:** also obligation 11 — the image built and the R0375
-  capture/diff commands handed to Francesco; his wall clock and speed
-  multiple recorded in the validation report (host wall clock of the
-  same frozen guest recorded for context).
-- **Gate 5:** freeze; **the clean ratified text of ADR-0040** (decisions,
-  alternatives, consequences — the three-attempt history moved to
-  `docs/adr_history.md`, Francesco's ratification note); state file:
-  I-6 closed, H-1 row re-worded in both state files (the mechanism is a
-  flop; the phase stays open), the R0427 LOF row closed, C-IL1–C-IL5
-  rowed, ledger row, opener.
+- **Gate 3 (2026-09-04, complete):** Opus on
+  `release/r0431-interlace-timing`: specification, the 109-check suite
+  (ten groups, one per obligation 1–10), the implementation within D6's
+  bounds, the ADR annotations, the 1,039-hit sweep; deviations D-1
+  (`mmu.h`), D-2 (five sweep-found sites), D-3 (state files to Gate 5);
+  every listed mutation caught after two suite gaps were closed. Notes:
+  `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-04, complete):** independent verify 28,205 / 0;
+  obligations 1–10 mapped; bounds audited; obligation 11 handed off
+  with the R0375 commands (host context: 0.884× Debug, 4.446× Release
+  on the development host). Report: `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-04):** FROZEN. Merged to main (dd550d6). The clean
+  ratified text of ADR-0040; `docs/adr_history.md`; state files: I-6
+  closed, H-1 re-worded in both, the R0427 LOF row closed, C-IL1–C-IL5
+  rowed, the POT consequence and the obligation-11 hand-off rowed, §3d
+  row opened, ledger row, opener. The Custom Chipset milestone's chipset
+  work is complete.

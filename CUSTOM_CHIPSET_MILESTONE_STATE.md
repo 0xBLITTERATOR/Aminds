@@ -21,7 +21,16 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
-**Most recent freeze: R0430** (KEYMAP REACHABILITY CORRECTIVE — three
+**Most recent freeze: R0431** (INTERLACE TIMING — the master clock's
+first input: BPLCON0's LACE published on change by the bus, the field
+flop LOF alternating 313/312 (PAL) and 263/262 (NTSC) fields, the NTSC
+line alternation carried by a free-running flop per node004D's
+four-field pattern, VPOSR's LOF from the flop; I-6 DISCHARGED; ADR-0040
+ratified with conditions C-R1/C-R2 and frozen 2026-09-04; verify
+28,205/0; obligation 11's R0375 measurement HANDED OFF to Francesco —
+§3d; **the Custom Chipset milestone's chipset work is complete**: only
+the performance prompt Francesco announced and R-e of the Input work
+remain open in this file). Before it: **R0430** (KEYMAP REACHABILITY CORRECTIVE — three
 A500 keys no PC keyboard could produce, and the invariant that now
 forbids the whole class; frozen 2026-09-03 after Francesco confirmed
 End/Insert/Home on the board). Before it: **R0422 and R0424** (the Input work's two
@@ -37,17 +46,6 @@ sprite presence, the READ_EFFECT class's second member; the Denise
 phase's last element, F-SP11 closed, Annex A.1 condition 1 discharged;
 ADR-0039 ratified and frozen 2026-09-04; verify 28,096/0; the chipset
 component order is COMPLETE — the interlace-timing release remains).
-**Open now: R0431** (INTERLACE TIMING — LACE's field alternation
-313/312, 263/262 as a field flop in the master clock, LOF from the
-flop, the NTSC line alternation as a free-running flop per node004D's
-four-field pattern; the discharge of I-6; ADR-0040 drafted 2026-09-04,
-three blind Opus Gate 2 attempts — two full FAIL-with-bounded-
-remediation passes and one targeted pass on the POT disposition — all
-applied; the reviewer's standing statement PASS WITH CONDITIONS;
-**ADR-0040 RATIFIED WITH CONDITIONS by Francesco 2026-09-04** — C-R1 the
-release is measured with the frozen R0375 method (bare-metal, his
-execution), C-R2 step (0) publish-on-change; Gate 3 on Opus in
-progress; `releases/R0431_Interlace_Timing/`).
 Before it: **R0428** (DENISE SPRITES — eight comparator/serializer pairs
 on the window's own axis, attachment, the fixed and BPLCON2 priorities
 with node0159's cyclic case, the merge into the Display Representation
@@ -392,7 +390,7 @@ range is not an enumeration** — every live item is listed.
 
 | item | state | this milestone's involvement |
 |---|---|---|
-| **H-1** (NTSC long-line phase) | open; the LENGTHS were sourced at R0325 (`am_timing.c` quotes node004C verbatim) and **re-confirmed by R0409's record (F-AG11)**; the PHASE remains conventional, and the beam suite derives expectations from `am_timing_line_length()`, never asserting the phase as fact | phase: primary-source statement or hardware evidence |
+| **H-1** (NTSC long-line phase) | open; the LENGTHS were sourced at R0325 (`am_timing.c` quotes node004C verbatim) and **re-confirmed by R0409's record (F-AG11)**; the PHASE remains conventional, and the beam suite derives expectations from `am_timing_line_length()`, never asserting the phase as fact; **carrier changed at R0431: a free-running line flop (node004D's four-field pattern, F-IL3), reset 0 = R0325's phase convention; the phase itself remains conventional** | phase: a primary-source statement of the phase, or hardware evidence — the milestone's beam-counter work cannot reach it under LACE = 0, 262 being even |
 | **H-2** (intra-instruction bus placement) | open; **first real competitor exists since R0410** (bitplane theft), **second since R0411** (the Copper) | bus-trace evidence; the trace discriminates steal_wait from waits |
 | **H-3** (CPU slot phase / mis-phase wait) | open; **stressed since R0410** — the fetch engine denies real slots; `waits` keeps meaning mis-phase alone (steal_wait is the sibling, WIDENED at R0411 to count EITHER Agnus claimant; per-thief attribution deferred, named in ADR-0027) | bus-trace evidence on the two discriminated counters |
 | **H-6** (IACK duration + E phase) | **data-access half discharged at R0408** (per-phase table sourced: best 10 / worst 19 clocks, Appendix B read); **IACK half source-answered** (F-ES6: the vector fetch IS an E-synchronized cycle) with the model keeping X-C7's printed 44(5/3) as a **disclosed §24.3 deviation** (ADR-0024 D5) | resolution: a dedicated entry-timing release reusing the ESYNC mechanism — **the model runs SHORT by 6..15 clocks (3..7.5 CCK) per autovectored entry, one-sided, accumulating** (ADR-0024 D5); trigger: **no later than the Historical Boot milestone opens** (interrupt-heavy Kickstart code is where the bias accumulates); owner: the milestone release flow |
@@ -410,7 +408,7 @@ range is not an enumeration** — every live item is listed.
 | **DS-3/DS-4** | **NOT prefetch (corrected 2026-09-02, R0425 Gate 2 C1)** — DS-3 = X-P12 (MOVEM transfer loop, S-3, R0347 §5); DS-4 = X-P14 (S-4, R0349 §7, already discharged R0379) | do **NOT** discharge with DS-1; DS-3 with the MOVEM transfer-loop model, DS-4 already closed. See `CORRECTNESS_CAMPAIGN_STATE.md` DS-3/DS-4 rows |
 | **I-8 residui** (hex reading of node00A2's chip-ID values; bits 7-1 rendered 0 against the bus-residue node00A2 itself documents) | open, LOW consequence: the PAL reference machine reads $00 under any reading — only the NTSC constant and unobserved bits are touched | trigger: **any release that reopens VPOSR** (bitplane-DMA touches BPLCON0, not VPOSR — realistically the ECS scope opening, today outside Roadmap §12, or hardware evidence if ever admitted); owner: the milestone release flow |
 | **CC-13** (DMACON reset = 0, genuine silence verified twice) | open, **trigger FIRED at R0410**: the enables gate a real engine and reset-0 has its observable (no fetch until enabled — in suite) | further discharge: hardware evidence only |
-| **I-6** (LOF=0) | open; carrier BPLCON0 arrived at R0410, LACE stored-not-consumed | trigger: the interlace-timing release (impact until then: interlaced software sees a permanently-short frame and no LOF toggle); owner: the milestone release flow |
+| **I-6** (LOF=0) | **CLOSED — DISCHARGED at R0431 (ADR-0040 D1/D4):** the literal is the field flop, reset 0 (short); toggles under LACE from the next wrap; the base value's interpretive step is corroborated by node0085's Table 3-13 | trigger for the base value (the normal frame is the short field): hardware evidence; owner: the milestone release flow |
 | **I-7** (BBUSY/BZERO=0) | sourced at R0409 (node0123/0126) — **RETIRED at R0426**: DMACONR composes `dmacon \| BBUSY<<14 \| BZERO<<13` from the blitter's live scalars (ADR-0036 D8; ADR-0025 annotated) | closed |
 | **CC-14** (BPU=111 fetches nothing; clamp-to-6 weighed and rejected) | open | trigger: hardware evidence; owner: the milestone release flow; **the mid-line-BPU=7 edge clarified at ratification**: stops fetching at the next slot, the per-slot gate pattern |
 | **CC-15** (DDF windows inverted AFTER the hardware clamp claim nothing) | open | trigger: hardware evidence; owner: the milestone release flow |
@@ -481,7 +479,7 @@ range is not an enumeration** — every live item is listed.
 | **C-DN9** (BPLCON1 delay unit = one lores pixel = two hires periods in both modes) | convention, R0427 (D3) | trigger: hardware trace of hires scroll; owner: the milestone release flow |
 | **C-DN10** (F-DN7's fetch-to-display latency rendered as a fixed 6-period tap after the BPL1DAT landing, both resolutions — a labelled inference from node0072's 8.5/4.5 arithmetic; *R0428 Gate 0: Figure 6-9's text box says the $38 fetch is displayable at $45, 4.5 CCK later — a recorded outlier, the arithmetic and the standard DDF/DIW pairs govern, F-DS11 — the convention now stands over a corpus CONFLICT, not a silence*) | convention, R0427 (D3) | trigger: a hardware or Visual-derived trace of the first pixel against the BPL1DAT landing, OR a third primary statement placing the first pixel (R0428 Gate 2 C7 added the cheaper trigger); owner: the milestone release flow |
 | **Figure 6-9 not re-opened at R0427** — **CLOSED at R0428's Gate 0**: decoded in pure Python into two viewable halves and read; it carries a text box ("Five clocks … $38 → $45") that conflicts with R0427's F-DN7/C-DN10 by 4.5 colour clocks — recorded as a Family-B outlier against node0072's worked arithmetic (R0428 record F-DS11); C-DN10 unchanged, its row gains the source | closed, R0428 | closed |
-| **The hires listing's LOF = 1 arm is unreachable** (VPOSR's LOF reads 0 permanently under I-6; node02CD's VLOOP always loads $20050) | fact, R0427 | trigger: the interlace-timing release (I-6's own); owner: the milestone release flow |
+| **The hires listing's LOF = 1 arm is unreachable** (VPOSR's LOF reads 0 permanently under I-6; node02CD's VLOOP always loads $20050) | **CLOSED at R0431 — both arms reachable since R0431** (the R0427 harness's oracles are field-aware; `test_interlace_timing` group 5 exercises both) | — |
 | **C-DS1** (the sprite comparator and the display-window comparator share one lores beam axis — HSTART h displays from lores position h; only a ±1 pipeline offset stays conventional; chapter 4's "add 64" / "H = 128" prose is a recorded outlier — a halved window offset on an unhalved sprite axis; the Gate 1 draft's +65 was rejected at Gate 2 on node00B1/node006F, node02D2's "* 2" comment and sprite_move.asm's bounce limits) | convention, R0428 (ADR-0038 D3) | trigger: a hardware capture aligning a sprite's left edge with the window's; owner: the milestone release flow |
 | **C-DS2** (a match while a converter is still shifting reloads it) | convention, R0428 (D3) | trigger: hardware trace of a POS rewrite mid-shift; owner: the milestone release flow |
 | **C-DS3** (attached pair with one channel absent: the four-bit rule with the absent channel's bits 0 — node00C6's revert sentence generalised) | convention, R0428 (D3) | trigger: hardware capture; owner: the milestone release flow |
@@ -503,6 +501,13 @@ range is not an enumeration** — every live item is listed.
 | **C-CX8** (a playfield with no enabled planes is vacuously present on its own — the per-playfield reading of the all-disabled rule, a derivation from node0026's "enabled" plus the AND) | convention, R0429 (D3) | trigger: a hardware capture with one playfield's planes enabled and the other's all disabled; owner: the milestone release flow |
 | **An unprogrammed machine reads CLXDAT = $0001 from reset onward** (the reset window is OPEN — DIWSTRT = DIWSTOP = 0 gives HSTART 0…HSTOP 256, VSTART 0…VSTOP 256 — and CLXCON = 0 disables every plane, so PF1–PF2 is "continuous" during reset's own twenty colour clocks; proved by probe at Gate 2) | fact, R0429 | trigger: none — a standing fact any future whole-chipset memcmp across time must respect; owner: the milestone release flow |
 | **No early-out on the continuous collision path** (the all-disabled case is a fidelity requirement; ~908 evaluations per line accepted under §7.3) | fact, R0429 | trigger: none — a fidelity requirement; owner: the milestone release flow |
+| **C-IL1** (LACE is sampled at the field wrap only; the field in progress keeps the length it began with) | convention, R0431 (ADR-0040 D5) | trigger: a hardware trace of a mid-field BPLCON0 write shortening/lengthening the current field; owner: the milestone release flow |
+| **C-IL2** (the first field after the wrap that finds LACE = 1 is LONG, LOF 0 → 1; thereafter the flop toggles at every wrap — order sourced by node004D, anchoring to the wrap conventional) | convention, R0431 (D5) | trigger: hardware evidence of the opposite first field; owner: ditto |
+| **C-IL3** (at a wrap that finds LACE = 0 the flop is forced to 0, short; a long field in progress completes at 313/263) | convention, R0431 (D5) | trigger: hardware evidence; owner: ditto |
+| **C-IL4** (the NTSC line flop resets to 0 — line 0 of frame 0 short, H-1's inherited convention as the flop's reset value — and runs free across every wrap on both standards; PAL never consults it) | convention, R0431 (D5) | trigger: H-1's own — a primary-source statement of the phase, or hardware evidence; owner: ditto |
+| **C-IL5** (`am_timing_t.frame` counts FIELDS — one increment per wrap of either length) | naming convention, R0431 (D5), disclosed in the header | trigger: none; owner: ditto |
+| **The POT counter wraps in-screen in a 263-line NTSC field** (an open input's counter takes its 256th line boundary inside the field — the NTSC extension of the PAL in-screen wrap ADR-0033 ratified; sourced, node0186 "Nothing in the system prevents the counters from overflowing (wrapping past a count of 255)") | consequence, R0431 (ADR-0040 Consequences; ADR-0033 amended in place) | trigger and owner: ADR-0033's own residual row |
+| **Obligation 11 — the R0375 measurement of R0431 is HANDED OFF** (bare-metal, Francesco's alone; commands in `releases/R0431_Interlace_Timing/tests/host/validation_report.md`) | outstanding at the freeze, R0431 | trigger: Francesco's run — its figures go to §3d; owner: Francesco |
 | **Blast-radius sweeps: three false-positive families are named** (the CPU/dispatch "collision", 168 hits; ADR-0026's DMA-slot "collision", 3; the CPU addressing-mode "side effect", the bulk of the widened command's 872) and the standing rule "every function whose body a release edits has its own header comment re-read" — R0427/R0428/R0429's Gate 3 each found a function-header site no release-number grep reaches | lesson, R0429 | trigger: standing — every future blast-radius sweep; owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
 | **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
@@ -637,6 +642,7 @@ reference (annotated there in place, 2026-09-04).
 | R0375 (2026-08-25) | CPU + memory | 5.095 s | 37.8 | 7.45× |
 | R0426 | + Agnus, Copper, blitter, CIAs, Paula engines (everything through the blitter) | 20.788 s | 154.2 | 1.82× |
 | 2026-09-03 (Francesco) | R0429-era build **without Denise** | ~47.5 s | ~352 | **~0.80×** |
+| R0431 (frozen 2026-09-04) — **HANDED OFF, awaiting Francesco's run** | + Denise (R0427–R0429), interlace timing | — | — | — |
 | 1.0× threshold | — | 38.000 s | 282 | 1.00× |
 
 Everything that landed after R0426 costs roughly 198 ns/CCK, measured
@@ -685,6 +691,7 @@ two corpus properties worth not rediscovering.
 | **R0427** | DENISE PLAYFIELD: the machine's first pixels — six serializers loaded by BPL1DAT (plane 1 last in the frozen cell tables), a per-plane 64-bit history with the tap 6 + 2·d unifying the 8.5/4.5-CCK fetch-to-display latency and BPLCON1 scroll, the 32-colour table, single/dual/HAM/EHB selection, the display window and border, the Display Representation (last completed line, colour + planar code per hires period, double-buffered) and its accessor; the Exec §18.3 publication boundary DECIDED at Gate 2: option (b); Gate 2 FAIL ×3 (attempt 3 relaunched after an Opus session limit) then PASS WITH CONDITIONS; Gate 3 Opus — the three chapter-3 listings run as real 68000 programs, departure D-1 (the chipset tick is no longer a no-op), R-1–R-4; verify 27,801/0; ADR-0037 RATIFIED 2026-09-03 ("Continua"), FROZEN 2026-09-03 |
 | **R0428** | DENISE SPRITES: eight horizontal comparators and converter pairs on the window's own lores axis (offset 0 — the Gate 1 +65 rejected at Gate 2 on sprite_move.asm's bounce limits and the shared (0,0) axis), attachment as one four-bit object (node00C6's revert cases fall out), fixed sprite priority, BPLCON2 placements with node0159's cyclic case reproduced, the merge into the Display Representation + `den_spr` presence for R0429, the HAM hold on the playfield path, the DMA-off bar and manual mode emerging from reload-while-armed; Gate 2 FAIL ×2 then PASS WITH CONDITIONS; Gate 3 Opus — sprite_display.asm as a real program, D-1 (a sixth comment site), R-1–R-7, seventeen mutations caught; verify 27,997/0; ADR-0038 RATIFIED and FROZEN 2026-09-03 |
 | **R0429** | DENISE COLLISIONS: CLXCON ($098 WRITE) and CLXDAT ($00E READ_EFFECT, read-and-clear — the class's second member) computed per hires period inside `den_tick` from the planar code and the sprite presence (playfield presence = AND over enabled planes of bit == match value, vacuous when none; pairs even-always/odd-if-ENSP; the fifteen bits; window-gated C-CX1; ordering quantised to the colour clock C-CX3); the unprogrammed machine reads $0001 from reset (the reset window is open); Gate 2 FAIL ×2 (bounds enumerated not swept; the $0001 fact unpropagated) then PASS WITH CONDITIONS; Gate 3 Opus — sixteen mutations caught, the sweep re-run at 872 hits with a third false-positive family named; verify 28,096/0; ADR-0039 RATIFIED and FROZEN 2026-09-04 — the Denise phase and the chipset component order complete |
+| **R0431** | INTERLACE TIMING: the master clock's first input — BPLCON0's LACE published on change by the bus (step (0) of the per-CCK order, ADR-0015 D4 amended), the field flop `lof` (313/312, 263/262; `lof = lace ? lof ^ 1 : 0` at the wrap), the free-running NTSC line flop replacing vpos parity (node004D's four-field pattern discriminates; H-1's phase unchanged), VPOSR bit 15 through `am_timing_field_is_long`; I-6 DISCHARGED; Commodore's hires_playfield.asm exercises both LOF arms; three blind Opus Gate 2 attempts (two FAIL-bounded, one targeted on the POT disposition — struck as already sourced and ratified by ADR-0033); ADR-0040 RATIFIED WITH CONDITIONS (C-R1 the R0375 measurement, C-R2 publish-on-change) 2026-09-04; Gate 3 Opus — 109-check suite, every listed mutation caught after two suite gaps were closed, the sweep at 1,039 hits; verify 28,205/0; FROZEN 2026-09-04 with obligation 11 handed off; the chipset work of the milestone complete |
 
 ## 6. Input surface — keyboard (ADR-0034, DRAFT rev 1)
 
