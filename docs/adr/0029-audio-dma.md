@@ -138,6 +138,21 @@ storage reads, counters, interrupts, and the attach dataflow.
    decode table: AUDxLCH/LCL composing pairs; LEN/PER/VOL direct
    stores; **AUDxDAT's write is the machine's own event** (manual
    entry; holding-latch reload); ADKCON SET/CLR, ADKCONR read.
+
+   > **Annotated 2026-09-04 (R0432, ADR-0041; *attempt 2: O-3*).**
+   > "One spelling, three writers" — the CPU, a Copper MOVE and the
+   > channel's own DMA delivery all reaching one write case — became
+   > LOAD-BEARING FOR CORRECTNESS at R0432, having been a tidiness
+   > decision until then. The attach delivery composes its select in
+   > `aud_deliver` and goes through `am_chipset_custom_write`, so
+   > `aud_per` and `aud_vol` have exactly ONE non-reset writer each;
+   > that is what lets ADR-0041 D2's six-register invalidation rule
+   > catch a delivery into a quiescent channel with no rule of its
+   > own. A future release that "optimises" `aud_attach` into a direct
+   > store would break the quiescence gate silently — which is why
+   > that exact edit is one of R0432's Gate 3 mutations, and is
+   > caught. Nothing in D5 changes; what changes is what depends
+   > on it.
 6. **No arbiter, trace, bus or router change** — structural (odd
    slots; the delegation routes by offset; audio slots sit below
    the DDF clamp, so not even the bitplane engine can touch them —
@@ -167,6 +182,85 @@ storage reads, counters, interrupts, and the attach dataflow.
    evaluation, at `aud_tick`'s point**; the four channels touch
    disjoint INTREQ bits (7+x) and disjoint state, so their order
    among themselves is FREE — stated, not accidental.
+
+   > **AMENDED 2026-09-04 — the sentence above is WITHDRAWN, and this
+   > is a ratification act of its own** (Francesco, "i ratificate, go
+   > ahed", taken on the summary that presented ADR-0041 and this
+   > amendment together as two acts; R0432, ADR-0041's *attempt 2:
+   > C-1*). **The order among the four channels is ASCENDING and it is
+   > LOAD-BEARING.**
+   >
+   > What was wrong, and how it was found. The freedom claim rested on
+   > the disjointness of INTREQ bits, state and slots — all three of
+   > which are true — and on the code comment's own further reason
+   > for the one thing that DOES cross channels, the attach delivery:
+   > *"a back-up latch neither channel's arcs read within the same
+   > colour clock, because both are consumed at reload points of the
+   > receiving channel's own later arcs"*. That reason is FALSE. The
+   > receiving channel's **000 self-arc is a reload point and it is in
+   > the same colour clock**, and so is its own `percntrld` at
+   > 010→011. R0432's Gate 2 reviewer rebuilt the ungated engine with
+   > `aud_tick`'s loop REVERSED and changed nothing else: two
+   > attach-linked channels at equal periods — how a modulator drives
+   > its carrier — diverge on **321 of 600 colour clocks and never
+   > re-converge**, the receiving channel's exit from the main loop
+   > and every interrupt and fetch after it moving by hundreds of
+   > colour clocks. The difference is GUEST-OBSERVABLE.
+   >
+   > So the ordering was already load-bearing at R0413, in the
+   > ungated model, and this amendment records a fact rather than
+   > narrowing a freedom. R0432 adds a SECOND dependency on the same
+   > order: its quiescence mask is read PER ITERATION of `aud_tick`'s
+   > loop and never snapshotted, so channel x's delivery — which
+   > routes through `am_chipset_custom_write` and clears channel
+   > x + 1's bit there — lands before channel x + 1's own iteration
+   > reads the mask.
+   >
+   > **What survives unamended:** the disjointness of INTREQ bits,
+   > state and slots; `AUDxIP`'s live per-channel sampling at
+   > `aud_tick`'s point; the whole write-ordering contract above. The
+   > code comment giving the false reason is corrected in place
+   > (`src/machine/am_chipset.c`, `aud_tick`'s header).
+   >
+   > **Rowed as a convention, with an owner and a trigger** (Manifest
+   > §16.3), for the live register at R0432's freeze: *"`aud_tick`
+   > evaluates the four channels in ASCENDING order, and the order is
+   > load-bearing: channel x's attach delivery lands in the same
+   > colour clock as channel x + 1's reload arc, and R0432's
+   > quiescence mask is read per iteration | convention, R0413
+   > (unstated) / R0432 (stated; ADR-0029 D7 amended) | trigger:
+   > hardware evidence about the intra-colour-clock delivery/reload
+   > order — the AHRM does not settle the race, the four state
+   > machines being concurrent in hardware; owner: the milestone
+   > release flow."*
+   >
+   > **The reusable lesson, for the next release that leans on a
+   > claim like this one:** an engine's "the order among its
+   > channels/units is free" claim must be RE-TESTED, not inherited,
+   > by the first release that depends on it. R0432 found this one
+   > false the moment it leaned on it.
+   >
+   > **Annotated in the same act — the "no enable gate" reasoning
+   > this decision ratified is SHARPENED, not withdrawn** (ADR-0041's
+   > Amends section). `aud_tick`'s own comment records the absence of
+   > a gate as deliberate: *"AUDxON is a PER-CHANNEL condition on the
+   > arcs themselves … not a freeze switch like SPREN. A channel
+   > whose DMA is turned off in mid-output stays in the main loop
+   > until its own exit arc fires"* — node00E1's documented behaviour.
+   > **Every word of that stays true.** R0432 adds a gate that is
+   > keyed on QUIESCENCE, never on the enable: the channel's own
+   > state being 000, AND its DMA being off, AND its period counter
+   > already equalling its period register. A channel in the main
+   > loop with DMA off is not quiescent and runs to its own exit arc
+   > exactly as before (asserted, node00E1's case); a channel in 000
+   > whose AUDxON has just become true has had its bit cleared by the
+   > DMACON write itself, so its 000→001 arc runs on the next colour
+   > clock as before. What is skipped is a colour clock on which the
+   > ungated model performed exactly `aud_percnt := aud_per` and
+   > nothing else — no `changed`, no bus cycle, no interrupt, no
+   > other field — and the third term of the predicate is what makes
+   > that assignment a no-op. No arc, no action, and no encoding of
+   > D2 changes.
 8. **ADR-0008's HAL disposition (F-7 — the review half, discharged
    at rev 1's Gate 2 and recorded here):** the trigger ("a real
    reason to call a platform service") has NOT fired — this

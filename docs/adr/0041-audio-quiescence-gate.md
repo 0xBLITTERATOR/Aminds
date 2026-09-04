@@ -32,6 +32,87 @@
   Gate 0 escalates Gates 2 and 3 to Opus in their own right. Release
   document: `releases/R0432_Audio_Quiescence_Gate/R0432_Audio_Quiescence_Gate.md`.
 - **Date:** 2026-09-04.
+
+### Gate 3 annotation (2026-09-04) — appended, the ratified text above unchanged
+
+Recorded under Gate Model Policy rule 14. Branch
+`release/r0432-audio-quiescence-gate`, two commits (`d7e0a51` the
+goldens, `70c02ed` the gate), cut from `main` at `689e5e2`; not merged,
+not pushed, **not frozen** (Gates 4 and 5 remain separate). Full
+detail: `releases/R0432_Audio_Quiescence_Gate/docs/gate3_implementation_notes.md`;
+the specification, written before any code:
+`.../specs/audio_quiescence_implementation.md`.
+
+**Outcome.** D1–D5 implemented as ratified. Fifteen goldens generated
+from the pre-change engine and reproduced BYTE FOR BYTE afterwards
+(101,300 records, zero differences). `verify` 28,320/0 against a
+baseline of 28,205/0 at `main` — the delta is exactly the new suite's
+115 checks, so no frozen suite moved. R0413's 230 checks green and
+`test_audio_dma.c` unmodified. R0396 non-interference trace identical
+pre and post at both offsets (35,258 records each). R0365's guest
+bit-identity assertion unchanged (26,916,013 steps, 134,782,603 colour
+clocks). Host proxy: **8.602 s → 7.743 s** (median of three each,
+Release, same session), a saving of **6.37 ns/CCK of 63.82**, against
+D5 obligation 8's expectation of ≈ 7.0.
+
+**Deviations (rule 14).**
+
+- **D-1 — `am_chipset_init` gains the mask's line too, although D2
+  names reset only.** `am_chipset_init` does not call
+  `am_chipset_reset`; it memsets and then writes every field whose
+  canonical value is not zero (`pot_open`, `pot_pin`, `joy_pins`,
+  `ser_rxd`, `ser_rx_prev`). A mask of 0 after init would still be
+  SOUND and would converge after one colour clock, but D1's own
+  placement argument — two machines in the same state carry the same
+  mask — is what makes the sibling line necessary. Same file, same
+  field, one line. Its own mutation (M7) is in the table.
+- **D-2 — `src/hal/rpi4/main.c` and `mmu.h` are NOT edited.** D5 puts
+  them in bounds so that the MEASURED figure, whatever it is, is what
+  they state. Measured: `sizeof(am_machine_t)` **UNCHANGED at
+  1,319,000** and `sizeof(am_chipset_t)` at **8,056**, on host gcc, on
+  `aarch64-linux-gnu-gcc` and in the `aarch64-none-elf` cross build —
+  the byte lands in existing padding, confirming *attempt 2: C-4a*.
+  There was nothing to correct, and editing them would have been a
+  change with no reason.
+- **D-3 — the two state files are NOT touched at Gate 3.** D5's
+  §3d/live-register rows (the ascending-order convention, the RTF-3
+  target-figure row) are Gate 5 closure text by the release document's
+  own Gate plan. Recorded so Gate 5 does not find them half done.
+- **D-4 — one internal inconsistency in this ADR, disclosed rather
+  than silently resolved.** D4 names the goldens' home
+  `tests/machine/frozen/` twice, with the reason that closes *attempt
+  2: O-2*; D5's file list and Consequences still say
+  `tests/machine/golden/`, the pre-condition-pass wording. Gate 3 used
+  `tests/machine/frozen/` — the later, reasoned text. The two stale
+  mentions are Gate 5's clean-text step.
+
+**Renderings the ADR did not fix (§6.4, least invented state).** R-1
+the field's offset (after the audio block); R-2 the DMACON guard is one
+clause, not R0417's three, and why; R-3 the AUDx clear sits BEFORE the
+inner switch, the only position that covers AUDxDAT's early return;
+R-4 `aud_requiet` is a function, so the predicate exists exactly once;
+R-5 the golden's home (D-4 above); R-6 a scripted write lands before
+the colour clock's `am_bus_elapse` and the record is taken after it;
+R-7 the init line (D-1 above); R-8 the suite compiles under
+`-DAM_R0432_PREGATE` against an engine with no `aud_quiet`, which is
+how the goldens were produced and how anyone can re-derive them from
+the parent commit.
+
+**Mutations.** All twelve of D5 obligation 10's list applied and
+caught — nine by the goldens and the invariant, two by the direct
+reset/init checks, one by the compiler. **One survived on the first
+pass and exposed a test-authoring bug**: "reset leaving the mask 0" was
+invisible because the check was taken after `am_machine_reset`, whose
+CPU reset-vector fetches cost eight colour clocks and re-derive the
+mask before any assertion can see it. Fixed by asserting directly after
+`am_chipset_reset`, with no colour clock in between — which is what
+obligation 2's word "directly" means, and what *attempt 2: C-2*
+anticipated.
+
+**No MC68000 behaviour was uncertain at any point**; §6.4's
+stop-and-flag rule was not triggered. **No Bare-Metal Target Validation
+was performed or simulated** — obligation 9 remains owed to RTF-3's
+shared campaign, Francesco's session alone.
 - **Release:** R0432 (RTF-3's first release). Gate 0 record:
   `releases/R0432_Audio_Quiescence_Gate/docs/research_gate0.md` — every
   F-AQn cited below is defined there.

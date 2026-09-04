@@ -1797,6 +1797,58 @@ typedef struct am_chipset {
     uint8_t  aud_datpend[4];
 
     /*
+     * R0432 (ADR-0041 Decision 1) - THE QUIESCENCE MASK: bit x set iff
+     * channel x is QUIESCENT, which is DEFINED as
+     *
+     *     aud_state[x] == AM_CHIPSET_AUD_IDLE
+     *  && !aud_on(x)                            (DMAEN and AUDxEN, node0170)
+     *  && aud_percnt[x] == aud_per[x]
+     *
+     * and nothing else. It is a CACHE of that definition, never a
+     * decision of its own, and no register read can see it.
+     *
+     * WHY THE THIRD TERM IS IN THE PREDICATE, because it is the one a
+     * reader would leave out (Gate 2 attempt 1's B-1): the three exit
+     * arcs into 000 carry NO actions (ADR-0029 D2), and 011->000 fires
+     * AT perfin - so a channel can ENTER 000 with aud_percnt == 1, and
+     * the idle self-arc's percntrld on the NEXT colour clock is real
+     * work the ungated model performs. The reusable form of the
+     * finding: a quiescence predicate must include every equality the
+     * idle arc would restore, not merely the state and the enable.
+     * (The other two exits differ, and the difference is asserted:
+     * after 001->000 and 101->000 no arc between the 000->001 load and
+     * the exit touched aud_percnt, so the channel is quiescent on the
+     * exit clock itself - attempt 2's C-3.)
+     *
+     * THE INVARIANT HAS TWO PARTS AND THEY ARE NOT THE SAME STRENGTH
+     * (attempt 2's C-2). SOUNDNESS - a set bit implies its definition -
+     * holds at EVERY instant, and it is what the equivalence rests on.
+     * COMPLETENESS - the bit EQUALS the definition - holds at the end
+     * of any tick in which nothing wrote that channel's inputs after
+     * aud_tick's point (ADR-0029 D7's write-ordering contract puts a
+     * Copper MOVE later in the same colour clock). ADR-0041 D2's
+     * invalidation rules are deliberately OVER-APPROXIMATE - a
+     * value-neutral AUDxVOL write clears a bit whose definition is
+     * still true - and over-approximation is the safe direction: it
+     * costs one extra arc evaluation, never a missed one.
+     *
+     * WHY IT LIVES IN THE STRUCT: the cross-instance memcmp
+     * determinism suites compare WHOLE machines, and two machines in
+     * the same state must carry the same mask. That is the same
+     * argument that put dma_slot_taken, bpl_claimed and the other
+     * derived per-CCK scalars here at R0410-R0426.
+     *
+     * RESET AND INIT ARE BOTH 0x0F, and both are written explicitly:
+     * after either, every channel is in 000 (ADR-0029 D1's reset
+     * values), DMACON is 0 so AUDxON is false, and percnt == per == 0 -
+     * all three terms hold. am_chipset_init needs its own line for the
+     * reason pot_open/pot_pin/joy_pins/ser_rxd need theirs: init
+     * memsets and then writes every field whose canonical value is not
+     * zero, and it does not call am_chipset_reset.
+     */
+    uint8_t  aud_quiet;
+
+    /*
      * R0413 (ADR-0029 Decision 1): Paula's "Audio, disk, UART control"
      * register (node0012), the SET/CLR idiom's fourth subject and
      * ADKCONR's only content. Stored width AM_CHIPSET_ADKCON_MASK;
