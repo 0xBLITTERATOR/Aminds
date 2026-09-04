@@ -310,8 +310,11 @@ the state file).
 6. **Direct mode:** an AUDxDAT write with DMA off and no interrupt
    pending enters 010 inside the write and the interrupt lands on the
    same clock as before; a write with the interrupt pending sets
-   `aud_datpend` and the channel stays quiescent until INTREQ is
-   cleared AND the next write arrives (the entry is write-triggered).
+   `aud_datpend`; the channel then stays quiescent until the next
+   AUDxDAT write (the entry is write-triggered) OR until DMA is enabled
+   — and in that case the `datpend` left by the refused write drives
+   001→101 on the first clock with no word fetched, identically in both
+   models: ADR-0029's behaviour, not this release's (*attempt 2: C-5*).
 7. **AUDxPER while idle:** after the write `aud_percnt` is stale in
    both models; after the next tick it equals `aud_per` in both. **The
    three exits into 000, separately (*attempt 1: B-1; attempt 2: C-3*):**
