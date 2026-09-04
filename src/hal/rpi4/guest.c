@@ -177,6 +177,106 @@ static void pmu_set_type(unsigned i, uint64_t t)
     }
 }
 
+/* Session 2 (attribution.md Sec 7.4): the six event counters are 32
+ * bits wide and wrapped many times over a 140 s run in session 1. Each
+ * wrap sets the counter's bit in PMOVSSET/PMOVSCLR_EL0 (Arm ARM DDI
+ * 0487, D13); the step loop polls that register every 4096 machine
+ * steps - far more often than a counter can wrap twice (>= 2^32 events
+ * at ~1000 cycles per colour clock is > 4 M colour clocks) - and adds
+ * 2^32 per set bit to a software high word, then clears the bits. */
+static uint64_t g_pmu_wraps[6];
+
+static void pmu_poll_overflow(void)
+{
+    uint64_t ovs;
+    unsigned i;
+    __asm__ volatile("mrs %0, pmovsclr_el0" : "=r"(ovs));
+    if ((ovs & 0x3Fu) == 0u) {
+        return;
+    }
+    for (i = 0u; i < 6u; i++) {
+        if ((ovs & (1u << i)) != 0u) {
+            g_pmu_wraps[i]++;
+        }
+    }
+    __asm__ volatile("msr pmovsclr_el0, %0" :: "r"(ovs & 0x3Fu));
+}
+
+/* ---- the VideoCore mailbox, property channel 8: three read-only
+ * queries (BCM2711 firmware property interface as documented by the
+ * Raspberry Pi firmware wiki: get clock rate 0x00030002, get max clock
+ * rate 0x00030004, get throttled 0x00030046; clock id 3 = ARM). The
+ * buffer is in .bss, 16-byte aligned, and the D-cache lines are cleaned
+ * and invalidated around the call because the VideoCore reads RAM
+ * behind the ARM's cache. Bounded polls: a silent firmware costs a
+ * printed "no reply", never a hang. VERIFY on the board: this is the
+ * first mailbox use in this codebase. */
+#define MBOX_BASE   0xFE00B880u
+#define MBOX_READ   (*(volatile uint32_t *)(uintptr_t)(MBOX_BASE + 0x00u))
+#define MBOX_STATUS (*(volatile uint32_t *)(uintptr_t)(MBOX_BASE + 0x18u))
+#define MBOX_WRITE  (*(volatile uint32_t *)(uintptr_t)(MBOX_BASE + 0x20u))
+#define MBOX_FULL   0x80000000u
+#define MBOX_EMPTY  0x40000000u
+
+static volatile uint32_t g_mbox[16] __attribute__((aligned(16)));
+
+static void mbox_cache_sync(void)
+{
+    uintptr_t a = (uintptr_t)g_mbox;
+    __asm__ volatile("dc civac, %0" :: "r"(a) : "memory");
+    __asm__ volatile("dc civac, %0" :: "r"(a + 32u) : "memory");
+    __asm__ volatile("dsb sy" ::: "memory");
+}
+
+static int mbox_query(uint32_t tag, uint32_t id, uint32_t *out_a, uint32_t *out_b)
+{
+    uint32_t addr;
+    uint32_t polls;
+    g_mbox[0] = 8u * 4u;      /* buffer size in bytes */
+    g_mbox[1] = 0u;           /* request */
+    g_mbox[2] = tag;
+    g_mbox[3] = 8u;           /* value buffer size */
+    g_mbox[4] = 0u;           /* request/response code */
+    g_mbox[5] = id;
+    g_mbox[6] = 0u;
+    g_mbox[7] = 0u;           /* end tag */
+    mbox_cache_sync();
+    addr = (uint32_t)((uintptr_t)g_mbox & 0xFFFFFFF0u) | 8u;
+    for (polls = 0u; (MBOX_STATUS & MBOX_FULL) != 0u; polls++) {
+        if (polls > 1000000u) { return 0; }
+    }
+    MBOX_WRITE = addr;
+    for (polls = 0u; polls < 1000000u; polls++) {
+        if ((MBOX_STATUS & MBOX_EMPTY) == 0u) {
+            uint32_t r = MBOX_READ;
+            if ((r & 0xFu) == 8u && (r & 0xFFFFFFF0u) == (addr & 0xFFFFFFF0u)) {
+                mbox_cache_sync();
+                if (g_mbox[1] == 0x80000000u) {
+                    *out_a = g_mbox[5];
+                    *out_b = g_mbox[6];
+                    return 1;
+                }
+                return 0;
+            }
+        }
+    }
+    return 0;
+}
+
+static void pmu_print_clock(const char *when)
+{
+    uint32_t a = 0u, b = 0u;
+    uart0_puts("CLOCK ");
+    uart0_puts(when);
+    uart0_puts(": ARM rate ");
+    if (mbox_query(0x00030002u, 3u, &a, &b)) { put_dec_width(b, 0); } else { uart0_puts("no reply"); }
+    uart0_puts(" Hz, max ");
+    if (mbox_query(0x00030004u, 3u, &a, &b)) { put_dec_width(b, 0); } else { uart0_puts("no reply"); }
+    uart0_puts(" Hz, throttled ");
+    if (mbox_query(0x00030046u, 0u, &a, &b)) { put_hex32(a); } else { uart0_puts("no reply"); }
+    uart0_puts(" (bit0 under-voltage now, bit1 freq capped now, bit2 throttled now, bits16-18 have occurred)\n");
+}
+
 static void pmu_start(void)
 {
     uint64_t pmcr;
@@ -194,6 +294,11 @@ static void pmu_start(void)
         /* evtCount only; count at EL1 and EL0 (P = U = 0). */
         pmu_set_type(i, (uint64_t)k_pmu_events[i]);
     }
+    for (i = 0u; i < 6u; i++) {
+        g_pmu_wraps[i] = 0u;
+    }
+    __asm__ volatile("msr pmovsclr_el0, %0" :: "r"((uint64_t)0xFFFFFFFFu));
+    pmu_print_clock("at start");
     /* Enable the six event counters and the cycle counter. */
     __asm__ volatile("msr pmcntenset_el0, %0" :: "r"((uint64_t)0x8000003Fu));
     /* PMCR_EL0: E (enable) | P (reset event counters) | C (reset cycle
@@ -225,15 +330,19 @@ static void pmu_stop_and_print(uint64_t cck_total)
     uart0_puts("  per CCK ");
     put_dec_width(cck_total ? cycles / cck_total : 0u, 0);
     uart0_putc('\n');
+    pmu_poll_overflow();
+    pmu_print_clock("at end");
     for (i = 0u; i < 6u; i++) {
-        uint64_t v = pmu_read_ctr(i);
+        uint64_t v = pmu_read_ctr(i) + (g_pmu_wraps[i] << 32);
         uart0_puts("  ");
         uart0_puts(k_pmu_names[i]);
         uart0_putc(' ');
         put_dec_width(v, 0);
         uart0_puts("  per 1000 CCK ");
-        put_dec_width(cck_total ? (v * 1000u) / cck_total : 0u, 0);
-        uart0_putc('\n');
+        put_dec_width(cck_total ? (v / cck_total) * 1000u + ((v % cck_total) * 1000u) / cck_total : 0u, 0);
+        uart0_puts("  (wraps ");
+        put_dec_width(g_pmu_wraps[i], 0);
+        uart0_puts(")\n");
     }
 }
 #endif /* AM_RESEARCH_PMU */
@@ -307,6 +416,11 @@ int guest_run(am_machine_t *m)
             uart0_puts("[FAIL] step failed\n");
             return 2;
         }
+#ifdef AM_RESEARCH_PMU
+        if ((steps & 4095u) == 0u) {
+            pmu_poll_overflow();
+        }
+#endif
         if (m->cpu.pc == HOSTSTUB_ADDRESS) {
             char c = (char)(m->cpu.d[0] & 0xFFu);
 

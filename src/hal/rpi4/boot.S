@@ -95,6 +95,24 @@ primary_core:
     eret
 
 at_el1:
+#ifdef AM_RESEARCH_BOOTMARK
+    /* research/RealTime_Fidelity_Recovery session 2 ONLY: the boot
+     * marker. Four build-reserve images produced no output in session
+     * 1; this lights the ACT LED (GPIO 42 on the Raspberry Pi 4 - VERIFY
+     * on the board) from assembly, before any C code, so a dark LED
+     * means the image never reached _start and a lit LED with no UART
+     * text means C entry or uart0_init is where it stops. GPFSEL4 at
+     * 0xFE200010, bits 8:6 = 001 (output); GPSET1 at 0xFE200020, bit 10.
+     * kernel_main turns it OFF again right after uart0_init returns. */
+    ldr     x0, =0xFE200010
+    ldr     w1, [x0]
+    and     w1, w1, #~(7 << 6)
+    orr     w1, w1, #(1 << 6)
+    str     w1, [x0]
+    ldr     x0, =0xFE200020
+    mov     w1, #(1 << 10)
+    str     w1, [x0]
+#endif
     ldr     x0, =_stack_top
     mov     sp, x0
 

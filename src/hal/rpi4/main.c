@@ -327,6 +327,11 @@ void kernel_main(uint64_t entry_exception_level)
      * first output of the release, and if it does not appear the fault
      * is firmware, SD card or UART clock - exactly as in R0123. */
     uart0_init();
+#ifdef AM_RESEARCH_BOOTMARK
+    /* research session 2: the boot marker's second half - C entry and
+     * uart0_init both returned; ACT LED off (GPCLR1 0xFE20002C bit 10). */
+    *(volatile uint32_t *)(uintptr_t)0xFE20002Cu = (1u << 10);
+#endif
     uart0_puts("\n");
     uart0_puts("=== Aminds R0374 - Target Configuration ===\n");
 
