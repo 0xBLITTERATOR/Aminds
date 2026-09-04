@@ -38,6 +38,68 @@
   recorded under rule 14; Gate 0 escalates Gates 2 and 3 to Opus).
   Release document:
   `releases/R0433_Denise_Quiescence_Gate/R0433_Denise_Quiescence_Gate.md`.
+
+> **Gate 3 annotation, 2026-09-04 (implementation; the ratified text
+> above and the Decisions below are NOT rewritten).** Implemented on
+> `release/r0433-denise-quiescence-gate`, cut from `main` at `026a8d8`
+> (R0432's Gate 5 freeze — a documentation-only descendant of the
+> `86c01be` merge; `src/`, `include/` and `tests/` are byte-identical
+> between them). D4's two-commit shape was followed: `e0cfef8` carries
+> the suite and twenty-three goldens generated from the UNMODIFIED
+> engine, `d9381e4` the gate, `87c39ec` a twenty-fourth scenario (below),
+> and the goldens reproduce byte for byte. `verify` 28,462 [PASS] / 0
+> [FAIL], up 138 from `main`'s 28,324, all of it this release's own
+> checks. Four things Gate 4 should read as findings rather than as
+> confirmations:
+>
+> 1. **D5's "each is set in exactly two" is enforced as THREE.**
+>    `am_chipset_init` gains the two lines beside `am_chipset_reset`'s,
+>    because init does not call reset and D1's own placement argument
+>    (two machines in the same state carry the same flags) requires the
+>    sibling site — R0432's ratified deviation D-1, applied unchanged.
+>    The fifteenth structural check names all three functions. The
+>    CONSTRAINT the check exists for — one clear site per flag, at the
+>    right site, and a spelled reset line — is unchanged.
+> 2. **D5 obligation 10's "the `spr_out` term dropped … (iv-b)" was
+>    WRONG about its own witness, and mutation testing found it.** With
+>    the flag re-derived at the END of the `hpos == 0` tick, that tick's
+>    own q = 0 has already cleared the `spr_out` of any converter that
+>    finished earlier in the line, so at the only instant the
+>    re-derivation looks the term is unreachable — the mutation survived
+>    all five affected suites with zero failing checks. It is reachable
+>    on exactly one class of line: one whose SIXTEENTH SHIFT LANDS INSIDE
+>    THE BOUNDARY TICK. Scenario **(iv-b′)** was added to produce two
+>    such lines (HSTART 438, whose sixteenth shift is at q = 2 of clock
+>    226, and HSTART 440, whose sixteenth shift is at q = 2 of the next
+>    line's clock 0), its golden generated from the pre-change engine in
+>    a worktree at `026a8d8`; the mutation is then caught by the golden
+>    and by safety, and the separate mutation "re-derivation at the TOP
+>    of the `hpos == 0` tick" — which every other scenario also missed —
+>    is caught by liveness on the same scenario.
+> 3. **The HAL is NOT touched, by measurement.** `sizeof(am_machine_t)`
+>    is unchanged at 1,319,000 and `sizeof(am_chipset_t)` at 8,056 on
+>    host gcc and under the `aarch64-none-elf` cross build's own
+>    `_Static_assert`; `den_cur` is the last live byte at offset 8,048,
+>    so the two flags land in existing tail padding. **Erratum 3b's
+>    registered trigger ("the next release that touches
+>    `src/hal/rpi4/`") therefore does NOT fire** — stated, not silent.
+> 4. **The host figure (obligation 8), a FINDING and not a pass
+>    criterion.** `timed68k` Release, same host and session, three runs
+>    each, over the guest's 134,782,603 colour clocks: median **7.668 s
+>    → 3.255 s**, i.e. **56.89 → 24.15 ns/CCK, a saving of 32.74 ns/CCK
+>    (57.5 %)**, and 4.94× → 11.64× real Amiga speed. The `NO_DENISE`
+>    attribution variant's 42.19 ns/CCK is the ceiling, so the in-loop
+>    shape recovers **77.6 %** of it; the remainder is what D3's own
+>    Consequences predict — four iterations, four window tests, eight
+>    helper entries, twelve stores and four hold stores per gated clock.
+>    The guest's 26,916,013 steps and 134,782,603 colour clocks are
+>    BIT-IDENTICAL. Obligation 9's target figure remains owed to RTF-3's
+>    campaign and was not attempted.
+>
+> D4's `tests/machine/golden/` is read as `tests/machine/frozen/`, the
+> home R0432's Gate 5 froze into ADR-0041's clean text; the stale
+> mention here is Gate 5's clean-text step, not a Gate 3 edit.
+
 - **Date:** 2026-09-04.
 - **Release:** R0433 (RTF-3's second release). Gate 0 record:
   `releases/R0433_Denise_Quiescence_Gate/docs/research_gate0.md` —

@@ -271,6 +271,30 @@ behaviour unchanged (no sprite armed ⇒ playfield path = emitted).
 structural check (`den_hold` assigned from the playfield colour at
 exactly one site).
 
+> **Annotation, 2026-09-04 (R0433 Gate 3, ADR-0042 D3, applied in place
+> — this ADR is ratified and is not rewritten).** D3's pipeline gains a
+> SKIP PATH as the first statement of `den_sprites`, keyed on a derived
+> flag `den_spr_quiet` that is 1 exactly when every `spr_armed`, every
+> `spr_sr_left` **and every `spr_out`** is 0. Under that predicate no
+> converter can reload (none is armed), shift (none is loaded) or hold a
+> stale code, so D3's step 1 writes nothing, presence is 0, no object is
+> found and the resolver is never reached — the skip returns the
+> playfield colour with `*out_present = 0`, which is precisely what the
+> ungated body returns. **The `spr_out` term is the substantive
+> addition and it is not decorative:** the sixteenth shift latches the
+> last bit pair into `spr_out` in the SAME period it zeroes the counter,
+> and `spr_out` is cleared only at the next even q (C-DS10's mid-word
+> CTL write and C-DS7's line-crossing run both reach that state), so
+> without it a gated model would carry a code the ungated model clears
+> one period later. Gate 3's own mutation pass sharpened this further:
+> the term is reachable at the flag's re-derivation instant only when
+> the sixteenth shift lands INSIDE the `hpos == 0` tick, and a scenario
+> was added to produce exactly that line.
+>
+> The skip is INSIDE the helper, not at its call site, so D8's
+> single-call-site count (check 10) is untouched, and `den_tick` does
+> not become a second producer of presence.
+
 ### D5 — The Display Representation gains sprite presence; the merge is the only write
 
 `den_line[..][u]` receives D4's colour (the merged one); `den_code`
@@ -497,6 +521,18 @@ Gate 4 acceptance, white-box on the Display Representation:
 | C-DS8 | ATT, PF1P/PF2P/PF2PRI read per period (D3, D4) | hardware trace |
 | C-DS9 | the HAM hold follows the playfield path's colour, not the merged colour (D4) | a hardware capture of a HAM line with a sprite over it |
 | C-DS10 | a CTL write mid-shift stops further loads but lets the current sixteen bits finish (Figure 4-13's latch gates only the load; node00C8's "or to the screen" recorded as the outlier) (D3) | hardware trace of a CTL write during a sprite's sixteen pixels |
+
+> **Annotation, 2026-09-04 (R0433 Gate 3, ADR-0042 D3, applied in
+> place).** D5 is **satisfied UNCHANGED**. Presence is still recorded on
+> every period, window or not, per channel and not per pair (C-DS4): the
+> skip path writes `*out_present` BEFORE it returns, so a skipped period
+> records the 0 the ungated loop would have recorded, and `den_spr`
+> keeps its single assignment site inside the one bound guard (check 8).
+> The merge remains the only writer of the emitted colour, and the skip
+> returns `rgb` — the PLAYFIELD colour — never the local `sprite_rgb`,
+> which under the predicate is its initial 0 and would have painted
+> black over every idle line. That is one of ADR-0042 D5 obligation 10's
+> mutations, and it is caught by three suites at once.
 
 ## Alternatives considered and rejected
 

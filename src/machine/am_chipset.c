@@ -6444,6 +6444,19 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
  * one priority resolution per period, one collision evaluation per
  * period, one colour selected and one entry written per period.
  *
+ * SINCE R0433 (ADR-0042) THAT COST IS PAID ONLY WHERE IT BUYS
+ * SOMETHING, and the sentence above is re-read here under ADR-0039
+ * D5's standing rule rather than left to go quietly false. The four
+ * periods, the window test, the two helper entries, the three buffer
+ * writes and the hold still happen on EVERY colour clock; what is
+ * skipped, and only while the corresponding quiescence flag is set, is
+ * the work whose OUTPUT UNDER THAT FLAG'S PREDICATE IS A CONSTANT THE
+ * KEPT STEPS WRITE ANYWAY - the six shifts and taps (den_pf_quiet), the
+ * eight converter steps and the merge (den_spr_quiet), and the
+ * fifteen-bit evaluation whenever code and presence are both 0 (a
+ * closed form, gated or not). Nothing about WHAT a period computes
+ * changed; only WHEN it is computed.
+ *
  * WHAT IT READS: bplcon0 (HIRES, BPU, HOMOD, DBLPF), bplcon1
  * (PF1H/PF2H), bplcon2 (PF2PRI and, since R0428, PF2P/PF1P),
  * diwstrt/diwstop (both halves), den_color[], the eight channels'
@@ -6452,10 +6465,12 @@ static void blt_tick(am_chipset_t *chipset, const struct am_timing *timing,
  * (R0429, in den_collide), and - through den_load's two call sites only
  * - bpl_dat[]. Plus the timing's hpos and vpos.
  *
- * WHAT IT WRITES: only the ADR-0037 D1, ADR-0038 D1 and ADR-0039 D1
- * scalars - the last of those being clxdat, which den_collide ORs into
- * once per period. It never touches memory, the bus, an interrupt latch
- * or a claim scalar, which is precisely why D6 may place it anywhere
+ * WHAT IT WRITES: only the ADR-0037 D1, ADR-0038 D1, ADR-0039 D1 and -
+ * since R0433 - ADR-0042 D1 scalars; the last but one of those is
+ * clxdat, which den_collide ORs into once per period, and the last is
+ * the pair of quiescence flags, which NO REGISTER READ CAN SEE and on
+ * which no pixel depends. It never touches memory, the bus, an
+ * interrupt latch or a claim scalar, which is precisely why D6 may place it anywhere
  * after the fetch engine, the Copper and the sprite channels: it claims
  * nothing, so it can deny nobody, and the derive block after it has
  * nothing to derive from it.
@@ -6710,7 +6725,13 @@ static uint16_t den_colour(const am_chipset_t *chipset, uint8_t b, uint8_t *out_
  *
  * WHAT IT WRITES: only spr_sr_a, spr_sr_b, spr_sr_left and spr_out.
  * The presence byte and the merged colour leave through the return
- * value and *out_present; den_tick does the emitting.
+ * value and *out_present; den_tick does the emitting. SINCE R0433
+ * (ADR-0042 D3) IT MAY ALSO WRITE NONE OF THEM: the skip at the head of
+ * the function returns the playfield colour with presence 0 when
+ * den_spr_quiet says every converter is unarmed, unloaded and holding
+ * nothing - which is the state the ungated body would have left them
+ * in. The skip is inside this function and not at its call site, so
+ * check (10)'s single-call-site count is untouched.
  *
  * WHY A HELPER AND NOT A SECOND ENGINE AFTER den_tick (ADR-0038's
  * Alternatives): a separate pass would walk 908 periods a second time
