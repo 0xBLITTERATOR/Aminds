@@ -1,6 +1,11 @@
 # ADR-0039 — Denise, part 3: collision detection (CLXCON / CLXDAT)
 
-- **Status:** **Proposed** — Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+- **Status:** **RATIFIED by Francesco, 2026-09-04** — his reply
+  "continua" to the ratification summary that presented this ADR as the
+  only pending decision after attempt 3's PASS WITH CONDITIONS (the
+  same form as his ADR-0037 and ADR-0038 ratifications; recorded
+  verbatim so the reading is his to correct). Gate 3 follows on Opus
+  within D5's bounds. History: Gate 1 draft 2026-09-03; **Gate 2 attempt 1
   (blind Opus, `releases/R0429_Denise_Collisions/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — two blockers B1–B2 (the D5
   site list enumerated not swept; the reset-state consequence never
@@ -16,8 +21,7 @@
   blockers, eleven conditions C1–C11, all applied and marked "*attempt 3
   Cn*"; attempt 2's items verified closed item by item; the sweep, the
   fifteen bits, the $0001 reset state and the Copper gate re-derived
-  independently.** Awaiting Francesco's ratification (Manifest §4.1,
-  §6.3).
+  independently.** Ratified as above (Manifest §4.1, §6.3).
   Model: drafted on the session's model; Gate 0's dependency analysis
   escalates Gates 2 and 3 to Opus. Release document:
   `releases/R0429_Denise_Collisions/R0429_Denise_Collisions.md`.

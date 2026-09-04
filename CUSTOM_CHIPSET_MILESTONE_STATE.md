@@ -1228,8 +1228,9 @@ record's A-iv-ter method shown; C7 residual hits and ADR-0026's F-BP6
 DMA-slot "collision" family named; C8 "exhaustive" dropped; C9 the
 release document's "displayed pixel" → "in-window period"; C10 the
 per-playfield vacuous case labelled a derivation, C-CX8; C11 C-CX1 vs
-Annex A.1's rectangle test distinguished) — STOPPED, AWAITING
-FRANCESCO'S RATIFICATION OF ADR-0039.** The Denise phase's last element:
+Annex A.1's rectangle test distinguished) — ADR-0039 RATIFIED by
+Francesco 2026-09-04 ("continua", in reply to the ratification summary,
+recorded verbatim); Gate 3 IN PROGRESS on Opus.** The Denise phase's last element:
 CLXCON ($098) and CLXDAT ($00E, the window's second READ_EFFECT register)
 computed per hires period inside `den_tick` from R0427's planar codes and
 R0428's per-channel presence — the machine-visible effect Exec §18.3
