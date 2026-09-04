@@ -1,11 +1,12 @@
 # R0429 — Denise, part 3: collision detection (CLXCON / CLXDAT)
 
-**Status:** **OPEN — Gate 2 REVIEW COMPLETE 2026-09-03, awaiting
-Francesco's ratification of ADR-0039.** Gate 0 complete; Gate 1 ADR-0039
-drafted; Gate 2 attempts 1 and 2 (blind Opus) FAIL with bounded
-remediation, both remediated; attempt 3 PASS WITH CONDITIONS (eleven
-text conditions, applied). The third and last release of the Denise
-phase. **Date opened:** 2026-09-03. Written at kickoff (Manifest §30.3).
+**Status:** **FROZEN (Gate 5), 2026-09-04.** Gates 0–5 complete. CLXCON
+and CLXDAT are live per ADR-0039 D1–D4, merged to main at 32efb6b, full
+verify green (28,096 assertions, 0 failures; `test_denise_collisions` 95
+checks). Host-side only; no bare-metal step. The Denise phase's third and
+last release: ADR-0028's F-SP11 list is closed and Annex A.1's condition
+1 is discharged in the machine. ADR-0039 ratified 2026-09-04
+("continua"). **Date opened:** 2026-09-03. Written at kickoff.
 **Milestone:** Custom Chipset. **ADR:** a new ADR (Gate 1), blind-reviewed
 (Gate 2), ratified before implementation (§4.1, §6.3). **Model policy:**
 decided once by Gate 0's dependency analysis (below): Opus for Gates 2
@@ -90,5 +91,19 @@ Unchanged.
   method; C7 residual hits and a second false-positive family; C8 the
   "exhaustive" heading; C9 this document's "displayed pixel"; C10 the
   per-playfield vacuous case as C-CX8; C11 C-CX1 vs Annex A.1's
-  rectangle test), applied. Now: Francesco's ratification — the
-  release's only pause. **Gate 3/4/5:** as R0428.
+  rectangle test), applied. ADR-0039 RATIFIED 2026-09-04.
+- **Gate 3 (2026-09-04, complete):** Opus on `release/r0429-denise-collisions`:
+  specification, the 95-check suite (ten groups), three structural
+  checks, the implementation inside D5's bounds; the sweep re-run (872
+  hits under the widened command — D-1; a third false-positive family,
+  the addressing-mode "side effect" — D-2; eight residual hits left as
+  written — D-3); renderings R-1–R-6 (R-5: untimed bracketing reads
+  through the read-effect entry point); sixteen mutations all caught;
+  four test-authoring bugs recorded. Notes:
+  `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-04, complete):** independent re-run of full
+  `verify`: 28,096 pass, 0 fail; every obligation mapped; bounds audited
+  by diff; no departure. Report: `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-04):** FROZEN. Merged to main (32efb6b). The
+  chipset component order (CIA A → CIA B → Agnus → Copper → Paula →
+  Blitter → Denise) is complete; the interlace-timing release remains.

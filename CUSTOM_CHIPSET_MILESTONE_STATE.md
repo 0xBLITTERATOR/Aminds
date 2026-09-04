@@ -31,12 +31,18 @@ them on the board; the whole path from a USB keypress to the CIA-A
 model now exists and is validated on real hardware, and only **R-e**,
 binding the keyboard into a running machine, remains of the Input
 work). The chipset component order's own last frozen release, and the
-resumption point for it: **R0428** (DENISE SPRITES — eight comparator/
-serializer pairs on the window's own axis, attachment, the fixed and
-BPLCON2 priorities with node0159's cyclic case, the merge into the
-Display Representation plus a per-period sprite-presence buffer for
-R0429; ADR-0038 ratified and frozen 2026-09-03; verify 27,997/0; no new
-constant; conventions C-DS1–C-DS10 below). Before it: **R0427** (DENISE
+resumption point for it: **R0429** (DENISE COLLISIONS — CLXCON/CLXDAT
+computed per hires period in the machine from the planar codes and
+sprite presence, the READ_EFFECT class's second member; the Denise
+phase's last element, F-SP11 closed, Annex A.1 condition 1 discharged;
+ADR-0039 ratified and frozen 2026-09-04; verify 28,096/0; the chipset
+component order is COMPLETE — the interlace-timing release remains).
+Before it: **R0428** (DENISE SPRITES — eight comparator/serializer pairs
+on the window's own axis, attachment, the fixed and BPLCON2 priorities
+with node0159's cyclic case, the merge into the Display Representation
+plus a per-period sprite-presence buffer for R0429; ADR-0038 ratified
+and frozen 2026-09-03; verify 27,997/0; no new constant; conventions
+C-DS1–C-DS10 below) and **R0427** (DENISE
 PLAYFIELD — the machine's first
 pixels: ADR-0037 ratified 2026-09-03, implemented on Opus, frozen the
 same day — six serializers loaded by BPL1DAT, the history tap for the
@@ -468,7 +474,7 @@ range is not an enumeration** — every live item is listed.
 | **C-DS1** (the sprite comparator and the display-window comparator share one lores beam axis — HSTART h displays from lores position h; only a ±1 pipeline offset stays conventional; chapter 4's "add 64" / "H = 128" prose is a recorded outlier — a halved window offset on an unhalved sprite axis; the Gate 1 draft's +65 was rejected at Gate 2 on node00B1/node006F, node02D2's "* 2" comment and sprite_move.asm's bounce limits) | convention, R0428 (ADR-0038 D3) | trigger: a hardware capture aligning a sprite's left edge with the window's; owner: the milestone release flow |
 | **C-DS2** (a match while a converter is still shifting reloads it) | convention, R0428 (D3) | trigger: hardware trace of a POS rewrite mid-shift; owner: the milestone release flow |
 | **C-DS3** (attached pair with one channel absent: the four-bit rule with the absent channel's bits 0 — node00C6's revert sentence generalised) | convention, R0428 (D3) | trigger: hardware capture; owner: the milestone release flow |
-| **C-DS4** (presence per channel = its own code ≠ 0, attach or not, recorded every period, window-independent) | model choice, R0428 (D3, D5) | trigger: R0429's Gate 0 decides the window question for collision; owner: the R0429 release |
+| **C-DS4** (presence per channel = its own code ≠ 0, attach or not, recorded every period, window-independent; its window question answered by C-CX1 at R0429 — the convention itself stays live, tested by R0429's obligation 3) | model choice, R0428 (D3, D5), re-rowed R0429 | trigger: a hardware capture of an attached pair's presence under collision; owner: the milestone release flow |
 | **C-DS5** (mid-line POS/CTL/DATA/DATB/BPLCON2 writes take effect at the next period) | convention, R0428 (D2) | trigger: hardware trace; owner: the milestone release flow |
 | **C-DS6** (no separate sprite pipeline latency — sprite/playfield registration rests on C-DS1 + R0427's C-DN10 together) | convention, R0428 (D3) | trigger: hardware trace of a sprite's edge against a bitplane edge (tests the sum); owner: the milestone release flow |
 | **C-DS7** (a sprite crossing the line's end continues into the next line's first positions — no line-end reset) | convention, R0428 (D3) | trigger: hardware capture of a sprite matched near the line's end; owner: the milestone release flow |
@@ -476,7 +482,17 @@ range is not an enumeration** — every live item is listed.
 | **C-DS9** (the HAM hold follows the playfield path's colour, not the merged colour — node008F's literal "color of the pixel immediately to the left" overridden by its own "color output circuitry" placement and Figure 4-13's "to video priority"; ADR-0037 C-DN2 annotated) | convention, R0428 (D4) | trigger: a hardware capture of a HAM line with a sprite over it; owner: the milestone release flow |
 | **C-DS10** (a CTL write mid-shift stops further loads but lets the current sixteen bits finish — Figure 4-13's latch gates only the load; node00C8's "or to the screen" the recorded outlier) | convention, R0428 (D3) | trigger: hardware trace of a CTL write during a sprite's sixteen pixels; owner: the milestone release flow |
 | **Release-number sweeps miss function-header comments** (R0427's and R0428's Gate 3 each found a sixth site — a block comment describing a function's inputs/outputs carries no release number; sweep for the function's name too) | lesson, R0428 | trigger: standing — every future blast-radius sweep; owner: the milestone release flow |
-| **F-SP11 after R0428**: elements 1, 2 discharged at R0428, element 3 at R0426, element 4 half (BPLCON2 placements) at R0428 — **CLXCON/CLXDAT remain, R0429's** (ADR-0028 annotated) | status, R0428 | trigger: R0429; owner: the R0429 release |
+| **F-SP11 — CLOSED at R0429**: elements 1, 2 (R0428), 3 (R0426), 4 (BPLCON2 placements R0428; CLXCON/CLXDAT R0429) all discharged; ADR-0028 D6 and C-13 annotated | closed, R0429 | closed |
+| **C-CX1** (collisions register only where the display window is open — a convention over a silence; the bit-exact planar test is GATED by the window, not replaced by a rectangle test) | convention, R0429 (ADR-0039 D3) | trigger: hardware capture of two sprites overlapping in the border; owner: the milestone release flow |
+| **C-CX2** (a bit is set in the hires period the overlap occurs and readable from the next CPU access) | convention, R0429 (D3) | trigger: hardware trace; owner: the milestone release flow |
+| **C-CX3** (collision/read ordering quantised to the colour clock — a CPU read sees and clears the bits as of the end of the last completed colour clock, never mid-clock; a disclosed divergence of granularity from per-pixel hardware) | convention, R0429 (D3) | trigger: a hardware trace of a CLXDAT read landing between two pixel positions of one colour clock; owner: the milestone release flow |
+| **C-CX4** (reset: CLXCON = CLXDAT = 0) | convention, R0429 (D1) | trigger: a source stating otherwise; owner: the milestone release flow |
+| **C-CX6** (a plane above BPU has no "bits present" for collision — R0427's masked code, C-DN3's family) | convention, R0429 (D3) | trigger: hardware capture of a collision against a plane outside BPU whose latch holds data; owner: the milestone release flow |
+| **C-CX7** (attachment does not alter collision: each channel by its own bits under ENSP) | convention, R0429 (D3) | trigger: hardware capture of an attached pair against a playfield with ENSP clear; owner: the milestone release flow |
+| **C-CX8** (a playfield with no enabled planes is vacuously present on its own — the per-playfield reading of the all-disabled rule, a derivation from node0026's "enabled" plus the AND) | convention, R0429 (D3) | trigger: a hardware capture with one playfield's planes enabled and the other's all disabled; owner: the milestone release flow |
+| **An unprogrammed machine reads CLXDAT = $0001 from reset onward** (the reset window is OPEN — DIWSTRT = DIWSTOP = 0 gives HSTART 0…HSTOP 256, VSTART 0…VSTOP 256 — and CLXCON = 0 disables every plane, so PF1–PF2 is "continuous" during reset's own twenty colour clocks; proved by probe at Gate 2) | fact, R0429 | trigger: none — a standing fact any future whole-chipset memcmp across time must respect; owner: the milestone release flow |
+| **No early-out on the continuous collision path** (the all-disabled case is a fidelity requirement; ~908 evaluations per line accepted under §7.3) | fact, R0429 | trigger: none — a fidelity requirement; owner: the milestone release flow |
+| **Blast-radius sweeps: three false-positive families are named** (the CPU/dispatch "collision", 168 hits; ADR-0026's DMA-slot "collision", 3; the CPU addressing-mode "side effect", the bulk of the widened command's 872) and the standing rule "every function whose body a release edits has its own header comment re-read" — R0427/R0428/R0429's Gate 3 each found a function-header site no release-number grep reaches | lesson, R0429 | trigger: standing — every future blast-radius sweep; owner: the milestone release flow |
 | **SRC-3** (SPRxCTL bit 3: ch.4 prints "6-3 make zero", Appendix A prints "06-04 X" with NO bit-3 row) | recorded, not modelled — the raw word is stored, R0412 | trigger: any release that consumes bit 3; owner: the milestone release flow |
 | **Sprite stored-not-consumed state** (`spr_armed`, HSTART, ATT, SPRxDATA/DATB contents — write semantics live, video meaning absent; the LACE/I-6 precedent) | stored at R0412 | trigger: the Denise-phase serializer release consumes them; owner: the milestone release flow |
 | **Sprite trace gap** (no bus-trace representation; steal_wait cannot carry it — sprites never contend with the CPU) | deferred at R0412 (ADR-0028 C-15) | trigger: the blitter release needs "was the odd slot REQUESTED" (node012B's open-slot rule) and owns the request-scalar decision; owner: the blitter release |
@@ -628,6 +644,7 @@ two corpus properties worth not rediscovering.
 | **R0430** | KEYMAP REACHABILITY CORRECTIVE (to R0424, frozen — not edited): Francesco asked where HELP was mapped, and it was on HID usage 0x75, which IS named "Keyboard Help" and which no PC keyboard has or sends; an audit then found the numpad ( and ) with no HID source at all. Three unreachable A500 keys, one shape — the table had been checked exhaustively for saying the right thing and never once for being TYPABLE. Assignments (Francesco's, adapter positions not ground truth): HELP → End, KP ( → Insert, KP ) → Home. The real deliverable is the REACHABILITY INVARIANT in `test_am_keymap`: every A500 raw code must be producible by a key a PC keyboard actually has, counting key-slot usages 0x04–0x65 and modifier bits 0–6 only — **bit 7 (Right GUI) explicitly excluded**, which is what makes the invariant catch R0424's own reset-combo defect instead of blessing it. Four mutations, all caught; verify 143/143 (re-run at the freeze on a clean `main` worktree); three-key on-device check PASS 2026-09-03; FROZEN 2026-09-03 |
 | **R0427** | DENISE PLAYFIELD: the machine's first pixels — six serializers loaded by BPL1DAT (plane 1 last in the frozen cell tables), a per-plane 64-bit history with the tap 6 + 2·d unifying the 8.5/4.5-CCK fetch-to-display latency and BPLCON1 scroll, the 32-colour table, single/dual/HAM/EHB selection, the display window and border, the Display Representation (last completed line, colour + planar code per hires period, double-buffered) and its accessor; the Exec §18.3 publication boundary DECIDED at Gate 2: option (b); Gate 2 FAIL ×3 (attempt 3 relaunched after an Opus session limit) then PASS WITH CONDITIONS; Gate 3 Opus — the three chapter-3 listings run as real 68000 programs, departure D-1 (the chipset tick is no longer a no-op), R-1–R-4; verify 27,801/0; ADR-0037 RATIFIED 2026-09-03 ("Continua"), FROZEN 2026-09-03 |
 | **R0428** | DENISE SPRITES: eight horizontal comparators and converter pairs on the window's own lores axis (offset 0 — the Gate 1 +65 rejected at Gate 2 on sprite_move.asm's bounce limits and the shared (0,0) axis), attachment as one four-bit object (node00C6's revert cases fall out), fixed sprite priority, BPLCON2 placements with node0159's cyclic case reproduced, the merge into the Display Representation + `den_spr` presence for R0429, the HAM hold on the playfield path, the DMA-off bar and manual mode emerging from reload-while-armed; Gate 2 FAIL ×2 then PASS WITH CONDITIONS; Gate 3 Opus — sprite_display.asm as a real program, D-1 (a sixth comment site), R-1–R-7, seventeen mutations caught; verify 27,997/0; ADR-0038 RATIFIED and FROZEN 2026-09-03 |
+| **R0429** | DENISE COLLISIONS: CLXCON ($098 WRITE) and CLXDAT ($00E READ_EFFECT, read-and-clear — the class's second member) computed per hires period inside `den_tick` from the planar code and the sprite presence (playfield presence = AND over enabled planes of bit == match value, vacuous when none; pairs even-always/odd-if-ENSP; the fifteen bits; window-gated C-CX1; ordering quantised to the colour clock C-CX3); the unprogrammed machine reads $0001 from reset (the reset window is open); Gate 2 FAIL ×2 (bounds enumerated not swept; the $0001 fact unpropagated) then PASS WITH CONDITIONS; Gate 3 Opus — sixteen mutations caught, the sweep re-run at 872 hits with a third false-positive family named; verify 28,096/0; ADR-0039 RATIFIED and FROZEN 2026-09-04 — the Denise phase and the chipset component order complete |
 
 ## 6. Input surface — keyboard (ADR-0034, DRAFT rev 1)
 
@@ -1230,7 +1247,19 @@ release document's "displayed pixel" → "in-window period"; C10 the
 per-playfield vacuous case labelled a derivation, C-CX8; C11 C-CX1 vs
 Annex A.1's rectangle test distinguished) — ADR-0039 RATIFIED by
 Francesco 2026-09-04 ("continua", in reply to the ratification summary,
-recorded verbatim); Gate 3 IN PROGRESS on Opus.** The Denise phase's last element:
+recorded verbatim); Gate 3 COMPLETE 2026-09-04 (Opus, branch
+`release/r0429-denise-collisions`, merged 32efb6b); Gate 4 COMPLETE
+2026-09-04 (independent verify 28,096/0;
+`releases/R0429_Denise_Collisions/tests/host/validation_report.md`);
+**FROZEN (Gate 5) 2026-09-04.** Gate 3: the re-run sweep returned 872
+hits under the widened command against the 378 recorded (D-1), a third
+false-positive family named — the addressing-mode "side effect" (D-2),
+eight residual hits left as written (D-3); R-5 untimed bracketing reads
+through `am_chipset_custom_read_effect` for the position oracles; R-6
+`am_machine_init` vs `am_machine_reset` for the $0001 fact; sixteen
+mutations caught. **The Denise phase is complete and with it the chipset
+component order; ADR-0028's F-SP11 list is closed; Exec §18.3's one
+machine-visible effect lives in the authoritative domain.** The Denise phase's last element:
 CLXCON ($098) and CLXDAT ($00E, the window's second READ_EFFECT register)
 computed per hires period inside `den_tick` from R0427's planar codes and
 R0428's per-channel presence — the machine-visible effect Exec §18.3
