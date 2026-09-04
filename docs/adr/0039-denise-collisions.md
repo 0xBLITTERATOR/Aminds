@@ -194,6 +194,32 @@ this is a disclosed divergence of granularity, not a race (the Gate 1
 wording "a later overlap in the same colour clock" described a scenario
 the architecture forecloses).
 
+> **Annotation, 2026-09-04 (R0433 Gate 3, ADR-0042 D3, applied in place
+> — this ADR is ratified and is not rewritten).** D3's per-period
+> evaluation gains, INSIDE `den_collide` and after the `in_window` test,
+> the CLOSED FORM of the `code == 0 && present == 0` case:
+>
+> ```c
+> hits = (((clxcon >> AM_CHIPSET_CLXCON_ENBP_SHIFT) & clxcon
+>          & AM_CHIPSET_CLXCON_MVBP_MASK) == 0u)
+>        ? AM_CHIPSET_CLXDAT_PF1_PF2 : 0u;
+> ```
+>
+> It is **not a gate but a simplification of the same function**: it
+> runs whether or not either quiescence flag is set, and it computes the
+> SAME answer the six-plane loop, the four pair tests and the fifteen
+> ORs compute for those operands. The derivation is D3's own: with
+> code = 0 every plane bit is 0, so the loop clears cpf1/cpf2 exactly
+> for the enabled planes whose MVBP bit is 1, and `cpf1 && cpf2` is
+> therefore true iff no CLXCON-enabled plane has its match value set;
+> with present = 0 every `sp[k]` is false, so no sprite row can
+> contribute. There is still ONE `hits` variable and ONE store at the
+> end, so check (14)'s two-writers count is untouched, and the named
+> constants keep 6 and 0x3F to one spelling each (Gate 2 attempt 2's
+> C-10). Gate 3 walks all 4,096 ENBP/MVBP combinations against the rule
+> computed independently from node0025 and node0026 in the test's own
+> words.
+
 ### D4 — Conventions (owner R0429/this ADR; trigger)
 
 | id | convention | trigger |
@@ -453,6 +479,23 @@ read-effect path is exercised):
 10. **Structural:** `den_collide` at one site after `den_sprites`; the
     two reset lines; `clxdat` written only by `den_collide` and the
     read-effect path.
+
+> **Annotation, 2026-09-04 (R0433 Gate 3, ADR-0042 D3 and its
+> Consequences, applied in place).** The live-register row **"No
+> early-out on the continuous collision path"** — the ~908 evaluations
+> per line accepted under Manifest §7.3 — is **DISPOSED, and the
+> disposition is narrower than the row's title suggests**. What survives
+> untouched is the FIDELITY REQUIREMENT the row exists for: with CLXCON
+> = 0 the bit is still set on EVERY in-window period, so CLXDAT still
+> reads $0001 from reset and still re-sets on the period after each
+> read (C-CX3's granularity, unchanged, and asserted directly at Gate
+> 3). What is removed is the six-plane loop that computed an answer
+> three operations give. **The write survives; the loop that computed a
+> constant does not.** The source comment "recorded here so nobody
+> later 'improves' it" is amended in place to say exactly that, so the
+> warning now guards the write rather than the arithmetic. *(The
+> live-register row's own text in `CUSTOM_CHIPSET_MILESTONE_STATE.md`
+> §3d is Gate 5's edit, not Gate 3's; this annotation is the ADR's.)*
 
 ## Alternatives considered and rejected
 

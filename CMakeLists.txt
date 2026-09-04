@@ -1587,6 +1587,38 @@ target_link_libraries(test_audio_quiescence PRIVATE aminds_machine)
 target_compile_definitions(test_audio_quiescence
     PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# R0433 - Real-Time Fidelity Recovery, RTF-3's second release: THE
+# DENISE QUIESCENCE GATE (ADR-0042, ratified 2026-09-04). The release
+# changes nothing a program can observe; its content is an EQUIVALENCE,
+# so the suite's job is to try to falsify it rather than to assert new
+# behaviour.
+#
+# Three instruments. The first is the DENISE-STATE GOLDEN: twenty-three
+# scenarios - the three Denise suites' own drivers, the four chapter-3
+# and chapter-4 listings run as programs, and this release's own idle,
+# resume, sprite, collision, window and timing cases - recorded per
+# colour clock (clxdat, den_hold, den_units, den_out, den_sr_left, the
+# eight spr_out and the eight spr_sr_left) and per line at the
+# publication instant (the three published buffers over den_done_units
+# entries, run-length encoded, read through ADR-0037 D5's accessor).
+# The frozen files were GENERATED FROM THE PRE-CHANGE ENGINE, in their
+# own commit, and every later build must reproduce them byte for byte.
+# The second is the two invariants, per flag, at every recorded instant.
+# The third is the placement contract, which no golden can see: after
+# the last sprite converter finishes mid-line the sprite flag must stay
+# 0 until the next line boundary.
+#
+# The suite also carries a --generate <dir> mode: it IS the generator,
+# and with -DAM_R0433_PREGATE it compiles against an engine that has
+# neither flag, so the goldens are re-derivable from the parent commit
+# by anyone. AM_SOURCE_DIR is the test_cpu_move_matrix precedent -
+# validation machinery only; nothing in src/machine knows this
+# definition exists (Manifest Sec 15.7).
+add_executable(test_denise_quiescence tests/machine/test_denise_quiescence.c)
+target_link_libraries(test_denise_quiescence PRIVATE aminds_machine)
+target_compile_definitions(test_denise_quiescence
+    PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # R0416 - Custom Chipset: DISK DMA (ADR-0031, Accepted subject to
 # ratification after four Gate 2 attempts). The fixed grid's DISK region
 # ($07/$09/$0B - R0414's corrected anchors) gets its first consumer, and
@@ -2467,6 +2499,7 @@ add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
+add_test(NAME denise_quiescence COMMAND test_denise_quiescence)
 add_test(NAME interlace_timing COMMAND test_interlace_timing)
 add_test(NAME serial_uart COMMAND test_serial_uart)
 add_test(NAME ports COMMAND test_ports)
@@ -2785,6 +2818,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_denise_sprites>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - Denise part 3, collision detection: the model first pixel-derived software-readable state and its first read-and-clear register - test suite..."
     COMMAND $<TARGET_FILE:test_denise_collisions>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the Denise quiescence gate: the equivalence at every colour clock, against twenty-three goldens the PRE-CHANGE engine wrote - test suite..."
+    COMMAND $<TARGET_FILE:test_denise_quiescence>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - interlace timing: LACE, the field flop LOF and the NTSC line flop - the master clock first input from a participant - test suite..."
     COMMAND $<TARGET_FILE:test_interlace_timing>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the controller ports and potentiometers, the model first input surface - test suite..."
@@ -2896,7 +2931,8 @@ add_custom_target(verify
             test_copper test_sprite_dma test_audio_dma test_audio_quiescence
             test_disk_dma
             test_blitter test_denise_playfield test_denise_sprites
-            test_denise_collisions test_interlace_timing
+            test_denise_collisions test_denise_quiescence
+            test_interlace_timing
             test_serial_uart test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap

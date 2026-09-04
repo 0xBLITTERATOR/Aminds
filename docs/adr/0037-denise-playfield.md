@@ -337,6 +337,42 @@ register is the hardware's own shape — a serializer feeding a delay
 line whose tap the scroll register selects — and its state is one u64
 per plane whatever the delay (Alternatives).
 
+> **Annotation, 2026-09-04 (R0433 Gate 3, ADR-0042 D3, applied in place
+> — this ADR is ratified and is not rewritten).** D3's steps 1, 2 and 3
+> now sit under ONE SKIP, and the colour selection of step 4 under a
+> second, both INSIDE the per-period loop and both keyed on a derived
+> flag, `den_pf_quiet`, that is 1 exactly when `den_sr_left == 0`,
+> `den_out == 0` and all six `den_hist` are 0. **What each step computes
+> is unchanged; when it is computed is not.** Under that predicate step
+> 1 would spend nothing and rewrite a zero latch with zero, step 2 would
+> shift a zero into a register of zeros, step 3's tap reads bit 6 + 2·d
+> of a zero history FOR ANY BPU AND ANY BPLCON1 — so b stays 0 — and
+> `den_colour(0)` returns `den_color[0]` in all four of its paths (dual
+> playfield transparent, HAM control 00, EHB bit 5 clear, ordinary
+> selection), with code, pf1 and pf2 all 0. Every skipped step's output
+> is a constant the kept steps write. COLOR00 is still read PER PERIOD
+> (C-DN1's timing exactly), the window test is still the per-period one,
+> `bpl_vertical_open` still has two callers, and nothing moves above the
+> loop.
+>
+> **D3's own rendering "A scan line is not an event in Denise" is
+> amended with it** (ADR-0042 D5, Gate 2 attempt 2's C-5). Nothing about
+> the PIXEL PIPELINE happens at the boundary — that stays exactly true,
+> and the serializers, the history, the hold and `den_out` are untouched
+> there. The one thing that now does happen at the END of the
+> `hpos == 0` tick is the re-derivation of the SPRITE quiescence flag
+> (ADR-0038's half, ADR-0042 D2), which reads eight arm flags, eight
+> converter counters and eight held codes and writes one byte **no pixel
+> depends on and no register read can see**. The boundary is still not
+> an event for the pipeline; it is now the one place a derived flag
+> about the pipeline is refreshed, which is a different claim and is
+> made rather than left to be discovered.
+>
+> **D3's cost sentence in the source's own block header is re-read
+> under ADR-0039 D5's standing rule** and says the same thing: the four
+> periods, the window test, the two helper entries, the three buffer
+> writes and the hold happen on every colour clock as before.
+
 ### D4 — Colour selection per pixel (F-DN9–F-DN12; C-DN2–C-DN4)
 
 Let b1..b6 be the tapped, BPU-masked plane bits; code := Σ b_i ≪ (i−1)
@@ -503,6 +539,25 @@ measurement later shows Core 0 cannot hold the line deadline, the
 remedy is scheduling and line-banding on the presentation side, never
 moving HAM out of the machine. C-DN8 records this decision with a real
 reopening trigger and owner (D10).
+
+> **Annotation, 2026-09-04 (R0433 Gate 3, ADR-0042 D3/D5, applied in
+> place).** D5 is **satisfied UNCHANGED** by the quiescence gate, and
+> the statement is worth making because a gate is exactly the kind of
+> change that erodes a publication contract quietly. Every period still
+> writes its three buffer entries under the one bound guard; the skip
+> paths write the same values the ungated paths would have written
+> (`den_color[0]`, code 0, presence 0), so `den_units` advances
+> identically, the boundary still publishes by swapping, `den_done_vpos`
+> and `den_done_units` are unchanged, and an idle line is still
+> published every line with its full 904/908/912 entries. The
+> Denise-state golden (ADR-0042 D4) records the three published buffers
+> over `den_done_units` entries at every publication instant of
+> twenty-four scenarios, from the pre-change engine, and they reproduce
+> byte for byte. C-DN8's borrowed-pointer lifetime is untouched, and
+> C-DN8's registered trigger — Core 0's per-line video cost against the
+> Platform Output line budget — is **touched, not discharged**: the idle
+> line is now cheaper to produce, which is evidence for that owner's
+> question and not an answer to it.
 
 ### D6 — Engine order: `den_tick` after the fetch engine and the Copper, before the blitter
 
@@ -802,6 +857,20 @@ D5's accessor.
 | C-DN10 | F-DN7's latency rendered as a fixed 6-period tap after the load (D3) — the record's labelled inference | hardware or Visual-derived trace of the first pixel against the BPL1DAT landing |
 
 The live register carries each row with owner and trigger at Gate 5.
+
+> **Annotation, 2026-09-04 (R0433 Gate 3, ADR-0042 D2, applied in
+> place).** D6's TWO-SITE RULE for `den_load` — the BPL1DAT register
+> case and `bpl_tick`'s plane-1 landing, counted by
+> `check_denise_structure.sh` check (3) — **gains one line INSIDE
+> `den_load` itself**: `den_pf_quiet = 0`. The placement is the rule's
+> own consequence and was found the hard way: ADR-0042's Gate 1 draft
+> put the invalidation in the register case alone, and Gate 2 attempt
+> 1's B-1 observed that this would have left every DMA-FED DISPLAY
+> GATED — i.e. blank — because the fetch engine reaches the serializers
+> through the OTHER call site. Putting the clear in the callee covers
+> both writers, keeps the call count at exactly two, and adds no third
+> cross-engine call. A fifteenth structural check now pins it: the flag
+> is cleared in exactly one function, and that function is `den_load`.
 
 ## Alternatives considered and rejected
 

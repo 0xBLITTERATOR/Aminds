@@ -4,7 +4,7 @@
 # 12, extended by ADR-0038 D8 obligation 11 and ADR-0039 D5 obligation
 # 10).
 #
-# FOURTEEN facts about the SOURCE that no running-machine test can assert,
+# FIFTEEN facts about the SOURCE that no running-machine test can assert,
 # because each of them is a property of where code SITS rather than of
 # what it computes. They are checked here for the reason
 # check_blitter_structure.sh's own four are: a constraint nobody checks
@@ -117,6 +117,43 @@
 #       clxdat, spelled, for the reason checks (5) and (9) exist: reset
 #       may not memset the struct.
 #
+# R0433 EXTENDS IT WITH ONE MORE AND NOTHING ELSE (ADR-0042 D5), and the
+# fifteenth is justified exactly as R0428's (9) and R0429's (13) were -
+# and, more sharply, because ADR-0042's own Gate 2 attempt 1 found a
+# defect of PRECISELY the class this file's header names. The draft put
+# the playfield invalidation in the BPL1DAT register case, which is one
+# of den_load's TWO callers; the other is the fetch engine's plane-1
+# landing, and the result would have been that every DMA-fed display -
+# i.e. every real Amiga display - was gated to black. Silent, plausible
+# and wrong.
+#
+#  (15) THE TWO QUIESCENCE FLAGS ARE CLEARED IN EXACTLY ONE FUNCTION
+#       EACH, SET IN EXACTLY THREE, AND BOTH HAVE THEIR OWN RESET LINE
+#       (ADR-0042 D1/D2/D5).
+#
+#       den_pf_quiet is cleared only inside den_load - the CALLEE, so
+#       that both of its callers clear it and the call count stays two
+#       (check 3). den_spr_quiet is cleared only in
+#       am_chipset_custom_write's SPRx case - one case for thirty-two
+#       offsets, which sprite DMA and a Copper MOVE both reach through
+#       am_chipset_custom_write, so one clear covers three writers.
+#
+#       Each is set in am_chipset_init, am_chipset_reset and den_tick,
+#       and in nothing else. THREE AND NOT THE TWO ADR-0042 D5 PREDICTS:
+#       D5's count is written on D1's "reset" alone, and init is the
+#       sibling site D1's own placement argument requires - two machines
+#       in the same state must carry the same flags, and am_chipset_init
+#       does not call am_chipset_reset. That is R0432's ratified D-1
+#       precedent for aud_quiet, applied unchanged and recorded as
+#       rendering R-2 in R0433's Gate 3 notes. The CONSTRAINT this check
+#       exists to protect - one clear site per flag, at the right site,
+#       and a spelled reset line - is unchanged by the count.
+#
+#       den_tick may only SET them: the re-derivations at the end of the
+#       tick are guarded on the current value and write 1 or nothing, so
+#       that "cleared in exactly one function" is a statement about the
+#       code and not about the control flow.
+#
 #  (14) clxdat IS WRITTEN OUTSIDE RESET IN EXACTLY TWO FUNCTIONS -
 #       den_collide, which ORs the period's bits in, and
 #       am_chipset_custom_read_effect, which clears it after reporting
@@ -138,7 +175,7 @@ HDR="include/aminds/am_chipset.h"
 BLT="tests/check_blitter_structure.sh"
 STRIP_CC="${CC:-cc}"
 
-echo "R0427/R0428/R0429 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10)"
+echo "R0427/R0428/R0429/R0433 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10, ADR-0042 D5)"
 
 code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
 if [ -z "$code" ]; then
@@ -425,5 +462,55 @@ else
     echo "         am_chipset_custom_read_effect"
     FAIL=1
 fi
+
+# --- (15) the two quiescence flags, R0433 ------------------------------
+for flag in den_pf_quiet den_spr_quiet; do
+    case "$flag" in
+        den_pf_quiet)  want_clear="den_load" ;;
+        den_spr_quiet) want_clear="am_chipset_custom_write" ;;
+    esac
+
+    nclear=$(printf '%s\n' "$engine" \
+             | grep -cE "chipset->$flag[[:space:]]*=[[:space:]]*0u;")
+    clear_fns=$(printf '%s\n' "$engine" \
+                | awk -v f="chipset->$flag[[:space:]]*=[[:space:]]*0u;" \
+                      '/^[a-zA-Z_].*\(/ { fn=$0 }
+                       $0 ~ f { print fn }' \
+                | sed -E 's/.*[^a-zA-Z_](den_load|am_chipset_custom_write|den_tick|den_sprites|den_collide|bpl_tick|am_chipset_init)\(.*/\1/' \
+                | sort -u | tr '\n' ' ')
+    nset=$(printf '%s\n' "$code" \
+           | grep -cE "chipset->$flag[[:space:]]*=[[:space:]]*1u;")
+    set_fns=$(printf '%s\n' "$code" \
+              | awk -v f="chipset->$flag[[:space:]]*=[[:space:]]*1u;" \
+                    '/^[a-zA-Z_].*\(/ { fn=$0 }
+                     $0 ~ f { print fn }' \
+              | sed -E 's/.*[^a-zA-Z_](am_chipset_init|am_chipset_reset|den_tick|den_load|am_chipset_custom_write)\(.*/\1/' \
+              | sort -u | tr '\n' ' ')
+    has_reset=0
+    if printf '%s\n' "$reset_body" | grep -qE "chipset->$flag[[:space:]]*="; then
+        has_reset=1
+    fi
+
+    if [ "$nclear" -eq 1 ] && [ "$clear_fns" = "$want_clear " ] \
+            && [ "$nset" -eq 3 ] \
+            && [ "$set_fns" = "am_chipset_init am_chipset_reset den_tick " ] \
+            && [ "$has_reset" -eq 1 ]; then
+        echo "  [PASS] $flag is CLEARED in exactly ONE function - $want_clear - SET in"
+        echo "         exactly THREE (am_chipset_init, am_chipset_reset, den_tick) and"
+        echo "         has its own line in am_chipset_reset (ADR-0042 D1/D2). The clear"
+        echo "         site is the constraint: den_pf_quiet is cleared inside den_load"
+        echo "         so that BOTH of its callers clear it - the BPL1DAT case and"
+        echo "         bpl_tick's plane-1 landing - and den_spr_quiet in the ONE SPRx"
+        echo "         case all three sprite-register writers reach. A clear at a"
+        echo "         caller instead of the callee would gate every DMA-fed display,"
+        echo "         which is exactly the defect ADR-0042's Gate 2 attempt 1 found"
+    else
+        echo "  [FAIL] $flag: $nclear clear(s) outside reset in functions: $clear_fns"
+        echo "         (want exactly 1, in $want_clear); $nset set(s) in functions:"
+        echo "         $set_fns (want exactly 3, in am_chipset_init am_chipset_reset"
+        echo "         den_tick); own reset line: $has_reset (want 1)"
+        FAIL=1
+    fi
+done
 
 exit $FAIL
