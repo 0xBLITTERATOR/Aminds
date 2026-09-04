@@ -62,6 +62,25 @@ primary_core:
     msr     cnthctl_el2, x0
     msr     cntvoff_el2, xzr
 
+#ifdef AM_RESEARCH_PMU
+    /* research/RealTime_Fidelity_Recovery ONLY (never in a release
+     * image): let EL1 use the PMU. MDCR_EL2.TPM (bit 6) and TPMCR
+     * (bit 5) clear so PMU register accesses from EL1 are not trapped,
+     * and HPMN (bits 4:0) = PMCR_EL0.N so every event counter belongs
+     * to EL1 rather than being reserved for EL2 (Arm ARM DDI 0487,
+     * MDCR_EL2 description). Done here because EL2 is unreachable once
+     * we have dropped, exactly as CNTHCTL_EL2 above. */
+    mrs     x0, pmcr_el0
+    lsr     x0, x0, #11
+    and     x0, x0, #0x1F           /* x0 = PMCR_EL0.N */
+    mrs     x1, mdcr_el2
+    bic     x1, x1, #(1 << 6)       /* TPM */
+    bic     x1, x1, #(1 << 5)       /* TPMCR */
+    bic     x1, x1, #0x1F           /* HPMN field */
+    orr     x1, x1, x0              /* HPMN = N */
+    msr     mdcr_el2, x1
+#endif
+
     /* Enter EL1 with a KNOWN SCTLR_EL1: MMU, caches and alignment
      * checking all off, RES1 bits set. mmu.c turns them on
      * deliberately and in order; nothing is inherited from firmware. */

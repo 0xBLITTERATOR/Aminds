@@ -62,6 +62,22 @@ static void put_dec_width(uint64_t v, int width)
     }
 }
 
+#ifdef AM_RESEARCH_VARIANT
+#define AM_RESEARCH_STR(x) #x
+#define AM_RESEARCH_STR2(x) AM_RESEARCH_STR(x)
+#endif
+
+#ifdef AM_RESEARCH_PMU
+static void put_hex32(uint32_t v)
+{
+    static const char digits[] = "0123456789ABCDEF";
+    int i;
+    for (i = 28; i >= 0; i -= 4) {
+        uart0_putc(digits[(v >> i) & 0xFu]);
+    }
+}
+#endif
+
 static void put_signed(int64_t v)
 {
     if (v < 0) {
@@ -89,6 +105,138 @@ static uint64_t timer_hz(void)
     __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(v));
     return v;
 }
+
+#ifdef AM_RESEARCH_PMU
+/* ---- research/RealTime_Fidelity_Recovery: the A72 PMU, bounded to the
+ * guest run, read through the architectural PMU registers (Arm ARM
+ * DDI 0487, chapter D7 "The Performance Monitors Extension"; register
+ * descriptions in D13). Two counter sets, chosen at build time, because
+ * the A72 exposes six event counters plus the cycle counter (PMCR_EL0.N
+ * is printed, not assumed). Event numbers are the Arm ARM's COMMON
+ * architectural events (D7.10); whether this core implements each one
+ * is read from PMCEID0_EL0 at run time and printed as a bitmap - the
+ * capture carries its own proof.
+ *
+ * EL1 access needs MDCR_EL2.{TPM,TPMCR} clear and HPMN = N, done in
+ * boot.S under the same macro before the drop to EL1. This code never
+ * merges to main: it is an instrument for one Research session. */
+#ifndef AM_RESEARCH_PMU_SET
+#define AM_RESEARCH_PMU_SET 1
+#endif
+#if AM_RESEARCH_PMU_SET == 1
+static const uint32_t k_pmu_events[6] = {
+    0x08u, /* INST_RETIRED */
+    0x10u, /* BR_MIS_PRED */
+    0x12u, /* BR_PRED */
+    0x03u, /* L1D_CACHE_REFILL */
+    0x01u, /* L1I_CACHE_REFILL */
+    0x17u  /* L2D_CACHE_REFILL */
+};
+static const char *k_pmu_names[6] = {
+    "INST_RETIRED", "BR_MIS_PRED", "BR_PRED",
+    "L1D_CACHE_REFILL", "L1I_CACHE_REFILL", "L2D_CACHE_REFILL"
+};
+#else
+static const uint32_t k_pmu_events[6] = {
+    0x13u, /* MEM_ACCESS */
+    0x04u, /* L1D_CACHE */
+    0x14u, /* L1I_CACHE */
+    0x16u, /* L2D_CACHE */
+    0x05u, /* L1D_TLB_REFILL */
+    0x02u  /* L1I_TLB_REFILL */
+};
+static const char *k_pmu_names[6] = {
+    "MEM_ACCESS", "L1D_CACHE", "L1I_CACHE",
+    "L2D_CACHE", "L1D_TLB_REFILL", "L1I_TLB_REFILL"
+};
+#endif
+
+static uint64_t pmu_read_ctr(unsigned i)
+{
+    uint64_t v = 0u;
+    switch (i) {
+    case 0u: __asm__ volatile("mrs %0, pmevcntr0_el0" : "=r"(v)); break;
+    case 1u: __asm__ volatile("mrs %0, pmevcntr1_el0" : "=r"(v)); break;
+    case 2u: __asm__ volatile("mrs %0, pmevcntr2_el0" : "=r"(v)); break;
+    case 3u: __asm__ volatile("mrs %0, pmevcntr3_el0" : "=r"(v)); break;
+    case 4u: __asm__ volatile("mrs %0, pmevcntr4_el0" : "=r"(v)); break;
+    default: __asm__ volatile("mrs %0, pmevcntr5_el0" : "=r"(v)); break;
+    }
+    return v;
+}
+
+static void pmu_set_type(unsigned i, uint64_t t)
+{
+    switch (i) {
+    case 0u: __asm__ volatile("msr pmevtyper0_el0, %0" :: "r"(t)); break;
+    case 1u: __asm__ volatile("msr pmevtyper1_el0, %0" :: "r"(t)); break;
+    case 2u: __asm__ volatile("msr pmevtyper2_el0, %0" :: "r"(t)); break;
+    case 3u: __asm__ volatile("msr pmevtyper3_el0, %0" :: "r"(t)); break;
+    case 4u: __asm__ volatile("msr pmevtyper4_el0, %0" :: "r"(t)); break;
+    default: __asm__ volatile("msr pmevtyper5_el0, %0" :: "r"(t)); break;
+    }
+}
+
+static void pmu_start(void)
+{
+    uint64_t pmcr;
+    uint64_t ceid0;
+    unsigned i;
+
+    __asm__ volatile("mrs %0, pmcr_el0" : "=r"(pmcr));
+    __asm__ volatile("mrs %0, pmceid0_el0" : "=r"(ceid0));
+    uart0_puts("PMU: PMCR_EL0.N = ");
+    put_dec_width((pmcr >> 11) & 0x1Fu, 0);
+    uart0_puts(" event counters; PMCEID0_EL0 = ");
+    put_hex32((uint32_t)(ceid0 & 0xFFFFFFFFu));
+    uart0_puts(" (bit e set = common event e implemented)\n");
+    for (i = 0u; i < 6u; i++) {
+        /* evtCount only; count at EL1 and EL0 (P = U = 0). */
+        pmu_set_type(i, (uint64_t)k_pmu_events[i]);
+    }
+    /* Enable the six event counters and the cycle counter. */
+    __asm__ volatile("msr pmcntenset_el0, %0" :: "r"((uint64_t)0x8000003Fu));
+    /* PMCR_EL0: E (enable) | P (reset event counters) | C (reset cycle
+     * counter); LC set so PMCCNTR_EL0 is a 64-bit count. */
+    pmcr = pmcr | 0x1u | 0x2u | 0x4u | 0x40u;
+    __asm__ volatile("msr pmcr_el0, %0" :: "r"(pmcr));
+    __asm__ volatile("isb" ::: "memory");
+}
+
+static void pmu_stop_and_print(uint64_t cck_total)
+{
+    uint64_t pmcr;
+    uint64_t cycles;
+    unsigned i;
+
+    __asm__ volatile("isb" ::: "memory");
+    __asm__ volatile("mrs %0, pmcr_el0" : "=r"(pmcr));
+    pmcr = pmcr & ~(uint64_t)0x1u;   /* E clear: freeze every counter */
+    __asm__ volatile("msr pmcr_el0, %0" :: "r"(pmcr));
+    __asm__ volatile("isb" ::: "memory");
+    __asm__ volatile("mrs %0, pmccntr_el0" : "=r"(cycles));
+    uart0_puts("PMU set ");
+    put_dec_width((uint64_t)AM_RESEARCH_PMU_SET, 0);
+    uart0_puts(" over the guest run (");
+    put_dec_width(cck_total, 0);
+    uart0_puts(" colour clocks):\n");
+    uart0_puts("  CPU_CYCLES ");
+    put_dec_width(cycles, 0);
+    uart0_puts("  per CCK ");
+    put_dec_width(cck_total ? cycles / cck_total : 0u, 0);
+    uart0_putc('\n');
+    for (i = 0u; i < 6u; i++) {
+        uint64_t v = pmu_read_ctr(i);
+        uart0_puts("  ");
+        uart0_puts(k_pmu_names[i]);
+        uart0_putc(' ');
+        put_dec_width(v, 0);
+        uart0_puts("  per 1000 CCK ");
+        put_dec_width(cck_total ? (v * 1000u) / cck_total : 0u, 0);
+        uart0_putc('\n');
+    }
+}
+#endif /* AM_RESEARCH_PMU */
 
 /* ------------------------------------------------------------------ */
 
@@ -145,6 +293,9 @@ int guest_run(am_machine_t *m)
     uart0_puts("of Amiga time apart. If nothing appears for minutes, it is hung.\n\n");
 
     hz = timer_hz();
+#ifdef AM_RESEARCH_PMU
+    pmu_start();
+#endif
     t0 = timer_now();
 
     while (!m->cpu.stopped) {
@@ -266,6 +417,15 @@ int guest_run(am_machine_t *m)
         put_dec_width(ratio_x100 % 10u, 0);
         uart0_puts("x real Amiga speed on a Raspberry Pi 4,\n");
         uart0_puts("built -O2, freestanding AArch64, MMU and both caches enabled.\n");
+#ifdef AM_RESEARCH_VARIANT
+        /* research/RealTime_Fidelity_Recovery: every attribution image
+         * names itself in its own capture, so no two captures can be
+         * confused after the fact (the R0363 rule, applied to variants). */
+        uart0_puts("RESEARCH VARIANT: " AM_RESEARCH_STR2(AM_RESEARCH_VARIANT) "\n");
+#endif
+#ifdef AM_RESEARCH_PMU
+        pmu_stop_and_print(m->timing.cck);
+#endif
     }
 
     if (failures == 0) {

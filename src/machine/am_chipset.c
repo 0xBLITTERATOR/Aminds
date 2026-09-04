@@ -1,4 +1,16 @@
 #include "aminds/am_chipset.h"
+
+#if defined(AM_RESEARCH_SKIP_DENISE) || defined(AM_RESEARCH_SKIP_BLITTER) \
+    || defined(AM_RESEARCH_SKIP_AUDIO) || defined(AM_RESEARCH_SKIP_SERIAL) \
+    || defined(AM_RESEARCH_SKIP_SPRITE) || defined(AM_RESEARCH_SKIP_COPPER) \
+    || defined(AM_RESEARCH_SKIP_BITPLANE) || defined(AM_RESEARCH_SKIP_DISK)
+/* research/RealTime_Fidelity_Recovery attribution builds only: a skipped
+ * engine's tick becomes an unused static function, which -Werror would
+ * refuse. Never active in a release build (no AM_RESEARCH_SKIP_* is
+ * defined there); this block does not merge to main. */
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wunused-parameter"   /* `storage` when every consumer is skipped */
+#endif
 /* R0406: the tick now READS the clock, so this TU needs the type the
  * header only forward-declares. The HEADER still does not include
  * am_timing.h - ADR-0015 Alternative E3's structural discipline is
@@ -7875,6 +7887,17 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
     return AM_OK;
 }
 
+/*
+ * research/RealTime_Fidelity_Recovery (Roadmap Sec 6 Research, 2026-09-04):
+ * the AM_RESEARCH_SKIP_<ENGINE> guards below exist ONLY on the research
+ * branch, for the attribution builds that measure what each engine
+ * costs per colour clock when it has no work. A skipped engine is not
+ * ticked at all; the R0362 frozen guest drives none of them, and every
+ * attribution build must still produce the byte-identical R0375 golden
+ * (asserted by R0365's bit-identity check inside the timed68k target)
+ * or it is not a measurement. Never define any of them in a release
+ * build; this block does not merge to main.
+ */
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
                             struct am_memory *storage)
 {
@@ -8132,7 +8155,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   invariant), so no bitplane claim can ever reach them and audio
      *   needs no `bpl_claimed`. It denies nobody and nobody denies it.
      */
+#ifndef AM_RESEARCH_SKIP_AUDIO   /* research/RealTime_Fidelity_Recovery: attribution build only */
     aud_tick(chipset, timing, storage, &changed);
+#endif
     /*
      * R0416 (ADR-0031 Decisions 3, 4 and 7) - THE DISK CONTROLLER,
      * BESIDE the audio stage and BEFORE the derive block. Manifest
@@ -8167,7 +8192,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   invariant), so no bitplane claim can ever reach them and the
      *   channel needs no `bpl_claimed`.
      */
+#ifndef AM_RESEARCH_SKIP_DISK   /* research/RealTime_Fidelity_Recovery: attribution build only */
     dsk_tick(chipset, timing, storage, &changed);
+#endif
     /*
      * R0417 (ADR-0032 Decisions 6 and 7) - PAULA'S UART, BESIDE the
      * audio and disk stages and BEFORE the derive block. Manifest
@@ -8203,7 +8230,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   pointer register and no DMACON bit - so there is nothing for
      *   the fetch engine to contend with.
      */
+#ifndef AM_RESEARCH_SKIP_SERIAL   /* research/RealTime_Fidelity_Recovery: attribution build only */
     ser_tick(chipset, &changed);
+#endif
 
     /*
      * R0407 (ADR-0023 Decision 5, interpretation I-4) - THE PORTS/EXTER
@@ -8266,7 +8295,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * of two independent statements inside one function. Saying so here
      * is cheaper than leaving a reader to wonder (Manifest Sec 7.2).
      */
+#ifndef AM_RESEARCH_SKIP_BITPLANE   /* research/RealTime_Fidelity_Recovery: attribution build only */
     bpl_tick(chipset, timing, storage);
+#endif
     /*
      * R0411 (ADR-0027 Decisions 3/4/5) - THE COPPER, LAST, and the
      * order between these two lines is the release's one ordering
@@ -8284,7 +8315,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * a Copper MOVE to a fetch register at colour clock N is first seen
      * by the engine at N+1.
      */
+#ifndef AM_RESEARCH_SKIP_COPPER   /* research/RealTime_Fidelity_Recovery: attribution build only */
     cop_tick(chipset, timing, storage);
+#endif
     /*
      * R0412 (ADR-0028 Decisions 2 and 4) - THE EIGHT SPRITE CHANNELS,
      * and Manifest Sec 16.4 asks for BOTH halves of the ordering to be
@@ -8312,7 +8345,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * clock N is seen by the channels at their next slot, which is the
      * same line if the MOVE landed before it and the next line if not.
      */
+#ifndef AM_RESEARCH_SKIP_SPRITE   /* research/RealTime_Fidelity_Recovery: attribution build only */
     spr_tick(chipset, timing, storage);
+#endif
     /*
      * R0427 (ADR-0037 Decisions 3, 4, 5 and 6) - DENISE'S PLAYFIELD,
      * and Manifest Sec 16.4 asks for every half of the ordering:
@@ -8363,7 +8398,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * D1's own scalars, and cannot fail. The derive block below has
      * nothing to derive from it.
      */
+#ifndef AM_RESEARCH_SKIP_DENISE   /* research/RealTime_Fidelity_Recovery: attribution build only */
     den_tick(chipset, timing);
+#endif
     /*
      * R0426 (ADR-0036 Decisions 5, 6, 7 and 8) - THE BLITTER, LAST, and
      * Manifest Sec 16.4 asks for both halves of the ordering. Here BOTH
@@ -8406,7 +8443,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * its first step in the write's own colour clock", was the
      * unreachable one - ERRATUM 2026-09-03, comment only).
      */
+#ifndef AM_RESEARCH_SKIP_BLITTER   /* research/RealTime_Fidelity_Recovery: attribution build only */
     blt_tick(chipset, timing, storage, &changed);
+#endif
     /*
      * ADR-0023 Decision 3's FIRST deterministic derivation point - still
      * exactly ONE in-tick call, still after the CIA streams and after

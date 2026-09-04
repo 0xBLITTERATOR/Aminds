@@ -61,7 +61,18 @@ add_compile_options(
 # -O2 and not -O3, because of -Werror: this code had never met
 # aarch64-none-elf-gcc 15.2 at any optimisation level. Raising it
 # further is a separate, later decision with its own measurement.
-add_compile_options(-O2)
+if(DEFINED AM_RESEARCH_OPT)
+    # research/RealTime_Fidelity_Recovery ONLY: the build-reserve
+    # characterisation images (-O3, -mcpu=cortex-a72, -flto) are built
+    # with this cache variable instead of the fixed -O2 line. The image
+    # names its own variant in the capture (AM_RESEARCH_VARIANT). Never
+    # set in a release build; this block does not merge to main.
+    separate_arguments(AM_RESEARCH_OPT_LIST UNIX_COMMAND "${AM_RESEARCH_OPT}")
+    add_compile_options(${AM_RESEARCH_OPT_LIST})
+    add_link_options(${AM_RESEARCH_OPT_LIST})
+else()
+    add_compile_options(-O2)
+endif()
 
 # R0374: the machine model, linked into kernel8.img for the first time.
 # src/machine is platform-independent by construction (ADR-0008), so it
