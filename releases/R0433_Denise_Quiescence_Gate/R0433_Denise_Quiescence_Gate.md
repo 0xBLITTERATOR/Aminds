@@ -1,7 +1,12 @@
 # R0433 — Denise quiescence gate (RTF-3, second release)
 
-**Status:** **OPEN — ADR-0042 RATIFIED 2026-09-04; Gate 3 queued behind
-R0432's merge.** **Date opened:** 2026-09-04, in
+**Status:** **FROZEN (Gate 5), 2026-09-04.** Gates 0–5 complete.
+ADR-0042 ratified and implemented per D1–D5; merged to main at 7b5834b;
+verify 28,462 / 0 (`test_denise_quiescence` 136 checks; twenty-four
+goldens under `tests/machine/frozen/`; structural check 15). Host-side;
+the target figure is owed to RTF-3's shared campaign (Francesco's). The
+clean ratified ADR text was produced at this gate; the attempt history
+is `docs/adr_history.md`. **Date opened:** 2026-09-04, in
 parallel with R0432 under Francesco's decision that RTF-3's design
 work does not wait for the RTF-1 session. **Milestone:** Real-Time
 Fidelity Recovery, RTF-3. **Design owner:** the Denise ADRs
@@ -87,4 +92,17 @@ Unchanged.
   sprite flag at the end of the boundary tick, HAL untouched by
   measurement, a fifteenth structural check, the release document and
   F-DQ4 swept). **Handed to Francesco for ratification.**
-- **Gate 3 / 4 / 5:** as R0432's, with the Denise-state golden.
+- **Gate 3 (2026-09-04, complete):** Opus on
+  `release/r0433-denise-quiescence-gate` (cut at 026a8d8): e0cfef8 the
+  suite and 23 goldens from the unmodified engine, d9381e4 the gate,
+  87c39ec scenario (iv-b′) — added when the `spr_out` and top-of-tick
+  mutations survived every listed scenario — f6f11f8 mutations/sweep/
+  annotations/notes; eleven mutations caught; two test-authoring bugs
+  recorded; deviations D-1–D-5. Notes: `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-04, complete):** independent verify 28,462 / 0;
+  obligations mapped; host proxy re-run 3.233 s; bounds audited. Report:
+  `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-04):** FROZEN. Merged to main (7b5834b). Clean
+  ADR-0042 text; `docs/adr_history.md`; state file: opener, the ADR-0039
+  "no early-out" row annotated, the RTF-3 measurements row, §3d row,
+  ledger.

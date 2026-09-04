@@ -1,105 +1,21 @@
 # ADR-0042 — The Denise quiescence gate: skipping the pipeline's work, inside its own loop, when its outputs are constants
 
-- **Status:** **RATIFIED by Francesco, 2026-09-04** — his reply "i
-  ratificate, go ahed" to the summary that presented ADR-0041, the
-  ADR-0029 D7 amendment and ADR-0042 together as the three pending
-  decisions (recorded verbatim so the reading is his to correct). Gate
-  3 follows on a release branch, goldens first. History: Proposed as a Gate 1 draft, 2026-09-04; **revised the same
-  day after Gate 2 attempt 1** — blind Opus, acting as the Denise
-  owner's review,
-  `releases/R0433_Denise_Quiescence_Gate/docs/gate2_review_attempt1.md`,
-  FAIL with bounded remediation: B-1 the BPL1DAT invalidation was at the
-  wrong site — `den_load` has TWO callers, the register case and the
-  fetch engine's plane-1 landing in `bpl_tick` (ADR-0037 D6's two-site
-  rule), so the draft's gate would have blanked every DMA-fed display;
-  B-2 the sprite predicate missed `spr_out`, which the sixteenth shift
-  leaves non-zero after the counter reaches 0; B-3 the top-of-tick gate
-  tripped four structural guards (`check_denise_structure.sh` checks 6,
-  8, 11, 14) and made `den_tick` a second producer of presence and
-  collision bits — the gate now lives INSIDE the per-period loop and
-  its helpers, which the reviewer recommended and which also covers the
-  data-flowing-with-BPU-0 case; C-1–C-12 applied; the `den_hits_idle`
-  cache dropped for a three-operation closed form; marked "*attempt 1:
-  Bn/Cn*"; **Gate 2 attempt 2** — blind Opus, `gate2_review_attempt2.md`,
-  **PASS WITH CONDITIONS**: all three blockers and twelve conditions
-  verified closed, the in-loop shape trips none of the fourteen
-  structural greps, the equivalence re-derived at state level; ten
-  conditions applied here, marked "*attempt 2: Cn*" — the substantive
-  ones: the playfield flag is now re-derived per ungated clock (eight
-  operations — exact, pure, and the half that gates under Intuition)
-  while the sprite flag stays on the line boundary at the END of the
-  tick; the HAL files are not touched (measured: the struct has seven
-  bytes of tail padding, the figure does not move); a fifteenth
-  structural check is added for the two flags' single clear sites and
-  reset lines (the B-1 class); the release document and F-DQ4 swept of
-  the rejected shape). **Handed to Francesco for ratification.** **Model, read from the settings
-  files:** project `.claude/settings.json` — `permissions` only; user
-  file — `"model": "opus"` (Gates 0/1 on Opus: rule-13 deviation,
-  recorded under rule 14; Gate 0 escalates Gates 2 and 3 to Opus).
-  Release document:
-  `releases/R0433_Denise_Quiescence_Gate/R0433_Denise_Quiescence_Gate.md`.
-
-> **Gate 3 annotation, 2026-09-04 (implementation; the ratified text
-> above and the Decisions below are NOT rewritten).** Implemented on
-> `release/r0433-denise-quiescence-gate`, cut from `main` at `026a8d8`
-> (R0432's Gate 5 freeze — a documentation-only descendant of the
-> `86c01be` merge; `src/`, `include/` and `tests/` are byte-identical
-> between them). D4's two-commit shape was followed: `e0cfef8` carries
-> the suite and twenty-three goldens generated from the UNMODIFIED
-> engine, `d9381e4` the gate, `87c39ec` a twenty-fourth scenario (below),
-> and the goldens reproduce byte for byte. `verify` 28,462 [PASS] / 0
-> [FAIL], up 138 from `main`'s 28,324, all of it this release's own
-> checks. Four things Gate 4 should read as findings rather than as
-> confirmations:
->
-> 1. **D5's "each is set in exactly two" is enforced as THREE.**
->    `am_chipset_init` gains the two lines beside `am_chipset_reset`'s,
->    because init does not call reset and D1's own placement argument
->    (two machines in the same state carry the same flags) requires the
->    sibling site — R0432's ratified deviation D-1, applied unchanged.
->    The fifteenth structural check names all three functions. The
->    CONSTRAINT the check exists for — one clear site per flag, at the
->    right site, and a spelled reset line — is unchanged.
-> 2. **D5 obligation 10's "the `spr_out` term dropped … (iv-b)" was
->    WRONG about its own witness, and mutation testing found it.** With
->    the flag re-derived at the END of the `hpos == 0` tick, that tick's
->    own q = 0 has already cleared the `spr_out` of any converter that
->    finished earlier in the line, so at the only instant the
->    re-derivation looks the term is unreachable — the mutation survived
->    all five affected suites with zero failing checks. It is reachable
->    on exactly one class of line: one whose SIXTEENTH SHIFT LANDS INSIDE
->    THE BOUNDARY TICK. Scenario **(iv-b′)** was added to produce two
->    such lines (HSTART 438, whose sixteenth shift is at q = 2 of clock
->    226, and HSTART 440, whose sixteenth shift is at q = 2 of the next
->    line's clock 0), its golden generated from the pre-change engine in
->    a worktree at `026a8d8`; the mutation is then caught by the golden
->    and by safety, and the separate mutation "re-derivation at the TOP
->    of the `hpos == 0` tick" — which every other scenario also missed —
->    is caught by liveness on the same scenario.
-> 3. **The HAL is NOT touched, by measurement.** `sizeof(am_machine_t)`
->    is unchanged at 1,319,000 and `sizeof(am_chipset_t)` at 8,056 on
->    host gcc and under the `aarch64-none-elf` cross build's own
->    `_Static_assert`; `den_cur` is the last live byte at offset 8,048,
->    so the two flags land in existing tail padding. **Erratum 3b's
->    registered trigger ("the next release that touches
->    `src/hal/rpi4/`") therefore does NOT fire** — stated, not silent.
-> 4. **The host figure (obligation 8), a FINDING and not a pass
->    criterion.** `timed68k` Release, same host and session, three runs
->    each, over the guest's 134,782,603 colour clocks: median **7.668 s
->    → 3.255 s**, i.e. **56.89 → 24.15 ns/CCK, a saving of 32.74 ns/CCK
->    (57.5 %)**, and 4.94× → 11.64× real Amiga speed. The `NO_DENISE`
->    attribution variant's 42.19 ns/CCK is the ceiling, so the in-loop
->    shape recovers **77.6 %** of it; the remainder is what D3's own
->    Consequences predict — four iterations, four window tests, eight
->    helper entries, twelve stores and four hold stores per gated clock.
->    The guest's 26,916,013 steps and 134,782,603 colour clocks are
->    BIT-IDENTICAL. Obligation 9's target figure remains owed to RTF-3's
->    campaign and was not attempted.
->
-> D4's `tests/machine/golden/` is read as `tests/machine/frozen/`, the
-> home R0432's Gate 5 froze into ADR-0041's clean text; the stale
-> mention here is Gate 5's clean-text step, not a Gate 3 edit.
-
+- **Status:** **RATIFIED by Francesco, 2026-09-04** ("i ratificate, go
+  ahed", on the summary that presented ADR-0041, the ADR-0029 D7
+  amendment and this ADR as three decisions), **implemented and FROZEN
+  with R0433 the same day** (verify 28,462 / 0; twenty-four Denise-state
+  goldens generated from the unmodified engine and reproduced byte for
+  byte; the fifteenth structural check added). This is the clean
+  ratified text produced at Gate 5; the two Gate 2 attempts (the Denise
+  owner's review), the ratification and the Gate 3 annotations are
+  recorded with their dates in
+  `releases/R0433_Denise_Quiescence_Gate/docs/adr_history.md` and in the
+  release folder's `gate2_review_attempt{1,2}.md` and
+  `gate3_implementation_notes.md`. Nothing decided there is absent here.
+- **Model:** Gates 0–3 configured on Opus (the user-level settings file
+  pins `"model": "opus"`; the project file carries no pin) — a rule-13
+  deviation for Gates 0 and 1, recorded under rule 14; Gate 0 escalates
+  Gates 2 and 3 to Opus in their own right.
 - **Date:** 2026-09-04.
 - **Release:** R0433 (RTF-3's second release). Gate 0 record:
   `releases/R0433_Denise_Quiescence_Gate/docs/research_gate0.md` —
@@ -113,11 +29,10 @@
   pixel engine's per-period steps gain two skip paths whose outputs are
   D3's own constants under F-DQ2's predicate; **and D3's rendering
   "a scan line is not an event in Denise" — `den_tick`'s banner — is
-  amended (*attempt 2: C-5*): nothing about the PIXEL PIPELINE happens
+  amended: nothing about the PIXEL PIPELINE happens
   at the boundary, and the one thing that now does is the re-derivation
   of the sprite quiescence flag, which no pixel depends on**), D5 (the publication
-  contract, restated as satisfied unchanged), **D6** (*attempt 1: B-1* —
-  `den_load`'s two-site rule gains one line inside `den_load` itself,
+  contract, restated as satisfied unchanged), **D6** (`den_load`'s two-site rule gains one line inside `den_load` itself,
   so both callers clear the playfield flag; no third call site);
   **ADR-0038** D3 (the sprite phase gains a skip path inside
   `den_sprites`), D5 (presence unchanged); **ADR-0039** D3 (the
@@ -125,7 +40,7 @@
   closed form of the `code = 0, present = 0` case — the SAME result the
   full evaluation gives, computed in three operations) and **D4's
   live-register row "No early-out on the continuous collision path"**
-  (*attempt 1: C-5* — disposed: the bit is still set on every
+  (disposed: the bit is still set on every
   in-window period; what is removed is the six-plane loop that
   computes an answer the closed form gives, not the write; the code
   comment "recorded here so nobody later 'improves' it" is updated in
@@ -156,7 +71,7 @@ by this revision), and an equivalence that holds at every instant
 (F-DQ4). This ADR decides how the model carries that predicate and
 proves the equivalence. Its return is the idle case — text screens,
 boot before the display opens, any program with no data flowing and no
-sprite armed — and, stated plainly (*attempt 1: C-10*): **any program
+sprite armed — and, stated plainly: **any program
 that arms a sprite and never disarms it — a mouse pointer, i.e.
 Kickstart from the moment Intuition runs — keeps the sprite half
 ungated for good; the playfield half still gates whenever no bitplane
@@ -166,8 +81,7 @@ data flows.** The two halves are independent for exactly that reason.
 
 ### D1 — State: two derived flags, no cached constant
 
-`am_chipset_t` gains, **declared after `den_hist`** (*attempt 1: C-2*:
-`test_timing_master_clock.c` and `test_denise_collisions.c` memcmp the
+`am_chipset_t` gains, **declared after `den_hist`** (`test_timing_master_clock.c` and `test_denise_collisions.c` memcmp the
 prefix up to `offsetof(am_chipset_t, den_hist)`, the placement rule
 ADR-0039 D1 recorded):
 
@@ -181,7 +95,7 @@ ADR-0039 D1 recorded):
   carry the implication (*C-4*).
 - `uint8_t den_spr_quiet` — 1 iff `spr_armed[0..7] == 0 &&
   spr_sr_left[0..7] == 0 && spr_out[0..7] == 0`. The third term is
-  *attempt 1's B-2*: the sixteenth shift latches the last bit pair into
+  needed because the sixteenth shift latches the last bit pair into
   `spr_out` AND zeroes the counter in the same period, and `spr_out` is
   cleared only at the next even q — reachable through C-DS10 (a CTL
   write mid-word) and C-DS7 — so without it the gated model would
@@ -196,9 +110,7 @@ contributes when `code = 0` and `present = 0` are `PF1_PF2` iff
 bit; three operations, no field, no invalidation, no reset line, no
 golden field. §7.3 ranks Maintainability above Performance.
 
-The two flags differ in kind (*attempt 2: C-2*, which found the first
-revision's "pure functions of other machine state, recomputable at any
-time" false for a flag re-derived only at line boundaries):
+The two flags differ in kind:
 - `den_pf_quiet` IS a pure function of current state — re-derived at
   every ungated clock (D2), it equals its predicate at every inter-tick
   instant; the ratified precedent is the derived per-CCK scalars of
@@ -216,14 +128,14 @@ Both are invisible to every register read.
 — `flag = 1 ⟹ predicate` (the gate never skips work that would change
 state); LIVENESS — `predicate ⟹ flag = 1` — at every inter-tick instant
 for `den_pf_quiet`, and for `den_spr_quiet` at the inter-tick instant
-following the END of the `hpos == 0` tick (D2; *attempt 2: C-3*),
+following the END of the `hpos == 0` tick (D2),
 late by at most one line. Reset: both 1 (every serializer, history, converter, arm flag and
 `spr_out` is 0 at reset — ADR-0037 C-DN6, ADR-0038 D1 — and the
 predicate holds).
 
 ### D2 — Invalidation and re-derivation
 
-- **`den_load` itself** (*attempt 1: B-1*): its first line becomes
+- **`den_load` itself**: its first line becomes
   `den_pf_quiet = 0`. `den_load` has exactly two callers by ADR-0037
   D6's rule — the BPL1DAT register case and `bpl_tick`'s plane-1
   landing (`check_denise_structure.sh` check 3 counts them) — and both
@@ -234,11 +146,11 @@ predicate holds).
   (D4) is the witness.
 - **The SPRx register case** (POS/CTL/DATA/DATB, thirty-two offsets,
   one case; sprite DMA delivers through it — `spr_deliver` →
-  `am_chipset_custom_write`, verified at Gate 2 attempt 1, O-5):
+  `am_chipset_custom_write`, verified at Gate 2):
   `den_spr_quiet = 0`. Only DATA arms and only CTL disarms; the rule
   "any sprite register write clears the flag" is the one a reader can
   verify against the one case.
-- **Re-derivation, split by half (*attempt 2: C-2, C-3*).** The
+- **Re-derivation, split by half.** The
   PLAYFIELD flag, while 0, is re-derived at the END of every tick from
   its definition — eight operations: `den_sr_left == 0`, `den_out ==
   0`, and the OR of the six history words — so it equals its predicate
@@ -265,7 +177,7 @@ predicate holds).
   C-CX3), BPLxDAT for x ≠ 1 (they load `bpl_dat`, consumed only by
   `den_load`).
 
-### D3 — The gate, inside the loop and its helpers (*attempt 1: B-3*)
+### D3 — The gate, inside the loop and its helpers
 
 Nothing moves above the loop; `hstart`, `hstop`, `vertical_open` and
 the four locals are computed as today, and the window test stays the
@@ -299,8 +211,8 @@ reload (none armed), shift (none loaded) or hold a stale `spr_out`, so
 presence is 0 and the merge returns the playfield colour; the eight
 `spr_out` stay 0, which is what the ungated loop would have written.
 
-Inside `den_collide`, after the `in_window` test (*attempt 2: C-10*,
-the named constants, never a second spelling of 6 and 0x3F):
+Inside `den_collide`, after the `in_window` test (the named constants, never a second
+spelling of 6 and 0x3F):
 
 ```c
 if (code == 0u && present == 0u) {
@@ -332,7 +244,7 @@ have left unchanged (histories 0 → 0; converters 0 → 0; `spr_out` 0 →
 convention is added; C-CX3's granularity is the existing one.
 
 **The instrument — the Denise-state golden**, an artifact
-(`tests/machine/golden/denise_state_<scenario>.golden`, text): per
+(`tests/machine/frozen/denise_state_<scenario>.golden`, text): per
 colour clock — `cck`, `clxdat`, `den_hold`, `den_units`, `den_out`,
 `den_sr_left`, the eight `spr_out`, the eight `spr_sr_left`; per line,
 at the publication instant — `den_done_vpos`, `den_done_units`, and the
@@ -371,7 +283,7 @@ re-derivation, the "nobody later improves it" comment updated),
 the `den_tick` banner's "a scan line is not an event in Denise"
 sentence (*C-5*); **`src/hal/rpi4/main.c` and `src/hal/rpi4/mmu.h` ONLY
 IF the measured figure changes at Gate 3 — it is not expected to
-(*attempt 2: C-6*: `am_chipset_t` is 8,056 bytes with seven bytes of
+(`am_chipset_t` is 8,056 bytes with seven bytes of
 tail padding; the reviewer measured `sizeof(am_machine_t)` unchanged at
 1,319,000 with all three new flags, R0432's included), and erratum 3b's
 registered trigger ("the next release that touches `src/hal/rpi4/`")
@@ -380,8 +292,8 @@ assertion is the safety net if the measurement surprises;** a new
 `tests/machine/test_denise_quiescence.c` with its generator mode, the
 goldens under `tests/machine/frozen/` (R0432's convention),
 `CMakeLists.txt`, **`tests/check_denise_structure.sh` — a FIFTEENTH
-check is ADDED (*attempt 2: C-7*, justified as R0428's (9) and R0429's
-(13) were, and because attempt 1's B-1 was exactly the class the
+check is ADDED (justified as R0428's (9) and R0429's (13) were, and
+because the first Gate 2 pass found exactly the class the
 script's header names — a placement whose violation is silent,
 plausible and wrong): `den_pf_quiet` is cleared in exactly one function
 (`den_load`), `den_spr_quiet` in exactly one (`am_chipset_custom_write`),
@@ -429,13 +341,13 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
    included (C-DS4).
 8. The host figure: `timed68k` Release before and after, same host and
    session — **measured, reported and recorded; no expectation is a
-   pass criterion** (*attempt 2: C-9*): the in-loop shape keeps four
+   pass criterion**: the in-loop shape keeps four
    iterations, four window tests, eight helper entries, twelve stores
    and four hold stores per gated clock, so a shortfall against the
    `NO_DENISE` variant's 42 ns/CCK is a FINDING for RTF-3 (the obvious
    follow-on being a per-clock window test — F-DQ4's two lores
    positions), not a Gate 4 failure. **The R0362 guest writes no custom
-   register at all** (verified at attempt 2 from the listing), so its
+   register at all** (verified from the listing), so its
    figure is the fully-gated best case with the reset-value open
    window, the right instrument for this release and the wrong one to
    generalise from.
@@ -483,7 +395,7 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
   under Intuition (Context).
 - **(F) Do nothing until the target session.** Rejected by Francesco's
   decision of 2026-09-04.
-- **(G) A single gated clock ABOVE the loop (attempt 1's draft).**
+- **(G) A single gated clock ABOVE the loop (the Gate 1 draft).**
   Rejected (*B-3*): it needs its own window arithmetic (a second
   spelling of node0071's rule, a third `bpl_vertical_open` caller —
   check 6), a fourth `den_spr` assignment (check 8), a second
@@ -496,7 +408,7 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
   three operations compute it; a field would need an invalidation
   site, a reset line, a golden field and a mutation for nothing.
 - **(I) Re-derive BOTH flags at every ungated clock.** Rejected in
-  its sprite half, adopted in its playfield half (*attempt 2: C-2*):
+  its sprite half, adopted in its playfield half:
   the playfield's eight operations per clock are about one per cent of
   an ungated clock and buy exactness and purity for the half that
   gates under Intuition; the sprites' twenty-four compares buy one line
@@ -509,14 +421,14 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
 - An idle Denise costs, per period, the window test, one load, two
   helper entries, three stores and the hold; a live display costs what
   it did plus eight operations per clock (the playfield flag) and
-  twenty-four compares per line (the sprite flag) — *attempt 2: C-9*.
+  twenty-four compares per line (the sprite flag).
 - The Display Representation, CLXDAT, the HAM hold and every resume
   path are byte-identical to the pre-change model on every scenario the
   golden covers; the golden becomes a frozen instrument the Platform
   Output work inherits.
 - Two fields, absorbed by the struct's tail padding; the HAL figure is
   expected unchanged and is not edited unless Gate 3's measurement
-  says otherwise (*attempt 2: C-6*).
+  says otherwise.
 - ADR-0037 D3/D5/D6, ADR-0038 D3/D5, ADR-0039 D3/D4 annotated in place;
   no convention changes; the "no early-out" row is disposed (the write
   survives; the loop that computed a constant does not); the C-DN8
@@ -526,10 +438,10 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
 - The ungated-engine pattern loses its largest instance; serial
   remains.
 - Live-register rows at the freeze: the RTF-milestone naming row
-  (attempt 1's *C-11*); "R0433 — target figure owed" on the RTF-3
+  (the RTF milestone is not yet in the Roadmap document); "R0433 — target figure owed" on the RTF-3
   campaign row; **and ADR-0039's "No early-out on the continuous
   collision path (… ~908 evaluations per line accepted under §7.3)" row
-  annotated in place (*attempt 2: C-8*): the write survives on every
+  annotated in place: the write survives on every
   in-window period; the six-plane loop that computed a constant is
   replaced by a closed form exact for those operands, gated or
   ungated.**

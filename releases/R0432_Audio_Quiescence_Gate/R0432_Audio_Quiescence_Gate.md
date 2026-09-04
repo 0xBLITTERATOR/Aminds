@@ -1,7 +1,12 @@
 # R0432 — Audio quiescence gate (RTF-3, first release)
 
-**Status:** **OPEN — ADR-0041 RATIFIED 2026-09-04 (with the ADR-0029 D7
-amendment); Gate 3 in progress.**
+**Status:** **FROZEN (Gate 5), 2026-09-04.** Gates 0–5 complete.
+ADR-0041 ratified (with the ADR-0029 D7 amendment) and implemented per
+D1–D5; merged to main at 86c01be; verify 28,324 / 0
+(`test_audio_quiescence` 119 checks; fifteen goldens under
+`tests/machine/frozen/`). Host-side; the target figure is owed to
+RTF-3's shared campaign (Francesco's). The clean ratified ADR text was
+produced at this gate; the attempt history is `docs/adr_history.md`.
 **Date opened:** 2026-09-04, on Francesco's decision ("Confermo") that
 RTF-3's host-side design work proceeds in parallel with the RTF-1
 target session — a relaxation of the approved milestone's entry
@@ -81,9 +86,19 @@ Unchanged.
   that ADR-0029 D7's "order among the channels is FREE" is false and
   must be AMENDED (a second ratification act). **Handed to Francesco
   for ratification of ADR-0041 and the ADR-0029 D7 amendment.**
-- **Gate 3:** Opus, release branch, within ADR-0041 D5's bounds; the
-  goldens generated from main BEFORE any engine edit.
-- **Gate 4:** independent verify; host figure before/after; report in
+- **Gate 3 (2026-09-04, complete):** Opus on
+  `release/r0432-audio-quiescence-gate`: commit d7e0a51 the suite and
+  fifteen goldens from the unmodified engine (parent 689e5e2), commit
+  70c02ed the gate, commit b683db8 mutations/sweep/annotations; twelve
+  mutations caught; one test-authoring bug found by mutation (the reset
+  check measured eight clocks too late) and fixed; deviations D-1
+  (`am_chipset_init` gains the mask's line), D-2 (HAL untouched —
+  measured), D-3 (state files to Gate 5), D-4 (goldens' home
+  `frozen/`). Notes: `docs/gate3_implementation_notes.md`.
+- **Gate 4 (2026-09-04, complete):** independent verify 28,324 / 0;
+  obligations mapped; host proxy re-run; bounds audited. Report:
   `tests/host/validation_report.md`.
-- **Gate 5:** freeze; clean ADR text; state file rows; the target
-  measurement recorded as owed to RTF-3's campaign.
+- **Gate 5 (2026-09-04):** FROZEN. Merged to main (86c01be). Clean
+  ADR-0041 text; `docs/adr_history.md`; state file: opener, the
+  C-AQ1 ascending-order convention row, the RTF naming row, the RTF-3
+  measurements-owed row, §3d row, ledger.
