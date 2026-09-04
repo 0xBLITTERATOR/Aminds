@@ -655,10 +655,16 @@ audio DMA, disk DMA, the serial UART and the prefetch queue — not
 this is a Historical Fidelity finding (Manifest §4.5.1, §17.7 — frame
 pacing, DMA slot timing, Copper timing and input responsiveness are
 fidelity requirements; §7.3 puts fidelity first), not an optimisation
-wish. **Work on it is deferred to a dedicated prompt after R0431
-freezes** — attribution across the post-R0426 engines, the held
-compiler reserve (`-O3`, `-mcpu=cortex-a72`, LTO), performance-increment
-milestones. No release widens its scope to include it (§5.3, §33.3);
+wish. **The dedicated prompt arrived 2026-09-04 (Prompt 2) and its
+Research activity is delivered: `research/RealTime_Fidelity_Recovery/`
+(attribution, dossier, ranking, milestone proposal; instruments on
+branch `research/rt-fidelity`).** Host-proxy findings: Denise idle =
+67% of the per-CCK cost at HEAD (42 ns/CCK host of 62.8), audio 11%;
+predicted target ≈ 0.68× at R0431; H-P1's ~47.5 s fits an R0428-era
+build, not a build without Denise. One target session (twelve images,
+run sheet in `attribution.md` §5) is prepared and is Francesco's to
+run; the proposed Roadmap revision (RTF-1/2/3, exit criterion ≥ 1.25×
+with the reserve unspent) awaits his approval. No release widens its scope to include it (§5.3, §33.3);
 R0431's Gate 3 notes only RECORD any unconditionally-ticked engine it
 notices in the files it touches.
 

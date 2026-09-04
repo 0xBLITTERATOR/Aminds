@@ -84,7 +84,11 @@ backstop for when the full Manifest isn't in front of you mid-session.
 ## Where things live
 
 - `Aminds_Development_Manifest_v1.3.md` — normative. The constitution.
-- `Aminds_Strategic_Roadmap_v1.3.md` — non-normative. Milestone order
+- `Aminds_Strategic_Roadmap_v1.4.md` — non-normative. Milestone order
+  *(2026-09-04: this bullet said v1.3; v1.4 has been the current
+  Roadmap since 2026-08-26 — it carries the Platform Output milestone,
+  the performance measurement cadence and the held build reserve, and
+  the state file has cited it since R0404. Fixed, not worked around.)*
   and current scope.
 - **The active state file named in item 1 above** — the resumption
   point. *Named there and nowhere else, deliberately (R0400): this

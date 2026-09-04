@@ -1,0 +1,59 @@
+# Ranking — what can be ordered today, and what cannot
+
+**Rule (Prompt 2 §7):** a confident order built on inference is a
+worse outcome than an honest "cannot be ordered without measurement X".
+Every row states the basis: **M-host** (measured on the host proxy),
+**M-target** (measured on the target, captured), **I** (inferred),
+**structural** (follows from the code's shape without measurement).
+
+## A. Ordered today
+
+| rank | lever | basis | why it sits here | sessions |
+|---|---|---|---|---|
+| 1 | **RTF-1 characterisation** (the twelve-image session, `attribution.md` §5) | structural | every other row's order depends on it; it costs one session and spends nothing | 1 |
+| 2 | **A1 Denise idle gate** — but only as an *input to the Denise owner's Gate 2*, and only in the equivalence-preserving form | M-host: +42 ns/CCK across R0427–R0429 = 2/3 of the growth since R0396; the `NO_DENISE` variant gives the HEAD figure | the largest single idle cost by a factor of six over the next; **zero return on a live display**, so it protects the idle case (boot, text screens) and nothing else | shared |
+| 3 | **A2 audio quiescence gate** | M-host: +6.61 ns/CCK at R0413; `NO_AUDIO` gives the HEAD figure | the second single item; its equivalence proof is the simplest (an idempotent reload in IDLE) | shared |
+| 4 | **D1 O(1) memory decode** | structural + M-target: bounded by R0375's 37.8 ns/CCK (CPU + memory), a per-bus-cycle cost, not part of the chipset growth | real, scales with CPU activity (which a busy machine has more of, not less), but cannot be first: its ceiling is below the deficit | shared |
+| 5 | **A3 serial gate** | M-host: within R0417's +1.95 ns/CCK | small and safe | shared |
+| — | A4 fixed-slot prologues, D2 `claims_any` | M-host: below the per-item noise (`host_variants.csv`) unless the variants say otherwise | recorded, not recommended | — |
+| — | C2 block mapping | structural: already in place (`mmu.c`, 1 GiB blocks) | closed | — |
+| — | Group F (instant blit, Copper caching, CCK dropping, lazy CCR) | Manifest §19.6, §19.5, §17.7 + governor rule, §20.2/§15.5 | excluded by citation | — |
+
+## B. Cannot be ordered without measurement X
+
+| levers | X | why | who produces X |
+|---|---|---|---|
+| **B1/B2/B3 (the reserve) against A1/A2/E1** | the target's own figures for O3, O2_MCPU, O3_MCPU, O2_LTO, and the cost class (set 1: IPC, refills, mispredictions per CCK) | the host proxy already runs at `-O3`, so it cannot measure `-O3`; and whether the compiler or the structure is the cheaper lever is exactly the cost-class question — a memory-bound loop gains little from `-O3` and may lose I-cache to it | RTF-1 |
+| **E1 next-event scheduling against A1** | whether an idle line's cost is dominated by Denise's four periods per CCK (then A1 alone recovers most of it) or by the sum of every engine's prologue plus the tick's own overhead (then only E1 does) | `NO_DENISE` vs `NO_ENGINES` on the target answers it: the gap between them is the non-Denise per-CCK floor E1 would remove | RTF-1 |
+| **C1 hot/cold split** | `L1D_CACHE_REFILL` and `L2D_CACHE_REFILL` per CCK (set 1), `L1D_CACHE` accesses (set 2) | a layout change buys nothing if refills per CCK are already near zero; it cannot be measured on the host (different cache) | RTF-1 |
+| **C3 decode memoisation** | superseded by D1 if D1 is taken; otherwise the same X as D1 | — | RTF-1 / RTF-3's Gate 2 |
+| **the order of RTF-2 and RTF-3** | the cost class and the per-visit share | Francesco's condition 3: an output of RTF-1, never an input | RTF-1 |
+
+## C. What is deliberately left unspent, and under what condition it gets spent
+
+- **The build reserve (B1/B2)** — unspent until RTF-1 has measured it
+  AND the ordering rule has said the deficit is not structural, AND
+  Francesco has decided to spend the one-shot reserve knowing Platform
+  Output then lands without it.
+- **LTO (B3)** — not part of the registered reserve; measured in RTF-1;
+  spent, if at all, with B1/B2 in RTF-2 under the same conditions.
+- **E1** — unspent until RTF-3's figure misses the criterion and RTF-1
+  has shown the deficit is per visit; then an ADR of its own.
+- **A1 in any form that changes when a CLXDAT bit or a Display line is
+  written** — never; only the equivalence-preserving form, through the
+  Denise owner's Gate 2.
+- **SMP** — removed from consideration until the criterion (≥ 1.25×
+  with the reserve unspent) is met.
+
+## D. The single lever spent first, and its cost
+
+**None is spent first; RTF-1 is run first**, at one session, because
+the only levers whose return is known today are A1 and A2 (host proxy,
+idle case), and both have zero return on the machine the project is
+building toward (a live display, sound playing). Spending them first
+would recover the idle figure and teach nothing about the busy one.
+The first lever *spent* is whichever RTF-1's rule selects; if RTF-1
+cannot run soon, the safest lever to spend without it is **A2 (audio
+gate)**: measured on the host, the simplest equivalence proof, no
+reserve consumed, no ADR amended — and it recovers about a tenth of the
+growth, not the deficit.
