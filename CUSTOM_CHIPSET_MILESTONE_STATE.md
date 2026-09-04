@@ -37,6 +37,15 @@ sprite presence, the READ_EFFECT class's second member; the Denise
 phase's last element, F-SP11 closed, Annex A.1 condition 1 discharged;
 ADR-0039 ratified and frozen 2026-09-04; verify 28,096/0; the chipset
 component order is COMPLETE — the interlace-timing release remains).
+**Open now: R0431** (INTERLACE TIMING — LACE's field alternation
+313/312, 263/262 as a field flop in the master clock, LOF from the
+flop, the NTSC line alternation as a free-running flop per node004D's
+four-field pattern; the discharge of I-6; ADR-0040 drafted 2026-09-04,
+three blind Opus Gate 2 attempts — two full FAIL-with-bounded-
+remediation passes and one targeted pass on the POT disposition — all
+applied; the reviewer's standing statement is PASS WITH CONDITIONS;
+**awaiting Francesco's ratification of ADR-0040** — the one hard stop;
+`releases/R0431_Interlace_Timing/`).
 Before it: **R0428** (DENISE SPRITES — eight comparator/serializer pairs
 on the window's own axis, attachment, the fixed and BPLCON2 priorities
 with node0159's cyclic case, the merge into the Display Representation
