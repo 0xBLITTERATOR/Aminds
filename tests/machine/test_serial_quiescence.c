@@ -1524,6 +1524,15 @@ static void test_group8_the_two_clears(void)
           "(node01A5, m-13). D2 makes the clear UNCONDITIONAL on purpose: a rule with "
           "no exception is the one a reader can verify, and the cost is one ungated "
           "colour clock in which the arc puts the bit straight back");
+    CHECK(oracle_tx_quiet(&g_m.chipset)
+              && !mask_bit(&g_m.chipset, (uint8_t)QUIET_TX),
+          "*** and THIS IS THE ONE INSTANT AT WHICH THE BIT IS 0 WHILE ITS DEFINITION "
+          "IS TRUE - checked here rather than argued, because it is the precision this "
+          "release owes D1's sentence \"each equals its definition at every inter-tick "
+          "instant\": at POST-TICK instants they are equal (G1 asserts it at 163,808 "
+          "of them), and between a value-neutral invalidating write and the next tick "
+          "the flag is an OVER-approximation - the safe direction, R0432's own shape. "
+          "The unsafe direction is what soundness forbids everywhere");
     CHECK(elapse1(&g_m) && quiet_mask(&g_m.chipset) == (uint8_t)QUIET_BOTH
               && g_m.chipset.ser_tsr == (uint16_t)TSR_IDLE,
           "and one colour clock later the bit is back and nothing was transmitted - "

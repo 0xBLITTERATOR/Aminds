@@ -296,6 +296,20 @@ am_status_t am_chipset_init(am_chipset_t *chipset)
      */
     chipset->den_pf_quiet = 1u;
     chipset->den_spr_quiet = 1u;
+    /*
+     * R0434 (ADR-0043 D1/D2) - THE UART'S QUIESCENCE MASK, here for
+     * exactly the reason the two lines above and the R0432 line above
+     * them give: a field whose canonical value is not zero is set in
+     * BOTH init and reset, or a freshly composed machine and a freshly
+     * reset one are not the same machine. 0x03 is the honest value on
+     * ADR-0032 D1's own reset column - ser_tsr $0001, ser_dat 0,
+     * ser_tx_cnt 0, ser_rx_cnt 0 and ser_rxd = ser_rx_prev = 1 (MARK) -
+     * so both of D1's definitions hold and both halves gate from the
+     * first colour clock. Unlike R0432's and R0433's flags this one is
+     * named by its own ADR's D1 AND D2, so it is a required site rather
+     * than a recorded sibling.
+     */
+    chipset->ser_quiet = 0x03u;
     status = am_cia_init(&chipset->cia_a);
     if (status != AM_OK) {
         return status;
@@ -744,6 +758,18 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->ser_rxd = 1u;
     chipset->ser_rx_prev = 1u;
     chipset->ser_ovrun = 0u;
+    /*
+     * R0434 (ADR-0043 D1/D2) - THE TWELFTH LINE OF THE UART'S RESET
+     * BLOCK. The eleven above are ADR-0032 D1's scalars; this one is
+     * the quiescence mask derived from them, and 0x03 is what those
+     * eleven values make true: ser_tsr is the idle posture, ser_dat and
+     * ser_tx_cnt are 0, ser_rx_cnt is 0 and ser_rxd equals ser_rx_prev.
+     * am_chipset_init writes the same value, for the reason its own
+     * comment gives - a field left out of either function is a machine
+     * that is not the same machine after a RESET instruction as it was
+     * after composition.
+     */
+    chipset->ser_quiet = 0x03u;
     /*
      * R0426 (ADR-0036 Decision 1) - THE BLITTER, every scalar on its own
      * line for the reason the five engine blocks above give: reset may
@@ -1967,7 +1993,23 @@ am_status_t am_chipset_custom_write(am_chipset_t *chipset, uint8_t reg, uint16_t
          * word with no stop bit has nothing to transmit under either
          * reading, so the two are behaviourally indistinguishable and
          * the cheaper one is taken and labelled (ADR-0032 D1).
+         *
+         * R0434 (ADR-0043 D2) - THE TRANSMITTER'S QUIESCENCE BIT IS
+         * CLEARED HERE, AND UNCONDITIONALLY. This case is the only
+         * writer of ser_dat outside the arcs, reset and init, and
+         * ser_dat is an input of the TX predicate, so the write has to
+         * invalidate the flag or a word could sit in a buffer the
+         * gated tick never looks at. The clear sits ABOVE the
+         * all-zeros guard on purpose: an all-zeros write stores
+         * nothing and, by the same token, need NOT clear the bit - but
+         * a rule with no exception is the one a reader can verify, and
+         * the cost of the exception-free rule is one ungated colour
+         * clock in which the rest arc puts the bit straight back.
+         * (That is also the one instant at which the bit is 0 while
+         * its definition is true: over-approximation in the SAFE
+         * direction, R0432's own shape.)
          */
+        chipset->ser_quiet &= (uint8_t)~(uint8_t)0x01u;
         if (value != 0u) {
             chipset->ser_dat = value;
         }
@@ -3123,8 +3165,22 @@ am_status_t am_chipset_serial_rx(am_chipset_t *chipset, int level)
      * ANY NONZERO STORES 1, the am_memory_set_overlay convention, so a
      * caller passing a mask or a raw sample cannot smuggle a third
      * level into a two-level line.
+     *
+     * R0434 (ADR-0043 D2) - THE RECEIVER'S QUIESCENCE BIT IS CLEARED
+     * HERE, and the paragraph above is unchanged by it. This function
+     * is the only writer of ser_rxd outside reset and init - the CPU
+     * cannot write it, since SERDATR's RXD bit READS it - and ser_rxd
+     * is an input of the RX predicate, so the store has to invalidate
+     * the flag or a pin change between two ticks could be missed. The
+     * clear is not an event, raises nothing and adds no derivation
+     * point: nothing outside am_chipset_t can observe it, so D3's "it
+     * stores the level and does nothing else" stays true of everything
+     * a caller can see. Several calls between two ticks each clear the
+     * bit; the next tick's arc then compares the FINAL level with
+     * ser_rx_prev, exactly as the ungated model did.
      */
     chipset->ser_rxd = (uint8_t)((level != 0) ? 1u : 0u);
+    chipset->ser_quiet &= (uint8_t)~(uint8_t)0x02u;
     return AM_OK;
 }
 
@@ -5300,6 +5356,17 @@ static void dsk_tick(am_chipset_t *chipset, const struct am_timing *timing,
  * and it can run with every DMA channel off. Its clock is node01A1's
  * own sentence and nothing else: "the value in this register, plus
  * one, is the number of color clocks between samples".
+ *
+ * R0434 (ADR-0043) - THE QUIESCENCE GATE, and the sentence above is
+ * UNCHANGED AND SHARPENED by it rather than weakened. "It can run with
+ * every DMA channel off" is still true, and the gate does not make it
+ * conditional: `ser_quiet` is keyed on the two halves' OWN state -
+ * ser_tsr/ser_dat/ser_tx_cnt and ser_rx_cnt/ser_rx_prev/ser_rxd - and
+ * reads DMACON nowhere, exactly as this engine never has. A reader who
+ * has just met an early return in ser_tick and wonders whether the UART
+ * has acquired a DMA dependency is answered here: it has not. What the
+ * gate skips is a colour clock on which the half it gates would perform
+ * ONE IDEMPOTENT STORE and nothing else (F-SQ1, F-SQ4).
  * ====================================================================
  */
 
@@ -5521,25 +5588,118 @@ static void ser_rx(am_chipset_t *chipset, int *changed)
 }
 
 /*
- * ONE COLOUR CLOCK OF THE UART (ADR-0032 Decision 6). Two halves that
- * share a register pair and nothing else, so the order between them is
- * FREE, and it is stated as such (Manifest Sec 16.4): the transmitter
- * touches ser_dat/ser_tsr/ser_tx_cnt and INTREQ bit 0, the receiver
- * touches the other seven fields and INTREQ bit 11, and neither reads
- * anything the other writes within a colour clock. The transmitter runs
- * first because D5's polling contract is written about it.
+ * THE TWO RE-DERIVATIONS (R0434, ADR-0043 D2), AND THEY ONLY EVER SET.
+ *
+ * Each is called from ser_tick immediately after its own half's arc has
+ * run, and each recomputes that half's bit from ADR-0043 D1's own
+ * definition - three compares for the transmitter, two for the
+ * receiver. This is THE ONLY PLACE EITHER BIT IS SET outside
+ * am_chipset_init and am_chipset_reset.
+ *
+ * THEY ARE `|=`-ONLY AND NEVER CLEAR, and that is a decision rather
+ * than a shortcut (ADR-0043 D2, Gate 2 attempt 2's C-6). Each is
+ * entered only when its bit is ALREADY 0 - that is precisely the
+ * condition under which ser_tick ran the arc - so a set-only helper is
+ * exact. Written as a full re-assignment (`flag = predicate ? 1 : 0`)
+ * they would behave identically and would introduce a THIRD and a
+ * FOURTH place where the flag is cleared, falsifying the statement
+ * ADR-0043 D5 pins and the new suite's structural site count checks:
+ * ser_quiet is CLEARED in exactly two places (the SERDAT write case and
+ * am_chipset_serial_rx) and SET in exactly four. R0433's rendering R-4,
+ * applied for the same reason.
+ *
+ * EACH READS ONLY ITS OWN HALF'S FIELDS, which is what keeps the two
+ * halves' order FREE - see ser_tick below. ser_requiet_tx reads
+ * ser_tsr, ser_dat and ser_tx_cnt; ser_requiet_rx reads ser_rx_cnt,
+ * ser_rx_prev and ser_rxd. The two sets are disjoint, and each is
+ * disjoint from the other half's arc's writes, so the gate adds NO
+ * CROSS-HALF READ - the opposite of what R0432 found in ADR-0029 D7,
+ * and the reason ADR-0043 annotates ADR-0032 D7 rather than amending
+ * it.
+ *
+ * THE COMPARISON ser_rx_prev == ser_rxd IS EXACT, not a truncation:
+ * both fields are normalised to 0 or 1 at every writer - the seam
+ * stores (level != 0), ser_rx stores its own normalised `level`, and
+ * reset and init store 1.
+ */
+static void ser_requiet_tx(am_chipset_t *chipset)
+{
+    if (chipset->ser_tsr == AM_CHIPSET_SER_TSR_IDLE
+            && chipset->ser_dat == 0u
+            && chipset->ser_tx_cnt == 0u) {
+        chipset->ser_quiet |= 0x01u;
+    }
+}
+
+static void ser_requiet_rx(am_chipset_t *chipset)
+{
+    if (chipset->ser_rx_cnt == 0u
+            && chipset->ser_rx_prev == chipset->ser_rxd) {
+        chipset->ser_quiet |= 0x02u;
+    }
+}
+
+/*
+ * ONE COLOUR CLOCK OF THE UART (ADR-0032 Decision 7 - CORRECTED FROM
+ * "Decision 6" at R0434: item 6 of ADR-0032 is the REGISTER TABLE
+ * ("SERDAT $030 W ... Three rows; ADKCON bit 11 consumed") and item 7
+ * is the ordering decision this comment is about ("ser_tick with
+ * aud/dsk before derive_ipl; ordering among the three FREE"). Both
+ * items were read before the citation was changed; Gate 2 attempt 1's
+ * O-6 and attempt 2's bounded remediation. The same stale citation
+ * survives in tests/machine/test_serial_uart.c, which ADR-0043 D5 puts
+ * out of bounds - dispositioned in R0434's sweep, not edited here).
+ *
+ * Two halves that share a register pair and nothing else, so the order
+ * between them is FREE, and it is stated as such (Manifest Sec 16.4):
+ * the transmitter touches ser_dat/ser_tsr/ser_tx_cnt and INTREQ bit 0,
+ * the receiver touches the other seven fields and INTREQ bit 11, and
+ * neither reads anything the other writes within a colour clock. The
+ * transmitter runs first because D5's polling contract is written about
+ * it.
+ *
+ * R0434 (ADR-0043 D3) RE-VERIFIED THAT FREEDOM RATHER THAN INHERITING
+ * IT, because a gate is exactly the kind of change that erodes an
+ * ordering claim quietly: each half's flag is re-derived from THAT
+ * HALF'S OWN FIELDS immediately after THAT HALF'S arc, so neither
+ * re-derivation reads anything the other half writes, and swapping the
+ * two blocks below still gives identical state at every instant. The
+ * freedom ADR-0032 D7 gives ser_tick AMONG ITS NEIGHBOURS is untouched
+ * for the same reason: this gate reads only serial fields.
+ *
+ * THE GATE ITSELF (ADR-0043 D1/D3). A transmitter AT REST spends its
+ * colour clock performing `ser_tx_cnt = 0`, and a receiver HUNTING ON
+ * AN UNCHANGED PIN spends its colour clock performing
+ * `ser_rx_prev = ser_rxd`; each is a no-op exactly when the last term
+ * of its half's predicate holds, neither sets `changed`, neither raises
+ * TBE or RBF, and neither touches any other field (F-SQ1). So a half
+ * whose bit is set may be skipped entirely, and when BOTH are set the
+ * whole function returns at its first line - which is what an idle
+ * machine does on every one of its colour clocks. The measurement that
+ * asked for this: the ungated engine cost 87.7 ns/CCK of the idle
+ * guest's 1,042 on the reference target, essentially the whole gap the
+ * audio and Denise gates left above the floor.
  *
  * INFALLIBILITY (design Sec 3's rule) HOLDS TRIVIALLY, and this is the
  * easiest case the tick has: every line above is arithmetic on this
  * struct's own fields. THE UART TOUCHES NO STORAGE AT ALL - no fetch,
  * no write, not even a NULL view to check - so ADR-0031 Decision 9's
  * read-only-by-discipline residual and tests/check_bus_discipline.sh's
- * fourth check are untouched by this release.
+ * fourth check are untouched by this release, and by R0434 too.
  */
 static void ser_tick(am_chipset_t *chipset, int *changed)
 {
-    ser_tx(chipset, changed);
-    ser_rx(chipset, changed);
+    if (chipset->ser_quiet == 0x03u) {
+        return;                         /* at rest AND hunting on an unchanged pin */
+    }
+    if ((chipset->ser_quiet & 0x01u) == 0u) {
+        ser_tx(chipset, changed);
+        ser_requiet_tx(chipset);        /* the one place bit 0 is SET */
+    }
+    if ((chipset->ser_quiet & 0x02u) == 0u) {
+        ser_rx(chipset, changed);
+        ser_requiet_rx(chipset);        /* the one place bit 1 is SET */
+    }
 }
 
 /*
