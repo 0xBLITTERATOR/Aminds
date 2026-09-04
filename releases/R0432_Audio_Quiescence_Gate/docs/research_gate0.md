@@ -53,7 +53,7 @@ re-checked on the flattened text.
 | node | title (hits) | disposition |
 |---|---|---|
 | node0011 | A Register Summary Alphabetical Order (1) | CONSULTED — index |
-| node0013 | A / AUDxDAT (2) | **USED** — F-AQ3 (a write "starts the state machine" in direct mode; words outputted = length) |
+| node0013 | A / AUDxDAT (2) | **USED** — F-AQ3 ("The processor can also write directly to this register"; "words outputted=length") — *the first form of this row quoted words not in the corpus; Gate 2 attempt 1, B-2* |
 | node00D5 | 5 Audio Hardware (1) | CONSULTED — chapter contents |
 | node00E0 | 5 / Playing the Waveform (1) | CONSULTED — AUDxEN starts DMA; software-side |
 | node00E1 | 5 / Stopping the Audio Dma (1) | **USED** — F-AQ4 ("you can stop the channel by writing a 0 into the AUDxEN bit at any time"; a channel disabled briefly "may stay on" — the main loop's own exit arcs) |
