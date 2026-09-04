@@ -485,7 +485,11 @@ rather than declared as exceptions:
   measurements produced yet, and execution Francesco's alone — will
   supersede it measurement by measurement once adopted *(v1.4,
   resolving the earlier forward reference to a cadence that has not
-  yet run)*.
+  yet run)*. *Annotation 2026-09-04 (Francesco's ADR-0040 ratification
+  note): the cadence has now run twice and its entries supersede the
+  7.45× figure — R0426, 1.82× (20.788 s, 154.2 ns/CCK); 2026-09-03,
+  ~0.80× (~47.5 s, ~352 ns/CCK) on a build without Denise. The table
+  lives in `CUSTOM_CHIPSET_MILESTONE_STATE.md` §3d.*
 
 ---
 

@@ -43,9 +43,11 @@ flop, the NTSC line alternation as a free-running flop per node004D's
 four-field pattern; the discharge of I-6; ADR-0040 drafted 2026-09-04,
 three blind Opus Gate 2 attempts — two full FAIL-with-bounded-
 remediation passes and one targeted pass on the POT disposition — all
-applied; the reviewer's standing statement is PASS WITH CONDITIONS;
-**awaiting Francesco's ratification of ADR-0040** — the one hard stop;
-`releases/R0431_Interlace_Timing/`).
+applied; the reviewer's standing statement PASS WITH CONDITIONS;
+**ADR-0040 RATIFIED WITH CONDITIONS by Francesco 2026-09-04** — C-R1 the
+release is measured with the frozen R0375 method (bare-metal, his
+execution), C-R2 step (0) publish-on-change; Gate 3 on Opus in
+progress; `releases/R0431_Interlace_Timing/`).
 Before it: **R0428** (DENISE SPRITES — eight comparator/serializer pairs
 on the window's own axis, attachment, the fixed and BPLCON2 priorities
 with node0159's cyclic case, the merge into the Display Representation
@@ -619,6 +621,35 @@ and R0365's bit-identity assertion (`timed68k`, outside `verify`). A
 check nobody runs is a comment. When a release adds a check, it states
 in its own Gate 5 record **which target runs it and when that target
 last ran**, or the check does not count as one.
+
+## 3d. Per-component performance cadence (Roadmap v1.4) — first entries, 2026-09-04
+
+Recorded at Francesco's instruction in the ADR-0040 ratification note.
+The frozen R0375 method (same guest binary, same capture, diff against
+`tests/execution/frozen/rulez68k.golden`; the ARM generic timer's wall
+clock on the Raspberry Pi 4; **execution Francesco's alone**). These
+entries **supersede** the interim 7.45× figure
+`Aminds_Bare-Metal_Multi-Core_Exec_v1.4` §4.3 cites as its dated
+reference (annotated there in place, 2026-09-04).
+
+| measured at | build content | wall clock | ns/CCK | speed |
+|---|---|---|---|---|
+| R0375 (2026-08-25) | CPU + memory | 5.095 s | 37.8 | 7.45× |
+| R0426 | + Agnus, Copper, blitter, CIAs, Paula engines (everything through the blitter) | 20.788 s | 154.2 | 1.82× |
+| 2026-09-03 (Francesco) | R0429-era build **without Denise** | ~47.5 s | ~352 | **~0.80×** |
+| 1.0× threshold | — | 38.000 s | 282 | 1.00× |
+
+Everything that landed after R0426 costs roughly 198 ns/CCK, measured
+with Denise absent. Francesco's ruling, recorded verbatim in substance:
+this is a Historical Fidelity finding (Manifest §4.5.1, §17.7 — frame
+pacing, DMA slot timing, Copper timing and input responsiveness are
+fidelity requirements; §7.3 puts fidelity first), not an optimisation
+wish. **Work on it is deferred to a dedicated prompt after R0431
+freezes** — attribution across the post-R0426 engines, the held
+compiler reserve (`-O3`, `-mcpu=cortex-a72`, LTO), performance-increment
+milestones. No release widens its scope to include it (§5.3, §33.3);
+R0431's Gate 3 notes only RECORD any unconditionally-ticked engine it
+notices in the files it touches.
 
 ## 4. Instruments and how to run them
 

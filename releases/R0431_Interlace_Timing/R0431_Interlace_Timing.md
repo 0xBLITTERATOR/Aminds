@@ -1,6 +1,7 @@
 # R0431 — Interlace timing: LACE, the long/short field flop (LOF), the NTSC line flop
 
-**Status:** **OPEN — Gate 1 complete, Gate 2 in progress (2026-09-04).**
+**Status:** **OPEN — ADR-0040 RATIFIED WITH CONDITIONS (C-R1, C-R2)
+2026-09-04; Gate 3 in progress.**
 **Date opened:** 2026-09-04. Written at kickoff. **Milestone:** Custom
 Chipset — the release the component order left behind at R0429 and the
 discharge trigger of interpretation I-6 (open since R0409). **ADR:** a
@@ -45,6 +46,16 @@ VTOTAL, LOL readback, HCENTER); light pen; genlock; the Copper (no change
 node0069); bare-metal validation (host-side release, none).
 
 ## Constraints
+
+**Validated behaviour that changes (§7.7, §34.8 — its own line, per
+Francesco's ratification note):** `tests/machine/test_denise_playfield.c`
+carries genuine ASSERTION rewrites, not comment corrections — the "LOF
+= 0, PERMANENTLY" assertion becomes field-aware, and the BPL1PT and
+640-pixel shape oracles of node02CD's hires listing become
+field-dependent, because the listing sets LACE and both of its arms
+now execute. The assertions' own "until the interlace release" wording
+mitigates the change and does not erase it. Every other frozen-suite
+touch (four suites) is a comment or message correction under LACE = 0.
 
 §7.3, §6.4, §7.2, §6.5: the clock changes in the two functions that own
 the line and frame lengths and in reset/init; one call added to the bus's
@@ -103,10 +114,24 @@ suite already does).
   ADR-0033 named, consequence re-worded); attempt 2's thirteen other
   items verified closed at HEAD; the reviewer's standing statement:
   with the item remedied, ADR-0040 stands at PASS WITH CONDITIONS.
-  Handed to Francesco for ratification.
+  **ADR-0040 RATIFIED WITH CONDITIONS by Francesco, 2026-09-04
+  (`PROMPT_1_Ratify_ADR0040.md`): C-R1 obligation 11 (the frozen R0375
+  measurement, bare-metal, his execution), C-R2 step (0)
+  publish-on-change (verified property by property in D3; comparison
+  against the clock's own `lace`, no shadow); his §4 observations
+  applied to the ADR (H-9 named in obligation 6, two sweep gaps, the
+  NTSC per-field total, the status decision) and owed at Gate 5 (the
+  clean text and `docs/adr_history.md`).**
 - **Gate 3:** Opus, on a release branch, within ADR-0040 D6's bounds.
 - **Gate 4:** independent re-run of full `verify`; report in
   `tests/host/validation_report.md`.
-- **Gate 5:** freeze; state file: I-6 closed, H-1 row re-worded (the
-  mechanism is a flop; the phase stays open), the R0427 LOF row closed,
-  ledger row, opener.
+- **Gate 4:** also obligation 11 — the image built and the R0375
+  capture/diff commands handed to Francesco; his wall clock and speed
+  multiple recorded in the validation report (host wall clock of the
+  same frozen guest recorded for context).
+- **Gate 5:** freeze; **the clean ratified text of ADR-0040** (decisions,
+  alternatives, consequences — the three-attempt history moved to
+  `docs/adr_history.md`, Francesco's ratification note); state file:
+  I-6 closed, H-1 row re-worded in both state files (the mechanism is a
+  flop; the phase stays open), the R0427 LOF row closed, C-IL1–C-IL5
+  rowed, ledger row, opener.

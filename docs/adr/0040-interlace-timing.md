@@ -1,6 +1,23 @@
 # ADR-0040 — Interlace timing: LACE, the field flop (LOF) and the NTSC line flop in the master clock
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-04; **revised
+- **Status:** **RATIFIED WITH CONDITIONS by Francesco, 2026-09-04** —
+  in writing (`PROMPT_1_Ratify_ADR0040.md`: "I ratify ADR-0040. The
+  mechanism is accepted: the three flops … the field-length rule, the
+  free-running NTSC line flop, and the VPOSR composition from the
+  flop"), with his own independent arithmetic recorded there (the
+  four-field pattern, 238,875 vs 238,874, the 313-line count, the vpos
+  312 aliasing) and **two conditions applied in this text before Gate
+  3: C-R1** (obligation 11 — the release is measured with the frozen
+  R0375 method) **and C-R2** (step (0) becomes publish-on-change, with
+  the property verification recorded in D3). His §4 observations
+  (obligation 6's H-9 dependency; two sweep gaps — `frame` as a
+  temporal proxy, the literals 70,824/59,605; the NTSC long field's
+  non-fixed CCK total; assertion rewrites separated from comment
+  corrections in the release document; the status-propagation
+  precedent decided; a clean ratified text at Gate 5 with the attempt
+  history moved to `releases/R0431_Interlace_Timing/docs/adr_history.md`)
+  are applied where they touch this text and owed at Gates 3/5 where
+  they do not. History: Gate 1 draft 2026-09-04; **revised
   2026-09-04 after Gate 2 attempt 1** — blind Opus,
   `releases/R0431_Interlace_Timing/docs/gate2_review_attempt1.md`,
   returned FAIL with bounded remediation: five blockers B-1–B-5 (two
@@ -193,12 +210,64 @@ its carrier changes).
 - `am_timing.h/.c`: `am_status_t am_timing_set_interlace(am_timing_t
   *timing, int enabled)` — stores `lace`; rejects NULL and
   uninitialized like every other entry point; advances nothing.
-- `am_bus.c`, `enter_one_cck`: before `am_timing_tick`, one call —
-  `status = am_timing_set_interlace(bus->timing,
-  am_chipset_interlace_enabled(bus->chipset))`, its status checked and
-  propagated exactly as the tick's own is on the next line (*attempt 1:
-  C-3 iii* — one branch per colour clock, the file's own style; a
-  silently discarded status is not). The bus is the one component that
+- `am_bus.c`, `enter_one_cck`: before `am_timing_tick`, **step (0),
+  publish-on-change (ratification condition C-R2):**
+
+  ```c
+  if (am_chipset_interlace_enabled(bus->chipset) != bus->timing->lace) {
+      status = am_timing_set_interlace(bus->timing,
+                                       am_chipset_interlace_enabled(bus->chipset));
+      if (status != AM_OK) { return status; }
+  }
+  ```
+
+  The setter is called only when BPLCON0 bit 2 differs from what the
+  clock holds — in practice twice per program that uses interlace, not
+  3,546,895 times per second of Amiga time. **The comparison is made
+  against the clock's own `lace`, not against a shadow copy held in
+  the bus** (Francesco's condition said "the bus holds a copy"; the
+  substance — publish only on change — is kept, and the shadow is not,
+  for a reason his own property list makes visible: a shadow can
+  disagree with the clock whenever the clock is reset without the
+  shadow — `am_timing_reset` clears `lace`, `am_bus_reset` touches
+  bookkeeping only — and a shadow that reads 1 while the clock reads 0
+  would suppress the very publication that restores agreement; the
+  clock's field cannot disagree with itself. The bus already reads
+  `bus->timing->hpos` directly in `cpu_slot_is_eligible`, so the shape
+  is established.) **Verification that publish-on-change preserves
+  every property D3 claims, recorded as C-R2 requires:** (i) *no
+  invented latency* — preserved: after step (0) of any colour clock
+  `timing->lace` equals BPLCON0 bit 2 as of the instant before that
+  clock's tick, because the only instants at which the two can differ
+  are those following a change of the bit or a reset of the clock, and
+  step (0) runs before every tick and publishes whenever they differ;
+  the invariant "mirror equals source at every colour clock" is what
+  the "no latency" claim rests on, and it holds by the comparison, not
+  by the write frequency; (ii) *the defence against ADR-0025
+  Alternative C* — preserved, and restated on the correct invariant:
+  the mirror cannot drift because it is COMPARED with its source before
+  every tick and corrected whenever they differ — the unconditional
+  refresh was the mechanism, equality at every colour clock is the
+  property; (iii) *direction* (participant → clock input) — unchanged;
+  (iv) *C-IL1* (consulted only at the wrap) — unchanged: the wrap reads
+  `lace` exactly as before; (v) *ADR-0015 Decision 4's amended order* —
+  unchanged: step (0) still precedes (1) on every colour clock, it
+  merely writes only when needed; (vi) *the RESET instruction* — a
+  chipset-only reset clears BPLCON0 while the clock keeps `lace` 1;
+  the next step (0) sees the difference and publishes 0, so the next
+  wrap forces the short field — the right behaviour, reached with no
+  special case. No property is broken. **Status handling, decided on
+  correctness grounds (Francesco's §4):** the repository holds two
+  precedents — `am_memory.c` discards statuses under a written
+  structural-unreachability argument, `am_bus.c` propagates every one.
+  The setter fails only on NULL or an uninitialized clock, both
+  rejected at `am_bus_init`, so the failure is structurally
+  unreachable here too; the status is nevertheless PROPAGATED, because
+  this function's other call (`am_timing_tick`, same two failure modes,
+  same unreachability) propagates on the very next line, and one
+  function with two treatments of the same unreachable failure is a
+  reader's puzzle. Under C-R2 the branch runs only on a change, so cost
+  plays no part in the choice. The bus is the one component that
   already holds both pointers non-const for exactly this purpose (it
   ticks both; ADR-0015 E3's wiring). **This amends ADR-0015 Decision 4's
   per-CCK order (*attempt 1: B-1*), which becomes: (0) the bus publishes
@@ -234,8 +303,14 @@ its carrier changes).
   the corpus does not state: a write landing after hpos 0 of a field's
   last line would reach the clock one field late, and C-IL1 would then
   rest on a second, unsourced rule about which line of the field a
-  write must precede. Per colour clock is the design with no invented
-  latency. **Cost, weighed against the recorded precedent
+  write must precede; **(f) unconditional per-colour-clock publication
+  (this ADR's own text before ratification) versus publish-on-change —
+  Francesco's condition C-R2 chose publish-on-change, and the property
+  verification above shows it loses nothing: the comparison is one
+  inline read and one integer compare per colour clock, the setter
+  runs only on a change, and every property (i)–(vi) holds.** Comparing
+  before every tick is the design with no invented latency and no
+  unconditional call on the hottest path. **Cost, weighed against the recorded precedent
   (`am_bus.c`'s `cpu_slot_is_eligible`, which chose a macro over a
   cross-module call inside the denial loop):** step (0) is two direct
   calls per colour clock on a path that already makes two heavier ones
@@ -417,7 +492,12 @@ first list cannot reach — `odd vpos`, `long line`, `short line`, `long
 field`, `short field`, `parity`, `I-6`** (*attempt 1: B-5*), **and the
 release's own constants and its enabling values — `312`, `262`,
 `BPLCON0` with a bit-2 check on every literal written to it, `$9204`,
-`$1234`** (*attempt 2: B-3*) — and dispositions every hit in its notes
+`$1234`**, (*attempt 2: B-3*), **and two more (Francesco's §4): `frame`
+used as a temporal proxy — C-IL5 changes what it counts, and under
+LACE = 1 fields and frames diverge — and the literals `70824`/`70,824`
+and `59605`/`59,605`, since `AM_TIMING_CCK_PER_FRAME_*` are re-documented
+as the short field's and both numbers appear in suites and messages** —
+and dispositions every hit in its notes
 (the swept-not-enumerated rule; the list above is the expected set,
 not the sweep). One hit is closed history and is left alone:
 `CUSTOM_CHIPSET_MILESTONE_STATE.md`'s R0427 Gate 2 narrative ("the hires
@@ -460,7 +540,11 @@ and E).
    7's own scenario) the flop's field-start phase is inverted and the
    cycle is entered one position later; the four-field pattern is the
    same cycle either way, and the oracle states the phase condition
-   rather than assuming reset.
+   rather than assuming reset. **A 263-line NTSC field is NOT a fixed
+   CCK total** (Francesco's §4): it is 59,832 or 59,833 CCK depending
+   on the line flop's phase at its first line; only the four-field
+   total (238,875) is invariant, which is why this obligation asserts
+   the cycle total and no implementer adds a per-field figure.
 4. **LOF via the register (F-IL1, F-IL8):** VPOSR bit 15 read through
    the bus right after VERTB equals the new field's type; in a long PAL
    field VPOSR bit 0 and VHPOSR compose vpos 312 (V8 = 1, V7–V0 = 56).
@@ -475,7 +559,12 @@ and E).
    while CIA-B's HSYNC-derived TOD, a per-LINE counter, ticks 313 times
    in a 313-line field: faithful, and besides LOF the one observable a
    program could use to tell the field lengths apart (*attempt 2:
-   C-7*).
+   C-7*). **The CIA-B clause depends on hypothesis H-9** (the CIAs' TOD
+   wiring — limb 1 verified, limb 2 corrected at R0404, residual: the
+   TICK pin's physical origin, A500 schematics); the clause is asserted
+   against the model's own HSYNC-derived wiring and is CONDITIONAL on
+   H-9's residual, named here so the dependency is stated rather than
+   built on (Francesco's §4).
 7. **C-IL1/C-IL3:** LACE written mid-field changes nothing until the
    wrap; LACE cleared during a long field lets it complete at 313 and
    every subsequent field is 312 with LOF = 0.
@@ -498,15 +587,51 @@ and E).
     COP1LC will be automatically reset" — i.e. the restart at the next
     field's (hpos 0, vpos 0) fetches from the swapped COP1LC, so the
     second list runs in the next field, on fields of both lengths.
+11. **Per-component performance measurement (ratification condition
+    C-R1).** At the end of Gate 4, execute the frozen R0375 method (same
+    guest binary, same capture, diff against the committed golden
+    `tests/execution/frozen/rulez68k.golden`) and record the resulting
+    wall clock and Amiga-speed multiple in the release's validation
+    report. Rationale, carried here as the condition asks: this
+    release adds work to the hottest path in the machine — one inline
+    read and one compare per colour clock, and under C-R2 a call only
+    on change — 3,546,895 colour clocks per second of Amiga time. The
+    earlier defence rested on §7.3 placing Performance fifth and on
+    deferring measurement; that defence was sound at 7.45× and is not
+    at the ~0.80× Francesco measured on 2026-09-03 without Denise:
+    Manifest §4.5.1 and §17.7 make holding real time a HISTORICAL
+    FIDELITY requirement, first in §7.3, and the Roadmap's
+    per-component cadence measures after each component — this is the
+    last component of the chipset work, so the measurement is owed
+    here. **Execution boundary:** the R0375 method is the bare-metal
+    measurement on the Raspberry Pi 4 (ARM generic timer, the UART
+    capture), which is Francesco's alone (`CLAUDE.md`; Exec v1.4 §4.3
+    "execution Francesco's alone"); Gate 4 therefore builds the image,
+    records the host-side wall clock of the same frozen guest for
+    context only, and HANDS OFF the target measurement with the exact
+    R0375 capture and diff commands — the release freezes with his
+    figure in the validation report, or with the hand-off recorded as
+    outstanding and the freeze conditional on it, whichever he
+    decides. Nothing else enters this release: no optimisation, no
+    attribution work — the touched files are read for the
+    unconditionally-ticked-engine pattern and any instance is NOTED in
+    the Gate 3 notes and changed nowhere (§5.3, §33.3).
 
 Mutations Gate 3 must catch, at minimum: `lof = lace ? !lof : 0` →
 `lof = lace` (no alternation); base + `lof` → base (no 313); the flop
 not toggled at the line wrap (parity restored) — obligation 3's pattern
 fails; the flop toggled BEFORE the length comparison (the wrap then
 uses the next line's length on every NTSC line — the likelier slip,
-*attempt 2: C-9*) — obligation 1's NTSC totals fail; the setter call placed after the tick (a one-field-late LACE)
-— obligation 7's "seen by that field's wrap" fails; VPOSR still reading
-the literal.
+*attempt 2: C-9*) — obligation 1's NTSC totals fail; the setter call
+placed after the tick (a one-field-late LACE) — obligation 7's "seen by
+that field's wrap" fails; VPOSR still reading the literal; **the
+publish-on-change comparison made against anything but the clock's own
+`lace` — a shadow that is never refreshed, or the comparison dropped so
+that LACE is published once and never again (C-R2's mutation, in the
+form the no-shadow design takes)** — obligation 7's "LACE cleared →
+short fields" fails; **a per-field NTSC CCK assertion in place of the
+four-field total** — must be caught as a wrong oracle, not passed half
+the time (Francesco's §4).
 
 ## Alternatives considered and rejected
 
