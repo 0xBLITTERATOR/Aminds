@@ -82,8 +82,11 @@ ORs the period's hits into `clxdat`; (g) the three buffers take
 Define the Denise engine **quiescent** iff all of:
 - **playfield**: `den_sr_left == 0`, `den_out == 0`, and
   `den_hist[i] == 0` for all six planes;
-- **sprites**: `spr_armed[n] == 0` and `spr_sr_left[n] == 0` for all
-  eight channels.
+- **sprites**: `spr_armed[n] == 0`, `spr_sr_left[n] == 0` **and
+  `spr_out[n] == 0`** for all eight channels (the third term added at
+  Gate 2 attempt 1, B-2: the sixteenth shift latches the last bit pair
+  into `spr_out` in the same period it zeroes the counter, and
+  `spr_out` is cleared only at the next even q).
 
 Then, for every period of every colour clock while quiescent, by F-DQ1:
 (a) no shift happens and `den_out` stays 0; (b) every history stays 0
@@ -103,11 +106,14 @@ clock. **Every output is a function of COLOR00, CLXCON, DIWSTRT/DIWSTOP
 and the beam** — none of the per-period pipeline is needed to produce
 it.
 
-### F-DQ3 — What can end quiescence, and where
+### F-DQ3 — What can end quiescence, and where (corrected at Gate 2 attempt 1: B-1, B-2)
 
-- Playfield: only `den_load` — the BPL1DAT write case (CPU, Copper or
-  the fetch engine's delivery all land in the same case, ADR-0037
-  D2/D3) sets `den_sr_left = 16`. BPU, BPLCON1, BPLCON0 mode bits and
+- Playfield: only `den_load` — which has TWO callers (ADR-0037 D6's
+  two-site rule, counted by `check_denise_structure.sh` check 3): the
+  BPL1DAT write case (CPU and Copper) AND `bpl_tick`'s plane-1 landing,
+  which calls `den_load` directly. *The first form of this bullet said
+  all three writers land in the register case; Gate 2 attempt 1's B-1
+  corrected it — the invalidation must live inside `den_load`.* BPU, BPLCON1, BPLCON0 mode bits and
   COLORxx writes do NOT end it (F-DQ2: `b = 0` whatever they hold), but
   COLOR00 changes the constant and must be read per clock.
 - Sprites: only a write that arms a converter — the SPRxDATA case sets

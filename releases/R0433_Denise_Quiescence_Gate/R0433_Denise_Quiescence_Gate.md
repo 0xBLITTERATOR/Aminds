@@ -68,5 +68,12 @@ Unchanged.
 
 - **Gate 0 (2026-09-04, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-04, complete):** ADR-0042 drafted.
-- **Gate 2:** blind Opus architecture review, after R0432's completes.
+- **Gate 2 (2026-09-04, in progress):** attempt 1 blind Opus (the
+  Denise owner's review) — FAIL with bounded remediation: B-1 the
+  BPL1DAT invalidation at the wrong site (`den_load` has two callers —
+  the gate would have blanked DMA-fed displays); B-2 `spr_out` missing
+  from the sprite predicate; B-3 the top-of-tick gate tripped four
+  structural guards — the gate moved inside the loop and its helpers;
+  C-1–C-12 applied; the collision constant replaced by a closed form.
+  Attempt 2 pending.
 - **Gate 3 / 4 / 5:** as R0432's, with the Denise-state golden.
