@@ -133,7 +133,7 @@ it.
   and every converter has finished — so the predicate is re-derived at
   the end of every ungated tick, and cleared at the two write sites.
 
-### F-DQ4 — The equivalence, stated
+### F-DQ4 — The equivalence, stated (*annotated at Gate 2 attempt 2, C-1: the mechanism this finding describes — one gated clock writing four entries and ORing once — is ADR-0042's rejected Alternative (G); the AGGREGATE equivalence it states stands, and the adopted mechanism is per period inside the loop and its helpers, D3*)
 
 With the predicate true, a gated clock writes what F-DQ2 says the
 ungated clock would write: the four buffer entries (`COLOR00`, 0, 0),

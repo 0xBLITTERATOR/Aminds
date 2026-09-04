@@ -671,8 +671,12 @@ the two PMU images run first (`attribution.md` §5); the session is
 Francesco's to perform (bare-metal); its results go to `attribution.md`
 §7 and to this table. H-P1 stays open until capture 1. **Same day,
 Francesco's "Confermo": RTF-3's design work proceeds in parallel with
-the session — R0432 (audio quiescence gate, ADR-0041) OPENED
-2026-09-04, Gate 2 in progress; the Denise gate's Gate 0 follows.** No release widens its scope to include it (§5.3, §33.3);
+the session — R0432 (audio quiescence gate, ADR-0041) and R0433 (Denise
+quiescence gate, ADR-0042) OPENED 2026-09-04; both blind-reviewed twice
+on Opus to PASS WITH CONDITIONS, all conditions applied; **awaiting
+Francesco's ratification of ADR-0041, ADR-0042 and the ADR-0029 D7
+amendment (the audio channel order is ascending and load-bearing, not
+free)**.** No release widens its scope to include it (§5.3, §33.3);
 R0431's Gate 3 notes only RECORD any unconditionally-ticked engine it
 notices in the files it touches.
 

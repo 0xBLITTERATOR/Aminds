@@ -7,8 +7,9 @@ work does not wait for the RTF-1 session. **Milestone:** Real-Time
 Fidelity Recovery, RTF-3. **Design owner:** the Denise ADRs
 (ADR-0037/0038/0039) — this release's Gate 2 is the Denise owner's
 review, per Prompt 2 rule 4. **ADR:** ADR-0042 (Gate 1), blind-reviewed
-(Gate 2), ratified before implementation; amends ADR-0037 D3/D5,
-ADR-0038 D3/D5, ADR-0039 D3 in place. **Model policy:** Opus for Gates
+(Gate 2), ratified before implementation; amends ADR-0037 D3/D5/D6 (and
+D3's line-boundary rendering), ADR-0038 D3/D5, ADR-0039 D3 and D4's
+"no early-out" row, in place. **Model policy:** Opus for Gates
 2 and 3. **Ground truth:** the R0427–R0429 records' findings (F-DN4,
 F-DN5, F-DN17, F-DS8, F-CX2) and the model's own ratified engine. Gate
 0 record: `docs/research_gate0.md`.
@@ -24,11 +25,17 @@ HAM hold, identical resume when data arrives.
 
 ## Scope
 
-IN: the two derived quiescence flags and the cached idle collision
-constant; their invalidation at BPL1DAT, the SPRx registers and CLXCON,
-and their re-derivation at the end of every ungated clock; the gated
-clock; the Denise-state golden generated from the pre-change build;
-the host figure; the ADR annotations.
+IN (*as ADR-0042 stands after Gate 2 attempt 2 — this paragraph
+outranks the ADR under §11.1 and was swept accordingly*): the two
+derived quiescence flags (no cached collision constant — a closed form
+inside `den_collide`); their invalidation inside `den_load` and at the
+SPRx register case; the playfield flag re-derived at the end of every
+tick, the sprite flag at the end of the `hpos == 0` tick; the skip
+paths INSIDE the per-period loop and its two helpers (no gated clock
+above the loop); the fifteenth structural check; the Denise-state
+golden generated from the pre-change build; the host figure; the ADR
+annotations (ADR-0037 D3/D5/D6 and D3's line-boundary rendering,
+ADR-0038 D3/D5, ADR-0039 D3 and its "no early-out" register row).
 
 ## Exclusions
 
@@ -46,8 +53,8 @@ The gate is an equivalence, proven by the golden, not asserted.
 
 ## Expected behaviour
 
-The R0362 guest (window open, BPU 0, nothing armed) runs the gated
-clock throughout: host `timed68k` falls by most of the `NO_DENISE`
+The R0362 guest (window open, no custom register written at all) runs
+both skip paths throughout: host `timed68k` falls by most of the `NO_DENISE`
 variant's 42 ns/CCK; the three listings and the three suites produce
 byte-identical Denise-state goldens; CLXDAT still reads $0001 from
 reset and re-sets on the clock after each read while the window is
@@ -75,5 +82,9 @@ Unchanged.
   from the sprite predicate; B-3 the top-of-tick gate tripped four
   structural guards — the gate moved inside the loop and its helpers;
   C-1–C-12 applied; the collision constant replaced by a closed form.
-  Attempt 2 pending.
+  Attempt 2 — PASS WITH CONDITIONS (all fifteen prior items verified
+  closed; C-1–C-10 applied: the playfield flag exact per clock, the
+  sprite flag at the end of the boundary tick, HAL untouched by
+  measurement, a fifteenth structural check, the release document and
+  F-DQ4 swept). **Handed to Francesco for ratification.**
 - **Gate 3 / 4 / 5:** as R0432's, with the Denise-state golden.
