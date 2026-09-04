@@ -75,7 +75,11 @@ Unchanged.
   with bounded remedy: B-1 the equivalence proof false (the exit arcs
   into 000 leave `aud_percnt` stale; the predicate gains the equality);
   B-2 a fabricated node0013 quotation, re-sourced; C-1–C-10 applied.
-  Targeted second pass pending.
+  Attempt 2 (targeted) — PASS WITH CONDITIONS: B-1/B-2 closed by
+  seven compiled witnesses; C-1–C-6 applied, the significant one being
+  that ADR-0029 D7's "order among the channels is FREE" is false and
+  must be AMENDED (a second ratification act). **Handed to Francesco
+  for ratification of ADR-0041 and the ADR-0029 D7 amendment.**
 - **Gate 3:** Opus, release branch, within ADR-0041 D5's bounds; the
   goldens generated from main BEFORE any engine edit.
 - **Gate 4:** independent verify; host figure before/after; report in
