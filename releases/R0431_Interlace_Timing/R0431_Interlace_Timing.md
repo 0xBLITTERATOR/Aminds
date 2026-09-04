@@ -5,7 +5,9 @@
 Chipset — the release the component order left behind at R0429 and the
 discharge trigger of interpretation I-6 (open since R0409). **ADR:** a
 new ADR (ADR-0040, Gate 1), blind-reviewed (Gate 2), ratified before
-implementation (§4.1, §6.3); amends ADR-0013 Decision 1 in place.
+implementation (§4.1, §6.3); amends ADR-0013 Decision 1 and its
+interlace Future-implications bullet, and ADR-0015 Decision 4 (the
+per-CCK order), in place.
 **Model policy:** decided once by Gate 0's dependency analysis: Opus
 for Gates 2 and 3 — the change touches the master clock's frame
 structure and adds the clock's first input from the chipset. **Ground
@@ -48,8 +50,10 @@ node0069); bare-metal validation (host-side release, none).
 the line and frame lengths and in reset/init; one call added to the bus's
 per-CCK entry; one accessor added to the chipset; the VPOSR composition
 reads the flop; nothing else refactored. Determinism (three u8 scalars).
-Invariance: every pre-R0431 suite green and unmodified except the claim
-corrections ADR-0040 D6 lists.
+Invariance: every pre-R0431 suite green, and unmodified except the
+claim corrections ADR-0040 D6 names file by file (four suites; no
+assertion moves under LACE = 0 — *Gate 2 attempt 1, B-5* widened the
+list from two suites to four and added two comment-only sites).
 
 ## Expected behaviour
 
@@ -79,7 +83,14 @@ suite already does).
 
 - **Gate 0 (2026-09-04, complete):** `docs/research_gate0.md`.
 - **Gate 1 (2026-09-04, complete):** ADR-0040 drafted.
-- **Gate 2 (2026-09-04, in progress):** blind Opus architecture review.
+- **Gate 2 (2026-09-04, in progress):** attempt 1 blind Opus — FAIL
+  with bounded remediation (B-1 ADR-0015 D4 amended unnamed; B-2
+  ADR-0013's "explicit line-count interface, never a hidden flag" not
+  confronted — answered with `am_timing_field_is_long`; B-3 a
+  paraphrase inside a "verbatim" block; B-4 the model statement wrong,
+  the rule-13 deviation now recorded; B-5 D6's bounds and sweep terms
+  incomplete; C-1–C-13), all applied; the mechanism D1–D4 verified
+  correct. Attempt 2 blind Opus pending.
 - **Gate 3:** Opus, on a release branch, within ADR-0040 D6's bounds.
 - **Gate 4:** independent re-run of full `verify`; report in
   `tests/host/validation_report.md`.

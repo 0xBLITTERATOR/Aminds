@@ -1,7 +1,21 @@
 # ADR-0040 — Interlace timing: LACE, the field flop (LOF) and the NTSC line flop in the master clock
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-04). Blind Gate 2
-  review pending. Model: drafted on the session's model; Gate 0's
+- **Status:** **Proposed** (Gate 1 draft, 2026-09-04; **revised
+  2026-09-04 after Gate 2 attempt 1** — blind Opus,
+  `releases/R0431_Interlace_Timing/docs/gate2_review_attempt1.md`,
+  returned FAIL with bounded remediation: five blockers B-1–B-5 (two
+  ratified ADRs amended without being named; one "verbatim" quotation
+  not in the corpus; the model statement wrong; D6's bounds
+  incomplete), thirteen conditions C-1–C-13, the mechanism D1–D4
+  verified correct item by item — all applied in this revision, marked
+  "*attempt 1: Bn/Cn/On*"). Second blind Gate 2 attempt pending.
+  **Model, read from the settings files and not assumed (*attempt 1:
+  B-4, C-12*):** `.claude/settings.json` carries a `permissions` block
+  and nothing else; `~/.claude/settings.json` carries `"model":
+  "opus"` and no `fallbackModel` or `effortLevel` key — so Gates 0 and
+  1 were CONFIGURED to run on Opus, not on rule 13's Sonnet: a rule-13
+  deviation, recorded here per rule 14 and not corrected by a re-run
+  (`CLAUDE.md`: model changes are never a reason to stop). Gate 0's
   dependency analysis escalates Gates 2 and 3 to Opus. Release
   document: `releases/R0431_Interlace_Timing/R0431_Interlace_Timing.md`.
 - **Date:** 2026-09-04.
@@ -12,7 +26,16 @@
 - **Amends (in place, dated, at Gate 3/5):** **ADR-0013 Decision 1**
   (the parenthesis "non-interlaced; interlace is Agnus state for the
   Custom Chipset milestone" — the milestone arrived; the per-standard
-  constants become the SHORT field's and the clock gains one input);
+  constants become the SHORT field's and the clock gains one input)
+  **and ADR-0013's Future-implications bullet on interlace** (*attempt
+  1: B-2* — "revisited … through an explicit line-count interface on
+  `am_timing_t`, never a hidden flag": confronted in D3/D4 below and
+  annotated as satisfied by `am_timing_set_interlace`,
+  `am_timing_lines_per_frame` and the new `am_timing_field_is_long`);
+  **ADR-0015 Decision 4** (*attempt 1: B-1* — the per-CCK order "in
+  this order and no other" gains a step (0), the LACE publication,
+  ahead of (1) Timing; the amended order is written out in D3 and
+  `include/aminds/am_bus.h`'s transcription of it is in D6's bounds);
   **ADR-0025** Interpretation I-6 (DISCHARGED — the literal becomes the
   flop's value; the interpretive step becomes the flop's reset/forced
   value, corroborated by F-IL2's Table 3-13), Decision 4 and
@@ -21,8 +44,10 @@
   (the LACE/I-6 deferral fires); **ADR-0027 Decision 7** (node005C
   taken, no Copper change); **ADR-0037** D2's LACE row and D8.1's
   "inherited by the interlace release" fact (the LOF = 1 arm is now
-  reachable); **ADR-0039** Future implications. ADR-0015 (wiring),
-  ADR-0036, ADR-0038: not touched.
+  reachable); **ADR-0039** Future implications. ADR-0015 Decision 1/E3
+  (the wiring itself), ADR-0036, ADR-0038: not touched (*attempt 1: B-1*
+  corrected the previous "ADR-0015 not touched" — Decision 4 IS
+  amended).
 - **Ground truth:** AHRM node004D, node0045, node015F, node018A,
   node0069, node0085, node005C, node0074, node0022, node02CD; ECS
   node00A6 banked as corroboration only. Emu68/WinUAE not consulted.
@@ -97,10 +122,13 @@ its carrier changes).
   non-consumption is `current_line_length`'s), advance `vpos`; at the
   field wrap (`vpos == frame_line_count`) set `vpos` 0, increment
   `frame`, and update the field flop: `lof = lace ? !lof : 0`. The
-  invariant `vpos < frame_line_count()` holds again on return because
-  the new `lof` is computed at the wrap and the count consulted is that
-  of the field being LEFT (the same "length of the line being left"
-  rule the tick already states for lines).
+  wrap fires at the right count because the count consulted at the
+  comparison is that of the field being LEFT (`lof` is written only
+  after the comparison — the same "length of the line being left" rule
+  the tick already states for lines); and the invariant `vpos <
+  frame_line_count()` holds again on return for a separate reason — at
+  the wrap `vpos` is 0 and every count is ≥ 262, and away from the wrap
+  `lof` never changes (*attempt 1: C-6* separated the two statements).
 - Consequences, stated: with `lace` 0 the tick is bit-for-bit R0430's
   (`lof` forced 0 at every wrap; `long_line` toggled 262 times per NTSC
   frame returns to its start, so line 0 is short every frame — F-IL3's
@@ -119,34 +147,87 @@ its carrier changes).
   *timing, int enabled)` — stores `lace`; rejects NULL and
   uninitialized like every other entry point; advances nothing.
 - `am_bus.c`, `enter_one_cck`: before `am_timing_tick`, one call —
-  `am_timing_set_interlace(bus->timing,
-  am_chipset_interlace_enabled(bus->chipset))`. The bus is the one
-  component that already holds both pointers non-const for exactly this
-  purpose (it ticks both; ADR-0015 E3's wiring) and its per-CCK entry
-  is the one place where "the value of LACE as of the previous colour
-  clock's accesses" is well defined. The publication is one colour
-  clock behind the write and is consulted only at a wrap (C-IL1), so
-  the ordering is exact: a BPLCON0 write on the last colour clock of a
-  field is seen by that field's wrap.
-- Why not the alternatives: (a) a parameter on `am_timing_tick` —
-  seventeen call sites across six suites and the bus, all frozen but
-  one, for a value that is 0 at every one of them; (b) a non-const
-  timing pointer in the chipset so the BPLCON0 write handler could set
-  it — breaks ADR-0013 D3(d)'s "Timing owns the clock" boundary as
-  ADR-0015 E3 wired it (`const struct am_timing *` everywhere but the
-  bus), for one bit; (c) the machine layer — the machine does not tick,
-  the bus does; (d) the clock reading the chipset — a dependency from
-  the clock to a participant, the wrong direction for the component
-  everything else is timed by. The bench (a bare `am_timing_t` with no
-  bus) therefore never interlaces, which is the correct bench posture:
-  no BPLCON0, no LACE.
+  `status = am_timing_set_interlace(bus->timing,
+  am_chipset_interlace_enabled(bus->chipset))`, its status checked and
+  propagated exactly as the tick's own is on the next line (*attempt 1:
+  C-3 iii* — one branch per colour clock, the file's own style; a
+  silently discarded status is not). The bus is the one component that
+  already holds both pointers non-const for exactly this purpose (it
+  ticks both; ADR-0015 E3's wiring). **This amends ADR-0015 Decision 4's
+  per-CCK order (*attempt 1: B-1*), which becomes: (0) the bus publishes
+  BPLCON0's LACE to the clock; (1) Timing (`am_timing_tick`: cck, hpos,
+  vpos, frame — and now the two flops); (2) every clocked participant
+  in the AHRM's historical priority order; (3) the CPU's pending access
+  is tested.** Step (0) is a participant READ ahead of the tick, and it
+  does not weaken Decision 4's "participants' state is current by
+  construction" convention: nothing observes the machine between (0)
+  and (1), the read consumes a register value that was final at the end
+  of the previous colour clock (every writer — the CPU's access after
+  its grant, or a Copper MOVE inside the previous `am_chipset_tick` —
+  ran before this entry), and the value is consulted only at a wrap
+  (C-IL1). **Ordering, stated exactly (*attempt 1: C-2*):** the value
+  any tick consumes is BPLCON0's LACE as of the instant before that
+  tick — there is no latency — which is why a BPLCON0 write landing on
+  the LAST colour clock of a field, by either writer, is seen by that
+  field's wrap: the next `enter_one_cck` publishes first and its tick
+  IS the wrap.
+- Why not the alternatives (*attempt 1: C-1, C-3*): (a) a parameter on
+  `am_timing_tick` — fifteen call sites, `am_bus.c` and fourteen in four
+  frozen suites (`test_timing_master_clock.c` ×7, `test_memory_map.c`
+  ×4, `test_esync_access.c` ×2, `test_audio_dma.c` ×1), for a value
+  that is 0 at every one of them; (b) a non-const timing pointer in the
+  chipset so the BPLCON0 write handler could set it — breaks ADR-0013
+  D3(d)'s "Timing owns the clock" boundary as ADR-0015 E3 wired it
+  (`const struct am_timing *` everywhere but the bus), for one bit;
+  (c) the machine layer — the machine does not tick, the bus does; (d)
+  the clock reading the chipset — a dependency from the clock to a
+  participant, the wrong direction for the component everything else
+  is timed by; (e) publishing once per LINE (at `hpos == 0`) instead of
+  once per colour clock — 1/227 of the cost, but it invents a latency
+  the corpus does not state: a write landing after hpos 0 of a field's
+  last line would reach the clock one field late, and C-IL1 would then
+  rest on a second, unsourced rule about which line of the field a
+  write must precede. Per colour clock is the design with no invented
+  latency. **Cost, weighed against the recorded precedent
+  (`am_bus.c`'s `cpu_slot_is_eligible`, which chose a macro over a
+  cross-module call inside the denial loop):** step (0) is two direct
+  calls per colour clock on a path that already makes two heavier ones
+  (the tick and the whole chipset tick); Performance is fifth in §7.3's
+  order and Historical Fidelity first, and the getter and the setter
+  are both branch-light leaf functions. If a bare-metal measurement ever
+  shows the pair to matter, the getter is a one-line macro away — a
+  later, measured change, not a pre-emptive one. The bench (a bare
+  `am_timing_t` with no bus) therefore never interlaces, which is the
+  correct bench posture: no BPLCON0, no LACE.
+- **ADR-0013's pre-commitment, confronted (*attempt 1: B-2*).** ADR-0013's
+  Future implications say interlace and H-1 "are revisited by the
+  Custom Chipset milestone's Agnus/beam-counter work, through an
+  explicit line-count interface on `am_timing_t`, never a hidden flag."
+  The interface this ADR ships is explicit in all three directions:
+  the INPUT is a named setter (`am_timing_set_interlace`); the LINE
+  COUNT is the existing §15.7 query `am_timing_lines_per_frame`, whose
+  contract is re-documented as "the CURRENT FIELD's line count" (it was
+  "this standard's", and the two were the same number until now); and
+  the FIELD TYPE is a new §15.7 query, `am_status_t
+  am_timing_field_is_long(const am_timing_t *, int *out)`, so that a
+  caller can ask which field the count belongs to instead of inferring
+  it. `lof` is therefore not a hidden flag: it has a public reader, and
+  the chipset's VPOSR composition uses that reader (D4) rather than the
+  struct field. The line flop `long_line` has no separate reader
+  because `am_timing_line_length` already answers the question it
+  carries. The ADR-0013 bullet is annotated in place, dated, as
+  satisfied.
 
 ### D4 — VPOSR bit 15 from the flop; VPOSW/VHPOSW still unclaimed
 
-`am_chipset_beam_read`'s VPOSR composition ORs `timing->lof << 15` in
-place of the literal `AM_CHIPSET_VPOSR_LOF`, which is removed together
-with the I-6 comment block (replaced by a short pointer to this ADR and
-the record). The chip-ID field (I-8) and V8 are unchanged. Because the
+`am_chipset_beam_read`'s VPOSR composition obtains the field type
+through `am_timing_field_is_long` (D3's new query; a non-OK status
+propagates, as the function already propagates its own) and ORs it into
+bit 15 in place of the literal `AM_CHIPSET_VPOSR_LOF`, which is removed
+together with the I-6 comment block (replaced by a short pointer to this
+ADR and the record). The composition's own comment sentence "the
+literal 313 being unreachable in a 312-line model, one line, stated"
+goes false and is rewritten (*attempt 1: C-13*). The chip-ID field (I-8) and V8 are unchanged. Because the
 tick runs before every participant, the flop already holds the new
 field's value when VERTB latches at (hpos 0, vpos 0) and when a program's
 subsequent VPOSR read lands — F-IL8's protocol works as written. VPOSW
@@ -167,35 +248,73 @@ All five go to the state file's register at ratification, verbatim.
 
 ### D6 — Gate 3 bounds and Gate 4 obligations
 
-**Files Gate 3 may touch:** `include/aminds/am_timing.h`,
-`src/machine/am_timing.c` (D1, D2, D3's setter, comments incl. the
-frame-length note and H-1's block — the block's "SINGLE home of H-1"
-sentence stays true: the flop lives there); `src/machine/am_bus.c` (the
-one call); `include/aminds/am_chipset.h` (the accessor's declaration;
+**Files Gate 3 may touch:** `include/aminds/am_timing.h` (D1's three
+fields; D3's setter and `am_timing_field_is_long`; the frame-length
+note at its lines 87–89 — "Interlaced long fields … are chipset state
+and are out of scope until the Custom Chipset milestone" — both halves
+of which go false, and the per-frame-totals paragraph at 91–95, which
+must be scoped to the SHORT field because a 263-line field is 132/131
+lines, not 131/131 — *attempt 1: C-10*); `src/machine/am_timing.c` (D1,
+D2, D3's setter and query; H-1's comment block — **re-worded, not
+preserved (*attempt 1: C-5*)**: after this release the flop is declared
+in `am_timing.h`, reset in `am_timing_reset`, toggled in
+`am_timing_tick` and consulted in `current_line_length`, so the block
+stays the single place that STATES the convention and each of the
+other three sites points at it; the "SINGLE home" sentence is rewritten
+to say exactly that); `src/machine/am_bus.c` (the one call and its
+status check); `include/aminds/am_bus.h` (its "THE PER-CCK ORDER, and
+no other (ADR-0015 Decision 4)" transcription gains step (0) — *attempt
+1: B-1*); `include/aminds/am_chipset.h` (the accessor's declaration;
 the opener's "What is still missing is interlace timing and physical
 output" → physical output; LACE out of the stored-not-consumed
-sentence); `src/machine/am_chipset.c` (the accessor; the VPOSR
-composition; the I-6 block; the engine-order comment if it names
-timing's inputs); `include/aminds/am_memory.h` (the VPOSW trigger
-sentence); `src/hal/rpi4/main.c` (the `sizeof(am_machine_t)` assertion
-— the number moves; the RP2040 tree is not touched); a new
+sentence; the `den_done_vpos` comment's "912/908 alternating on NTSC
+with the long line at ODD vpos" — a second spelling of H-1's phase,
+true only under LACE = 0, re-worded to name the flop — *attempt 1:
+B-5.3*); `src/machine/am_chipset.c` (the accessor; the VPOSR
+composition and its 313 sentence; the I-6 block; the engine-order
+comment if it names timing's inputs); `include/aminds/am_memory.h` (the
+VPOSW trigger sentence); `src/hal/rpi4/main.c` (the `sizeof(am_machine_t)`
+assertion — `am_timing_t` grows from 24 to 32 bytes, so the figure
+moves by 8; the RP2040 tree carries no such assertion); a new
 `tests/machine/test_interlace_timing.c` and its `CMakeLists.txt` rows;
-the state file and the release folder. **Claim corrections to frozen
-suites, each named:** `tests/machine/test_denise_playfield.c` — the
+**two state files** — `CUSTOM_CHIPSET_MILESTONE_STATE.md` and
+`CORRECTNESS_CAMPAIGN_STATE.md` (H-1's full-text row, *attempt 1: B-5.5,
+C-11*) — and the release folder; the ADRs named in the Amends list, in
+place and dated. **Claim corrections to frozen suites, each named
+(*attempt 1: B-5*):** `tests/machine/test_denise_playfield.c` — the
 "LOF = 0, PERMANENTLY … stays so until the interlace release" assertion
-becomes a field-aware one (the listing sets LACE, so from the second
-wrap after its BPLCON0 write the fields alternate) and the BPL1PT and
-640-pixel shape oracles become field-dependent (`$20000` + 160j on a
-long field, `$20050` + 160j on a short one — F-IL8 iii); its header's
-"INTERLACE, LOF, LACE. Its own release" exclusion line updated;
-`tests/machine/test_agnus_skeleton.c` — the VPOSW message "a real
-consumer or the interlace work" → "a real consumer";
-`tests/machine/test_timing_master_clock.c` — no assertion changes
-(every one is LACE = 0); its header's future-work line may name this
-release. **No other frozen suite changes.** Gate 3 SWEEPS the
-repository for `interlac`, `LOF`, `LACE`, `313`, `263`, `long_line`,
-`vpos & 1` and dispositions every hit in its notes (the swept-not-
-enumerated rule; the list above is the expected set, not the sweep).
+becomes a field-aware one (the listing sets LACE within its first
+instructions, so every field from the first wrap after that write
+alternates; the harness reads VPOSR in some field N ≥ 1 and targets
+frame + 2, the same parity, so the two assertions move together) and
+the BPL1PT and 640-pixel shape oracles become field-dependent (`$20000`
++ 160j on a long field, `$20050` + 160j on a short one — F-IL8 iii);
+its header's "INTERLACE, LOF, LACE. Its own release" exclusion line
+updated; `tests/machine/test_denise_collisions.c` — the same exclusion
+line at its line 114; `tests/machine/test_agnus_skeleton.c` — the VPOSW
+message "a real consumer or the interlace work" → "a real consumer",
+AND its three citations of I-6 as a live interpretation (the header
+comment "with LOF = 0 (I-6)", the `expected_vposr` helper's "LOF - I-6,
+constant 0", the VPOSR message "LOF 0 (I-6)") re-worded to "LOF 0 — the
+short field, ADR-0040" (the assertions themselves stay green: the suite
+never sets LACE); `tests/machine/test_timing_master_clock.c` — no
+assertion changes (every one runs on a bare `am_timing_t`, `lace` 0
+forever); its two comments that describe the implementation as parity
+("R0325 adopts the convention 'odd vpos is long'", "the same H-1
+convention … the implementation does") re-worded to the flop with the
+same reset phase; its header's future-work line names this release.
+**No other frozen suite changes.** **Two sweep hits verified harmless
+and left as written (*attempt 1: C-9*):** `tests/machine/test_copper.c`'s
+Copper MOVE of `$1234` to BPLCON0 (the repository's only other LACE = 1
+write — the machine is recomposed per group and the assertion runs
+sixteen colour clocks later inside one line, so no wrap occurs) and
+`tests/machine/test_ports.c`'s "263" (a sprite-position sum, a false
+positive). Gate 3 SWEEPS the repository for `interlac`, `LOF`, `LACE`,
+`313`, `263`, `long_line`, `vpos & 1`, **and the parity spellings the
+first list cannot reach — `odd vpos`, `long line`, `short line`, `long
+field`, `short field`, `parity`, `I-6`** (*attempt 1: B-5*) — and
+dispositions every hit in its notes (the swept-not-enumerated rule; the
+list above is the expected set, not the sweep).
 
 **Obligations (Gate 4 oracles, each from the record):**
 
@@ -214,7 +333,12 @@ enumerated rule; the list above is the expected set, not the sweep).
    ending on short line / long field ending on long line / short field
    ending on long line / long field ending on short line"), the field
    lengths 262/263/262/263, and the four fields total 238,875 CCK
-   (2 × 525 × 227½).
+   (2 × 525 × 227½). The starting point is well-founded for ANY
+   enabling instant, not an accident of one trace (*attempt 1: O-2*):
+   every pre-enable NTSC field is 262 lines, so the long field after
+   enabling begins at an even total line count and the first short
+   field after it at an odd one — exactly the condition for a 262-line
+   field to end on a short line.
 4. **LOF via the register (F-IL1, F-IL8):** VPOSR bit 15 read through
    the bus right after VERTB equals the new field's type; in a long PAL
    field VPOSR bit 0 and VHPOSR compose vpos 312 (V8 = 1, V7–V0 = 56).
@@ -233,12 +357,21 @@ enumerated rule; the list above is the expected set, not the sweep).
    field the representation publishes a line with `vpos` 312, border
    colour throughout under the standard window ($2C81/$2CC1).
 9. **Bench:** `am_timing_set_interlace` rejects NULL/uninitialized;
-   `am_timing_reset` clears `lace`, `lof`, `long_line`; a bare clock
-   ticked 313 × 227 PAL colour clocks with `lace` set through the setter
-   wraps once at 312 then at 313 — the clock alone, no chipset.
-10. **Copper across fields (node005C's technique):** a VERTB handler that
-    swaps COP1LC between two lists sees the restart pick up the swapped
-    list at the next field's line 0, on fields of both lengths.
+   `am_timing_reset` clears `lace`, `lof`, `long_line`; a bare PAL
+   clock with `lace` set through the setter, ticked (312 + 313) × 227 =
+   141,875 colour clocks, wraps exactly twice — after 312 lines and
+   then after 313 (*attempt 1: C-4* corrected the count from 313 × 227,
+   which sees one wrap) — and `am_timing_field_is_long` reads 0, 1, 0
+   across the three fields; the clock alone, no chipset.
+10. **Copper across fields (node005C's technique, as the node describes
+    it — *attempt 1: C-7*):** a Copper list that, "just after the first
+    line of the display", raises an interrupt to the 68000 (a MOVE
+    setting INTREQ's COPER bit after a WAIT for that line); the 68000
+    handler "change[s] the contents of the COP1LC location register to
+    point to the second list"; "during the vertical blanking interval,
+    COP1LC will be automatically reset" — i.e. the restart at the next
+    field's (hpos 0, vpos 0) fetches from the swapped COP1LC, so the
+    second list runs in the next field, on fields of both lengths.
 
 Mutations Gate 3 must catch, at minimum: `lof = lace ? !lof : 0` →
 `lof = lace` (no alternation); base + `lof` → base (no 313); the flop
@@ -266,7 +399,9 @@ the literal.
 - **(D) A long-field constant per standard in `am_timing.h`.**
   Rejected: no consumer; a second spelling of "base + 1" is the defect
   the E-period comment records having been bitten by.
-- **(E) The four input-path alternatives of D3.** Rejected there.
+- **(E) The five input-path alternatives of D3** (tick parameter,
+  non-const chipset pointer, machine layer, clock reads chipset,
+  per-line publication). Rejected there.
 
 ## Consequences
 
@@ -280,7 +415,25 @@ the literal.
   trigger transferred to the flop's base ("the normal frame is the short
   field").
 - H-1 stays open with unchanged content (the phase) and a changed
-  carrier (a flop, reset 0); its row is re-worded, not closed.
+  carrier (a flop, reset 0); its row is re-worded, not closed — **in
+  both state files** (*attempt 1: C-11*): `CORRECTNESS_CAMPAIGN_STATE.md`'s
+  full-text row still gives the trigger as "Custom Chipset beam-counter
+  work, or any primary-source statement", a trigger that has now fired
+  twice (R0409, R0431) without discharging the phase; both rows are
+  re-worded to the narrowed trigger `CUSTOM_CHIPSET_MILESTONE_STATE.md`
+  already states ("a primary-source statement of the phase, or
+  hardware evidence"), with the reason the milestone's work cannot
+  discharge it: 262 is even, so under LACE = 0 the flop and the parity
+  are indistinguishable and no beam-counter observation reaches the
+  phase (F-IL3).
+- The per-CCK order of ADR-0015 Decision 4 is amended (D3): step (0),
+  the LACE publication, precedes the tick; `am_bus.h` transcribes the
+  amended order.
+- A Copper WAIT for VP 56 is satisfied twice in a long PAL field (vpos
+  56 and vpos 312, whose low byte is 56): the comparison is on the low
+  eight bits by node004D's own statement, and `cop_condition_met`
+  already documents the same aliasing for 44/300 — a faithful
+  consequence, recorded (*attempt 1: O-9*).
 - The R0427 harness becomes a genuine interlace test: both arms of
   Commodore's listing execute.
 - `sizeof(am_machine_t)` grows by the three bytes plus padding; the HAL
@@ -289,10 +442,12 @@ the literal.
   (LOF=0) | DISCHARGED at R0431: the literal is the field flop, reset 0
   (short); toggles under LACE from the next wrap | trigger for the base
   value (the normal frame is the short field): hardware evidence; owner:
-  the milestone release flow"); **H-1** append ("carrier changed at
+  the milestone release flow"); **H-1** append, in both state files ("carrier changed at
   R0431: a free-running line flop (node004D's four-field pattern, F-IL3),
   reset 0 = R0325's phase convention; the phase itself remains
-  conventional"); **the R0427 LOF-arm row → CLOSED** ("both arms
+  conventional; trigger: a primary-source statement of the phase, or
+  hardware evidence — the milestone's beam-counter work cannot reach it
+  under LACE = 0, 262 being even"); **the R0427 LOF-arm row → CLOSED** ("both arms
   reachable since R0431"); **C-IL1–C-IL5** as D5.
 
 ## Future implications

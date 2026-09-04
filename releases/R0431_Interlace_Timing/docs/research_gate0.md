@@ -6,10 +6,16 @@ the element left after the component order closed at R0429 ("the
 interlace-timing release remains"), and the discharge trigger of
 interpretation I-6 (LOF = 0), open since R0409.
 
-**Model in force for this step:** the session model — no project pin
-(`.claude/settings.json` carries a `permissions` block and nothing else;
-`~/.claude/settings.json` likewise carries no `model`, `fallbackModel`
-or `effortLevel` key).
+**Model in force for this step, read from the settings files
+(*Gate 2 attempt 1, B-4* corrected this paragraph, which had wrongly
+said the user file carries no `model` key):** `.claude/settings.json`
+carries a `permissions` block and nothing else — no project pin;
+`~/.claude/settings.json` carries `"model": "opus"` and no
+`fallbackModel` or `effortLevel` key. Gates 0 and 1 were therefore
+CONFIGURED to run on Opus, where rule 13 keeps them on Sonnet: a
+rule-13 deviation, recorded per rule 14 and not corrected by a re-run
+(`CLAUDE.md`: model changes are never a reason to stop; no `--model`
+flag was given at session start).
 
 ## Scope researched
 
@@ -193,8 +199,9 @@ displayed in the same vertical area as in non-interlaced mode. This is
 accomplished by doubling the number of lines appearing on the video
 screen. … In interlaced mode, the scanning circuitry vertically offsets
 the start of every other field by half a scan line." "To set interlaced
-mode, you write to bit 2, LACE, in register BPLCON0: Interlaced mode --
-write 1 to bit 2. Non-interlaced mode -- write 0 to bit 2." Also: "When
+or non-interlaced mode, you write to bit 2, LACE, in register BPLCON0 :
+Interlaced mode -- write 1 to bit 2. Non-interlaced mode -- write 0 to
+bit 2." Also: "When
 you use the special blitter DMA channel to draw lines or polygons onto
 an interlaced playfield, the playfield is treated as one display,
 rather than as odd and even fields" — the blitter is field-blind (no
@@ -204,6 +211,12 @@ offset is a SYNC-shape fact (where VSYNC falls within a line); the
 beam counter's observable content is the line count — the extra line —
 and LOF. Physical output does not exist in the model; the offset is
 recorded for the Platform Output milestone.
+
+*Gate 2 attempt 1, B-3: this finding's second quotation had dropped "or
+non-interlaced" without an ellipsis and F-IL6's third had paraphrased
+node005C's interrupt sentence inside a "verbatim" block; both restored
+to the corpus text, and every remaining quotation in this record was
+re-checked by string match.*
 
 ### F-IL5 — LACE resets to 0 (node0022)
 
@@ -221,10 +234,10 @@ the odd-numbered fields. Therefore, the bitplane pointer must contain a
 different value for alternate fields of the interlaced display. …
 This is accomplished by having a separate Copper instruction list for
 each field to manage displaying the data. To get the Copper to execute
-the two lists alternately, you set up a Copper interrupt … just after
-the first line of the display. When the interrupt is executed, you
-change the contents of the COP1LC location register to point to the
-second list. Then, during the vertical blanking interval, COP1LC will
+the correct list, you set an interrupt to the 680x0 just after the
+first line of the display. When the interrupt is executed, you change
+the contents of the COP1LC location register to point to the second
+list. Then, during the vertical blanking interval, COP1LC will
 be automatically reset to point to the original list." Nothing here is
 new mechanism: the per-field restart from COP1LC is R0411's
 `cop_tick` at (hpos 0, vpos 0), which happens once per FIELD whatever
@@ -238,7 +251,7 @@ Copper to handle resetting of the bitplane pointers for interlaced
 displays." Software-side; the machine's part is to make the two fields
 distinguishable (LOF) and to run them at their lengths.
 
-### F-IL8 — Commodore's own LOF protocol (node02CD, hires_playfield.asm, verbatim)
+### F-IL8 — Commodore's own LOF protocol (node02CD, hires_playfield.asm, verbatim — the listing's leading `;` comment markers stripped and its inline spacing normalised, e.g. "LOF ( long frame )" → "LOF (long frame)"; *Gate 2 attempt 1, C-8*)
 
 "This example sets up a high resolution, interlaced display with one
 bitplane" — `MOVE.W #$9204,BPLCON0(a0) ; Hires, one bitplane,
