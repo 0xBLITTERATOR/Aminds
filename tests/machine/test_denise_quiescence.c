@@ -1014,6 +1014,70 @@ static int script_sprctlmid(am_machine_t *m, uint32_t k)
     return 0;
 }
 
+/*
+ * SCENARIO (iv-b'), ADDED AT GATE 3 AND NOT IN ADR-0042 D4's LIST, WITH
+ * THE REASON STATED RATHER THAN THE SCENARIO SLIPPED IN.
+ *
+ * D5 obligation 10 predicts that dropping the spr_out term from the
+ * predicate is caught by scenario (iv-b), "a stale spr_out in the
+ * golden's per-clock record". IT IS NOT, and Gate 3's first mutation
+ * pass found the gap: the sprite flag is re-derived at the END of the
+ * hpos == 0 tick, and that tick's own q = 0 has already cleared the
+ * spr_out of any converter that finished EARLIER. At the only instant
+ * the re-derivation looks, a channel with spr_sr_left == 0 therefore
+ * has spr_out == 0 too - unless its SIXTEENTH SHIFT LANDED INSIDE THE
+ * BOUNDARY TICK ITSELF. The term is not dead; it is reachable on
+ * exactly one class of line, and no scenario in D4's list produces one.
+ *
+ * This scenario produces two, in the same run and on different lines,
+ * from the arithmetic of the shift boundary (q = 0 and q = 2 of every
+ * colour clock, sixteen shifts over eight clocks):
+ *
+ *   HSTART 438 -> the match is at q = 0 of colour clock 219, and the
+ *   SIXTEENTH shift is at q = 2 of clock 226, the LAST clock of the
+ *   line. At the TOP of the next hpos == 0 tick spr_out is still
+ *   non-zero and the predicate is false; at its END, q = 0 has cleared
+ *   it and the predicate is true. A re-derivation placed at the top
+ *   therefore misses the instant and the flag stays 0 for another whole
+ *   line - obligation 2's liveness instant, and the D5 mutation "the
+ *   sprite re-derivation placed at the TOP of the hpos == 0 tick".
+ *
+ *   HSTART 440 -> the match is at q = 0 of clock 220, and the sixteenth
+ *   shift is at q = 2 of the NEXT LINE'S clock 0 - inside the boundary
+ *   tick. At the END of that tick spr_sr_left is 0 and spr_out is NOT,
+ *   so the predicate is false and the flag must stay 0; dropping the
+ *   spr_out term sets it, the next clock's den_sprites is skipped, and
+ *   the gated model carries a stale spr_out the ungated model clears -
+ *   visible in the per-clock record and caught by safety at the same
+ *   instant.
+ *
+ * Both channels are DISARMED mid-word, so the runs finish (C-DS10) and
+ * quiescence is re-entered. Nothing here is a new claim about the
+ * hardware: it is the same node00C8 sixteen-bit run the other sprite
+ * scenarios use, placed where the line boundary cuts it.
+ */
+static int script_sprwrap(am_machine_t *m, uint32_t k)
+{
+    (void)k;
+    if (m->timing.vpos == 101u && m->timing.hpos == 30u) {
+        arm_sprite(m, 3u, 438u, 0, 0xFFFFu, 0x0000u);
+        return 1;
+    }
+    if (m->timing.vpos == 101u && m->timing.hpos == 222u) {
+        disarm_sprite(m, 3u);
+        return 1;
+    }
+    if (m->timing.vpos == 103u && m->timing.hpos == 30u) {
+        arm_sprite(m, 5u, 440u, 0, 0x0000u, 0xFFFFu);
+        return 1;
+    }
+    if (m->timing.vpos == 103u && m->timing.hpos == 223u) {
+        disarm_sprite(m, 5u);
+        return 1;
+    }
+    return 0;
+}
+
 /* --- 14 (v): clxidle - CLXCON and CLXDAT at every clock of a line -- */
 static int script_clxidle(am_machine_t *m, uint32_t k)
 {
@@ -1401,6 +1465,8 @@ static const scenario_t k_scenarios[] = {
       setup_spridle,   script_sprarm,    6u * LINE_CCK, 0, MODE_REGISTER },
     { "sprctlmid", "(iv-b) SPRxCTL mid-word at an even lores start, to the sixteenth shift",
       setup_spridle,   script_sprctlmid, 6u * LINE_CCK, 0, MODE_REGISTER },
+    { "sprwrap",   "(iv-b') sixteenth shifts landing ON and INSIDE the hpos == 0 tick",
+      setup_spridle,   script_sprwrap,   8u * LINE_CCK, 0, MODE_REGISTER },
     { "clxidle",   "(v) CLXCON changed and CLXDAT read at EVERY colour clock of one line",
       setup_idle,      script_clxidle,   4u * LINE_CCK, 0, MODE_REGISTER },
     { "window",    "(vi) the display window closed and reopened mid-line",
