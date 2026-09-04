@@ -673,10 +673,11 @@ Francesco's to perform (bare-metal); its results go to `attribution.md`
 Francesco's "Confermo": RTF-3's design work proceeds in parallel with
 the session — R0432 (audio quiescence gate, ADR-0041) and R0433 (Denise
 quiescence gate, ADR-0042) OPENED 2026-09-04; both blind-reviewed twice
-on Opus to PASS WITH CONDITIONS, all conditions applied; **awaiting
-Francesco's ratification of ADR-0041, ADR-0042 and the ADR-0029 D7
-amendment (the audio channel order is ascending and load-bearing, not
-free)**.** No release widens its scope to include it (§5.3, §33.3);
+on Opus to PASS WITH CONDITIONS, all conditions applied; **ADR-0041, ADR-0042 and the ADR-0029 D7 amendment (the audio
+channel order is ascending and load-bearing, not free) RATIFIED by
+Francesco 2026-09-04 ("i ratificate, go ahed"); Gate 3 of R0432 then
+R0433 in progress, goldens generated from the unmodified engine
+first.** No release widens its scope to include it (§5.3, §33.3);
 R0431's Gate 3 notes only RECORD any unconditionally-ticked engine it
 notices in the files it touches.
 

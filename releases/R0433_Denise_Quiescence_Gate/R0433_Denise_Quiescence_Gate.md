@@ -1,7 +1,7 @@
 # R0433 — Denise quiescence gate (RTF-3, second release)
 
-**Status:** **OPEN — Gate 0 complete, Gate 1 draft written; Gate 2
-queued behind R0432's (2026-09-04).** **Date opened:** 2026-09-04, in
+**Status:** **OPEN — ADR-0042 RATIFIED 2026-09-04; Gate 3 queued behind
+R0432's merge.** **Date opened:** 2026-09-04, in
 parallel with R0432 under Francesco's decision that RTF-3's design
 work does not wait for the RTF-1 session. **Milestone:** Real-Time
 Fidelity Recovery, RTF-3. **Design owner:** the Denise ADRs

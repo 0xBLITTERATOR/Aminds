@@ -1,6 +1,7 @@
 # R0432 — Audio quiescence gate (RTF-3, first release)
 
-**Status:** **OPEN — Gate 1 complete, Gate 2 in progress (2026-09-04).**
+**Status:** **OPEN — ADR-0041 RATIFIED 2026-09-04 (with the ADR-0029 D7
+amendment); Gate 3 in progress.**
 **Date opened:** 2026-09-04, on Francesco's decision ("Confermo") that
 RTF-3's host-side design work proceeds in parallel with the RTF-1
 target session — a relaxation of the approved milestone's entry

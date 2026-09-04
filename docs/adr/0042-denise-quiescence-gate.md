@@ -1,6 +1,10 @@
 # ADR-0042 — The Denise quiescence gate: skipping the pipeline's work, inside its own loop, when its outputs are constants
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-04; **revised the same
+- **Status:** **RATIFIED by Francesco, 2026-09-04** — his reply "i
+  ratificate, go ahed" to the summary that presented ADR-0041, the
+  ADR-0029 D7 amendment and ADR-0042 together as the three pending
+  decisions (recorded verbatim so the reading is his to correct). Gate
+  3 follows on a release branch, goldens first. History: Proposed as a Gate 1 draft, 2026-09-04; **revised the same
   day after Gate 2 attempt 1** — blind Opus, acting as the Denise
   owner's review,
   `releases/R0433_Denise_Quiescence_Gate/docs/gate2_review_attempt1.md`,
