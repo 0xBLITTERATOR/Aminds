@@ -1619,6 +1619,43 @@ target_link_libraries(test_denise_quiescence PRIVATE aminds_machine)
 target_compile_definitions(test_denise_quiescence
     PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# R0434 - Real-Time Fidelity Recovery, RTF-3's third release: THE
+# SERIAL QUIESCENCE GATE (ADR-0043, ratified 2026-09-04). The release
+# changes nothing a program can observe; its content is an EQUIVALENCE,
+# so the suite's job is to try to falsify it rather than to assert new
+# behaviour.
+#
+# Four instruments. The first is the SERIAL-STATE GOLDEN: eighteen
+# scenarios - R0417's own groups 2 to 8 replayed as deterministic
+# scripts, including its break loopback and its two-machine determinism
+# run (70,824 seam calls in one PAL frame, the seam's heaviest client),
+# plus this release's own idle, SERDAT, last-bit-interval, seam-bounce,
+# break, SERPER/UARTBRK and transmit-under-break cases - recorded per
+# colour clock: the eleven ADR-0032 D1 scalars in D1's order, INTREQ's
+# TBE and RBF bits, the TXD level am_chipset_serial_tx reports and the
+# IPL. The frozen files were GENERATED FROM THE PRE-CHANGE ENGINE, in
+# their own commit, and every later build must reproduce them byte for
+# byte. The second is the invariant in both directions, per bit, at
+# every post-tick instant, with soundness alone at the mid-instants and
+# the reason stated. The third is the named cases of obligations 4, 5
+# and 6 and the reset value asserted directly on BOTH reset paths. The
+# fourth is a SOURCE-TEXT SITE COUNT over src/machine/am_chipset.c -
+# ser_quiet cleared in exactly two places and set in exactly four, the
+# two |=-only helpers called only from ser_tick - which is the FIRST
+# source-text site count inside a C suite for an engine flag in this
+# project (R0433 put the same shape of constraint in a shell structural
+# script; the AM_SOURCE_DIR mechanism is test_cpu_move_matrix's).
+#
+# The suite also carries a --generate <dir> mode: it IS the generator,
+# and with -DAM_R0434_PREGATE it compiles against an engine that has no
+# ser_quiet field, so the goldens are re-derivable from the parent
+# commit by anyone. AM_SOURCE_DIR is validation machinery only; nothing
+# in src/machine knows this definition exists (Manifest Sec 15.7).
+add_executable(test_serial_quiescence tests/machine/test_serial_quiescence.c)
+target_link_libraries(test_serial_quiescence PRIVATE aminds_machine)
+target_compile_definitions(test_serial_quiescence
+    PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # R0416 - Custom Chipset: DISK DMA (ADR-0031, Accepted subject to
 # ratification after four Gate 2 attempts). The fixed grid's DISK region
 # ($07/$09/$0B - R0414's corrected anchors) gets its first consumer, and
@@ -2502,6 +2539,7 @@ add_test(NAME denise_collisions COMMAND test_denise_collisions)
 add_test(NAME denise_quiescence COMMAND test_denise_quiescence)
 add_test(NAME interlace_timing COMMAND test_interlace_timing)
 add_test(NAME serial_uart COMMAND test_serial_uart)
+add_test(NAME serial_quiescence COMMAND test_serial_quiescence)
 add_test(NAME ports COMMAND test_ports)
 add_test(NAME cia_serial COMMAND test_cia_serial)
 add_test(NAME am_kbd_real COMMAND test_am_kbd_real)
@@ -2806,6 +2844,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_disk_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
     COMMAND $<TARGET_FILE:test_serial_uart>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the serial quiescence gate: the equivalence at every colour clock, against eighteen goldens the PRE-CHANGE engine wrote - test suite..."
+    COMMAND $<TARGET_FILE:test_serial_quiescence>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the blitter, the last Agnus DMA engine, the first participant with no slot of its own and the first with a yield rule about the 68000 - test suite..."
     COMMAND $<TARGET_FILE:test_blitter>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0426 blitter structural check..."
@@ -2933,7 +2973,7 @@ add_custom_target(verify
             test_blitter test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence
             test_interlace_timing
-            test_serial_uart test_ports test_cia_serial
+            test_serial_uart test_serial_quiescence test_ports test_cia_serial
             test_am_kbd_real test_kbd_cia_integration test_input_bridge
             test_rp2040_firmware test_am_keymap
 )

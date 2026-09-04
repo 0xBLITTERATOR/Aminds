@@ -2035,6 +2035,75 @@ typedef struct am_chipset {
      *                 with INTREQ.RBF still pending (CC-29, the
      *                 mechanism LABELLED AS INFERENCE), cleared ONLY by
      *                 an INTREQ write that clears bit 11.
+     *
+     * R0434 (ADR-0043 D1) - ser_quiet, THE UART'S QUIESCENCE MASK, and
+     * it is DECLARED AT THE END OF THIS STRUCT with the other two
+     * gates' flags rather than here, for the reason den_pf_quiet's own
+     * block gives: two frozen suites compare this struct's PREFIX up to
+     * offsetof(am_chipset_t, den_hist), and a field declared before
+     * den_hist would break them for a reason no reader would connect to
+     * quiescence. It is DOCUMENTED here, where a reader looking for a
+     * serial field will look.
+     *
+     *   ser_quiet   - TWO BITS of DERIVED state. No register read can
+     *                 see either; nothing the UART transmits, receives,
+     *                 latches or raises depends on them.
+     *
+     *                   bit 0 (TX) = 1 iff ser_tsr == $0001
+     *                                AND ser_dat == 0
+     *                                AND ser_tx_cnt == 0;
+     *                   bit 1 (RX) = 1 iff ser_rx_cnt == 0
+     *                                AND ser_rx_prev == ser_rxd.
+     *
+     *                 Each bit is 1 exactly when its half's arc would
+     *                 perform ONE IDEMPOTENT STORE and nothing else -
+     *                 `ser_tx_cnt = 0` for a transmitter at rest,
+     *                 `ser_rx_prev = ser_rxd` for a receiver hunting on
+     *                 an unchanged pin - so that half's colour clock
+     *                 may be skipped with no observable difference at
+     *                 any instant (F-SQ1, F-SQ4).
+     *
+     *                 THE THIRD TX TERM GUARDS A WHOLE BIT INTERVAL,
+     *                 not one clock, and that is why it is not
+     *                 redundant: the shift that brings ser_tsr to
+     *                 $0001 reloads ser_tx_cnt with ser_bit_interval(),
+     *                 so for that entire final interval - 372 colour
+     *                 clocks at the manual's own 9600-baud SERPER - the
+     *                 first two terms already hold while the last bit
+     *                 is still on the wire. The rest arc zeroes the
+     *                 count on the clock after it reaches 1.
+     *
+     *                 BOTH BITS ARE PURE FUNCTIONS OF CURRENT STATE.
+     *                 Each is re-derived from its own definition
+     *                 immediately after its own arc runs, inside
+     *                 ser_tick, so each EQUALS its definition at every
+     *                 POST-TICK instant - the derived per-CCK scalars
+     *                 of R0410-R0426 and R0432's aud_quiet are the
+     *                 precedent, and unlike R0433's den_spr_quiet
+     *                 neither is a function of the machine's
+     *                 trajectory. Between two ticks a bit may be 0
+     *                 while its definition is true, because the SERDAT
+     *                 clear is unconditional by design (ADR-0043 D2: a
+     *                 rule with no exception is the one a reader can
+     *                 verify) and a value-neutral write therefore
+     *                 clears a bit the next tick puts straight back.
+     *                 That is over-approximation in the SAFE direction;
+     *                 the unsafe one - a set bit whose definition is
+     *                 false - never happens.
+     *
+     *                 RESET AND INIT: 0x03. From ADR-0032 D1's own
+     *                 reset column: ser_tsr $0001, ser_dat 0,
+     *                 ser_tx_cnt 0, ser_rx_cnt 0 and ser_rxd =
+     *                 ser_rx_prev = 1 (MARK), so both definitions hold
+     *                 and a machine that has just been composed or just
+     *                 been reset gates both halves immediately.
+     *
+     *                 SERPER AND ADKCON DO NOT INVALIDATE IT, and that
+     *                 omission is a decision rather than an oversight:
+     *                 neither predicate reads ser_per or adkcon, the
+     *                 idle arcs consume neither, and UARTBRK is a mask
+     *                 applied at the TXD OBSERVABLE
+     *                 (am_chipset_serial_tx), never inside the tick.
      */
     uint16_t ser_per;
     uint16_t ser_dat;
@@ -2530,6 +2599,9 @@ typedef struct am_chipset {
     uint8_t  den_cur;
     uint8_t  den_pf_quiet;   /* R0433 (ADR-0042 D1) */
     uint8_t  den_spr_quiet;
+    uint8_t  ser_quiet;      /* R0434 (ADR-0043 D1) - documented with the
+                              * UART's own fields above, declared here
+                              * because den_hist's prefix rule says so */
 } am_chipset_t;
 
 /*
@@ -3205,6 +3277,17 @@ am_status_t am_chipset_disk_output(am_chipset_t *chipset, uint16_t *out_word,
  * existing `changed` flag. The function wrapper exists for
  * encapsulation, so that the field stays the chipset's (Manifest
  * Sec 15.6) and callers do not reach into the struct.
+ *
+ * R0434 (ADR-0043 D2) ADDS ONE LINE TO IT AND CHANGES NEITHER OF THOSE
+ * SENTENCES: the seam also clears `ser_quiet` bit 1, because it is the
+ * only writer of `ser_rxd` outside reset and init and that field is an
+ * input of the receiver's quiescence predicate. Clearing a DERIVED flag
+ * is not raising an interrupt, composing a register or adding a
+ * derivation point - nothing outside the chipset can observe it - so
+ * "it stores the level and does nothing else" stays true of everything
+ * a caller can see. Several calls between two ticks each clear the bit;
+ * the next tick's arc compares the FINAL level with `ser_rx_prev`,
+ * exactly as the ungated model did.
  *
  * WHY THE BOUNDARY IS BIT-LEVEL AND NOT WORD-LEVEL (F-SR6, ADR-0032
  * Alternative A rejected): the UART's own documented semantics are

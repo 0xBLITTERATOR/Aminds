@@ -30,6 +30,57 @@
   "opus"` (Gates 0/1 on Opus: a rule-13 deviation, recorded under rule
   14; Gate 0 escalates Gates 2 and 3 to Opus). Release document:
   `releases/R0434_Serial_Quiescence_Gate/R0434_Serial_Quiescence_Gate.md`.
+
+- **Gate 3 annotation (2026-09-04) — the ratified Decisions above are
+  NOT rewritten; this block records what implementing them found.**
+  Branch `release/r0434-serial-quiescence-gate` from `main` at
+  `0f2d9b7`; commits: the suite and the eighteen goldens from the
+  PRE-CHANGE engine (`c1225e1`), the gate (`16772fa`), the mutations,
+  the sweep, these annotations and the notes. `verify` 28,462 →
+  28,567 [PASS], 0 [FAIL], exit 0 — the delta is exactly the new
+  suite's 105 checks and no frozen suite moved. `sizeof(am_chipset_t)`
+  8,056 and `sizeof(am_machine_t)` 1,319,000, MEASURED and unchanged,
+  so `src/hal/rpi4/` stayed out of bounds and erratum 3b's trigger did
+  not fire. Host proxy: 24.19 → 23.40 ns/CCK (medians of three, same
+  session, against the post-R0433 base measured in that session).
+  **Three findings, none of which changes a Decision:**
+  **(a) D5 obligation 8 names two mutations that CANNOT be caught, and
+  a third term nobody had noticed is redundant too.** "`ser_dat == 0`
+  dropped" and "`ser_rx_prev == ser_rxd` dropped" both survived with
+  ZERO failing checks anywhere, and no scenario could have caught
+  them: at the instant each flag is re-derived those terms are IMPLIED
+  by the others (after `ser_tx`, `ser_tx_cnt == 0` is reachable only
+  through the rest branch, whose own guards are the other two terms;
+  after `ser_rx`, every exit assigns `ser_rx_prev = level`). Gate 3
+  also measured that `ser_tsr == $0001` is redundant at that site for
+  the same reason. All three terms are KEPT — D1 is ratified and
+  §11.1 puts it above the implementation, and §7.2's redundant-defence
+  reading is ADR-0042 D1's own precedent for `den_out`. The finding is
+  pinned by a new suite group (G9) that COUNTS, over 7.2 million
+  post-tick instants, which terms are ever a sole falsifier: two are
+  (`ser_tx_cnt == 0`, 4,760 instants — the 372-clock windows of D1's
+  C-7 sharpening — and `ser_rx_cnt == 0`, 71,434), three are not. The
+  redundancy is a consequence of the invalidation being COMPLETE:
+  drop a term AND its site and the pair is caught at once (the M2+M5
+  and M3+M6 combinations).
+  **(b) A comment turned `verify` red.** The first wording of the
+  helpers' comment contained "order free (see ser_tick below)", and
+  `tests/check_no_dynamic_allocation.sh` greps `\b(malloc|calloc|
+  realloc|free)\s*\(` over `src/` — prose included. Reworded.
+  **(c) D1's "each equals its definition at every inter-tick instant"
+  needs one precision.** At POST-TICK instants it is exact and the
+  suite asserts it at every one of them. BETWEEN two ticks a bit may
+  be 0 with its definition true, because D2 makes the SERDAT clear
+  unconditional: a value-neutral write (SERDAT $0000 while the
+  transmitter is already at rest) clears a bit the next tick puts
+  straight back. Over-approximation in the SAFE direction, R0432's own
+  shape; the unsafe direction is asserted absent at the mid-instants
+  too. Scenario `serdatidle` performs it deliberately and G8 checks it.
+  **Not done here, by rule:** Bare-Metal Target Validation and D5
+  obligation 7's TARGET figure (RTF-3's campaign, Francesco's
+  session); the live-register rows (Gate 5, per the release document's
+  own Gate plan). The release is NOT frozen; the branch is not merged
+  and not pushed.
 - **Date:** 2026-09-04.
 - **Release:** R0434 (RTF-3's third release). Gate 0 record:
   `releases/R0434_Serial_Quiescence_Gate/docs/research_gate0.md` —
