@@ -661,10 +661,15 @@ Research activity is delivered: `research/RealTime_Fidelity_Recovery/`
 branch `research/rt-fidelity`).** Host-proxy findings: Denise idle =
 67% of the per-CCK cost at HEAD (42 ns/CCK host of 62.8), audio 11%;
 predicted target ≈ 0.68× at R0431; H-P1's ~47.5 s fits an R0428-era
-build, not a build without Denise. One target session (twelve images,
-run sheet in `attribution.md` §5) is prepared and is Francesco's to
-run; the proposed Roadmap revision (RTF-1/2/3, exit criterion ≥ 1.25×
-with the reserve unspent) awaits his approval. No release widens its scope to include it (§5.3, §33.3);
+build, not a build without Denise. **Prompt 3 (2026-09-04): the Roadmap
+revision (RTF-1/2/3; next-event scheduling as its own ADR; exit
+criterion ≥ 1.25× with the reserve's state named, the 0.25× margin a
+convention discharged by the first Platform Output release that
+measures the output path) is APPROVED, and the M1 target session is
+AUTHORISED** — twelve images, thirteen captures, reordered so BASE and
+the two PMU images run first (`attribution.md` §5); the session is
+Francesco's to perform (bare-metal); its results go to `attribution.md`
+§7 and to this table. H-P1 stays open until capture 1. No release widens its scope to include it (§5.3, §33.3);
 R0431's Gate 3 notes only RECORD any unconditionally-ticked engine it
 notices in the files it touches.
 

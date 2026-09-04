@@ -1,8 +1,12 @@
 # Proposed Roadmap revision — Real-Time Fidelity Recovery (three milestones at most)
 
-**Status: PROPOSAL.** Written in the Roadmap's own voice so it can be
-pasted into a Roadmap v1.5 if Francesco approves it; it authorises
-nothing until then. It follows Prompt 2's four grouping rules
+**Status: APPROVED by Francesco, 2026-09-04 (Prompt 3 §1)** — RTF-1
+characterisation, RTF-2 build reserve, RTF-3 entry gates and decode,
+with next-event scheduling as a separate ADR; the RTF-2/RTF-3 order an
+output of RTF-1; the exit criterion a declared convention with the
+named trigger below. Written in the Roadmap's own voice for a Roadmap
+v1.5; the Roadmap edit itself is a separate act (v1.4's own content is
+still a proposal pending his approval — `dossier.md` §10a). It follows Prompt 2's four grouping rules
 (measurement before spending; batch the human bottleneck; never mix
 layers; fidelity work is not performance work) and Francesco's four
 pre-flight conditions (no uncaptured figure carries a milestone;
@@ -44,8 +48,12 @@ absorbs (§5.3, §33.3).
 convention**: an estimate of the largest unmeasured cost still to land
 (the Platform Output path — rasterising the Display Representation,
 audio output, pacing), sized from the Denise engine's own measured
-idle cost on the host proxy; its trigger is Platform Output's Gate 4
-measurement, which replaces the estimate and re-derives the margin.
+idle cost on the host proxy. **Discharge trigger:** the first Platform
+Output release that measures the per-CCK cost of the output path —
+rasterisation of the Display Representation, audio, and pacing; at that
+point the margin is re-derived from measurement and this criterion is
+restated. Owner: the Platform Output work. The SMP condition below
+carries the same trigger.
 Until it is met, **SMP is removed from consideration** (Exec v1.4 §25:
 none of the measured cost is delegable; below 1.0× a presentation
 worker has no headroom to absorb variance in; and a second active

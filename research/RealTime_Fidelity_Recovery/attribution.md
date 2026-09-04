@@ -139,7 +139,13 @@ is that the 2026-09-03 run was made on the R0428 checkout (frozen that
 day) and the "without Denise" label was wrong — in which case the
 number was right and the machine has been below 1.0× since R0428. The
 first M1 capture settles it either way; until then H-P1 stays a
-hypothesis and the state file's row says so. **If the prediction holds,
+hypothesis and the state file's row says so. **Recorded before the run
+(Francesco, Prompt 3 §3.3):** the number was probably right and the
+label probably wrong — the remembered session label is the weaker
+artifact, and Manifest §35.8 (the project must never depend on
+undocumented conversational memory) is the reason a captured number
+outranks the memory of its configuration. The resolution is recorded
+either way in §7. **If the prediction holds,
 the current machine is at ≈ 0.68×, an open §4.5.1/§17.7 violation, and
 the remediation must recover ≥ 0.57× to reach the proposed criterion of
 1.25× — a 46% cut in ns/CCK.**
@@ -179,27 +185,45 @@ figure to beat is BASE's. That is why the ordering question (structure
 vs build reserve) cannot be answered from the idle figures alone and
 goes to M1's PMU data.
 
-## 5. The M1 session — run sheet (one session, Francesco's alone)
+## 5. The M1 session — run sheet (one session, Francesco's alone; AUTHORISED 2026-09-04, Prompt 3)
+
+**Order, and why it is this order (Francesco's Prompt 3 §2 — a decision,
+not a shuffle):** the three captures on which the whole plan is
+dimensioned run FIRST — capture 1 (BASE) fixes the true baseline and
+settles H-P1; captures 2 and 3 (the two PMU images) settle the cost
+class against the decision rule written in advance (`dossier.md` §5).
+The other ten are attribution refinement: each is an independent
+variant measured against the same golden and is repeatable in a later
+session with nothing lost. If the sitting is cut short after three
+captures, RTF-1 still has what it needs to decide the RTF-2/RTF-3
+order; cut short after ten in the previous order, it might not. BASE
+runs again last to bound thermal drift.
+
+**Precondition for EVERY capture (Francesco's condition 2, restated
+here rather than only in §1):** the capture's `steps` and `colour
+clocks` totals must read **26916013** and **134782603**; a capture with
+different totals is not comparable and is normalised per CCK only if
+its own diff is identical — otherwise it is a defect, not a data point.
 
 **Prepared images** (`data/images/`, each self-identifying; sha256 and
 build-check counts in `MANIFEST.md`; every image built from
-`research/rt-fidelity` at the commit recorded there):
+`research/rt-fidelity` at abe75b2):
 
 | order | image | measures | expected proof of life |
 |---|---|---|---|
-| 1 | BASE | the R0431 machine; **discharges or corrects H-P1** | R0374's block, then the twenty lines; `RESEARCH VARIANT: BASE` |
-| 2 | NO_ENGINES | the floor | ditto, `NO_ENGINES` |
-| 3 | NO_DENISE | Denise's idle cost | ditto |
-| 4 | NO_AUDIO | audio's idle cost | ditto |
-| 5 | NO_BLITTER | Blitter prologue | ditto |
-| 6 | NO_SERIAL | serial's idle cost | ditto |
-| 7 | PMU_SET1 | cycles, INST_RETIRED, BR_MIS_PRED, BR_PRED, L1D/L1I/L2 refills | the `PMU:` header line with `PMCR_EL0.N` and the `PMCEID0_EL0` bitmap BEFORE the guest starts; if the PMU traps, the image faults before the first guest line — record and continue |
-| 8 | PMU_SET2 | MEM_ACCESS, L1D/L1I/L2 accesses, L1D/L1I TLB refills | ditto |
-| 9 | O3 | the reserve, `-O3` alone | the standard lines; note: the configuration line still says "built -O2" — the literal in `guest.c`; the `RESEARCH VARIANT: O3` line is the truth |
+| 1 | **BASE** | the R0431 machine; **discharges or corrects H-P1**; the host→target factor at a third point (÷ 8.495 s) | R0374's block, then the twenty lines; `RESEARCH VARIANT: BASE` |
+| 2 | **PMU_SET1** | cycles, INST_RETIRED, BR_MIS_PRED, BR_PRED, L1D/L1I/L2 refills | the `PMU:` header with `PMCR_EL0.N` and the `PMCEID0_EL0` bitmap BEFORE the guest starts; if the PMU traps, the image faults before the first guest line — record and continue |
+| 3 | **PMU_SET2** | MEM_ACCESS, L1D/L1I/L2 accesses, L1D/L1I TLB refills | ditto |
+| 4 | NO_ENGINES | the floor | the standard lines, `NO_ENGINES` |
+| 5 | NO_DENISE | Denise's idle cost | ditto |
+| 6 | NO_AUDIO | audio's idle cost | ditto |
+| 7 | NO_BLITTER | Blitter prologue | ditto |
+| 8 | NO_SERIAL | serial's idle cost | ditto |
+| 9 | O3 | the reserve, `-O3` alone — measured, not spent | the standard lines; the configuration line still says "built -O2" (the literal in `guest.c`); the `RESEARCH VARIANT: O3` line is the truth |
 | 10 | O2_MCPU | the reserve, `-mcpu=cortex-a72` alone | ditto |
 | 11 | O3_MCPU | both | ditto |
-| 12 | O2_LTO | link-time optimisation (not in the reserve) | ditto; **build checks 11/14** — the three failures are the symbol-presence checks for `memset`/`memcpy`/`snprintf`, which LTO inlines away (verified with `nm` on the ELF: the whole per-CCK path, `am_timing_tick` and `am_chipset_tick` included, has no symbol of its own after LTO — which is the lever's mechanism); if the image does not reach the first guest line, that is the finding |
-| 13 | BASE again | thermal drift bound (the difference between captures 1 and 13) | as 1 |
+| 12 | O2_LTO | link-time optimisation (not in the reserve) | ditto; **build checks 11/14** — the three failures are symbol-presence checks for `memset`/`memcpy`/`snprintf`, vacuous under LTO (verified with `nm` on the ELF: the whole per-CCK path, `am_timing_tick` and `am_chipset_tick` included, has no symbol of its own — the lever's mechanism); if the image does not reach the first guest line, that is the finding |
+| 13 | BASE again | thermal drift bound (capture 13 against capture 1) | as 1 |
 
 For every capture: `picocom --baud 115200 --logfile rtf-<NN>-<IMAGE>.log
 /dev/ttyUSB0`; wait for `*** R0375 PASS ***` or a failure line; then
@@ -210,20 +234,30 @@ diff tests/execution/frozen/rulez68k.golden rtf-<NN>-<IMAGE>.observed && echo ID
 ```
 
 Record per capture: the diff result (a non-empty diff removes the image
-from the dataset and opens a defect); the `host wall clock` line; the
-`RESEARCH VARIANT` line; the instruction and CCK totals; the clock time
-of the capture and the idle time since the previous one (thermal
-context). Total: thirteen captures of about 60–90 s each plus SD swaps
-— **one session, about forty minutes.** All thirteen logs go to
-`data/target/`.
+from the dataset and opens a defect — the golden is an admissibility
+filter, not a regression check); the `host wall clock` line; the
+`RESEARCH VARIANT` line; the instruction and CCK totals (the
+precondition above); the clock time of the capture and the idle time
+since the previous one (thermal context). Thirteen captures of about
+60–90 s each plus SD swaps — **one session, about forty minutes.** All
+logs go to `data/target/`.
 
 **What the session decides, in order:** (i) H-P1 — capture 1 against
 the prediction 55.6 s; (ii) the host→target factor at HEAD — capture 1
-÷ 8.495 s; (iii) the engine attribution on the target — captures 2–6
-against §4; (iv) the cost class — captures 7–8 against `dossier.md` §5's
-decision rule; (v) the reserve's four figures — captures 9–12 against
-capture 1; (vi) drift — capture 13 against 1; (vii) **the RTF-2/RTF-3
-order**, by the rule in `milestone_proposal.md`.
+÷ 8.495 s; (iii) the cost class — captures 2–3 against `dossier.md` §5's
+decision rule; (iv) **the RTF-2/RTF-3 order**, by the rule in
+`milestone_proposal.md` (decidable after capture 3); (v) the engine
+attribution on the target — captures 4–8 against §4; (vi) the reserve's
+four figures — captures 9–12 against capture 1; (vii) drift — capture 13
+against 1.
+
+**After the session, this file gains §7 with** (Francesco's Prompt 3 §6):
+capture 1's figure and H-P1's resolution; the cost-class verdict or an
+honest "undetermined, because"; the RTF-2/RTF-3 order with the rule's
+application shown (and, if it points at RTF-2, the argument Prompt 3
+§3.2 requires); the per-engine attribution or which captures were not
+run and when they will be; whether the 6.5× factor holds at the third
+point.
 
 ## 6. Answers to the acceptance questions, as far as the host allows
 

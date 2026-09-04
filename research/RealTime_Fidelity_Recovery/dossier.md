@@ -204,6 +204,25 @@ both); **target sessions**; **expiry**; **owning Gate**.
 
 ### Group A — entry gates on unconditionally-ticked engines
 
+**The pattern, named (Francesco, Prompt 3 §3.1).** Denise idle at 67%
+is not a Denise finding; it is the third instance of one design shape
+already documented twice in the source as deliberate: `aud_tick` runs
+every channel's arc every colour clock ("AUDxON is a PER-CHANNEL
+condition on the arcs themselves, not a freeze switch like SPREN");
+`ser_tick` runs TX and RX every clock because the UART "can run with
+every DMA channel off"; and `den_tick` runs four periods per clock
+whatever BPLCON0 holds. Three instances is a pattern, not three
+oversights: **an engine whose per-clock work does not depend on
+whether it has work.** It is named here so that Paula's output path and
+the Platform Output work do not reproduce it and re-earn the same
+margin later — every new per-CCK participant must state, at its Gate 2,
+what its idle arc costs and why it cannot be gated, or gate it. Where
+the missing gate is documented as deliberate, the remediation must
+ARGUE observable equivalence (the idle arcs shown to be no-ops; every
+gating scalar invalidated at every register write that could change
+it) — a Gate 2 obligation of the release that carries it, never an
+implementation detail.
+
 The idle-cost table (§3, `attribution.md` §4) is the basis. The
 absence of gates is documented as deliberate in `aud_tick` (every
 channel's arc runs every colour clock so that the state machine's
@@ -310,6 +329,22 @@ build-time checks (symbol-presence tests for the freestanding
 re-based on the linked ELF's behaviour before an LTO image could ever
 ship. The `-O3` image is 13% larger (471,963 vs 416,475 bytes) — the
 I-cache question is real.
+
+**The once-only cost of Group B, quantified as far as it can be before
+the session (Francesco, Prompt 3 §3.2).** The reserve is spendable
+exactly once; an entry gate is not. The number that decides whether
+Platform Output is approached with a net is **the margin remaining
+after the reserve is spent**: (speed after RTF-3 with the reserve
+unspent) − 1.25×. Prediction from the host proxy: the two gates alone
+take the idle machine from ≈ 0.68× to ≈ 3.2×, i.e. ≈ 1.9× of margin
+above the criterion with the reserve untouched; spending the reserve
+first would buy, by R0363's only measurement of an optimisation level
+(`-O0`→`-O3` on the host, 5.3×) scaled to the `-O2`→`-O3` step, at most
+a few tens of percent — captures 9–12 give the real figure — and would
+leave zero net for Platform Output. If the ordering rule points at
+RTF-3 first, that is the expected outcome; if at RTF-2, the reason is
+stated before it is followed (Prompt 3 §3.2). The number itself is
+computed in `attribution.md` §7 after the session.
 
 **B1 — `-O3`.** Layer: build only. Basis: R0363 measured `-O0` 5.3×
 slower than `-O3` on the host; `-O2`→`-O3` on the target is
@@ -575,9 +610,15 @@ the size of the largest single unmeasured cost still to land (the
 output path — rasterising the Display Representation, audio output,
 pacing — Roadmap "Platform Output"), estimated from the fact that the
 Denise engine alone cost 42 ns/CCK on the host proxy and the output
-consumer will touch the same 908-entry lines once per line; the
-convention's trigger is Platform Output's own Gate 4 measurement, which
-replaces the estimate with a figure and re-derives the margin. Under
+consumer will touch the same 908-entry lines once per line.
+**Discharge trigger, named (Francesco, Prompt 3 §4, accepted with the
+criterion):** *the first Platform Output release that measures the
+per-CCK cost of the output path — rasterisation of the Display
+Representation, audio, and pacing. At that point the margin is
+re-derived from measurement and this criterion is restated. Owner: the
+Platform Output work.* Without the trigger the figure would stop
+biting the moment a Denise gate lands and become a number later readers
+mistake for a requirement. Under
 the same rule the earlier "SMP suspended below 1.5×" is re-labelled: the
 Stage-5 question (Exec §25's "Parallelize derived work, never the
 authority of the machine") is closed in the direction the prompt
@@ -585,7 +626,29 @@ states — none of the measured cost is delegable, and the presentation
 worker's justification (absorbing load variance) has no headroom to act
 in below 1.0× — and **SMP is recommended removed from consideration
 until the criterion above is met**, "1.25× with the reserve unspent"
-being the threshold, by the same convention, not by a separate number.
+being the threshold, by the same convention, not by a separate number —
+and with the **same named trigger**: the first Platform Output release
+that measures the output path re-derives the margin and restates the
+SMP condition with it (owner: the Platform Output work).
+
+## 10a. Governance notes recorded at approval (Prompt 3, 2026-09-04)
+
+- The Roadmap revision in `milestone_proposal.md` is **APPROVED** by
+  Francesco (Prompt 3 §1); the M1 session is **AUTHORISED** (§2) with
+  the run-sheet reorder applied in `attribution.md` §5.
+- `Aminds_Strategic_Roadmap_v1.4.md` is pointed at by `CLAUDE.md` and
+  the state file as the current Roadmap document; **its content remains
+  a proposal pending Francesco's approval** — pointing at it is correct,
+  treating its content as adopted is not (Prompt 3 §5). This dossier
+  cites v1.4's cadence and held reserve as the record of what was
+  proposed there, not as adopted policy.
+- The golden-identity admissibility rule for build variants (a variant
+  whose diff diverges is a defect, not a measurable variant) is
+  confirmed as the formulation (Prompt 3 §5).
+- The R0426 (1.82×) and 2026-09-03 (H-P1) measurements are the first
+  entries of the per-component cadence and supersede the interim 7.45×
+  figure `Aminds_Bare-Metal_Multi-Core_Exec_v1.4` §4.3 cites (recorded
+  there in place and in the state file §3d).
 
 ## 11. Known weaknesses of this dossier
 
