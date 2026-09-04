@@ -342,6 +342,12 @@ BPLxDAT latches as inspectable state.
    > annotation above records. Still open after it: sprite video and
    > priority (R0428), collisions (R0429) and interlace timing (its own
    > release) — so D6's LACE/I-6 deferral is untouched.
+   >
+   > **Annotated again by R0429 (ADR-0039), 2026-09-04:** collisions
+   > are done. Of the three named above only INTERLACE TIMING remains,
+   > and D6's LACE/I-6 deferral is still untouched. (F-BP6's
+   > "collision" is the DMA-SLOT one — BPLCON1 scroll against sprite 7
+   > — and is unrelated to CLXDAT.)
 
 ## Alternatives considered
 
@@ -466,6 +472,11 @@ BPLxDAT latches as inspectable state.
   Copper writes these registers mid-frame (its MOVE targets); the
   sprite release confronts F-BP6's collision; the interlace-timing
   release discharges D6's deferral and I-6.
+
+  > **Annotated by R0429 (ADR-0039), 2026-09-04:** the first two
+  > clauses are discharged (R0427, R0428, R0429); F-BP6's DMA-SLOT
+  > collision is a different subject from CLXDAT's and this line's
+  > mention of it is not about R0429; interlace timing stands open.
 - The blitter joins the arbiter as the first DISCRETIONARY
   competitor (ADR-0025's reading), against the priority order
   F-AG1 fixes.

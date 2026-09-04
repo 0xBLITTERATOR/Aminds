@@ -84,11 +84,20 @@ void kernel_main(uint64_t entry_exception_level);
  * the rule is what matters rather than the agreement. ADR-0038 D8 lists
  * this file and mmu.h, as ADR-0037 D8 did.
  *
+ * R0429 (ADR-0039 D1) adds Denise's TWO COLLISION SCALARS - clxcon and
+ * clxdat, four bytes of payload - and the figure below is again the
+ * COMPILER'S: 1,318,992, which is eight more and not four, because the
+ * two u16 sit between den_hist and bplcon1 and the struct's alignment
+ * is 8. The prediction was "4 bytes of payload" and it is exactly that;
+ * the SIZE is the compiler's arithmetic and is written here as read off
+ * a failing build, per D1's own rule. ADR-0039 D5 lists this file and
+ * mmu.h, as its two predecessors did.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1318984u,
+_Static_assert(sizeof(am_machine_t) == 1318992u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,

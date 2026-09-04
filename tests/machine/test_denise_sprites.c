@@ -81,9 +81,14 @@
  *
  * WHAT IS DELIBERATELY NOT ASSERTED:
  *
- *   - COLLISION. CLXCON $098 and CLXDAT $00E stay on the window's
- *     placeholder; R0429 reads den_spr and den_code (ADR-0038 D7).
- *     This suite asserts that the placeholder is still there.
+ *   - COLLISION. CLXCON $098 and CLXDAT $00E are CLAIMED at R0429
+ *     (ADR-0039 D2), which consumes the period's OWN presence and
+ *     planar code inside den_tick rather than reading these buffers
+ *     (ADR-0039 D1's C6); den_spr keeps the Sec 21.3 publication role
+ *     ADR-0038 D5 gave it and gains no in-machine reader. This suite
+ *     asserts only that the two registers now DECODE and that a CLXCON
+ *     write lands - the mechanism is
+ *     tests/machine/test_denise_collisions.c's.
  *   - SPRxCTL BIT 3 (SRC-3). It is ECS's SHSH0 (F-DS12) and is stored,
  *     not consumed; group 11 asserts that it changes nothing.
  *   - ANY ECS SPRITE FEATURE. SuperHires positioning, 70 ns sprites,
@@ -2404,13 +2409,18 @@ static void test_group11_structural(void)
           "...and `sprites` points at den_spr[den_cur ^ 1] specifically - the COMPLETED "
           "line, not the one being built");
 
-    /* ---- collision stays unclaimed ---- */
+    /* ---- collision is CLAIMED at R0429 (ADR-0039 D2) ---- */
     CHECK(compose(&g_m) == AM_OK, "a fresh machine composes");
     CHECK(bus_write16(&g_m, REG_CLXCON, 0x1234u) == AM_OK
-              && bus_read16(&g_m, REG_CLXCON) == bus_read16(&g_m, REG_CLXDAT),
-          "CLXCON $098 and CLXDAT $00E are still the custom window's PLACEHOLDER in "
-          "both directions: collision is R0429's, and this release records den_spr and "
-          "den_code for it without claiming a register (ADR-0038 D7)");
+              && g_m.chipset.clxcon == 0x1234u
+              && bus_read16(&g_m, REG_CLXDAT) == 0x0001u
+              && g_m.chipset.clxdat == 0x0000u,
+          "CLXCON $098 and CLXDAT $00E are R0429's, and this check is the CLAIM "
+          "CORRECTION ADR-0039 D5 prescribes: a write to $098 lands whole in clxcon, "
+          "and a read of $00E returns $0001 - the continuous bit an unprogrammed, "
+          "window-open machine accumulates from reset - and CLEARS the register. "
+          "R0428 recorded den_spr and den_code for a release that has now arrived and "
+          "consumes the period's values directly (ADR-0039 D1's C6)");
 
     /* ---- the bus path reaches the same registers the helpers use ---- */
     CHECK(bus_write16(&g_m, REG_SPRDATA(3), 0xBEEFu) == AM_OK

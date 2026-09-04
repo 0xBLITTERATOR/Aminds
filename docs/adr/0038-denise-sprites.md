@@ -46,8 +46,9 @@
   priority registers. Element 3 was discharged at R0426 (ADR-0036,
   annotated there). **This ADR discharges elements 1 and 2 and the
   BPLCON2-placement half of element 4**; CLXCON/CLXDAT — the other half
-  of element 4 — stay deferred to R0429. ADR-0028 is annotated in place
-  with exactly that accounting; ADR-0037 D5/D6
+  of element 4 — stay deferred to R0429 *(**DONE at R0429, 2026-09-04,
+  ADR-0039 D2: element 4 is fully discharged and F-SP11 CLOSES**)*.
+  ADR-0028 is annotated in place with exactly that accounting; ADR-0037 D5/D6
   (the Display Representation gains a per-period sprite-presence buffer
   and the accessor a third pointer; the `spr_tick` → `den_tick` order
   becomes a CONSTRAINT, as D6 predicted); ADR-0037 C-DN2 (the HAM hold
@@ -76,6 +77,7 @@ window (F-DS7), and the merge of the winning colour into R0427's
 per-period line. It is the second element of the Denise phase under
 R0412's F-SP11 partial order; collisions (R0429) are designed for —
 this release records per-period sprite presence — but not implemented.
+*(**R0429, 2026-09-04:** implemented there, ADR-0039.)*
 
 Four things make it new architecture (the record's dependency
 analysis): eight per-channel comparator/serializer pairs running at
@@ -98,7 +100,7 @@ Added to `am_chipset_t`, next to R0412's `spr_*` and R0427's `den_*`:
 | `spr_sr_a[8]`, `spr_sr_b[8]` | u16 | the two parallel-to-serial converters per channel (Figure 4-13), loaded from `spr_data[n]`/`spr_datb[n]` at a horizontal match, shifted left once per LORES pixel (F-DS3), MSB first |
 | `spr_sr_left[8]` | u8 | bits remaining, 16 at a load, 0 = the converter has emitted all sixteen and outputs 0 (F-DS3: "continues until all 16 bits have been transferred") |
 | `spr_out[8]` | u8 | the channel's HELD two-bit code for the current lores pixel (bit 0 = DATA's bit, bit 1 = DATB's — F-DS5), taken at the pixel boundary and held through its second hires period (the `den_out` shape of ADR-0037 D3) |
-| `den_spr[2][912]` | u8 | the Display Representation's third buffer: per hires period, bit n = sprite n is PRESENT (its own two-bit code ≠ 0 — C-DS4), window-independent; what R0429 reads |
+| `den_spr[2][912]` | u8 | the Display Representation's third buffer: per hires period, bit n = sprite n is PRESENT (its own two-bit code ≠ 0 — C-DS4), window-independent; what R0429 reads *(**R0429, 2026-09-04:** R0429 reads the period's LOCAL presence inside `den_tick`, before this buffer is written — ADR-0039 D1's C6 — so the buffer keeps its §21.3 publication role and has NO in-machine reader. The VALUE is the same one this row names.)* |
 
 No new registers. `spr_armed`, `spr_pos`, `spr_ctl`, `spr_data`,
 `spr_datb` are R0412's, consumed as stored (write semantics unchanged:
@@ -190,7 +192,9 @@ state (§14.2, §15.6).
    (`spr_out[n]` ≠ 0) ≪ n — each channel's OWN code, attach or not
    (C-DS4) — written to `den_spr[den_cur][den_units]` in step 6 for
    every period, window or border alike (R0429 decides what the window
-   means for collision).
+   means for collision) *(**DECIDED at R0429, 2026-09-04:** convention
+   C-CX1 — collisions register only where the window is OPEN; presence
+   itself stays window-independent, exactly as this step records it)*.
 3. **The sprite winner.** The present object with the lowest channel
    number (node0156: "the lower-numbered sprites appearing in front";
    an attached pair carries its even channel's number). Its group g :=
@@ -280,7 +284,11 @@ machine and reads `den_spr` directly; publishing the presence across
 it without owning it — §15.7 — the same reason ADR-0037 D5 gave for
 `den_code`); the lifetime contract (ADR-0037 D5, C3) covers it. Presence is recorded on every
 period, border included, so R0429 has the raw fact and decides the
-window question itself (its own Gate 0).
+window question itself (its own Gate 0). *(**R0429, 2026-09-04,
+ADR-0039 D1's C6:** the collision logic reads the period's LOCAL
+presence inside `den_tick`, not this buffer — so the host harness is
+the buffer's ONLY reader, which strengthens rather than changes what
+*C9* decided. The window question was decided as C-CX1.)*
 
 ### D6 — Order: `spr_tick` before `den_tick` is now a CONSTRAINT
 
@@ -296,7 +304,8 @@ structural check asserts all three positions. No other order changes.
 ### D7 — What stays stored, and what this release does not decide
 
 SRC-3 (CTL bit 3): stored, not consumed. Collision (CLXCON/CLXDAT):
-R0429, which reads `den_spr` and `den_code`. ECS sprite features:
+R0429, which reads `den_spr` and `den_code` *(**DONE, 2026-09-04,
+ADR-0039** — from the period's local values, D1's C6)*. ECS sprite features:
 excluded (F-DS12). The genlock/ZD interplay with sprites: out of scope.
 Sprite DMA sequencing, VSTART/VSTOP, reuse, the field restart: R0412's,
 untouched.
@@ -481,7 +490,7 @@ Gate 4 acceptance, white-box on the Display Representation:
 | C-DS1 | the sprite comparator and the display-window comparator share ONE lores beam axis — HSTART h displays from lores position h (offset 0); what the corpus cannot settle is a ±1 pipeline offset in Denise's sprite path (D3). *History (*attempt 1 C3, attempt 2 B1*): the Gate 1 draft derived +65 from chapter 4's "pixel 64" against DIWSTRT $81; the corpus decides for 0 — node00B1/node006F's shared (0,0) axis, node02D2's "Horizontal start * 2 in low byte" (chapter 4's 64 is the halved register value, the POS byte), and node02D3's bounce limits (POS bytes 64…215 touch the 129…448 window's edges under 0 and run off the line under +65); chapter 4's "add 64"/"H = 128" prose is a RECORDED OUTLIER (F-DS4, the record's Family-B table)* | a hardware capture aligning a sprite's left edge with the window's — settles the ±1 residual |
 | C-DS2 | a match while a converter is shifting reloads it (D3) | hardware trace of a POS rewrite mid-shift |
 | C-DS3 | attached pair with one channel absent: the four-bit rule with the absent channel's bits 0 — node00C6's revert sentence generalised (D3) | hardware capture |
-| C-DS4 | presence per channel = its own code ≠ 0, attach or not, recorded on every period, window-independent (D3, D5) | R0429's Gate 0 |
+| C-DS4 | presence per channel = its own code ≠ 0, attach or not, recorded on every period, window-independent (D3, D5) | R0429's Gate 0 *(**ANSWERED 2026-09-04 by ADR-0039's C-CX1** — the window gates the COLLISION, not the presence; C-DS4 stands unchanged as a live convention and is RE-ROWED with a hardware trigger: a capture of an attached pair's presence under collision, owner the milestone release flow)* |
 | C-DS5 | mid-line POS/CTL/DATA/DATB/BPLCON2 writes take effect at the next period (D2) | hardware trace |
 | C-DS6 | no separate sprite pipeline latency: alignment to the playfield is C-DS1 alone (D3) — so sprite/playfield registration rests on the SUM of C-DS1 and R0427's C-DN10 (the playfield's 6-period tap), and the trigger tests that sum, not either alone (*O5*) | hardware trace of a sprite's edge against a bitplane edge |
 | C-DS7 | a sprite whose 16 pixels cross the line's end continues into the next line's first positions — the converters have no line-end reset, R0427's boundary rule applied unchanged (D3; *attempt 2 B2*: the Gate 1 row said "cut", which D3 never implemented) | hardware capture of a sprite matched near the line's end |
@@ -544,6 +553,10 @@ Gate 4 acceptance, white-box on the Display Representation:
 - R0429 reads `den_spr` and `den_code` per period, applies CLXCON and
   sets CLXDAT in the machine (Annex A.1's condition 1, held open by
   R0427, discharged there); it decides whether clipped sprites collide.
+  *(**Done, 2026-09-04, ADR-0039:** from the period's local values
+  rather than the buffers (D1's C6); a clipped sprite's overlap does
+  NOT register — collisions are evaluated only inside the window,
+  convention C-CX1.)*
 - Every hardware trigger above joins R0427's in the Visual/hardware
   track; C-DS1's offset is the one a single photograph of a known sprite
   against a known window would settle.

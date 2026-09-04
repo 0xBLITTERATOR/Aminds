@@ -4,8 +4,26 @@
   "continua" to the ratification summary that presented this ADR as the
   only pending decision after attempt 3's PASS WITH CONDITIONS (the
   same form as his ADR-0037 and ADR-0038 ratifications; recorded
-  verbatim so the reading is his to correct). Gate 3 follows on Opus
-  within D5's bounds. History: Gate 1 draft 2026-09-03; **Gate 2 attempt 1
+  verbatim so the reading is his to correct). **Gate 3/4 annotations
+  (2026-09-04, rule 14, in place — this ADR is ratified and is not
+  rewritten):** the re-run sweep returned 872 hits, not the 378 recorded
+  beside the command (attempt 3's C3 widened the terms after the count
+  was taken; every listed site exists; D-1); a THIRD false-positive
+  family, the CPU addressing-mode sense of "side effect" (ADR-0019's
+  subject, ADR-0017, ADR-0011, `tools/vecquery_sideeffect.py`), dismissed
+  with its reason (D-2); eight residual hits dispositioned and left as
+  written in the notes (D-3, incl. ADR-0022's dated "second citizen"
+  amendment); renderings R-1–R-6, the load-bearing one R-5: a bus read of
+  $DFF00E is several colour clocks long and cannot bracket one, so
+  obligations 2 and 8 open with a bus clearing read and bracket each
+  measured colour clock through `am_chipset_custom_read_effect` untimed
+  — the only rendering under which "the period's own result, not
+  accumulation" is satisfiable; R-6: `am_machine_init` does not run
+  reset's twenty colour clocks (`clxdat` 0), `am_machine_reset` does
+  ($0001), which is what obligation 9(ii) says. Full account:
+  `releases/R0429_Denise_Collisions/docs/gate3_implementation_notes.md`.
+  Gate 3 ran on Opus within D5's bounds. History: Gate 1 draft
+  2026-09-03; **Gate 2 attempt 1
   (blind Opus, `releases/R0429_Denise_Collisions/docs/gate2_review_attempt1.md`)
   returned FAIL with bounded remediation — two blockers B1–B2 (the D5
   site list enumerated not swept; the reset-state consequence never
@@ -248,7 +266,10 @@ sweep (*attempt 3 C8*):
   to the first list) — and, as a standing rule in the R0428 lesson's
   shape, **every function whose body this release edits has its own
   header comment re-read, whether or not the sweep matched it.** The
-  first command's 378 hits: 84 in this ADR (the record lives under
+  first command's 378 hits (*Gate 3 D-1: the WIDENED command returns 872
+  at HEAD 4fe271c — the count below is the first command's; the third
+  family D-2 names, the addressing-mode "side effect", accounts for the
+  bulk of the difference*): 84 in this ADR (the record lives under
   `releases/`, outside the swept paths — *C7*; the live register's 22
   hits are the C-DS4/F-SP11 rows D4 owns, a decision not a gap); **168
   in one false-positive family, the CPU/dispatch sense of "collision"** (`am_cpu.h`,

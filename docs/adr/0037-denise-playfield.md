@@ -120,7 +120,7 @@ explicit):
 | `den_hist[6]` | u64 | per plane, the serializer's output history, one bit per HIRES pixel period (bit 0 = this period), shifted every period. The delay tap (D3 step 3) reads it: tap 6 + 2·d, d = the plane's playfield delay 0–15 — the F-DN7 latency and the F-DN3 scroll in one mechanism, at most bit 36 |
 | `den_hold` | u16 | the last colour emitted, whatever it was — HAM's "pixel immediately to the left" (F-DN11, C-DN2). Reset to 0 like every scalar (one explicit reset line); never cleared at a line or frame boundary |
 | `den_line[2][912]` | u16 | the Display Representation: two line buffers of 12-bit colours, one hires pixel period per entry (4 per colour clock; 908 used on a 227-CCK line, 912 on an NTSC long line — F-DN16), `den_line[den_cur]` being built, the other the last completed line |
-| `den_code[2][912]` | u8 | the same two lines' PLANAR CODES: bits 5-0 = the six plane bits after BPU masking and delay, before colour lookup — what R0429's collision logic and R0428's merge read (F-DN15). Border/BPU-0 positions carry 0 |
+| `den_code[2][912]` | u8 | the same two lines' PLANAR CODES: bits 5-0 = the six plane bits after BPU masking and delay, before colour lookup — what R0429's collision logic and R0428's merge read (F-DN15). Border/BPU-0 positions carry 0 *(**R0429, 2026-09-04:** the collision logic reads the period's LOCAL code inside `den_tick`, before this buffer is written — ADR-0039 D1's C6; the buffer keeps its §21.3 publication role and gains no in-machine reader. The VALUE is the same one this row names.)* |
 | `den_cur` | u8 | which buffer is being built (0/1) |
 | `den_units` | u16 | hires periods emitted into the buffer being built so far (the index of the next entry; reset to 0 at the line boundary) — the line's length is COUNTED, never queried from the timing (*C2*). The one D1 scalar that is NOT zero after `am_machine_reset`: reset ticks the chipset twenty times (hpos 1–20), so `den_units` = 80 when reset returns (*Gate 2 attempt 3: B1*) |
 | `den_done_vpos`, `den_done_units` | u16 | the completed buffer's line number (latched at the START of that line from the timing's vpos, so the frame wrap and NTSC's alternating lengths are handled without a timing query — *C2*) and its length in emitted periods (908 or 912) |
@@ -152,7 +152,7 @@ eleven) cover the whole block for nothing
 | $110 | BPL1DAT | as R0410 (`bpl_dat[0]` := value) AND the serializer trigger of D3 — the one register with a side effect (F-DN5: "The parallel-to-serial conversion is triggered whenever bitplane #1 is written") |
 | $112–$11A | BPL2DAT–BPL6DAT | as R0410, no trigger |
 | $106 BPLCON3, $1E4 DIWHIGH, $07C DENISEID | ECS | UNCHANGED — the window's placeholder (F-DN1: absent on the 8362; a read of $07C on the original Denise returns "whatever value is left over on the bus", which the placeholder renders as its fixed value — recorded, no CC-27 membership) |
-| $098 CLXCON, $00E CLXDAT | collision | UNCHANGED — R0429 (D9) |
+| $098 CLXCON, $00E CLXDAT | collision | UNCHANGED — R0429 (D9) *(**CLAIMED at R0429, 2026-09-04, ADR-0039 D2:** $098 joins this same WRITE class, $00E the READ_EFFECT class DSKBYTR created)* |
 
 Every one of the 34 is in the Copper-writable class already (none is
 in the CDANG window). Reads of all of them stay the window placeholder
@@ -479,7 +479,12 @@ collision honouring CLXCON* — held open by this release and made
 possible by it: `den_code` carries the six-bit planar code at every
 period, before colour lookup, in the machine; **R0429 inherits the
 explicit obligation** to compute CLXDAT from `den_code` and the sprite
-bits, in the authoritative domain. (2) *A copy, never a pointer into
+bits, in the authoritative domain. *(**DISCHARGED at R0429,
+2026-09-04, ADR-0039 D3:** `den_collide` computes CLXDAT per hires
+period inside `den_tick`, honouring CLXCON's enables and match values —
+from the period's own planar code, the same value this buffer stores,
+and the period's own sprite presence. The condition is met in the
+authoritative domain, which is what Exec §18.3 option (b) required.)* (2) *A copy, never a pointer into
 live chip RAM* — satisfied by construction: latch → serializer → line
 buffer; nothing downstream follows a bitplane pointer, so a blitter or
 CPU rewrite after the DMA slot cannot change a rendered line. (3)
@@ -760,7 +765,9 @@ merge into `den_line`/`den_code` → **R0428** (they read `den_code` for
 transparency and write the emitted colour; the merge point is D3 step
 5's output before step 6). Collisions (CLXCON/CLXDAT) → **R0429** (they
 read `den_code` and the sprite bits per period; CLXDAT's read-and-clear
-is theirs). The sprite DMA-off vertical bar (node00BE) → R0428.
+is theirs) *(**DONE, 2026-09-04, ADR-0039** — from the period's local
+values rather than from the buffers, D1's C6; the read-and-clear is
+`am_chipset_custom_read_effect`'s second case)*. The sprite DMA-off vertical bar (node00BE) → R0428.
 Interlace timing (LACE, LOF, I-6) → its own release. Light pen →
 Francesco's row. Genlock, ECS → out of scope (Roadmap §12). Physical
 output, scaling, HDMI → the Platform Output milestone, which consumes
@@ -875,6 +882,8 @@ observation*).
   makes the `spr_tick` → `den_tick` order a constraint (D6).
 - R0429 computes collisions from `den_code` and the sprite bits per
   period, in the machine (the Exec §18.3 admissibility condition).
+  *(**Done, 2026-09-04, ADR-0039**; from the period's local values,
+  D1's C6.)*
 - Every timing convention here (C-DN1, C-DN5, C-DN7, C-DN9, C-DN10) has
   the same trigger as R0426's: a hardware or Visual-derived trace.
 - The Platform Output milestone's first ADR (the fidelity ADR the

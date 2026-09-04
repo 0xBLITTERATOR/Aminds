@@ -101,6 +101,23 @@
  * collision logic will read. No new register decodes and no new
  * constant enters the model. What is still missing is collision
  * (R0429) and physical output.
+ *
+ * R0429 - Denise, part 3: COLLISION DETECTION (ADR-0039) closes the
+ * Denise phase and ADR-0028's F-SP11 list. Two registers and two u16
+ * scalars: CLXCON $098 selects which bitplanes take part in the
+ * playfield presence test and with what polarity, and whether a pair's
+ * ODD sprite joins it; CLXDAT $00E accumulates the fifteen pairwise
+ * collision bits of Table 7-3, one OR per HIRES PERIOD inside den_tick
+ * after the sprite phase, and CLEARS ON READ. It is the model's FIRST
+ * PIXEL-DERIVED, SOFTWARE-READABLE STATE - the one consequence of pixel
+ * generation a program can observe - and the Denise window's FIRST
+ * read-and-clear register: the READ_EFFECT class R0416 created for
+ * DSKBYTR gains its second and only other member. No buffer is added
+ * and no engine moves; the inputs are the period's own planar code and
+ * sprite presence, consumed where they are computed. One standing fact
+ * rides with it: an unprogrammed machine's window is OPEN and its
+ * CLXCON is 0, so CLXDAT reads $0001 from reset onward. What is still
+ * missing is interlace timing and physical output.
  */
 #ifndef AMINDS_AM_CHIPSET_H
 #define AMINDS_AM_CHIPSET_H
@@ -262,10 +279,12 @@ enum {
      * cycles". A pure-Denise CONTROL register with no Agnus writer
      * stayed absent until the release that CONSUMED it arrived: R0427
      * (ADR-0037 D2) claims BPLCON1/2 and the thirty-two colour
-     * registers because den_tick reads them, and CLXCON/CLXDAT are
-     * still absent because collision is R0429's (ADR-0037 D9). The rule
-     * is unchanged - a register is modelled when something in the model
-     * uses it.
+     * registers because den_tick reads them, and R0429 (ADR-0039 D2)
+     * claims CLXCON/CLXDAT because den_collide reads one and the
+     * read-effect path answers the other. The rule is unchanged - a
+     * register is modelled when something in the model uses it - and
+     * with those two the rule's whole Denise-side example list is now
+     * historical.
      */
     AM_CHIPSET_CUSTOM_SPR0PTH = 40,  /* $DFF120 */
     AM_CHIPSET_CUSTOM_SPR0PTL = 41,  /* $DFF122 */
@@ -560,8 +579,10 @@ enum {
      * "The original Denise (8362) does not have this register, so
      * whatever value is left over on the bus from the last cycle will
      * be there" is exactly what a placeholder read renders. TWO MORE
-     * are absent because they are a LATER RELEASE's: $098 CLXCON and
-     * $00E CLXDAT are collision, R0429's (ADR-0037 D9).
+     * were absent because they were a LATER RELEASE's: $098 CLXCON and
+     * $00E CLXDAT are collision, and R0429 CLAIMS them in its own block
+     * below (ADR-0039 D2) - the deferral ran its course rather than
+     * being abandoned.
      */
     AM_CHIPSET_CUSTOM_BPLCON1 = 151,   /* $DFF102, write - Denise (R0427) */
     AM_CHIPSET_CUSTOM_BPLCON2 = 152,   /* $DFF104, write - Denise (R0427) */
@@ -596,7 +617,38 @@ enum {
     AM_CHIPSET_CUSTOM_COLOR28 = 181,   /* $DFF1B8 */
     AM_CHIPSET_CUSTOM_COLOR29 = 182,   /* $DFF1BA */
     AM_CHIPSET_CUSTOM_COLOR30 = 183,   /* $DFF1BC */
-    AM_CHIPSET_CUSTOM_COLOR31 = 184    /* $DFF1BE */
+    AM_CHIPSET_CUSTOM_COLOR31 = 184,   /* $DFF1BE */
+
+    /*
+     * R0429 (ADR-0039 Decision 2) - COLLISION, and with it the two
+     * offsets the block above listed as "a LATER RELEASE's". The Denise
+     * phase's last two registers, and the pair that CLOSES ADR-0028's
+     * F-SP11 list.
+     *
+     * CLXCON $098 is an ordinary Denise write register, claimed by the
+     * same chip-column rule every block above obeys: it has no Agnus
+     * writer, so it stayed absent until the release that CONSUMES it,
+     * and den_collide consumes every one of its sixteen bits (F-CX2).
+     *
+     * CLXDAT $00E IS THE SECOND MEMBER OF THE READ_EFFECT CLASS - the
+     * class DSKBYTR $01A created at R0416, and the first addition to it
+     * since. "This address reads (and clears) the collision detection
+     * register" (node0026); "its contents are automatically cleared to
+     * 0 after it is read" (node015C). The route is DSKBYTR's exactly,
+     * because the question is the same one: a readable value AND a
+     * documented read effect, so am_chipset_custom_read's const
+     * contract stays intact and the effect lives in
+     * am_chipset_custom_read_effect.
+     *
+     * THE COPPER CANNOT REACH $00E and no new gate says so:
+     * cop_move_allowed refuses every offset below $040 (node0052,
+     * "Those it cannot affect at all are numbered $00 to $3E
+     * inclusive"), which is the MECHANISM that reproduces node0060's
+     * own "*" on this row. $098 is at or above $080 and is always
+     * Copper-writable, outside CDANG's gate.
+     */
+    AM_CHIPSET_CUSTOM_CLXCON  = 185,   /* $DFF098, write - Denise (R0429) */
+    AM_CHIPSET_CUSTOM_CLXDAT  = 186    /* $DFF00E, READ EFFECT   (R0429) */
 };
 
 /*
@@ -631,6 +683,13 @@ enum {
      * read side effect: "DSKBYT is cleared when the DSKBYTR register
      * is read" (node0193), while the other four fields of Table 8-7
      * still have to be composed and handed back.
+     *
+     * IT HAS TWO MEMBERS SINCE R0429 (ADR-0039 D2): CLXDAT $00E, "This
+     * address reads (and clears) the collision detection register"
+     * (node0026), joins on the identical argument. DSKBYTR stays the
+     * FIRST register in the model to have raised the question; the
+     * class it created is what a second register can now be routed
+     * through without a second mechanism.
      *
      * CLASS_READ cannot carry it, because am_chipset_custom_read is
      * const on the chipset by ADR-0023 Decision 2 and that contract is
@@ -884,6 +943,59 @@ enum {
 #define AM_CHIPSET_DSKBYTR_DMAON     ((uint16_t)0x4000u) /* bit 14, SRC-7's three-way   */
 #define AM_CHIPSET_DSKBYTR_DISKWRITE ((uint16_t)0x2000u) /* bit 13, DSKLEN bit 14       */
 #define AM_CHIPSET_DSKBYTR_WORDEQUAL ((uint16_t)0x1000u) /* bit 12, M-8's rendering     */
+
+/*
+ * R0429 (ADR-0039 Decision 2) - CLXCON'S THREE FIELDS AND CLXDAT'S
+ * FIFTEEN BITS, node0025's and node0026's own maps.
+ *
+ * CLXCON IS SPELLED AS SHIFTS AND ONE MASK because every field of it is
+ * indexed - by PLANE for the enables and the match values, by PAIR for
+ * the sprite enables - and six or four constant names would be six or
+ * four spellings of one rule:
+ *
+ *   bits 15-12  ENSP7/5/3/1, "Enable sprite 7 (ORed with sprite 6)"
+ *               down to sprite 1 (ORed with sprite 0). Pair k's bit is
+ *               ENSP_SHIFT + k, and it admits the pair's ODD channel;
+ *               "the even-numbered sprites always are included in the
+ *               collision detection" (node015D).
+ *   bits 11-6   ENBP6-1, "Enable bitplane n (match required for
+ *               collision)". Plane i's bit is ENBP_SHIFT + (i - 1).
+ *   bits 5-0    MVBP6-1, "Match value for bitplane n collision". Plane
+ *               i's bit is (i - 1) inside MVBP_MASK.
+ *
+ * "NOTE: Disabled bitplanes cannot prevent collisions. Therefore if all
+ * bitplanes are disabled, collisions will be continuous, regardless of
+ * the match values" (node0025) - which is why den_collide's AND over
+ * the enabled planes is vacuously TRUE with none enabled, and why an
+ * unprogrammed machine reads $0001.
+ */
+#define AM_CHIPSET_CLXCON_ENSP_SHIFT 12u                 /* bit 12 + pair       */
+#define AM_CHIPSET_CLXCON_ENBP_SHIFT 6u                  /* bit 6 + (plane - 1) */
+#define AM_CHIPSET_CLXCON_MVBP_MASK  ((uint16_t)0x003Fu) /* bit (plane - 1)     */
+
+/*
+ * CLXDAT, Table 7-3 row by row. Bit 15 is "not used" and has no name
+ * here because it has no meaning: den_collide never sets it, and the
+ * absence of a fifteenth OR is what makes that true (ADR-0039 D1).
+ * "Playfield 1 is all odd-numbered enabled bitplanes. Playfield 2 is
+ * all even-numbered enabled bitplanes" (node0026), and the numbers in
+ * parentheses in the manual's own table are the ENSPx cases.
+ */
+#define AM_CHIPSET_CLXDAT_PF1_PF2   ((uint16_t)0x0001u) /* even planes to odd    */
+#define AM_CHIPSET_CLXDAT_PF1_SP01  ((uint16_t)0x0002u) /* odd planes to 0 (or 1)*/
+#define AM_CHIPSET_CLXDAT_PF1_SP23  ((uint16_t)0x0004u)
+#define AM_CHIPSET_CLXDAT_PF1_SP45  ((uint16_t)0x0008u)
+#define AM_CHIPSET_CLXDAT_PF1_SP67  ((uint16_t)0x0010u)
+#define AM_CHIPSET_CLXDAT_PF2_SP01  ((uint16_t)0x0020u) /* even planes to 0 (or 1)*/
+#define AM_CHIPSET_CLXDAT_PF2_SP23  ((uint16_t)0x0040u)
+#define AM_CHIPSET_CLXDAT_PF2_SP45  ((uint16_t)0x0080u)
+#define AM_CHIPSET_CLXDAT_PF2_SP67  ((uint16_t)0x0100u)
+#define AM_CHIPSET_CLXDAT_SP01_SP23 ((uint16_t)0x0200u) /* sprite 0 (or 1) to 2  */
+#define AM_CHIPSET_CLXDAT_SP01_SP45 ((uint16_t)0x0400u)
+#define AM_CHIPSET_CLXDAT_SP01_SP67 ((uint16_t)0x0800u)
+#define AM_CHIPSET_CLXDAT_SP23_SP45 ((uint16_t)0x1000u)
+#define AM_CHIPSET_CLXDAT_SP23_SP67 ((uint16_t)0x2000u)
+#define AM_CHIPSET_CLXDAT_SP45_SP67 ((uint16_t)0x4000u)
 
 /*
  * R0417 (ADR-0032 Decisions 1/2/3) - THE UART'S TWO INTERRUPT BITS,
@@ -2170,6 +2282,30 @@ typedef struct am_chipset {
      *             started. The finished line is published under it, so
      *             the last line of a frame is published as its own
      *             number and not as the new frame's 0.
+     * clxcon / clxdat - R0429 (ADR-0039 D1), COLLISION. clxcon is CLXCON
+     *             as written (F-CX2's three fields, whole - every bit is
+     *             assigned by node0025's map, so nothing is masked);
+     *             clxdat accumulates F-CX3's fifteen bits, one OR per
+     *             hires period, and a CPU READ CLEARS IT. Bit 15 is
+     *             never set.
+     *
+     *             THEY ARE DECLARED HERE, AFTER den_hist, AND THE
+     *             POSITION IS A CONSTRAINT: test_timing_master_clock.c
+     *             compares this struct's PREFIX up to
+     *             offsetof(am_chipset_t, den_hist) to assert that a NOP
+     *             step leaves every pre-R0427 field untouched, and a
+     *             field declared before den_hist would break that
+     *             frozen assertion for a reason no reader would connect
+     *             to collisions (ADR-0039 D1, Gate 2 attempt 1's B2).
+     *
+     *             AN UNPROGRAMMED MACHINE READS clxdat = $0001 FROM
+     *             RESET ONWARD, and that is a standing fact rather than
+     *             an oddity: reset leaves DIWSTRT = DIWSTOP = 0, which
+     *             is an OPEN window, and CLXCON = 0 disables every
+     *             plane, so PF1-PF2 is "continuous" (node0025) during
+     *             reset's own twenty colour clocks. Like R0427's "the
+     *             tick is no longer a no-op", any whole-chipset memcmp
+     *             across time must respect it.
      * den_hist  - per plane, the serializer's output history, ONE BIT
      *             PER HIRES PERIOD, bit 0 = this period. The delay tap
      *             reads bit 6 + 2*d: the 6 is F-DN7's fixed 1.5-colour-
@@ -2184,17 +2320,22 @@ typedef struct am_chipset {
      *             colour, six-bit PLANAR CODE and, since R0428, one
      *             SPRITE-PRESENCE byte, one entry per hires period.
      *             den_line carries the MERGED colour (ADR-0038 D5) and
-     *             den_code stays the playfield's own planar code, which
-     *             is what R0429's collisions read (F-DN15: collision
-     *             "depends only on the actual bits present in the
-     *             odd-numbered or even-numbered bitplanes", whatever the
-     *             display mode) and what R0428's merge reads for
-     *             transparency. den_spr's bit n is set where sprite n's
-     *             OWN two-bit code is non-zero - attached or not, inside
-     *             the window or in the border alike, because presence is
-     *             the raw fact and R0429 decides what the window means
-     *             for a collision (ADR-0038 D5, convention C-DS4). The
-     *             three together cost four bytes a period.
+     *             den_code stays the playfield's own planar code - the
+     *             form collision needs (F-DN15: collision "depends only
+     *             on the actual bits present in the odd-numbered or
+     *             even-numbered bitplanes", whatever the display mode)
+     *             and the form R0428's merge reads for transparency.
+     *             den_spr's bit n is set where sprite n's OWN two-bit
+     *             code is non-zero - attached or not, inside the window
+     *             or in the border alike, because presence is the raw
+     *             fact and R0429's C-CX1 decided what the window means
+     *             for a collision (ADR-0038 D5, convention C-DS4).
+     *             NEITHER BUFFER IS READ BY den_collide: R0429 consumes
+     *             the period's OWN local values inside den_tick, before
+     *             they are stored here, so these three keep the Sec
+     *             21.3 publication role ADR-0037 D5 and ADR-0038 D5 gave
+     *             them and have no in-machine reader (ADR-0039 D1's C6).
+     *             The three together cost four bytes a period.
      *             On a 227-CCK line entries 908-911 keep the PREVIOUS
      *             line's values - stale but unread, because
      *             den_done_units bounds every consumer.
@@ -2216,6 +2357,8 @@ typedef struct am_chipset {
      *             line at ODD vpos.
      */
     uint64_t den_hist[6];
+    uint16_t clxcon;
+    uint16_t clxdat;
     uint16_t bplcon1;
     uint16_t bplcon2;
     uint16_t den_color[32];
@@ -2263,11 +2406,13 @@ typedef struct am_display_line {
 
 /*
  * WHOSE `sprites` IS IT (ADR-0038 D5, condition C9)? The HOST HARNESS's.
- * R0429's collision logic runs INSIDE the machine and reads den_spr
- * directly; publishing the presence across the Sec 21.3 boundary exists
- * so that this release's Gate 4 and R0429's can OBSERVE the fact without
- * owning it (Sec 15.7) - the same reason ADR-0037 D5 gave for `code`.
- * The borrowed-pointer lifetime contract above covers all three.
+ * R0429's collision logic runs INSIDE the machine and reads the
+ * period's presence inside den_tick - the local value, before it is
+ * stored (ADR-0039 D1's C6) - so this buffer has no in-machine reader
+ * at all; publishing the presence across the Sec 21.3 boundary exists
+ * so that R0428's Gate 4 and R0429's can OBSERVE the fact without owning
+ * it (Sec 15.7) - the same reason ADR-0037 D5 gave for `code`. The
+ * borrowed-pointer lifetime contract above covers all three.
  */
 
 /*
@@ -2714,10 +2859,11 @@ am_status_t am_chipset_custom_strobe(am_chipset_t *chipset, uint8_t reg);
 
 /*
  * THE READ WITH A SIDE EFFECT (R0416, ADR-0031 Decision 6) - DSKBYTR
- * $01A, and nothing else.
+ * $01A, and SINCE R0429 (ADR-0039 D2) CLXDAT $00E. Two cases, and no
+ * others: the class's whole membership.
  *
  * A FOURTH entry point, and it exists for a reason the three before it
- * could not raise: this is the first register in the model that has
+ * could not raise: DSKBYTR is the first register in the model that has
  * BOTH a readable value and a documented read side effect. "As each
  * byte is received into the register, the DSKBYT bit is set true.
  * DSKBYT is cleared when the DSKBYTR register is read" (node0193), and
@@ -2765,8 +2911,19 @@ am_status_t am_chipset_custom_strobe(am_chipset_t *chipset, uint8_t reg);
  * determinate counts ADR-0027 D1 states for the strobe, reached through
  * the window's existing address mask rather than through a new rule.
  *
- * Params: chipset - must be initialized. reg - AM_CHIPSET_CUSTOM_DSKBYTR;
- *         anything else is a caller routing defect and is rejected.
+ * CLXDAT IS THE SECOND CASE (R0429, ADR-0039 D2) and is far simpler,
+ * because there is nothing to compose: the register IS the accumulated
+ * word den_collide ORs into once per hires period. It RETURNS THEN
+ * CLEARS, in that order and for DSKBYTR's own reason - "its contents
+ * are automatically cleared to 0 after it is read" (node015C) means the
+ * read that clears must still report what it cleared. Any bus read of
+ * $DFF00E consumes the collisions, a debugger's included; the
+ * ownership-respecting way to inspect is am_chipset_custom_read's const
+ * path, which REJECTS this select rather than answering it.
+ *
+ * Params: chipset - must be initialized. reg - AM_CHIPSET_CUSTOM_DSKBYTR
+ *         or AM_CHIPSET_CUSTOM_CLXDAT; anything else is a caller routing
+ *         defect and is rejected.
  *         out_value - MANDATORY (never NULL), untouched on any error.
  * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
  */

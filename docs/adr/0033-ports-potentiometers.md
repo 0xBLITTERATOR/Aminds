@@ -504,7 +504,10 @@ discovered.
 C-13 (ADR-0028, ratified) reads: *"a register is modelled in the
 chipset when AGNUS'S OWN DMA WRITES IT ...; a pure-Denise CONTROL
 register with no Agnus writer (BPLCON1/2, CLXCON/CLXDAT) stays
-deferred."* JOY0DAT/JOY1DAT/JOYTEST are Denise-column registers
+deferred."* *(**R0429, 2026-09-04:** the quoted clause is unchanged
+and this amendment is unaffected; its example list is now historical —
+BPLCON1/2 were claimed at R0427 and CLXCON/CLXDAT at R0429, each by
+the release that consumed it, which is C-13 running its course.)* JOY0DAT/JOY1DAT/JOYTEST are Denise-column registers
 (node0060) whose pins physically enter Denise (node023C:
 M0H/M0V/M1H/M1V) — and **no Agnus DMA writes them**, so C-13's
 positive test does not admit them. Modelling them here is a
@@ -536,7 +539,9 @@ no state of its own and is authored by the CPU, so the input-pin
 test alone would not have admitted the very register the amendment
 exists to admit. Applied to the rest of Denise's column, the clause
 excludes BPLCON1/2/3, COLOR00-31, DIWHIGH, CLXCON and CLXDAT
-(display semantics) and BPLxDAT/SPRxDATA/SPRxDATB/STRxxx (Agnus's
+(display semantics — still true after R0429: CLXCON/CLXDAT are
+claimed by ADR-0039 under C-13's own deferral clause, NOT by this
+port clause, which continues to exclude them) and BPLxDAT/SPRxDATA/SPRxDATB/STRxxx (Agnus's
 own DMA writes them — C-13's first clause).
 
 The positive case, which is stronger than revision 1's: the manual's

@@ -52,12 +52,12 @@
  * DMA-off vertical bar are all CONSUMED SINCE R0428 (ADR-0038), and
  * spr_armed and HSTART with them - they are asserted by
  * tests/machine/test_denise_sprites.c, on the far side of the chip
- * boundary, because they are DENISE'S. Collision alone still does not
- * exist (F-SP11's fourth element, R0429). This file asserts the write
- * semantics that PRODUCE spr_armed and the raw POS/CTL words, and
- * claims nothing about what Denise does with them - which is what it
- * always did, and is now true for a better reason than "it does not
- * exist yet".
+ * boundary, because they are DENISE'S. Collision was F-SP11's last open
+ * element and is CLAIMED at R0429 (ADR-0039), which closes the list.
+ * This file asserts the write semantics that PRODUCE spr_armed and the
+ * raw POS/CTL words, and claims nothing about what Denise does with
+ * them - which is what it always did, and is now true for a better
+ * reason than "it does not exist yet".
  *
  * THE TWO WRITE PATHS, and why both, exactly as R0410's and R0411's
  * suites use them:
