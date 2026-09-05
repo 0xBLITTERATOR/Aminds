@@ -12,9 +12,17 @@
   "mailbox proven in-repo (guest.c)" claim was false — `guest.c` on main
   reads the clock through the ARM generic timer, and the mailbox client
   lives only in the research-branch RTF instruments, so the mailbox is a
-  bring-up VERIFY, not proven in the shipped tree; C1–C5 applied). Blind
-  Gate 2 attempt 2 pending, then **Francesco's ratification — the one
-  hard stop (§6.3: a HAL boundary is never modified unilaterally).** **Model, read
+  bring-up VERIFY, not proven in the shipped tree; C1–C5 applied). **Gate 2 attempt 2** (blind Opus,
+  `releases/R0436_Display_Framebuffer/docs/gate2_review_attempt2.md`):
+  **PASS WITH CONDITIONS** — both blockers re-verified closed against the
+  code (B1: the per-CCK bus hook reaches the completed line exactly once
+  and the layering is clean; B2: no mailbox client in the shipped tree),
+  two documentation/guard conditions applied (attempt-2 C1: the release
+  doc's exclusions swept to the corrected bus-edge placement; attempt-2
+  C2: the discipline guard made greppable via the single licensed
+  `am_chipset_display_line` caller), and three non-blocking Gate 3 notes
+  recorded. **Handed to Francesco for ratification — the one hard stop
+  (§6.3: a HAL boundary is never modified unilaterally).** **Model, read
   from the settings files:** project `.claude/settings.json` —
   `permissions` only; user file — `"model": "opus"` (Gates 0/1 on Opus,
   a rule-13 deviation recorded under rule 14; Gate 0 escalates Gates 2
