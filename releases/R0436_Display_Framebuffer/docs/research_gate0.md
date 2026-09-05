@@ -56,8 +56,13 @@ and this release is what produces that measurement.
   to this release.
 - **Platform ground truth (the BCM2711):** the VideoCore mailbox
   property interface (channel 8) — this project already uses it (the
-  RTF session-2/3 PMU images query the ARM clock through it,
-  `src/hal/rpi4/guest.c`), so the mechanism is proven in-repo: the
+  RTF research instruments on the `research/rt-fidelity` branch use it
+  (the session-2/3 PMU images query the ARM clock through it), but the
+  SHIPPED tree does not — `guest.c` on main reads the clock through the
+  ARM generic timer `cntpct_el0`, not the mailbox (Gate 2 attempt 1's
+  B2 corrected the "proven in-repo" claim). The mailbox property
+  interface is documented (the firmware property-interface reference,
+  the peripherals datasheet), not proven in the shipped tree: the
   framebuffer is allocated and configured through the same mailbox
   (the "allocate buffer", "set physical/virtual size", "set depth",
   "set pixel order" tags), returning a bus address the ARM writes
