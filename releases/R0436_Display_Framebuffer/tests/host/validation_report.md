@@ -146,7 +146,11 @@ swept. Green.
 (F-TGT1/F-TGT2/F-TGT3 confirmed; the path renders colour, geometry,
 coherency, `vpos`->row and `units`->columns correctly). The only residual
 is F-TGT5, a cosmetic artifact of the synthetic test pattern, not a
-display-path defect. D4's substantive content is discharged; the F-TGT5
-disposition is Francesco's call. The `.preview.jpg` files
+display-path defect. **Francesco's disposition (2026-09-05): accept
+F-TGT5 as a documented test-pattern artifact and freeze — do not
+gold-plate the scaffolding; the "active window vs full line" mapping
+question travels to the display/pacing release.** D4 is therefore CLOSED
+and R0436 is complete: the HAL display sink and its Pi 4 VideoCore
+framebuffer are hardware-validated. The `.preview.jpg` files
 beside the `.HIF` captures are the embedded full-size JPEG previews,
 extracted so the evidence is viewable without a HEIF decoder.

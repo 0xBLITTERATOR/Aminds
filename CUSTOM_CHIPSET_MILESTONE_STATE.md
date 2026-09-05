@@ -57,8 +57,16 @@ cleanly when a release reaches that step.**
 > at the top as well as the bottom) and **F-TGT4** a mid-line seam (COLOR00
 > rewritten between mid-scanline CCK elapses). Both fixed by driving the
 > pattern line-aligned (COLOR00 only at a vpos change) for exactly one
-> field; `kernel8.img` rebuilt, awaiting a boot-4 confirmation before D4 is
-> declared closed. Captures + log:
+> field. Boot 4 confirmed F-TGT3 fixed (orange only at the bottom, right
+> edge clean); a residual left-edge notch at band boundaries (F-TGT5) was
+> characterised as a synthetic-test-pattern artifact (the CPU rewrites
+> COLOR00 at each scanline boundary and the framebuffer maps the full line
+> incl. the horizontal border; verified: the model has no COLOR00 write
+> latency), NOT a display-path defect and never seen with real content.
+> **Francesco accepted F-TGT5 as documented and froze (2026-09-05); D4
+> CLOSED, R0436 complete, framebuffer hardware-validated.** The "active
+> window vs full line" mapping question travels to the display/pacing
+> release. Captures + log:
 > `releases/R0436_Display_Framebuffer/tests/target/`; details in that
 > release's `tests/host/validation_report.md`. A dedicated
 > Platform Output state file (and the CLAUDE.md item-1 pointer) will be
