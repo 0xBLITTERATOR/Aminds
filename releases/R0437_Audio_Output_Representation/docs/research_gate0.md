@@ -57,7 +57,7 @@ and that the two-physical-clocks audio pacing / elastic-audio question
   R0413's Gate records. These fix the state-machine context the DAC path
   attaches to; they are not authority over the DAC semantics themselves.
 
-## Findings (provisional — AHRM sweep pending)
+## Findings (AHRM Chapter 5 swept and cited)
 
 ### F-AO1 — The output representation is what R0437 adds; the state machine already exists
 
