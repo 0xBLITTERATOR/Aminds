@@ -153,29 +153,34 @@ delivery or DMA.
 
 ### D6 — Gate 3 bounds and Gate 4 obligations
 
-**Files:** `src/machine/am_chipset.c` (the volcntrld latch load at
-`pbufld1`, the `aud_output` recompute at the two arc instants of D3/C1,
-the accessor), `include/aminds/am_chipset.h` (the `aud_volcnt[4]` and
-`aud_output[4]` fields, the accessor and its output struct), the reset
-path (**C2:** `aud_volcnt`/`aud_output` zero-initialised alongside
-`aud_vol`/`aud_outbuf`, so a reset machine reports silence),
-`docs/adr/0029-audio-dma.md` (annotated: the DAC bundle incl. volcntrld
-and SRC-4 discharged), the release folder, `tests/machine/` (a new suite +
-a golden of the output representation). **Blast radius (C5):** the two
-added working fields are covered automatically by `machine_state_equal`'s
+**Files:** `src/machine/am_chipset.c` (the `aud_outsample` byte store at
+the two arc instants of D3/C1/C7 — high byte at `aud_pbufld1`, low byte at
+the 010→011 flip — and the live-volume accessor), `include/aminds/am_chipset.h`
+(the single `aud_outsample[4]` int8 field, the accessor and its output
+struct), the reset path (**C2:** `aud_outsample` zero-initialised
+alongside `aud_vol`/`aud_outbuf`, so a reset machine reports silence),
+`docs/adr/0029-audio-dma.md` (annotated: the DAC bundle discharged — via a
+LIVE register read, `volcntrld` left as the counter phase-reset it is, arc
+table unamended — and SRC-4 discharged), the release folder,
+`tests/machine/` (a new suite + a golden of the output representation).
+**No `aud_volcnt` and no stored product**: the volume is read live in the
+accessor (D2/D3), not latched. **Blast radius (C5):** the one added
+working field is covered automatically by `machine_state_equal`'s
 whole-struct memcmp (the header's memcmp-coverage comments,
 `am_chipset.c:214-228`) — no determinism plumbing to add. **No change** to
 any arc, counter, interrupt, attach path, or DMA. **Obligations:** (1) the
 four audio suites and R0432's `aud_quiet` gate unchanged and green — every
-ADR-0029 *observable* is byte-identical (the read-out is additive and
+ADR-0029 *observable* is byte-identical (the byte store is additive and
 state-neutral); (2) **golden scope (C4):** cross-instance determinism
-memcmps are unaffected (both instances compute the same new fields), while
-any whole-struct golden legitimately changes once `aud_volcnt`/`aud_output`
-are non-zero and is regenerated from the completed engine — `aud_output`
-is by definition new state, not an ADR-0029 observable; (3) the volume
-math checked at 0, 16, 32, 48, 64 against node00DC; (4) the stereo map
-asserted (0,3=L; 1,2=R); (5) determinism; (6) a golden of `aud_output`
-across a known waveform + volume reproduces byte-for-byte.
+memcmps are unaffected (both instances store the same new byte), while any
+whole-struct golden legitimately changes once `aud_outsample` is non-zero
+and is regenerated from the completed engine — `aud_outsample` is by
+definition new state, not an ADR-0029 observable; (3) the volume math
+checked at 0, 16, 32, 48, 64 against node00DC; (4) the stereo map asserted
+(0,3=L; 1,2=R); (5) determinism; (6) a golden of the accessor's output
+(`aud_outsample × live volume`) across a known waveform + volume
+reproduces byte-for-byte, **and a mid-playback `AUDxVOL` change is
+witnessed to take effect without DMA restart** (O-3, the live-read proof).
 
 ## Alternatives considered and rejected
 
@@ -213,9 +218,9 @@ across a known waveform + volume reproduces byte-for-byte.
 - ADR-0029's DAC-bundle and SRC-4 deferrals are discharged; the ADR-0008
   audio HAL trigger passes to the next release.
 - No ADR-0029 *observable* changes: arcs, counters, interrupts and the
-  four audio suites are byte-identical; the read-out is additive. Any
-  whole-struct golden regenerates because `aud_volcnt`/`aud_output` are
-  new state (C4), which is expected, not a regression.
+  four audio suites are byte-identical; the byte store is additive. Any
+  whole-struct golden regenerates because `aud_outsample` is new state
+  (C4), which is expected, not a regression.
 - The stereo-side conflict is resolved once, on the side of real
   hardware, and recorded.
 
