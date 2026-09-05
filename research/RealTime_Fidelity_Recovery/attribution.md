@@ -768,3 +768,53 @@ one capture turns the −24% projection into a measured busy figure, and
 that number is the evidence RTF-2's spend decision needs. Building and
 measuring it commits nothing — no release carries the flag until
 Francesco decides.
+
+## 11. Session 5 — the reserve recovers the busy machine above the criterion (Francesco, 2026-09-05; `data/images/target/rtf-s5-01-BUSY_O3_MCPU_LTO.log`)
+
+One capture. The busy guest, all three gates, built with the full R0374
+§8 reserve (`-O3 -mcpu=cortex-a72 -flto`). Output identical to
+`busy68k.golden` (the reserve changes the compiler, not the model; only
+the harness's 38.001/38.000-s rounding of the identical CCK count
+differs) — so the reserve preserves bit-exactness.
+
+| busy machine (target) | wall clock | ns/CCK | speed |
+|---|---|---|---|
+| reserve unspent (BUSY_GATED, §10) | 46.841 s | 348 | 0.81× |
+| **reserve spent (`-O3 -mcpu -flto`)** | **29.126 s** | **216** | **1.30×** |
+
+**The reserve recovers the busy machine to 1.30× — above the 1.0× floor
+AND above the declared 1.25× criterion.** The saving is **37.8%**, larger
+than the 24% the idle guest measured in session 3: the busy machine is
+more instruction-bound (more engine instructions per colour clock), so
+`-O3`/LTO's instruction reduction pays more, exactly as §9.3's cost
+class predicts. Bit-exactness holds (§Constraints "bit-exactness is the
+floor").
+
+### 11.1 The decision, now fully evidenced
+
+The three-way §4.5.1 decision (§10.2) collapses to one branch that meets
+the criterion: **spending the build reserve (RTF-2, point 1) brings the
+busy machine to 1.30×, margin included, and the idle machine to ≈ 2.2×,
+with the golden byte-identical.** E1 (structure) is not needed to meet
+the criterion and is not required now; it remains the additive lever if
+a later measurement (Platform Output, or more chipset engines) erodes
+the margin again.
+
+The one cost of the branch, unchanged and stated: the reserve is
+one-shot (Roadmap v1.4), and Platform Output's output path —
+rasterisation of the Display Representation, audio out, pacing — is
+still unmeasured and must fit within the 0.30× margin the reserve leaves
+above the busy floor (1.30× → 1.0×). Whether it fits is the declared
+convention's own discharge trigger; it is Platform Output's
+measurement, not this Research's.
+
+### 11.2 Recommendation
+
+Adopt RTF-2 as a build-configuration release: `-O3 -mcpu=cortex-a72
+-flto`, declared under §30.11 (the flags and the A72 binding are a
+reproducibility property; a Pi 5 image would need its own), with the
+R0375 golden as the acceptance floor and the measured 1.30× busy / ≈2.2×
+idle in its validation report. It touches no `src/machine/` code, spends
+the reserve Francesco alone may spend, and meets the criterion the whole
+fidelity exercise set. E1 and Platform Output follow on their own ADRs.
+The decision to open it is Francesco's.

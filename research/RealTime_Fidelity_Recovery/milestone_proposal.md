@@ -131,7 +131,18 @@ before the session.
 > Output and the busy machine, since the idle criterion is already met
 > at 1.70×.
 
-### Milestone RTF-2 — The build reserve (build layer only; one target session) — evidence-backed 2026-09-05 (instruction-bound, −16 to −24% measured); waits only on Francesco's decision to spend the one-shot reserve
+> **Sessions 4–5 (2026-09-05, `attribution.md` §10–§11):** the busy
+> machine measured 0.81× (below the floor) unspent and **1.30× with the
+> reserve** (`-O3 -mcpu -flto`, −37.8%, golden byte-identical) — RTF-2
+> meets the criterion for the busy workload, margin included, and is
+> the recommended and only necessary branch of the §4.5.1 decision.
+> Its exit figure is therefore MET in advance of the release: the
+> release exists to make the flag set a reproducible, documented
+> artifact (§30.11) and record 1.30× busy / ≈2.2× idle in its
+> validation report. Opening it is Francesco's decision to spend the
+> one-shot reserve.
+
+### Milestone RTF-2 — The build reserve (build layer only; one target session) — criterion MET in measurement 2026-09-05 (busy 1.30× with `-O3 -mcpu -flto`); waits only on Francesco's decision to open the release
 
 - **Entry:** RTF-1 complete and the ordering rule answered; Francesco's
   explicit decision to SPEND (this is the one-shot reserve of Roadmap
