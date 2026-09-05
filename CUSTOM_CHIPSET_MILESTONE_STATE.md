@@ -47,8 +47,12 @@ cleanly when a release reaches that step.**
 > awaiting a confirmation capture: F-TGT1 an R<->B channel swap in the
 > pixel pack, F-TGT2 framebuffer cache coherency (a `dc cvac` flush after
 > the draw; continuous-display coherency is the pacing release's to
-> decide). Captures + log: `releases/R0436_Display_Framebuffer/tests/target/`;
-> details in that release's `tests/host/validation_report.md`. A dedicated
+> decide). **Boot 3 (2026-09-05) CONFIRMS both fixes on hardware**: the
+> eight bands render in the intended order (red, green, blue, yellow,
+> cyan, magenta, white, orange), clean and full-width, no streaks — **D4
+> fully discharged, the framebuffer is hardware-validated.** Captures +
+> log: `releases/R0436_Display_Framebuffer/tests/target/`; details in that
+> release's `tests/host/validation_report.md`. A dedicated
 > Platform Output state file (and the CLAUDE.md item-1 pointer) will be
 > opened when the second Platform Output release (pacing/audio) opens;
 > until then this file remains the resumption point, because the RTF-3
