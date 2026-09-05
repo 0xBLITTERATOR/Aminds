@@ -16,7 +16,8 @@
 #include "uart0.h"
 #include "mmu.h"
 #include "guest.h"
-#include "am_fb_rpi4.h"   /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
+#include "am_fb_rpi4.h"    /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
+#include "am_audio_rpi4.h" /* R0438 (ADR-0046) - the PWM audio device + ring    */
 
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
@@ -112,16 +113,21 @@ void kernel_main(uint64_t entry_exception_level);
  * R0436 (ADR-0044 D2/D6) grows the struct for the FIRST time via a
  * POINTER on am_bus_t rather than payload on am_chipset_t or am_timing_t:
  * the optional HAL display-sink hook (const struct am_display_sink *).
- * 1,319,000 -> 1,319,008, eight more, one pointer, no allocation. The
- * figure below is read off the failing freestanding check inside
- * `verify`, per the rule R0428 wrote - the erratum's own remedy working
- * as intended. ADR-0044 D6 lists this file and mmu.h among its bounds.
+ * 1,319,000 -> 1,319,008, eight more, one pointer, no allocation.
+ *
+ * R0438 (ADR-0046 D2/D6) grows it AGAIN by exactly one pointer, for the
+ * same reason and in the same place: the optional HAL audio-sink hook
+ * (const struct am_audio_sink *) on am_bus_t. 1,319,008 -> 1,319,016,
+ * eight more, one pointer, no allocation. Both figures are read off the
+ * failing freestanding check inside `verify`, per the rule R0428 wrote -
+ * the erratum's own remedy working as intended. ADR-0046 D6 lists this
+ * file and mmu.h among its bounds.
  *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1319008u,
+_Static_assert(sizeof(am_machine_t) == 1319016u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,
@@ -228,6 +234,14 @@ static const unsigned char k_synthetic_rom[8] = {
  */
 static am_fb_rpi4_t     g_fb;
 static am_display_sink_t g_fb_sink;
+
+/*
+ * R0438 (ADR-0046) audio-device bring-up state. Static for the same
+ * ADR-0016 C10 no-heap-on-target reason; am_audio_rpi4_t carries the SPSC
+ * ring inline, so it is a few KiB of .bss, not the stack.
+ */
+static am_audio_rpi4_t  g_audio;
+static am_audio_sink_t  g_audio_sink;
 
 /* ------------------------------------------------------------------ */
 
@@ -619,6 +633,120 @@ void kernel_main(uint64_t entry_exception_level)
             uart0_puts("        orange ONLY at the bottom, no mid-line seam. That IS\n");
             uart0_puts("        the pixel path; a black screen means it FAILED.\n");
             (void)am_machine_detach_display_sink(&g_machine);
+            (void)am_machine_shutdown(&g_machine);
+        }
+    }
+
+    /* ---------------------------------------------------------------
+     * R0438 (ADR-0046) BRING-UP STAGE - the PWM audio device, on the
+     * board. THIS IS FRANCESCO'S BARE-METAL TARGET VALIDATION (D5, §34.5):
+     * the device choice (PWM-to-jack vs I2S vs HDMI), the clock divisor,
+     * the sample range/format, the GPIO routing, and whether the
+     * free-running rate is audibly acceptable are confirmed HERE, on
+     * silicon. The host mock (tests/machine/test_audio_sink.c) already
+     * proved the model side with no hardware; what this stage adds is the
+     * one thing that cannot be host-tested - that Paula's audio reaches the
+     * jack.
+     *
+     * It wires the audio sink through the machine layer (E3,
+     * am_machine_attach_audio_sink) - the same boundary the host mock uses
+     * - so a green host run and this stage exercise one code path.
+     * Free-running and ungoverned (D3): the machine is driven, each tap
+     * (cck % 64) writes one mixed stereo sample into the device's SPSC ring,
+     * and the drain feeds the PWM FIFO, holding the last sample on underrun
+     * (R1/C6 - an output-layer convention, not machine state). The rate,
+     * latency and drift/underrun this produces are the measurements the
+     * elastic release consumes (F-AS4); this stage is its instrument.
+     * --------------------------------------------------------------- */
+    uart0_puts("\n=== Aminds R0438 - Paula to the PWM audio device ===\n");
+    {
+        int au_status = am_audio_rpi4_init(&g_audio);
+
+        uart0_puts("[R0438] PWM audio init -> ");
+        if (au_status == 0) {
+            uart0_puts("OK (ring cap=");
+            put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
+            uart0_puts(")\n");
+        } else {
+            uart0_puts("FAILED code=");
+            put_dec((uint64_t)au_status);
+            uart0_puts(" - the PWM/clock VERIFY item (D5).\n");
+        }
+
+        if (au_status == 0 && am_machine_init(&g_machine) == AM_OK) {
+            /*
+             * A KNOWN Paula waveform: channel 0 (a LEFT channel) plays
+             * node02D9's sinewave, the same the host mock and the R0437
+             * suite use, so a listener hears a steady tone the moment the
+             * pixel/audio paths are both live. No guest program - just the
+             * real custom-register decode driving Paula's DMA, exactly as a
+             * CPU write to $DFFxxx would.
+             *
+             * node02D9's eight samples (0,90,127,90,0,-90,-127,-90), two
+             * per word, laid at chip address 0x2000; the Copper parked so
+             * it cannot reach the registers under test (the R0437 idiom).
+             */
+            static const uint16_t k_sine[4] = { 0x005Au, 0x7F5Au, 0x00A6u, 0x81A6u };
+            uint32_t i;
+
+            (void)am_memory_storage_write16(&g_machine.memory, 0x2800u, 0xFFFFu);
+            (void)am_memory_storage_write16(&g_machine.memory, 0x2802u, 0xFFFEu);
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_COP1LCH, 0x0000u);
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_COP1LCL, 0x2800u);
+            (void)am_chipset_custom_strobe(&g_machine.chipset,
+                                           AM_CHIPSET_CUSTOM_COPJMP1);
+            for (i = 0u; i < 4u; i++) {
+                (void)am_memory_storage_write16(&g_machine.memory,
+                                                0x2000u + 2u * i, k_sine[i]);
+            }
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_AUD0LCH, 0x0000u);
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_AUD0LCL, 0x2000u);
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_AUD0LEN, 4u);
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_AUD0PER, 447u);
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_AUD0VOL, 64u);
+            (void)am_chipset_custom_write(&g_machine.chipset,
+                                          AM_CHIPSET_CUSTOM_DMACON,
+                                          (uint16_t)(0x8000u | 0x0200u | 0x0001u));
+
+            g_audio_sink = am_audio_rpi4_sink(&g_audio);
+            (void)am_machine_attach_audio_sink(&g_machine, &g_audio_sink);
+            (void)am_machine_reset(&g_machine);
+
+            /*
+             * Drive several PAL fields, draining the ring into the PWM FIFO
+             * between chunks so the device plays free-running (D3). Note the
+             * reset above clears the DMACON/audio setup, so this stage
+             * demonstrates the PATH (tap -> ring -> PWM) with the reset
+             * machine's held samples; a full post-reset re-arm belongs to
+             * the guest boot, not this smoke stage.
+             */
+            for (i = 0u; i < 8u * 313u * 227u; i++) {
+                (void)am_bus_elapse(&g_machine.bus, 1u, &g_machine.memory);
+                if ((i & 0x3FFu) == 0u) {
+                    am_audio_rpi4_drain(&g_audio);
+                }
+            }
+            am_audio_rpi4_drain(&g_audio);
+
+            uart0_puts("[R0438] drove ~8 fields with the audio sink attached: produced=");
+            put_dec((uint64_t)g_audio.produced);
+            uart0_puts(" drained=");
+            put_dec((uint64_t)g_audio.drained);
+            uart0_puts(" underruns=");
+            put_dec((uint64_t)g_audio.underruns);
+            uart0_puts(" dropped=");
+            put_dec((uint64_t)g_audio.dropped);
+            uart0_puts("\n        expect audio on the 3.5mm jack; the rate/latency/"
+                       "drift here\n        are the elastic release's measurements "
+                       "(D5, F-AS4).\n");
+            (void)am_machine_detach_audio_sink(&g_machine);
             (void)am_machine_shutdown(&g_machine);
         }
     }

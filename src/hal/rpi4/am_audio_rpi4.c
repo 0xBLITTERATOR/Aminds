@@ -1,0 +1,252 @@
+/*
+ * am_audio_rpi4.c - R0438 (ADR-0046 D3/D4/D5): the BCM2711 PWM audio
+ * device, the single-producer/single-consumer ring, and the free-running
+ * drain onto the 3.5 mm A/V jack.
+ *
+ * SOURCES (No Magic, §7.2; No Fabricated Knowledge, §6.4): the PWM
+ * register offsets and bit positions, the clock-manager (CM) offsets and
+ * password, and the GPIO function-select layout are the "BCM2711 ARM
+ * Peripherals" datasheet ("Pulse Width Modulator", "Clock Manager",
+ * "General Purpose I/O"). Every constant below cites which section it
+ * comes from; none is a carried-over guess. Emu68/WinUAE were not
+ * consulted (ADR-0046 ground-truth line).
+ *
+ * NOT HARDWARE-VALIDATED. This code BUILDS in the cross toolchain; the
+ * DEVICE choice (PWM-to-jack vs I2S vs HDMI), the PWM clock divisor, the
+ * sample range/format, and the GPIO alt-function routing are Francesco's
+ * Bare-Metal Target Validation (ADR-0046 D5, §34.5). Each such choice is
+ * marked VERIFY and set to a documented default the board confirms or
+ * corrects - it is NOT asserted here as measured fact. The host mock
+ * (tests/machine/test_audio_sink.c) proves the model side with no board.
+ */
+#include "am_audio_rpi4.h"
+#include <stddef.h>
+
+#define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
+
+/*
+ * BCM2711 low-peripheral-mode base 0xFE000000, the same base am_fb_rpi4.c
+ * and uart0.c derive their windows from (datasheet §1.2.4 "ARM
+ * addresses"). The peripherals below sit at fixed offsets from it.
+ */
+#define PERIPHERAL_BASE 0xFE000000u
+
+/* GPIO (datasheet "General Purpose I/O": base + 0x200000). GPFSEL4 selects
+ * the function of GPIO 40..49 (three bits each); GPIO 40 and 41 are the
+ * two PWM0 channels routed to the analogue A/V path. WHICH alt function
+ * and whether GPIO 40/41 are the right pins on THIS board is a VERIFY item
+ * (D5) - Pi 4 moved analogue audio off the legacy pins on some revisions. */
+#define GPIO_BASE   (PERIPHERAL_BASE + 0x200000u)
+#define GPFSEL4     (GPIO_BASE + 0x10u)
+#define GPIO_ALT0   0x4u   /* function-select code 100b = ALT0 (datasheet GPIO) */
+
+/* Clock manager for the PWM clock (datasheet "Clock Manager"; the CM lives
+ * at base + 0x101000, CM_PWMCTL at 0xA0, CM_PWMDIV at 0xA4). Every write
+ * needs the password 0x5A in the top byte or it is ignored. */
+#define CM_BASE     (PERIPHERAL_BASE + 0x101000u)
+#define CM_PWMCTL   (CM_BASE + 0xA0u)
+#define CM_PWMDIV   (CM_BASE + 0xA4u)
+#define CM_PASSWD   0x5A000000u
+#define CM_CTL_ENAB 0x00000010u   /* bit 4: clock enable */
+#define CM_CTL_BUSY 0x00000080u   /* bit 7: clock running */
+#define CM_CTL_SRC_OSC 0x00000001u /* bits 3:0 = 1: the 19.2 MHz oscillator */
+
+/* The oscillator that clocks the CM on the Pi 4 is 54 MHz on some board
+ * revisions and 19.2 MHz on others - a VERIFY item (D5). The divisor below
+ * is written for the source actually selected; the integer part sits in
+ * bits 23:12 of CM_PWMDIV (datasheet "Clock Manager"). */
+#define CM_DIV_INT(n) (((uint32_t)(n) & 0xFFFu) << 12)
+
+/* PWM0 (datasheet "Pulse Width Modulator": base + 0x20C000). PWM1 at
+ * +0x20C800 is the alternative the VERIFY may select instead. */
+#define PWM_BASE    (PERIPHERAL_BASE + 0x20C000u)
+#define PWM_CTL     (PWM_BASE + 0x00u)
+#define PWM_STA     (PWM_BASE + 0x04u)
+#define PWM_RNG1    (PWM_BASE + 0x10u)
+#define PWM_DAT1    (PWM_BASE + 0x14u)
+#define PWM_FIF1    (PWM_BASE + 0x18u)
+#define PWM_RNG2    (PWM_BASE + 0x20u)
+#define PWM_DAT2    (PWM_BASE + 0x24u)
+
+/* PWM_CTL bits (datasheet PWM_CTL table). */
+#define PWM_CTL_PWEN1 0x0001u   /* channel 1 enable  */
+#define PWM_CTL_USEF1 0x0020u   /* channel 1 uses the FIFO, not DAT1 */
+#define PWM_CTL_CLRF1 0x0040u   /* clear the FIFO (write-1)          */
+#define PWM_CTL_PWEN2 0x0100u   /* channel 2 enable  */
+#define PWM_CTL_USEF2 0x2000u   /* channel 2 uses the FIFO           */
+
+/* PWM_STA bits (datasheet PWM_STA table). */
+#define PWM_STA_FULL1 0x0001u   /* the FIFO is full */
+
+/*
+ * The PWM range - the counter's wrap, i.e. the number of PWM-clock ticks
+ * per output sample and therefore the sample's bit depth. 1024 gives a
+ * 10-bit sample and a carrier of PWM_clock / 1024. The exact range and the
+ * divisor that pairs with it to hit the wanted sample rate are the central
+ * D5 VERIFY: this default is the documented Pi analogue-audio choice, not
+ * a measured one.
+ */
+#define PWM_RANGE   1024u
+
+/*
+ * Signed 16-bit sample -> unsigned PWM value in [0, PWM_RANGE). Bias to
+ * unsigned then scale down to the range's bit depth. With PWM_RANGE = 1024
+ * (10-bit) the shift is 16 - 10 = 6 after the +32768 bias. The exact
+ * mapping (bit depth, dither, the mid-scale bias) is a VERIFY item (D5);
+ * this is the straightforward linear map, stated so it is not magic.
+ */
+static uint32_t sample_to_pwm(int16_t s)
+{
+    uint32_t u = (uint32_t)((int32_t)s + 32768);   /* 0..65535 */
+    return u >> 6;                                   /* 0..1023  */
+}
+
+int am_audio_rpi4_init(am_audio_rpi4_t *dev)
+{
+    uint32_t sel;
+    uint32_t guard;
+
+    if (dev == NULL) {
+        return 1;
+    }
+
+    /* The ring and counters, zeroed - the producer/consumer start empty. */
+    dev->head = 0u;
+    dev->tail = 0u;
+    dev->last.left = 0;
+    dev->last.right = 0;
+    dev->produced = 0u;
+    dev->dropped = 0u;
+    dev->drained = 0u;
+    dev->underruns = 0u;
+    dev->ready = 0;
+
+    /*
+     * Route GPIO 40 and 41 to ALT0 (PWM0 channels 1 and 2). GPFSEL4 holds
+     * three function bits per pin; GPIO 40 is field 0 (bits 2:0), GPIO 41
+     * field 1 (bits 5:3). VERIFY (D5): the alt code and whether these pins
+     * carry analogue audio on this board.
+     */
+    sel = MMIO32(GPFSEL4);
+    sel &= ~((0x7u << 0) | (0x7u << 3));
+    sel |= (GPIO_ALT0 << 0) | (GPIO_ALT0 << 3);
+    MMIO32(GPFSEL4) = sel;
+
+    /*
+     * Program the PWM clock: stop it, set the divisor, start it from the
+     * oscillator. The kill/enable handshake and the password are the
+     * datasheet's ("Clock Manager", "General instructions"). The divisor
+     * value is a VERIFY item (D5) - CM_DIV_INT(2) is a placeholder integer
+     * divisor the board confirms against the wanted sample rate.
+     */
+    MMIO32(CM_PWMCTL) = CM_PASSWD | CM_CTL_SRC_OSC;   /* disable (clear ENAB) */
+    for (guard = 0u; guard < 100000u; guard++) {
+        if ((MMIO32(CM_PWMCTL) & CM_CTL_BUSY) == 0u) {
+            break;   /* clock has stopped */
+        }
+    }
+    MMIO32(CM_PWMDIV) = CM_PASSWD | CM_DIV_INT(2);
+    MMIO32(CM_PWMCTL) = CM_PASSWD | CM_CTL_SRC_OSC | CM_CTL_ENAB;
+    for (guard = 0u; guard < 100000u; guard++) {
+        if ((MMIO32(CM_PWMCTL) & CM_CTL_BUSY) != 0u) {
+            break;   /* clock is running */
+        }
+    }
+
+    /*
+     * Configure both PWM channels: range = PWM_RANGE, clear the FIFO, then
+     * enable both channels in FIFO mode. Channels 1 and 2 carry the left
+     * and right samples respectively (VERIFY: the left/right-to-channel
+     * assignment, D5). Both channels share FIF1 in this simple bring-up;
+     * feeding two channels from one FIFO is a VERIFY corner (D5) and the
+     * elastic release may split them.
+     */
+    MMIO32(PWM_RNG1) = PWM_RANGE;
+    MMIO32(PWM_RNG2) = PWM_RANGE;
+    MMIO32(PWM_CTL) = PWM_CTL_CLRF1;
+    MMIO32(PWM_CTL) = PWM_CTL_PWEN1 | PWM_CTL_USEF1
+                    | PWM_CTL_PWEN2 | PWM_CTL_USEF2;
+
+    dev->ready = 1;
+    return 0;
+}
+
+/* on_sample: the RING PRODUCER (ADR-0046 D4). Write one mixed stereo
+ * sample; if the ring is full (over-run) drop it and count the drop -
+ * counted, never silent (R0387's rule). By value (R2). */
+static void audio_on_sample(void *ctx, int16_t left, int16_t right)
+{
+    am_audio_rpi4_t *dev = (am_audio_rpi4_t *)ctx;
+    uint32_t next;
+
+    if (dev == NULL) {
+        return;
+    }
+    next = (dev->head + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+    if (next == dev->tail) {
+        dev->dropped++;   /* ring full: over-run, the elastic release's concern */
+        return;
+    }
+    dev->buf[dev->head].left = left;
+    dev->buf[dev->head].right = right;
+    dev->head = next;
+    dev->produced++;
+}
+
+am_audio_sink_t am_audio_rpi4_sink(am_audio_rpi4_t *dev)
+{
+    am_audio_sink_t s;
+    s.on_sample = audio_on_sample;
+    s.ctx = dev;
+    return s;
+}
+
+void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
+{
+    if (dev == NULL || !dev->ready) {
+        return;
+    }
+    /*
+     * Push samples into the PWM FIFO while it has room. This release POLLS
+     * (no DMA/IRQ) - the simplest drain a free-running bring-up needs
+     * (ADR-0046 D3); DMA pacing is the elastic release's (§A.3).
+     *
+     * On an EMPTY ring the device HOLDS THE LAST DELIVERED SAMPLE (the
+     * underrun policy, ADR-0046 D4/C6, ratification condition R1): it feeds
+     * dev->last again rather than a forced-silence zero, avoiding a click.
+     * This is a PLATFORM OUTPUT convention - it never feeds back into the
+     * machine model and carries no Historical-Fidelity claim about Paula.
+     */
+    while ((MMIO32(PWM_STA) & PWM_STA_FULL1) == 0u) {
+        am_audio_rpi4_sample_t s;
+
+        if (dev->tail == dev->head) {
+            /* underrun: hold the last delivered sample */
+            s = dev->last;
+            dev->underruns++;
+        } else {
+            s = dev->buf[dev->tail];
+            dev->tail = (dev->tail + 1u) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+            dev->last = s;
+            dev->drained++;
+        }
+        /* Left to channel-1's FIFO word, right to channel-2's. Both share
+         * FIF1 in this bring-up (VERIFY, D5). */
+        MMIO32(PWM_FIF1) = sample_to_pwm(s.left);
+        if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
+            break;
+        }
+        MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
+
+        /*
+         * A one-shot underrun-hold drain would spin forever feeding the
+         * held sample once the ring runs dry. Break after the ring is
+         * empty AND we have topped the FIFO once, so the caller's loop
+         * paces the next drain - the free-running measurement, not a busy
+         * spin.
+         */
+        if (dev->tail == dev->head) {
+            break;
+        }
+    }
+}
