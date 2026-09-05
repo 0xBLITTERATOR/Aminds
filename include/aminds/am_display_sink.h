@@ -1,0 +1,79 @@
+/*
+ * am_display_sink.h - R0436 (ADR-0044 Decision 1): the HAL display sink,
+ * the Platform Output Layer's video boundary.
+ *
+ * THE §21.3 THIRD ARROW. Manifest §21.3 fixes the display pipeline as
+ *   Virtual Amiga Video State -> Display Representation
+ *                             -> Platform Output Layer -> Physical Display.
+ * Denise has produced the Display Representation since R0427 (a per-line
+ * colour+code+sprite buffer read through am_chipset_display_line); this
+ * header is the third arrow - the boundary the machine hands a completed
+ * line to and the platform implements. ADR-0008's deferred abstract HAL
+ * interface, discharged for video (audio and input reuse the pattern in
+ * later Platform Output releases).
+ *
+ * THIS IS A PURE TYPE HEADER. It declares two function-pointer types and
+ * a three-field struct and includes nothing but am_chipset.h (for
+ * am_display_line_t, the line the sink is handed). It carries no platform
+ * dependency, so am_bus.h may depend on it without the machine layer
+ * gaining any knowledge of a HAL implementation (§14.3): the bus reads a
+ * struct of function pointers it never resolves, and the platform - and
+ * only the platform - fills them in (ADR-0044 D2).
+ *
+ * THE SHAPE PRECEDENT is the input bridge (am_input_bridge_t,
+ * ADR-0034): a callback pair plus an opaque context. The CALL-SITE
+ * precedent is a different one - the R0396 bus trace hook - because a
+ * completed line is observable only inside the bus's per-colour-clock
+ * loop, not from the machine's instruction step (ADR-0044 D2, corrected
+ * at that ADR's Gate 2 attempt 1 B1).
+ *
+ * PER LINE, NOT PER FRAME (ADR-0044 D1, alternative A rejected). The
+ * Display Representation is a per-line buffer valid only until the next
+ * line boundary (ADR-0037 convention C-DN8: "64 microseconds of machine
+ * time; a consumer that holds them across a boundary reads a buffer
+ * being rewritten"). A per-frame sink would force the machine to hold or
+ * copy a whole field - state the model does not keep - and would
+ * foreclose per-scanline latency (Exec §4.1) and beam-racing
+ * (ANNEX_Reactivity §A.2 Branch A). So the sink consumes or copies each
+ * line inside the C-DN8 window; on_frame merely marks the field boundary
+ * for the implementation's own buffer policy.
+ */
+#ifndef AMINDS_AM_DISPLAY_SINK_H
+#define AMINDS_AM_DISPLAY_SINK_H
+
+#include "aminds/am_chipset.h"   /* am_display_line_t - the borrowed line */
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/*
+ * One completed scan line. `line` and every pointer inside it are
+ * BORROWED under convention C-DN8: valid only until the machine's next
+ * line boundary. A sink that keeps them must COPY inside this call.
+ */
+typedef void (*am_display_line_fn)(void *ctx, const am_display_line_t *line);
+
+/*
+ * The field boundary (post-tick vpos wrapped to 0). It carries only
+ * `ctx` in this release: the buffer is single (ADR-0044 D3), so the
+ * frame boundary needs no payload here. Whether the pacing release needs
+ * field parity (even/odd interlace) and field length at the boundary is
+ * NAMED as accepted ADR-0008-style rework (ADR-0044 D1, attempt-1 C5) -
+ * if it does, on_frame gains those arguments then, not as a surprise
+ * mid-implementation. NULL is allowed: a sink that does not care about
+ * the field boundary leaves it NULL and the bus skips the call.
+ */
+typedef void (*am_display_frame_fn)(void *ctx);
+
+typedef struct am_display_sink {
+    am_display_line_fn  on_line;    /* one completed line, borrowed pointers */
+    am_display_frame_fn on_frame;   /* the field boundary; NULL allowed      */
+    void               *ctx;
+} am_display_sink_t;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* AMINDS_AM_DISPLAY_SINK_H */

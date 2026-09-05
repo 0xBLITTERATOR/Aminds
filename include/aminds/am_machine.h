@@ -24,6 +24,7 @@
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
 #include "aminds/am_bus.h"
+#include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - display-sink wiring */
 
 /*
  * MACHINE PROFILES (R0394 / ADR-0020). Manifest Sec 15.2 assigns
@@ -326,5 +327,28 @@ am_status_t am_machine_step(am_machine_t *machine);
  * After this call, the machine must be reinitialized before further use.
  */
 am_status_t am_machine_shutdown(am_machine_t *machine);
+
+/*
+ * R0436 (ADR-0044 D2) - wire a HAL display sink to the composed machine.
+ * THE E3 WIRING SITE (ADR-0015): am_machine is the one component that
+ * sees every subsystem, so the platform wires its framebuffer sink
+ * THROUGH the machine here rather than reaching into &machine->bus. This
+ * is the display half of the same discipline that concentrates the
+ * bus/memory/chipset wiring in am_machine_init; it is a separate call
+ * because the sink is a HAL implementation the machine layer cannot name
+ * at init time (am_display_sink_t is a pure function-pointer type - no
+ * platform dependency crosses §14.3).
+ *
+ * `sink` is BORROWED and must outlive the attachment; nothing is copied.
+ * Off by default: a machine that never calls this runs bit-identically.
+ * Passing NULL detaches (identical to am_machine_detach_display_sink).
+ * Returns AM_ERROR_INVALID_ARGUMENT for a NULL machine,
+ * AM_ERROR_NOT_INITIALIZED for one not yet composed.
+ */
+am_status_t am_machine_attach_display_sink(am_machine_t *machine,
+                                           const am_display_sink_t *sink);
+
+/* Detaches the display sink. Off by default; this restores that. */
+am_status_t am_machine_detach_display_sink(am_machine_t *machine);
 
 #endif /* AMINDS_AM_MACHINE_H */
