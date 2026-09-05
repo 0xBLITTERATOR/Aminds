@@ -1,7 +1,18 @@
 # ADR-0046 — The HAL audio sink: the Platform Output boundary for audio
 
-- **Status:** **Proposed — Gate 2 PASS WITH CONDITIONS (attempt 1),
-  conditions applied; HANDED TO FRANCESCO FOR RATIFICATION** (2026-09-05).
+- **Status:** **RATIFIED by Francesco, 2026-09-05** (post-Gate-2, the
+  seven conditions applied), authorised to Gate 3. **Three ratification
+  conditions recorded:** (R1) the underrun policy (hold last sample, D4) is
+  a **Platform Output behaviour, NOT behaviour of the emulated machine** —
+  labelled as an output-layer convention, not a Historical-Fidelity claim;
+  (R2) the device-side ring is single-producer/single-consumer and the
+  interface passes samples BY VALUE, so a future multicore build needs a
+  lock-free queue but **no change to the interface shape**; (R3) R0438's
+  bring-up produces the **audio-path cost** the RTF-3-closure condition
+  requires, and the **framebuffer-path cost (R0436) remains owed and is
+  recorded together** with it. Gate 2 review:
+  `releases/R0438_Audio_Sink/docs/gate2_review_attempt1.md` (PASS WITH
+  CONDITIONS; C1–C7 applied).
   Blind Opus review
   (`releases/R0438_Audio_Sink/docs/gate2_review_attempt1.md`): the boundary
   is sound and faithfully reuses the ADR-0044/ADR-0045 pattern; seven
@@ -130,7 +141,13 @@ R0436 named its single-buffer policy): `on_sample` writes into a
 **single-producer/single-consumer ring buffer**; the Pi 4 audio device
 drains it at its physical rate. On underrun (empty) the device **repeats the last
 delivered sample** (a hold — one stated policy, C6; it avoids the click a
-forced-silence gap would make); double-buffering, the depth as a declared
+forced-silence gap would make). **This underrun policy is a PLATFORM
+OUTPUT behaviour, not the emulated machine's (ratification condition R1):**
+it is a convention of the output layer, carries no Historical-Fidelity
+claim about Paula, and never feeds back into the machine model. The ring
+is single-producer/single-consumer and the interface passes samples by
+value, so a future multicore build needs a lock-free queue but no change
+to the interface shape (R2). Double-buffering, the depth as a declared
 latency figure, and the drift control loop are the elastic release's
 (§A.3). "No pacing" is true of the resampler/governor, not of
 the buffer, which exists.
@@ -210,8 +227,12 @@ arbiter. The host mock (D6) proves the model-side path with no hardware.
   the sink off by default keeps every existing run bit-identical.
 - The elastic-audio / DAC-clock decision (Exec §4.4, §A.3) is explicitly
   deferred with this release as its instrument.
-- The first Platform-Output audio cost and latency are added — recorded
-  for the elastic release and the RTF cost picture.
+- The first Platform-Output audio cost and latency are added. **R0438's
+  bare-metal bring-up produces the audio-path cost the RTF-3-closure
+  condition requires (R3); the framebuffer-path cost from R0436 remains
+  owed and is recorded together with it** in the live register — the two
+  Platform Output costs feed the RTF-3 closure decision together, not
+  release by release in isolation.
 
 ## Future implications
 
