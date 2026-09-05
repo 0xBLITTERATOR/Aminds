@@ -571,3 +571,136 @@ Research, not this session's).
    checks. Any that does not boot reopens §8.2 with a clean pair
    (marker vs no marker, same flags).
 3. BASE_GATED last (drift).
+
+## 9. Session 3 — the cost class settled, the clock explained (Francesco, 2026-09-05; `data/images/target/rtf-s3-*`)
+
+Nine captures, all booted, all golden-identical on the twenty timed
+lines, all the identical workload line. The two questions sessions 1–2
+left open are answered, and one of them overturns a standing dossier
+prior.
+
+### 9.1 The gated machine, all three gates, and what the serial gate really cost on the target
+
+| image | wall clock | ns/CCK | speed | cyc/CCK | core GHz (cyc/ns) |
+|---|---|---|---|---|---|
+| session 2 BASE_GATED (R0432+R0433) | 23.531 s | 174.6 | 1.61× | — | — |
+| **BASE_GATED_R0434** (+ the serial gate) | **22.411 s** | **166.3** | **1.70×** | — | — |
+| PMU_R0434_SET1 (same engine, PMU on) | 22.574 s | 167.5 | 1.68× | 252 | 1.50 |
+| PMU_GATED_SET1 (R0432+R0433, PMU on) | 23.569 s | 174.9 | 1.61× | 263 | 1.50 |
+
+**The serial gate's measured target contribution is 8.3 ns/CCK (1.12 s,
+−4.7%), not the 88 ns/CCK session 1 projected.** The projection was
+right about the ungated engine and wrong to carry it forward: session
+1's NO_SERIAL removed the engine from the 140-s machine running at ≈
+1.0 GHz, where the serial work is 88 ns/CCK; on the gated machine, which
+runs at 1.5 GHz (§9.2), the same work is a small fraction. The gate is
+correct and cost nothing to add, and it closes the ungated-engine
+pattern; its real benefit on the reference target is modest, and that
+is the honest figure. **All three RTF-3 gates together: 140.4 s → 22.4
+s, 0.27× → 1.70×.**
+
+### 9.2 The clock: the core boosts to 1.5 GHz, and is not throttled — the "1.0 GHz lever" is refuted
+
+The mailbox answered on every PMU image, at start and at end,
+identically: **ARM rate 600 MHz, max 1,500 MHz, throttled `00000000`**
+(no bit set, now or ever — under-voltage, frequency-cap and
+throttled-now all clear, and the "has occurred" bits 16–18 clear too).
+But the 64-bit cycle counter against the wall clock says the core ran
+the guest at **1.502 GHz** (35.39 × 10⁹ cycles / 23.57 s; 252–263
+cycles per colour clock at 167–175 ns). So:
+
+- **The 600 MHz the mailbox reports is the idle set-point**, read at the
+  instants before and after the timed loop when the core has relaxed;
+  the firmware's on-demand governor boosts to the full 1.5 GHz under
+  load, and the cycle/time ratio is the truth during the run.
+- **The board is not throttled** — the flag is clean across every
+  capture — so the earlier "≈ 1.0 GHz, a soft-throttle step or an
+  un-boosted default, a lever worth up to 1.5×" (sessions 1–2, dossier
+  §7.4) is **refuted**: the core reaches its rated speed on the real
+  (gated) workload with no intervention. The ≈ 1.0 GHz that sessions 1–2
+  computed was the 140-s ungated run's own average, a governor
+  behaviour on that long heavy run, not a ceiling and not this build's.
+  There is no free clock lever.
+
+### 9.3 The cost class: instruction-bound — the memory-bound prior is refuted
+
+The event counters are now valid (32-bit wraps counted through
+`PMOVSCLR_EL0`; the wrap counts are printed — INST_RETIRED 17 wraps,
+etc.). Over the guest run, on the gated engine (PMU_R0434):
+
+| quantity | value | reading |
+|---|---|---|
+| IPC (INST_RETIRED / CPU_CYCLES) | **2.16** | high — the A72 issues up to 3/cycle, so ~72% of width |
+| branch misprediction (BR_MIS_PRED / BR_PRED) | **0.83%** | negligible |
+| L1D refills | 3,806 total, **0.03 per 1000 CCK** | essentially zero |
+| L1I refills | 245 total | zero |
+| L2D refills | 185 total | zero |
+| L1D/L1I TLB refills | 1 / 0 | zero — the 1 GiB block map excluded |
+| MEM_ACCESS / L1D_CACHE | 187 per CCK, all L1 hits | dense, but resident |
+
+Against the decision rule written before the run (dossier §5): IPC near
+the core's width with near-zero refills and sub-1% misprediction is
+**instruction-bound**, not memory- or branch-bound. **The dossier's
+memory-bound prior (§5, §11.2) — inferred from the M1/A72 ratio — is
+refuted by measurement.** The loop is compute-dense and cache-resident:
+the per-CCK cost is the number of ARM instructions the engines retire,
+not stalls waiting on memory. This is the reading that makes the build
+reserve (RTF-2) the right next lever, and it makes the hot/cold struct
+split (dossier Group C1) a non-candidate — there is nothing for it to
+recover (L1D refills are already zero).
+
+### 9.4 The build reserve, measured — and it boots (session 1's no-boot refuted twice over)
+
+Four reserve images, on the R0433-era engine (built before the serial
+gate; compare against session 2's BASE_GATED, 23.531 s):
+
+| image | wall clock | speed | vs BASE_GATED |
+|---|---|---|---|
+| GATED_O2_LTO | 21.086 s | 1.80× | −10.4% |
+| GATED_O3 | 19.709 s | 1.93× | −16.2% |
+| GATED_O3_MCPU | 20.103 s | 1.89× | −14.6% |
+| **GATED_O3_MCPU_LTO** | **17.972 s** | **2.11×** | **−23.6%** |
+
+All four booted and ran to completion — as the session-2 boot-marker
+images did. **Session 1's four silent captures are now refuted twice
+over and were a handling error, not a flag effect** (the state-file row
+closes accordingly). The reserve is worth **16% (`-O3`) to 24% (`-O3
+-mcpu -flto`)** on the target, consistent with an instruction-bound
+loop (§9.3): `-O3` and LTO cut and schedule instructions, `-mcpu` alone
+is within noise, and the combination is best. `-mcpu=cortex-a72` binds
+the image to the A72 (§30.11; a Pi 5 would need its own), which is the
+one reproducibility cost of taking it.
+
+### 9.5 Where the criterion stands, and what is decided vs owed
+
+- **The idle criterion (≥ 1.25× sustained, reserve unspent) is met with
+  room: 1.70×**, two captures apart (BASE_GATED_R0434 and its PMU twin),
+  no throttle, no drift. With the reserve spent it would be **2.11×**.
+- **The cost class is settled (instruction-bound)**, so RTF-2 (the build
+  reserve) is now an evidence-backed lever, not a held reserve of
+  unknown value — its return is measured at 16–24%. Spending it remains
+  Francesco's one-shot decision (Roadmap v1.4): its value is margin for
+  Platform Output and the busy machine, not the idle figure, which is
+  already above the floor.
+- **Still owed, and unchanged:** the busy machine has never been
+  measured — every figure here is the idle R0362 guest, which opens no
+  display and plays no sound; the gates return nothing on a busy
+  machine, and the criterion's "sustained" is unproven until a
+  busy-machine frozen guest exists (a Research activity, its own R0362-
+  class program with its own golden). That instrument is the next
+  research step, and it is the one that tells whether Platform Output
+  can be approached with a net.
+
+### 9.6 Corrections to earlier statements
+
+- Dossier §5 and §11.2 (the memory-bound prior): **refuted** (§9.3);
+  §5's verdict is rewritten to "instruction-bound, measured".
+- Dossier §7.4 and the state file's "≈ 1.0 GHz, throttle or default"
+  row: **refuted** (§9.2) — the core boosts to 1.5 GHz and is not
+  throttled; the row closes.
+- The serial gate's projected 88 ns/CCK target benefit (§8.1): the
+  measured figure is 8.3 ns/CCK on the gated machine (§9.1); the
+  projection was an ungated-slow-clock measurement that did not
+  transfer.
+- Group C1 (hot/cold struct split): dropped — L1D refills are zero,
+  there is nothing to recover.
