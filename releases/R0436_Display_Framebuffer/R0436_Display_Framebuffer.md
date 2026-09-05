@@ -30,15 +30,23 @@ condition needs.
 The pacing governor and the two-physical-clocks decision (the next
 release; Exec §4.4 — undecidable without this release's measurement);
 audio output (§21.4); input latency (the latency annex); the Stage-5
-SMP question; custom PAL display timing; any `src/machine/` engine
-change.
+SMP question; custom PAL display timing; any change to a `src/machine/`
+ENGINE (chipset/cpu/timing semantics). *(Corrected at ADR-0044 Gate 2
+attempt 1's B1: this release DOES add one call site to
+`src/machine/am_bus.c` — the NULL-guarded per-CCK display-sink hook —
+which is a change to the bus coordinator, not to any engine and not a
+semantic change; the earlier "any `src/machine/` engine change" wrongly
+read as excluding the bus edge too.)*
 
 ## Constraints
 
 §21.3 (the framebuffer is filled only from the Display Representation,
 never bypassing Denise); §14.4/§6.3 (the HAL boundary is proposed and
-ratified, not imposed); §6.5 (the machine model untouched — the sink is
-a hand-off); §34.5/§34.7 (bare-metal validation and observability).
+ratified, not imposed); §6.5 (no engine semantics change and every existing
+`verify` result bit-identical — the sink is an optional NULL-guarded
+hand-off on the bus, state-neutral, off by default; *ADR-0044 attempt 1
+B1/C1 corrected the earlier "machine model untouched," which overstated
+it — the bus gains one call site*); §34.5/§34.7 (bare-metal validation and observability).
 
 ## Expected behaviour
 

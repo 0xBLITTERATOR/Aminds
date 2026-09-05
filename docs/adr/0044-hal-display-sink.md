@@ -184,7 +184,13 @@ attach/detach, and the NULL-guarded per-CCK call at `hpos == 0` in
 reached only from its licensed layer — the outward edge is new and
 `check_bus_discipline.sh` (3) matches only `am_bus_*`/`am_memory_*`
 shapes, so it would not catch a sink call leaking into a participant TU;
-*attempt 1: C2*), `src/hal/rpi4/`
+*attempt 1: C2*, tightened at *attempt 2: C1*). The greppable,
+load-bearing predicate is: **`am_chipset_display_line(` appears in
+`src/machine/*.c` only in `am_bus.c`** — the sink reads the completed
+line through that one accessor, which today has zero `src/` callers, so
+the check asserts the single licensed caller and fails the moment a
+participant TU reaches for the line (a function-pointer sink call is not
+greppable, but its one data source is), `src/hal/rpi4/`
 (the framebuffer module, its CMake rows, the wiring in `main.c`),
 `tests/machine/test_display_sink.c` (new, the mock), `CMakeLists.txt`,
 the release folder, ADR-0008 (annotated: the deferred interface
@@ -237,6 +243,23 @@ measured (`attribution.md` §12) — recorded for the pacing release.
   PAL timing and the Stage-5 SMP question are the pacing release's.
 - The first Platform-Output per-frame cost is added, the first component
   the RTF-3-closure condition needs (`attribution.md` §12).
+
+## Gate 3 implementation notes (from Gate 2 attempt 2, non-blocking)
+
+Recorded now so they are not rediscovered mid-implementation; none
+change the boundary:
+
+- **Fire the sink only on an `AM_OK` tick.** `enter_one_cck` returns a
+  status; the `hpos == 0` sink call belongs after the tick has succeeded,
+  so a faulting cycle does not publish a half-formed line.
+- **`on_line` before `on_frame` at the field wrap.** When a tick both
+  completes a line (`hpos == 0`) and wraps the field (`vpos == 0`),
+  deliver the line first, then the frame boundary, so the last line of
+  the field reaches the sink before the frame is signalled.
+- **The zero-`units` startup line.** The first `hpos == 0` after reset,
+  before any real line has been fetched, must not deliver a spurious
+  line; guard on the display-line accessor's own validity, not on
+  `hpos == 0` alone.
 
 ## Future implications
 
