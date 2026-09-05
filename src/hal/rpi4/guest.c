@@ -15,7 +15,15 @@
  * and prove almost nothing.
  */
 #include "guest.h"
+#ifdef AM_RESEARCH_BUSY
+/* research/RealTime_Fidelity_Recovery: the BUSY-machine guest image
+ * (busy68k.bin) in place of R0362's idle rulez binary, so the target
+ * measures the machine while a display, the Copper and audio are live
+ * and the quiescence gates are disengaged. Never in a release image. */
+#include "guest_image_busy.h"
+#else
 #include "guest_image.h"
+#endif
 #include "uart0.h"
 
 #include "aminds/am_machine.h"
@@ -434,7 +442,11 @@ int guest_run(am_machine_t *m)
                 /* The text, checked character by character against
                  * R0362's own expectation. */
                 {
+#ifdef AM_RESEARCH_BUSY
+                    static const char expected[] = "Amind Busy!!\n";
+#else
                     static const char expected[] = "Amind Rulez!!\n";
+#endif
                     int k = 0;
                     int same = 1;
                     while (expected[k] != '\0') {
