@@ -18,6 +18,19 @@ measured by cycles/ns — a platform-layer lever or a throttle, to be
 told apart by the mailbox queries) and the PMU instrument's 32-bit
 overflow (repaired). The cost class stays undetermined until session 2.
 
+## A0000. After session 4 (2026-09-05, `attribution.md` §10)
+
+**The busy machine is at 0.81× on the target — below the real-time
+floor.** The three RTF-3 gates buy nothing here (they disengage under
+load by construction); the 348 ns/CCK is the genuine cost of a working
+display, Copper and audio. The criterion is met for the idle machine
+(1.70×) and failed for the busy one, which is the §4.5.1 crossing this
+exercise existed to find. The ranked lever is now **RTF-2, the build
+reserve, spent by need not opportunity** — projected 1.06× busy, to be
+measured (BUSY_O3_MCPU_LTO, session 5). Beyond it, E1 (structure, its
+own ADR) is the only lever whose ceiling exceeds the busy deficit. The
+decision is Francesco's (§10.2).
+
 ## A000. After session 3 (2026-09-05, `attribution.md` §9)
 
 Two questions settled by the overflow-safe PMU. **Cost class:
