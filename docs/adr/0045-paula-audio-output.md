@@ -19,8 +19,9 @@
   F-AO1–F-AO4.
 - **Amends:** **ADR-0029 (Audio DMA)** in place — discharges its two
   deferral rows owned by "the audio-output release": the DAC
-  stored-not-consumed bundle (`aud_outbuf`/`aud_vol` consumption) and
-  **SRC-4** (stereo sides). ADR-0029's arcs, counters, interrupts, attach
+  stored-not-consumed bundle (`aud_outbuf` consumption, and `aud_vol`
+  consumption via the **volcntrld** volume latch Figure 5-8 defers here)
+  and **SRC-4** (stereo sides). ADR-0029's arcs, counters, interrupts, attach
   delivery and DMA are untouched; only the deferred DAC read-out is added.
 - **Ground truth:** Amiga Hardware Reference Manual, Chapter 5, fetched
   `curl -k` from `amigadev.elowar.com/read/ADCD_2.1/Hardware_Manual_guide/`:
@@ -54,29 +55,48 @@ exactly the model's existing `penhi` (state 010 self = high byte, 011 self
 `penhi ? (aud_outbuf >> 8) : (aud_outbuf & 0xFF)`, interpreted as an
 **8-bit signed** value (−128..+127, node00DA/node00D7's eight-bit DAC).
 
-### D2 — Volume: `out = signed_sample × volume`, volume 0..64 (node00DC)
+### D2 — Volume: `out = signed_sample × latched_volume`, 0..64 (node00DC), via the volcntrld latch
 
 AUDxVOL is a 6-bit register, values 64..0 — 65 levels — **linear in
 amplitude** (node00DC Table 5-2: 64 = 0 dB, 32 = −6 dB, 16 = −12 dB, so
-amplitude ∝ volume/64). The faithful integer output sample is therefore
-`out = signed_byte × volume`, with volume clamped to 0..64 (the model
-already stores the 65-level encoding, ADR-0029). At volume 64 the full
-±128 sample spans the DAC's full range; `out` therefore ranges
-−128·64 = −8192 .. +127·64 = +8128 (a signed 16-bit value). No
-saturation is applied (the product cannot exceed int16), and no filtering
-(the low-pass "LED" filter, node00EE, is a later concern, not this
-representation).
+amplitude ∝ volume/64). **The DAC multiplies by the volcntrld-LATCHED
+volume, not the raw register (Gate 2 attempt 1, B-1).** Figure 5-8 loads
+the volume latch by the `volcntrld` action at `pbufld1` (arcs 101→010,
+000→010, and the steady 011→010 word load — ADR-0029's own table), once
+per word period; the model until now parked `volcntrld` for this release
+("volcntrld has no effect - no volume counter exists", `am_chipset.c`).
+So the faithful output sample is `out = signed_byte × aud_volcnt`, where
+`aud_volcnt` is the latched volume (D3), clamped to 0..64. **Clamp ==
+decode (No Magic §7.2):** `min(v & 0x7F, 64)` equals the documented bit-6
+encoding `(v & 0x40) ? 64 : (v & 0x3F)` for every input, so Gate 3 may
+implement either. At volume 64 the full ±128 sample spans the DAC's full
+range; `out` ranges −128·64 = −8192 .. +127·64 = +8128 (signed 16-bit).
+No saturation (the product cannot exceed int16); no filtering (node00EE,
+later). The high byte being the first sample (D1) rests on the model's
+established big-endian chip read (`am_memory_storage_read16`), making the
+"high byte = first sample" chain explicit end to end.
 
-### D3 — The output representation: a per-channel signed sample + a read accessor
+### D3 — The output representation: a latched volume, a per-channel signed sample, and a read accessor
 
-`am_chipset_t` gains a per-channel current output value
-`aud_output[4]` (int16: D2's `signed_byte × volume`), recomputed where
-`penhi`, `aud_outbuf` or `aud_vol` change — inside the existing audio
-engine, adding no arc, no counter, no timing and no interrupt. A new
-accessor `am_chipset_audio_output()` returns the four channels' current
-signed samples together with their stereo sides (D4) — the audio analogue
-of `am_chipset_display_line`. It is a pure read of model state; the DAC
-read-out is state-neutral to every ADR-0029 observable.
+`am_chipset_t` gains two per-channel working fields: `aud_volcnt[4]` (the
+volcntrld-latched volume, loaded from `aud_vol` at `pbufld1`'s volcntrld
+arcs) and `aud_output[4]` (int16, D2's `signed_byte × aud_volcnt`).
+`aud_output` is recomputed **inside `aud_tick` at exactly two arc
+instants (C1)**: (i) `pbufld1` (`aud_pbufld1`, the 011→010 word load and
+the 101→010 / 000→010 entries) — new word plus the volcntrld latch load →
+high byte × latched volume; and (ii) the 010→011 `penhi` flip (the low
+byte × latched volume). It is NOT recomputed on the AUDxVOL write path
+(the earlier draft wrongly said `aud_vol` "changes inside the engine";
+`aud_vol` changes only on the register write, and the DAC uses the LATCH,
+not the register — so a write mid-word does not disturb the current
+sample, and a **quiescent channel is never recomputed and holds its last
+value, a faithful sample-and-hold**). No arc, counter, timing or
+interrupt of ADR-0029 changes. A new accessor `am_chipset_audio_output()`
+returns the four channels' current signed samples with their stereo sides
+(D4) — the audio analogue of `am_chipset_display_line`. **Idle/disabled
+channels (C6):** the accessor reports the **held last sample** (hardware
+sample-and-hold), never a forced zero, so a later sink is not handed an
+invented value.
 
 ### D4 — Stereo sides (SRC-4): channels 0 and 3 → LEFT, 1 and 2 → RIGHT
 
@@ -102,20 +122,29 @@ delivery or DMA.
 
 ### D6 — Gate 3 bounds and Gate 4 obligations
 
-**Files:** `src/machine/am_chipset.c` (the DAC read-out inside the audio
-engine, the `aud_output` recompute, the accessor), `include/aminds/am_chipset.h`
-(the `aud_output[4]` field, the accessor and its output struct, `penhi`/
-volume references), `docs/adr/0029-audio-dma.md` (annotated: the DAC
-bundle and SRC-4 discharged), the release folder, `tests/machine/` (a new
-suite + a golden of the output representation from the completed engine).
-**No change** to any arc, counter, interrupt, attach path, or DMA; the
-existing audio suites and their goldens stay byte-identical (the read-out
-is additive and state-neutral). **Obligations:** (1) the four audio
-suites and R0432's `aud_quiet` gate unchanged and green; (2) a golden of
-`aud_output` across a known waveform+volume reproduces byte-for-byte from
-the completed engine; (3) the volume math checked at the boundary values
-(0, 16, 32, 48, 64) against node00DC; (4) the stereo map asserted
-(0,3=L; 1,2=R); (5) determinism.
+**Files:** `src/machine/am_chipset.c` (the volcntrld latch load at
+`pbufld1`, the `aud_output` recompute at the two arc instants of D3/C1,
+the accessor), `include/aminds/am_chipset.h` (the `aud_volcnt[4]` and
+`aud_output[4]` fields, the accessor and its output struct), the reset
+path (**C2:** `aud_volcnt`/`aud_output` zero-initialised alongside
+`aud_vol`/`aud_outbuf`, so a reset machine reports silence),
+`docs/adr/0029-audio-dma.md` (annotated: the DAC bundle incl. volcntrld
+and SRC-4 discharged), the release folder, `tests/machine/` (a new suite +
+a golden of the output representation). **Blast radius (C5):** the two
+added working fields are covered automatically by `machine_state_equal`'s
+whole-struct memcmp (the header's memcmp-coverage comments,
+`am_chipset.c:214-228`) — no determinism plumbing to add. **No change** to
+any arc, counter, interrupt, attach path, or DMA. **Obligations:** (1) the
+four audio suites and R0432's `aud_quiet` gate unchanged and green — every
+ADR-0029 *observable* is byte-identical (the read-out is additive and
+state-neutral); (2) **golden scope (C4):** cross-instance determinism
+memcmps are unaffected (both instances compute the same new fields), while
+any whole-struct golden legitimately changes once `aud_volcnt`/`aud_output`
+are non-zero and is regenerated from the completed engine — `aud_output`
+is by definition new state, not an ADR-0029 observable; (3) the volume
+math checked at 0, 16, 32, 48, 64 against node00DC; (4) the stereo map
+asserted (0,3=L; 1,2=R); (5) determinism; (6) a golden of `aud_output`
+across a known waveform + volume reproduces byte-for-byte.
 
 ## Alternatives considered and rejected
 
@@ -134,6 +163,13 @@ the completed engine; (3) the volume math checked at the boundary values
 - **(D) Apply the low-pass filter / saturation now.** Rejected: the
   filter (node00EE) is a later concern and `signed_byte × volume` cannot
   overflow int16, so no saturation is needed.
+- **(E) Multiply by the RAW AUDxVOL register, read continuously.**
+  Rejected (Gate 2 attempt 1, B-1): the hardware DAC multiplies by the
+  volcntrld-LATCHED volume, loaded once per word period at `pbufld1`
+  (Figure 5-8, deferred to this release by ADR-0029). Raw continuous read
+  is a §7.3 Historical-Fidelity divergence, and it would also force a
+  write-path recompute that touches quiescent channels (the R0432 B-1
+  quiescence hazard); the latch (D3) is faithful AND avoids both.
 
 ## Consequences
 
@@ -141,8 +177,10 @@ the completed engine; (3) the volume math checked at the boundary values
   HAL audio sink + Pi 4 device make it audible (§34.7).
 - ADR-0029's DAC-bundle and SRC-4 deferrals are discharged; the ADR-0008
   audio HAL trigger passes to the next release.
-- No ADR-0029 observable changes: arcs, counters, interrupts and the four
-  audio goldens are byte-identical; the read-out is additive.
+- No ADR-0029 *observable* changes: arcs, counters, interrupts and the
+  four audio suites are byte-identical; the read-out is additive. Any
+  whole-struct golden regenerates because `aud_volcnt`/`aud_output` are
+  new state (C4), which is expected, not a regression.
 - The stereo-side conflict is resolved once, on the side of real
   hardware, and recorded.
 
