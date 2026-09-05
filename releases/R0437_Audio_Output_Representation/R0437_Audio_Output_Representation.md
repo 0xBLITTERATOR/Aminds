@@ -1,8 +1,12 @@
 # R0437 — Platform Output: Paula's audio output representation
 
-**Status:** OPEN — Gate 0 complete, Gate 1 (ADR-0045) drafted, ratified in
-advance by Francesco ("emendo/ratifica, procedi", 2026-09-05); blind Opus
-Gate 2 review pending, then Gate 3–5. **Milestone:** Platform Output
+**Status:** **FROZEN (Gate 5), 2026-09-05.** Gates 0–5 complete. ADR-0045
+ratified by Francesco and implemented per D1–D6; merged to main. Host
+`verify` **28,636 / 0** (baseline 28,608 + 28 new; every ADR-0029 audio
+observable byte-identical). No HAL boundary / no Pi 4 audio device (D5) —
+no bare-metal step for this release. Clean ADR text; attempt +
+investigation trail in `docs/adr_history.md`. Validation:
+`tests/host/validation_report.md`. **Milestone:** Platform Output
 (Roadmap v1.4), the "heard" half after R0436's "seen" half. **ADR:**
 ADR-0045 (the DAC path: penhi byte selection, volume, stereo sides),
 amending ADR-0029 in place. **Model policy:** Opus for Gates 2 and 3 (new

@@ -1595,6 +1595,37 @@ target_link_libraries(test_audio_quiescence PRIVATE aminds_machine)
 target_compile_definitions(test_audio_quiescence
     PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
 
+# R0437 - Platform Output: PAULA'S AUDIO OUTPUT REPRESENTATION
+# (ADR-0045, ratified by Francesco in advance; Gate 2 attempt 3 PASS
+# WITH CONDITIONS). ADR-0029 built Paula's four audio state machines but
+# stopped at the DAC - aud_outbuf/aud_vol were STORED AND NOT CONSUMED.
+# This release completes the machine-side output representation, the
+# audio analogue of am_chipset_display_line: the penhi-selected signed
+# sample byte (aud_outsample) stored at two arc instants, and
+# am_chipset_audio_output(), which multiplies it by the volume READ LIVE
+# from AUDxVOL (the deep investigation's finding: volcntrld is the volume
+# COUNTER's raster phase-reset, not a value latch) and reports the fixed
+# stereo side (SRC-4: 0,3 = LEFT; 1,2 = RIGHT).
+#
+# The suite asserts byte selection (high then low, node02D9's samples),
+# the volume math at 0/16/32/48/64 with positive and negative bytes
+# (node00DC/node00D7), the stereo map (node00D9), the LIVE read (a
+# mid-playback AUDxVOL write seen without a DMA restart, D6 obligation
+# 6), reset silence (C2), determinism, and a golden of the accessor's
+# output. The golden is GENERATED FROM THE COMPLETED ENGINE - aud_outsample
+# is new state (C4), not an ADR-0029 observable, so every existing audio
+# golden stays byte-identical while this one is new. --generate <dir> IS
+# the generator; AM_SOURCE_DIR is the test_audio_quiescence precedent
+# (validation machinery only, Manifest Sec 15.7).
+#
+# The oracles are ADR-0045 D1-D4 and its AHRM nodes, node02D9's own
+# printed samples, and arithmetic written here. No external oracle covers
+# it: SingleStepTests and MCL68 are CPU-only and never touch Paula.
+add_executable(test_audio_output tests/machine/test_audio_output.c)
+target_link_libraries(test_audio_output PRIVATE aminds_machine)
+target_compile_definitions(test_audio_output
+    PRIVATE AM_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+
 # R0433 - Real-Time Fidelity Recovery, RTF-3's second release: THE
 # DENISE QUIESCENCE GATE (ADR-0042, ratified 2026-09-04). The release
 # changes nothing a program can observe; its content is an EQUIVALENCE,
@@ -2572,6 +2603,7 @@ add_test(NAME copper COMMAND test_copper)
 add_test(NAME sprite_dma COMMAND test_sprite_dma)
 add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME audio_quiescence COMMAND test_audio_quiescence)
+add_test(NAME audio_output COMMAND test_audio_output)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME display_sink COMMAND test_display_sink)
@@ -2882,6 +2914,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_audio_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Real-Time Fidelity Recovery - the audio quiescence gate: the equivalence at every colour clock, against fifteen goldens the PRE-CHANGE engine wrote - test suite..."
     COMMAND $<TARGET_FILE:test_audio_quiescence>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running Platform Output - the Paula audio output representation: byte selection, the live-volume read, stereo sides and the accessor golden - test suite..."
+    COMMAND $<TARGET_FILE:test_audio_output>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - disk DMA, the double-write arming interlock, the drive boundary and the first memory-writing DMA channel in the model - test suite..."
     COMMAND $<TARGET_FILE:test_disk_dma>
     COMMAND ${CMAKE_COMMAND} -E echo "Running Custom Chipset - the serial UART, the first bit-serial machinery in the model and its first character-stream boundary - test suite..."
@@ -3013,6 +3047,7 @@ add_custom_target(verify
             test_cia_core test_machine_cia test_machine_interrupts
             test_esync_access test_agnus_skeleton test_bitplane_dma
             test_copper test_sprite_dma test_audio_dma test_audio_quiescence
+            test_audio_output
             test_disk_dma
             test_blitter test_denise_playfield test_denise_sprites
             test_denise_collisions test_denise_quiescence

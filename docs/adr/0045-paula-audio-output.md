@@ -1,36 +1,12 @@
 # ADR-0045 — Paula's audio output: the DAC path (byte selection, volume, stereo sides)
 
-- **Status:** **RATIFIED by Francesco in advance, 2026-09-05** ("emendo,
-  procedi" / "ratifica, procedi") — the amendment discharges deferrals
-  ADR-0029 had already pre-committed to the audio-output release, so
-  Francesco authorised the ADR-0029 amendment ahead of the draft and
-  instructed proceeding through the flow without a further ratification
-  pause. A blind Opus Gate 2 review is run as a quality gate: **attempt 1
-  (`releases/R0437_Audio_Output_Representation/docs/gate2_review_attempt1.md`)
-  — FAIL, bounded remediation:** B-1, the DAC must multiply by the
-  volcntrld-LATCHED volume (loaded at `pbufld1` once per word period), not
-  the raw AUDxVOL — the faithful fix ADR-0029 deferred here, which also
-  resolves the recompute-site error and the R0432 quiescence hazard; C1–C6
-  applied. **Attempt 2 — FAIL:** B-2, my attempt-1 fix put `volcntrld`
-  on the steady `011→010` arc with a fabricated "ADR-0029's table"
-  citation (§6.4); ADR-0029's table has it on the entry arcs only. Struck,
-  and the underlying "when is volume sampled" question routed to
-  `gate-deep-investigation` (`deep_investigation_volume_cadence.md`), which
-  resolved it against primary sources: the DAC reads AUDxVOL **live**
-  (`volcntrld` = counter phase-reset), so the model uses a live register
-  read, drops the latch, and **ADR-0029's arc table is unchanged — no
-  re-ratification, within the pre-ratification of "the DAC path".**
-  **Attempt 3 — PASS WITH CONDITIONS:** both prior blockers confirmed
-  closed and every citation re-verified against primary source; the one
-  condition C1 (sweep D6/Consequences to the live-read vocabulary — a
-  blast-radius miss) applied, no 4th attempt required. Gate 2 passed; no
-  ADR-0029 amendment; proceeding to Gate 3 under Francesco's
-  pre-ratification. The review trail and remediation move to
-  `releases/R0437_Audio_Output_Representation/docs/adr_history.md` at Gate
-  5 (the ratified-ADR-text discipline). **Model, read from the settings
-  files:** project `.claude/settings.json` — `permissions` only; user
-  file — `"model": "opus"` (Gate 0 escalates Gates 2 and 3 to Opus, a new
-  mechanism).
+- **Status:** **RATIFIED by Francesco, 2026-09-05** ("emendo, procedi" /
+  "ratifica, procedi"); **FROZEN (Gate 5) 2026-09-05** with R0437. Three
+  blind Opus Gate 2 reviews (attempts 1–2 FAIL→remediated, attempt 3 PASS
+  WITH CONDITIONS) and a Fable deep investigation of the volume cadence are
+  recorded in `releases/R0437_Audio_Output_Representation/docs/adr_history.md`.
+  Release document:
+  `releases/R0437_Audio_Output_Representation/R0437_Audio_Output_Representation.md`.
 - **Date:** 2026-09-05.
 - **Release:** R0437 (Platform Output — Paula's audio output
   representation). Gate 0 record:
@@ -81,9 +57,8 @@ exactly the model's existing `penhi` (state 010 self = high byte, 011 self
 AUDxVOL is a 6-bit register, values 64..0 — 65 levels — **linear in
 amplitude** (node00DC Table 5-2: 64 = 0 dB, 32 = −6 dB, 16 = −12 dB, so
 amplitude ∝ volume/64). **The DAC reads the volume LIVE, not a latch**
-(`deep_investigation_volume_cadence.md`, resolving Gate 2 attempt 1's B-1
-which had wrongly proposed a value latch, and attempt 2's B-2 open
-question): `volcntrld` reloads the volume **counter** — a 64-slot raster
+(`deep_investigation_volume_cadence.md`): `volcntrld` reloads the volume
+**counter** — a 64-slot raster
 phase reset — **not** the volume value; AUDxVOL is a ones/zeros duty
 pattern read live every 64-colour-clock raster cycle (AHRM node0017: bit 6
 "64 ones, no zeros", bits 5-0 "111111 = 63 1s, one 0"), and node00F2's
@@ -111,12 +86,12 @@ established big-endian chip read (`am_memory_storage_read16`), making the
 
 `am_chipset_t` gains one per-channel working field: `aud_outsample[4]`
 (int8, the `penhi`-selected signed sample byte). It is stored **inside
-`aud_tick` at exactly two arc instants (C1, C7)**: (i) at `pbufld1` a new
+`aud_tick` at exactly two arc instants**: (i) at `pbufld1` a new
 word has just been loaded into `aud_outbuf` and state 010 (`penhi`) will
 output its **high** byte, so store `(int8)(aud_outbuf >> 8)`; (ii) at the
 010→011 `penhi` flip, state 011 outputs the **low** byte, so store
 `(int8)(aud_outbuf & 0xFF)`. **The byte is selected explicitly from
-`aud_outbuf` per instant (C7), not by reading `aud_state` mid-arc**
+`aud_outbuf` per instant, not by reading `aud_state` mid-arc**
 (`aud_pbufld1` runs before the state field is updated and is shared across
 arcs, so the store is gated to the specific arc). No arc, counter, timing
 or interrupt of ADR-0029 changes; `volcntrld` remains the counter
@@ -125,7 +100,7 @@ phase-reset it already is (no value latch added — D2). A new accessor
 clamp(aud_vol, 0..64)` computed **with the volume read LIVE at call time**
 (so volume envelopes track within ≤ 64 CCK, D2), together with the stereo
 sides (D4) — the audio analogue of `am_chipset_display_line`.
-**Idle/disabled channels (C6):** `aud_outsample` holds its last stored
+**Idle/disabled channels:** `aud_outsample` holds its last stored
 byte (waveform sample-and-hold — a quiescent channel is never re-stored,
 so R0432's `aud_quiet` gate is untouched); the accessor still multiplies
 by the live volume and never forces zero, so a later sink is not handed an
@@ -158,24 +133,24 @@ delivery or DMA.
 ### D6 — Gate 3 bounds and Gate 4 obligations
 
 **Files:** `src/machine/am_chipset.c` (the `aud_outsample` byte store at
-the two arc instants of D3/C1/C7 — high byte at `aud_pbufld1`, low byte at
-the 010→011 flip — and the live-volume accessor), `include/aminds/am_chipset.h`
+the two arc instants of D3 — high byte at `aud_pbufld1`, low byte at the
+010→011 flip — and the live-volume accessor), `include/aminds/am_chipset.h`
 (the single `aud_outsample[4]` int8 field, the accessor and its output
-struct), the reset path (**C2:** `aud_outsample` zero-initialised
-alongside `aud_vol`/`aud_outbuf`, so a reset machine reports silence),
+struct), the reset path (`aud_outsample` zero-initialised alongside
+`aud_vol`/`aud_outbuf`, so a reset machine reports silence),
 `docs/adr/0029-audio-dma.md` (annotated: the DAC bundle discharged — via a
 LIVE register read, `volcntrld` left as the counter phase-reset it is, arc
 table unamended — and SRC-4 discharged), the release folder,
 `tests/machine/` (a new suite + a golden of the output representation).
 **No `aud_volcnt` and no stored product**: the volume is read live in the
-accessor (D2/D3), not latched. **Blast radius (C5):** the one added
+accessor (D2/D3), not latched. **Blast radius:** the one added
 working field is covered automatically by `machine_state_equal`'s
 whole-struct memcmp (the header's memcmp-coverage comments,
 `am_chipset.c:214-228`) — no determinism plumbing to add. **No change** to
 any arc, counter, interrupt, attach path, or DMA. **Obligations:** (1) the
 four audio suites and R0432's `aud_quiet` gate unchanged and green — every
 ADR-0029 *observable* is byte-identical (the byte store is additive and
-state-neutral); (2) **golden scope (C4):** cross-instance determinism
+state-neutral); (2) **golden scope:** cross-instance determinism
 memcmps are unaffected (both instances store the same new byte), while any
 whole-struct golden legitimately changes once `aud_outsample` is non-zero
 and is regenerated from the completed engine — `aud_outsample` is by
@@ -184,7 +159,7 @@ checked at 0, 16, 32, 48, 64 against node00DC; (4) the stereo map asserted
 (0,3=L; 1,2=R); (5) determinism; (6) a golden of the accessor's output
 (`aud_outsample × live volume`) across a known waveform + volume
 reproduces byte-for-byte, **and a mid-playback `AUDxVOL` change is
-witnessed to take effect without DMA restart** (O-3, the live-read proof).
+witnessed to take effect without DMA restart** (the live-read proof).
 
 ## Alternatives considered and rejected
 
@@ -203,8 +178,8 @@ witnessed to take effect without DMA restart** (O-3, the live-read proof).
 - **(D) Apply the low-pass filter / saturation now.** Rejected: the
   filter (node00EE) is a later concern and `signed_byte × volume` cannot
   overflow int16, so no saturation is needed.
-- **(E) A volcntrld-loaded volume VALUE latch (attempt 1's B-1
-  proposal).** Rejected by `deep_investigation_volume_cadence.md`:
+- **(E) A volcntrld-loaded volume VALUE latch.** Rejected (the deep
+  investigation, `deep_investigation_volume_cadence.md`):
   `volcntrld` reloads the volume COUNTER (a raster phase reset), not the
   value; the DAC reads AUDxVOL live. A value latch loaded only at the
   entry arcs would freeze volume at channel start and break volume
@@ -223,8 +198,8 @@ witnessed to take effect without DMA restart** (O-3, the live-read proof).
   audio HAL trigger passes to the next release.
 - No ADR-0029 *observable* changes: arcs, counters, interrupts and the
   four audio suites are byte-identical; the byte store is additive. Any
-  whole-struct golden regenerates because `aud_outsample` is new state
-  (C4), which is expected, not a regression.
+  whole-struct golden regenerates because `aud_outsample` is new state,
+  which is expected, not a regression.
 - The stereo-side conflict is resolved once, on the side of real
   hardware, and recorded.
 

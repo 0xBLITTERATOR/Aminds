@@ -1797,6 +1797,38 @@ typedef struct am_chipset {
     uint8_t  aud_datpend[4];
 
     /*
+     * R0437 (ADR-0045 D3) - THE DAC's SELECTED OUTPUT BYTE, one per
+     * channel: the penhi-picked 8-bit SIGNED sample (node00DA/node00D7,
+     * -128..+127). Stored at exactly two arc instants inside aud_tick
+     * (D3/C1/C7): the HIGH byte at pbufld1 - a fresh word is in
+     * aud_outbuf and state 010 will output it, and all three pbufld1
+     * arcs set aud_state := 010 immediately after - and the LOW byte at
+     * the 010->011 flip, where state 011 begins outputting the same
+     * word's second sample. The byte is selected EXPLICITLY from
+     * aud_outbuf per instant, NEVER by reading aud_state mid-arc:
+     * aud_pbufld1 runs BEFORE aud_state is updated and is shared across
+     * arcs, so an aud_state-driven pick would be off by one (C7).
+     *
+     * THE VOLUME IS NOT STORED HERE. am_chipset_audio_output reads
+     * AUDxVOL LIVE at call time (D2/D3): the deep investigation
+     * established that volcntrld is the volume COUNTER's raster
+     * phase-reset, not a value latch, so a mid-playback AUDxVOL write
+     * and an attach-volume delivery both take effect within the
+     * hardware's <=64-CCK raster (node00E7 tremolo, RKM node0035
+     * ADCMD_PERVOL) - which a stored product would break. No aud_volcnt
+     * field and no stored product exist, by that finding.
+     *
+     * A quiescent channel is NEVER re-stored (its arcs do not run -
+     * R0432's aud_quiet gate is untouched), so it holds its last byte:
+     * the faithful waveform sample-and-hold (C6). The whole-struct
+     * memcmp of the determinism suites covers this field for nothing
+     * (C5): it is new machine state, so a whole-struct golden
+     * legitimately regenerates once it is non-zero (C4), while every
+     * ADR-0029 observable stays byte-identical.
+     */
+    int8_t   aud_outsample[4];
+
+    /*
      * R0432 (ADR-0041 Decision 1) - THE QUIESCENCE MASK: bit x set iff
      * channel x is QUIESCENT, which is DEFINED as
      *
@@ -3463,6 +3495,53 @@ am_status_t am_chipset_beam_read(const am_chipset_t *chipset,
  */
 am_status_t am_chipset_display_line(const am_chipset_t *chipset,
                                     am_display_line_t *out);
+
+/*
+ * R0437 (ADR-0045) - PAULA'S AUDIO OUTPUT REPRESENTATION, the audio
+ * analogue of am_display_line: the machine-side, consumable per-channel
+ * output sample and its fixed stereo side. A later Platform Output
+ * release's HAL audio sink and Pi 4 audio device consume it and fire
+ * the ADR-0008 audio HAL trigger - NOT here (D5).
+ *
+ * `sample[x]` is the signed DAC output: aud_outsample[x] (the penhi-
+ * selected 8-bit signed byte, D1) times the volume read LIVE from
+ * AUDxVOL at call time (D2/D3), clamped to Paula's 0..64 range. The
+ * clamp min(AUDxVOL & 0x7F, 64) IS node0017's bit-6 decode - bit 6
+ * forces 64, bits 5-0 give 0..63 - equal for every input (No Magic
+ * Sec 7.2). Range -128*64 = -8192 .. +127*64 = +8128, which cannot
+ * overflow int16, so no saturation (alt D). Reading the volume live is
+ * what makes volume envelopes/tremolo (node00E7, RKM node0035
+ * ADCMD_PERVOL) track without a DMA restart.
+ *
+ * `side[x]` is the FIXED Amiga stereo assignment (SRC-4, node00D9 as
+ * adjudicated on Historical Fidelity, Sec 7.3 #1): channels 0 and 3 ->
+ * LEFT, channels 1 and 2 -> RIGHT. The web AHRM's R-L-L-R is a recorded
+ * web-edition error; the printed manual (HRM 1e, 6th print, 1988,
+ * p.136) and real hardware are 0,3 = LEFT. A later mixing/sink release
+ * consumes this and MUST NOT re-decide it (ADR-0029).
+ *
+ * This is a PURE READ: it mutates no machine state and recomputes no
+ * arc (the am_chipset_display_line "READS the fact" discipline). An
+ * idle/disabled channel reports its held byte times the live volume -
+ * never a forced zero (C6); whether an off channel's DAC gates to
+ * silence is a disclosed residual for the audible-output release.
+ *
+ * Params: chipset - must be initialized. out - MANDATORY (never NULL),
+ *         untouched on any error.
+ * Returns: AM_OK, AM_ERROR_INVALID_ARGUMENT, AM_ERROR_NOT_INITIALIZED.
+ */
+typedef enum am_audio_side {
+    AM_AUDIO_SIDE_LEFT  = 0,
+    AM_AUDIO_SIDE_RIGHT = 1
+} am_audio_side_t;
+
+typedef struct am_chipset_audio_output {
+    int16_t sample[4];   /* signed DAC output, -8192..+8128           */
+    uint8_t side[4];     /* am_audio_side_t: 0,3 = LEFT; 1,2 = RIGHT  */
+} am_chipset_audio_output_t;
+
+am_status_t am_chipset_audio_output(const am_chipset_t *chipset,
+                                    am_chipset_audio_output_t *out);
 
 /*
  * One colour clock of chipset participation - step (2) of the machine's

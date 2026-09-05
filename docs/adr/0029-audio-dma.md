@@ -270,6 +270,15 @@ storage reads, counters, interrupts, and the attach dataflow.
    PAIRED with SRC-4's stereo-side resolution which that release
    also owns. Francesco's acknowledgment of this re-pointing is
    suspended at his instruction, flagged in the state file.
+   **[R0437 2026-09-05, ADR-0045 D5:** the DAC path is now CONSUMED
+   into a machine-side representation (`am_chipset_audio_output()`,
+   the audio analogue of `am_chipset_display_line`), and SRC-4 is
+   discharged, but the ADR-0008 HAL trigger STILL has not fired —
+   R0437 builds no HAL boundary and no Pi 4 audio device. The
+   trigger re-points once more, now to the next Platform Output
+   release (the HAL audio sink on the ADR-0044 display-sink pattern
+   plus the Pi 4 audio device), which consumes this representation
+   and is where the trigger actually fires.**
 
 9. **THE SECOND WORD'S REQUEST — the Agnus pipeline decision
    (attempt 2's B-2), REVISED at rev 4 (attempt 3's B-5/B-6 — the
@@ -388,9 +397,23 @@ storage reads, counters, interrupts, and the attach dataflow.
   readings; trigger: bus-trace-level audio evidence; owner: the
   milestone release flow), CC-23 (IDLE=0; trigger: hardware
   evidence; owner: flow), SRC-4 (stereo sides; trigger: the
-  bare-metal audio-output release; owner: that release), the DAC
+  bare-metal audio-output release; owner: that release —
+  **DISCHARGED at R0437, ADR-0045 D4, 2026-09-05: 0 and 3 = LEFT, 1
+  and 2 = RIGHT, on Historical Fidelity (§7.3 #1); the web AHRM's
+  R-L-L-R is the recorded web-edition error, the printed HRM 1e
+  p.136 and real hardware win**), the DAC
   stored-not-consumed bundle (aud_outbuf/aud_vol consumption;
-  trigger: the same output release; owner: that release), ADKCON
+  trigger: the same output release; owner: that release —
+  **DISCHARGED at R0437, ADR-0045 D1-D3, 2026-09-05: the
+  penhi-selected signed byte is stored in `aud_outsample` at the two
+  arc instants and `am_chipset_audio_output()` multiplies it by
+  AUDxVOL read LIVE. The volume consumption is a live register read,
+  NOT a latch: the deep investigation established that `volcntrld`
+  reloads the volume COUNTER's raster phase, not the value, so this
+  ARC TABLE IS UNAMENDED and correct as ratified — `volcntrld`
+  stays on the two entry arcs only, its "no volume counter exists"
+  markers remain literally true, and mid-playback volume envelopes
+  (node00E7, RKM node0035) track without a DMA restart**), ADKCON
   disk bits (trigger: the disk release; owner: it), ADKCON bit 11
   (trigger: the serial release; owner: it), **SRC-5** (the 010→011
   attach-interrupt gate: literal print vs symmetry; trigger:

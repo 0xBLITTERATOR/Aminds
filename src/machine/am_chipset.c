@@ -623,6 +623,19 @@ am_status_t am_chipset_reset(am_chipset_t *chipset)
     chipset->aud_outbuf[1] = 0u;
     chipset->aud_outbuf[2] = 0u;
     chipset->aud_outbuf[3] = 0u;
+    /*
+     * R0437 (ADR-0045 C2): the selected output byte zero-initialised
+     * alongside aud_vol/aud_outbuf, so a reset machine reports silence
+     * (am_chipset_audio_output returns 0 x live-volume = 0). init takes
+     * its zero from the whole-struct memset - 0 is the canonical value,
+     * so no init line is needed - but reset may not memset (initialized
+     * must survive), so it is written explicitly here, the file's
+     * discipline for every audio field above.
+     */
+    chipset->aud_outsample[0] = 0;
+    chipset->aud_outsample[1] = 0;
+    chipset->aud_outsample[2] = 0;
+    chipset->aud_outsample[3] = 0;
     chipset->aud_state[0] = (uint8_t)AM_CHIPSET_AUD_IDLE;
     chipset->aud_state[1] = (uint8_t)AM_CHIPSET_AUD_IDLE;
     chipset->aud_state[2] = (uint8_t)AM_CHIPSET_AUD_IDLE;
@@ -4710,6 +4723,19 @@ static void aud_attach(am_chipset_t *chipset, unsigned channel, int period)
 static void aud_pbufld1(am_chipset_t *chipset, unsigned channel)
 {
     chipset->aud_outbuf[channel] = chipset->aud_dat[channel];
+    /*
+     * R0437 (ADR-0045 D3/C1/C7): the freshly loaded word's HIGH byte is
+     * the sample state 010 will output. All three aud_pbufld1 call
+     * sites set aud_state := AM_CHIPSET_AUD_OUT_HI (010) immediately
+     * after this returns, so storing the high byte here is correct for
+     * every one of them. The byte is selected EXPLICITLY from aud_outbuf
+     * - not by reading aud_state, which is still the PRE-arc value at
+     * this instant (C7's off-by-one). node00DA: the first sample is at
+     * the lowest byte address, and the chip word read is big-endian, so
+     * the high byte is the first sample (D1). Signed 8-bit (node00D7).
+     */
+    chipset->aud_outsample[channel] =
+        (int8_t)(chipset->aud_outbuf[channel] >> 8);
     aud_attach(chipset, channel, 0);
 }
 
@@ -4978,6 +5004,14 @@ static void aud_arc(am_chipset_t *chipset, unsigned channel, int *changed)
                 aud_ir(chipset, channel, changed);              /* SRC-5 */
             }
         }
+        /*
+         * R0437 (ADR-0045 D3/C1/C7): state 011 begins outputting the
+         * SAME word's LOW byte (its second sample). This arc runs no
+         * pbufld1, so aud_outbuf is unchanged since the high-byte store;
+         * the byte is selected explicitly from it, not from aud_state.
+         */
+        chipset->aud_outsample[channel] =
+            (int8_t)(chipset->aud_outbuf[channel] & 0xFFu);
         chipset->aud_percnt[channel] = chipset->aud_per[channel];
         chipset->aud_state[channel] = (uint8_t)AM_CHIPSET_AUD_OUT_LO;
         return;
@@ -7872,6 +7906,53 @@ am_status_t am_chipset_display_line(const am_chipset_t *chipset,
     out->sprites = chipset->den_spr[done];
     out->units = chipset->den_done_units;
     out->vpos = chipset->den_done_vpos;
+    return AM_OK;
+}
+
+/*
+ * R0437 (ADR-0045) - PAULA'S AUDIO OUTPUT REPRESENTATION. See the
+ * am_chipset_audio_output declaration in am_chipset.h for the full
+ * derivation. A PURE READ, the display_line "READS the fact"
+ * discipline: no state is mutated and no arc is recomputed.
+ */
+am_status_t am_chipset_audio_output(const am_chipset_t *chipset,
+                                    am_chipset_audio_output_t *out)
+{
+    /*
+     * SRC-4 (ADR-0045 D4, node00D9 as adjudicated on Historical
+     * Fidelity): the FIXED per-channel side - 0 and 3 LEFT, 1 and 2
+     * RIGHT. The printed manual and real hardware win over the web
+     * edition's R-L-L-R.
+     */
+    static const uint8_t k_side[4] = {
+        (uint8_t)AM_AUDIO_SIDE_LEFT,   /* channel 0 */
+        (uint8_t)AM_AUDIO_SIDE_RIGHT,  /* channel 1 */
+        (uint8_t)AM_AUDIO_SIDE_RIGHT,  /* channel 2 */
+        (uint8_t)AM_AUDIO_SIDE_LEFT    /* channel 3 */
+    };
+    unsigned x;
+
+    if (chipset == NULL || out == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!chipset->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    for (x = 0u; x < 4u; x++) {
+        /*
+         * The volume is read LIVE (ADR-0045 D2/D3): AUDxVOL is not a
+         * DAC-side value latch, so a mid-playback write or an
+         * attach-volume delivery is visible here at once. The clamp
+         * min(v & 0x7F, 64) IS node0017's bit-6 decode (bit 6 forces
+         * 64, bits 5-0 give 0..63) - equal for every input, so either
+         * spelling is faithful (No Magic Sec 7.2).
+         */
+        uint16_t masked = (uint16_t)(chipset->aud_vol[x] & 0x7Fu);
+        int vol = (masked > 64u) ? 64 : (int)masked;
+
+        out->sample[x] = (int16_t)((int)chipset->aud_outsample[x] * vol);
+        out->side[x] = k_side[x];
+    }
     return AM_OK;
 }
 
