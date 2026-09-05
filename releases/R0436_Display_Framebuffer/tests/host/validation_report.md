@@ -1,0 +1,68 @@
+# R0436 — Gate 4 validation report (the display framebuffer)
+
+**Verdict: PASS (host).** The HAL display-sink boundary (ADR-0044) is
+implemented, the host mock proves the model-side path, and the
+off-by-default bit-identity invariant holds. The Pi 4 VideoCore
+framebuffer code is built in the cross toolchain but is NOT
+hardware-validated — that bring-up and its measurements are Francesco's
+Bare-Metal Target Validation (§34.5), handed off.
+
+## Independent verify (main session, re-run)
+
+- **Host `verify`: 28,608 PASS / 0 FAIL.** Baseline before R0436 was
+  28,567 / 0. Delta **+41**, fully accounted: +40 new host-mock checks
+  (`test_display_sink`) + 1 new discipline check (`check_bus_discipline.sh`
+  check 5). **28,608 − 41 = 28,567 — every prior suite bit-identical**,
+  because the sink is NULL by default (`am_bus_init`); this is the
+  load-bearing off-by-default invariant, and it holds.
+- **Cross build (`build-rpi4`): green** with the R0435 flags
+  (`-O3 -mcpu=cortex-a72 -flto`); `kernel8.img` 504,632 bytes. Cross
+  boot-image `verify` green: entry point, no FP/SIMD, `.bss`/stack bounds,
+  no undefined symbols, the three LTO-inlined libc symbols (memset/memcpy/
+  snprintf) accounted, and the R0375 frozen guest hash unchanged.
+- The `am_machine_t` struct-size assertion (R0398/F-3) and `mmu.h` figure
+  moved 1,319,000 → 1,319,008 (one pointer — the display-sink field),
+  caught inside `verify`, working as intended.
+
+## Obligations (ADR-0044 D6) — disposition
+
+1. **Host `verify` unchanged with no sink attached** — MET (28,567
+   bit-identical; the "freshly composed machine has NO display sink"
+   assertion passes).
+2. **The mock receives every line of a frame, borrowed pointers valid,
+   reconstructed frame byte-identical to the published Display
+   Representation** — MET: per-line delivery with `vpos` walking
+   0,1,2,… (nothing dropped or duplicated); the C-DN8 copy window proven
+   (the mock's last copied line is byte-identical — colour, code, sprites
+   — to `am_chipset_display_line`).
+3. **The sink NULL by default, asserted** — MET.
+4. **The Pi 4 framebuffer bring-up and Denise's picture on screen** —
+   OWED to Francesco's bare-metal step (§34.5): the channel-8 mailbox tag
+   sequence, the returned base/pitch/geometry, and cache/bus-address
+   coherency are the D4 VERIFY items. Code built, not run on hardware,
+   not simulated as run.
+5. **The Platform-Output per-frame cost this adds** — OWED: measured on
+   the target under the frozen R0375 method with the framebuffer live;
+   this is the measurement the RTF-3-closure condition
+   (`attribution.md` §12) requires before RTF-3 closes. If it erodes the
+   busy machine below 1.25×, RTF-3 closure suspends and E1's evaluation
+   opens (Francesco's condition, 2026-09-05).
+
+## Gate-3 design notes — verified implemented
+
+- Sink fires only on an `AM_OK` tick — confirmed at the `enter_one_cck`
+  call site.
+- `on_line` before `on_frame` at the field wrap — proven by the mock
+  (every 'F' preceded by an 'L'; the pre-frame line is a field-bottom
+  line).
+- The zero-`units` startup line suppressed — proven ("NO zero-units line
+  was ever delivered").
+
+## Discipline guard (check 5) — audited
+
+The greppable predicate `am_chipset_display_line(` appears in
+`src/machine/*.c` only in `am_bus.c` is enforced by a comment-stripped,
+directory-swept check that FAILS LOUDLY if the stripper is unavailable
+(R0387 discipline). `am_bus.c` (the licensed caller) and `am_chipset.c`
+(the defining TU, M-25 exclusion) are excluded; every other machine TU is
+swept. Green.

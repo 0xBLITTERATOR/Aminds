@@ -90,6 +90,19 @@ of not scaffolding structure ahead of genuine need).
 
 ## Future Implications
 
+> **Trigger FIRED and the interface DISCHARGED for video by ADR-0044
+> (R0436, 2026-09-05, ratified by Francesco).** The deferred abstract
+> HAL interface below was designed at R0436's Gate 2 as the **HAL display
+> sink** (`am_display_sink.h`): a per-completed-line callback boundary
+> invoked from the bus (`am_bus.c`), NULL by default, with a Pi 4
+> VideoCore-mailbox framebuffer implementation and a host mock — exactly
+> the "abstract HAL interface + host-side mock … per Manifest §14.4" this
+> section required. Display output, not audio, fired the trigger first
+> ("the first Release that gives a real emulation-core component … an
+> actual reason to call a platform service"); ADR-0029 D8's re-pointing
+> to the audio-output release stands for the AUDIO half, which gets its
+> own sink behind the same pattern in a later Platform Output release.
+
 > **Trigger RE-POINTED by ADR-0029 D8 (2026-08-28), acknowledged by
 > Francesco in writing the same day:** R0413 (Paula's audio DMA) did
 > NOT fire this section's revisit trigger — it gives audio no output

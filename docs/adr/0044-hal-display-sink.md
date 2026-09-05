@@ -1,40 +1,11 @@
 # ADR-0044 — The HAL display sink: the Platform Output boundary for video
 
-- **Status:** **RATIFIED by Francesco, 2026-09-05** ("ratifico"), after
-  two blind Opus Gate 2 reviews (attempt 1 FAIL→remediated, attempt 2
-  PASS WITH CONDITIONS, all conditions applied). Proceeding to Gate 3
-  (implementation, Opus per the Gate 0 dependency analysis), Gate 4, Gate
-  5. The clean decisions/alternatives/consequences text and the move of
-  this attempt history to `releases/R0436_Display_Framebuffer/docs/adr_history.md`
-  are produced at Gate 5 (the project's ratified-ADR-text discipline).
-  History below retained until then. *(Gate 1 draft 2026-09-05; revised
-  the same day after Gate 2 attempt 1* — blind Opus,
-  `releases/R0436_Display_Framebuffer/docs/gate2_review_attempt1.md`,
-  FAIL with bounded remediation: B1 the call site was placed in the
-  machine layer "at den_tick's hpos==0", which is unreachable from the
-  instruction-grained `am_machine_step` — the line completes inside the
-  bus's per-CCK loop, so the sink is a NULL-guarded per-CCK hook on
-  `am_bus_t`, the R0396 trace-hook shape, and "no src/machine engine
-  change" is corrected to "one optional hook in `am_bus.c`"; B2 the
-  "mailbox proven in-repo (guest.c)" claim was false — `guest.c` on main
-  reads the clock through the ARM generic timer, and the mailbox client
-  lives only in the research-branch RTF instruments, so the mailbox is a
-  bring-up VERIFY, not proven in the shipped tree; C1–C5 applied). **Gate 2 attempt 2** (blind Opus,
-  `releases/R0436_Display_Framebuffer/docs/gate2_review_attempt2.md`):
-  **PASS WITH CONDITIONS** — both blockers re-verified closed against the
-  code (B1: the per-CCK bus hook reaches the completed line exactly once
-  and the layering is clean; B2: no mailbox client in the shipped tree),
-  two documentation/guard conditions applied (attempt-2 C1: the release
-  doc's exclusions swept to the corrected bus-edge placement; attempt-2
-  C2: the discipline guard made greppable via the single licensed
-  `am_chipset_display_line` caller), and three non-blocking Gate 3 notes
-  recorded. **Handed to Francesco for ratification — the one hard stop
-  (§6.3: a HAL boundary is never modified unilaterally).** **Model, read
-  from the settings files:** project `.claude/settings.json` —
-  `permissions` only; user file — `"model": "opus"` (Gates 0/1 on Opus,
-  a rule-13 deviation recorded under rule 14; Gate 0 escalates Gates 2
-  and 3 to Opus — a new HAL boundary). Release document:
-  `releases/R0436_Display_Framebuffer/R0436_Display_Framebuffer.md`.
+- **Status:** **RATIFIED by Francesco, 2026-09-05** ("ratifico");
+  **FROZEN (Gate 5) 2026-09-05** with R0436. Two blind Opus Gate 2
+  reviews (attempt 1 FAIL→remediated, attempt 2 PASS WITH CONDITIONS) and
+  the Gate 3 design notes and deviations are recorded in
+  `releases/R0436_Display_Framebuffer/docs/adr_history.md`. Release
+  document: `releases/R0436_Display_Framebuffer/R0436_Display_Framebuffer.md`.
 - **Date:** 2026-09-05.
 - **Release:** R0436 (Platform Output, release 1). Gate 0 record:
   `releases/R0436_Display_Framebuffer/docs/research_gate0.md` — F-PO1–F-PO5.
@@ -48,13 +19,12 @@
   (HAL boundaries), §6.3 (architectural authority), §34.5/§34.7
   (validation, observability); Exec v1.4 §4.4 and `ANNEX_Reactivity_Mechanisms.md`
   §A.2 (the deferred pacing decision); the BCM2711 VideoCore mailbox property interface — documented (the
-  firmware property-interface reference and the peripherals datasheet)
-  and used by the RTF research instruments on the `research/rt-fidelity`
-  branch, but **NOT present in the shipped tree** (`guest.c` on main
-  reads the clock through the ARM generic timer `cntpct_el0`, not the
-  mailbox — *attempt 1: B2* corrected "proven in-repo"): the framebuffer
-  mailbox sequence is wholly a bring-up VERIFY (D4). Emu68/WinUAE not
-  consulted.
+  firmware property-interface reference and the peripherals datasheet),
+  used by the RTF research instruments on the `research/rt-fidelity`
+  branch, but NOT present in the shipped tree (`guest.c` on main reads the
+  clock through the ARM generic timer `cntpct_el0`, not the mailbox): the
+  framebuffer mailbox sequence is wholly a bring-up VERIFY (D4).
+  Emu68/WinUAE not consulted.
 
 ## Context
 
@@ -93,7 +63,7 @@ typedef struct am_display_sink {
 `on_frame` carries only `ctx` in this release (the buffer is single, D3,
 so the frame boundary needs no payload here). Whether the pacing release
 needs field parity (even/odd interlace) and field length at the boundary
-is left open and NAMED as accepted rework (*attempt 1: C5*): if it does,
+is left open and NAMED as accepted rework: if it does,
 `on_frame` gains those arguments then, an ADR-0008-style signature
 extension, not a surprise mid-implementation. The interlace field
 alternation reaches framebuffer rows at the pacing release; this release
@@ -103,7 +73,7 @@ The struct shape is the input bridge's (`am_input_bridge`'s
 callback-plus-context, ADR-0034 — a shape precedent only); the CALL-SITE
 precedent is the R0396 bus trace hook (D2), because a completed line is
 observable only inside the bus's per-colour-clock loop, not from the
-machine's instruction step (*attempt 1: B1*). The sink is a
+machine's instruction step. The sink is a
 function-pointer boundary the platform implements and the bus invokes. Per-LINE, not per-frame,
 because (a) the Display Representation is a per-line buffer valid only
 until the next line boundary (ADR-0037 C-DN8 — "64 microseconds of
@@ -116,31 +86,31 @@ marks the field boundary for the implementation's own buffer swap.
 
 ### D2 — The bus invokes the sink per completed line; the boundary stays one-directional (§14.2, §14.3, §21.3)
 
-**Corrected at Gate 2 attempt 1 (B1).** A completed line is published
-inside `den_tick` at `hpos == 0`, which is reached only inside the bus's
-per-colour-clock loop (`enter_one_cck` → `am_chipset_tick`); the
-machine's `am_machine_step` is instruction-grained and never sees an
-individual `hpos == 0`, so the draft's "the machine calls the sink at
-that instant" was unimplementable. The sink is therefore a
+A completed line is published inside `den_tick` at `hpos == 0`, reached
+only inside the bus's per-colour-clock loop (`enter_one_cck` →
+`am_chipset_tick`); the machine's `am_machine_step` is instruction-grained
+and never sees an individual `hpos == 0`. The sink is therefore a
 **NULL-guarded hook on `am_bus_t`**, the exact shape of the R0396 bus
-trace hook: `enter_one_cck`, after `am_chipset_tick`, tests
-`timing->hpos == 0` (a line just completed) and, if a sink is attached,
-calls `on_line` with `am_chipset_display_line`'s result — and, when
-`timing->vpos == 0`, `on_frame`. The bus owns the call site (it owns the
-per-CCK loop); the platform owns the implementation; neither the chipset
-nor any engine calls the sink (chipset placement is rejected — §14.2
-layer responsibility, §14.3 no leakage — a participant reaching a HAL
-sink is exactly the coupling those sections forbid). The sink reads only
-`am_chipset_display_line`, which reads only Denise's own buffers, so
+trace hook: `enter_one_cck`, after a successful (`AM_OK`) `am_chipset_tick`,
+tests `timing->hpos == 0` (a line just completed) and, if a sink is
+attached and the accessor yields a valid line, calls `on_line` with
+`am_chipset_display_line`'s result — and, when `timing->vpos == 0`,
+`on_frame` (the line before the frame). The bus owns the call site (it
+owns the per-CCK loop); the platform owns the implementation; neither the
+chipset nor any engine calls the sink (chipset placement is rejected —
+§14.2 layer responsibility, §14.3 no leakage — a participant reaching a
+HAL sink is exactly the coupling those sections forbid). The sink reads
+only `am_chipset_display_line`, which reads only Denise's own buffers, so
 "the display system must not bypass the recreated video hardware model"
 (§21.3) holds by construction. It is OPTIONAL — NULL by default
 (`am_bus_init`), so every existing host suite and the R0375 guest run
 bit-identically with no sink, exactly as the R0396 trace hook does. This
-is one optional call site in `am_bus.c` — **a machine-layer change to the
-bus, not to any engine (chipset/cpu/timing) and not a semantic change**;
-the earlier "no src/machine engine change" is corrected accordingly. The
-wiring is `am_machine_init`'s (ADR-0015 E3, the single wiring site), the
-same place the bus and chipset are wired.
+is one optional call site in `am_bus.c` — a machine-layer change to the
+bus, not to any engine (chipset/cpu/timing) and not a semantic change.
+The platform attaches through a machine-layer helper
+(`am_machine_attach_display_sink`) at `am_machine_init` (ADR-0015 E3, the
+single wiring site), the same place the bus and chipset are wired; the
+helper keeps the HAL sink type out of the machine's own header (§14.3).
 
 ### D3 — The Pi 4 implementation: a VideoCore mailbox framebuffer, free-running (F-PO3)
 
@@ -152,7 +122,7 @@ callbacks map the Display Representation into it (D5). It is
 produces it, no Real-Time Governor, no frame repeat/drop, no drift
 compensation. That is the GOVERNOR deferral Exec §4.4 requires until the
 display path is measured. **The BUFFER policy is not deferred, because a
-draw must have one, and it is stated as a decision (*attempt 1: C3*):
+draw must have one, and it is stated as a decision:
 single-buffered — the sink draws each line directly into the one
 VideoCore framebuffer as it arrives, tearing on scan-out, with no swap
 (`on_frame` is a no-op for the buffer in this release; double-buffering
@@ -196,16 +166,14 @@ attach/detach, and the NULL-guarded per-CCK call at `hpos == 0` in
 `enter_one_cck` — R0396's trace-hook shape; `am_bus_init` NULLs it),
 `src/machine/am_machine.c` (the wiring at `am_machine_init`, E3),
 `tests/check_bus_discipline.sh` (a new check that the display sink is
-reached only from its licensed layer — the outward edge is new and
-`check_bus_discipline.sh` (3) matches only `am_bus_*`/`am_memory_*`
-shapes, so it would not catch a sink call leaking into a participant TU;
-*attempt 1: C2*, tightened at *attempt 2: C1*). The greppable,
-load-bearing predicate is: **`am_chipset_display_line(` appears in
-`src/machine/*.c` only in `am_bus.c`** — the sink reads the completed
-line through that one accessor, which today has zero `src/` callers, so
-the check asserts the single licensed caller and fails the moment a
-participant TU reaches for the line (a function-pointer sink call is not
-greppable, but its one data source is), `src/hal/rpi4/`
+reached only from its licensed layer: `check_bus_discipline.sh` (3)
+matches only `am_bus_*`/`am_memory_*` shapes, so it would not catch a
+sink call leaking into a participant TU, and a function-pointer sink call
+is not greppable by name. The greppable, load-bearing predicate is its
+one data source: **`am_chipset_display_line(` appears in `src/machine/*.c`
+only in `am_bus.c`** — that accessor had zero `src/` callers before this
+release, so the check asserts the single licensed caller and fails the
+moment a participant TU reaches for the line), `src/hal/rpi4/`
 (the framebuffer module, its CMake rows, the wiring in `main.c`),
 `tests/machine/test_display_sink.c` (new, the mock), `CMakeLists.txt`,
 the release folder, ADR-0008 (annotated: the deferred interface
@@ -258,23 +226,6 @@ measured (`attribution.md` §12) — recorded for the pacing release.
   PAL timing and the Stage-5 SMP question are the pacing release's.
 - The first Platform-Output per-frame cost is added, the first component
   the RTF-3-closure condition needs (`attribution.md` §12).
-
-## Gate 3 implementation notes (from Gate 2 attempt 2, non-blocking)
-
-Recorded now so they are not rediscovered mid-implementation; none
-change the boundary:
-
-- **Fire the sink only on an `AM_OK` tick.** `enter_one_cck` returns a
-  status; the `hpos == 0` sink call belongs after the tick has succeeded,
-  so a faulting cycle does not publish a half-formed line.
-- **`on_line` before `on_frame` at the field wrap.** When a tick both
-  completes a line (`hpos == 0`) and wraps the field (`vpos == 0`),
-  deliver the line first, then the frame boundary, so the last line of
-  the field reaches the sink before the frame is signalled.
-- **The zero-`units` startup line.** The first `hpos == 0` after reset,
-  before any real line has been fetched, must not deliver a spurious
-  line; guard on the display-line accessor's own validity, not on
-  `hpos == 0` alone.
 
 ## Future implications
 
