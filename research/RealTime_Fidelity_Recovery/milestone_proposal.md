@@ -142,7 +142,15 @@ before the session.
 > validation report. Opening it is Francesco's decision to spend the
 > one-shot reserve.
 
-### Milestone RTF-2 — The build reserve (build layer only; one target session) — criterion MET in measurement 2026-09-05 (busy 1.30× with `-O3 -mcpu -flto`); waits only on Francesco's decision to open the release
+> **ACCEPTED by Francesco 2026-09-05 (`attribution.md` §12), with a
+> condition on RTF-3's closure:** before RTF-3 is closed, Platform
+> Output is measured on the target with the reserve spent; if it erodes
+> the machine below 1.25× (more than 0.05× of the 0.30× margin above the
+> criterion), RTF-3 closure is suspended and E1's evaluation opens. E1
+> is held, not opened, and is not quantifiable until a per-engine
+> profiling session exists (condition; §12.3).
+
+### Milestone RTF-2 — The build reserve (build layer only) — ACCEPTED 2026-09-05 with the RTF-3-closure condition (busy 1.30× with `-O3 -mcpu -flto`, golden byte-identical)
 
 - **Entry:** RTF-1 complete and the ordering rule answered; Francesco's
   explicit decision to SPEND (this is the one-shot reserve of Roadmap
@@ -221,7 +229,7 @@ before the session.
   zero on a live display or with sound playing — only decode and the
   structural work return anything there).
 
-### Outside the three: next-event scheduling (E1) — an ADR, not a milestone
+### Outside the three: next-event scheduling (E1) — an ADR, not a milestone — HELD 2026-09-05, not quantifiable without a per-engine profiling session (Francesco's condition, `attribution.md` §12.3)
 
 E1 changes how machine time advances (ADR-0013 Decision 1: "advanced
 only by `am_timing_tick`, one CCK per call"; ADR-0015 Decisions 4 and

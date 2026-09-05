@@ -818,3 +818,57 @@ idle in its validation report. It touches no `src/machine/` code, spends
 the reserve Francesco alone may spend, and meets the criterion the whole
 fidelity exercise set. E1 and Platform Output follow on their own ADRs.
 The decision to open it is Francesco's.
+
+## 12. RTF-2 accepted with a condition; E1 held pending data (Francesco, 2026-09-05)
+
+Francesco accepted the RTF-2 recommendation (§11.2) with the conditions
+below, and asked they be formalised in the dossier. Recorded verbatim
+in substance; the reading is his to correct.
+
+### 12.1 The session-5 datum, re-affirmed as the release's basis
+
+The busy machine with the reserve spent (`-O3 -mcpu=cortex-a72 -flto`,
+all three gates, a live display, the Copper and audio) measured
+**29.126 s, 216 ns/CCK, 1.30×** on the reference target — above the
+1.0× floor and the declared 1.25× criterion — and its output is
+**byte-identical to `busy68k.golden`** (only the harness's 38.001/38.000-s
+rounding of the identical 134,784,170-CCK count differs). Bit-exactness
+holds. This is RTF-2's basis and its exit figure, met in advance.
+
+### 12.2 Condition on closing RTF-3 (Francesco's condition 1)
+
+**RTF-3 may not be declared closed until Platform Output —
+rasterisation of the Display Representation, audio output, pacing — is
+measured on the target with the reserve spent.** The margin above the
+floor with the reserve is **0.30×** (1.30× − 1.0×). If Platform Output
+erodes more than **0.05×** of the margin above the criterion — i.e.
+brings the machine **below 1.25×** — then **the closure of RTF-3 is
+suspended and the evaluation of E1 opens.** This is a hard gate on
+RTF-3's closure, owned by the Platform Output measurement and by
+Francesco.
+
+### 12.3 E1 held, opened only on data (Francesco's conditions 2 and 3)
+
+- **E1 (next-event scheduling) is NOT opened now.** It remains in
+  reserve.
+- **E1 is evaluated only if** the Platform Output measurement (§12.2)
+  shows the 0.30× margin insufficient (the machine below 1.25×).
+- **Even then, E1's ADR is not opened before a per-engine profiling
+  session** on the target: PMU-per-function with the engines live, to
+  quantify E1's expected recovery from real data, never from
+  projection.
+- **E1 is not quantifiable today, and the dossier records it as such.**
+  The question "how much is E1 worth to the whole machine" has no answer
+  until a per-active-engine cost profile exists; the session in the
+  bullet above is what would produce it. Every E1 figure in this dossier
+  (§6 Group E, the "ceiling is the whole idle-engine cost" statement) is
+  a bound on an idle machine, not a busy-machine profile, and is not a
+  quantification.
+
+### 12.4 The record (Francesco's condition 4)
+
+Formalised here and in the state file: the session-5 datum (§12.1); the
+RTF-3-closure condition (§12.2); that E1 remains in reserve, not opened
+(§12.3); and the E1-evaluation trigger — **Platform Output erodes the
+margin below 1.25×** (§12.2/§12.3). RTF-2 proceeds under this condition;
+E1 and Platform Output follow on their own ADRs.
