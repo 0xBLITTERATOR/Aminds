@@ -1,10 +1,22 @@
 # ADR-0046 — The HAL audio sink: the Platform Output boundary for audio
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-05). Blind Opus Gate 2
-  review pending, then **Francesco's ratification — the one hard stop
-  (§6.3: a HAL boundary is never modified unilaterally).** This ADR is
+- **Status:** **Proposed — Gate 2 PASS WITH CONDITIONS (attempt 1),
+  conditions applied; HANDED TO FRANCESCO FOR RATIFICATION** (2026-09-05).
+  Blind Opus review
+  (`releases/R0438_Audio_Sink/docs/gate2_review_attempt1.md`): the boundary
+  is sound and faithfully reuses the ADR-0044/ADR-0045 pattern; seven
+  bounded conditions applied — C1 range −8192..+8128; C2 the tap is a
+  STATELESS `timing->cck % 64 == 0` predicate (no new bus state, not a
+  counter); C3 mix by the accessor's published side map, not a hardcoded
+  channel list; C4 the K=64 guarantee restated time-domain (64 < the ~124-CCK
+  min output period), NTSC/PAL figures corrected; C5 the tap gates on
+  `AM_OK`; C6 one underrun policy (hold last sample); C7 the discipline
+  guard excludes the defining TU. **Francesco's ratification — the one hard
+  stop (§6.3: a HAL boundary is never modified unilaterally).** This ADR is
   NOT pre-authorised (unlike ADR-0045, which only discharged ADR-0029's
-  pre-committed deferrals): it proposes a genuinely new HAL boundary.
+  pre-committed deferrals): it proposes a genuinely new HAL boundary. On
+  ratification, the review trail moves to
+  `releases/R0438_Audio_Sink/docs/adr_history.md` at Gate 5.
 - **Date:** 2026-09-05.
 - **Release:** R0438 (Platform Output — the HAL audio sink + Pi 4 audio).
   Gate 0 record: `releases/R0438_Audio_Sink/docs/research_gate0.md` —
