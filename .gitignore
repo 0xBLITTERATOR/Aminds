@@ -1,6 +1,10 @@
 build/
 build-rpi4/
 build_verify/
+build_release/
+build-rp2040/
+sessione.log
+sessione_*.log
 build_verify_configure.log
 build_verify_build.log
 build_verify_run.log
