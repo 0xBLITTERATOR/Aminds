@@ -116,8 +116,37 @@ swept. Green.
     stops when the field wraps — line-aligned edges, exactly one field, no
     wrap. `kernel8.img` rebuilt.
 
+- **Boot 4** — F-TGT3 (field overrun) confirmed FIXED: orange is only at
+  the bottom, colour order correct, right edge perfectly clean. A residual
+  remains:
+  - **F-TGT5 (band-boundary left-edge notch) — characterised; a test-
+    pattern artifact, NOT a display-path defect.** At each band boundary
+    the boundary line's leading pixel(s) at the SCREEN'S LEFT EDGE still
+    carry the previous band's colour, a small notch. Root cause (verified,
+    not guessed): the model has NO COLOR00 write latency (writes apply
+    immediately, `am_chipset.c` COLOR00 handler) and `am_bus_elapse` steps
+    exact CCK, so the notch is the boundary line's first pixel being
+    emitted with the previous COLOR00 *before* the CPU's per-line write
+    lands, made visible because the framebuffer maps the FULL 912-period
+    line including the horizontal border. The right edge is clean (COLOR00
+    does not change there), which confirms the cause. It affects ONLY this
+    synthetic bring-up pattern, which rewrites COLOR00 at every scanline
+    boundary from the CPU; real content (bitplanes through the palette, or
+    a Copper colour-split at a defined point) never does this. A CPU-poke
+    timing tweak cannot win cleanly — writing earlier only moves the notch
+    to the previous line's right edge, because COLOR00 must change
+    somewhere and the border is mapped. The faithful clean bar is a Copper
+    or static-bitplane pattern; and "map the active window vs the full
+    line" is a display-release design decision. Owner/decision: Francesco
+    (freeze-and-document vs. invest in a Copper/bitplane pattern); the
+    line-vs-active-window mapping question travels to the display/pacing
+    release.
+
 **Status:** the display-sink and framebuffer PATH is hardware-validated
-(F-TGT1/F-TGT2 confirmed). D4 closes on the boot-4 capture confirming the
-corrected bring-up pattern (F-TGT3/F-TGT4). The `.preview.jpg` files
+(F-TGT1/F-TGT2/F-TGT3 confirmed; the path renders colour, geometry,
+coherency, `vpos`->row and `units`->columns correctly). The only residual
+is F-TGT5, a cosmetic artifact of the synthetic test pattern, not a
+display-path defect. D4's substantive content is discharged; the F-TGT5
+disposition is Francesco's call. The `.preview.jpg` files
 beside the `.HIF` captures are the embedded full-size JPEG previews,
 extracted so the evidence is viewable without a HEIF decoder.
