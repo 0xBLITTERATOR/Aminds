@@ -265,7 +265,7 @@ int guest_run(am_machine_t *m)
         put_dec_width((ratio_x100 % 100u) / 10u, 0);
         put_dec_width(ratio_x100 % 10u, 0);
         uart0_puts("x real Amiga speed on a Raspberry Pi 4,\n");
-        uart0_puts("built -O2, freestanding AArch64, MMU and both caches enabled.\n");
+        uart0_puts("built -O3 -mcpu=cortex-a72 -flto, freestanding AArch64, MMU and both caches enabled.\n");
     }
 
     if (failures == 0) {

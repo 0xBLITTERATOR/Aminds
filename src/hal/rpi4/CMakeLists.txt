@@ -58,10 +58,23 @@ add_compile_options(
 # echo loop, decisive for a 55,096-line interpreter. R0363 measured -O0
 # running the model 5.3x slower than -O3.
 #
-# -O2 and not -O3, because of -Werror: this code had never met
-# aarch64-none-elf-gcc 15.2 at any optimisation level. Raising it
-# further is a separate, later decision with its own measurement.
-add_compile_options(-O2)
+# R0435 (RTF-2): the R0374 §8 build reserve, SPENT. The Real-Time
+# Fidelity Research measured the busy machine below real time at -O2
+# (0.81×, session 4) and at 1.30× with -O3 -mcpu=cortex-a72 -flto
+# (session 5), above the 1.25× criterion, golden byte-identical.
+# Francesco authorised spending the one-shot reserve 2026-09-05
+# (research/RealTime_Fidelity_Recovery/attribution.md §12). These flags
+# are a §30.11 reproducibility property, and -mcpu binds the image to
+# the Cortex-A72: a Pi 5 (Cortex-A76) image needs its own -mcpu
+# (Roadmap §12's platform boundary in the build). -flto inlines the
+# per-colour-clock path across translation units, which is where an
+# instruction-bound loop (session 3: IPC 2.16, misses ~0) pays; it
+# preserves tests/check_bus_discipline.sh's per-translation-unit sweep
+# (the TUs still exist; only the link sees them together) and it makes
+# three of check_rpi4_boot_image.sh's symbol checks vacuous by
+# inlining, which that script now handles (R0435 D3).
+add_compile_options(-O3 -mcpu=cortex-a72 -flto)
+add_link_options(-O3 -mcpu=cortex-a72 -flto)
 
 # R0374: the machine model, linked into kernel8.img for the first time.
 # src/machine is platform-independent by construction (ADR-0008), so it

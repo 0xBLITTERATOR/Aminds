@@ -113,12 +113,24 @@ else
     "${NM}" -u "${ELF}" 2>/dev/null | sed 's/^/      /'
     FAIL=1
 fi
+# R0435 (RTF-2): under -flto the compiler inlines memset/memcpy/snprintf
+# into their callers, so they lose their standalone symbols and `nm`
+# finds no `T ${f}`. The guarantee this loop exists for - a -nostdlib
+# link must not leave any of them UNRESOLVED - is already given by the
+# "no undefined symbols at all" check above, which runs first and fails
+# on a genuinely missing memset. So a symbol that is neither a local
+# T/t definition NOR undefined has been inlined away, and that is a
+# PASS, not a FAIL; a real unresolved reference still fails the
+# no-undefined check. This restores 14/14 under LTO without weakening
+# the guarantee (D3).
 for f in memset memcpy snprintf; do
     if "${NM}" "${ELF}" 2>/dev/null | grep -qE "^[0-9a-f]+ [Tt] ${f}\$"; then
         echo "  [PASS] ${f} resolves to a local definition in src/hal/rpi4"
-    else
-        echo "  [FAIL] ${f} has no local definition - a -nostdlib link cannot supply it"
+    elif "${NM}" -u "${ELF}" 2>/dev/null | grep -qE "[[:space:]]${f}\$"; then
+        echo "  [FAIL] ${f} is UNDEFINED - a -nostdlib link cannot supply it"
         FAIL=1
+    else
+        echo "  [PASS] ${f} inlined away under LTO (no undefined reference remains)"
     fi
 done
 # memset and memcpy must not have been compiled into calls to themselves.
