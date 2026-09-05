@@ -95,6 +95,13 @@ add_executable(aminds_rpi4_boot
     # boundary is include/aminds/am_display_sink.h. Not hardware-validated
     # here - the mailbox sequence is Francesco's bring-up VERIFY (D4).
     am_fb_rpi4.c
+    # R0438 (ADR-0046 D3/D4/D5): the BCM2711 PWM audio device and its SPSC
+    # ring, the Pi 4 implementation of the HAL audio sink. Board-specific
+    # (BCM2711 PWM/clock/GPIO), confined to src/hal/rpi4/ per ADR-0008; the
+    # board-agnostic boundary is include/aminds/am_audio_sink.h. Not
+    # hardware-validated here - the device/divisor/format are Francesco's
+    # bring-up VERIFY (D5).
+    am_audio_rpi4.c
     main.c
     # R0422 (R-c): the keyboard-input platform driver and the
     # platform-neutral packet decoder it drives. am_cia.c and

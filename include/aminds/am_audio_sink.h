@@ -1,0 +1,80 @@
+/*
+ * am_audio_sink.h - R0438 (ADR-0046 Decision 1): the HAL audio sink,
+ * the Platform Output Layer's audio boundary.
+ *
+ * THE §21.4 LAST TWO ARROWS. Manifest §21.4 fixes the audio pipeline as
+ *   Paula audio generation -> audio output representation
+ *                          -> audio buffering -> physical output.
+ * Paula has produced the audio output representation since R0437 (the
+ * four per-channel signed samples and their fixed stereo sides, read
+ * through am_chipset_audio_output); this header is the third arrow - the
+ * boundary the machine hands ONE MIXED STEREO SAMPLE to and the platform
+ * implements. The device-side ring buffer and its physical output (the
+ * fourth arrow) are the Pi 4 implementation's (src/hal/rpi4/), one board
+ * behind this boundary. ADR-0008's deferred abstract HAL interface,
+ * discharged for audio (video was R0436); the shape mirrors ADR-0044's
+ * display sink exactly.
+ *
+ * THIS IS A PURE TYPE HEADER. It declares one function-pointer type and
+ * a two-field struct and includes nothing but <stdint.h> (for int16_t,
+ * the mixed sample's type). It carries NO platform dependency and, unlike
+ * am_display_sink.h, no chipset dependency either: the machine mixes the
+ * four channels down to a stereo sample BEFORE it reaches the sink
+ * (ADR-0046 D1, alternatives A/B rejected), so the boundary speaks only
+ * int16_t and the side map (am_chipset_audio_output's side[x], SRC-4,
+ * ADR-0045 D4) stays machine knowledge and is not re-encoded here
+ * (ADR-0046 C3, §16.3 No Hidden Coupling). am_bus.h may therefore depend
+ * on it without the machine layer gaining any knowledge of a HAL
+ * implementation (§14.3): the bus reads a struct of function pointers it
+ * never resolves, and the platform - and only the platform - fills them
+ * in (ADR-0046 D2).
+ *
+ * THE SHAPE PRECEDENT is the display sink (am_display_sink_t, ADR-0044)
+ * and, one further back, the input bridge (am_input_bridge_t, ADR-0034):
+ * a callback plus an opaque context. The CALL-SITE precedent is the R0436
+ * display hook: a mixed output sample is observable only inside the bus's
+ * per-colour-clock loop, not from the machine's instruction step
+ * (ADR-0046 D2).
+ *
+ * PER MIXED STEREO SAMPLE, NOT PER CHANNEL AND NOT PER BLOCK (ADR-0046 D1,
+ * alternatives A/B rejected). Per channel would push the two-channels-per-
+ * side sum (SRC-4) into every board's HAL and duplicate machine knowledge;
+ * per block would force a buffering policy into the boundary. One mixed
+ * stereo sample keeps the sink free of both, and a device-side ring
+ * (ADR-0046 D4) supplies the buffering the sink does not.
+ *
+ * BY VALUE (ADR-0046 ratification condition R2). The sample is passed by
+ * value, and the device-side ring is single-producer/single-consumer, so
+ * a future multicore build needs a lock-free queue but NO change to this
+ * interface's shape.
+ */
+#ifndef AMINDS_AM_AUDIO_SINK_H
+#define AMINDS_AM_AUDIO_SINK_H
+
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/*
+ * One MIXED stereo sample at the tap rate (ADR-0046 D2's K = 64 colour
+ * clocks). `left` and `right` are signed 16-bit: each is the sum of the
+ * two Paula channels assigned to that side (SRC-4: 0,3 = LEFT, 1,2 =
+ * RIGHT), each channel -8192..+8128, so a side sum is -16384..+16256 -
+ * comfortably inside int16, no saturation (ADR-0046 C1). Passed by value
+ * (R2). The sink consumes or copies the sample within the call; nothing
+ * is borrowed.
+ */
+typedef void (*am_audio_sample_fn)(void *ctx, int16_t left, int16_t right);
+
+typedef struct am_audio_sink {
+    am_audio_sample_fn on_sample;   /* one mixed stereo sample at the tap rate */
+    void              *ctx;
+} am_audio_sink_t;
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* AMINDS_AM_AUDIO_SINK_H */

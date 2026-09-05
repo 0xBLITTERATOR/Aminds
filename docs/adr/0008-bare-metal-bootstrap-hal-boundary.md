@@ -103,6 +103,17 @@ of not scaffolding structure ahead of genuine need).
 > to the audio-output release stands for the AUDIO half, which gets its
 > own sink behind the same pattern in a later Platform Output release.
 
+> **AUDIO TRIGGER FIRED and the interface DISCHARGED for audio by
+> ADR-0046 (R0438, 2026-09-05, ratified by Francesco).** With the video
+> half discharged at R0436 (ADR-0044) and the audio half here, this ADR's
+> deferred abstract HAL interface is now **fully discharged**: the HAL
+> audio sink (`am_audio_sink.h`) is a per-mixed-stereo-sample callback
+> invoked from the bus, NULL by default, with a Pi 4 PWM audio device and
+> a host mock — the "abstract HAL interface + host-side mock … per §14.4"
+> this section required, for audio. SRC-4 (the stereo-side resolution the
+> re-pointing paired with the audio release) was resolved at R0437
+> (ADR-0045 D4: 0,3=LEFT, 1,2=RIGHT).
+
 > **Trigger RE-POINTED by ADR-0029 D8 (2026-08-28), acknowledged by
 > Francesco in writing the same day:** R0413 (Paula's audio DMA) did
 > NOT fire this section's revisit trigger — it gives audio no output

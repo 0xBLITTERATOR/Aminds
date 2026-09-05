@@ -25,6 +25,7 @@
 #include "aminds/am_chipset.h"
 #include "aminds/am_bus.h"
 #include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - display-sink wiring */
+#include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - audio-sink wiring   */
 
 /*
  * MACHINE PROFILES (R0394 / ADR-0020). Manifest Sec 15.2 assigns
@@ -350,5 +351,26 @@ am_status_t am_machine_attach_display_sink(am_machine_t *machine,
 
 /* Detaches the display sink. Off by default; this restores that. */
 am_status_t am_machine_detach_display_sink(am_machine_t *machine);
+
+/*
+ * R0438 (ADR-0046 D2) - wire a HAL audio sink to the composed machine.
+ * THE E3 WIRING SITE (ADR-0015), the audio half of the same discipline
+ * that concentrates the bus/memory/chipset/display wiring: the platform
+ * wires its audio device's sink THROUGH the machine here rather than
+ * reaching into &machine->bus, so the bus field stays private and one
+ * wiring site holds. am_audio_sink_t is a pure function-pointer type - no
+ * platform dependency crosses §14.3.
+ *
+ * `sink` is BORROWED and must outlive the attachment; nothing is copied.
+ * Off by default: a machine that never calls this runs bit-identically.
+ * Passing NULL detaches (identical to am_machine_detach_audio_sink).
+ * Returns AM_ERROR_INVALID_ARGUMENT for a NULL machine,
+ * AM_ERROR_NOT_INITIALIZED for one not yet composed.
+ */
+am_status_t am_machine_attach_audio_sink(am_machine_t *machine,
+                                         const am_audio_sink_t *sink);
+
+/* Detaches the audio sink. Off by default; this restores that. */
+am_status_t am_machine_detach_audio_sink(am_machine_t *machine);
 
 #endif /* AMINDS_AM_MACHINE_H */

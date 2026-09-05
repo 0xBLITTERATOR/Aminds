@@ -1,6 +1,14 @@
 # R0438 — Platform Output: the HAL audio sink + Pi 4 audio
 
-**Status:** OPEN — Gate 0 complete, Gate 1 (ADR) in progress (2026-09-05).
+**Status:** **FROZEN (Gate 5), 2026-09-05.** Gates 0–5 complete. ADR-0046
+ratified by Francesco (post-Gate-2, seven conditions + R1–R3) and
+implemented per D1–D6; merged to main. Host `verify` **28,684 / 0**
+(baseline 28,636 + 48; every prior check byte-identical). Cross build
+green. The Pi 4 PWM audio device is built, not hardware-validated — the
+bring-up + audio-path cost measurement are Francesco's (§34.5), owed with
+the R0436 framebuffer cost for RTF-3 (R3). Clean ADR text; trail in
+`docs/adr_history.md`. Validation: `tests/host/validation_report.md`.
+Original Gate-1 status follows.
 **Milestone:** Platform Output (Roadmap v1.4), the "heard" half's physical
 output, after R0437 built the machine-side representation. **ADR:**
 ADR-0046 (a HAL audio-sink boundary — ADR-0008's deferred audio interface,

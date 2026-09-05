@@ -37,6 +37,7 @@ set -u
 FAIL=0
 CHECK4_FAIL=0
 CHECK5_FAIL=0
+CHECK6_FAIL=0
 
 echo "=== Checking bus-path structural discipline (ADR-0015 Decision 13) ==="
 
@@ -291,6 +292,86 @@ if [ "$CHECK5_FAIL" -eq 0 ]; then
         echo "         sink's licensed data source has vanished, so the boundary the"
         echo "         hook implements is gone. This check guards the edge EXISTS as"
         echo "         much as that it does not leak (ADR-0044 D2)"
+        FAIL=1
+    fi
+fi
+
+# (6) R0438 (ADR-0046 D6, condition C7) - the audio-sink OUTWARD edge.
+#
+# R0438 adds the Platform Output boundary for AUDIO: the bus mixes the
+# four Paula channels to one stereo sample and hands it to a HAL audio
+# sink. Exactly as check (5) does for the display sink, the sink is
+# invoked through a FUNCTION POINTER (sink->on_sample(...)), which a
+# comment-stripped grep cannot match by name - so the greppable,
+# load-bearing predicate is the sink's one DATA SOURCE:
+# am_chipset_audio_output, the accessor that reads the mixed representation
+# out of Paula's channels.
+#
+# THE PREDICATE: am_chipset_audio_output( appears in src/machine/*.c only
+# in am_bus.c. That accessor had ZERO src/ callers before this release (its
+# only callers were the tests/ suites); the bus tap is its ONE licensed
+# src/ caller. A participant TU reaching for the audio representation to
+# forward it outward - the §14.3 layer inversion ADR-0046 D2 rejects -
+# would call this accessor, and this check fails the moment it does.
+#
+# COMMENTS ARE STRIPPED and CALL SHAPE is matched, exactly as checks (3),
+# (4) and (5) do. am_chipset.c is EXCLUDED as the DEFINING TU (M-25, the
+# reason check (4) excludes am_memory.c and check (5) excludes
+# am_chipset.c): it holds the definition of am_chipset_audio_output, which
+# the call-shape grep matches. am_chipset.c cannot leak the sample outward
+# anyway - checks (2)/(3) forbid it any am_bus_* or timed edge, and the
+# sink field is bus-private. The DIRECTORY is swept (like checks (4)/(5)),
+# so a new machine-layer TU that reached the accessor is caught without
+# anyone remembering to add it to a list.
+echo ""
+echo "=== Checking audio-sink boundary discipline (ADR-0046 D6 / C7) ==="
+for tu in src/machine/*.c; do
+    case "$tu" in
+        src/machine/am_bus.c) continue ;;      # the one licensed caller - ADR-0046 D2
+        src/machine/am_chipset.c) continue ;;  # the DEFINING TU - M-25 (see check (5))
+    esac
+    code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
+    if [ -z "$code" ]; then
+        echo "  [FAIL] could not strip comments from $tu with"
+        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+        echo "         is reported as failed rather than silently skipped"
+        FAIL=1
+        CHECK6_FAIL=1
+        continue
+    fi
+    if printf '%s\n' "$code" \
+            | grep -nE 'am_chipset_audio_output[[:space:]]*\('; then
+        echo "  [FAIL] $tu calls am_chipset_audio_output (see matches above) - the"
+        echo "         audio representation is mixed and handed to the HAL audio sink"
+        echo "         from am_bus.c ALONE (ADR-0046 D2). A participant reaching the"
+        echo "         representation to forward it outward is the §14.3 inversion the"
+        echo "         boundary rejects; it does not simply appear"
+        FAIL=1
+        CHECK6_FAIL=1
+    fi
+done
+# Confirm the ONE licensed caller actually calls it: a check that passes
+# because the accessor is called NOWHERE (a refactor that removed the bus
+# tap) would be a silent regression of the boundary itself. Reported on
+# check (6)'s own result, like checks (4) and (5).
+if [ "$CHECK6_FAIL" -eq 0 ]; then
+    bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null)
+    if [ -z "$bus_code" ]; then
+        echo "  [FAIL] could not strip comments from src/machine/am_bus.c to confirm"
+        echo "         the licensed audio-sink caller is present"
+        FAIL=1
+    elif printf '%s\n' "$bus_code" \
+            | grep -qE 'am_chipset_audio_output[[:space:]]*\('; then
+        echo "  [PASS] am_chipset_audio_output is called in src/machine/ from am_bus.c"
+        echo "         and NOWHERE ELSE - the audio sink's single licensed data"
+        echo "         source, the greppable form of the §14.3 outward-edge guard"
+        echo "         (a function-pointer sink call is not greppable; its one"
+        echo "         data source is - ADR-0046 C7)"
+    else
+        echo "  [FAIL] am_bus.c does NOT call am_chipset_audio_output - the audio"
+        echo "         sink's licensed data source has vanished, so the boundary the"
+        echo "         hook implements is gone. This check guards the edge EXISTS as"
+        echo "         much as that it does not leak (ADR-0046 D2)"
         FAIL=1
     fi
 fi

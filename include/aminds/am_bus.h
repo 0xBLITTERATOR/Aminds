@@ -120,6 +120,17 @@ struct am_chipset;
  */
 struct am_display_sink;
 /*
+ * R0438 (ADR-0046 D1/D2): the HAL audio sink. FORWARD-DECLARED for the
+ * same reason the display sink above is - am_bus.h carries only the
+ * POINTER (the optional hook field below and the attach signature), never
+ * the type content. am_audio_sink is defined in its own pure type header
+ * (am_audio_sink.h), which needs nothing but <stdint.h>; forward-declaring
+ * it here keeps even that dependency in am_bus.c, where the hook is
+ * actually dereferenced, and leaves this header's strict no-type-content
+ * discipline (§16.2/§16.3) intact.
+ */
+struct am_audio_sink;
+/*
  * R0410 (ADR-0026 Decision 4): the chip-storage view every entry point
  * below now threads down to am_chipset_tick's engines. A forward
  * declaration for the same reason the two above are: the bus does not
@@ -520,6 +531,33 @@ typedef struct am_bus {
      * never writes the sink. The platform owns the struct's lifetime.
      */
     const struct am_display_sink *display;
+    /*
+     * R0438 (ADR-0046 D2) - the AUDIO SINK hook, the display hook's exact
+     * shape and posture. NULL means off, which is the state am_bus_init
+     * leaves it in (the same memset that NULLs `trace` and `display`), so
+     * every existing host suite and the R0375 guest run bit-identically
+     * with no sink attached. Identity-like across reset for the display
+     * hook's reason: a platform that has wired its audio device keeps it
+     * wired through a machine reset.
+     *
+     * WHAT IT COSTS OFF-PATH: one predictable NULL compare in enter_one_cck
+     * per colour clock, beside the display hook's - it touches no machine
+     * state, which is what keeps off-by-default bit-identical.
+     *
+     * THE TAP IS STATELESS (ADR-0046 D2/C2). It fires on the predicate
+     * `timing->cck % 64 == 0`, a property of the master clock the bus
+     * already carries - NOT a tap-counter field, so the bus gains no new
+     * state and an unattached run is byte-identical. K = 64 colour clocks
+     * is a TIME-DOMAIN guarantee (C4): 64 CCK is shorter than the Amiga's
+     * minimum output sample period (~124 CCK at the fastest AUDxPER), so
+     * every distinct output sample the model produces is tapped at least
+     * once. It is a point-sample of a value that may change between taps;
+     * true rate-matching/resampling is the elastic release's (§A.3).
+     *
+     * CONST: the bus only READS the callback and hands out `ctx`; it never
+     * writes the sink. The platform owns the struct's lifetime.
+     */
+    const struct am_audio_sink *audio;
 } am_bus_t;
 
 /*
@@ -724,6 +762,26 @@ am_status_t am_bus_display_attach(am_bus_t *bus,
 
 /* Turns the display sink off. Off by default; this restores that. */
 am_status_t am_bus_display_detach(am_bus_t *bus);
+
+/*
+ * R0438 (ADR-0046 D2) - attach a HAL audio sink. `sink` must outlive the
+ * attachment; nothing is copied. From this point the bus calls
+ * sink->on_sample with ONE MIXED STEREO SAMPLE at the per-CCK tap rate
+ * (timing->cck % 64 == 0, on a successful tick), the four channels summed
+ * by am_chipset_audio_output's own side map (0,3 = LEFT; 1,2 = RIGHT).
+ * Attaching NULL is exactly am_bus_audio_detach.
+ *
+ * The ordinary caller is am_machine_attach_audio_sink (the E3 wiring site,
+ * ADR-0015); the bus function exists so the field stays private to the bus
+ * and the shape matches am_bus_display_attach exactly. Returns
+ * AM_ERROR_INVALID_ARGUMENT for a NULL bus, AM_ERROR_NOT_INITIALIZED for
+ * an uninitialized one.
+ */
+am_status_t am_bus_audio_attach(am_bus_t *bus,
+                                const struct am_audio_sink *sink);
+
+/* Turns the audio sink off. Off by default; this restores that. */
+am_status_t am_bus_audio_detach(am_bus_t *bus);
 
 /*
  * Where two traces first differ - the comparison mode.
