@@ -150,7 +150,23 @@ the per-colour-clock engines. **H-P1 is refuted**: no build gives
 
 ## 5. Cost class — memory-, branch- or instruction-bound?
 
-**Prior (inference, not measurement).** The M1 Pro at `-O3` ran the
+**SETTLED 2026-09-05, session 3 (`attribution.md` §9.3): INSTRUCTION-BOUND.**
+The overflow-safe PMU on the gated engine measured IPC 2.16 (of the
+A72's 3-wide issue), branch misprediction 0.83%, and L1D/L1I/L2 refills
+and TLB refills all at or below the noise floor (L1D refills 0.03 per
+1000 CCK). By the decision rule below — IPC near the core's width with
+near-zero misses — the loop is compute-dense and cache-resident; the
+per-CCK cost is instructions retired, not memory stalls. **The
+memory-bound prior that stood in this section is refuted.** Two
+consequences: the build reserve (RTF-2) is the right lever and measured
+16–24% on the target (`-O3`/`-O3 -mcpu -flto`, §9.4); and Group C1's
+hot/cold struct split is dropped — L1D refills are already zero, so it
+has nothing to recover. The core, measured by cycles against wall time,
+runs the gated guest at 1.502 GHz and the board is not throttled, so the
+earlier "≈ 1.0 GHz" clock lever is refuted too (§9.2). The prior below
+is kept for the record.
+
+**Prior (inference, not measurement) — REFUTED, kept for the record.** The M1 Pro at `-O3` ran the
 R0375 workload at 49.38× against the target's 7.45×, a 6.6× ratio. The
 same ratio holds at R0425 (6.6×) and R0396 (6.5×) — it did not widen as
 the chipset grew, which argues that the chipset's added cost is of the
@@ -681,12 +697,12 @@ the largest unexamined lever and still needs the mailbox reading.
    figures now stand on captures (`attribution.md` §7); the remaining
    predictions are the gated build's figure (owed to session 2) and
    nothing else.
-2. **The cost class is inferred, not measured.** §5's decision rule is
-   written before the data; if set 1 shows IPC near the core's width
-   (instruction-bound), then `-O3`/LTO (B1/B3) outrank the gates, C1
-   drops out, and E1's ceiling argument survives unchanged (it removes
-   instructions too). Every conclusion in §7 that names "memory-bound"
-   is conditional on that reading.
+2. ~~The cost class is inferred, not measured~~ **MEASURED 2026-09-05,
+   session 3 (§9.3): INSTRUCTION-BOUND** — IPC 2.16, misses ~0. The
+   branch this weakness anticipated is the one that occurred: `-O3`/LTO
+   (RTF-2) outrank further gating, C1 drops out, and E1 still removes
+   instructions. Every "memory-bound" conclusion in this dossier is
+   withdrawn.
 3. **The idle case is not the case that matters most.** Every Group A
    figure is measured with the engines idle; Historical Boot opens a
    display, runs the Copper and plays sound. A1's return on a live

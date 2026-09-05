@@ -120,7 +120,18 @@ before the session.
 > criterion is met for the idle guest with the reserve unspent, and a
 > busy-machine frozen guest is the missing instrument.
 
-### Milestone RTF-2 — The build reserve (build layer only; one target session) — unblocked 2026-09-04 after session 2; waits for session 3's plain figures and Francesco's decision to spend
+> **Session 3 (2026-09-05, `attribution.md` §9):** the cost class is
+> **instruction-bound** (IPC 2.16, misses ~0), which is exactly the
+> condition RTF-1's ordering rule names for RTF-2 first among the
+> unspent levers; the reserve is measured at **−16% (`-O3`) to −24%
+> (`-O3 -mcpu -flto`, 2.11×)** and every reserve image boots
+> (session 1's no-boot was a handling error). RTF-2's entry condition
+> (a decision to spend the one-shot reserve) is the only thing
+> outstanding, and it is Francesco's; its value is margin for Platform
+> Output and the busy machine, since the idle criterion is already met
+> at 1.70×.
+
+### Milestone RTF-2 — The build reserve (build layer only; one target session) — evidence-backed 2026-09-05 (instruction-bound, −16 to −24% measured); waits only on Francesco's decision to spend the one-shot reserve
 
 - **Entry:** RTF-1 complete and the ordering rule answered; Francesco's
   explicit decision to SPEND (this is the one-shot reserve of Roadmap

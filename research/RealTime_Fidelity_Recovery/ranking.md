@@ -18,6 +18,20 @@ measured by cycles/ns — a platform-layer lever or a throttle, to be
 told apart by the mailbox queries) and the PMU instrument's 32-bit
 overflow (repaired). The cost class stays undetermined until session 2.
 
+## A000. After session 3 (2026-09-05, `attribution.md` §9)
+
+Two questions settled by the overflow-safe PMU. **Cost class:
+instruction-bound** (IPC 2.16, misses ~0), so the ranked lever now is
+**RTF-2, the build reserve** — measured on the target at −16% (`-O3`)
+to −24% (`-O3 -mcpu -flto`, 2.11×) — ahead of any further gating and
+ahead of the structural E1 for return-per-risk, and Group C1 (hot/cold
+split) is dropped (zero L1D refills). **The clock is not a lever**: the
+core boosts to 1.5 GHz and is not throttled (the 1.0 GHz reading is
+refuted). RTF-3's three gates are frozen; the idle machine is at 1.70×,
+2.11× with the reserve spent. The one thing still unranked is the busy
+machine, which needs a busy frozen guest before any of this can be
+ordered against the workload that matters.
+
 ## A00. After session 2 (2026-09-04, `attribution.md` §8)
 
 The two RTF-3 gates measured on the target: **140.4 s → 23.5 s, 0.27× →
