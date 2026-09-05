@@ -1066,6 +1066,14 @@ target_link_libraries(test_chipset_slot_grid PRIVATE aminds_machine)
 add_executable(test_bus_trace tests/machine/test_bus_trace.c)
 target_link_libraries(test_bus_trace PRIVATE aminds_machine)
 
+# --- R0436 the HAL display sink - host mock (ADR-0044 D5) ----------------------
+# The Platform Output boundary's model-side proof: a recording
+# am_display_sink receives every completed line and the test byte-checks
+# it against am_chipset_display_line - the observability proof that needs
+# no board (the Pi 4 mailbox framebuffer is Francesco's bring-up, D4).
+add_executable(test_display_sink tests/machine/test_display_sink.c)
+target_link_libraries(test_display_sink PRIVATE aminds_machine)
+
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
 # the grant loop, and am_machine_step's clause (iii): a step is now one
@@ -2566,6 +2574,7 @@ add_test(NAME audio_dma COMMAND test_audio_dma)
 add_test(NAME audio_quiescence COMMAND test_audio_quiescence)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
+add_test(NAME display_sink COMMAND test_display_sink)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -2929,6 +2938,8 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E env python3 ${CMAKE_SOURCE_DIR}/tests/check_immediate_timing_derivation.py
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0396 bus trace instrument check..."
     COMMAND $<TARGET_FILE:test_bus_trace>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0436 HAL display sink - Platform Output boundary, host mock - test suite..."
+    COMMAND $<TARGET_FILE:test_display_sink>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."

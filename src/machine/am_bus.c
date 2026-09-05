@@ -1,6 +1,7 @@
 #include "aminds/am_bus.h"
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
+#include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - the display hook */
 #include <stddef.h>
 #include <string.h>
 
@@ -83,7 +84,57 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
     if (status != AM_OK) {
         return status;
     }
-    return am_chipset_tick(bus->chipset, bus->timing, storage);
+    status = am_chipset_tick(bus->chipset, bus->timing, storage);
+    if (status != AM_OK) {
+        /*
+         * R0436 (ADR-0044 Gate 3 note 1): the display hook fires ONLY on
+         * a successful tick. A faulting cycle has no valid published line,
+         * so we return its status without touching the sink.
+         */
+        return status;
+    }
+
+    /*
+     * R0436 (ADR-0044 D2) - THE DISPLAY SINK HOOK, the R0396 trace hook's
+     * shape one layer in (per colour clock, not per bus cycle, because
+     * line completion is a per-CCK event - review O2). When a line just
+     * completed (post-tick hpos == 0, the line wrap - am_chipset.c's own
+     * "Post-tick hpos 0 IS the line wrap") and a sink is attached, hand
+     * it am_chipset_display_line's result: the just-completed buffer,
+     * borrowed under C-DN8 and stable until the next line boundary.
+     *
+     * am_chipset_display_line is called from EXACTLY HERE in all of
+     * src/machine (tests/check_bus_discipline.sh check (5) enforces it):
+     * the sink is the accessor's one licensed src/ caller, so a
+     * participant TU reaching the Display Representation to forward it
+     * outward - the §14.3 inversion D2 rejects - fails that check loudly.
+     *
+     * GATE 3 NOTE 3 (startup guard): guard on the accessor's OWN validity
+     * (units > 0), not on hpos == 0 alone. Before the first real line has
+     * been fetched the accessor honestly returns units == 0; a zero-units
+     * line must not be delivered as a spurious empty line.
+     *
+     * GATE 3 NOTE 2 (ordering): on_line BEFORE on_frame at the field wrap.
+     * When this tick both completes a line (hpos == 0) and wraps the
+     * field (post-tick vpos == 0), the just-completed line is the field's
+     * last; it reaches the sink first, then on_frame marks the boundary,
+     * so a single-buffered implementation draws the final line before it
+     * presents.
+     */
+    if (bus->display != NULL && bus->timing->hpos == 0u) {
+        am_display_line_t line;
+
+        if (am_chipset_display_line(bus->chipset, &line) == AM_OK
+                && line.units > 0u) {
+            if (bus->display->on_line != NULL) {
+                bus->display->on_line(bus->display->ctx, &line);
+            }
+            if (bus->timing->vpos == 0u && bus->display->on_frame != NULL) {
+                bus->display->on_frame(bus->display->ctx);
+            }
+        }
+    }
+    return AM_OK;
 }
 
 /*
@@ -582,6 +633,38 @@ am_status_t am_bus_trace_detach(am_bus_t *bus)
         return AM_ERROR_NOT_INITIALIZED;
     }
     bus->trace = NULL;   /* the trace keeps whatever it recorded */
+    return AM_OK;
+}
+
+/*
+ * R0436 (ADR-0044 D2) - attach/detach the HAL display sink. The exact
+ * shape of am_bus_trace_attach/detach above: the field is bus-private, so
+ * the platform reaches it through these, not by assigning bus->display.
+ * `sink` is borrowed - nothing is copied - and NULL is accepted, making
+ * am_bus_display_attach(bus, NULL) identical to am_bus_display_detach.
+ */
+am_status_t am_bus_display_attach(am_bus_t *bus,
+                                  const struct am_display_sink *sink)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->display = sink;
+    return AM_OK;
+}
+
+am_status_t am_bus_display_detach(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->display = NULL;
     return AM_OK;
 }
 

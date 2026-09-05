@@ -502,3 +502,35 @@ am_status_t am_machine_shutdown(am_machine_t *machine)
     machine->initialized = 0;
     return AM_OK;
 }
+
+/*
+ * R0436 (ADR-0044 D2) - the display-sink wiring, the E3 site. It forwards
+ * to am_bus_display_attach because the sink field is the bus's (the bus
+ * owns the per-CCK loop that invokes it); the machine layer is where the
+ * platform reaches it, so the bus field stays private and ADR-0015's
+ * "one wiring site" principle holds for the display half too. No engine
+ * (chipset/cpu/timing) is touched. A NULL machine or one not yet
+ * composed is rejected before the bus is consulted.
+ */
+am_status_t am_machine_attach_display_sink(am_machine_t *machine,
+                                           const am_display_sink_t *sink)
+{
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_bus_display_attach(&machine->bus, sink);
+}
+
+am_status_t am_machine_detach_display_sink(am_machine_t *machine)
+{
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_bus_display_detach(&machine->bus);
+}

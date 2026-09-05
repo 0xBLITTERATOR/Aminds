@@ -1,12 +1,17 @@
 # R0436 — Platform Output, release 1: the display framebuffer
 
-**Status:** **OPEN — Gate 0 complete, Gate 1 (ADR) in progress
-(2026-09-05).** **Milestone:** Platform Output (Roadmap v1.4), its first
-release and design-phase opener. **ADR:** ADR-0044 (a HAL display-sink
-boundary — ADR-0008's deferred interface, §14.4/§6.3), blind-reviewed
-(Gate 2), **ratified before implementation — the one hard stop.**
+**Status:** **FROZEN (Gate 5), 2026-09-05.** Gates 0–5 complete. ADR-0044
+ratified by Francesco ("ratifico") and implemented per D1–D6; merged to
+main. Host `verify` **28,608 / 0** (baseline 28,567 bit-identical +41
+new); cross build green (`-O3 -mcpu=cortex-a72 -flto`). The Pi 4 VideoCore
+framebuffer code is built, not hardware-validated: the bring-up and the
+Platform-Output cost measurement are Francesco's Bare-Metal Target
+Validation (§34.5), handed off. **Milestone:** Platform Output (Roadmap
+v1.4), its first release and design-phase opener. **ADR:** ADR-0044
+(a HAL display-sink boundary — ADR-0008's deferred interface,
+§14.4/§6.3); clean ratified text, attempt history in `docs/adr_history.md`.
 **Model policy:** Opus for Gates 2 and 3 (a new HAL boundary). Gate 0
-record: `docs/research_gate0.md`.
+record: `docs/research_gate0.md`. Validation: `tests/host/validation_report.md`.
 
 ## Objective
 
@@ -69,10 +74,23 @@ Unchanged.
 ## Gate plan
 
 - **Gate 0 (2026-09-05, complete):** `docs/research_gate0.md`.
-- **Gate 1 (2026-09-05, in progress):** ADR-0044 drafted.
-- **Gate 2:** blind Opus architecture review (the ADR-0008 interface).
-- **Ratification pause — Francesco (§6.3): the HAL display-sink boundary
-  and the pacing deferral.**
-- **Gate 3/4:** the interface, the mock, the mapping, the Pi 4
-  implementation; host mock green.
-- **Gate 5:** freeze; the bring-up hand-off to Francesco.
+- **Gate 1 (2026-09-05, complete):** ADR-0044 drafted.
+- **Gate 2 (2026-09-05, complete):** two blind Opus reviews — attempt 1
+  FAIL (B1 the call-site/layer error, B2 false mailbox provenance) →
+  remediated; attempt 2 PASS WITH CONDITIONS (both blockers re-verified
+  closed; C1 release-doc sweep, C2 greppable discipline guard applied).
+  `docs/gate2_review_attempt1.md`, `_attempt2.md`; trail in
+  `docs/adr_history.md`.
+- **Ratification (2026-09-05):** Francesco ratified ADR-0044 ("ratifico")
+  — the HAL display-sink boundary and the pacing deferral (§6.3).
+- **Gate 3 (2026-09-05, complete):** Opus on
+  `release/r0436-display-framebuffer` — the sink header, the NULL-guarded
+  bus hook, the E3 wiring, the discipline guard, the host mock, the Pi 4
+  mailbox framebuffer. Notes: `docs/gate3_implementation_notes.md`;
+  deviations D-1–D-4.
+- **Gate 4 (2026-09-05, complete):** independent verify 28,608 / 0
+  (28,567 bit-identical); cross build + boot-image checks green; the four
+  deviations audited. `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-05):** FROZEN. Merged to main; clean ADR-0044 text,
+  `docs/adr_history.md`; state file updated. The bare-metal bring-up and
+  the Platform-Output cost measurement handed off to Francesco.

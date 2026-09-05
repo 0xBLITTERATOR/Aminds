@@ -89,6 +89,12 @@ add_executable(aminds_rpi4_boot
     mmu.c
     freestanding.c
     guest.c
+    # R0436 (ADR-0044 D3/D5): the VideoCore mailbox framebuffer, the Pi 4
+    # implementation of the HAL display sink. Board-specific (BCM2711
+    # mailbox), confined to src/hal/rpi4/ per ADR-0008; the board-agnostic
+    # boundary is include/aminds/am_display_sink.h. Not hardware-validated
+    # here - the mailbox sequence is Francesco's bring-up VERIFY (D4).
+    am_fb_rpi4.c
     main.c
     # R0422 (R-c): the keyboard-input platform driver and the
     # platform-neutral packet decoder it drives. am_cia.c and

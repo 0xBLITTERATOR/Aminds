@@ -1,0 +1,296 @@
+/*
+ * am_fb_rpi4.c - R0436 (ADR-0044 D3/D5): the BCM2711 VideoCore mailbox
+ * framebuffer and its Display-Representation draw.
+ *
+ * SOURCES (No Magic, §7.2): the mailbox register offsets and the channel
+ * numbering are the "BCM2711 ARM Peripherals" datasheet's VideoCore
+ * mailbox section; the property tags and their argument layouts are the
+ * Raspberry Pi firmware "Mailbox property interface" documentation
+ * (github.com/raspberrypi/firmware/wiki/Mailbox-property-interface). Both
+ * are Authorized Technical Ground Truth for the reference platform
+ * (§1.5). Every constant below cites which one it comes from; none is a
+ * carried-over guess. Emu68/WinUAE were not consulted (ADR-0044 ground
+ * truth line).
+ *
+ * NOT HARDWARE-VALIDATED. This code builds in the cross toolchain; the
+ * returned base/pitch/geometry and the cache/bus-address coherency are
+ * Francesco's Bare-Metal Target Validation (ADR-0044 D4, §34.5). The
+ * exact tag sequence is written from the documentation, and the board is
+ * the arbiter.
+ */
+#include "am_fb_rpi4.h"
+#include <stddef.h>
+
+#define MMIO32(addr) (*(volatile uint32_t *)(uintptr_t)(addr))
+
+/*
+ * BCM2711 low-peripheral-mode base, the same 0xFE000000 uart0.c derives
+ * its 0xFE201000 PL011 window from (datasheet §1.2.4 "ARM addresses").
+ * The VideoCore mailbox sits at base + 0xB880 (datasheet, "Mailbox").
+ */
+#define PERIPHERAL_BASE 0xFE000000u
+#define MBOX_BASE       (PERIPHERAL_BASE + 0xB880u)
+
+#define MBOX_READ    (MBOX_BASE + 0x00u)
+#define MBOX_STATUS  (MBOX_BASE + 0x18u)
+#define MBOX_WRITE   (MBOX_BASE + 0x20u)
+
+#define MBOX_STATUS_FULL  0x80000000u   /* bit 31: outbound mailbox full  */
+#define MBOX_STATUS_EMPTY 0x40000000u   /* bit 30: inbound mailbox empty  */
+
+/* The ARM->VideoCore property channel (firmware property-interface doc). */
+#define MBOX_CHANNEL_PROP 8u
+
+/* Property-interface framing (firmware property-interface doc). */
+#define MBOX_CODE_REQUEST      0x00000000u
+#define MBOX_CODE_RESP_SUCCESS 0x80000000u
+#define MBOX_TAG_END           0x00000000u
+
+/* Framebuffer property tags (firmware property-interface doc). */
+#define TAG_SET_PHYS_WH   0x00048003u   /* set physical (display) width/height */
+#define TAG_SET_VIRT_WH   0x00048004u   /* set virtual (buffer)  width/height  */
+#define TAG_SET_DEPTH     0x00048005u   /* set bits per pixel                  */
+#define TAG_SET_PIXORDER  0x00048006u   /* 0 = BGR, 1 = RGB                    */
+#define TAG_ALLOCATE_FB   0x00040001u   /* in: alignment; out: base, size      */
+#define TAG_GET_PITCH     0x00040008u   /* out: bytes per row                  */
+
+#define PIXORDER_RGB 1u
+
+/*
+ * ARM physical -> VideoCore bus address (datasheet §1.2.4). The GPU sees
+ * ARM RAM through its own bus aliases; 0xC0000000 selects the L2-cache
+ * -bypassing ("uncached") alias, the standard choice for a message
+ * buffer the ARM and GPU must both see coherently. The low-1GB mask is
+ * safe because the mailbox message buffer is a small .bss object in low
+ * RAM. WHICH alias the firmware in this configuration wants is a VERIFY
+ * item (D4).
+ */
+#define ARM_TO_VC_BUS(p) ((((uint32_t)(uintptr_t)(p)) & 0x3FFFFFFFu) | 0xC0000000u)
+
+/*
+ * The message buffer: 16-byte aligned (the low four bits of the address
+ * carry the channel number, so the buffer must not use them - firmware
+ * property-interface doc). Static, per ADR-0016 C10 (no heap on target).
+ * One word slot count generous enough for the six tags below plus their
+ * headers and the end tag.
+ */
+#define MBOX_BUF_WORDS 36u
+static volatile uint32_t g_mbox[MBOX_BUF_WORDS] __attribute__((aligned(16)));
+
+/*
+ * Cache maintenance for the message buffer. main.c enables the MMU and
+ * D-cache, so the ARM's writes to g_mbox may sit in cache where the GPU
+ * (reading the uncached alias) would not see them, and the GPU's written
+ * response would not be seen by a stale cached read. `dc civac` cleans
+ * and invalidates one cache line by virtual address; we sweep the whole
+ * buffer. VERIFY (D4): whether this, an uncached mapping, or nothing at
+ * all is what the board actually needs.
+ */
+static void mbox_buf_clean_invalidate(void)
+{
+    uintptr_t p = (uintptr_t)g_mbox;
+    uintptr_t end = p + sizeof(g_mbox);
+    __asm__ volatile("dsb sy" ::: "memory");
+    for (; p < end; p += 64u) {   /* 64-byte cache line, Cortex-A72 */
+        __asm__ volatile("dc civac, %0" :: "r"(p) : "memory");
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
+    __asm__ volatile("isb" ::: "memory");
+}
+
+/*
+ * One property-interface mailbox call: hand the GPU the message buffer's
+ * bus address on channel 8, spin until it replies, and report whether
+ * the firmware set the success code. Polling, no interrupts - the same
+ * posture as uart0.c.
+ */
+static int mbox_call(void)
+{
+    uint32_t addr = ARM_TO_VC_BUS(g_mbox);
+    uint32_t msg = (addr & ~0xFu) | (MBOX_CHANNEL_PROP & 0xFu);
+    uint32_t got;
+
+    mbox_buf_clean_invalidate();
+
+    /* Wait for room, then post the message. */
+    while (MMIO32(MBOX_STATUS) & MBOX_STATUS_FULL) {
+        /* spin */
+    }
+    MMIO32(MBOX_WRITE) = msg;
+
+    /* Wait for and drain OUR channel's reply. */
+    for (;;) {
+        while (MMIO32(MBOX_STATUS) & MBOX_STATUS_EMPTY) {
+            /* spin */
+        }
+        got = MMIO32(MBOX_READ);
+        if ((got & 0xFu) == (MBOX_CHANNEL_PROP & 0xFu)) {
+            break;
+        }
+    }
+
+    mbox_buf_clean_invalidate();
+    return g_mbox[1] == MBOX_CODE_RESP_SUCCESS;
+}
+
+int am_fb_rpi4_init(am_fb_rpi4_t *fb)
+{
+    uint32_t i = 0u;
+    uint32_t alloc_base_idx;
+    uint32_t pitch_idx;
+
+    if (fb == NULL) {
+        return 1;
+    }
+    fb->base = NULL;
+    fb->pitch = 0u;
+    fb->width = 0u;
+    fb->height = 0u;
+    fb->depth = 0u;
+    fb->ready = 0;
+
+    /* [0] total size in bytes, filled after the tags are laid out.
+     * [1] request/response code. */
+    i = 2u;
+    g_mbox[1] = MBOX_CODE_REQUEST;
+
+    /* set physical width/height */
+    g_mbox[i++] = TAG_SET_PHYS_WH;
+    g_mbox[i++] = 8u;                       /* value buffer size */
+    g_mbox[i++] = 0u;                       /* request indicator */
+    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;
+    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;
+
+    /* set virtual width/height (the buffer's own dimensions) */
+    g_mbox[i++] = TAG_SET_VIRT_WH;
+    g_mbox[i++] = 8u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;
+    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;
+
+    /* set depth */
+    g_mbox[i++] = TAG_SET_DEPTH;
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = AM_FB_RPI4_REQ_DEPTH;
+
+    /* set pixel order to RGB */
+    g_mbox[i++] = TAG_SET_PIXORDER;
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = PIXORDER_RGB;
+
+    /* allocate framebuffer: in = alignment, out = base(bus addr) + size */
+    g_mbox[i++] = TAG_ALLOCATE_FB;
+    g_mbox[i++] = 8u;
+    g_mbox[i++] = 0u;
+    alloc_base_idx = i;
+    g_mbox[i++] = 16u;                      /* alignment request; base out here */
+    g_mbox[i++] = 0u;                       /* size out here                    */
+
+    /* get pitch (bytes per row) */
+    g_mbox[i++] = TAG_GET_PITCH;
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    pitch_idx = i;
+    g_mbox[i++] = 0u;                       /* pitch out here */
+
+    g_mbox[i++] = MBOX_TAG_END;
+    g_mbox[0] = i * (uint32_t)sizeof(uint32_t);
+
+    if (!mbox_call()) {
+        return 2;   /* the firmware rejected the request - VERIFY (D4) */
+    }
+
+    /*
+     * The allocate tag returns the framebuffer's VideoCore BUS address;
+     * convert back to an ARM-visible address by clearing the alias bits
+     * (datasheet §1.2.4). WHICH alias and whether the ARM must map it
+     * uncached to draw coherently is the VERIFY item (D4).
+     */
+    {
+        uint32_t fb_bus = g_mbox[alloc_base_idx];
+        uintptr_t fb_arm = (uintptr_t)(fb_bus & 0x3FFFFFFFu);
+        fb->base = (volatile uint32_t *)fb_arm;
+    }
+    fb->pitch = g_mbox[pitch_idx];
+    fb->width = AM_FB_RPI4_REQ_WIDTH;
+    fb->height = AM_FB_RPI4_REQ_HEIGHT;
+    fb->depth = AM_FB_RPI4_REQ_DEPTH;
+
+    if (fb->base == NULL || fb->pitch == 0u) {
+        return 3;   /* implausible response - do not draw into it */
+    }
+    fb->ready = 1;
+    return 0;
+}
+
+/*
+ * The 12-bit-RGB (4:4:4) -> 32-bit XRGB8888 expansion, ADR-0044 D5,
+ * stated so it is not magic: each 4-bit component is replicated to 8 bits
+ * as (c | c << 4), so 0x0 -> 0x00 and 0xF -> 0xFF, an even spread. The
+ * Amiga colour word is 0x0RGB: R in bits 11..8, G in 7..4, B in 3..0.
+ */
+static uint32_t expand_12_to_xrgb8888(uint16_t c)
+{
+    uint32_t r4 = (uint32_t)((c >> 8) & 0xFu);
+    uint32_t g4 = (uint32_t)((c >> 4) & 0xFu);
+    uint32_t b4 = (uint32_t)(c & 0xFu);
+    uint32_t r8 = r4 | (r4 << 4);
+    uint32_t g8 = g4 | (g4 << 4);
+    uint32_t b8 = b4 | (b4 << 4);
+    return (r8 << 16) | (g8 << 8) | b8;
+}
+
+/*
+ * on_line: draw one completed Display-Representation line. Single-
+ * buffered, straight into the one framebuffer as it arrives (ADR-0044
+ * D3), tearing on scan-out by design. Geometry maps units -> columns and
+ * the line's own vpos -> row (D5), clamped to the granted framebuffer so
+ * a longer line or a taller field never writes out of bounds. Progressive
+ * for now - interlace field alternation reaches rows at the pacing
+ * release (D5).
+ */
+static void fb_on_line(void *ctx, const am_display_line_t *line)
+{
+    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
+    volatile uint8_t *row;
+    uint32_t x;
+    uint32_t n;
+
+    if (fb == NULL || !fb->ready || line == NULL) {
+        return;
+    }
+    if (line->vpos >= fb->height) {
+        return;   /* off the bottom of the granted buffer */
+    }
+    n = line->units;
+    if (n > fb->width) {
+        n = fb->width;
+    }
+    row = (volatile uint8_t *)fb->base + (uintptr_t)line->vpos * fb->pitch;
+    for (x = 0u; x < n; x++) {
+        volatile uint32_t *px = (volatile uint32_t *)(row + (uintptr_t)x * 4u);
+        *px = expand_12_to_xrgb8888(line->colour[x]);
+    }
+}
+
+/*
+ * on_frame: single-buffered, so the buffer boundary is a no-op this
+ * release (ADR-0044 D3). Present is continuous scan-out; the field wrap
+ * carries no swap. Double-buffering and its swap policy are the pacing
+ * release's, decided by its measurement.
+ */
+static void fb_on_frame(void *ctx)
+{
+    (void)ctx;
+}
+
+am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb)
+{
+    am_display_sink_t s;
+    s.on_line = fb_on_line;
+    s.on_frame = fb_on_frame;
+    s.ctx = fb;
+    return s;
+}

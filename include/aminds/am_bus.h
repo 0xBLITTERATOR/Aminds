@@ -109,6 +109,17 @@
 struct am_timing;
 struct am_chipset;
 /*
+ * R0436 (ADR-0044 D1/D2): the HAL display sink. FORWARD-DECLARED for the
+ * same reason Timing and Chipset are above - am_bus.h carries only the
+ * POINTER (the optional hook field below and the attach signature), never
+ * the type content. am_display_sink is defined in its own pure type
+ * header (am_display_sink.h), which pulls in am_chipset.h for
+ * am_display_line_t; forward-declaring it here keeps that dependency in
+ * am_bus.c, where the hook is actually dereferenced, and leaves this
+ * header's strict no-type-content discipline (§16.2/§16.3) intact.
+ */
+struct am_display_sink;
+/*
  * R0410 (ADR-0026 Decision 4): the chip-storage view every entry point
  * below now threads down to am_chipset_tick's engines. A forward
  * declaration for the same reason the two above are: the bus does not
@@ -490,6 +501,25 @@ typedef struct am_bus {
      * reset is part of what someone tracing a boot wants to see.
      */
     am_bus_trace_t *trace;
+    /*
+     * R0436 (ADR-0044 D2) - the DISPLAY SINK hook, the R0396 trace hook's
+     * exact shape and posture. NULL means off, which is the state
+     * am_bus_init leaves it in (the same memset that NULLs `trace`), so
+     * every existing host suite and the R0375 guest run bit-identically
+     * with no sink attached. Identity-like across reset for the trace
+     * hook's reason: a platform that has wired its framebuffer keeps it
+     * wired through a machine reset.
+     *
+     * WHAT IT COSTS OFF-PATH: one predictable NULL compare in
+     * enter_one_cck per colour clock. That is hotter than the trace
+     * hook's per-bus-cycle branch and correctly so - a completed line is
+     * a per-CCK event (ADR-0044 review O2) - but it touches no machine
+     * state, which is what keeps off-by-default bit-identical.
+     *
+     * CONST: the bus only READS the callbacks and hands out `ctx`; it
+     * never writes the sink. The platform owns the struct's lifetime.
+     */
+    const struct am_display_sink *display;
 } am_bus_t;
 
 /*
@@ -675,6 +705,25 @@ am_status_t am_bus_trace_attach(am_bus_t *bus, am_bus_trace_t *trace,
 
 /* Turns tracing off. The trace struct keeps whatever it recorded. */
 am_status_t am_bus_trace_detach(am_bus_t *bus);
+
+/*
+ * R0436 (ADR-0044 D2) - attach a HAL display sink. `sink` must outlive
+ * the attachment; nothing is copied. From this point the bus calls
+ * sink->on_line for every completed scan line (at the per-CCK hpos == 0)
+ * and sink->on_frame at each field boundary (vpos == 0), on_line before
+ * on_frame at the wrap. Attaching NULL is exactly am_bus_display_detach.
+ *
+ * The ordinary caller is am_machine_attach_display_sink (the E3 wiring
+ * site, ADR-0015); the bus function exists so the field stays private to
+ * the bus and the shape matches am_bus_trace_attach exactly. Returns
+ * AM_ERROR_INVALID_ARGUMENT for a NULL bus, AM_ERROR_NOT_INITIALIZED for
+ * an uninitialized one.
+ */
+am_status_t am_bus_display_attach(am_bus_t *bus,
+                                  const struct am_display_sink *sink);
+
+/* Turns the display sink off. Off by default; this restores that. */
+am_status_t am_bus_display_detach(am_bus_t *bus);
 
 /*
  * Where two traces first differ - the comparison mode.

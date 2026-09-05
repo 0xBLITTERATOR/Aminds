@@ -16,10 +16,12 @@
 #include "uart0.h"
 #include "mmu.h"
 #include "guest.h"
+#include "am_fb_rpi4.h"   /* R0436 (ADR-0044) - the VideoCore framebuffer sink */
 
 #include "aminds/am_machine.h"
 #include "aminds/am_memory.h"
 #include "aminds/am_cpu.h"
+#include "aminds/am_bus.h"
 #include "aminds/am_input_bridge.h"
 #include "aminds/am_kbd_model.h"
 
@@ -107,11 +109,19 @@ void kernel_main(uint64_t entry_exception_level);
  * discrepancy with D6's bounds is recorded as a deviation in
  * releases/R0431_Interlace_Timing/docs/gate3_implementation_notes.md.
  *
+ * R0436 (ADR-0044 D2/D6) grows the struct for the FIRST time via a
+ * POINTER on am_bus_t rather than payload on am_chipset_t or am_timing_t:
+ * the optional HAL display-sink hook (const struct am_display_sink *).
+ * 1,319,000 -> 1,319,008, eight more, one pointer, no allocation. The
+ * figure below is read off the failing freestanding check inside
+ * `verify`, per the rule R0428 wrote - the erratum's own remedy working
+ * as intended. ADR-0044 D6 lists this file and mmu.h among its bounds.
+ *
  * The bound that actually matters is the second one: whatever the
  * struct's size, it must not fit the reserved stack, or ADR-0016 C10's
  * rule would be advice rather than arithmetic.
  */
-_Static_assert(sizeof(am_machine_t) == 1319000u,
+_Static_assert(sizeof(am_machine_t) == 1319008u,
                "am_machine_t changed size: update the figure in this comment "
                "and in mmu.h, both of which state it (R0398/F-3)");
 _Static_assert(sizeof(am_machine_t) > 16u * 1024u,
@@ -210,6 +220,14 @@ static const unsigned char k_synthetic_rom[8] = {
     (unsigned char)(SYNTHETIC_PC >> 24),  (unsigned char)(SYNTHETIC_PC >> 16),
     (unsigned char)(SYNTHETIC_PC >> 8),   (unsigned char)(SYNTHETIC_PC)
 };
+
+/*
+ * R0436 (ADR-0044) framebuffer bring-up state. Static for the same
+ * ADR-0016 C10 no-heap-on-target reason as the machine and keyboard
+ * state above. The sink is a plain value the machine borrows.
+ */
+static am_fb_rpi4_t     g_fb;
+static am_display_sink_t g_fb_sink;
 
 /* ------------------------------------------------------------------ */
 
@@ -448,6 +466,67 @@ void kernel_main(uint64_t entry_exception_level)
         uart0_puts("\n*** R0375 PASS ***\n");
     } else {
         uart0_puts("\n*** R0375 FAILED - send the capture, do not interpret it ***\n");
+    }
+
+    /* ---------------------------------------------------------------
+     * R0436 (ADR-0044) BRING-UP STAGE - the VideoCore framebuffer, on the
+     * board. THIS IS FRANCESCO'S BARE-METAL TARGET VALIDATION (D4, §34.5):
+     * the mailbox tag sequence, the returned base/pitch/geometry and the
+     * cache/bus-address coherency are confirmed HERE, on silicon. The host
+     * mock (tests/machine/test_display_sink.c) already proved the model
+     * side with no hardware; what this stage adds is the one thing that
+     * cannot be host-tested - that the firmware yields a linear
+     * framebuffer and Denise's picture reaches it.
+     *
+     * It wires the display sink through the machine layer (E3,
+     * am_machine_attach_display_sink) - the same boundary the host mock
+     * uses - so a green host run and this stage exercise one code path.
+     * Free-running and ungoverned (D3): the machine is driven for a few
+     * fields and each completed line is drawn straight into the single
+     * framebuffer, tearing on scan-out by design. No pacing decision is
+     * made here; measuring the refresh/tearing/latency this produces is
+     * the pacing release's, and this stage is its instrument (F-PO3).
+     * --------------------------------------------------------------- */
+    uart0_puts("\n=== Aminds R0436 - Denise to the VideoCore framebuffer ===\n");
+    (void)am_machine_shutdown(&g_machine);
+
+    {
+        int fb_status = am_fb_rpi4_init(&g_fb);
+
+        uart0_puts("[R0436] mailbox framebuffer init -> ");
+        if (fb_status == 0) {
+            uart0_puts("OK  base=0x");
+            put_hex64((uint64_t)(uintptr_t)g_fb.base);
+            uart0_puts(" pitch=");
+            put_dec((uint64_t)g_fb.pitch);
+            uart0_puts(" ");
+            put_dec((uint64_t)g_fb.width);
+            uart0_putc('x');
+            put_dec((uint64_t)g_fb.height);
+            uart0_puts("@");
+            put_dec((uint64_t)g_fb.depth);
+            uart0_puts("bpp\n");
+        } else {
+            uart0_puts("FAILED code=");
+            put_dec((uint64_t)fb_status);
+            uart0_puts(" - the mailbox sequence is the VERIFY item (D4); send\n");
+            uart0_puts("        the capture, do not interpret it. No pixels drawn.\n");
+        }
+
+        if (fb_status == 0 && am_machine_init(&g_machine) == AM_OK) {
+            g_fb_sink = am_fb_rpi4_sink(&g_fb);
+            (void)am_machine_attach_display_sink(&g_machine, &g_fb_sink);
+            (void)am_machine_reset(&g_machine);
+            /* A few PAL fields, free-running: 227 CCK/line * 313 lines. */
+            (void)am_bus_elapse(&g_machine.bus, 227u * 313u * 4u,
+                                &g_machine.memory);
+            uart0_puts("[R0436] drove four fields with the framebuffer sink\n");
+            uart0_puts("        attached - Denise's background/playfield should be\n");
+            uart0_puts("        on the display. Tearing and the real refresh are\n");
+            uart0_puts("        expected (free-running, no governor - D3).\n");
+            (void)am_machine_detach_display_sink(&g_machine);
+            (void)am_machine_shutdown(&g_machine);
+        }
     }
 
     /* ---------------------------------------------------------------
