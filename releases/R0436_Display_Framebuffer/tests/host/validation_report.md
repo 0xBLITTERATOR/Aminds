@@ -66,3 +66,33 @@ directory-swept check that FAILS LOUDLY if the stripper is unavailable
 (R0387 discipline). `am_bus.c` (the licensed caller) and `am_chipset.c`
 (the defining TU, M-25 exclusion) are excluded; every other machine TU is
 swept. Green.
+
+## Target bring-up results (D4, Francesco's sessions, 2026-09-05)
+
+**The framebuffer works on the board.** Captures and UART log:
+`releases/R0436_Display_Framebuffer/tests/target/`.
+
+- **Boot 1** — `mailbox init FAILED code=2`. Diagnosis: the transport
+  works (it posted and drained a channel-8 reply); the firmware returned
+  a non-success response the instrument had collapsed to a bare number.
+  The instrument was rebuilt to print the firmware's own response code
+  and raw output words, try both request shapes (combined / split), and
+  read back granted geometry; `hdmi_force_hotplug=1` was added.
+- **Boot 2** — `mailbox init OK (attempt 1) base=0x3EADD000 pitch=3648
+  912x313@32bpp`. `hdmi_force_hotplug=1` fixed boot 1 (a cold-boot
+  display-detect miss). Granted geometry is exactly the requested
+  912x313; pitch 3648 = 912x4, no padding. The eight COLOR00 bands
+  rendered full-width in the correct vertical order — **the pixel path,
+  `units`->columns and `vpos`->row are verified on hardware**. Two
+  defects the capture exposed, both fixed in code (await a confirmation
+  capture):
+  - **F-TGT1 (R<->B swap):** the granted 32-bpp buffer is [R,G,B,X] with
+    R in the low byte despite the RGB pixel-order tag; the pack wrote R
+    high, so red showed blue. `expand_12_to_xrgb8888` corrected.
+  - **F-TGT2 (cache coherency):** pixels drawn through the cached mapping
+    were only partly evicted before scan-out (clean bands where evicted,
+    torn streaks where not). `am_fb_rpi4_flush()` (dc cvac over the drawn
+    region) added and called after the draw. Owner: the pacing release
+    decides continuous-display coherency (per-frame flush vs. a
+    non-cacheable framebuffer mapping); trigger: the first release that
+    updates the display every field.

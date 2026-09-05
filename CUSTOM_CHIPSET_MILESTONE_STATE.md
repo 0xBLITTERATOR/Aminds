@@ -39,10 +39,20 @@ cleanly when a release reaches that step.**
 > measurement is now instrumented but still owed to Francesco's bare-metal
 > step**: R0436 provides the framebuffer, but its per-frame target cost —
 > the datum the RTF-3-closure condition needs — is measured only on the
-> board (§34.5). A dedicated Platform Output state file (and the CLAUDE.md
-> item-1 pointer) will be opened when the second Platform Output release
-> (pacing/audio) opens; until then this file remains the resumption point,
-> because the RTF-3 tie-in lives in its live register. Files:
+> board (§34.5). **Bare-metal bring-up (D4) 2026-09-05: the framebuffer
+> WORKS on the board** — mailbox OK (after `hdmi_force_hotplug=1` fixed a
+> cold-boot display-detect miss), granted 912x313@32bpp, the eight-band
+> pattern rendered full-width in the right vertical order (pixel path,
+> units->columns, vpos->row all verified). Two defects found and fixed,
+> awaiting a confirmation capture: F-TGT1 an R<->B channel swap in the
+> pixel pack, F-TGT2 framebuffer cache coherency (a `dc cvac` flush after
+> the draw; continuous-display coherency is the pacing release's to
+> decide). Captures + log: `releases/R0436_Display_Framebuffer/tests/target/`;
+> details in that release's `tests/host/validation_report.md`. A dedicated
+> Platform Output state file (and the CLAUDE.md item-1 pointer) will be
+> opened when the second Platform Output release (pacing/audio) opens;
+> until then this file remains the resumption point, because the RTF-3
+> tie-in lives in its live register. Files:
 > `docs/adr/0044-hal-display-sink.md`, `releases/R0436_Display_Framebuffer/`.
 
 
