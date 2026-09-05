@@ -21,6 +21,25 @@ cleanly when a release reaches that step.**
 
 ## 1. Where the work stands
 
+> **PLATFORM OUTPUT MILESTONE OPENED 2026-09-05 (R0436, the display
+> framebuffer).** With the RTF-3-closure criterion met (busy 1.30×,
+> above 1.25×), the Roadmap's next milestone after Custom Chipset is
+> unblocked, and it is also the milestone whose own measurement
+> discharges the RTF-3-closure condition (§1's R0435 note; the live
+> register row on line ~555). R0436's Gate 0 record, release document
+> and **ADR-0044 (the HAL display-sink boundary)** are drafted; ADR-0044
+> passed two blind Opus Gate 2 reviews (attempt 1 FAIL→remediated,
+> attempt 2 **PASS WITH CONDITIONS**, both conditions applied) and is
+> **HANDED TO FRANCESCO FOR RATIFICATION — the one hard stop (§6.3, a
+> HAL boundary is never modified unilaterally).** Nothing is merged or
+> implemented: R0436 does not proceed to Gate 3 without that
+> ratification. A dedicated Platform Output state file (and the CLAUDE.md
+> item-1 pointer) will be opened when R0436 proceeds post-ratification;
+> until then this file remains the resumption point, because the RTF-3
+> tie-in lives in its live register. Files: `docs/adr/0044-hal-display-sink.md`,
+> `releases/R0436_Display_Framebuffer/`.
+
+
 **Most recent freeze: R0435** (BUILD RESERVE, RTF-2 — the one-shot
 R0374 §8 reserve SPENT: the bare-metal image is now built `-O3
 -mcpu=cortex-a72 -flto`, which the Real-Time Fidelity Research measured
