@@ -11,7 +11,16 @@
   volcntrld-LATCHED volume (loaded at `pbufld1` once per word period), not
   the raw AUDxVOL — the faithful fix ADR-0029 deferred here, which also
   resolves the recompute-site error and the R0432 quiescence hazard; C1–C6
-  applied (D2/D3/D6). **Attempt 2 pending** (B-1 changed the mechanism).
+  applied. **Attempt 2 — FAIL:** B-2, my attempt-1 fix put `volcntrld`
+  on the steady `011→010` arc with a fabricated "ADR-0029's table"
+  citation (§6.4); ADR-0029's table has it on the entry arcs only. Struck,
+  and the underlying "when is volume sampled" question routed to
+  `gate-deep-investigation` (`deep_investigation_volume_cadence.md`), which
+  resolved it against primary sources: the DAC reads AUDxVOL **live**
+  (`volcntrld` = counter phase-reset), so the model uses a live register
+  read, drops the latch, and **ADR-0029's arc table is unchanged — no
+  re-ratification, within the pre-ratification of "the DAC path".**
+  **Attempt 3 pending** (the mechanism changed to the live read).
   The review trail and remediation move to
   `releases/R0437_Audio_Output_Representation/docs/adr_history.md` at Gate
   5 (the ratified-ADR-text discipline). **Model, read from the settings
@@ -26,8 +35,10 @@
 - **Amends:** **ADR-0029 (Audio DMA)** in place — discharges its two
   deferral rows owned by "the audio-output release": the DAC
   stored-not-consumed bundle (`aud_outbuf` consumption, and `aud_vol`
-  consumption via the **volcntrld** volume latch Figure 5-8 defers here)
-  and **SRC-4** (stereo sides). ADR-0029's arcs, counters, interrupts, attach
+  consumption via a **live register read** at the DAC — the deep
+  investigation found `volcntrld` is a counter phase-reset, not a value
+  latch, so ADR-0029's arc table is correct and **unchanged**) and
+  **SRC-4** (stereo sides). ADR-0029's arcs, counters, interrupts, attach
   delivery and DMA are untouched; only the deferred DAC read-out is added.
 - **Ground truth:** Amiga Hardware Reference Manual, Chapter 5, fetched
   `curl -k` from `amigadev.elowar.com/read/ADCD_2.1/Hardware_Manual_guide/`:
@@ -61,27 +72,28 @@ exactly the model's existing `penhi` (state 010 self = high byte, 011 self
 `penhi ? (aud_outbuf >> 8) : (aud_outbuf & 0xFF)`, interpreted as an
 **8-bit signed** value (−128..+127, node00DA/node00D7's eight-bit DAC).
 
-### D2 — Volume: `out = signed_sample × latched_volume`, 0..64 (node00DC), via the volcntrld latch
+### D2 — Volume: `out = signed_sample × live AUDxVOL` (0..64, node00DC) — the volume is read live
 
 AUDxVOL is a 6-bit register, values 64..0 — 65 levels — **linear in
 amplitude** (node00DC Table 5-2: 64 = 0 dB, 32 = −6 dB, 16 = −12 dB, so
-amplitude ∝ volume/64). **The DAC multiplies by the volcntrld-LATCHED
-volume, not the raw register (Gate 2 attempt 1, B-1).** ADR-0029's
-normative arc table places `volcntrld` on the two ENTRY arcs only —
-`101→010` (DMA start) and `000→010` (direct mode) — NOT on the steady
-`011→010` word load (the model's code agrees: the entry arcs carry
-"volcntrld has no effect - no volume counter exists" markers, the
-`011→010` arc does not). **OPEN — Gate 2 attempt 2, B-2 (blocks Gate 3):**
-entry-arc-only `volcntrld` latches the volume ONCE at channel start, so a
-mid-playback `AUDxVOL` change (the normal way Amiga music applies volume
-envelopes) would never take effect until DMA restart — which contradicts
-the known hardware behaviour. Whether the faithful model is (a) a live
-register read at the DAC, (b) `volcntrld` on additional arcs (which would
-amend ADR-0029's ratified arc table — Francesco's ratification), or (c)
-some other latch cadence, is a Figure-5-8-image-plus-hardware question
-routed to `gate-deep-investigation`; D2/D3's volume cadence is provisional
-until it resolves. The value itself is `out = signed_byte × volume`
-(0..64); only WHEN the volume is sampled is open. **Clamp ==
+amplitude ∝ volume/64). **The DAC reads the volume LIVE, not a latch**
+(`deep_investigation_volume_cadence.md`, resolving Gate 2 attempt 1's B-1
+which had wrongly proposed a value latch, and attempt 2's B-2 open
+question): `volcntrld` reloads the volume **counter** — a 64-slot raster
+phase reset — **not** the volume value; AUDxVOL is a ones/zeros duty
+pattern read live every 64-colour-clock raster cycle (AHRM node0017: bit 6
+"64 ones, no zeros", bits 5-0 "111111 = 63 1s, one 0"), and node00F2's
+glossary distinguishes the volume **latch** (the AUDxVOL back-up) from the
+**counter** (`volcntrld`'s target). So a mid-playback `AUDxVOL` write
+takes effect within ≤ 64 CCK, no DMA restart — which is exactly the Amiga
+volume-envelope behaviour (node00E7 attach-mode tremolo changes the
+modulated channel's volume mid-playback with no arc of its own firing;
+RKM Devices node0035 `ADCMD_PERVOL` changes volume "in progress ...
+immediately"). **This is why ADR-0029's arc table is CORRECT as ratified**
+(`volcntrld` on the entry arcs only) and needs no amendment: it is a
+counter phase-reset, not a value latch. The faithful output sample is
+therefore `out = signed_byte × AUDxVOL` with the volume read live (D3),
+clamped to 0..64. **Clamp ==
 decode (No Magic §7.2):** `min(v & 0x7F, 64)` equals the documented bit-6
 encoding `(v & 0x40) ? 64 : (v & 0x3F)` for every input, so Gate 3 may
 implement either. At volume 64 the full ±128 sample spans the DAC's full
@@ -91,27 +103,31 @@ later). The high byte being the first sample (D1) rests on the model's
 established big-endian chip read (`am_memory_storage_read16`), making the
 "high byte = first sample" chain explicit end to end.
 
-### D3 — The output representation: a latched volume, a per-channel signed sample, and a read accessor
+### D3 — The output representation: a per-channel selected byte + a live-volume accessor
 
-`am_chipset_t` gains two per-channel working fields: `aud_volcnt[4]` (the
-volcntrld-latched volume, loaded from `aud_vol` at `pbufld1`'s volcntrld
-arcs) and `aud_output[4]` (int16, D2's `signed_byte × aud_volcnt`).
-`aud_output` is recomputed **inside `aud_tick` at exactly two arc
-instants (C1)**: (i) `pbufld1` (`aud_pbufld1`, the 011→010 word load and
-the 101→010 / 000→010 entries) — new word plus the volcntrld latch load →
-high byte × latched volume; and (ii) the 010→011 `penhi` flip (the low
-byte × latched volume). It is NOT recomputed on the AUDxVOL write path
-(the earlier draft wrongly said `aud_vol` "changes inside the engine";
-`aud_vol` changes only on the register write, and the DAC uses the LATCH,
-not the register — so a write mid-word does not disturb the current
-sample, and a **quiescent channel is never recomputed and holds its last
-value, a faithful sample-and-hold**). No arc, counter, timing or
-interrupt of ADR-0029 changes. A new accessor `am_chipset_audio_output()`
-returns the four channels' current signed samples with their stereo sides
-(D4) — the audio analogue of `am_chipset_display_line`. **Idle/disabled
-channels (C6):** the accessor reports the **held last sample** (hardware
-sample-and-hold), never a forced zero, so a later sink is not handed an
-invented value.
+`am_chipset_t` gains one per-channel working field: `aud_outsample[4]`
+(int8, the `penhi`-selected signed sample byte). It is stored **inside
+`aud_tick` at exactly two arc instants (C1, C7)**: (i) at `pbufld1` a new
+word has just been loaded into `aud_outbuf` and state 010 (`penhi`) will
+output its **high** byte, so store `(int8)(aud_outbuf >> 8)`; (ii) at the
+010→011 `penhi` flip, state 011 outputs the **low** byte, so store
+`(int8)(aud_outbuf & 0xFF)`. **The byte is selected explicitly from
+`aud_outbuf` per instant (C7), not by reading `aud_state` mid-arc**
+(`aud_pbufld1` runs before the state field is updated and is shared across
+arcs, so the store is gated to the specific arc). No arc, counter, timing
+or interrupt of ADR-0029 changes; `volcntrld` remains the counter
+phase-reset it already is (no value latch added — D2). A new accessor
+`am_chipset_audio_output()` returns, per channel, `aud_outsample ×
+clamp(aud_vol, 0..64)` computed **with the volume read LIVE at call time**
+(so volume envelopes track within ≤ 64 CCK, D2), together with the stereo
+sides (D4) — the audio analogue of `am_chipset_display_line`.
+**Idle/disabled channels (C6):** `aud_outsample` holds its last stored
+byte (waveform sample-and-hold — a quiescent channel is never re-stored,
+so R0432's `aud_quiet` gate is untouched); the accessor still multiplies
+by the live volume and never forces zero, so a later sink is not handed an
+invented value. (Whether an off channel's DAC should gate to silence is a
+disclosed residual for the later audible-output release, not decided
+here.)
 
 ### D4 — Stereo sides (SRC-4): channels 0 and 3 → LEFT, 1 and 2 → RIGHT
 
@@ -178,13 +194,17 @@ across a known waveform + volume reproduces byte-for-byte.
 - **(D) Apply the low-pass filter / saturation now.** Rejected: the
   filter (node00EE) is a later concern and `signed_byte × volume` cannot
   overflow int16, so no saturation is needed.
-- **(E) Multiply by the RAW AUDxVOL register, read continuously.**
-  Rejected (Gate 2 attempt 1, B-1): the hardware DAC multiplies by the
-  volcntrld-LATCHED volume, loaded once per word period at `pbufld1`
-  (Figure 5-8, deferred to this release by ADR-0029). Raw continuous read
-  is a §7.3 Historical-Fidelity divergence, and it would also force a
-  write-path recompute that touches quiescent channels (the R0432 B-1
-  quiescence hazard); the latch (D3) is faithful AND avoids both.
+- **(E) A volcntrld-loaded volume VALUE latch (attempt 1's B-1
+  proposal).** Rejected by `deep_investigation_volume_cadence.md`:
+  `volcntrld` reloads the volume COUNTER (a raster phase reset), not the
+  value; the DAC reads AUDxVOL live. A value latch loaded only at the
+  entry arcs would freeze volume at channel start and break volume
+  envelopes (node00E7, RKM node0035) — the opposite of Historical
+  Fidelity. The live read (D2/D3) is the faithful model and needs no
+  `aud_volcnt` field and no ADR-0029 arc-table change.
+- **(F) `volcntrld` on additional arcs (amend ADR-0029's arc table).**
+  Rejected: the investigation confirmed the ratified table is correct;
+  amending it would be both wrong and an unnecessary re-ratification.
 
 ## Consequences
 
