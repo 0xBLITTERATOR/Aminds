@@ -1,7 +1,14 @@
 # R0435 — The build reserve: -O3 -mcpu=cortex-a72 -flto (RTF-2)
 
-**Status:** **OPEN — Gate 0/1 complete, implementation in progress
-(2026-09-05).** **Milestone:** Real-Time Fidelity Recovery, RTF-2.
+**Status:** **FROZEN (Gate 5), 2026-09-05.** The build reserve is spent:
+`src/hal/rpi4/CMakeLists.txt` carries `-O3 -mcpu=cortex-a72 -flto`, the
+three LTO-vacuous symbol checks are re-based (`tools/check_rpi4_boot_image.sh`),
+`guest.c`'s configuration string is corrected. Cross build 14/14, host
+`verify` 28,567/0 unchanged, `src/machine/` untouched. Target-validated
+by Francesco's own captures (session 3 idle 2.11×, session 5 busy 1.30×,
+golden byte-identical). No new ADR (build-configuration release; §30.11
+record in `tests/host/validation_report.md`). The one-shot reserve is
+now spent; the RTF-3-closure condition (`attribution.md` §12) stands. **Milestone:** Real-Time Fidelity Recovery, RTF-2.
 **Vehicle:** build-configuration release (no `src/machine/` change, no
 new ADR — the §30.11 record is the Gate 2 artifact; the decision to
 spend the one-shot reserve is Francesco's, 2026-09-05). **Accepted by
@@ -61,5 +68,8 @@ Unchanged.
 - **Gate 3/4:** the flag change, the check re-basing, the cross build
   14/14, host `verify` unchanged; the target figure is session 5's
   (Francesco's capture), recorded in `tests/host/validation_report.md`.
-- **Gate 5:** freeze; state file (RTF-2 done, the flags recorded in §3d
-  and the ledger; the RTF-3-closure condition standing).
+- **Gate 4 (2026-09-05, complete):** cross build 14/14, host verify
+  28,567/0, src/machine untouched; target figures are Francesco's
+  session-3/5 captures. Report: `tests/host/validation_report.md`.
+- **Gate 5 (2026-09-05):** FROZEN. State file updated (§3d, ledger,
+  opener); the RTF-3-closure condition stands.
