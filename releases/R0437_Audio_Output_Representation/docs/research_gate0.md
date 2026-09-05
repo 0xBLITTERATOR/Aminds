@@ -1,6 +1,6 @@
 # R0437 (Platform Output — Paula's audio output representation) — Gate 0 research record
 
-**Status:** IN PROGRESS 2026-09-05. **Protocol:**
+**Status:** COMPLETE 2026-09-05 (AHRM Chapter 5 swept, cited below). **Protocol:**
 `docs/guides/GATE0_RESEARCH_PROTOCOL.md`. **Milestone:** Platform Output
 (Roadmap v1.4, "make the reconstructed machine seen and heard"). R0436
 built the *seen* half (the display framebuffer); this release begins the
@@ -70,21 +70,39 @@ result as the channel's current signed output sample — a new
 machine-readable field (the audio counterpart to `am_chipset_display_line`'s
 per-line buffer). No arc, no timing, no counter changes.
 
-### F-AO2 — Volume application and signedness are AHRM facts, not model choices (§6.4)
+### F-AO2 — Volume application and signedness, from the AHRM (§6.4)
 
-The output sample is 8-bit signed two's complement; the 6-bit volume
-(0–64) scales it. The exact arithmetic (sample × volume, and whether/how
-it saturates or shifts to the DAC's range) is an AHRM fact to cite per
-node, not to invent. **VERIFY at Gate 0 close / Gate 1:** the volume
-scaling formula and range, from AHRM Chapter 5.
+**Confirmed against the AHRM (curl -k, `amigadev.elowar.com/.../Hardware_Manual_guide/`):**
+- **Sample** (node00DA "Creating the Waveform Data", node00D7 "The Amiga
+  Sound Hardware"): each channel has an **eight-bit DAC**; sample values
+  are **8-bit signed, −128..+127**; a data word holds **two samples, the
+  high byte first** ("stored in byte address order, first sample at the
+  lowest byte address"; the 68000 is big-endian, so the high byte is the
+  first sample) — this is exactly the model's `penhi` (010 = high byte,
+  011 = low byte).
+- **Volume** (node00DC "Selecting the Volume"): a **6-bit register
+  AUDxVOL, values 64..0 (65 levels)**, **linear in amplitude** — Table
+  5-2 gives 64 = 0 dB (max), 48 = −2.5 dB, 32 = −6.0 dB, 16 = −12.0 dB,
+  i.e. output amplitude ∝ sample × volume / 64 (48/64 → −2.5 dB, 32/64 →
+  −6 dB, 16/64 → −12 dB all check). At volume 64 the full ±128 sample
+  spans the DAC's full ±0.4 V. The faithful integer representation is
+  therefore **out = signed_sample × volume**, volume clamped to 0..64 (the
+  model already stores the 65-level encoding, ADR-0029 D-item).
 
-### F-AO3 — Stereo sides (SRC-4) are fixed hardware assignment
+### F-AO3 — Stereo sides (SRC-4) resolved, with a disclosed source conflict
 
-The Amiga routes channels 0 and 3 to one stereo side and 1 and 2 to the
-other. This release records that assignment as part of the output
-representation so a later mixing/sink release does not re-decide it
-(ADR-0029: "the audio-output release must not re-decide" the latched DAC
-inputs). **VERIFY:** the exact left/right mapping against the AHRM.
+node00D9 "Deciding Which Channel to Use" carries a **primary-source
+conflict** the two-family discipline must adjudicate: the **web AHRM**
+text says "Channels 1 and 2 are connected to the LEFT-side ... Channels 0
+and 3 are connected to the RIGHT-side" (0-3 = R-L-L-R), but the node's own
+editorial footnote records that the **printed Amiga HRM 1e (6th print,
+Aug 1988, p.136) and the REAL HARDWARE** are the opposite: "Channels 0
+and 3 ... LEFT-side ... Channels 1 and 2 ... RIGHT-side" (0-3 = L-R-R-L).
+**Resolution (Historical Fidelity, §7.3 priority 1 — behaviour of the
+real machine wins):** SRC-4 = **channels 0 and 3 → LEFT, channels 1 and 2
+→ RIGHT.** The web version's R-L-L-R is recorded as a known web-edition
+error. This release records the side per channel as part of the output
+representation; ADR-0029 forbids a later release re-deciding it.
 
 ### F-AO4 — What this release must NOT do
 
@@ -107,11 +125,14 @@ AHRM sweep completed first.
 
 ## What the ADR must decide (Gate 1, amending ADR-0029)
 
-D1 the byte selection (penhi → high/low byte of the output word); D2 the
-volume application (the AHRM formula and range); D3 the signed
-output-sample representation and the new machine-readable field(s) that
-hold it; D4 the stereo-side assignment (SRC-4); D5 that no HAL boundary,
-no device, and no pacing are decided here; D6 bounds (the ADR-0029 arcs,
+D1 the byte selection (penhi → high byte first, then low byte, of
+`aud_outbuf`); D2 the volume application (out = signed_sample × volume,
+volume 0..64, node00DC — linear in amplitude); D3 the signed
+output-sample representation and the new machine-readable accessor/field(s)
+that hold it (the audio analogue of `am_chipset_display_line`); D4 the
+stereo-side assignment (SRC-4: 0,3 → LEFT, 1,2 → RIGHT, node00D9 as
+adjudicated in F-AO3, web-vs-hardware conflict disclosed); D5 that no HAL
+boundary, no device, and no pacing are decided here; D6 bounds (the ADR-0029 arcs,
 counters and interrupts untouched; determinism; a golden from the
 unmodified-plus-DAC engine).
 
