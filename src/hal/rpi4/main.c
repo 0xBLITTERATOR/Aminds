@@ -567,30 +567,57 @@ void kernel_main(uint64_t entry_exception_level)
                 0x0F00u, 0x00F0u, 0x000Fu, 0x0FF0u,   /* R G B yellow  */
                 0x00FFu, 0x0F0Fu, 0x0FFFu, 0x0F80u    /* cyan magenta white orange */
             };
-            uint16_t band;
+            uint32_t start_frame;
+            int32_t  last_line;
+            uint32_t guard;
 
             g_fb_sink = am_fb_rpi4_sink(&g_fb);
             (void)am_machine_attach_display_sink(&g_machine, &g_fb_sink);
             (void)am_machine_reset(&g_machine);
 
-            /* 313 PAL lines / 8 bands ~= 40 lines per band, 227 CCK/line. */
-            for (band = 0u; band < 8u; band++) {
-                (void)am_chipset_custom_write_offset(&g_machine.chipset,
-                                                     0x180u, k_band_hue[band]);
-                (void)am_bus_elapse(&g_machine.bus, 227u * 40u,
-                                    &g_machine.memory);
+            /*
+             * Paint eight COLOR00 bands, LINE-ALIGNED and for EXACTLY ONE
+             * field. The first bring-up elapsed a fixed 227*40 CCK per band
+             * (8*40 = 320 lines), which overran the 312/313-line PAL field
+             * so band 7 (orange) wrapped over row 0 (orange showing at the
+             * top as well as the bottom), and changed COLOR00 mid-scanline
+             * (the reset leaves hpos != 0), so every band boundary fell
+             * mid-line and left a vertical seam. Instead: step the bus one
+             * colour clock at a time, rewrite COLOR00 only when a NEW LINE
+             * starts (vpos changed, so hpos ~ 0), pick the band from the
+             * real vpos, and stop the instant the field wraps (frame ticks).
+             * The band edges now land on line boundaries and none wraps. A
+             * guard bounds the loop to two fields' worth of colour clocks.
+             */
+            start_frame = g_machine.timing.frame;
+            last_line = -1;
+            for (guard = 0u; guard < 2u * 313u * 227u; guard++) {
+                int32_t vpos = (int32_t)g_machine.timing.vpos;
+                if (vpos != last_line) {
+                    uint32_t band = ((uint32_t)vpos * 8u) / 313u;
+                    if (band > 7u) {
+                        band = 7u;
+                    }
+                    (void)am_chipset_custom_write_offset(&g_machine.chipset,
+                                                         0x180u, k_band_hue[band]);
+                    last_line = vpos;
+                }
+                (void)am_bus_elapse(&g_machine.bus, 1u, &g_machine.memory);
+                if (g_machine.timing.frame != start_frame) {
+                    break;   /* exactly one field drawn */
+                }
             }
             /* Push every drawn pixel out of the D-cache to scan-out RAM
              * (D4 coherency; the first capture showed torn/stale streaks
              * where cache lines had not yet been evicted). */
             am_fb_rpi4_flush(&g_fb);
 
-            uart0_puts("[R0436] drove eight COLOR00 bands with the framebuffer\n");
-            uart0_puts("        sink attached - expect EIGHT horizontal colour\n");
-            uart0_puts("        stripes (red, green, blue, yellow, cyan, magenta,\n");
-            uart0_puts("        white, orange) top-to-bottom across the field. That\n");
-            uart0_puts("        IS the pixel path; a black screen means it FAILED.\n");
-            uart0_puts("        Tearing and the real refresh are expected (D3).\n");
+            uart0_puts("[R0436] painted eight line-aligned COLOR00 bands over one\n");
+            uart0_puts("        field with the framebuffer sink attached - expect\n");
+            uart0_puts("        EIGHT clean horizontal stripes (red, green, blue,\n");
+            uart0_puts("        yellow, cyan, magenta, white, orange) top-to-bottom,\n");
+            uart0_puts("        orange ONLY at the bottom, no mid-line seam. That IS\n");
+            uart0_puts("        the pixel path; a black screen means it FAILED.\n");
             (void)am_machine_detach_display_sink(&g_machine);
             (void)am_machine_shutdown(&g_machine);
         }
