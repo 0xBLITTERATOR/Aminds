@@ -68,19 +68,29 @@ free of buffering policy.
 
 ### D2 — The bus mixes and taps at a fixed rate; the boundary stays one-directional (§14.2, §14.3, §21.4)
 
-The sink is invoked by a **NULL-guarded tap on `am_bus_t`**, the exact
-shape of the R0436 display hook: `enter_one_cck`, after a successful
-(`AM_OK`) tick, decrements a tap counter; when it reaches zero it reloads
-to the tap period **K = 64 colour clocks** and, if a sink is attached,
-reads `am_chipset_audio_output`, mixes **`left = ch0 + ch3`,
-`right = ch1 + ch2`** (SRC-4 from the representation's side map, D-AS3),
-and calls `on_sample(left, right)`. K = 64 gives a tap rate of
-3 546 895 / 64 ≈ **55.4 kHz** (PAL colour-clock), which oversamples the
-Amiga's fastest output (≈ 28.9 kHz at minimum period) so no sample change
-is missed (F-AS5); it is a stated constant, documented against the
-colour-clock rate (No Magic §7.2), not a magic number. Each channel's
-sample is ±8128 (R0437 D2), so a two-channel side sum is ±16 256, well
-within int16 — no saturation. The bus owns the call site (it owns the
+The sink is invoked by a **NULL-guarded, STATELESS tap on `am_bus_t`**,
+the true shape of the R0436 display hook (which fires on `timing->hpos == 0`
+and mutates nothing when no sink is attached): in `enter_one_cck`, after a
+successful (`AM_OK`) tick, when a sink is attached and **`timing->cck % 64
+== 0`** (a stateless predicate — no tap-counter field, so the bus gains no
+new state and an unattached run is bit-identical; C2), the tap reads
+`am_chipset_audio_output` and MIXES BY THE ACCESSOR'S PUBLISHED SIDE MAP —
+`left = Σ sample[x] where side[x] == LEFT`, `right = Σ where side[x] ==
+RIGHT` — never a hardcoded channel list, so the SRC-4 assignment ADR-0045
+D4 owns is not re-encoded here (C3, No Hidden Coupling). It then calls
+`on_sample(left, right)`. **The tap gates on `AM_OK` (C5):** a faulting
+cycle publishes no sample. **K = 64 colour clocks** is a TIME-DOMAIN
+guarantee (C4): 64 CCK is shorter than the Amiga's minimum output sample
+period (≈ 124 CCK at the fastest AUDxPER), so every distinct output sample
+the model produces is tapped at least once — it is NOT a frequency-domain
+anti-aliasing claim, and a tap remains a point-sample of a value that may
+change between taps; true rate-matching/resampling is the elastic release's
+(§A.3). (For reference the PAL colour clock is 3 546 895 Hz — `am_timing.h`
+— giving a 55.4 kHz tap; the ≈ 28.9 kHz "fastest output" figure is NTSC,
+PAL ≈ 28.6 kHz; the exact figure does not bear on the 64 < 124 CCK
+argument.) Each channel's sample is −8192..+8128 (R0437 D2, C1), so a
+two-channel side sum is −16 384..+16 256, well within int16 — no
+saturation. The bus owns the call site (it owns the
 per-CCK loop); the platform owns the implementation; neither the chipset
 nor any engine calls the sink (§14.2/§14.3). The tap READS the
 representation and mutates no model state; every ADR-0045/ADR-0029
@@ -106,10 +116,11 @@ governor. This release's whole pacing content is "none, and here is why."
 Delivery needs a buffer, so it is stated as a decision (not deferred, as
 R0436 named its single-buffer policy): `on_sample` writes into a
 **single-producer/single-consumer ring buffer**; the Pi 4 audio device
-drains it at its physical rate. On underrun (empty) the device repeats the
-last sample or emits silence (a stated, minimal policy); double-buffering,
-the depth as a latency figure, and the drift control loop are the elastic
-release's (§A.3). "No pacing" is true of the resampler/governor, not of
+drains it at its physical rate. On underrun (empty) the device **repeats the last
+delivered sample** (a hold — one stated policy, C6; it avoids the click a
+forced-silence gap would make); double-buffering, the depth as a declared
+latency figure, and the drift control loop are the elastic release's
+(§A.3). "No pacing" is true of the resampler/governor, not of
 the buffer, which exists.
 
 ### D5 — The bring-up VERIFY items are Francesco's Bare-Metal Target Validation (§34.5)
@@ -138,7 +149,8 @@ arbiter. The host mock (D6) proves the model-side path with no hardware.
   (a check that the audio sink is reached only from its licensed layer —
   the greppable predicate: `am_chipset_audio_output(` appears in
   `src/machine/*.c` only in `am_bus.c`, mirroring R0436's display-sink
-  guard), `src/hal/rpi4/` (the audio device + its ring, wired in `main.c`),
+  guard; like that guard it EXCLUDES the accessor's defining TU
+  `am_chipset.c` as well as the licensed caller `am_bus.c`, C7), `src/hal/rpi4/` (the audio device + its ring, wired in `main.c`),
   `tests/machine/test_audio_sink.c` (new, the mock), `CMakeLists.txt`, the
   release folder, ADR-0008 (annotated: the audio half discharged).
 - **No `src/machine/` engine change** beyond the one optional tap call
