@@ -1074,6 +1074,17 @@ target_link_libraries(test_bus_trace PRIVATE aminds_machine)
 add_executable(test_display_sink tests/machine/test_display_sink.c)
 target_link_libraries(test_display_sink PRIVATE aminds_machine)
 
+# --- R0438 the HAL audio sink - host mock (ADR-0046 D6) -----------------------
+# The Platform Output audio boundary's model-side proof: a recording
+# am_audio_sink receives one mixed stereo sample per tap and the test
+# checks it against am_chipset_audio_output summed by the accessor's own
+# side map (C3), on the stateless cck % 64 cadence (C2/C4), off by default
+# (bit-identity), with a two-channel same-side sum, and the underrun-hold
+# proved as a device/mock output policy (R1), not machine state. The Pi 4
+# PWM device is Francesco's bring-up (D5).
+add_executable(test_audio_sink tests/machine/test_audio_sink.c)
+target_link_libraries(test_audio_sink PRIVATE aminds_machine)
+
 # --- R0352 Machine Timing - The Timed Bus Path --------------------------------
 # The Machine Bus (am_bus), Memory's bus attachment and untimed storage path,
 # the grant loop, and am_machine_step's clause (iii): a step is now one
@@ -2607,6 +2618,7 @@ add_test(NAME audio_output COMMAND test_audio_output)
 add_test(NAME disk_dma COMMAND test_disk_dma)
 add_test(NAME blitter COMMAND test_blitter)
 add_test(NAME display_sink COMMAND test_display_sink)
+add_test(NAME audio_sink COMMAND test_audio_sink)
 add_test(NAME denise_playfield COMMAND test_denise_playfield)
 add_test(NAME denise_sprites COMMAND test_denise_sprites)
 add_test(NAME denise_collisions COMMAND test_denise_collisions)
@@ -2974,6 +2986,8 @@ add_custom_target(verify
     COMMAND $<TARGET_FILE:test_bus_trace>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0436 HAL display sink - Platform Output boundary, host mock - test suite..."
     COMMAND $<TARGET_FILE:test_display_sink>
+    COMMAND ${CMAKE_COMMAND} -E echo "Running R0438 HAL audio sink - Platform Output boundary, the mixed stereo tap, host mock - test suite..."
+    COMMAND $<TARGET_FILE:test_audio_sink>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0395 fixed DMA slot grid check..."
     COMMAND $<TARGET_FILE:test_chipset_slot_grid>
     COMMAND ${CMAKE_COMMAND} -E echo "Running R0391 MOVE matrix page-image check..."
@@ -3005,7 +3019,7 @@ add_custom_target(verify
     COMMAND ${CMAKE_COMMAND} -E echo "      tools/vecflat.py piped into build/am68k_vectors."
     WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
     COMMENT "Aminds acceptance checks: R0001 through the most recent frozen release. (R0401 replaced an enumeration of several hundred release identifiers that had stopped at R0355 and was wrong the moment any release froze - the exact defect class this release exists to eliminate. CORRECTNESS_CAMPAIGN_STATE.md is authoritative for what is frozen.)"
-    DEPENDS test_bus_trace test_chipset_slot_grid test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
+    DEPENDS test_bus_trace test_chipset_slot_grid test_display_sink test_audio_sink test_mcl68_suite test_machine_skeleton test_cpu_reset test_cpu_instruction_cycle
             test_cpu_moveq test_cpu_clr test_cpu_not test_cpu_swap test_cpu_ext
             test_cpu_move test_cpu_add test_cpu_sub test_cpu_cmp test_cpu_and
             test_cpu_or test_cpu_eor test_cpu_bra test_cpu_bcc test_cpu_bsr_rts

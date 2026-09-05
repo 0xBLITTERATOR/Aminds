@@ -534,3 +534,35 @@ am_status_t am_machine_detach_display_sink(am_machine_t *machine)
     }
     return am_bus_display_detach(&machine->bus);
 }
+
+/*
+ * R0438 (ADR-0046 D2) - the audio-sink wiring, the E3 site. It forwards to
+ * am_bus_audio_attach because the sink field is the bus's (the bus owns the
+ * per-CCK loop that taps it); the machine layer is where the platform
+ * reaches it, so the bus field stays private and ADR-0015's "one wiring
+ * site" principle holds for the audio half too. No engine (chipset/cpu/
+ * timing) is touched. A NULL machine or one not yet composed is rejected
+ * before the bus is consulted.
+ */
+am_status_t am_machine_attach_audio_sink(am_machine_t *machine,
+                                         const am_audio_sink_t *sink)
+{
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_bus_audio_attach(&machine->bus, sink);
+}
+
+am_status_t am_machine_detach_audio_sink(am_machine_t *machine)
+{
+    if (machine == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!machine->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    return am_bus_audio_detach(&machine->bus);
+}

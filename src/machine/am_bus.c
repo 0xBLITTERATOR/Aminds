@@ -2,6 +2,7 @@
 #include "aminds/am_timing.h"
 #include "aminds/am_chipset.h"
 #include "aminds/am_display_sink.h"   /* R0436 (ADR-0044) - the display hook */
+#include "aminds/am_audio_sink.h"     /* R0438 (ADR-0046) - the audio hook   */
 #include <stddef.h>
 #include <string.h>
 
@@ -132,6 +133,57 @@ static am_status_t enter_one_cck(am_bus_t *bus, struct am_memory *storage)
             if (bus->timing->vpos == 0u && bus->display->on_frame != NULL) {
                 bus->display->on_frame(bus->display->ctx);
             }
+        }
+    }
+
+    /*
+     * R0438 (ADR-0046 D2) - THE AUDIO SINK TAP, the display hook's shape
+     * for a mixed stereo sample. It is guarded by the same successful-tick
+     * gate above (a faulting cycle already returned, C5) and fires when a
+     * sink is attached and the STATELESS predicate timing->cck % 64 == 0
+     * holds (C2 - a property of the master clock the bus already carries,
+     * NOT a tap-counter field, so an unattached run gains no state and is
+     * byte-identical). K = 64 CCK is the time-domain oversampling of D2/C4.
+     *
+     * THE MIX IS BY THE ACCESSOR'S OWN PUBLISHED SIDE MAP (C3, §16.3 No
+     * Hidden Coupling): left = Sum sample[x] where side[x] == LEFT, right =
+     * Sum where side[x] == RIGHT. The SRC-4 channel->side assignment
+     * ADR-0045 D4 owns is read from out.side[x], never re-encoded as a
+     * hardcoded ch0+ch3 / ch1+ch2 list here. Each channel's sample is
+     * -8192..+8128 (R0437 D2), so a two-channel side sum is -16384..+16256
+     * (C1) - inside int16, no saturation, so the accumulation is a plain
+     * int32 sum cast down with nothing to clamp.
+     *
+     * am_chipset_audio_output is called from EXACTLY HERE in all of
+     * src/machine (tests/check_bus_discipline.sh check (6) enforces it):
+     * the sink is the accessor's one licensed src/ caller, mirroring the
+     * display sink's check (5). The tap READS the representation and
+     * mutates no model state; a quiescent channel's accessor result is its
+     * held sample times the live volume (R0432's aud_quiet gate is
+     * untouched - the tap only reads).
+     *
+     * IT GATES ON THE ACCESSOR'S AM_OK (C5), like the display hook: a
+     * failed read (structurally unreachable here - the chipset is
+     * initialized) publishes no sample.
+     */
+    if (bus->audio != NULL && (bus->timing->cck % 64u) == 0u
+            && bus->audio->on_sample != NULL) {
+        am_chipset_audio_output_t out;
+
+        if (am_chipset_audio_output(bus->chipset, &out) == AM_OK) {
+            int32_t left = 0;
+            int32_t right = 0;
+            unsigned x;
+
+            for (x = 0u; x < 4u; x++) {
+                if (out.side[x] == (uint8_t)AM_AUDIO_SIDE_LEFT) {
+                    left += (int32_t)out.sample[x];
+                } else {
+                    right += (int32_t)out.sample[x];
+                }
+            }
+            bus->audio->on_sample(bus->audio->ctx,
+                                  (int16_t)left, (int16_t)right);
         }
     }
     return AM_OK;
@@ -665,6 +717,38 @@ am_status_t am_bus_display_detach(am_bus_t *bus)
         return AM_ERROR_NOT_INITIALIZED;
     }
     bus->display = NULL;
+    return AM_OK;
+}
+
+/*
+ * R0438 (ADR-0046 D2) - attach/detach the HAL audio sink. The exact shape
+ * of am_bus_display_attach/detach above: the field is bus-private, so the
+ * platform reaches it through these, not by assigning bus->audio. `sink`
+ * is borrowed - nothing is copied - and NULL is accepted, making
+ * am_bus_audio_attach(bus, NULL) identical to am_bus_audio_detach.
+ */
+am_status_t am_bus_audio_attach(am_bus_t *bus,
+                                const struct am_audio_sink *sink)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->audio = sink;
+    return AM_OK;
+}
+
+am_status_t am_bus_audio_detach(am_bus_t *bus)
+{
+    if (bus == NULL) {
+        return AM_ERROR_INVALID_ARGUMENT;
+    }
+    if (!bus->initialized) {
+        return AM_ERROR_NOT_INITIALIZED;
+    }
+    bus->audio = NULL;
     return AM_OK;
 }
 
