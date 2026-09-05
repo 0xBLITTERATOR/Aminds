@@ -36,6 +36,7 @@
 set -u
 FAIL=0
 CHECK4_FAIL=0
+CHECK5_FAIL=0
 
 echo "=== Checking bus-path structural discipline (ADR-0015 Decision 13) ==="
 
@@ -203,6 +204,95 @@ if [ "$CHECK4_FAIL" -eq 0 ]; then
     echo "         am_chipset.c'). This check sweeps by TRANSLATION UNIT, so the"
     echo "         second writer needed no change to its logic - and that is also"
     echo "         why keeping the blitter in am_chipset.c is load-bearing"
+fi
+
+# (5) R0436 (ADR-0044 D6, condition C2) - the display-sink OUTWARD edge.
+#
+# R0436 adds the Platform Output boundary: the bus hands each completed
+# scan line to a HAL display sink. The sink is invoked through a FUNCTION
+# POINTER (sink->on_line(...)), which a comment-stripped grep cannot
+# match by name - so a guard phrased against the call itself would be
+# vacuous (ADR-0044 Gate 2 attempt 2, N2/C2). What IS greppable and
+# load-bearing is the sink's one DATA SOURCE: am_chipset_display_line,
+# the accessor that reads the completed line out of Denise's buffers.
+#
+# THE PREDICATE: am_chipset_display_line( appears in src/machine/*.c only
+# in am_bus.c. That accessor had ZERO src/ callers before this release
+# (its only callers were the tests/ suites); the bus call site is its
+# ONE licensed src/ caller. A participant TU reaching for the line to
+# forward it outward - the §14.3 layer inversion ADR-0044 D2 rejects,
+# a participant reaching a HAL sink - would call this accessor, and this
+# check fails the moment it does.
+#
+# COMMENTS ARE STRIPPED and CALL SHAPE is matched, both exactly as checks
+# (3) and (4) do and for their two reasons: am_chipset.h/am_bus.c prose
+# names the accessor while explaining the discipline, and this file's own
+# reasoning would otherwise trip it. If the stripper is unavailable the
+# check FAILS LOUDLY rather than passing on unstripped text (R0387).
+#
+# The DIRECTORY is swept (like check (4), not the participant LIST of
+# checks (2)/(3)): the licensed caller is the bus coordinator, and a new
+# machine-layer TU that reached the accessor must be caught without
+# anyone remembering to add it to a list.
+echo ""
+echo "=== Checking display-sink boundary discipline (ADR-0044 D6 / C2) ==="
+for tu in src/machine/*.c; do
+    case "$tu" in
+        src/machine/am_bus.c) continue ;;      # the one licensed caller - ADR-0044 D2
+        # am_chipset.c is the DEFINING TU (M-25, the reason check (4)
+        # excludes am_memory.c): it holds the definition of
+        # am_chipset_display_line, which the call-shape grep matches. A
+        # guard that fired on the definition of the thing it guards would
+        # be deleted within a release. am_chipset.c cannot leak the line
+        # outward anyway - checks (2)/(3) already forbid it any am_bus_*
+        # or timed edge, and the sink field is bus-private - so the
+        # producer TU carries no §14.3-inversion risk to guard here.
+        src/machine/am_chipset.c) continue ;;
+    esac
+    code=$("$STRIP_CC" -fpreprocessed -dD -E "$tu" 2>/dev/null)
+    if [ -z "$code" ]; then
+        echo "  [FAIL] could not strip comments from $tu with"
+        echo "         '$STRIP_CC -fpreprocessed -dD -E' - the check cannot run, and"
+        echo "         is reported as failed rather than silently skipped"
+        FAIL=1
+        CHECK5_FAIL=1
+        continue
+    fi
+    if printf '%s\n' "$code" \
+            | grep -nE 'am_chipset_display_line[[:space:]]*\('; then
+        echo "  [FAIL] $tu calls am_chipset_display_line (see matches above) - the"
+        echo "         Display Representation is handed to the HAL display sink from"
+        echo "         am_bus.c ALONE (ADR-0044 D2). A participant reaching the line"
+        echo "         to forward it outward is the §14.3 inversion the boundary"
+        echo "         rejects; it does not simply appear"
+        FAIL=1
+        CHECK5_FAIL=1
+    fi
+done
+# Confirm the ONE licensed caller actually calls it: a check that passes
+# because the accessor is called NOWHERE (a refactor that removed the bus
+# hook) would be a silent regression of the boundary itself. Reported on
+# check (5)'s own result, like check (4).
+if [ "$CHECK5_FAIL" -eq 0 ]; then
+    bus_code=$("$STRIP_CC" -fpreprocessed -dD -E src/machine/am_bus.c 2>/dev/null)
+    if [ -z "$bus_code" ]; then
+        echo "  [FAIL] could not strip comments from src/machine/am_bus.c to confirm"
+        echo "         the licensed display-sink caller is present"
+        FAIL=1
+    elif printf '%s\n' "$bus_code" \
+            | grep -qE 'am_chipset_display_line[[:space:]]*\('; then
+        echo "  [PASS] am_chipset_display_line is called in src/machine/ from am_bus.c"
+        echo "         and NOWHERE ELSE - the display sink's single licensed data"
+        echo "         source, the greppable form of the §14.3 outward-edge guard"
+        echo "         (a function-pointer sink call is not greppable; its one"
+        echo "         data source is - ADR-0044 C2)"
+    else
+        echo "  [FAIL] am_bus.c does NOT call am_chipset_display_line - the display"
+        echo "         sink's licensed data source has vanished, so the boundary the"
+        echo "         hook implements is gone. This check guards the edge EXISTS as"
+        echo "         much as that it does not leak (ADR-0044 D2)"
+        FAIL=1
+    fi
 fi
 
 exit $FAIL
