@@ -46,6 +46,24 @@ typedef struct am_fb_rpi4 {
     uint32_t height;           /* rows, as granted                           */
     uint32_t depth;            /* bits per pixel, as granted                 */
     int      ready;            /* non-zero once the mailbox sequence succeeded */
+
+    /*
+     * R0436 D4 VERIFY diagnostics - the firmware's OWN response words,
+     * captured whether the sequence succeeds or fails, so one bare-metal
+     * session is conclusive rather than reporting a bare "failed" (main.c
+     * prints them). resp_* are g_mbox[1] response codes: 0x80000000 =
+     * success, 0x80000001 = "error parsing request buffer" (partial).
+     * The base_ and pitch_ fields are the raw allocate-base and pitch
+     * output words the firmware wrote back.
+     */
+    uint32_t resp_combined;    /* one-message attempt: response code       */
+    uint32_t base_combined;    /* one-message attempt: raw base word        */
+    uint32_t pitch_combined;   /* one-message attempt: raw pitch word       */
+    uint32_t resp_cfg;         /* split attempt: config message response    */
+    uint32_t resp_alloc;       /* split attempt: allocate message response  */
+    uint32_t base_split;       /* split attempt: raw base word              */
+    uint32_t pitch_split;      /* split attempt: raw pitch word             */
+    int      attempt;          /* which attempt gave a usable FB: 1, 2, 0=none */
 } am_fb_rpi4_t;
 
 /*

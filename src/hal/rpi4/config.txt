@@ -21,3 +21,10 @@ enable_uart=1
 # (IBRD=26, FBRD=3 for 115200 baud) is derived assuming exactly this
 # value.
 init_uart_clock=48000000
+
+# R0436 (ADR-0044 D4): make the firmware assume an HDMI display is present
+# even if the monitor's hotplug/EDID is not seen at cold boot, so the
+# VideoCore mailbox framebuffer allocate has a display mode to bind to.
+# Without this a cold-booted Pi 4 with a slow-handshaking or late-powered
+# monitor can refuse the allocate. Harmless when a display IS detected.
+hdmi_force_hotplug=1

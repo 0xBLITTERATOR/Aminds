@@ -133,11 +133,91 @@ static int mbox_call(void)
     return g_mbox[1] == MBOX_CODE_RESP_SUCCESS;
 }
 
+/*
+ * The set-config tags (physical + virtual W/H, depth, pixel order), laid
+ * out from word 2. The physical-W/H VALUE words are the first tag's, at a
+ * fixed offset (word 5 and 6, because a request always begins at word 2 and
+ * this tag is always first): the firmware overwrites them with the GRANTED
+ * size, which am_fb_rpi4_init reads back. Returns the next free index.
+ */
+#define MBOX_PHYS_W_IDX 5u
+#define MBOX_PHYS_H_IDX 6u
+static uint32_t put_config_tags(uint32_t i)
+{
+    g_mbox[i++] = TAG_SET_PHYS_WH;
+    g_mbox[i++] = 8u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;    /* word MBOX_PHYS_W_IDX */
+    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;   /* word MBOX_PHYS_H_IDX */
+
+    g_mbox[i++] = TAG_SET_VIRT_WH;
+    g_mbox[i++] = 8u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;
+    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;
+
+    g_mbox[i++] = TAG_SET_DEPTH;
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = AM_FB_RPI4_REQ_DEPTH;
+
+    g_mbox[i++] = TAG_SET_PIXORDER;
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = PIXORDER_RGB;
+    return i;
+}
+
+/*
+ * The allocate + get-pitch tags. Reports the indices of the base and pitch
+ * output words (the firmware overwrites them). Returns the next free index.
+ */
+static uint32_t put_alloc_tags(uint32_t i, uint32_t *base_idx, uint32_t *pitch_idx)
+{
+    g_mbox[i++] = TAG_ALLOCATE_FB;
+    g_mbox[i++] = 8u;
+    g_mbox[i++] = 0u;
+    *base_idx = i;
+    g_mbox[i++] = 16u;                      /* alignment in; base out here */
+    g_mbox[i++] = 0u;                       /* size out here               */
+
+    g_mbox[i++] = TAG_GET_PITCH;
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    *pitch_idx = i;
+    g_mbox[i++] = 0u;                       /* pitch out here */
+    return i;
+}
+
+/* Open a fresh property request in g_mbox (header words 0/1). */
+static uint32_t mbox_begin(void)
+{
+    g_mbox[1] = MBOX_CODE_REQUEST;
+    return 2u;
+}
+
+/* Close a request (end tag + total-size header) and post it. */
+static int mbox_post(uint32_t i)
+{
+    g_mbox[i++] = MBOX_TAG_END;
+    g_mbox[0] = i * (uint32_t)sizeof(uint32_t);
+    return mbox_call();
+}
+
+/* A raw output word holds a usable framebuffer base once its low-1GB bits
+ * are non-zero (the alias bits alone are not an address). */
+static int base_usable(uint32_t raw_base, uint32_t raw_pitch)
+{
+    return (raw_base & 0x3FFFFFFFu) != 0u && raw_pitch != 0u;
+}
+
 int am_fb_rpi4_init(am_fb_rpi4_t *fb)
 {
-    uint32_t i = 0u;
-    uint32_t alloc_base_idx;
-    uint32_t pitch_idx;
+    uint32_t i;
+    uint32_t base_idx = 0u;
+    uint32_t pitch_idx = 0u;
+    uint32_t granted_w = 0u;
+    uint32_t granted_h = 0u;
 
     if (fb == NULL) {
         return 1;
@@ -148,74 +228,82 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb)
     fb->height = 0u;
     fb->depth = 0u;
     fb->ready = 0;
+    fb->resp_combined = 0u;
+    fb->base_combined = 0u;
+    fb->pitch_combined = 0u;
+    fb->resp_cfg = 0u;
+    fb->resp_alloc = 0u;
+    fb->base_split = 0u;
+    fb->pitch_split = 0u;
+    fb->attempt = 0;
 
-    /* [0] total size in bytes, filled after the tags are laid out.
-     * [1] request/response code. */
-    i = 2u;
-    g_mbox[1] = MBOX_CODE_REQUEST;
+    /*
+     * ATTEMPT 1 - set the mode and allocate in ONE property message, the
+     * shape most bare-metal Pi 4 code uses.
+     */
+    i = mbox_begin();
+    i = put_config_tags(i);
+    i = put_alloc_tags(i, &base_idx, &pitch_idx);
+    (void)mbox_post(i);
+    fb->resp_combined = g_mbox[1];
+    fb->base_combined = g_mbox[base_idx];
+    fb->pitch_combined = g_mbox[pitch_idx];
+    if (g_mbox[1] == MBOX_CODE_RESP_SUCCESS
+        && base_usable(g_mbox[base_idx], g_mbox[pitch_idx])) {
+        fb->attempt = 1;
+        granted_w = g_mbox[MBOX_PHYS_W_IDX];
+        granted_h = g_mbox[MBOX_PHYS_H_IDX];
+    } else {
+        /*
+         * ATTEMPT 2 - set the mode in one message, then allocate + get
+         * pitch in a SECOND message. Some firmware refuses to allocate in
+         * the same message that sets the mode; this is the D4 VERIFY of
+         * which shape this board's firmware wants.
+         */
+        i = mbox_begin();
+        i = put_config_tags(i);
+        (void)mbox_post(i);
+        fb->resp_cfg = g_mbox[1];
+        granted_w = g_mbox[MBOX_PHYS_W_IDX];
+        granted_h = g_mbox[MBOX_PHYS_H_IDX];
 
-    /* set physical width/height */
-    g_mbox[i++] = TAG_SET_PHYS_WH;
-    g_mbox[i++] = 8u;                       /* value buffer size */
-    g_mbox[i++] = 0u;                       /* request indicator */
-    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;
-    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;
+        i = mbox_begin();
+        i = put_alloc_tags(i, &base_idx, &pitch_idx);
+        (void)mbox_post(i);
+        fb->resp_alloc = g_mbox[1];
+        fb->base_split = g_mbox[base_idx];
+        fb->pitch_split = g_mbox[pitch_idx];
+        if (g_mbox[1] == MBOX_CODE_RESP_SUCCESS
+            && base_usable(g_mbox[base_idx], g_mbox[pitch_idx])) {
+            fb->attempt = 2;
+        }
+    }
 
-    /* set virtual width/height (the buffer's own dimensions) */
-    g_mbox[i++] = TAG_SET_VIRT_WH;
-    g_mbox[i++] = 8u;
-    g_mbox[i++] = 0u;
-    g_mbox[i++] = AM_FB_RPI4_REQ_WIDTH;
-    g_mbox[i++] = AM_FB_RPI4_REQ_HEIGHT;
-
-    /* set depth */
-    g_mbox[i++] = TAG_SET_DEPTH;
-    g_mbox[i++] = 4u;
-    g_mbox[i++] = 0u;
-    g_mbox[i++] = AM_FB_RPI4_REQ_DEPTH;
-
-    /* set pixel order to RGB */
-    g_mbox[i++] = TAG_SET_PIXORDER;
-    g_mbox[i++] = 4u;
-    g_mbox[i++] = 0u;
-    g_mbox[i++] = PIXORDER_RGB;
-
-    /* allocate framebuffer: in = alignment, out = base(bus addr) + size */
-    g_mbox[i++] = TAG_ALLOCATE_FB;
-    g_mbox[i++] = 8u;
-    g_mbox[i++] = 0u;
-    alloc_base_idx = i;
-    g_mbox[i++] = 16u;                      /* alignment request; base out here */
-    g_mbox[i++] = 0u;                       /* size out here                    */
-
-    /* get pitch (bytes per row) */
-    g_mbox[i++] = TAG_GET_PITCH;
-    g_mbox[i++] = 4u;
-    g_mbox[i++] = 0u;
-    pitch_idx = i;
-    g_mbox[i++] = 0u;                       /* pitch out here */
-
-    g_mbox[i++] = MBOX_TAG_END;
-    g_mbox[0] = i * (uint32_t)sizeof(uint32_t);
-
-    if (!mbox_call()) {
-        return 2;   /* the firmware rejected the request - VERIFY (D4) */
+    if (fb->attempt == 0) {
+        /*
+         * Both shapes failed. The firmware's own response codes and raw
+         * output words are in fb->resp_*, fb->base_*, fb->pitch_* for
+         * main.c to print - the D4 capture, not a bare "failed".
+         */
+        return 2;
     }
 
     /*
      * The allocate tag returns the framebuffer's VideoCore BUS address;
-     * convert back to an ARM-visible address by clearing the alias bits
+     * convert to an ARM-visible address by clearing the alias bits
      * (datasheet §1.2.4). WHICH alias and whether the ARM must map it
-     * uncached to draw coherently is the VERIFY item (D4).
+     * uncached to draw coherently remains a VERIFY item (D4).
      */
     {
-        uint32_t fb_bus = g_mbox[alloc_base_idx];
+        uint32_t fb_bus = g_mbox[base_idx];
         uintptr_t fb_arm = (uintptr_t)(fb_bus & 0x3FFFFFFFu);
         fb->base = (volatile uint32_t *)fb_arm;
     }
     fb->pitch = g_mbox[pitch_idx];
-    fb->width = AM_FB_RPI4_REQ_WIDTH;
-    fb->height = AM_FB_RPI4_REQ_HEIGHT;
+    /* The GRANTED geometry, read back from the firmware, not the request;
+     * fall back to the requested values only if the firmware left them 0. */
+    fb->width = (granted_w != 0u) ? granted_w : AM_FB_RPI4_REQ_WIDTH;
+    fb->height = (granted_h != 0u) ? granted_h : AM_FB_RPI4_REQ_HEIGHT;
     fb->depth = AM_FB_RPI4_REQ_DEPTH;
 
     if (fb->base == NULL || fb->pitch == 0u) {

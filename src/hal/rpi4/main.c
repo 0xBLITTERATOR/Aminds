@@ -495,7 +495,9 @@ void kernel_main(uint64_t entry_exception_level)
 
         uart0_puts("[R0436] mailbox framebuffer init -> ");
         if (fb_status == 0) {
-            uart0_puts("OK  base=0x");
+            uart0_puts("OK (attempt ");
+            put_dec((uint64_t)g_fb.attempt);
+            uart0_puts(")  base=0x");
             put_hex64((uint64_t)(uintptr_t)g_fb.base);
             uart0_puts(" pitch=");
             put_dec((uint64_t)g_fb.pitch);
@@ -505,13 +507,34 @@ void kernel_main(uint64_t entry_exception_level)
             put_dec((uint64_t)g_fb.height);
             uart0_puts("@");
             put_dec((uint64_t)g_fb.depth);
-            uart0_puts("bpp\n");
+            uart0_puts("bpp (granted geometry)\n");
         } else {
             uart0_puts("FAILED code=");
             put_dec((uint64_t)fb_status);
-            uart0_puts(" - the mailbox sequence is the VERIFY item (D4); send\n");
-            uart0_puts("        the capture, do not interpret it. No pixels drawn.\n");
+            uart0_puts(" - the mailbox VERIFY item (D4).\n");
         }
+        /*
+         * The firmware's OWN words, printed on both paths - this is the D4
+         * capture. A response code of 0x80000000 is success, 0x80000001 is
+         * "error parsing request buffer" (the request shape is wrong for
+         * this firmware); a success code with base=0 means the allocate
+         * gave no buffer (a display/mode problem, not a request problem).
+         */
+        uart0_puts("[R0436] D4: one-message resp=0x");
+        put_hex64((uint64_t)g_fb.resp_combined);
+        uart0_puts(" base=0x");
+        put_hex64((uint64_t)g_fb.base_combined);
+        uart0_puts(" pitch=");
+        put_dec((uint64_t)g_fb.pitch_combined);
+        uart0_puts("\n        split cfg-resp=0x");
+        put_hex64((uint64_t)g_fb.resp_cfg);
+        uart0_puts(" alloc-resp=0x");
+        put_hex64((uint64_t)g_fb.resp_alloc);
+        uart0_puts(" base=0x");
+        put_hex64((uint64_t)g_fb.base_split);
+        uart0_puts(" pitch=");
+        put_dec((uint64_t)g_fb.pitch_split);
+        uart0_puts("\n");
 
         if (fb_status == 0 && am_machine_init(&g_machine) == AM_OK) {
             /*
