@@ -20,8 +20,12 @@
   (`volcntrld` = counter phase-reset), so the model uses a live register
   read, drops the latch, and **ADR-0029's arc table is unchanged — no
   re-ratification, within the pre-ratification of "the DAC path".**
-  **Attempt 3 pending** (the mechanism changed to the live read).
-  The review trail and remediation move to
+  **Attempt 3 — PASS WITH CONDITIONS:** both prior blockers confirmed
+  closed and every citation re-verified against primary source; the one
+  condition C1 (sweep D6/Consequences to the live-read vocabulary — a
+  blast-radius miss) applied, no 4th attempt required. Gate 2 passed; no
+  ADR-0029 amendment; proceeding to Gate 3 under Francesco's
+  pre-ratification. The review trail and remediation move to
   `releases/R0437_Audio_Output_Representation/docs/adr_history.md` at Gate
   5 (the ratified-ADR-text discipline). **Model, read from the settings
   files:** project `.claude/settings.json` — `permissions` only; user
