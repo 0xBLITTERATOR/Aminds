@@ -89,8 +89,16 @@ int main(int argc, char **argv)
     int line_len = 0;
     int failures = 0;
 
-    if (argc != 2) {
-        fprintf(stderr, "usage: %s <rulez.bin>\n", argv[0]);
+    const char *expected_text = EXPECTED_TEXT;
+
+    /* research/RealTime_Fidelity_Recovery: an optional second argument
+     * overrides the expected per-line text, so the busy-machine guest
+     * (busy.c, "Amind Busy!!") reuses this harness unchanged. With one
+     * argument the behaviour is exactly R0362's. */
+    if (argc == 3) {
+        expected_text = argv[2];
+    } else if (argc != 2) {
+        fprintf(stderr, "usage: %s <guest.bin> [expected-line-text]\n", argv[0]);
         return 4;
     }
     if (am_machine_init(m) != AM_OK) {
@@ -154,9 +162,16 @@ int main(int argc, char **argv)
 
                 g_line[line_len] = '\0';
                 lines++;
-                if (strcmp(g_line, EXPECTED_TEXT) != 0) {
-                    printf("  [FAIL] line %d text is \"%s\"\n", lines, g_line);
-                    failures++;
+                {   /* newline-tolerant compare: the override arg cannot
+                     * carry a literal '\n', so match the text before it. */
+                    size_t gl = strlen(g_line);
+                    size_t el = strlen(expected_text);
+                    if (gl > 0u && g_line[gl - 1u] == '\n') { gl--; }
+                    if (el > 0u && expected_text[el - 1u] == '\n') { el--; }
+                    if (gl != el || strncmp(g_line, expected_text, gl) != 0) {
+                        printf("  [FAIL] line %d text is \"%s\"\n", lines, g_line);
+                        failures++;
+                    }
                 }
                 if (lines == 1) {
                     printf("  line %2d at cck %10llu (first line: no interval yet)\n",

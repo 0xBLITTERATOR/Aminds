@@ -2279,6 +2279,39 @@ if(M68K_GCC AND M68K_OBJCOPY)
                 ${EXEC_DIR}/link.ld
         COMMENT "R0362: compiling the timed 68000 guest")
 
+    # research/RealTime_Fidelity_Recovery - the BUSY-machine timed guest
+    # (busy.c): rulez.c's sibling that opens a one-bitplane display, runs
+    # a Copper colour list and plays audio channel 0, so every quiescence
+    # gate stays DISENGAGED and the run measures the BUSY machine. Same
+    # output contract and the same am68k_timed_check harness (the guest's
+    # own line text is passed as the optional second argument). Its own
+    # target, outside `verify`, like timed68k. DELAY_CAL is the measured
+    # delay (see research/.../data/busy_calibration.md).
+    add_custom_command(OUTPUT ${CMAKE_BINARY_DIR}/busy68k.bin
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/crt0.s
+                -o ${CMAKE_BINARY_DIR}/crt0_busy.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -DDELAY_CAL=707470u
+                -c ${EXEC_DIR}/busy.c -o ${CMAKE_BINARY_DIR}/busy68k.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -c ${EXEC_DIR}/runtime68k.c
+                -o ${CMAKE_BINARY_DIR}/runtime_busy.o
+        COMMAND ${M68K_ENV} ${M68K_GCC} ${M68K_CFLAGS} -T ${EXEC_DIR}/link.ld
+                ${CMAKE_BINARY_DIR}/crt0_busy.o ${CMAKE_BINARY_DIR}/busy68k.o
+                ${CMAKE_BINARY_DIR}/runtime_busy.o
+                -o ${CMAKE_BINARY_DIR}/busy68k.elf
+        COMMAND ${M68K_ENV} ${M68K_OBJCOPY} -O binary
+                ${CMAKE_BINARY_DIR}/busy68k.elf ${CMAKE_BINARY_DIR}/busy68k.bin
+        DEPENDS ${EXEC_DIR}/busy.c ${EXEC_DIR}/crt0.s ${EXEC_DIR}/runtime68k.c
+                ${EXEC_DIR}/link.ld
+        COMMENT "RTF: compiling the busy-machine timed 68000 guest")
+
+    add_custom_target(busy68k
+        COMMAND ${CMAKE_COMMAND} -E echo
+                "RTF: running the busy-machine guest - about a minute of wall clock"
+        COMMAND $<TARGET_FILE:am68k_timed_check> ${CMAKE_BINARY_DIR}/busy68k.bin
+                "Amind Busy!!" > ${CMAKE_BINARY_DIR}/busy68k.out
+        COMMAND ${CMAKE_COMMAND} -E cat ${CMAKE_BINARY_DIR}/busy68k.out
+        DEPENDS ${CMAKE_BINARY_DIR}/busy68k.bin am68k_timed_check)
+
     add_custom_target(timed68k
         COMMAND ${CMAKE_COMMAND} -E echo
                 "R0362: running the timed guest - about a minute of wall clock"
