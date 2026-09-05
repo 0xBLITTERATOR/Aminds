@@ -5,8 +5,14 @@
   ADR-0029 had already pre-committed to the audio-output release, so
   Francesco authorised the ADR-0029 amendment ahead of the draft and
   instructed proceeding through the flow without a further ratification
-  pause. A blind Opus Gate 2 review is still run as a quality gate; its
-  trail and any remediation move to
+  pause. A blind Opus Gate 2 review is run as a quality gate: **attempt 1
+  (`releases/R0437_Audio_Output_Representation/docs/gate2_review_attempt1.md`)
+  — FAIL, bounded remediation:** B-1, the DAC must multiply by the
+  volcntrld-LATCHED volume (loaded at `pbufld1` once per word period), not
+  the raw AUDxVOL — the faithful fix ADR-0029 deferred here, which also
+  resolves the recompute-site error and the R0432 quiescence hazard; C1–C6
+  applied (D2/D3/D6). **Attempt 2 pending** (B-1 changed the mechanism).
+  The review trail and remediation move to
   `releases/R0437_Audio_Output_Representation/docs/adr_history.md` at Gate
   5 (the ratified-ADR-text discipline). **Model, read from the settings
   files:** project `.claude/settings.json` — `permissions` only; user
