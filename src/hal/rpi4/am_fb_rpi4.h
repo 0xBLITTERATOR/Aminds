@@ -83,4 +83,11 @@ int am_fb_rpi4_init(am_fb_rpi4_t *fb);
  */
 am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
 
+/*
+ * Clean the drawn framebuffer out of the ARM D-cache so the GPU scans out
+ * every written pixel (D4 coherency VERIFY). Call after drawing when the
+ * framebuffer is mapped cacheable. No-op if the framebuffer is not ready.
+ */
+void am_fb_rpi4_flush(const am_fb_rpi4_t *fb);
+
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */

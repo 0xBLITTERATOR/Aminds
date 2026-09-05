@@ -327,7 +327,16 @@ static uint32_t expand_12_to_xrgb8888(uint16_t c)
     uint32_t r8 = r4 | (r4 << 4);
     uint32_t g8 = g4 | (g4 << 4);
     uint32_t b8 = b4 | (b4 << 4);
-    return (r8 << 16) | (g8 << 8) | b8;
+    /*
+     * Byte order in the granted framebuffer, VERIFIED on the board (D4):
+     * despite requesting pixel order RGB (tag 0x48006 = 1), the firmware
+     * lays a 32-bpp pixel out as [R, G, B, X] with R in the LOW byte. The
+     * first bring-up wrote R into the HIGH colour byte ((r8<<16)|...), so
+     * every colour came out with red and blue swapped (a red band showed
+     * blue, yellow showed cyan). Little-endian: to put R in byte 0, R must
+     * be the low bits of the word. Confirmed by the eight-band capture.
+     */
+    return r8 | (g8 << 8) | (b8 << 16);
 }
 
 /*
@@ -381,4 +390,33 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb)
     s.on_frame = fb_on_frame;
     s.ctx = fb;
     return s;
+}
+
+/*
+ * Flush the framebuffer to the RAM the GPU scans out. VERIFIED on the
+ * board (D4): main.c draws through the MMU's cached mapping, so pixels sit
+ * in the ARM D-cache and only some lines are naturally evicted before
+ * scan-out - the first bring-up showed clean bands where eviction had
+ * happened and torn/stale streaks where it had not. `dc cvac` cleans (but
+ * does not invalidate) each cache line by virtual address, pushing every
+ * written pixel to RAM; a 64-byte line stride covers the Cortex-A72.
+ * Continuous-display coherency (this per-frame clean vs. mapping the
+ * framebuffer non-cacheable / write-combining) is the pacing release's
+ * decision; for the single one-shot draw this explicit flush is enough.
+ */
+void am_fb_rpi4_flush(const am_fb_rpi4_t *fb)
+{
+    uintptr_t p;
+    uintptr_t end;
+
+    if (fb == NULL || !fb->ready || fb->base == NULL) {
+        return;
+    }
+    p = (uintptr_t)fb->base;
+    end = p + (uintptr_t)fb->height * (uintptr_t)fb->pitch;
+    __asm__ volatile("dsb sy" ::: "memory");
+    for (; p < end; p += 64u) {
+        __asm__ volatile("dc cvac, %0" :: "r"(p) : "memory");
+    }
+    __asm__ volatile("dsb sy" ::: "memory");
 }

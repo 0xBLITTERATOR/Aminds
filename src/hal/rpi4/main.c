@@ -580,6 +580,10 @@ void kernel_main(uint64_t entry_exception_level)
                 (void)am_bus_elapse(&g_machine.bus, 227u * 40u,
                                     &g_machine.memory);
             }
+            /* Push every drawn pixel out of the D-cache to scan-out RAM
+             * (D4 coherency; the first capture showed torn/stale streaks
+             * where cache lines had not yet been evicted). */
+            am_fb_rpi4_flush(&g_fb);
 
             uart0_puts("[R0436] drove eight COLOR00 bands with the framebuffer\n");
             uart0_puts("        sink attached - expect EIGHT horizontal colour\n");
