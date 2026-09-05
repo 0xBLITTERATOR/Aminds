@@ -514,16 +514,56 @@ void kernel_main(uint64_t entry_exception_level)
         }
 
         if (fb_status == 0 && am_machine_init(&g_machine) == AM_OK) {
+            /*
+             * A VISIBLE, UNAMBIGUOUS bring-up pattern. A bare reset
+             * machine emits COLOR00, which resets to $000 - black
+             * (am_chipset.h "COLOR00 = $000 everywhere ... which is what
+             * an unprogrammed machine shows"). A black field on the HDMI
+             * output cannot be told apart from a framebuffer that never
+             * drew, so the bare reset makes for an inconclusive session -
+             * and a bare-metal session is the project's scarcest resource.
+             *
+             * So we paint HORIZONTAL COLOUR BANDS the faithful way: no
+             * bitplanes, no guest program, just COLOR00 rewritten through
+             * the real custom-register decode (am_chipset_custom_write_offset,
+             * $180) between chunked field-elapses, exactly as a CPU write
+             * to $DFF180 would reach it. With no bitplane DMA, Denise
+             * emits COLOR00 across the whole line, so each band is a full
+             * 912-period-wide stripe. Reading top to bottom, the bands
+             * prove three things at once: pixels reach the display, the
+             * granted geometry's full extent is drawn (912x313 unless the
+             * firmware granted less - the rectangle's size IS the D4
+             * datum), and vpos maps to framebuffer rows IN ORDER. It does
+             * NOT prove per-column playfield mapping - that needs real
+             * bitplane content and is a later Platform Output release's.
+             *
+             * Single-buffered and free-running (ADR-0044 D3): tearing and
+             * the real refresh rate are expected, not defects.
+             */
+            static const uint16_t k_band_hue[8] = {
+                0x0F00u, 0x00F0u, 0x000Fu, 0x0FF0u,   /* R G B yellow  */
+                0x00FFu, 0x0F0Fu, 0x0FFFu, 0x0F80u    /* cyan magenta white orange */
+            };
+            uint16_t band;
+
             g_fb_sink = am_fb_rpi4_sink(&g_fb);
             (void)am_machine_attach_display_sink(&g_machine, &g_fb_sink);
             (void)am_machine_reset(&g_machine);
-            /* A few PAL fields, free-running: 227 CCK/line * 313 lines. */
-            (void)am_bus_elapse(&g_machine.bus, 227u * 313u * 4u,
-                                &g_machine.memory);
-            uart0_puts("[R0436] drove four fields with the framebuffer sink\n");
-            uart0_puts("        attached - Denise's background/playfield should be\n");
-            uart0_puts("        on the display. Tearing and the real refresh are\n");
-            uart0_puts("        expected (free-running, no governor - D3).\n");
+
+            /* 313 PAL lines / 8 bands ~= 40 lines per band, 227 CCK/line. */
+            for (band = 0u; band < 8u; band++) {
+                (void)am_chipset_custom_write_offset(&g_machine.chipset,
+                                                     0x180u, k_band_hue[band]);
+                (void)am_bus_elapse(&g_machine.bus, 227u * 40u,
+                                    &g_machine.memory);
+            }
+
+            uart0_puts("[R0436] drove eight COLOR00 bands with the framebuffer\n");
+            uart0_puts("        sink attached - expect EIGHT horizontal colour\n");
+            uart0_puts("        stripes (red, green, blue, yellow, cyan, magenta,\n");
+            uart0_puts("        white, orange) top-to-bottom across the field. That\n");
+            uart0_puts("        IS the pixel path; a black screen means it FAILED.\n");
+            uart0_puts("        Tearing and the real refresh are expected (D3).\n");
             (void)am_machine_detach_display_sink(&g_machine);
             (void)am_machine_shutdown(&g_machine);
         }
