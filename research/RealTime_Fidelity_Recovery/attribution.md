@@ -704,3 +704,67 @@ one reproducibility cost of taking it.
   transfer.
 - Group C1 (hot/cold struct split): dropped — L1D refills are zero,
   there is nothing to recover.
+
+## 10. Session 4 — the busy machine on the target: below real time (Francesco, 2026-09-05; `data/images/target/rtf-s4-01-BUSY_GATED.log`)
+
+One capture. The BUSY_GATED image (all three gates, a live display, the
+Copper and audio 0) ran the busy guest to completion, twenty lines, the
+interval within 104 CCK of two seconds, output identical to
+`busy68k.golden` (only the harness's own 38.001/38.000-s rounding of the
+identical 134,784,170-CCK count differs — deterministic host↔target).
+
+| machine (target) | wall clock | ns/CCK | speed |
+|---|---|---|---|
+| idle (BASE_GATED_R0434, session 3) | 22.411 s | 166 | 1.70× |
+| **busy (BUSY_GATED)** | **46.841 s** | **348** | **0.81×** |
+
+**The busy machine does not hold real time on the reference target:
+0.81×, below the 1.0× floor of §4.5.1.** The busy/idle ratio is **2.09×**
+(the host measured 1.66×; the target penalises the per-colour-clock
+engine work more, exactly as §9.3's 20× engine factors predict), and it
+is measured with the three quiescence gates already in — they disengage
+under load by construction, so they buy nothing here; the 348 ns/CCK is
+the genuine cost of a working display, Copper and one audio channel.
+
+### 10.1 What this decides, and the number still to measure
+
+This is the §4.5.1 crossing the whole exercise was built to find: the
+idle machine is comfortably above real time (1.70×), and the busy
+machine is below it (0.81×). The criterion's "sustained ≥ 1.25× with the
+reserve unspent" is **not met for the busy workload** — the reserve is
+now needed, not merely available. Projected from session 3's idle
+reserve figures (§9.4), `-O3 -mcpu=cortex-a72 -flto` (−24%) would bring
+the busy machine to ≈ 35.8 s ≈ **1.06×** — above the floor, still short
+of the 1.25× margin. That projection is from the idle guest and must be
+measured on the busy one before it carries a decision; the busy machine
+is instruction-bound too (more so — more engine instructions per CCK),
+so −24% is a reasonable lower bound but not a measurement.
+
+### 10.2 The three-way decision is now live (§4.5.1, Francesco's, with its own ADR)
+
+With the reserve unspent the busy machine fails real time. The options,
+all Historical Fidelity decisions under §4.5.1 and therefore
+Francesco's, each needing its own ADR with documented alternatives
+(§7.5):
+
+- **Recover margin by spending the reserve (RTF-2, point 1).** Measured
+  −24% idle; projected 1.06× busy — clears the floor, not the 0.25×
+  margin. The reserve is one-shot (Roadmap v1.4), so spending it leaves
+  Platform Output without it.
+- **Recover margin by structure (E1, next-event scheduling).** Its own
+  ADR; the only lever whose ceiling is the whole idle-engine cost and
+  whose return grows with every future engine; it does not spend the
+  reserve, so the two are additive.
+- **Accept 1.0× without the 0.25× margin for the busy case**, and
+  re-derive the margin when Platform Output measures its own cost — the
+  criterion's declared-convention trigger already anticipates this.
+- **Change the reference platform** (a faster Pi) — the last resort.
+
+### 10.3 The measurement to spend first (measuring is not spending — RTF-1's rule)
+
+A **BUSY_O3_MCPU_LTO** image (the busy guest, the reserve flags, the
+current gated engine) is built for the next session (`data/images/session5/`):
+one capture turns the −24% projection into a measured busy figure, and
+that number is the evidence RTF-2's spend decision needs. Building and
+measuring it commits nothing — no release carries the flag until
+Francesco decides.
