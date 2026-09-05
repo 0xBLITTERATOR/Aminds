@@ -1,7 +1,8 @@
 # ADR-0046 — The HAL audio sink: the Platform Output boundary for audio
 
 - **Status:** **RATIFIED by Francesco, 2026-09-05** (post-Gate-2, the
-  seven conditions applied), authorised to Gate 3. **Three ratification
+  seven Gate-2 conditions applied); **FROZEN (Gate 5) 2026-09-05** with
+  R0438. **Three ratification
   conditions recorded:** (R1) the underrun policy (hold last sample, D4) is
   a **Platform Output behaviour, NOT behaviour of the emulated machine** —
   labelled as an output-layer convention, not a Historical-Fidelity claim;
@@ -10,24 +11,11 @@
   lock-free queue but **no change to the interface shape**; (R3) R0438's
   bring-up produces the **audio-path cost** the RTF-3-closure condition
   requires, and the **framebuffer-path cost (R0436) remains owed and is
-  recorded together** with it. Gate 2 review:
-  `releases/R0438_Audio_Sink/docs/gate2_review_attempt1.md` (PASS WITH
-  CONDITIONS; C1–C7 applied).
-  Blind Opus review
-  (`releases/R0438_Audio_Sink/docs/gate2_review_attempt1.md`): the boundary
-  is sound and faithfully reuses the ADR-0044/ADR-0045 pattern; seven
-  bounded conditions applied — C1 range −8192..+8128; C2 the tap is a
-  STATELESS `timing->cck % 64 == 0` predicate (no new bus state, not a
-  counter); C3 mix by the accessor's published side map, not a hardcoded
-  channel list; C4 the K=64 guarantee restated time-domain (64 < the ~124-CCK
-  min output period), NTSC/PAL figures corrected; C5 the tap gates on
-  `AM_OK`; C6 one underrun policy (hold last sample); C7 the discipline
-  guard excludes the defining TU. **Francesco's ratification — the one hard
-  stop (§6.3: a HAL boundary is never modified unilaterally).** This ADR is
-  NOT pre-authorised (unlike ADR-0045, which only discharged ADR-0029's
-  pre-committed deferrals): it proposes a genuinely new HAL boundary. On
-  ratification, the review trail moves to
-  `releases/R0438_Audio_Sink/docs/adr_history.md` at Gate 5.
+  recorded together** with it.
+  The blind Opus Gate 2 review (PASS WITH CONDITIONS, attempt 1) and its
+  seven applied conditions, and the Gate 3 notes, are recorded in
+  `releases/R0438_Audio_Sink/docs/adr_history.md`. Release document:
+  `releases/R0438_Audio_Sink/R0438_Audio_Sink.md`.
 - **Date:** 2026-09-05.
 - **Release:** R0438 (Platform Output — the HAL audio sink + Pi 4 audio).
   Gate 0 record: `releases/R0438_Audio_Sink/docs/research_gate0.md` —
@@ -96,14 +84,14 @@ the true shape of the R0436 display hook (which fires on `timing->hpos == 0`
 and mutates nothing when no sink is attached): in `enter_one_cck`, after a
 successful (`AM_OK`) tick, when a sink is attached and **`timing->cck % 64
 == 0`** (a stateless predicate — no tap-counter field, so the bus gains no
-new state and an unattached run is bit-identical; C2), the tap reads
+new state and an unattached run is bit-identical), the tap reads
 `am_chipset_audio_output` and MIXES BY THE ACCESSOR'S PUBLISHED SIDE MAP —
 `left = Σ sample[x] where side[x] == LEFT`, `right = Σ where side[x] ==
 RIGHT` — never a hardcoded channel list, so the SRC-4 assignment ADR-0045
-D4 owns is not re-encoded here (C3, No Hidden Coupling). It then calls
-`on_sample(left, right)`. **The tap gates on `AM_OK` (C5):** a faulting
+D4 owns is not re-encoded here (No Hidden Coupling). It then calls
+`on_sample(left, right)`. **The tap gates on `AM_OK`:** a faulting
 cycle publishes no sample. **K = 64 colour clocks** is a TIME-DOMAIN
-guarantee (C4): 64 CCK is shorter than the Amiga's minimum output sample
+guarantee: 64 CCK is shorter than the Amiga's minimum output sample
 period (≈ 124 CCK at the fastest AUDxPER), so every distinct output sample
 the model produces is tapped at least once — it is NOT a frequency-domain
 anti-aliasing claim, and a tap remains a point-sample of a value that may
@@ -111,7 +99,7 @@ change between taps; true rate-matching/resampling is the elastic release's
 (§A.3). (For reference the PAL colour clock is 3 546 895 Hz — `am_timing.h`
 — giving a 55.4 kHz tap; the ≈ 28.9 kHz "fastest output" figure is NTSC,
 PAL ≈ 28.6 kHz; the exact figure does not bear on the 64 < 124 CCK
-argument.) Each channel's sample is −8192..+8128 (R0437 D2, C1), so a
+argument.) Each channel's sample is −8192..+8128 (R0437 D2), so a
 two-channel side sum is −16 384..+16 256, well within int16 — no
 saturation. The bus owns the call site (it owns the
 per-CCK loop); the platform owns the implementation; neither the chipset
@@ -140,7 +128,7 @@ Delivery needs a buffer, so it is stated as a decision (not deferred, as
 R0436 named its single-buffer policy): `on_sample` writes into a
 **single-producer/single-consumer ring buffer**; the Pi 4 audio device
 drains it at its physical rate. On underrun (empty) the device **repeats the last
-delivered sample** (a hold — one stated policy, C6; it avoids the click a
+delivered sample** (a hold — one stated policy; it avoids the click a
 forced-silence gap would make). **This underrun policy is a PLATFORM
 OUTPUT behaviour, not the emulated machine's (ratification condition R1):**
 it is a convention of the output layer, carries no Historical-Fidelity
@@ -172,14 +160,14 @@ arbiter. The host mock (D6) proves the model-side path with no hardware.
   that needs no board.
 - **Files:** `include/aminds/am_audio_sink.h` (new), `src/machine/am_bus.c`
   and `include/aminds/am_bus.h` (the optional sink field on `am_bus_t`, its
-  attach/detach, the tap counter, and the NULL-guarded mix+call in
+  attach/detach, and the NULL-guarded stateless (`timing->cck % 64`) mix+call in
   `enter_one_cck`; `am_bus_init` NULLs it), `src/machine/am_machine.c`
   (the wiring at `am_machine_init`, E3), `tests/check_bus_discipline.sh`
   (a check that the audio sink is reached only from its licensed layer —
   the greppable predicate: `am_chipset_audio_output(` appears in
   `src/machine/*.c` only in `am_bus.c`, mirroring R0436's display-sink
   guard; like that guard it EXCLUDES the accessor's defining TU
-  `am_chipset.c` as well as the licensed caller `am_bus.c`, C7), `src/hal/rpi4/` (the audio device + its ring, wired in `main.c`),
+  `am_chipset.c` as well as the licensed caller `am_bus.c`), `src/hal/rpi4/` (the audio device + its ring, wired in `main.c`),
   `tests/machine/test_audio_sink.c` (new, the mock), `CMakeLists.txt`, the
   release folder, ADR-0008 (annotated: the audio half discharged).
 - **No `src/machine/` engine change** beyond the one optional tap call
