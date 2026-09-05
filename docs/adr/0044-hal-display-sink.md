@@ -1,8 +1,20 @@
 # ADR-0044 — The HAL display sink: the Platform Output boundary for video
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-05). Blind Gate 2
-  review pending, then **Francesco's ratification — the one hard stop
-  (§6.3: a HAL boundary is never modified unilaterally).** **Model, read
+- **Status:** **Proposed** (Gate 1 draft, 2026-09-05; **revised the same
+  day after Gate 2 attempt 1** — blind Opus,
+  `releases/R0436_Display_Framebuffer/docs/gate2_review_attempt1.md`,
+  FAIL with bounded remediation: B1 the call site was placed in the
+  machine layer "at den_tick's hpos==0", which is unreachable from the
+  instruction-grained `am_machine_step` — the line completes inside the
+  bus's per-CCK loop, so the sink is a NULL-guarded per-CCK hook on
+  `am_bus_t`, the R0396 trace-hook shape, and "no src/machine engine
+  change" is corrected to "one optional hook in `am_bus.c`"; B2 the
+  "mailbox proven in-repo (guest.c)" claim was false — `guest.c` on main
+  reads the clock through the ARM generic timer, and the mailbox client
+  lives only in the research-branch RTF instruments, so the mailbox is a
+  bring-up VERIFY, not proven in the shipped tree; C1–C5 applied). Blind
+  Gate 2 attempt 2 pending, then **Francesco's ratification — the one
+  hard stop (§6.3: a HAL boundary is never modified unilaterally).** **Model, read
   from the settings files:** project `.claude/settings.json` —
   `permissions` only; user file — `"model": "opus"` (Gates 0/1 on Opus,
   a rule-13 deviation recorded under rule 14; Gate 0 escalates Gates 2
@@ -20,8 +32,14 @@
 - **Ground truth:** Manifest §21.3 (the display pipeline flow), §14.4
   (HAL boundaries), §6.3 (architectural authority), §34.5/§34.7
   (validation, observability); Exec v1.4 §4.4 and `ANNEX_Reactivity_Mechanisms.md`
-  §A.2 (the deferred pacing decision); the BCM2711 VideoCore mailbox
-  (proven in-repo, `guest.c`'s clock query). Emu68/WinUAE not consulted.
+  §A.2 (the deferred pacing decision); the BCM2711 VideoCore mailbox property interface — documented (the
+  firmware property-interface reference and the peripherals datasheet)
+  and used by the RTF research instruments on the `research/rt-fidelity`
+  branch, but **NOT present in the shipped tree** (`guest.c` on main
+  reads the clock through the ARM generic timer `cntpct_el0`, not the
+  mailbox — *attempt 1: B2* corrected "proven in-repo"): the framebuffer
+  mailbox sequence is wholly a bring-up VERIFY (D4). Emu68/WinUAE not
+  consulted.
 
 ## Context
 
@@ -57,9 +75,21 @@ typedef struct am_display_sink {
 } am_display_sink_t;
 ```
 
-The shape is the input HAL bridge's (`am_input_bridge`'s
-callback-plus-context, ADR-0034): a function-pointer sink the machine
-calls, its implementation the platform's. Per-LINE, not per-frame,
+`on_frame` carries only `ctx` in this release (the buffer is single, D3,
+so the frame boundary needs no payload here). Whether the pacing release
+needs field parity (even/odd interlace) and field length at the boundary
+is left open and NAMED as accepted rework (*attempt 1: C5*): if it does,
+`on_frame` gains those arguments then, an ADR-0008-style signature
+extension, not a surprise mid-implementation. The interlace field
+alternation reaches framebuffer rows at the pacing release; this release
+draws one field progressively.
+
+The struct shape is the input bridge's (`am_input_bridge`'s
+callback-plus-context, ADR-0034 — a shape precedent only); the CALL-SITE
+precedent is the R0396 bus trace hook (D2), because a completed line is
+observable only inside the bus's per-colour-clock loop, not from the
+machine's instruction step (*attempt 1: B1*). The sink is a
+function-pointer boundary the platform implements and the bus invokes. Per-LINE, not per-frame,
 because (a) the Display Representation is a per-line buffer valid only
 until the next line boundary (ADR-0037 C-DN8 — "64 microseconds of
 machine time; a consumer that holds them across a boundary reads a
@@ -69,21 +99,33 @@ window, and (b) per-scanline delivery is what the latency budget's §4.1
 beam-racing (ANNEX_Reactivity §A.2 Branch A) will need. `on_frame`
 marks the field boundary for the implementation's own buffer swap.
 
-### D2 — The machine calls the sink; the boundary stays one-directional (§14.3, §21.3)
+### D2 — The bus invokes the sink per completed line; the boundary stays one-directional (§14.2, §14.3, §21.3)
 
-The sink is invoked at the one instant the Display Representation
-completes a line — the same `hpos == 0` publication `den_tick` already
-performs (the line just finished is `den_done_*`). The machine layer
-owns the call site; the HAL owns the implementation; the machine never
-knows what the sink does (§14.3 no leakage). "The display system must
-not bypass the recreated video hardware model" (§21.3) is structural:
-the sink reads only `am_chipset_display_line`, which reads only Denise's
-own buffers. The sink is OPTIONAL — NULL by default (`am_machine_init`),
-so every existing host suite and the R0375 guest run unchanged with no
-sink attached, exactly as the bus trace hook (R0396) and the input
-bridge are off by default. **The wiring site is `am_machine`'s, the one
-place that already sees every subsystem (ADR-0015 E3), by the same rule
-that put the bus/chipset wiring there.**
+**Corrected at Gate 2 attempt 1 (B1).** A completed line is published
+inside `den_tick` at `hpos == 0`, which is reached only inside the bus's
+per-colour-clock loop (`enter_one_cck` → `am_chipset_tick`); the
+machine's `am_machine_step` is instruction-grained and never sees an
+individual `hpos == 0`, so the draft's "the machine calls the sink at
+that instant" was unimplementable. The sink is therefore a
+**NULL-guarded hook on `am_bus_t`**, the exact shape of the R0396 bus
+trace hook: `enter_one_cck`, after `am_chipset_tick`, tests
+`timing->hpos == 0` (a line just completed) and, if a sink is attached,
+calls `on_line` with `am_chipset_display_line`'s result — and, when
+`timing->vpos == 0`, `on_frame`. The bus owns the call site (it owns the
+per-CCK loop); the platform owns the implementation; neither the chipset
+nor any engine calls the sink (chipset placement is rejected — §14.2
+layer responsibility, §14.3 no leakage — a participant reaching a HAL
+sink is exactly the coupling those sections forbid). The sink reads only
+`am_chipset_display_line`, which reads only Denise's own buffers, so
+"the display system must not bypass the recreated video hardware model"
+(§21.3) holds by construction. It is OPTIONAL — NULL by default
+(`am_bus_init`), so every existing host suite and the R0375 guest run
+bit-identically with no sink, exactly as the R0396 trace hook does. This
+is one optional call site in `am_bus.c` — **a machine-layer change to the
+bus, not to any engine (chipset/cpu/timing) and not a semantic change**;
+the earlier "no src/machine engine change" is corrected accordingly. The
+wiring is `am_machine_init`'s (ADR-0015 E3, the single wiring site), the
+same place the bus and chipset are wired.
 
 ### D3 — The Pi 4 implementation: a VideoCore mailbox framebuffer, free-running (F-PO3)
 
@@ -93,10 +135,16 @@ sequence a bring-up VERIFY item, D4), and its `on_line`/`on_frame`
 callbacks map the Display Representation into it (D5). It is
 **free-running and ungoverned**: one model field drawn as the model
 produces it, no Real-Time Governor, no frame repeat/drop, no drift
-compensation. That is the deferral Exec §4.4 requires until the display
-path is measured; this release's whole pacing content is "none, and
-here is why" (F-PO3). Tearing and the real refresh rate are expected and
-are the measurements the pacing release consumes, not defects here.
+compensation. That is the GOVERNOR deferral Exec §4.4 requires until the
+display path is measured. **The BUFFER policy is not deferred, because a
+draw must have one, and it is stated as a decision (*attempt 1: C3*):
+single-buffered — the sink draws each line directly into the one
+VideoCore framebuffer as it arrives, tearing on scan-out, with no swap
+(`on_frame` is a no-op for the buffer in this release; double-buffering
+is the pacing release's, with the swap policy its measurement decides).**
+"No pacing" is true of the governor, not of the buffer, which is
+single. Tearing and the real refresh rate are expected and are the
+measurements the pacing release consumes, not defects here.
 
 ### D4 — The bring-up VERIFY items are Francesco's Bare-Metal Target Validation (§34.5)
 
@@ -127,9 +175,16 @@ The host mock (D5) proves the model-side path with no hardware.
 
 ### D6 — Gate 3 bounds and Gate 4 obligations
 
-**Files:** `include/aminds/am_display_sink.h` (new), the machine wiring
-(`src/machine/am_machine.c` — the optional sink field and its call at
-the line-publication instant; `am_machine_init` NULLs it), `src/hal/rpi4/`
+**Files:** `include/aminds/am_display_sink.h` (new), `src/machine/am_bus.c`
+and `include/aminds/am_bus.h` (the optional sink field on `am_bus_t`, its
+attach/detach, and the NULL-guarded per-CCK call at `hpos == 0` in
+`enter_one_cck` — R0396's trace-hook shape; `am_bus_init` NULLs it),
+`src/machine/am_machine.c` (the wiring at `am_machine_init`, E3),
+`tests/check_bus_discipline.sh` (a new check that the display sink is
+reached only from its licensed layer — the outward edge is new and
+`check_bus_discipline.sh` (3) matches only `am_bus_*`/`am_memory_*`
+shapes, so it would not catch a sink call leaking into a participant TU;
+*attempt 1: C2*), `src/hal/rpi4/`
 (the framebuffer module, its CMake rows, the wiring in `main.c`),
 `tests/machine/test_display_sink.c` (new, the mock), `CMakeLists.txt`,
 the release folder, ADR-0008 (annotated: the deferred interface
