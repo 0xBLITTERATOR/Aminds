@@ -48,10 +48,18 @@ cleanly when a release reaches that step.**
 > pixel pack, F-TGT2 framebuffer cache coherency (a `dc cvac` flush after
 > the draw; continuous-display coherency is the pacing release's to
 > decide). **Boot 3 (2026-09-05) CONFIRMS both fixes on hardware**: the
-> eight bands render in the intended order (red, green, blue, yellow,
-> cyan, magenta, white, orange), clean and full-width, no streaks — **D4
-> fully discharged, the framebuffer is hardware-validated.** Captures +
-> log: `releases/R0436_Display_Framebuffer/tests/target/`; details in that
+> eight bands render in the intended colours, clean and full-width, no
+> streaks — the **display-sink and framebuffer PATH is hardware-validated**
+> (F-TGT1/F-TGT2 confirmed). Francesco's boot-3 review then found two more
+> artifacts, both in the bring-up TEST-PATTERN driver (`main.c`), NOT in
+> the sink/framebuffer HAL: **F-TGT3** a field overrun (227*40*8 = 320
+> lines > the 312/313-line PAL field, so orange wrapped over row 0 — orange
+> at the top as well as the bottom) and **F-TGT4** a mid-line seam (COLOR00
+> rewritten between mid-scanline CCK elapses). Both fixed by driving the
+> pattern line-aligned (COLOR00 only at a vpos change) for exactly one
+> field; `kernel8.img` rebuilt, awaiting a boot-4 confirmation before D4 is
+> declared closed. Captures + log:
+> `releases/R0436_Display_Framebuffer/tests/target/`; details in that
 > release's `tests/host/validation_report.md`. A dedicated
 > Platform Output state file (and the CLAUDE.md item-1 pointer) will be
 > opened when the second Platform Output release (pacing/audio) opens;

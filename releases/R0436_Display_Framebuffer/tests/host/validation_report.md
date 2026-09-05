@@ -84,15 +84,40 @@ swept. Green.
   912x313; pitch 3648 = 912x4, no padding. The eight COLOR00 bands
   rendered full-width in the correct vertical order — **the pixel path,
   `units`->columns and `vpos`->row are verified on hardware**. Two
-  defects the capture exposed, both fixed in code (await a confirmation
-  capture):
-  - **F-TGT1 (R<->B swap):** the granted 32-bpp buffer is [R,G,B,X] with
-    R in the low byte despite the RGB pixel-order tag; the pack wrote R
-    high, so red showed blue. `expand_12_to_xrgb8888` corrected.
-  - **F-TGT2 (cache coherency):** pixels drawn through the cached mapping
-    were only partly evicted before scan-out (clean bands where evicted,
-    torn streaks where not). `am_fb_rpi4_flush()` (dc cvac over the drawn
-    region) added and called after the draw. Owner: the pacing release
-    decides continuous-display coherency (per-frame flush vs. a
-    non-cacheable framebuffer mapping); trigger: the first release that
-    updates the display every field.
+  defects the capture exposed, both fixed and then CONFIRMED at boot 3:
+  - **F-TGT1 (R<->B swap) — FIXED, confirmed:** the granted 32-bpp buffer
+    is [R,G,B,X] with R in the low byte despite the RGB pixel-order tag;
+    the pack wrote R high, so red showed blue. `expand_12_to_xrgb8888`
+    corrected; boot 3 shows the intended colours.
+  - **F-TGT2 (cache coherency) — FIXED, confirmed:** pixels drawn through
+    the cached mapping were only partly evicted before scan-out (clean
+    bands where evicted, torn streaks where not). `am_fb_rpi4_flush()`
+    (dc cvac over the drawn region) added and called after the draw; boot
+    3 shows clean bands, no streaks. Owner: the pacing release decides
+    continuous-display coherency (per-frame flush vs. a non-cacheable
+    framebuffer mapping); trigger: the first release that updates the
+    display every field.
+- **Boot 3** — colour and coherency confirmed, but Francesco's review of
+  the captures found two further artifacts, both in the bring-up TEST
+  PATTERN driver (`main.c`), NOT in the display sink or framebuffer HAL
+  (which stay correct):
+  - **F-TGT3 (field overrun) — fixed, awaiting confirmation:** the driver
+    elapsed a fixed 227*40 CCK per band = 320 lines, overrunning the
+    312/313-line PAL field (`AM_TIMING_CCK_PER_FRAME_PAL` = 70824 =
+    312*227), so band 7 (orange) wrapped over row 0 — orange showed at the
+    top as well as the bottom.
+  - **F-TGT4 (mid-line seam) — fixed, awaiting confirmation:** COLOR00 was
+    rewritten between fixed-CCK elapses that land mid-scanline (reset
+    leaves hpos != 0), so each band boundary fell mid-line, leaving a
+    vertical seam.
+
+    Fix (both): the driver steps one CCK at a time, rewrites COLOR00 only
+    at a new line (vpos changed), picks the band from the real vpos, and
+    stops when the field wraps — line-aligned edges, exactly one field, no
+    wrap. `kernel8.img` rebuilt.
+
+**Status:** the display-sink and framebuffer PATH is hardware-validated
+(F-TGT1/F-TGT2 confirmed). D4 closes on the boot-4 capture confirming the
+corrected bring-up pattern (F-TGT3/F-TGT4). The `.preview.jpg` files
+beside the `.HIF` captures are the embedded full-size JPEG previews,
+extracted so the evidence is viewable without a HEIF decoder.
