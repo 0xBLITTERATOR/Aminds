@@ -1,7 +1,14 @@
 # ADR-0044 — The HAL display sink: the Platform Output boundary for video
 
-- **Status:** **Proposed** (Gate 1 draft, 2026-09-05; **revised the same
-  day after Gate 2 attempt 1** — blind Opus,
+- **Status:** **RATIFIED by Francesco, 2026-09-05** ("ratifico"), after
+  two blind Opus Gate 2 reviews (attempt 1 FAIL→remediated, attempt 2
+  PASS WITH CONDITIONS, all conditions applied). Proceeding to Gate 3
+  (implementation, Opus per the Gate 0 dependency analysis), Gate 4, Gate
+  5. The clean decisions/alternatives/consequences text and the move of
+  this attempt history to `releases/R0436_Display_Framebuffer/docs/adr_history.md`
+  are produced at Gate 5 (the project's ratified-ADR-text discipline).
+  History below retained until then. *(Gate 1 draft 2026-09-05; revised
+  the same day after Gate 2 attempt 1* — blind Opus,
   `releases/R0436_Display_Framebuffer/docs/gate2_review_attempt1.md`,
   FAIL with bounded remediation: B1 the call site was placed in the
   machine layer "at den_tick's hpos==0", which is unreachable from the
