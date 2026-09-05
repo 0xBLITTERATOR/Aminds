@@ -66,13 +66,22 @@ exactly the model's existing `penhi` (state 010 self = high byte, 011 self
 AUDxVOL is a 6-bit register, values 64..0 — 65 levels — **linear in
 amplitude** (node00DC Table 5-2: 64 = 0 dB, 32 = −6 dB, 16 = −12 dB, so
 amplitude ∝ volume/64). **The DAC multiplies by the volcntrld-LATCHED
-volume, not the raw register (Gate 2 attempt 1, B-1).** Figure 5-8 loads
-the volume latch by the `volcntrld` action at `pbufld1` (arcs 101→010,
-000→010, and the steady 011→010 word load — ADR-0029's own table), once
-per word period; the model until now parked `volcntrld` for this release
-("volcntrld has no effect - no volume counter exists", `am_chipset.c`).
-So the faithful output sample is `out = signed_byte × aud_volcnt`, where
-`aud_volcnt` is the latched volume (D3), clamped to 0..64. **Clamp ==
+volume, not the raw register (Gate 2 attempt 1, B-1).** ADR-0029's
+normative arc table places `volcntrld` on the two ENTRY arcs only —
+`101→010` (DMA start) and `000→010` (direct mode) — NOT on the steady
+`011→010` word load (the model's code agrees: the entry arcs carry
+"volcntrld has no effect - no volume counter exists" markers, the
+`011→010` arc does not). **OPEN — Gate 2 attempt 2, B-2 (blocks Gate 3):**
+entry-arc-only `volcntrld` latches the volume ONCE at channel start, so a
+mid-playback `AUDxVOL` change (the normal way Amiga music applies volume
+envelopes) would never take effect until DMA restart — which contradicts
+the known hardware behaviour. Whether the faithful model is (a) a live
+register read at the DAC, (b) `volcntrld` on additional arcs (which would
+amend ADR-0029's ratified arc table — Francesco's ratification), or (c)
+some other latch cadence, is a Figure-5-8-image-plus-hardware question
+routed to `gate-deep-investigation`; D2/D3's volume cadence is provisional
+until it resolves. The value itself is `out = signed_byte × volume`
+(0..64); only WHEN the volume is sampled is open. **Clamp ==
 decode (No Magic §7.2):** `min(v & 0x7F, 64)` equals the documented bit-6
 encoding `(v & 0x40) ? 64 : (v & 0x3F)` for every input, so Gate 3 may
 implement either. At volume 64 the full ±128 sample spans the DAC's full
