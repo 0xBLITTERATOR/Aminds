@@ -1,18 +1,25 @@
 # ADR-0047 — E1 evaluated: next-event scheduling is not the lever; the real-time recovery after Platform Output is Denise-side and output-side
 
-- **Status:** **PROPOSED — awaiting Francesco's ratification,
-  2026-09-06.** Two blind Gate 2 reviews (Opus): attempt 1 **FAIL**
-  (B-1..B-3, C-1..C-8, m-1..m-8 —
-  `research/Platform_Output_Cost/adr0047_gate2_review.md`), every
-  finding applied; attempt 2 **PASS WITH CONDITIONS** (19/19 resolved,
-  0 blocking, C-1..C-5 and m-1..m-6 —
-  `adr0047_gate2_review_attempt2.md`), every condition and minor applied
-  in this text, with the reviewer's disposition that no third review is
-  needed since none touches a decision, an equivalence argument or a
-  measured number. Real-time execution is Historical Fidelity (Manifest
-  §4.5.1) and the authority over it is his (§6.3; Preface, *Human and AI
-  Collaboration*). At Gate 5 of R0439 the review history moves to that
-  release's `docs/adr_history.md` and this header is cleaned.
+- **Status:** **RATIFIED by Francesco, 2026-09-06** — D1-D5 as proposed
+  after attempt 2, with the 19/19 resolutions and the conditions
+  applied. **Ratification notes recorded:** (R1) D1 acknowledged — E1
+  evaluated and not adopted, closed by the data, the time-advance
+  mechanism intact; (R2) the attempt-2 finding C-2 (a citation to a
+  Roadmap mention of E1 that does not exist) is **reclassified BLOCKING
+  under the letter of §6.4**, not a condition by precedent — the
+  practical outcome is unchanged, the record must say a fabricated
+  citation is blocking wherever it is found; (R3) C-DN8's disposition
+  ratified as fired under its owner (the presentation side) with the
+  trigger amended in place, the annotations in ADR-0037 and the register
+  being bookkeeping, not a change to a frozen release — **and the
+  amended trigger concretely defines the line budget that was missing**
+  (D3 below, as amended); (R4) D5's rule, referent and order approved;
+  the at-the-line case stays his open, recorded decision. **R0439 is
+  authorised to open.** Two blind Gate 2 reviews (Opus): attempt 1 FAIL,
+  attempt 2 PASS WITH CONDITIONS, all findings applied
+  (`research/Platform_Output_Cost/adr0047_gate2_review.md`,
+  `adr0047_gate2_review_attempt2.md`); at R0439's Gate 5 that history
+  moves to its `docs/adr_history.md` and this header is cleaned.
 - **Date:** 2026-09-06.
 - **Evaluation it closes:** **E1** (next-event scheduling), the
   Real-Time Fidelity Recovery dossier's Group E
@@ -37,7 +44,8 @@
   row) and defers only its transcription into ADR-0042 to R0439. D3
   charges the display release's ADR with an amendment to **ADR-0044 D5**
   if it takes the 16-bit option. **C-DN8** is declared fired, with its
-  disposition under its recorded owner (D4).
+  disposition under its recorded owner (D3) and its trigger amended in
+  place.
 
 ## Context
 
@@ -392,8 +400,11 @@ repository, so the trigger cannot be declared exceeded against it
 (§7.2). The condition actually met is the one measured: **busy + output
 below the 1.25× criterion on the reference configuration, with Core 0's
 video cost — Denise 42.7% of the run plus the ~6% copy — the reason.**
-Defining the line budget (a per-line figure against the 63.9 µs PAL
-line) is the display release's ADR's charge, as C-DN8's owner.
+**The amended trigger is the line budget's definition** (ratification
+note R3): Core 0's per-line video cost is within budget exactly when
+busy + output holds ≥ 1.25× on the reference configuration under the
+frozen method — the criterion, not a separate per-line figure, is the
+budget, and no further numeric definition is owed.
 
 ### D4 — Denise's in-window per-period cost: a new question with its own trigger, opened only if needed
 
@@ -481,10 +492,11 @@ these releases.
   — with D3 as its disposition and the line-budget definition as its
   owner's charge; **and its trigger text is amended in place at the
   same time**, because the condition actually met is not the one the
-  row states: "*trigger (amended by ADR-0047): busy + output below the
-  1.25× criterion on the reference configuration, Core 0's video cost
-  the cause; the numeric per-line budget the original trigger named was
-  never defined and remains owed by the owner*".
+  row states: "*trigger (amended by ADR-0047, ratified 2026-09-06):
+  busy + output below the 1.25× criterion on the reference
+  configuration, Core 0's video cost the cause — this criterion IS the
+  Platform Output line budget the original trigger named without
+  defining*".
 - **RTF-3 stays open** until D5's rule is met.
 - **Two residuals, each with an owner and a trigger (live register):**
   - *The ~40% of the busy run outside the nine engines* (CPU model,

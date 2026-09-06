@@ -471,3 +471,17 @@ Suggested disposition: apply C-1..C-5 and m-1..m-6, then ratify without
 a third blind review — none of the five touches a decision, an
 equivalence argument or a measured number that any decision rests on.
 ADR-0042 and ADR-0044 both closed on this same two-attempt shape.
+
+
+---
+
+## Ratification note (Francesco, 2026-09-06)
+
+**C-2 is reclassified BLOCKING** under the letter of Manifest §6.4, not a
+condition by precedent: "l'esito pratico non cambia; il record deve dire
+che una citazione fabbricata è bloccante ovunque sia trovata." The
+standing rule for every future review: a citation to a document that
+does not carry the claim is blocking regardless of its weight on any
+decision, and prior classifications do not downgrade it. The fix was
+applied before ratification; the classification is corrected here so
+the record reads as the rule requires.

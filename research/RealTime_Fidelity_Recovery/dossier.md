@@ -501,6 +501,8 @@ optimisation ADR would start from it.
 
 ### Group E — structural: next-event scheduling
 
+> *Annotated 2026-09-06: **E1 evaluated and NOT adopted — ADR-0047 D1 (ratified).** Measured on the busy guest (per-engine, per-class PMU profile, `research/Platform_Output_Cost/pmu_profile.md`): under E1's own whole-clock definition it recovers ≈0% (the audio channel is active on 99.997% of colour clocks); under the generous per-engine reading 1.82 s against 2.36 s needed. The idle-machine ceiling this section reasons from is mostly spent by RTF-3's per-engine gates. The time-advance mechanism (ADR-0013 D1, ADR-0015 D4/D5) stays as it is.*
+
 **E1 — skip colour clocks when no engine has scheduled work.** Layer:
 execution architecture — the ADR-0013/0014/0015 engine itself. Basis:
 I — the ceiling is the whole idle cost (an idle colour clock would cost

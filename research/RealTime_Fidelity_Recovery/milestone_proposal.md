@@ -231,6 +231,8 @@ before the session.
 
 ### Outside the three: next-event scheduling (E1) — an ADR, not a milestone — HELD 2026-09-05, not quantifiable without a per-engine profiling session (Francesco's condition, `attribution.md` §12.3)
 
+> *Annotated 2026-09-06: the profiling session was run (two, in fact) and **E1 is evaluated and NOT adopted — ADR-0047 D1, ratified 2026-09-06.** The recovery after Platform Output is Denise-side and output-side instead: ADR-0047 D2 (R0439, Denise out-of-window fast path), D3 (the output copy off Core 0, the display release), D4 (Q-DN-COST, only if needed), D5 (rule and order unchanged). Note also: the Roadmap (v1.3, v1.4) carries no mention of E1 — it lives only in this unmerged proposal — so no Roadmap edit follows.*
+
 E1 changes how machine time advances (ADR-0013 Decision 1: "advanced
 only by `am_timing_tick`, one CCK per call"; ADR-0015 Decisions 4 and
 5). It is the only lever whose ceiling is the whole idle cost and the
