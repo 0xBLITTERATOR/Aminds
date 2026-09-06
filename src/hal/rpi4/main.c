@@ -185,6 +185,20 @@ static void audio_drain_cb(void *ctx)
     am_audio_rpi4_drain((am_audio_rpi4_t *)ctx);
 }
 
+/* R-PO: a display sink that reads NOTHING (the bus still calls
+ * am_chipset_display_line and this on_line, but no pixels are copied), to
+ * split the framebuffer cost into the per-line hook+accessor vs the actual
+ * 912-pixel copy. */
+static void nullfill_on_line(void *ctx, const am_display_line_t *line)
+{
+    (void)ctx;
+    (void)line;
+}
+static void nullfill_on_frame(void *ctx)
+{
+    (void)ctx;
+}
+
 /*
  * The status codes this release can produce, named rather than printed
  * as bare integers. A number Francesco has to look up is a defect in
@@ -828,6 +842,7 @@ void kernel_main(uint64_t entry_exception_level)
     uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
         unsigned r_none;
+        unsigned r_hook;
         unsigned r_fb;
         unsigned r_all;
 
@@ -849,12 +864,22 @@ void kernel_main(uint64_t entry_exception_level)
         uart0_puts("\n");
 
         r_none = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+        {
+            am_display_sink_t null_sink;
+
+            null_sink.on_line = nullfill_on_line;
+            null_sink.on_frame = nullfill_on_frame;
+            null_sink.ctx = (void *)0;
+            r_hook = guest_measure_busy(&g_machine, &null_sink, NULL, NULL, NULL);
+        }
         r_fb = guest_measure_busy(&g_machine, &g_fb_sink, NULL, NULL, NULL);
         r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
                                    audio_drain_cb, &g_audio);
 
         uart0_puts("[R-PO] busy real-time ratio x100:  none=");
         put_dec((uint64_t)r_none);
+        uart0_puts("  +hook(no copy)=");
+        put_dec((uint64_t)r_hook);
         uart0_puts("  +fb=");
         put_dec((uint64_t)r_fb);
         uart0_puts("  +fb+audio=");
