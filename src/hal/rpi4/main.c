@@ -199,6 +199,43 @@ static void nullfill_on_frame(void *ctx)
     (void)ctx;
 }
 
+/* R-PO: an EFFICIENT framebuffer fill for the re-measure - the representative
+ * shippable write path vs R0436's naive per-pixel VOLATILE loop. The volatile
+ * in am_fb_rpi4's on_line forces one store per pixel and blocks the compiler
+ * from batching/vectorising; a plain (non-volatile) uint32_t* fill lets it
+ * emit wide stores. Coherency (a per-frame flush, or an uncached/DMA path) is
+ * the display/pacing release's design choice; this measures the FILL cost, the
+ * ~5.6% erosion's source. Does not touch the frozen R0436 sink. Writes the
+ * corrected R-in-low-byte order (matches expand_12_to_xrgb8888). */
+static void efficient_on_line(void *ctx, const am_display_line_t *line)
+{
+    am_fb_rpi4_t *fb = (am_fb_rpi4_t *)ctx;
+    uint32_t *row;
+    uint32_t x;
+    uint32_t n;
+
+    if (fb == NULL || !fb->ready || line == NULL) {
+        return;
+    }
+    if (line->vpos >= fb->height) {
+        return;
+    }
+    n = line->units;
+    if (n > fb->width) {
+        n = fb->width;
+    }
+    row = (uint32_t *)(void *)((uint8_t *)fb->base
+                               + (uintptr_t)line->vpos * fb->pitch);
+    for (x = 0u; x < n; x++) {
+        uint32_t c = (uint32_t)line->colour[x];
+        uint32_t r = (c >> 8) & 0xFu;
+        uint32_t g = (c >> 4) & 0xFu;
+        uint32_t b = c & 0xFu;
+
+        row[x] = (r | (r << 4)) | ((g | (g << 4)) << 8) | ((b | (b << 4)) << 16);
+    }
+}
+
 /* R-PO: print the SoC's core temperature and throttle flags, to answer
  * thermal-vs-not directly. throttled bit1 = ARM freq capped NOW, bit2 =
  * currently throttled, bit3 = soft temp limit; bits 17/18/19 = occurred
@@ -911,6 +948,31 @@ void kernel_main(uint64_t entry_exception_level)
             r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
                                        audio_drain_cb, &g_audio);
             n3 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+
+            {
+                am_display_sink_t eff_sink;
+                unsigned r_fbeff;
+                unsigned r_fbeff_aud;
+                unsigned n4;
+
+                eff_sink.on_line = efficient_on_line;
+                eff_sink.on_frame = nullfill_on_frame;
+                eff_sink.ctx = (void *)&g_fb;
+                r_fbeff = guest_measure_busy(&g_machine, &eff_sink,
+                                             NULL, NULL, NULL);
+                r_fbeff_aud = guest_measure_busy(&g_machine, &eff_sink,
+                                                 &g_audio_sink,
+                                                 audio_drain_cb, &g_audio);
+                n4 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+                uart0_puts("[R-PO] EFFICIENT fill: +fbeff=");
+                put_dec((uint64_t)r_fbeff);
+                uart0_puts("  +fbeff+audio=");
+                put_dec((uint64_t)r_fbeff_aud);
+                uart0_puts(" (vs none ");
+                put_dec((uint64_t)n4);
+                uart0_puts(")\n        RE-MEASURE RULE: +fbeff+audio >=125 CLOSES RTF-3,"
+                           " <125 opens E1.\n");
+            }
             print_health("after n3 (end)");
 
             uart0_puts("[R-PO] thermal control - none x4 (run order): ");
