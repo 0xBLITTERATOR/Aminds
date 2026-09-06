@@ -1,6 +1,6 @@
 # ADR-0047 — E1 evaluated: next-event scheduling is not the lever; the real-time recovery after Platform Output is Denise-side and output-side
 
-- **Status:** **RATIFIED by Francesco, 2026-09-06** — D1-D5 as proposed. *Annotated the same day: D2 measured at R0439 and NOT adopted (a ~5% regression on the target); see D2's annotation and D5's.* D1-D5 as proposed
+- **Status:** **RATIFIED by Francesco, 2026-09-06** — D1-D5 as proposed
   after attempt 2, with the 19/19 resolutions and the conditions
   applied. **Ratification notes recorded:** (R1) D1 acknowledged — E1
   evaluated and not adopted, closed by the data, the time-advance
@@ -20,6 +20,11 @@
   (`research/Platform_Output_Cost/adr0047_gate2_review.md`,
   `adr0047_gate2_review_attempt2.md`); at R0439's Gate 5 that history
   moves to its `docs/adr_history.md` and this header is cleaned.
+  ***Annotated 2026-09-06, after ratification:*** *D2 was implemented as
+  R0439, measured on the target and NOT adopted (a ~5% regression); see
+  D2's and D5's annotations in place. R0439 closed the same day,
+  implemented, measured, not shipped; its `docs/adr_history.md` carries
+  the withdrawn ADR-0042 amendment.*
 - **Date:** 2026-09-06.
 - **Evaluation it closes:** **E1** (next-event scheduling), the
   Real-Time Fidelity Recovery dossier's Group E
