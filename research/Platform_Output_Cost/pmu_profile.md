@@ -323,6 +323,90 @@ is ALL CHECKS PASSED on the final tree.
 3. Send the capture. The decision rule above is applied to `A` and `C`
    as printed (after the 0.935 correction).
 
-## Result
+## Result (2026-09-06, one boot, cool 42-45 C, `throttled=0x0`, MHz 1487-1498 on every run)
 
-*Awaiting the capture.*
+**Controls.** Counter advancing; MHz 1.49-1.50 on all ten runs; steps and
+CCK identical; `cal` = 9.000 cycles/call again (deterministic to the
+cycle: dsk/ser/blt read 1,213,057,5xx, as in session 1); `CCK/run` =
+134,784,170 and every engine's class counts sum to exactly it. The
+measured class fractions match the busy guest's own window (predicted
+~18/25/57): den vclosed **17.95%**, border **23.86%**, window **58.19%**.
+
+**A correction, declared before the reading.** The reading rule above
+said "the bound against the real run is ~6.5% SMALLER; apply ×0.935".
+That is the wrong direction: the instrument LENGTHENS the run (`ratio`
+108-115 here against `none=125`, because the classifiers cost cycles
+outside the measured interval), so `contrib_%run`, which divides by the
+instrumented run, UNDERSTATES against the real run. The honest figures
+below divide each class's net cycles (net cyc/CCK × calls, both
+measured) by the real busy run, 30.245 s × 1.495 GHz ≈ 45.2e9 cycles.
+The bucket the rule selects is the same under either direction (printed
+A = 5.3%, C = 9.9%; corrected A = 6.0%, C = 11.3%), so the error changes
+no outcome; it is corrected here so the numbers carried forward are the
+right ones.
+
+| engine:class | % of CCK | net cyc/CCK | net ns/CCK | % of the REAL run | E1 |
+|---|---:|---:|---:|---:|---|
+| **den:window** | 58.19 | **194.0** | **129.4** | **33.66%** | not idle, not batchable |
+| aud:1ch | 99.99 | 27.1 | 18.1 | 8.09% | not idle |
+| **den:border** | 23.86 | 73.6 | 49.1 | **5.23%** | batchable (B) |
+| bpl:inDDF | 57.83 | 27.2 | 18.1 | 4.69% | not idle |
+| **den:vclosed** | 17.95 | 70.1 | 46.7 | **3.75%** | idle (A) |
+| cia:Etick | 20.00 | 30.7 | 20.5 | 1.83% | not idle |
+| cop:wait | 99.84 | 3.5 | 2.3 | 1.03% | idle (A) |
+| bpl:open-outDDF | 24.22 | 12.6 | 8.4 | 0.91% | idle (A) |
+| bpl:idle | 17.95 | 3.8 | 2.5 | 0.20% | idle (A) |
+| cia:noE | 80.00 | 0.5 | 0.3 | 0.12% | idle (A) |
+| spr:all | 100 | 0.2 | 0.1 | 0.06% | — |
+| cop:active | 0.16 | 46.3 | 30.9 | 0.02% | — |
+| aud:quiet, cop:dmaoff, aud:3-4ch | ≈0 | — | — | ≈0 | boot transients |
+| dsk, ser, blt | 100 | ≲1 | — | below resolution | already gated |
+| **nine engines** | | | | **59.6%** | |
+
+**Denise alone = 42.6% of the busy run**: 33.7% inside the window, 5.2%
+in the border, 3.75% with the vertical window closed. It costs **70
+cycles per colour clock when it has nothing visible to do** (the
+four-period loop still runs the window compare, the sprite compare, the
+colour resolution and the representation write for every period), 74 in
+the border, 194 in the window.
+
+### The rule, applied
+
+- **A (strictly idle, summed) = 6.01% of the real run.** Below 7.2%.
+  A perfect next-event scheduler with zero overhead, skipping every
+  colour clock on which some engine has nothing to do, recovers less than
+  the gap. **E1 as a scheduler cannot close the gap — from data.**
+- **C = A + B = 11.25%.** Above 7.2% only because Denise's border
+  (5.23%) is added — and the border is not idle: every period emits
+  COLOR00 into the Display Representation; it is a run of identical units
+  that could be produced in one sweep rather than four per colour clock.
+- **Bucket: A < 7.2% ≤ C.** Per the pre-declared rule: skipping alone is
+  insufficient; the recovery must be **a Denise-representation change as
+  much as a scheduler**, and E1's ADR says so.
+
+### What the data add beyond the rule
+
+1. **Three engines are already where E1 would put them** (dsk, ser, blt
+   at ≲1 cycle) and two more are nearly there (cop:wait 3.5 cycles,
+   bpl:idle 3.8): the per-engine quiescence gates of RTF-3 (R0432-R0434)
+   have already harvested most of what global scheduling harvests. The
+   remaining strictly-idle budget is 6%, and 3.75 points of it are ONE
+   engine, ONE class: Denise with the vertical window closed.
+2. **Denise's in-window cost (33.7%) is the machine's cost.** 194 cycles
+   per colour clock = 48.5 cycles per hires period, for a ONE-bitplane
+   lores display with no sprites. Neither idle nor batchable: it is the
+   per-period cost of the pipeline itself (serializer, window, sprites,
+   priority, colour, two representation writes). A 25% reduction of this
+   one class is worth 8.4% of the run — more than the whole idle budget.
+   This is the C-DN8 trigger's own territory ("measured Core 0 per-line
+   video cost exceeding the Platform Output line budget — remedy on the
+   presentation side"), now measured.
+3. **The output cost itself (~6%, memory-bandwidth-bound fill) is
+   removable from Core 0 by DMA** without touching the model: busy
+   without output IS 1.25×. That alone puts busy+output AT the line
+   (Francesco's rule: an open, recorded margin decision), not above it.
+
+**Outcome: E1's evaluation is complete. Its ADR (ADR-0047) records E1
+as evaluated and NOT adopted as a scheduler, and proposes the recovery
+the data point to** — drafted next, Gate 2 blind review, then
+ratification. The capture is appended to `08-R0438_Platform_Output_Cost.log`.
