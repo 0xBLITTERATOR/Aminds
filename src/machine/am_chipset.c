@@ -7961,6 +7961,75 @@ am_status_t am_chipset_audio_output(const am_chipset_t *chipset,
     return AM_OK;
 }
 
+#ifdef AM_ENGINE_PROFILE
+/*
+ * RESEARCH-ONLY CCK CLASSIFIERS for the per-engine profile (aminds/
+ * am_engine_profile.h, session 2). Each returns the class of the colour
+ * clock ABOUT TO BE ticked, from the same state and the same expressions
+ * the engine itself gates on, evaluated at the call site before the
+ * measured interval opens. They read; they change nothing. Compiled into
+ * build-rpi4-pmu only - in every other build this block does not exist
+ * and the macros that call it expand to nothing.
+ */
+static unsigned am_ep_aud_class(const am_chipset_t *chipset)
+{
+    unsigned active = (unsigned)(~chipset->aud_quiet) & 0x0Fu;
+    unsigned n = (active & 1u) + ((active >> 1) & 1u)
+               + ((active >> 2) & 1u) + ((active >> 3) & 1u);
+
+    return (n > 3u) ? 3u : n;           /* 0 = all quiet: aud_tick's early return */
+}
+
+static unsigned am_ep_bpl_class(const am_chipset_t *chipset,
+                                const struct am_timing *timing)
+{
+    int hires = (chipset->bplcon0 & AM_CHIPSET_BPLCON0_HIRES) != 0u;
+    uint8_t bpu = (uint8_t)((chipset->bplcon0 >> AM_CHIPSET_BPLCON0_BPU_SHIFT) & 7u);
+    int gate_open = ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+                         == (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_BPLEN))
+                    && bpu != 0u && bpu != 7u
+                    && bpl_vertical_open(chipset, timing->vpos);
+    bpl_window_t w;
+
+    if (!gate_open && chipset->bpl_fetched == 0u) {
+        return 0u;                      /* bpl_tick's early return */
+    }
+    w = bpl_ddf_window(chipset, hires);
+    return (w.valid && timing->hpos >= w.start && timing->hpos < w.end) ? 2u : 1u;
+}
+
+static unsigned am_ep_cop_class(const am_chipset_t *chipset,
+                                const struct am_timing *timing)
+{
+    if ((chipset->dmacon & (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN))
+            != (AM_CHIPSET_DMACON_DMAEN | AM_CHIPSET_DMACON_COPEN)) {
+        return 0u;                      /* DMA off */
+    }
+    if (chipset->cop_state == (uint8_t)AM_CHIPSET_COP_WAITING
+            && (!cop_condition_met(chipset, timing) || !cop_blitter_gate(chipset))) {
+        return 1u;                      /* WAIT not met: the beam compare only */
+    }
+    return 2u;                          /* fetching / executing / waking */
+}
+
+static unsigned am_ep_den_class(const am_chipset_t *chipset,
+                                const struct am_timing *timing)
+{
+    uint16_t hstart = (uint16_t)(chipset->diwstrt & 0x00FFu);
+    uint16_t hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
+    uint16_t p0 = (uint16_t)(2u * timing->hpos);   /* den_tick's p for q < 2 */
+    uint16_t p1 = (uint16_t)(p0 + 1u);             /* ... and for q >= 2      */
+
+    if (!bpl_vertical_open(chipset, timing->vpos)) {
+        return 0u;                      /* vertical window closed: blanking */
+    }
+    if ((p0 >= hstart && p0 < hstop) || (p1 >= hstart && p1 < hstop)) {
+        return 2u;                      /* a period of this CCK is in the window */
+    }
+    return 1u;                          /* border: every period emits COLOR00 */
+}
+#endif /* AM_ENGINE_PROFILE */
+
 am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timing,
                             struct am_memory *storage)
 {
@@ -8020,7 +8089,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * has already advanced the clock, so a refusal here would lose that
      * colour clock irrecoverably rather than report anything.
      */
-    AM_ENGINE_PROF_BEGIN(CIA)
+    AM_ENGINE_PROF_BEGIN(CIA, (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) ? 1u : 0u)
     if (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) {
         /* E = CCK/5, exact (F-CC1); phase 0 at reset (CC-3). The first
          * CCK a chipset ever sees is 1 - enter_one_cck ticks the clock
@@ -8220,9 +8289,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   invariant), so no bitplane claim can ever reach them and audio
      *   needs no `bpl_claimed`. It denies nobody and nobody denies it.
      */
-    AM_ENGINE_PROF_BEGIN(CAL)
+    AM_ENGINE_PROF_BEGIN(CAL, 0u)
     AM_ENGINE_PROF_END(CAL)
-    AM_ENGINE_PROF_BEGIN(AUD)
+    AM_ENGINE_PROF_BEGIN(AUD, am_ep_aud_class(chipset))
     aud_tick(chipset, timing, storage, &changed);
     AM_ENGINE_PROF_END(AUD)
     /*
@@ -8259,7 +8328,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   invariant), so no bitplane claim can ever reach them and the
      *   channel needs no `bpl_claimed`.
      */
-    AM_ENGINE_PROF_BEGIN(DSK)
+    AM_ENGINE_PROF_BEGIN(DSK, 0u)
     dsk_tick(chipset, timing, storage, &changed);
     AM_ENGINE_PROF_END(DSK)
     /*
@@ -8297,7 +8366,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   pointer register and no DMACON bit - so there is nothing for
      *   the fetch engine to contend with.
      */
-    AM_ENGINE_PROF_BEGIN(SER)
+    AM_ENGINE_PROF_BEGIN(SER, 0u)
     ser_tick(chipset, &changed);
     AM_ENGINE_PROF_END(SER)
 
@@ -8362,7 +8431,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * of two independent statements inside one function. Saying so here
      * is cheaper than leaving a reader to wonder (Manifest Sec 7.2).
      */
-    AM_ENGINE_PROF_BEGIN(BPL)
+    AM_ENGINE_PROF_BEGIN(BPL, am_ep_bpl_class(chipset, timing))
     bpl_tick(chipset, timing, storage);
     AM_ENGINE_PROF_END(BPL)
     /*
@@ -8382,7 +8451,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * a Copper MOVE to a fetch register at colour clock N is first seen
      * by the engine at N+1.
      */
-    AM_ENGINE_PROF_BEGIN(COP)
+    AM_ENGINE_PROF_BEGIN(COP, am_ep_cop_class(chipset, timing))
     cop_tick(chipset, timing, storage);
     AM_ENGINE_PROF_END(COP)
     /*
@@ -8412,7 +8481,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * clock N is seen by the channels at their next slot, which is the
      * same line if the MOVE landed before it and the next line if not.
      */
-    AM_ENGINE_PROF_BEGIN(SPR)
+    AM_ENGINE_PROF_BEGIN(SPR, 0u)
     spr_tick(chipset, timing, storage);
     AM_ENGINE_PROF_END(SPR)
     /*
@@ -8465,7 +8534,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * D1's own scalars, and cannot fail. The derive block below has
      * nothing to derive from it.
      */
-    AM_ENGINE_PROF_BEGIN(DEN)
+    AM_ENGINE_PROF_BEGIN(DEN, am_ep_den_class(chipset, timing))
     den_tick(chipset, timing);
     AM_ENGINE_PROF_END(DEN)
     /*
@@ -8510,7 +8579,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * its first step in the write's own colour clock", was the
      * unreachable one - ERRATUM 2026-09-03, comment only).
      */
-    AM_ENGINE_PROF_BEGIN(BLT)
+    AM_ENGINE_PROF_BEGIN(BLT, 0u)
     blt_tick(chipset, timing, storage, &changed);
     AM_ENGINE_PROF_END(BLT)
     /*

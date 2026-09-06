@@ -181,6 +181,7 @@ static void put_dec(uint64_t v)
     }
 }
 
+#ifndef AM_ENGINE_PROFILE   /* the R-PO stage's own sinks; the stage is skipped in the research image */
 /* R-PO: the drain callback guest_measure_busy calls periodically so the PWM
  * device consumes its ring during the timed run (opportunistic; the cost of
  * the tap+drain is what is being measured). */
@@ -239,6 +240,8 @@ static void efficient_on_line(void *ctx, const am_display_line_t *line)
         row[x] = (r | (r << 4)) | ((g | (g << 4)) << 8) | ((b | (b << 4)) << 16);
     }
 }
+
+#endif /* !AM_ENGINE_PROFILE */
 
 /* R-PO: print the SoC's core temperature and throttle flags, to answer
  * thermal-vs-not directly. throttled bit1 = ARM freq capped NOW, bit2 =
@@ -907,6 +910,9 @@ void kernel_main(uint64_t entry_exception_level)
         }
     }
 
+#ifndef AM_ENGINE_PROFILE
+    /* (skipped in the build-rpi4-pmu research image: measured twice already,
+     * and the PMU runs carry their own ratio/MHz controls - ~5 min saved) */
     /* ---------------------------------------------------------------
      * R-PO MEASUREMENT STAGE - the Platform Output cost for RTF-3
      * (research/Platform_Output_Cost/design.md). Times the BUSY guest three
@@ -1022,47 +1028,70 @@ void kernel_main(uint64_t entry_exception_level)
     } else {
         uart0_puts("[R-PO] device init failed - cannot measure (send the capture)\n");
     }
+#endif /* !AM_ENGINE_PROFILE */
 
 #ifdef AM_ENGINE_PROFILE
     /* ---------------------------------------------------------------
-     * R-PMU - THE PER-ENGINE CYCLE PROFILE OF am_chipset_tick (research;
-     * research/Platform_Output_Cost/pmu_profile.md). E1's evaluation was
-     * OPENED on 2026-09-06 by RTF-3's pre-declared re-measure rule
-     * (busy+output 1.16x < 1.25x with the shippable fill), and E1's own
-     * rule quantifies its ADR from a per-engine profile measured on the
-     * target, never from projection. This stage is that measurement. It
-     * exists only in the build-rpi4-pmu research image - the shipped
-     * kernel has none of it - and it neither widens nor decides E1.
+     * R-PMU - THE PER-ENGINE, PER-CLASS CYCLE PROFILE OF am_chipset_tick
+     * (research; research/Platform_Output_Cost/pmu_profile.md). E1's
+     * evaluation was OPENED on 2026-09-06 by RTF-3's pre-declared
+     * re-measure rule (busy+output 1.16x < 1.25x with the shippable
+     * fill); E1's own rule quantifies its ADR from a per-engine profile
+     * measured on the target, never from projection. Session 1 gave each
+     * engine's TOTAL cost (Denise ~42% of the busy run); this session 2
+     * adds the CLASS of every call - computed at the call site from the
+     * machine state before the call, outside the measured interval - so
+     * one boot yields both the idle FRACTIONS (calls per class) and the
+     * per-class COSTS, and E1's recovery bound is a number, not a guess.
+     * It exists only in the build-rpi4-pmu research image and neither
+     * widens nor decides E1.
      *
-     * METHOD. Ten busy-guest runs under the frozen R0375 method (the same
-     * 134.78M-CCK workload as the R-PO stage above), ONE engine wrapped
-     * per run so each datum is that engine's own cycles. Run 0 wraps an
-     * EMPTY interval ('cal') = the instrument's fixed per-call overhead,
-     * subtracted from every engine. Every wrapped site executes once per
-     * colour clock, so cycles/call IS cycles/CCK; ns/CCK follows at the
-     * locked 1.5 GHz; '% of run' is the engine's net cycles over the
-     * run's total PMCCNTR cycles - the UPPER BOUND E1 could recover from
-     * that engine by skipping every idle colour clock. Each run's ratio
-     * (x100) is printed too: 'cal' against the R-PO none=125 shows what
-     * the instrumentation itself costs, and MHz (run cycles over wall)
-     * independently confirms the force_turbo 1.5 GHz lock. The ~20 CCK
-     * of init/reset before the timed loop are inside the count: 1.5e-7
-     * of the run, below the reporting resolution.
+     * METHOD. Ten busy-guest runs under the frozen R0375 method, ONE
+     * engine wrapped per run. Run 0 wraps an EMPTY interval ('cal') = the
+     * instrument's fixed per-call overhead (9.000 cycles on the A72 in
+     * session 1), subtracted from every class. Every wrapped site runs
+     * once per colour clock, so cycles/call IS cycles/CCK. 'contrib' is
+     * the class's net cycles over the run's total PMCCNTR cycles. The
+     * E1 bound sums the STRICTLY IDLE classes (the engine has nothing to
+     * do: Denise vertical-closed, audio all-quiet, fetch idle or
+     * gate-open-outside-DDF, Copper DMA-off or WAIT-not-met, CIA non-E);
+     * Denise's BORDER is listed apart - it is not idle (every period still
+     * emits the border colour) but a run of identical units is batchable.
      */
-    uart0_puts("\n=== Aminds R-PMU - per-engine cycle profile of am_chipset_tick"
-               " (E1 datum) ===\n");
+    uart0_puts("\n=== Aminds R-PMU/2 - per-engine per-class cycle profile of"
+               " am_chipset_tick (E1 bound) ===\n");
     uart0_puts("[PMU] enabling the A72 cycle counter"
                " (PMCCFILTR/PMCNTENSET/PMCR.E|C|LC)...\n");
     if (am_pmu_rpi4_enable()) {
         static const char *const k_names[AM_ENGINE_PROF_COUNT] = {
             "cal", "cia", "aud", "dsk", "ser", "bpl", "cop", "spr", "den", "blt"
         };
-        uint64_t cyc[AM_ENGINE_PROF_COUNT];
-        uint64_t calls[AM_ENGINE_PROF_COUNT];
+        static const char *const k_cls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES] = {
+            { "all",     "-",           "-",       "-"     },   /* cal */
+            { "noE",     "Etick",       "-",       "-"     },   /* cia */
+            { "quiet",   "1ch",         "2ch",     "3-4ch" },   /* aud */
+            { "all",     "-",           "-",       "-"     },   /* dsk */
+            { "all",     "-",           "-",       "-"     },   /* ser */
+            { "idle",    "open-outDDF", "inDDF",   "-"     },   /* bpl */
+            { "dmaoff",  "wait",        "active",  "-"     },   /* cop */
+            { "all",     "-",           "-",       "-"     },   /* spr */
+            { "vclosed", "border",      "window",  "-"     },   /* den */
+            { "all",     "-",           "-",       "-"     }    /* blt */
+        };
+        /* Bit c set = class c is STRICTLY IDLE for E1 (engine has nothing to do). */
+        static const unsigned k_idle[AM_ENGINE_PROF_COUNT] = {
+            0u, 0x1u, 0x1u, 0u, 0u, 0x3u, 0x3u, 0u, 0x1u, 0u
+        };
+        uint64_t cyc[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
+        uint64_t calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
         uint64_t run_cyc[AM_ENGINE_PROF_COUNT];
         unsigned ratio[AM_ENGINE_PROF_COUNT];
-        uint64_t cal_m;   /* instrument overhead, milli-cycles per call */
+        uint64_t cal_m;          /* instrument overhead, milli-cycles/call */
+        uint64_t idle_pct_m = 0u;    /* E1 bound, strictly idle classes, milli-% */
+        uint64_t border_pct_m = 0u;  /* Denise border, batchable, milli-%       */
+        uint64_t total_cck = 0u;
         int id;
+        unsigned c;
 
         uart0_puts("[PMU] counter advancing: yes. Ten busy-guest runs, one engine"
                    " each;\n      run 0 ('cal') wraps an EMPTY interval = the"
@@ -1078,70 +1107,99 @@ void kernel_main(uint64_t entry_exception_level)
             ratio[id] = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
             c1 = am_pmu_rpi4_cycles();
             am_engine_prof_active = -1;
-            cyc[id] = am_engine_prof_cycles[id];
-            calls[id] = am_engine_prof_calls[id];
             run_cyc[id] = c1 - c0;
-
             uart0_puts("[PMU] ");
             uart0_puts(k_names[id]);
-            uart0_puts(": cycles=");
-            put_dec(cyc[id]);
-            uart0_puts(" calls=");
-            put_dec(calls[id]);
-            uart0_puts(" run_cycles=");
+            uart0_puts(": run_cycles=");
             put_dec(run_cyc[id]);
             uart0_puts(" ratio=");
             put_dec((uint64_t)ratio[id]);
-            /* MHz = run_cycles / wall_us, with wall_ms = 3,800,000 / ratio
-             * (R0375's 38 s of Amiga time; ratio is x100):
-             * MHz = run_cycles * ratio / 3.8e9. */
+            /* MHz = run_cycles / wall_us, wall_ms = 3,800,000 / ratio
+             * (R0375's 38 s of Amiga time; ratio is x100). */
             uart0_puts(" MHz~");
             put_dec(ratio[id] != 0u
                     ? ((run_cyc[id] / 1000000u) * (uint64_t)ratio[id]) / 3800u
                     : 0u);
+            for (c = 0u; c < AM_ENGINE_PROF_CLASSES; c++) {
+                cyc[id][c] = am_engine_prof_cycles[id][c];
+                calls[id][c] = am_engine_prof_calls[id][c];
+                if (calls[id][c] != 0u) {
+                    uart0_puts("\n        ");
+                    uart0_puts(k_cls[id][c]);
+                    uart0_puts(": calls=");
+                    put_dec(calls[id][c]);
+                    uart0_puts(" cycles=");
+                    put_dec(cyc[id][c]);
+                }
+            }
             uart0_puts("\n");
         }
         print_health("after PMU runs");
 
-        cal_m = (calls[AM_ENGINE_PROF_CAL] != 0u)
-                ? (cyc[AM_ENGINE_PROF_CAL] * 1000u) / calls[AM_ENGINE_PROF_CAL]
+        for (c = 0u; c < AM_ENGINE_PROF_CLASSES; c++) {
+            total_cck += calls[AM_ENGINE_PROF_DEN][c];
+        }
+        cal_m = (calls[AM_ENGINE_PROF_CAL][0] != 0u)
+                ? (cyc[AM_ENGINE_PROF_CAL][0] * 1000u) / calls[AM_ENGINE_PROF_CAL][0]
                 : 0u;
         uart0_puts("[PMU] instrument overhead ('cal') = ");
         put_milli(cal_m);
-        uart0_puts(" cycles/call, subtracted from each engine below\n");
-        uart0_puts("[PMU] engine  raw_cyc/CCK  net_cyc/CCK  net_ns/CCK  net_%_of_run\n");
+        uart0_puts(" cycles/call, subtracted from each class below; CCK/run=");
+        put_dec(total_cck);
+        uart0_puts("\n[PMU] engine:class   %ofCCK   net_cyc/CCK   net_ns/CCK   contrib_%run\n");
         for (id = 1; id < (int)AM_ENGINE_PROF_COUNT; id++) {
-            uint64_t raw_m;
-            uint64_t net_m;
-            uint64_t net_cycles;
-            uint64_t ns_m;
-            uint64_t pct_m;
+            for (c = 0u; c < AM_ENGINE_PROF_CLASSES; c++) {
+                uint64_t raw_m;
+                uint64_t net_m;
+                uint64_t net_cycles;
+                uint64_t frac_m;
+                uint64_t pct_m;
 
-            raw_m = (calls[id] != 0u) ? (cyc[id] * 1000u) / calls[id] : 0u;
-            net_m = (raw_m > cal_m) ? raw_m - cal_m : 0u;
-            net_cycles = (net_m * calls[id]) / 1000u;
-            ns_m = (net_m * 2u) / 3u;               /* /1.5 GHz -> milli-ns */
-            pct_m = (run_cyc[id] != 0u)
-                    ? (net_cycles * 100000u) / run_cyc[id]
-                    : 0u;                            /* milli-percent */
-            uart0_puts("[PMU] ");
-            uart0_puts(k_names[id]);
-            uart0_puts("     ");
-            put_milli(raw_m);
-            uart0_puts("        ");
-            put_milli(net_m);
-            uart0_puts("        ");
-            put_milli(ns_m);
-            uart0_puts("       ");
-            put_milli(pct_m);
-            uart0_puts("%\n");
+                if (calls[id][c] == 0u) {
+                    continue;
+                }
+                raw_m = (cyc[id][c] * 1000u) / calls[id][c];
+                net_m = (raw_m > cal_m) ? raw_m - cal_m : 0u;
+                net_cycles = (net_m * calls[id][c]) / 1000u;
+                frac_m = (total_cck != 0u) ? (calls[id][c] * 100000u) / total_cck : 0u;
+                pct_m = (run_cyc[id] != 0u) ? (net_cycles * 100000u) / run_cyc[id] : 0u;
+                if ((k_idle[id] >> c) & 1u) {
+                    idle_pct_m += pct_m;
+                }
+                if (id == (int)AM_ENGINE_PROF_DEN && c == 1u) {
+                    border_pct_m = pct_m;
+                }
+                uart0_puts("[PMU] ");
+                uart0_puts(k_names[id]);
+                uart0_putc(':');
+                uart0_puts(k_cls[id][c]);
+                uart0_puts("   ");
+                put_milli(frac_m);
+                uart0_puts("%   ");
+                put_milli(net_m);
+                uart0_puts("   ");
+                put_milli((net_m * 2u) / 3u);          /* /1.5 GHz -> milli-ns */
+                uart0_puts("   ");
+                put_milli(pct_m);
+                uart0_puts("%");
+                if ((k_idle[id] >> c) & 1u) {
+                    uart0_puts("  [idle]");
+                }
+                uart0_puts("\n");
+            }
         }
-        uart0_puts("        net_%_of_run is the UPPER BOUND E1 could recover from that\n"
-                   "        engine (every colour clock skipped); the nine summed are the\n"
-                   "        whole chipset tick's share - the rest is CPU, bus and timing.\n");
+        uart0_puts("[PMU] E1 BOUND (strictly idle classes summed) = ");
+        put_milli(idle_pct_m);
+        uart0_puts("% of the run\n[PMU] + Denise border (batchable, not idle) = ");
+        put_milli(border_pct_m);
+        uart0_puts("%  -> together ");
+        put_milli(idle_pct_m + border_pct_m);
+        uart0_puts("%\n        NEEDED: >= 7.2% (1.16x -> 1.25x, no margin). contrib_%run"
+                   " uses the\n        instrumented run as denominator (~6.5% larger"
+                   " against the real run).\n");
     } else {
         uart0_puts("[PMU] counter NOT advancing - PMU inaccessible at EL1; no profile.\n"
-                   "      (send the capture; the R-PO stage above still stands)\n");
+                   "      (send the capture)\n");
     }
 #endif /* AM_ENGINE_PROFILE */
 

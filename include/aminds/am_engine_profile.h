@@ -1,6 +1,6 @@
 /*
- * am_engine_profile.h - Research instrument (Roadmap Sec 6): per-engine
- * cycle profiling of am_chipset_tick.
+ * am_engine_profile.h - Research instrument (Roadmap Sec 6): per-engine,
+ * per-CCK-class cycle profiling of am_chipset_tick.
  *
  * WHY IT EXISTS. RTF-3's pre-declared re-measure rule fired on 2026-09-06
  * (busy + physical output 1.16x < 1.25x with the shippable framebuffer
@@ -10,6 +10,19 @@
  * attributes the per-colour-clock cost of am_chipset_tick to its engines,
  * ONE ENGINE PER RUN, so each datum is that engine's own cycles and
  * nothing else. See research/Platform_Output_Cost/pmu_profile.md.
+ *
+ * SESSION 2 ADDS THE CLASS DIMENSION. The first profile (2026-09-06)
+ * gave each engine's TOTAL cost (Denise 94 ns/CCK = ~42% of the busy
+ * run) but not its IDLE share, and E1's recovery from an engine is at
+ * most (cost on idle colour clocks). So every measured call is now also
+ * tagged with a small CLASS computed at the call site from the machine
+ * state BEFORE the call (outside the measured interval), from the same
+ * expressions the engine itself gates on: Denise vertical-closed /
+ * border / in-window, audio by active-channel count, the fetch engine
+ * idle / gate-open-outside-DDF / in-DDF, the Copper DMA-off / WAIT-not-
+ * met / active, the CIA E-tick or not. Counts per class ARE the idle
+ * fractions (deterministic properties of the frozen busy guest) and
+ * cycles per class ARE the per-class costs, from ONE boot.
  *
  * OFF BY DEFAULT, BYTE-IDENTICAL WHEN OFF. Unless AM_ENGINE_PROFILE is
  * defined, every macro below expands to nothing and no symbol declared
@@ -26,14 +39,15 @@
  * only that engine's BEGIN/END pair reads the cycle source, so every
  * other engine runs unwrapped and the measured interval holds one
  * engine's work plus a FIXED instrument overhead (the tail of the BEGIN
- * read and the head of the END read). The AM_ENGINE_PROF_CAL slot wraps
- * an EMPTY interval and so measures exactly that overhead, which the
- * reporter subtracts per call. Calls are counted, and since every wrapped
- * site executes once per colour clock, cycles/call IS cycles/CCK. No isb
- * around the reads: an isb drains the pipeline and would charge each
- * engine for its neighbours' in-flight work; over ~1.3e8 calls the
- * out-of-order skew averages out, and the result is a PROFILE (relative
- * attribution) - never a cycle-exact claim about any single call.
+ * read, the head of the END read). The AM_ENGINE_PROF_CAL slot wraps an
+ * EMPTY interval and so measures exactly that overhead (9.000 cycles on
+ * the A72, deterministic), which the reporter subtracts per call. Calls
+ * are counted, and since every wrapped site executes once per colour
+ * clock, cycles/call IS cycles/CCK. No isb around the reads: an isb
+ * drains the pipeline and would charge each engine for its neighbours'
+ * in-flight work; over ~1.3e8 calls the out-of-order skew averages out,
+ * and the result is a PROFILE (relative attribution) - never a
+ * cycle-exact claim about any single call.
  *
  * THE CYCLE SOURCE IS THE PLATFORM'S (ADR-0008). This header declares
  * am_engine_prof_now(); src/machine never reads a hardware counter. The
@@ -68,15 +82,20 @@ enum am_engine_prof_id {
     AM_ENGINE_PROF_COUNT
 };
 
+/* Per-engine call classes (the meaning of each index is the call
+ * site's; the reporter names them). Index 0 is always "the engine's
+ * cheapest / idle case" where the engine has one. */
+#define AM_ENGINE_PROF_CLASSES 4u
+
 #ifdef AM_ENGINE_PROFILE
 
 /* Which engine this run measures. Any value outside [0, COUNT) measures
  * nothing (every pair is skipped). The harness sets it between runs. */
 extern int am_engine_prof_active;
 
-/* Accumulated cycles and BEGIN/END pair count, per engine. */
-extern uint64_t am_engine_prof_cycles[AM_ENGINE_PROF_COUNT];
-extern uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT];
+/* Accumulated cycles and BEGIN/END pair count, per engine and class. */
+extern uint64_t am_engine_prof_cycles[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
+extern uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
 
 /* The platform's monotonic core-cycle counter. Provided by the HAL. */
 uint64_t am_engine_prof_now(void);
@@ -85,26 +104,31 @@ uint64_t am_engine_prof_now(void);
 void am_engine_prof_reset(void);
 
 /*
- * The BEGIN declares the start stamp; it and its END must share a block.
- * No trailing semicolon at the use site: the pair expands to whitespace
- * when the instrument is off, and an empty statement is not "nothing".
+ * The BEGIN declares the start stamp and evaluates the class expression
+ * BEFORE the first read, so the class costs nothing inside the measured
+ * interval. It and its END must share a block. No trailing semicolon at
+ * the use site: the pair expands to whitespace when the instrument is
+ * off, and an empty statement is not "nothing". The class is masked to
+ * the table, never trusted to be in range.
  */
-#define AM_ENGINE_PROF_BEGIN(id) \
+#define AM_ENGINE_PROF_BEGIN(id, cls_expr) \
     uint64_t am_ep_t0_##id = 0u; \
+    unsigned am_ep_cls_##id = 0u; \
     if (am_engine_prof_active == (int)(AM_ENGINE_PROF_##id)) { \
+        am_ep_cls_##id = ((unsigned)(cls_expr)) & (AM_ENGINE_PROF_CLASSES - 1u); \
         am_ep_t0_##id = am_engine_prof_now(); \
     }
 
 #define AM_ENGINE_PROF_END(id) \
     if (am_engine_prof_active == (int)(AM_ENGINE_PROF_##id)) { \
-        am_engine_prof_cycles[AM_ENGINE_PROF_##id] += \
+        am_engine_prof_cycles[AM_ENGINE_PROF_##id][am_ep_cls_##id] += \
             am_engine_prof_now() - am_ep_t0_##id; \
-        am_engine_prof_calls[AM_ENGINE_PROF_##id] += 1u; \
+        am_engine_prof_calls[AM_ENGINE_PROF_##id][am_ep_cls_##id] += 1u; \
     }
 
 #else
 
-#define AM_ENGINE_PROF_BEGIN(id)
+#define AM_ENGINE_PROF_BEGIN(id, cls_expr)
 #define AM_ENGINE_PROF_END(id)
 
 #endif /* AM_ENGINE_PROFILE */

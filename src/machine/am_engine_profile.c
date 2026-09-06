@@ -10,16 +10,19 @@
 #ifdef AM_ENGINE_PROFILE
 
 int am_engine_prof_active = -1;
-uint64_t am_engine_prof_cycles[AM_ENGINE_PROF_COUNT];
-uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT];
+uint64_t am_engine_prof_cycles[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
+uint64_t am_engine_prof_calls[AM_ENGINE_PROF_COUNT][AM_ENGINE_PROF_CLASSES];
 
 void am_engine_prof_reset(void)
 {
     unsigned i;
+    unsigned c;
 
     for (i = 0u; i < (unsigned)AM_ENGINE_PROF_COUNT; i++) {
-        am_engine_prof_cycles[i] = 0u;
-        am_engine_prof_calls[i] = 0u;
+        for (c = 0u; c < AM_ENGINE_PROF_CLASSES; c++) {
+            am_engine_prof_cycles[i][c] = 0u;
+            am_engine_prof_calls[i][c] = 0u;
+        }
     }
 }
 

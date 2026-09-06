@@ -289,8 +289,23 @@ else
 fi
 
 # --- (6) the vertical window has one spelling -------------------------
-defs=$(printf '%s\n' "$code" | grep -cE '^static int bpl_vertical_open')
-callers=$(printf '%s\n' "$code" | grep -cE '[^a-zA-Z_]bpl_vertical_open\(chipset')
+# R-PMU (research/Platform_Output_Cost/pmu_profile.md, 2026-09-06): the
+# per-engine profile's CCK classifiers - research-only code under
+# `#ifdef AM_ENGINE_PROFILE`, compiled into no shipped or host build (the
+# shipped kernel8.img is byte-identical with it present) - call
+# bpl_vertical_open too, PRECISELY so that they do not spell V8 = /V7 a
+# second time. The CALLER count is therefore taken over the model's code
+# with those blocks removed (-fpreprocessed leaves #ifdef lines in place,
+# so the block is delimited textually); the COMPLEMENT count stays over
+# the WHOLE file, research blocks included - that is the invariant D8
+# protects, and it is unchanged. Recorded as a test-layer deviation in
+# the research record and the milestone state file.
+model_code=$(printf '%s\n' "$code" \
+    | awk '/^#ifdef AM_ENGINE_PROFILE/ { skip = 1; next }
+           skip && /^#endif/          { skip = 0; next }
+           !skip')
+defs=$(printf '%s\n' "$model_code" | grep -cE '^static int bpl_vertical_open')
+callers=$(printf '%s\n' "$model_code" | grep -cE '[^a-zA-Z_]bpl_vertical_open\(chipset')
 complements=$(printf '%s\n' "$code" | grep -cE '\(~\(chipset->diwstop >> 15\)\)')
 if [ "$defs" -eq 1 ] && [ "$callers" -eq 2 ] && [ "$complements" -eq 1 ]; then
     echo "  [PASS] bpl_vertical_open is defined ONCE and called TWICE - by bpl_tick"

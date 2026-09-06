@@ -205,3 +205,124 @@ run as denominator and is ~6.5% smaller in relative terms.
 instrument for den/aud/bpl/cia/cop on the busy guest, then E1's ADR
 drafted from (this table × those fractions), then its Gate 2 blind review
 and ratification. The capture is in `07-R0438_Platform_Output_Cost.log`.
+
+
+---
+
+# Session 2 — the CLASS dimension (built 2026-09-06, awaiting the capture)
+
+## Why a second session
+
+Session 1 measured each engine's TOTAL cost. E1's recovery from an engine
+is at most its cost on the colour clocks where it has nothing to do, and
+that idle share was not in the data. Rather than a host count of idle
+fractions plus a projected per-class cost, the instrument now tags every
+measured call with a CLASS computed at the call site — from the same
+state and the same expressions the engine itself gates on, evaluated
+BEFORE the first counter read, so it costs nothing inside the measured
+interval — and accumulates cycles and calls per (engine, class). ONE boot
+then yields both the fractions (calls per class, a deterministic property
+of the frozen busy guest) and the per-class costs, and the E1 bound is
+arithmetic on measured numbers. This is the whole matrix: no third
+session is designed in.
+
+## Classes
+
+| engine | class 0 | class 1 | class 2 | class 3 |
+|---|---|---|---|---|
+| den | **vclosed** — vertical window closed (blanking): `!bpl_vertical_open` | **border** — vertical open, neither lores period of the CCK in [HSTART,HSTOP) | **window** — a period is inside | — |
+| aud | **quiet** — `aud_quiet==0x0F` (the early return) | 1 active channel | 2 | 3-4 |
+| bpl | **idle** — `!gate_open && !bpl_fetched` (the early return) | gate open, hpos outside the DDF window | inside the DDF window | — |
+| cop | **dmaoff** — DMAEN\|COPEN not both set | **wait** — WAITING and (beam compare fails or BFD gate shut) | active (fetch/execute/wake) | — |
+| cia | **noE** — `cck % 5 != 0` | Etick | — | — |
+| cal, dsk, ser, spr, blt | all | — | — | — |
+
+**Strictly idle for E1** (the engine has nothing to do — bold above):
+den:vclosed, aud:quiet, bpl:idle, bpl:open-outDDF, cop:dmaoff, cop:wait,
+cia:noE. **Denise border is listed apart**: it is not idle (every period
+still emits COLOR00 into the Display Representation) but a run of
+identical units is batchable, so it is a second, weaker number.
+
+Expected fractions for the busy guest (DIWSTRT `$2C81`, DIWSTOP `$2CC1`:
+lines 44-299 open, lores positions 129-448): den vclosed ≈ 18%, border
+≈ 25%, window ≈ 57% of CCK. The capture's own counts are the datum; these
+are only what a mismatch would be checked against.
+
+## What the report prints, and the rule for reading it
+
+Per run: `run_cycles ratio MHz~` then one line per non-empty class with
+its `calls` and `cycles`. Then the table `engine:class %ofCCK
+net_cyc/CCK net_ns/CCK contrib_%run [idle]`, the instrument overhead
+(`cal`, subtracted per class), `CCK/run` (must be 134,784,170 — the class
+counts of any engine sum to it), and:
+
+```
+[PMU] E1 BOUND (strictly idle classes summed) = A% of the run
+[PMU] + Denise border (batchable, not idle) = B%  -> together C%
+        NEEDED: >= 7.2% (1.16x -> 1.25x, no margin)
+```
+
+- **A ≥ 7.2% (with the ~6.5% denominator correction applied: A×0.935)**
+  → E1 can, from data, close the gap by skipping idle colour clocks;
+  E1's ADR is drafted as a scheduling change and states A and its per-
+  engine composition.
+- **A < 7.2% ≤ C** → skipping alone is insufficient; only with Denise's
+  border batched does the bound reach the line. E1's ADR must then be a
+  Denise-representation change as much as a scheduler, and says so.
+- **C < 7.2%** → E1 cannot recover the gap on the busy guest even at its
+  upper bound. E1's evaluation records that E1 is NOT the lever, and the
+  levers become Denise's in-window per-CCK cost (C-DN8's territory) and
+  the DMA output offload — each its own ADR.
+
+The rule is written before the capture so the number cannot be re-read
+afterward. `contrib_%run` uses the instrumented run as denominator (the
+instrumented run is ~6.5% longer than the real one, session 1), so the
+bound against the real run is ~6.5% smaller in relative terms; the
+reader applies that before comparing to 7.2%.
+
+## The image
+
+| Image | Size | sha256 |
+|---|---|---|
+| `build-rpi4/kernel8.img` — shipped, rebuilt from the session-2 sources, profiling OFF | 515,760 | `d1d4834c7d0a19e6…` — **unchanged** (byte-identical for the third rebuild) |
+| `build-rpi4-pmu/kernel8.img` — research image, session 2 | 519,540 | `ec2b615ee9553d93…` |
+
+The research image SKIPS the R-PO stage (`#ifndef AM_ENGINE_PROFILE`):
+it has been measured twice with identical numbers and the PMU runs carry
+their own ratio/MHz controls — ~5 minutes of session saved. Static checks
+14/14 PASS; 24 `pmccntr_el0` reads as in session 1; host `verify` ALL
+CHECKS PASSED on the session-2 tree.
+
+## Test-layer deviation, recorded
+
+`tests/check_denise_structure.sh` check (6) counts the textual callers of
+`bpl_vertical_open` in `am_chipset.c` and wants exactly two (ADR-0037 D8:
+one spelling of V8 = /V7, used by `bpl_tick` and `den_tick`). The two
+classifiers `am_ep_bpl_class` / `am_ep_den_class` call it too — precisely
+so that research code does not spell the complement rule a second time —
+and the literal count became four; the first full `verify` on the
+session-2 tree failed there (and stopped, so later checks did not run).
+The check was amended, not the classifiers: the CALLER count is now taken
+over the model's code with `#ifdef AM_ENGINE_PROFILE` blocks removed,
+while the COMPLEMENT-spelling count (want 1) stays over the whole file,
+research blocks included — the invariant D8 protects is unchanged and
+now also covers the research code. Alternatives rejected: re-deriving
+vertical-open in the classifiers (a second spelling — the exact thing D8
+forbids); aliasing the helper to dodge the grep (gaming the check).
+Recorded here and in the state file's E1 row; the amended `verify` run
+is ALL CHECKS PASSED on the final tree.
+
+## Hand-off (Francesco's, §34.5)
+
+1. Copy **`build-rpi4-pmu/kernel8.img`** (519,540 bytes) to the SD card
+   as `kernel8.img`; config.txt unchanged.
+2. Boot with the UART capture. After the R0374/R0375/R0436/R0438 stages
+   the first new line is `=== Aminds R-PMU/2 - per-engine per-class cycle
+   profile ...`; ten runs, ~6 minutes; the table and the `E1 BOUND` lines
+   close it.
+3. Send the capture. The decision rule above is applied to `A` and `C`
+   as printed (after the 0.935 correction).
+
+## Result
+
+*Awaiting the capture.*
