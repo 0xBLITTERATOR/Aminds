@@ -135,6 +135,73 @@ line, a PMU access trapped despite the `MDCR_EL2` clear — also a finding.
   would schedule; against the ~6% Platform Output erosion and the 1.25×
   line, that sum is the first number E1's ADR must state.
 
-## Result
+## Result (2026-09-06, one boot, cool 45 C, `throttled=0x0`, MHz 1488-1499 on every run)
 
-*Awaiting the capture.*
+Controls first: the counter advanced; every run's MHz sits at 1.49-1.50
+GHz (the force_turbo lock, confirmed by a second, independent clock);
+steps (26,885,971) and CCK (134,784,170) identical on all ten runs; the
+`cal` run's ratio is **118 vs the same-boot R-PO `none=125`** — the
+instrument itself costs ~6.5% of the run, and every engine run reads
+117-118, consistent. Instrument overhead = **9.000 cycles/call**, and it
+is deterministic to the cycle: `cal`, `dsk`, `ser`, `blt` all measured
+1,213,057,5xx cycles over 134.78M calls (a spread of a few hundred cycles
+in 1.2e9), so an engine reading exactly 9.000 raw means its whole body
+executes inside the read-to-read shadow: **below resolution (≲1 cycle),
+not literally zero**.
+
+| engine | raw cyc/CCK | net cyc/CCK | net ns/CCK | % of instrumented run (printed) | % of the UNinstrumented run (30.245 s ≈ 45.4e9 cycles) |
+|---|---:|---:|---:|---:|---:|
+| **den** | 150.009 | **141.009** | **94.0** | **39.2%** | **41.9%** |
+| aud | 35.567 | 26.567 | 17.7 | 7.4% | 7.9% |
+| bpl | 29.935 | 20.935 | 14.0 | 5.8% | 6.2% |
+| cia (E block) | 14.978 | 5.978 | 4.0 | 1.7% | 1.8% |
+| cop | 13.298 | 4.298 | 2.9 | 1.2% | 1.3% |
+| spr | 9.117 | 0.117 | 0.08 | 0.03% | 0.03% |
+| dsk | 9.000 | ≲1 | — | below resolution | — |
+| ser | 9.000 | ≲1 | — | below resolution | — |
+| blt | 9.000 | ≲1 | — | below resolution | — |
+| **nine summed** | | | **~133** | **55.3%** | **~59%** |
+
+The last column is the one E1 reasons with (net engine cycles over the
+real, uninstrumented busy run); the printed column uses the instrumented
+run as denominator and is ~6.5% smaller in relative terms.
+
+### Reading (against the rules set above)
+
+1. **Denise is the machine's cost.** `den_tick` alone is ~42% of the
+   busy run — 94 ns of the 224 ns/CCK budget the busy machine spends
+   (real time is 282 ns/CCK). The next two, audio (8%) and the bitplane
+   fetch engine (6%), together are a third of Denise. Everything else in
+   the tick is small; the CPU model, bus, timing and the tick's own glue
+   are the remaining ~41%.
+2. **Three engines are already at zero: dsk, ser, blt.** Their RTF-3
+   quiescence gates (and the blitter's idle path) already do, per engine,
+   exactly what E1 would do globally — skip the colour clocks where
+   nothing happens. There is nothing left for E1 to recover there.
+3. **What E1 needs to recover:** with output the busy machine runs 38 s
+   of Amiga time in 32.76 s (1.16×); the 1.25× line is 30.40 s; the gap
+   is **2.36 s = 7.2% of the run** (more with any margin). Only Denise
+   is large enough to yield that on its own; audio + bitplane could
+   yield it only if nearly all of their cost were idle.
+4. **This profile measures TOTAL cost per engine, not its idle share.**
+   E1's recovery from an engine is at most (its cost) × (its idle CCK
+   fraction on the busy guest). For Denise the busy guest keeps the
+   display open, so its idle fraction is the blanking share of the
+   frame, and the R0433 Denise quiescence gate already covers part of
+   it. That idle fraction is a property of the frozen busy guest and the
+   frozen model, so it is **host-derivable, deterministically, with no
+   target session** — a count, per engine and per CCK, of "this tick was
+   a no-op" over the same 134.78M CCK. That count × this table = E1's
+   recovery bound from data, which is what E1's ADR must state.
+5. **A reading that is not E1's:** if Denise's active-CCK cost dominates
+   (likely — pixels are produced on active CCKs), the lever is the
+   per-CCK cost of `den_tick` itself (a Denise efficiency release, the
+   C-DN8 trigger's own territory) and/or taking the output copy off Core
+   0 (DMA), not scheduling. E1's evaluation records this rather than
+   assuming E1 is the answer; the idle-fraction count decides between
+   them from data.
+
+**Next step (this activity, no target session):** the host idle-fraction
+instrument for den/aud/bpl/cia/cop on the busy guest, then E1's ADR
+drafted from (this table × those fractions), then its Gate 2 blind review
+and ratification. The capture is in `07-R0438_Platform_Output_Cost.log`.
