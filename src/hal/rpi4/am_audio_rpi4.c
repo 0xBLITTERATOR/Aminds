@@ -167,8 +167,16 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
     MMIO32(PWM_CTL) = PWM_CTL_PWEN1 | PWM_CTL_USEF1
                     | PWM_CTL_PWEN2 | PWM_CTL_USEF2;
 
+    dev->dbg_clk_ctl = MMIO32(CM_PWMCTL);
+    dev->dbg_clk_div = MMIO32(CM_PWMDIV);
+    dev->dbg_pwm_sta = MMIO32(PWM_STA);
     dev->ready = 1;
     return 0;
+}
+
+uint32_t am_audio_rpi4_pwm_sta(void)
+{
+    return MMIO32(PWM_STA);
 }
 
 /* on_sample: the RING PRODUCER (ADR-0046 D4). Write one mixed stereo

@@ -76,6 +76,15 @@ typedef struct am_audio_rpi4 {
     uint32_t underruns;  /* times the drain held the last sample (empty ring) */
 
     int ready;           /* non-zero once the PWM device init succeeded      */
+
+    /* D5 VERIFY diagnostics, captured at init and readable after: the
+     * clock-manager control (bit 7 = BUSY/running) and divisor readbacks,
+     * and the PWM status at init. main.c prints them so one bare-metal
+     * capture pinpoints a silent PWM (clock not running vs FIFO not
+     * consumed) rather than reporting a bare "OK". */
+    uint32_t dbg_clk_ctl;   /* CM_PWMCTL readback after enable (bit 7 = running) */
+    uint32_t dbg_clk_div;   /* CM_PWMDIV readback                                */
+    uint32_t dbg_pwm_sta;   /* PWM_STA at end of init                            */
 } am_audio_rpi4_t;
 
 /*
@@ -112,5 +121,10 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev);
  * pace. Leaves one slot (full/empty disambiguation). Read-only.
  */
 uint32_t am_audio_rpi4_ring_free(const am_audio_rpi4_t *dev);
+
+/* Live read of the PWM status register (D5 diagnostics): lets the bring-up
+ * show whether the FIFO is still full after the drain loop (PWM not
+ * consuming) vs cycling. Reads hardware; no state. */
+uint32_t am_audio_rpi4_pwm_sta(void);
 
 #endif /* AMINDS_HAL_RPI4_AM_AUDIO_RPI4_H */

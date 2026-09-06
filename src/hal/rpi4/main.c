@@ -667,6 +667,22 @@ void kernel_main(uint64_t entry_exception_level)
             uart0_puts("OK (ring cap=");
             put_dec((uint64_t)AM_AUDIO_RPI4_RING_CAP);
             uart0_puts(")\n");
+            /*
+             * D5 diagnostics so a silent PWM is pinpointed, not guessed:
+             * CM_PWMCTL bit 7 (0x80) is the clock BUSY/running flag - if it
+             * is clear, the PWM has no clock and can never drain the FIFO
+             * (that is the drained=32-and-stuck symptom). PWM_STA bit 0
+             * (0x1) is FULL1.
+             */
+            uart0_puts("[R0438] D5: CM_PWMCTL=0x");
+            put_hex32(g_audio.dbg_clk_ctl);
+            uart0_puts(" (BUSY/running=");
+            put_dec((uint64_t)((g_audio.dbg_clk_ctl >> 7) & 1u));
+            uart0_puts(") CM_PWMDIV=0x");
+            put_hex32(g_audio.dbg_clk_div);
+            uart0_puts(" PWM_STA=0x");
+            put_hex32(g_audio.dbg_pwm_sta);
+            uart0_puts("\n");
         } else {
             uart0_puts("FAILED code=");
             put_dec((uint64_t)au_status);
@@ -764,7 +780,7 @@ void kernel_main(uint64_t entry_exception_level)
                 } while (now < end);
             }
 
-            uart0_puts("[R0438] drove ~8 fields with the audio sink attached: produced=");
+            uart0_puts("[R0438] paced ~3s with the audio sink attached: produced=");
             put_dec((uint64_t)g_audio.produced);
             uart0_puts(" drained=");
             put_dec((uint64_t)g_audio.drained);
@@ -772,6 +788,11 @@ void kernel_main(uint64_t entry_exception_level)
             put_dec((uint64_t)g_audio.underruns);
             uart0_puts(" dropped=");
             put_dec((uint64_t)g_audio.dropped);
+            /* Live FIFO status after the loop: if PWM_STA bit 0 (FULL1) is
+             * still 1 and drained is tiny, the PWM never consumed the FIFO
+             * (clock not running) — the D5 root cause to chase next. */
+            uart0_puts(" PWM_STA=0x");
+            put_hex32(am_audio_rpi4_pwm_sta());
             uart0_puts("\n        ~3s tone on the LEFT channel of the 3.5mm jack"
                        " (AUD0 is a\n        LEFT-side channel). drained should be"
                        " large and dropped ~0 now\n        the loop is paced to the"
