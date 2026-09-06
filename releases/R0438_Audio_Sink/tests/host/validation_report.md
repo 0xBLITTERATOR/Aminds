@@ -32,12 +32,25 @@ Validation (§34.5, D5), handed off.
    apart), including a two-channel same-side sum.
 3. **The sink NULL by default, asserted** — MET (off-by-default identity
    proven at count and struct level).
-4. **The Pi 4 audio device and Paula audible on hardware** — OWED to
-   Francesco's bare-metal step (§34.5): the device (PWM/I2S/HDMI), clock
-   divisor, format and GPIO are D5 VERIFY items. Built cross, not run.
-5. **The audio-path cost/latency/drift measured** — OWED (R3): produced
-   at R0438's bring-up and recorded **together** with the owed R0436
-   framebuffer-path cost for the RTF-3-closure decision.
+4. **The Pi 4 audio device and Paula audible on hardware** — **MET /
+   D5 CLOSED (2026-09-06):** Francesco confirmed a clean ~3 s tone on the
+   3.5 mm jack. The bring-up took five boots and a deep investigation
+   (`docs/deep_investigation_pi4_pwm_audio_routing.md`): boot-1 silence
+   (the reset wiped the tone; no pacing); boot-2 paced but silent; boot-3
+   the D5 diagnostics showed BERR set and the channel never transmitting;
+   boot-4 the BERR fix (spaced PWM register writes) made PWM0 transmit at
+   ~26.4 kHz but still silent; the investigation found the Pi 4 jack is on
+   GPIO 40/41 = **PWM1** (0xFE20C800), not PWM0, with L/R swapped — boot-5
+   with PWM1 + right-then-left produced the tone. The device
+   (PWM1-to-3.5mm-jack, 54 MHz osc / div 2 / range 1024 ≈ 26.4 kHz, no
+   config.txt needed) is validated on hardware.
+5. **The audio-path cost/latency/drift measured** — PARTIAL (R3): the
+   bring-up establishes the audio path works and drains at ~26.4 kHz with
+   no drops/underruns during the paced run; a PROPER RTF-3 cost measurement
+   (the audio tap+drain's charge against the machine's real-time budget,
+   under the frozen R0375 timed method) is still OWED, together with the
+   owed R0436 framebuffer-path cost — that timed-cost instrument is not yet
+   built (an offered host-side next step).
 
 ## Tap, mix and guard — audited
 

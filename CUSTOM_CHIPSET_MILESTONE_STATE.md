@@ -38,7 +38,18 @@ cleanly when a release reaches that step.**
 > audio (§A.3) and the DAC-clock governor (Exec §4.4) DEFERRED to the
 > pacing release, as R0436 deferred the display governor. Host verify
 > 28,684/0 (28,636 + 48; every prior check byte-identical); cross green.
-> Files: `docs/adr/0046-hal-audio-sink.md`, `releases/R0438_Audio_Sink/`.
+> **Bare-metal bring-up (D5) CLOSED 2026-09-06: Paula is AUDIBLE on the
+> Pi 4** (Francesco confirmed a clean ~3s tone on the 3.5mm jack). Five
+> boots + a Fable deep investigation resolved it: reset-wiped-tone → no
+> pacing → a PWM BERR (unspaced register writes lost the channel enable) →
+> and finally the Pi 4 jack is on GPIO 40/41 = **PWM1** (0xFE20C800), not
+> PWM0, with L/R swapped (BCM2711 datasheet + Pi 4 schematic + Circle
+> cross-check, `docs/deep_investigation_pi4_pwm_audio_routing.md`). The
+> audio device (PWM1-to-jack, 54 MHz osc, ~26.4 kHz) is hardware-validated;
+> the RTF-3 audio-path COST (a timed R0375-method charge, distinct from the
+> path working) remains owed together with the R0436 framebuffer cost — the
+> timed-cost instrument is not yet built. Files:
+> `docs/adr/0046-hal-audio-sink.md`, `releases/R0438_Audio_Sink/`.
 
 > **R0437 (Paula's audio output representation) — FROZEN (Gate 5)
 > 2026-09-05.** The "heard" half's first release: completes Paula's
