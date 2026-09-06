@@ -10,9 +10,13 @@ ADR-0042, which this release amends (a D3' guard). **Model in force,
 read from the settings files:** project `.claude/settings.json` —
 `permissions` only, no pin; the session runs on **Fable 5.1**, set by
 Francesco himself via `/model` during this session (a session-start-
-class choice, not a mid-session request); Gates 0 and 1 on it; Gates 2
-and 3 on **Opus** through the subagents' frontmatter (rule-13
-escalation as R0433, recorded under rule 14 in the release document).
+class choice, not a mid-session request); Gates 0 and 1 on it — **a
+rule-13 deviation** (rule 13's third bullet keeps Gates 0, 1 and 5 on
+Sonnet even in an escalated release), **recorded under rule 14**, as
+ADR-0042's own header records R0433's; Gate 5's model to be stated when
+it runs; Gates 2 and 3 on **Opus** through the subagents' frontmatter
+(rule-13 escalation as R0433, recorded under rule 14 in the release
+document).
 
 ## Scope researched
 
@@ -79,15 +83,36 @@ done
 **55 of 746 nodes** matched. Output: the sweep file is reproduced in
 the disposition table below (every node, one line).
 
+**The register-name sweep (A-i's letter — added at Gate 2 attempt 1,
+C-8; bookkeeping, not a hole: every node it adds was read and none
+changes a finding).** The registers this release decides on are
+DIWSTRT/DIWSTOP (the predicate's) and CLXCON/CLXDAT, SPRxPOS/SPRxCTL
+(the two skipped steps'). Same corpus, same tool discipline:
+
+```
+LC_ALL=C /bin/grep -a -i -E '(DIWSTRT|DIWSTOP|CLXCON|CLXDAT|SPR[0-9x]POS|SPR[0-9x]CTL)'
+```
+
+over the flattened 746 nodes returns **37 nodes**. Nineteen were already
+dispositioned by the phrase sweep (node002C, 002E, 0054, 0060, 0061,
+006F, 0070, 0071, 0077, 0083, 0084, 0085, 0092, 00A8, 00AD, 00B1, 00B2,
+00B4, 025F, 02CC, 02CD, 02D1, 02D2 — the appendix listings and the
+window/summary nodes). The eighteen new ones are dispositioned in the
+table below (node0011, 0025, 0026, 003F, 0040, 00A5, 00B9, 00BA, 00BB,
+00C7, 00C8, 00CC, 00CD, 00CE, 015C, 015D, 023F, 027F), together with
+node015A and node015B, which the collision chapter's structure reaches
+from node015C/015D and which carry the adjacent statements A-v below
+must state (B-1).
+
 ### A-ii — every returned node, dispositioned
 
 | node | where | disposition |
 |---|---|---|
 | node0067 | 3 / Bitplanes and Color / The Color Table | **USED** — F-OW1: COLOR00 "User-defined color for the background area and borders … is always reserved for the background color. The background color shows in any area on the display where there is no other object present and is also displayed outside the defined display window, in the border area." (= R0427's F-DN4, re-read) |
 | node006F | 3 / Defining the Size of the Display Window | **USED** — F-OW2: "Adjustment of display window size affects the entire display area, including the border and the sprites, not just the playfield. You cannot display objects outside of the defined display window. Also, the size of the border around the playfield depends on the size of the display window." Resolution "vertical … one scan line … horizontal … one low resolution pixel" (= R0428's F-DS7, R0427's F-DN8) |
-| node0070 | 3 / Setting Display Window Starting Position | **USED** — F-OW1/F-OW4: DIWSTRT = HSTART/VSTART, "MOVE.W #$2C81,DIWSTRT" — the predicate's first register, the busy guest's own value |
+| node0070 | 3 / Setting Display Window Starting Position | **USED** — F-OW1/F-OW4: DIWSTRT = HSTART/VSTART, "MOVE.W #$2C81,DIWSTRT(a0)" — the predicate's first register, the busy guest's own value |
 | node0071 | 3 / Setting Display Window Stopping Position | **USED** — DIWSTOP = HSTOP/VSTOP (F-DN8's "actual value minus 256"; V8 = /V7 — ADR-0037 D8's single spelling, `bpl_vertical_open`) |
-| node00B2 | 4 / Screen Position / Horizontal Position | **USED** — F-OW2: "the object must be within the boundaries of the playfield display window … an X value … that takes it outside the display window, then part or all of the sprite may not appear on screen" |
+| node00B2 | 4 / Screen Position / Horizontal Position | **USED** — F-OW2: "an object must be within the boundaries of the playfield display window … [an X value] … outside the display window, then part or all of the sprite may not appear on the screen" |
 | node00B3 | 4 / Screen Position / Vertical Position | **USED** — F-OW2: "less than 44 (i.e., above the top of the display window) the top edge of the sprite may not appear on screen" |
 | node00B4 | 4 / Screen Position / Clipped Sprites | **USED** — F-OW2: "sprites will be partially or totally clipped if they pass across or beyond the boundaries of the display window … If you choose other values to establish your display window, your sprites will be clipped accordingly." |
 | node01CD | Glossary / clipping | **USED** — F-OW2: "When a portion of a sprite is outside the display window and thus is not visible." |
@@ -120,6 +145,19 @@ the disposition table below (every node, one line).
 | node01AD | Hard_Fig — the figure list | consulted — used for A-iv-quater: it names Figures 3-19–3-22 (the window position figures), all inline in node0083/0084 |
 | node01AE, node01D7, node0232 | glossary | consulted, irrelevant — definitions (coordinates; transparent — dual-playfield, in-window) |
 | node0253, node025F, node027B | indexes | consulted, irrelevant — page indexes |
+| node015A | 7 / Collision Detection | **consulted — the adjacent statement of the C-CX1 silence (A-v, B-1):** "The second kind of collision is typically used to keep a moving object within specified on-screen boundaries." Resolution inherited from R0429 (ADR-0039 D3) |
+| node015B | 7 / How Collisions are Determined | **consulted — the adjacent statement of the C-CX1 silence (A-v, B-1):** "For each of the pixel positions on the screen, the color of the highest priority object is displayed. Collisions are detected when two or more objects attempt to overlap in the same pixel position. This will set a bit in the collision data register." R0429 weighed exactly this into C-CX1; `den_collide`'s own ratified comment quotes and adjudicates it |
+| node015C | 7 / How To Interpret the Collision Data | consulted, irrelevant to this release — CLXDAT's bit table (Table 7-3) and the read-clears rule: R0429's ratified ground (C-CX3); this release writes no collision bit outside the window and changes no in-window write |
+| node015D | 7 / How Collision Detection is Controlled | consulted, irrelevant to this release — CLXCON's bit table (Table 7-4: ENSPx, ENBPx, MVBPx): the operands of `den_collide`'s closed form, which the fast path never reaches (F-OW3) |
+| node0025, node0026 | A / CLXCON, CLXDAT | consulted, irrelevant — Appendix-A register summaries; R0429's ground; F-CX2 ("collisions will be continuous") already used by R0433 |
+| node003F, node0040 | A / SPRxCTL, SPRxPOS; SPRxDATA, SPRxDATB | consulted, irrelevant — Appendix-A register summaries; R0428's ground (F-DS13's "whenever the beam counter equals the sprite horizontal position"); no window or emission rule |
+| node00B9, node00BA, node00BB | 4 / Building the Data Structure (SPRxPOS, SPRxCTL) | consulted, irrelevant — the sprite data-structure words; R0428's ground; position and attach bits, no window rule |
+| node00C7 | 4 / Manual Mode | consulted, irrelevant — manual sprite loading ("most recently fetched" — F-DS8, used by R0433's idle case); no window rule |
+| node00C8 | 4 / Sprite Hardware Details | consulted, irrelevant to this release — the converter hardware (Figure 4-13, the unconditional sixteen-bit run — C-DS7's source): it is WHY converters keep shifting when clipped (F-OW2), already inherited from R0428; no window rule |
+| node00CC, node00CD, node00CE | 4 / Summary of Sprite Registers (SPR0POS, SPR0CTL) | consulted, irrelevant — register descriptions; R0428's ground |
+| node00A5 | C / SuperHires 70ns Sprite Positioning | consulted, irrelevant — ECS, out of Roadmap §12's scope (R0428 used its "140 ns increment" gloss for SH0 — already ratified) |
+| node0011, node023F | Appendix A / tables — chapter roots | consulted, irrelevant — contents lists |
+| node027F | R,S Index | consulted, irrelevant — page index |
 
 No node returned by the sweep carries a "not read" disposition.
 
@@ -149,7 +187,7 @@ content is `Hard_Pics/` listed:
 | from | figure node | figure | disposition |
 |---|---|---|---|
 | node02CD | node02CE | **Figure 3-12** (`3-12.pic`, decoded) | **opened**: the dual-playfield composition — "The background color shows through where there are transparent sections of both playfields." Visual confirmation that the no-object colour is the background colour (in-window; F-OW1's premise). The link is the listing's sequential neighbour, not a content reference. |
-| node02D1 | node02D0 | **Figure 3-24** (`3-24.pic`, decoded) | **opened**: "Display Window Start" vs "Data Fetch Start" — the window (320 bits) narrower than the fetch (21 words); what is displayed is bounded by the **display window**, not by the fetch. Confirms F-OW8: the emission boundary the predicate reads is DIW, never DDF. Sequential-neighbour link. |
+| node02D1 | node02D0 | **Figure 3-24** (`3-24.pic`, decoded) | **opened**: "Display Window Start" vs "Data Fetch Start" — the window (320 bits) narrower than the fetch (21 words); what is displayed is bounded by the **display window**, not by the fetch. Confirms F-OW8: the emission boundary the predicate reads is DIW, never DDF. The figure's own NOTE — "Fetching an extra word for scrolling will disable some sprites" — is a DMA-slot statement (R0410/R0428's ground, F-BP12), not an emission rule: consulted, irrelevant here. Sequential-neighbour link. |
 | node02CC | node02CB | **Figure 1-1** (`1-1.pic`, **not decoded** in the cache) | **not opened** — stated as such, per the rule: dispositioned by caption only ("Hard_Pics/1-1.pic", the chapter-1 system block diagram), reached through the listing's sequential-neighbour link, not a content reference. A block diagram of the Amiga's components cannot bear on the display window's emission rule; if a reader disagrees, decoding it is the one open item of this record. |
 
 The window-position figures the prose names (Figures 3-19–3-22) are
@@ -169,11 +207,21 @@ positions). No other figure node is reachable from the USED set.
   boundary; the run continues). The model records presence before the
   clip and lets the converters run (C-DS4/C-DS7) — which is exactly why
   the predicate needs `den_spr_quiet` (F-OW2).
-- The sources do not say whether collisions register outside the
-  window. Adjacent statement: none in the corpus — R0429 recorded C-CX1
-  as a convention over a silence, with a hardware-capture trigger. This
-  release preserves whatever C-CX1 decides by reproducing `den_collide`'s
-  own early return (F-OW3); it weighs no source on that point.
+- The sources do not say whether collisions register **outside the
+  display window**. What they DO say adjacent to it: node015B — "For
+  each of the pixel positions **on the screen**, the color of the
+  highest priority object is displayed. Collisions are detected when two
+  or more objects attempt to overlap in the same pixel position. This
+  will set a bit in the collision data register" — and node015A's "keep
+  a moving object within specified **on-screen** boundaries". R0429
+  weighed exactly these and resolved them into C-CX1 (ADR-0039 D3): the
+  "on the screen" qualifier governs the display sentence, not the
+  collision sentence, and the narrower window-gated rule was adopted as
+  a convention over the remaining silence, with a hardware-capture
+  trigger (`den_collide`'s own ratified comment quotes and adjudicates
+  node015B). This release **reopens nothing** (B-iv): it preserves
+  whatever C-CX1 decides by reproducing `den_collide`'s own early return
+  (F-OW3), and weighs no source on that point.
 
 ## Family B — weighing
 
@@ -211,8 +259,11 @@ area"), node004C ("only the background color is displayed"), node0095/
 node0096 ("Color register 0 always defines the background color"). In
 the model: `den_tick` step 4's else branch, `code = 0; rgb =
 den_color[0]` — read **per period**, C-DN1's timing. Under the fast path
-the same `den_color[0]` is read per period (or once per tick — F-OW4
-shows the four reads see one value).
+the same `den_color[0]` is read **per period, inside the loop** — the
+shape keeps C-DN1's timing structurally; F-OW4 (the four reads of one
+tick necessarily see one value) is the argument for why per-CCK
+granularity is exact against a per-line sweep, not a licence to hoist
+the read, and this release does not hoist it.
 
 ### F-OW2 — Sprites are not visible outside the window; their state and presence still move
 
@@ -276,10 +327,12 @@ is.
 ### F-OW6 — The measured classes and the bound (the referent is the busy guest)
 
 `pmu_profile.md` session 2: `den:vclosed` 17.95% of CCK at 70.1 net
-cycles/CCK (3.75% of the busy run); `den:border` 23.86% at 73.6 (5.24%);
+cycles/CCK (3.75% of the busy run); `den:border` 23.86% at 73.6 (5.23%
+as `pmu_profile.md` prints it — 5.236% unrounded, which ADR-0047's
+table rounds to 5.24%; the same number);
 `den:window` 58.19% at 194.0 (33.67%). The fractions equal the guest's
 window (DIWSTRT `$2C81`, DIWSTOP `$2CC1`). **Bound ≤ 9.0% of the busy
-run**; the projection (25-30 cycles/CCK on the fast path, ~5.5%
+run** (3.75 + 5.24, ADR-0047's rounding); the projection (25-30 cycles/CCK on the fast path, ~5.5%
 recovered) is not a claim and is replaced by this release's Gate 4
 target figure. On the busy guest the playfield flag is set on every
 vertically-closed line (no serializer loaded there) and the sprite flag

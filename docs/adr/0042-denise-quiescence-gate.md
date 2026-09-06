@@ -274,14 +274,34 @@ fast = chipset->den_pf_quiet != 0u && chipset->den_spr_quiet != 0u
        && !den_in_window(vertical_open, (uint16_t)(2u * timing->hpos + 1u), hstart, hstop);
 ```
 
-`den_in_window(vertical_open, p, hstart, hstop)` is a new `static
-inline` helper carrying THE window compare — `vertical_open && p >=
-hstart && p < hstop` — spelled ONCE in the file and called from exactly
-two sites: step 4's per-period test (which becomes a call, same
-operands, same result) and the predicate. This is how D3's "no second
-spelling" rule survives a second reader of the same rule: the rule
-moves, it is not copied (ADR-0037 D8's discipline; structural check
-(16) pins it — D5 addendum).
+`den_in_window(vertical_open, p, hstart, hstop)` is a new plain
+`static` helper (as every local helper in the file is) carrying THE
+window compare — `vertical_open && p >= hstart && p < hstop` — spelled
+ONCE **in the model code** (the research-only per-class PMU classifier
+`am_ep_den_class`, under `#ifdef AM_ENGINE_PROFILE`, carries its own
+copy of the horizontal compare — the same recorded test-layer exclusion
+structural check (6) already applies, and check (16) counts over the
+same `model_code`). It is called from exactly **two statements** inside
+`den_tick` — the predicate (two call expressions, one per lores
+position) and step 4's per-period test (which becomes a call, same
+operands, same result) — i.e. **three call expressions**, and from
+nowhere else. This is how D3's "no second spelling" rule survives a
+second reader of the same rule: the rule moves, it is not copied
+(ADR-0037 D8's discipline; structural check (16) pins it — D5
+addendum). **D8's own clause for this case is answered, not skipped:**
+"if a horizontal twin is written it lives beside it, and every existing
+suite stays byte-identical" (ADR-0037 D8, Gate 3 bounds). The helper is
+placed beside `den_tick`, not beside `bpl_vertical_open`, because it is
+Denise's COMPOSITE test (vertical and horizontal), not the fetch
+engine's; it takes `vertical_open` as an argument precisely so it adds
+no `bpl_vertical_open` caller (check (6) stays at two; the V8 = /V7
+complement keeps its one spelling); and `bpl_tick` does not share it —
+every existing suite stays byte-identical, which is the clause's
+substance. **ADR-0047 D2's "no new call, no second spelling"** is read
+as its own objection 1 spells it out — no new `bpl_vertical_open`
+caller ("check (6) safe") — and that is what holds; the helper's three
+call expressions are new calls to a new function, which D2 did not
+forbid and check (16) now governs.
 
 **The shape — D3's own, extended.** The loop keeps its four
 iterations, the single guarded three-store block and the single
@@ -341,7 +361,10 @@ in D4's form; the grounds are R0439's F-OW1–F-OW5):**
   `(COLOR00, 0, 0)` and `den_hold = COLOR00` — which is what the full
   path holds in the border (node008F's hold across the border, C-DN2 as
   refined by C-DS9).
-- *One COLOR00 for the four periods.* `den_color[]` has exactly two
+- *One COLOR00 for the four periods — read per period, inside the loop,
+  as today (C-DN1's timing, kept structurally; nothing is hoisted).*
+  What follows is why per-COLOUR-CLOCK granularity is exact and per-LINE
+  is not, i.e. why A3 fails and D2 holds. `den_color[]` has exactly two
   writers — `am_chipset_reset` and `am_chipset_custom_write`, the one
   path a CPU write and a Copper MOVE (`cop_execute` →
   `am_chipset_custom_write_offset`) both take — and ADR-0015 D4's
@@ -518,22 +541,36 @@ scenarios below, generator mode unchanged); `tests/machine/frozen/`
 (the new scenarios' goldens, commit 1 from the unmodified engine);
 `tests/check_denise_structure.sh` — **a SIXTEENTH check**: `p >=
 hstart && p < hstop` (the window compare) is spelled exactly once in
-the file, inside `den_in_window`; `den_in_window(` has exactly two call
-sites, both inside `den_tick`; `fast =` is assigned exactly once in
-`den_tick` and its expression names `den_pf_quiet`, `den_spr_quiet` and
-`den_in_window` and no register; the fifteen existing checks pass
+the file, inside `den_in_window`; `[^a-zA-Z_]den_in_window(` occurs exactly **four** times in the model
+code — the definition, the two call expressions of the predicate's
+single statement, and step 4's per-period call — every occurrence but
+the definition attributed to `den_tick`; `fast =` is assigned exactly
+once in `den_tick`, textually above the loop, and its statement names
+`den_pf_quiet`, `den_spr_quiet` and `den_in_window` and no register;
+counts are occurrence counts over check (6)'s `model_code` (the spec
+§3 carries the idioms); the fifteen existing checks pass
 unchanged (check (6)'s research-block exclusion included); this ADR,
 ADR-0047's header (cleaned at Gate 5), the release folder, the live
 register. **No other file.**
 
 *Scenarios added to D4's list (goldens from the unmodified engine):*
-(ix) the busy guest's own display (DIWSTRT `$2C81`, DIWSTOP `$2CC1`, one
-lores bitplane, the Copper list moving COLOR00 at line starts, one
-audio channel — the frozen busy guest itself, run one PAL frame after
-its display opens); (x) the same display at a second window with both
-horizontal edges on the OTHER period pair (an even HSTART, an odd
-HSTOP — e.g. DIWSTRT `$3C70`, DIWSTOP `$1CD1`) so the fast predicate's
-two lores positions are each exercised at both edges; (xi) a Copper
+(ix) a **MODE_REGISTER reconstruction of the busy guest's display** —
+the guest's own DIWSTRT `$2C81`, DIWSTOP `$2CC1` (HSTART 129 and HSTOP
+449, both ODD: one SPLIT colour clock at each edge of every open line —
+hpos 64, p0 = 128 out / p1 = 129 in; hpos 224, p0 = 448 in / p1 = 449
+out — the edge witness), DDFSTRT `$38`, DDFSTOP `$D0`, BPLCON0 `$1200`,
+BPL1MOD 0, its Copper list, DMACON DMAEN|BPLEN|COPEN, no audio (it
+changes nothing in the Denise record) — **not** the guest binary, which
+the suite has no driver for (its MODE_PROGRAM records once per line);
+the binary's own bit-identity is the frozen busy golden; run one PAL
+frame after the display opens; (x) the same display at a second window
+with **both horizontal edges on colour-clock boundaries** — DIWSTRT
+`$3C70` (VSTART 60, HSTART 112, even), DIWSTOP `$1CB0` (VSTOP 284, HSTOP
+`$B0` + 256 = 432, even, ON the 454-position line) — so no colour clock
+is split by either edge: the control that the predicate fires on exactly
+the right clock and not one early or late, and the second DIWSTRT
+setting ADR-0047 D2's per-line comparison requires (the split-clock
+cases at both edges are (ix)'s); (xi) a Copper
 MOVE to COLOR00 landing at a colour clock in the horizontal border and
 one in a vertically-closed line — the granularity witness (F-OW4): the
 next period's unit carries the new colour in both builds; (xii) a
@@ -545,6 +582,12 @@ path must NOT fire (`den_spr_quiet` = 0), the presence bits appear in
 Representation of every line; over scenarios (ix) and (x) it IS the
 dossier's "per-line memcmp of the Display Representation between gated
 and ungated builds over one PAL frame at two DIWSTRT settings".
+*Artifact weight, stated so Gate 3 is not surprised:* the per-line
+records are run-length encoded and compress to nothing on a LIVE line
+(908 distinct entries × three arrays), and one PAL frame per scenario is
+~71,000 per-clock records plus 313 line records — (ix) and (x) together
+plausibly add several MB to `tests/machine/frozen/` (24 MB today);
+within D4's length bound (two PAL frames per scenario), new in kind.
 
 *Obligations added:* (11) the four new goldens reproduced byte for
 byte, and D4's twenty-four unchanged; (12) obligation 2's invariants
@@ -558,15 +601,23 @@ boot, and ADR-0047 D5's re-measure step.
 *Mutations Gate 3 must catch:* the sprite half dropped from the
 predicate (xii: presence bits lost in the border); the window half
 dropped (any in-window scenario: colour, code and CLXDAT diverge —
-ADR-0042 D1's C-6 bit no longer set); the `2·hpos+1` position dropped
-(x: the odd-HSTART edge period wrong for one period per line); `den_hold`
+ADR-0042 D1's C-6 bit no longer set); the `2·hpos+1` position dropped — **(ix)**, hpos 64 of every open line
+(p0 = 128 out, p1 = 129 in: the mutated predicate fires on a clock whose
+periods 2 and 3 are inside the window — colour, code and CLXDAT
+diverge); the `2·hpos` position dropped — **(ix)**, hpos 224 (p0 = 448
+in, p1 = 449 out, the mirror case); under (x)'s aligned window neither
+has a witness, which is what makes (x) the boundary control and (ix)
+the edge witness; `den_hold`
 not written on the fast branch (a HAM line after a border — C-DN2); the
 predicate evaluated per period from `p` (no golden fails — caught by
 check (16)'s "assigned once, above the loop" and by the host figure);
 the store block or the hold duplicated in the fast branch (checks (8),
-(11)); `den_sprites`/`den_collide` called in the fast branch (no golden
-fails — the figure regresses; check (10)/(12) still pass — recorded as a
-performance-only mutation, caught by obligation 14's before/after).
+(11)); the two calls `den_sprites`/`den_collide` **moved OUT of the else
+branch**, so they run on the fast path too (one call site each — checks
+(10) and (12) still pass; no golden fails; the host figure regresses — a
+performance-only mutation, caught by obligation 14's before/after); the
+two calls **duplicated INTO the fast branch** (two call sites — caught by
+checks (10) and (12)).
 **Not a mutation:** `den_pf_quiet` dropped from the predicate (F-OW9 —
 equivalent by proof; no golden can or should catch it).
 

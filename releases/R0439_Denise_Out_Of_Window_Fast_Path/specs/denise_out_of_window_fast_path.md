@@ -12,16 +12,29 @@ Immediately before `den_tick`:
 
 ```c
 /*
- * R0439 (ADR-0042 D3', ADR-0047 D2) - THE WINDOW COMPARE, SPELLED ONCE.
- * The per-period test den_tick's step 4 has always made, moved into a
- * helper so the out-of-window fast predicate can ask the same question
- * for the colour clock's two lores positions without a second spelling
- * (ADR-0037 D8's discipline; structural check 16). Two callers, both in
- * den_tick. vertical_open is bpl_vertical_open's answer, passed in - no
- * third caller of that helper (check 6).
+ * R0439 (ADR-0042 D3', ADR-0047 D2) - THE WINDOW COMPARE, SPELLED ONCE
+ * IN THE MODEL CODE. The per-period test den_tick's step 4 has always
+ * made, moved into a helper so the out-of-window fast predicate can ask
+ * the same question for the colour clock's two lores positions without
+ * a second spelling (ADR-0037 D8's discipline; structural check 16 -
+ * counted over the model code, as check 6 is: the research-only
+ * classifier am_ep_den_class under #ifdef AM_ENGINE_PROFILE carries its
+ * own copy of the horizontal compare, the recorded test-layer
+ * exclusion). Called from two statements in den_tick - the predicate
+ * (two call expressions, one per lores position) and step 4's
+ * per-period test: three call expressions, no caller elsewhere.
+ *
+ * PLACED BESIDE den_tick, NOT BESIDE bpl_vertical_open, and D8's own
+ * clause for a horizontal twin ("if a horizontal twin is written it
+ * lives beside it") is answered rather than skipped: this is Denise's
+ * COMPOSITE test (vertical AND horizontal), not the fetch engine's; it
+ * takes vertical_open as an ARGUMENT precisely so it adds no
+ * bpl_vertical_open caller (check 6 stays at 2 and the V8 = /V7
+ * complement keeps its one spelling); and bpl_tick does not share it.
+ * Plain `static`, as every local helper in this file is.
  */
-static inline int den_in_window(int vertical_open, uint16_t p,
-                                uint16_t hstart, uint16_t hstop)
+static int den_in_window(int vertical_open, uint16_t p,
+                         uint16_t hstart, uint16_t hstop)
 {
     return vertical_open && p >= hstart && p < hstop;
 }
@@ -69,7 +82,9 @@ the else branch of:
 ```c
         if (fast) {
             /* R0439 (ADR-0042 D3'): the constants steps 4, 5b and 5c
-             * would produce - see the predicate's comment. */
+             * would produce - see the predicate's comment. in_window is
+             * kept as step 4's documented constant, though no kept step
+             * reads it (step 6 reads merged/code/present, the hold rgb). */
             in_window = 0;
             code = 0u;
             rgb = chipset->den_color[0];
@@ -82,7 +97,11 @@ the else branch of:
 
 Step 6 (the one guarded store block), `den_hold = rgb;`, the `hpos ==
 0` publication block and the two end-of-tick re-derivations are **not
-touched** — not re-indented, not moved. `p` is computed only in the
+touched** — not re-indented, not moved. **The else branch re-indents
+the ~70 lines of steps 4, 5b and 5c, three large comment blocks
+included** — unavoidable under the decided shape; Gate 4's bounds
+audit reads that hunk as indentation plus the one changed line (the
+step-4 test becoming a call), nothing else. `p` is computed only in the
 else branch (it is used only there).
 
 ### 1.4 What must be byte-for-byte identical afterwards
@@ -103,7 +122,10 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
    with the parent hash and sha256s recorded in the Gate 3 notes. The
    twenty-four existing goldens are not regenerated.
 2. **Commit 2 — the engine change** (§1) and the sixteenth check. All
-   twenty-eight goldens reproduce byte for byte; the R0362 and busy
+   twenty-eight goldens reproduce byte for byte (the suite's header
+   comment, which still says "Twenty-three deterministic scenarios"
+   against the twenty-four on disk, is corrected to twenty-eight in
+   commit 1); the R0362 and busy
    frozen guests reproduce (the R0375 golden and the busy golden);
    `verify` green.
 3. **Mutations** (ADR-0042 D5 addendum) applied one at a time on a
@@ -112,41 +134,87 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
 
 ### 2.1 Scenario definitions
 
-- **(ix) busy display, the guest's window.** DIWSTRT `$2C81`, DIWSTOP
-  `$2CC1`, DDFSTRT `$38`, DDFSTOP `$D0`, BPLCON0 `$1200`, one bitplane
-  at a fixed pattern, BPL1MOD 0, a Copper list moving COLOR00 at hpos 0
-  of lines `$40`, `$50`, … `$F0` (the busy guest's list), DMACON
-  DMAEN|BPLEN|COPEN; one PAL frame after the frame in which the display
-  opens.
-- **(x) busy display, second window.** As (ix) with DIWSTRT `$3C70`
-  (VSTART 60, HSTART 112 — even) and DIWSTOP `$1CD1` (VSTOP 284,
-  HSTOP $D1+256 = 465 — odd).
-- **(xi) COLOR00 in the border and in blanking.** As (ix) with two more
-  Copper MOVEs: one WAIT at (line `$60`, hpos `$E0` — past HSTOP/2)
-  then MOVE COLOR00; one WAIT at (line `$20`, hpos `$40` — vertical
-  window closed) then MOVE COLOR00. The publication record shows the
-  colour change at the next period in both builds.
+- **(ix) busy display, the guest's window — a MODE_REGISTER
+  reconstruction, not the guest binary** (the suite has no driver for
+  a 68000 image and its MODE_PROGRAM records once per line; the guest
+  binary's own bit-identity is the frozen busy golden of step 2).
+  DIWSTRT `$2C81`, DIWSTOP `$2CC1` (HSTART 129 odd, HSTOP 449 odd —
+  **one split colour clock at each edge of every open line: hpos 64,
+  p0 = 128 out / p1 = 129 in; hpos 224, p0 = 448 in / p1 = 449 out** —
+  the edge witness), DDFSTRT `$38`, DDFSTOP `$D0`, BPLCON0 `$1200`, one
+  bitplane at a fixed pattern, BPL1MOD 0, a Copper list moving COLOR00 at
+  hpos 0 of lines `$40`, `$50`, … `$F0` (the busy guest's list), DMACON
+  DMAEN|BPLEN|COPEN (no audio: it changes nothing in the Denise record);
+  one PAL frame after the frame in which the display opens.
+- **(x) busy display, second window — both horizontal edges on
+  colour-clock boundaries.** As (ix) with DIWSTRT `$3C70` (VSTART 60,
+  HSTART 112 — even) and DIWSTOP `$1CB0` (VSTOP 284; HSTOP = `$B0` + 256
+  = 432 — even, ON the 454-position line, an ~11-colour-clock right
+  border). No colour clock is split by either edge: the control that the
+  predicate fires on exactly the right clock and not one early or late,
+  and the second DIWSTRT setting ADR-0047 D2's per-line comparison
+  requires. (The first draft's DIWSTOP `$1CD1` gave HSTOP 465, past the
+  line's last position 453 — no right border at all; corrected at Gate 2
+  attempt 1, B-3.)
+- **(xi) COLOR00 in the border and in blanking.** As (ix) with two added
+  WAIT/MOVE pairs, **in this list order** (the Copper restarts from
+  COP1LC each vertical blank and a WAIT for a line already passed is
+  never satisfied): first WAIT (line `$20`, hpos `$40` — vertical window
+  closed) then MOVE COLOR00; then the existing `$40`, `$50` pairs; then
+  WAIT (line `$60`, hpos `$E2` = 226, **a border clock — hpos `$E0` =
+  224 is the split clock, not the border**) then MOVE COLOR00; then
+  `$70` … `$F0`; then the wait-forever pair. The datum is the LANDING
+  clock, not the WAIT clock: after the WAIT is satisfied at hpos 226 the
+  Copper fetches the MOVE's two words on its next eligible even slots
+  (ADR-0027/ADR-0036: `AM_SLOT_CPU_ELIGIBLE`, not claimed by bitplane
+  DMA — here in the border, so free), so the MOVE lands at the end of
+  the colour clock that fetched its second word, in the same line's
+  last clocks or the next line's first; the golden records exactly
+  where, and the publication record shows the colour change at the next
+  period in both builds.
 - **(xii) a sprite in the border, playfield quiet.** DIWSTRT/DIWSTOP as
-  (ix), BPU 0 (playfield quiet by F-DN17), sprite 0 armed by SPRxDATA
-  with SPRxPOS HSTART = lores 40 (outside `[129, 449)`) on a line inside
-  the vertical window, data `$FFFF/$0000`; run the line. Expected in
-  both builds: `den_spr` bit 0 set for the sixteen lores positions from
-  40, `den_line` unchanged (COLOR00 — clipped), `clxdat` unchanged
-  (out of window); `den_spr_quiet` = 0 for the line, so the fast path
-  does not fire.
+  (ix); DMACON DMAEN|COPEN|SPREN, **BPLEN off and BPU 0** — the playfield
+  flag stays 1 **because `den_load` never runs** (no BPL1DAT write; no
+  plane-1 landing — with BPLEN off `bpl_tick`'s gate is shut, and BPU 0
+  would shut it too), so nothing clears it from its reset value
+  (ADR-0042 D1/D2, check (15)); node0068's F-DN17 is a display
+  statement, not the ground. Sprite 0 armed by SPRxDATA with SPRxPOS
+  HSTART = lores 40 (outside `[129, 449)`) on a line inside the vertical
+  window, data `$FFFF/$0000`; run the line. Expected in both builds:
+  `den_spr` bit 0 set in **thirty-two consecutive `den_spr` entries**
+  (the buffer is per hires period: sixteen lores positions from 40, two
+  periods each), `den_line` unchanged (COLOR00 — clipped, F-DS7),
+  `clxdat` unchanged (out of window, C-CX1); `den_spr_quiet` = 0 for the
+  line, so the fast path does not fire.
 
 ## 3. The sixteenth structural check (`tests/check_denise_structure.sh`)
 
-Added after (15), in the file's form:
+Added after (15), in the file's form, with its reason stated as the
+header states every check's: the violation it guards against — a
+second spelling of the window compare, or a predicate evaluated per
+period — is silent, plausible and wrong. Counts are **occurrence
+counts** (`grep -oE … | wc -l`), not line counts, and are taken over
+**`model_code`** — check (6)'s own `awk` exclusion of the `#ifdef
+AM_ENGINE_PROFILE` blocks — so the check and the claim mean the same
+thing:
 
-- `p >= hstart && p < hstop` occurs exactly once in `$code`, and that
-  occurrence is inside `den_in_window`'s body;
-- `den_in_window(` occurs exactly three times: the definition and two
-  calls, both inside `den_tick`;
-- `fast = ` (the assignment) occurs exactly once, inside `den_tick`,
-  textually before `for (q = 0u; q < 4u; q++)`, and its statement
-  contains `den_pf_quiet`, `den_spr_quiet` and `den_in_window` and no
-  `chipset->diwstrt` / `chipset->diwstop` / `bpl_vertical_open(`.
+- `p >= hstart && p < hstop` occurs exactly **once** in `model_code`,
+  and that occurrence is inside `den_in_window`'s body (its body is
+  written on one line, and the check says so);
+- `[^a-zA-Z_]den_in_window\(` occurs exactly **four** times in
+  `model_code` — the definition, the two call expressions of the
+  predicate's single statement, and step 4's per-period call — and the
+  awk function-attribution idiom (with `den_in_window` added to the
+  `sed` alternation, so the definition line resolves to its own name)
+  attributes the three calls to `den_tick` and nothing else;
+- `fast = ` occurs exactly **once** in `model_code`, inside `den_tick`
+  (attributed by the same idiom), its line number **smaller** than that
+  of `for (q = 0u; q < 4u; q++)` within `den_tick`'s body
+  (`sed -n '/^static void den_tick/,/^}/p'` — check (12)'s range — then
+  `grep -n`); and the assignment's statement — the line and the next
+  three (`grep -A3`, the idiom checks (4) and (8) use) — contains
+  `den_pf_quiet`, `den_spr_quiet` and `den_in_window` and none of
+  `chipset->diwstrt`, `chipset->diwstop`, `bpl_vertical_open(`.
 
 PASS text names ADR-0042 D3' and ADR-0037 D8; FAIL text prints the
 counts and the wanted values.

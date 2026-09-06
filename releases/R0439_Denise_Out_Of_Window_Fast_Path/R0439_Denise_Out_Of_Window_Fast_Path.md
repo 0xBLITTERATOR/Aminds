@@ -12,8 +12,12 @@ found no divergence); this release transcribes it into ADR-0042, proves
 it, implements it and measures it. **Model policy (decided once, here):**
 as R0433 — the same mechanism class, the same owner — **Opus for Gates 2
 and 3** (rule-13 escalation: an amendment to a ratified Denise decision
-with an equivalence proof), recorded under rule 14; Gates 0, 1, 4, 5 on
-the session's model. **Ground truth:** the R0427–R0429 and R0433
+with an equivalence proof), recorded under rule 14; Gates 0 and 1 ran
+on the session's model, **Fable 5.1** (Francesco's own `/model`, a
+session-start-class choice) — **a rule-13 deviation** (its third bullet
+keeps Gates 0, 1 and 5 on Sonnet), **recorded under rule 14** as
+ADR-0042's header records R0433's; Gate 4 on the session's model; Gate
+5's model stated when it runs. **Ground truth:** the R0427–R0429 and R0433
 records' findings, the model's own ratified engine, and the measured
 per-class profile (`research/Platform_Output_Cost/pmu_profile.md`).
 Gate 0 record: `docs/research_gate0.md`.
@@ -122,7 +126,7 @@ Unchanged.
 - **Gate 1 (2026-09-06, complete):** ADR-0042 D3' drafted in place
   (header, D2 row, D3 sentence, D3', D5 addendum — marked R0439's,
   pending Gate 2); `specs/denise_out_of_window_fast_path.md`.
-- **Gate 2:** blind Opus (Denise owner's review).
+- **Gate 2 (2026-09-06, in progress):** attempt 1 blind Opus — FAIL, no design fault: 3 blocking (a corpus silence the corpus contradicts — node015A/015B; check (16)'s count wrong by one; scenario (x)'s HSTOP past the line, two mutations attributed to the wrong scenario), 9 conditions, 10 minor — all applied; `docs/gate2_review_attempt1.md`. Attempt 2 pending.
 - **Gate 3:** Opus, on a release branch, goldens first.
 - **Gate 4:** independent verify; host figure; bounds audit.
 - **Gate 5:** freeze; merge; target hand-off (Francesco's session).
