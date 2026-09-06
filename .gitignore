@@ -25,3 +25,4 @@ compile_commands.json
 # R0417 (ADR-0032 Decision 8): the DiagROM image is fetched, never
 # committed - the same rule /vectors/ carries, for the same reason.
 /diagrom/
+build-rpi4-pmu/

@@ -149,3 +149,62 @@ ruled in/out:
 (the busy machine WITH the Platform Output plumbing present, sinks
 detached); R0435's 1.30x predates that plumbing. The pre-declared rule
 reads busy+output against THIS baseline, on the reference config.
+
+## Re-measure result (2026-09-06) — the pre-declared rule FIRES: E1 opens
+
+The efficient-fill re-measure ran on the reference config (force_turbo=1,
+heatsink, cool 43-45 C, `throttled=0x0` throughout), busy guest, frozen
+R0375 method. The four `none` controls were **flat at 125** (1.25x), so
+the numbers below are the real sink cost, not thermal decay:
+
+- **none (baseline busy, no output) = 125** -> 1.25x
+- **+fbeff (efficient shippable fill, display only) = 117** -> 1.17x
+- **+fbeff+audio = 116** -> 1.16x
+
+**Applying the pre-declared rule (NO further exceptions):**
+busy+output = 116 (1.16x) **< 125 (1.25x)** -> **RTF-3 does NOT close; E1
+evaluation OPENS.** 116 is not at the line (1.24-1.25x), so the margin is
+not an open decision — the rule fires cleanly.
+
+### The exception's premise is REFUTED (the decisive finding)
+
+The one-time exception was granted on the premise that the dominant ~5.6%
+erosion was the *naive per-pixel VOLATILE fill* — a temporary
+implementation artifact that a shippable (batchable) fill would remove.
+The efficient fill tests exactly that: `efficient_on_line` drops the
+`volatile`, letting the compiler emit wide/vectorised stores instead of
+one forced store per pixel. The result:
+
+- naive volatile fill: **+fb = 118** (1.18x)
+- efficient batchable fill: **+fbeff = 117** (1.17x)
+
+**One point.** Removing the per-pixel-volatile constraint recovered
+essentially nothing. The erosion is therefore **not instruction-bound
+(compiler batching) but memory-bandwidth-bound**: writing every pixel of
+every displayed line into the single framebuffer each frame costs the CPU
+core the same whether the stores are wide or narrow, because the bottleneck
+is the store bandwidth to the framebuffer, not the store count. This is a
+STRUCTURAL cost of a CPU-driven full-frame fill, not the temporary artifact
+the exception assumed. The premise that motivated the one-time exception is
+falsified by measurement; the pre-declared rule (which anticipated exactly
+this "if it is still short after the fill is efficient") governs, and E1
+evaluation opens.
+
+### Two candidate remedies (E1's evaluation to weigh, not decided here)
+
+1. **E1 (next-event scheduling of the model engines)** — make the *model*
+   faster so the busy machine sits well above 1.25x and can absorb the ~6%
+   output cost. E1's ADR is what opens now, and it AWAITS the per-engine
+   PMU profile (the E1 rule) before it can be quantified from data. Building
+   that profile is the immediate next step.
+2. **DMA-offload the framebuffer blit** (display/pacing release's design
+   space) — take the pixel copy off the CPU core entirely (VideoCore/DMA
+   engine does the transfer), so the ~6% never lands on Core 0. This could
+   recover the headroom WITHOUT E1. It is not E1's lever and is recorded
+   here so E1's evaluation weighs it against the scheduling change rather
+   than assuming E1 is the only path.
+
+Both are surfaced; neither is chosen here. The rule opened E1 evaluation,
+and E1 evaluation needs the PMU profile — so the per-engine PMU profiling
+instrument (previously the parallel hedge) is now on the critical path and
+is built next.

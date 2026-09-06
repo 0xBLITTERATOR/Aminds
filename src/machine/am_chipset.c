@@ -12,6 +12,11 @@
 #include "aminds/am_memory.h"
 #include <stddef.h>
 #include <string.h>
+/* Research instrument, OFF by default: the AM_ENGINE_PROF_* pairs around
+ * each engine call in am_chipset_tick expand to nothing unless
+ * AM_ENGINE_PROFILE is defined (the build-rpi4-pmu research build only),
+ * leaving this translation unit byte-identical. See that header. */
+#include "aminds/am_engine_profile.h"
 
 /*
  * R0395 - THE FIXED DMA SLOT GRID, and the resolution of finding F-13.
@@ -8015,6 +8020,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * has already advanced the clock, so a refusal here would lose that
      * colour clock irrecoverably rather than report anything.
      */
+    AM_ENGINE_PROF_BEGIN(CIA)
     if (timing->cck % AM_TIMING_E_PERIOD_CCK == 0u) {
         /* E = CCK/5, exact (F-CC1); phase 0 at reset (CC-3). The first
          * CCK a chipset ever sees is 1 - enter_one_cck ticks the clock
@@ -8029,6 +8035,7 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
         (void)am_cia_e_tick(&chipset->cia_a);
         (void)am_cia_e_tick(&chipset->cia_b);
     }
+    AM_ENGINE_PROF_END(CIA)
     if (timing->hpos == 0u) {
         /* Post-tick hpos 0 IS the line wrap, and is true exactly once
          * per line. CIA-B's TOD is the HSYNC-derived one (F-CC3). */
@@ -8213,7 +8220,11 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   invariant), so no bitplane claim can ever reach them and audio
      *   needs no `bpl_claimed`. It denies nobody and nobody denies it.
      */
+    AM_ENGINE_PROF_BEGIN(CAL)
+    AM_ENGINE_PROF_END(CAL)
+    AM_ENGINE_PROF_BEGIN(AUD)
     aud_tick(chipset, timing, storage, &changed);
+    AM_ENGINE_PROF_END(AUD)
     /*
      * R0416 (ADR-0031 Decisions 3, 4 and 7) - THE DISK CONTROLLER,
      * BESIDE the audio stage and BEFORE the derive block. Manifest
@@ -8248,7 +8259,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   invariant), so no bitplane claim can ever reach them and the
      *   channel needs no `bpl_claimed`.
      */
+    AM_ENGINE_PROF_BEGIN(DSK)
     dsk_tick(chipset, timing, storage, &changed);
+    AM_ENGINE_PROF_END(DSK)
     /*
      * R0417 (ADR-0032 Decisions 6 and 7) - PAULA'S UART, BESIDE the
      * audio and disk stages and BEFORE the derive block. Manifest
@@ -8284,7 +8297,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      *   pointer register and no DMACON bit - so there is nothing for
      *   the fetch engine to contend with.
      */
+    AM_ENGINE_PROF_BEGIN(SER)
     ser_tick(chipset, &changed);
+    AM_ENGINE_PROF_END(SER)
 
     /*
      * R0407 (ADR-0023 Decision 5, interpretation I-4) - THE PORTS/EXTER
@@ -8347,7 +8362,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * of two independent statements inside one function. Saying so here
      * is cheaper than leaving a reader to wonder (Manifest Sec 7.2).
      */
+    AM_ENGINE_PROF_BEGIN(BPL)
     bpl_tick(chipset, timing, storage);
+    AM_ENGINE_PROF_END(BPL)
     /*
      * R0411 (ADR-0027 Decisions 3/4/5) - THE COPPER, LAST, and the
      * order between these two lines is the release's one ordering
@@ -8365,7 +8382,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * a Copper MOVE to a fetch register at colour clock N is first seen
      * by the engine at N+1.
      */
+    AM_ENGINE_PROF_BEGIN(COP)
     cop_tick(chipset, timing, storage);
+    AM_ENGINE_PROF_END(COP)
     /*
      * R0412 (ADR-0028 Decisions 2 and 4) - THE EIGHT SPRITE CHANNELS,
      * and Manifest Sec 16.4 asks for BOTH halves of the ordering to be
@@ -8393,7 +8412,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * clock N is seen by the channels at their next slot, which is the
      * same line if the MOVE landed before it and the next line if not.
      */
+    AM_ENGINE_PROF_BEGIN(SPR)
     spr_tick(chipset, timing, storage);
+    AM_ENGINE_PROF_END(SPR)
     /*
      * R0427 (ADR-0037 Decisions 3, 4, 5 and 6) - DENISE'S PLAYFIELD,
      * and Manifest Sec 16.4 asks for every half of the ordering:
@@ -8444,7 +8465,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * D1's own scalars, and cannot fail. The derive block below has
      * nothing to derive from it.
      */
+    AM_ENGINE_PROF_BEGIN(DEN)
     den_tick(chipset, timing);
+    AM_ENGINE_PROF_END(DEN)
     /*
      * R0426 (ADR-0036 Decisions 5, 6, 7 and 8) - THE BLITTER, LAST, and
      * Manifest Sec 16.4 asks for both halves of the ordering. Here BOTH
@@ -8487,7 +8510,9 @@ am_status_t am_chipset_tick(am_chipset_t *chipset, const struct am_timing *timin
      * its first step in the write's own colour clock", was the
      * unreachable one - ERRATUM 2026-09-03, comment only).
      */
+    AM_ENGINE_PROF_BEGIN(BLT)
     blt_tick(chipset, timing, storage, &changed);
+    AM_ENGINE_PROF_END(BLT)
     /*
      * ADR-0023 Decision 3's FIRST deterministic derivation point - still
      * exactly ONE in-tick call, still after the CIA streams and after

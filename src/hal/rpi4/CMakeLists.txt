@@ -76,6 +76,25 @@ add_compile_options(
 add_compile_options(-O3 -mcpu=cortex-a72 -flto)
 add_link_options(-O3 -mcpu=cortex-a72 -flto)
 
+# Research instrument (Roadmap §6): the per-engine PMU cycle profile of
+# am_chipset_tick - the datum E1's evaluation requires (E1 was opened on
+# 2026-09-06 by RTF-3's pre-declared re-measure rule; research/
+# Platform_Output_Cost/pmu_profile.md). OFF by default, and with it OFF the
+# shipped kernel8.img is BYTE-IDENTICAL: the aminds/am_engine_profile.h
+# macros in am_chipset.c expand to nothing and neither source below is
+# linked. Build it in its OWN directory so build-rpi4 stays the shipped
+# image:
+#   cmake -B build-rpi4-pmu -S src/hal/rpi4 -DAMINDS_ENGINE_PROFILE=ON \
+#         -DCMAKE_TOOLCHAIN_FILE="$(pwd)/tools/rpi4-baremetal.toolchain.cmake"
+#   cmake --build build-rpi4-pmu
+option(AMINDS_ENGINE_PROFILE
+       "Per-engine PMU cycle profile research build (not the shipped image)"
+       OFF)
+if(AMINDS_ENGINE_PROFILE)
+    # Reaches boot.S too (it is preprocessed): the MDCR_EL2 trap clear.
+    add_compile_definitions(AM_ENGINE_PROFILE)
+endif()
+
 # R0374: the machine model, linked into kernel8.img for the first time.
 # src/machine is platform-independent by construction (ADR-0008), so it
 # is compiled here unmodified - this campaign's zero-diff requirement is
@@ -120,6 +139,15 @@ add_executable(aminds_rpi4_boot
     ${AMINDS_ROOT}/src/machine/am_memory.c
     ${AMINDS_ROOT}/src/machine/am_timing.c
 )
+
+if(AMINDS_ENGINE_PROFILE)
+    # The instrument's two halves: the model-side accumulators (platform-
+    # independent) and the A72 PMU cycle source (board-specific, ADR-0008).
+    target_sources(aminds_rpi4_boot PRIVATE
+        am_pmu_rpi4.c
+        ${AMINDS_ROOT}/src/machine/am_engine_profile.c
+    )
+endif()
 
 # freestanding.c IMPLEMENTS memset and memcpy. At -O2 a compiler will
 # recognise those loops as memset/memcpy and replace them with calls -

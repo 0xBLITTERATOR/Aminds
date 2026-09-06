@@ -62,6 +62,19 @@ primary_core:
     msr     cnthctl_el2, x0
     msr     cntvoff_el2, xzr
 
+#ifdef AM_ENGINE_PROFILE
+    /* Research build ONLY (per-engine PMU profile, aminds/am_engine_
+     * profile.h): make sure EL2 does not trap EL1's PMU register
+     * accesses - MDCR_EL2.TPMCR (bit 5) and TPM (bit 6). Their reset
+     * value is 0, but the firmware's leaving them so is a fact to
+     * establish, not assume, and a trap here would hang the profiling
+     * session with no output. Like cnthctl_el2 above, it can only be
+     * done before the drop. Absent from the shipped kernel. */
+    mrs     x0, mdcr_el2
+    bic     x0, x0, #(3 << 5)
+    msr     mdcr_el2, x0
+#endif
+
     /* Enter EL1 with a KNOWN SCTLR_EL1: MMU, caches and alignment
      * checking all off, RES1 bits set. mmu.c turns them on
      * deliberately and in order; nothing is inherited from firmware. */
