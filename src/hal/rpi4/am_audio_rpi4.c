@@ -201,6 +201,18 @@ am_audio_sink_t am_audio_rpi4_sink(am_audio_rpi4_t *dev)
     return s;
 }
 
+uint32_t am_audio_rpi4_ring_free(const am_audio_rpi4_t *dev)
+{
+    uint32_t used;
+
+    if (dev == NULL) {
+        return 0u;
+    }
+    /* head is the producer's index, tail the consumer's (drain). */
+    used = (dev->head - dev->tail) & (AM_AUDIO_RPI4_RING_CAP - 1u);
+    return (AM_AUDIO_RPI4_RING_CAP - 1u) - used;   /* leave one slot */
+}
+
 void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
 {
     if (dev == NULL || !dev->ready) {

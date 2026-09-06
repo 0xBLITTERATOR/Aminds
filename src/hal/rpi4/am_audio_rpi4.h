@@ -106,4 +106,11 @@ am_audio_sink_t am_audio_rpi4_sink(am_audio_rpi4_t *dev);
  */
 void am_audio_rpi4_drain(am_audio_rpi4_t *dev);
 
+/*
+ * Free slots in the ring (producer's view), so a paced bring-up loop can
+ * produce only when there is room and let the real-time PWM drain set the
+ * pace. Leaves one slot (full/empty disambiguation). Read-only.
+ */
+uint32_t am_audio_rpi4_ring_free(const am_audio_rpi4_t *dev);
+
 #endif /* AMINDS_HAL_RPI4_AM_AUDIO_RPI4_H */

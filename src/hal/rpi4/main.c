@@ -689,6 +689,11 @@ void kernel_main(uint64_t entry_exception_level)
             static const uint16_t k_sine[4] = { 0x005Au, 0x7F5Au, 0x00A6u, 0x81A6u };
             uint32_t i;
 
+            /* Reset FIRST, then arm the tone - so the reset does not wipe
+             * the DMACON/AUD0 setup below (the first attempt reset after
+             * the setup and produced silence). */
+            (void)am_machine_reset(&g_machine);
+
             (void)am_memory_storage_write16(&g_machine.memory, 0x2800u, 0xFFFFu);
             (void)am_memory_storage_write16(&g_machine.memory, 0x2802u, 0xFFFEu);
             (void)am_chipset_custom_write(&g_machine.chipset,
@@ -717,23 +722,47 @@ void kernel_main(uint64_t entry_exception_level)
 
             g_audio_sink = am_audio_rpi4_sink(&g_audio);
             (void)am_machine_attach_audio_sink(&g_machine, &g_audio_sink);
-            (void)am_machine_reset(&g_machine);
 
             /*
-             * Drive several PAL fields, draining the ring into the PWM FIFO
-             * between chunks so the device plays free-running (D3). Note the
-             * reset above clears the DMACON/audio setup, so this stage
-             * demonstrates the PATH (tap -> ring -> PWM) with the reset
-             * machine's held samples; a full post-reset re-arm belongs to
-             * the guest boot, not this smoke stage.
+             * PACE THE BRING-UP TO REAL TIME so a tone is actually
+             * AUDIBLE. The first attempt drove ~8 fields in a tight CPU
+             * loop, far faster than the PWM plays: the ring overflowed
+             * (produced=4126, drained=31, dropped=4755) and only ~0.5 ms
+             * of audio reached the jack. The PWM FIFO drains at the real
+             * hardware rate, so it is the pace-maker: produce into the ring
+             * ONLY while it has room, drain into the FIFO whenever it has
+             * room, and run for a few wall-clock seconds off the ARM
+             * generic timer (the same clock R0375 measures with). This is
+             * crude BRING-UP pacing to make the VERIFY audible - NOT the
+             * elastic resampler (still deferred, D3/§A.3).
+             *
+             * (Note the earlier draft reset the machine AFTER the tone
+             * setup, wiping DMACON and the AUD0 registers, so the tap read
+             * held zeros - silence. The reset now runs BEFORE the setup,
+             * above, so AUD0 is actually playing when the tap samples it.)
              */
-            for (i = 0u; i < 8u * 313u * 227u; i++) {
-                (void)am_bus_elapse(&g_machine.bus, 1u, &g_machine.memory);
-                if ((i & 0x3FFu) == 0u) {
+            {
+                uint64_t freq;
+                uint64_t now;
+                uint64_t end;
+
+                __asm__ volatile("mrs %0, cntfrq_el0" : "=r"(freq));
+                __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+                end = now + freq * 3u;   /* ~3 seconds of tone */
+
+                do {
+                    /* Refill the ring while it has room (each 64-CCK
+                     * elapse crosses one cck%64 tap == one stereo sample). */
+                    while (am_audio_rpi4_ring_free(&g_audio) >= 2u) {
+                        (void)am_bus_elapse(&g_machine.bus, 64u,
+                                            &g_machine.memory);
+                    }
+                    /* Feed the PWM FIFO from the ring (real-time paced by
+                     * the FIFO-full hardware flag inside the drain). */
                     am_audio_rpi4_drain(&g_audio);
-                }
+                    __asm__ volatile("mrs %0, cntpct_el0" : "=r"(now));
+                } while (now < end);
             }
-            am_audio_rpi4_drain(&g_audio);
 
             uart0_puts("[R0438] drove ~8 fields with the audio sink attached: produced=");
             put_dec((uint64_t)g_audio.produced);
@@ -743,9 +772,11 @@ void kernel_main(uint64_t entry_exception_level)
             put_dec((uint64_t)g_audio.underruns);
             uart0_puts(" dropped=");
             put_dec((uint64_t)g_audio.dropped);
-            uart0_puts("\n        expect audio on the 3.5mm jack; the rate/latency/"
-                       "drift here\n        are the elastic release's measurements "
-                       "(D5, F-AS4).\n");
+            uart0_puts("\n        ~3s tone on the LEFT channel of the 3.5mm jack"
+                       " (AUD0 is a\n        LEFT-side channel). drained should be"
+                       " large and dropped ~0 now\n        the loop is paced to the"
+                       " PWM; rate/latency/drift are the elastic\n        release's"
+                       " (D5, F-AS4).\n");
             (void)am_machine_detach_audio_sink(&g_machine);
             (void)am_machine_shutdown(&g_machine);
         }
