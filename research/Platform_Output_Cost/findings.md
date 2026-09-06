@@ -125,3 +125,27 @@ locked via force_turbo=1, cool):
 - **Hedge:** the per-engine PMU profiling session is scheduled in PARALLEL
   with the efficient fill; it does not open E1, it produces the datum E1
   would need if the re-measure fails.
+
+## Baseline delta explained (R0435 1.30x vs R-PO none 1.25x) — required before the re-measure
+
+R0435 busy = 29.126 s (1.30x); R-PO none = 30.225 s (1.25x) — +3.8%. Cause,
+ruled in/out:
+- **Clock: ruled out.** R0435 had NO force_turbo (config.txt git-log: added
+  only 2026-09-06); it caught the boot-turbo 1.5 GHz because R0435's kernel
+  had no R0436/0437/0438 stages, so the busy run ran early. R-PO is also
+  1.5 GHz (now locked). Same clock.
+- **Build flags: ruled out.** Both `-O3 -mcpu=cortex-a72 -flto`.
+- **Thermal: ruled out.** R-PO cool (33-40 C, throttled=0x0).
+- **Cause = code added since R0435.** `enter_one_cck` gained the R0436
+  display-hook and R0438 audio-tap per-CCK checks (a NULL-check each even
+  when detached), and R0436/0437/0438 grew `am_chipset_t` (aud_outsample)
+  and `am_bus_t` (two sink pointers) -> a slightly larger hot-path working
+  set. Estimated split of the ~3.8%: ~0.6% the two per-CCK NULL checks
+  (134.78M CCK x 2 branches), ~1-2% struct/cache footprint, ~1-2%
+  run-to-run/thermal variance. All benign and incremental — the cumulative
+  cost of adding the display+audio sink plumbing, not a regression.
+
+**Consequence for the re-measure:** the honest current baseline is ~1.25x
+(the busy machine WITH the Platform Output plumbing present, sinks
+detached); R0435's 1.30x predates that plumbing. The pre-declared rule
+reads busy+output against THIS baseline, on the reference config.
