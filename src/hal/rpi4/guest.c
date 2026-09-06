@@ -16,6 +16,9 @@
  */
 #include "guest.h"
 #include "guest_image.h"
+#include "guest_image_busy.h"
+#include "aminds/am_display_sink.h"
+#include "aminds/am_audio_sink.h"
 #include "uart0.h"
 
 #include "aminds/am_machine.h"
@@ -274,4 +277,102 @@ int guest_run(am_machine_t *m)
     }
     uart0_puts("=== RESULT: CHECKS FAILED ===\n");
     return 1;
+}
+
+
+/*
+ * R-PO (Research: Platform Output cost) — run the BUSY guest timed with the
+ * given HAL sinks attached, returning the real-time ratio x100 (130 =
+ * 1.30x) or 0 on failure. Same frozen R0375 method as guest_run (fixed
+ * 134,782,603-CCK budget, wall clock via the generic timer), but: the busy
+ * guest (which opens a display, runs a Copper colour-bar list and plays
+ * audio itself), no per-line interval report, and optional sinks whose
+ * per-line framebuffer fill and per-64-CCK audio tap+drain are exactly the
+ * Platform Output cost being measured. `drain` (if non-NULL) is called
+ * every DRAIN_EVERY steps so the audio device consumes the ring at its own
+ * rate without blocking the timed run (opportunistic; audio quality is not
+ * the point here, CPU charge is). Detaches both sinks before returning.
+ */
+#define DRAIN_EVERY 4096u
+
+unsigned guest_measure_busy(am_machine_t *m,
+                            const am_display_sink_t *disp,
+                            const am_audio_sink_t *aud,
+                            void (*drain)(void *), void *drain_ctx)
+{
+    unsigned char vector_image[8];
+    uint64_t steps = 0;
+    uint64_t t0;
+    uint64_t t1;
+    uint32_t address = LOAD_ADDRESS;
+    unsigned i;
+    int lines = 0;
+    uint64_t ms;
+
+    if (am_machine_init(m) != AM_OK) {
+        return 0u;
+    }
+    for (i = 0u; i < GUEST_IMAGE_BUSY_SIZE; i++) {
+        if (am_memory_storage_write8(&m->memory, address,
+                                     k_guest_image_busy[i]) != AM_OK) {
+            return 0u;
+        }
+        address++;
+    }
+    vector_image[0] = (unsigned char)(BOOT_SSP >> 24);
+    vector_image[1] = (unsigned char)((BOOT_SSP >> 16) & 0xFFu);
+    vector_image[2] = (unsigned char)((BOOT_SSP >> 8) & 0xFFu);
+    vector_image[3] = (unsigned char)(BOOT_SSP & 0xFFu);
+    vector_image[4] = (unsigned char)(ENTRY_ADDRESS >> 24);
+    vector_image[5] = (unsigned char)((ENTRY_ADDRESS >> 16) & 0xFFu);
+    vector_image[6] = (unsigned char)((ENTRY_ADDRESS >> 8) & 0xFFu);
+    vector_image[7] = (unsigned char)(ENTRY_ADDRESS & 0xFFu);
+    if (am_memory_load_rom(&m->memory, vector_image, 8u) != AM_OK
+            || am_machine_reset(m) != AM_OK
+            || am_memory_set_overlay(&m->memory, 0) != AM_OK) {
+        return 0u;
+    }
+
+    /* Attach the configured HAL sinks (the machine-layer helpers, E3). */
+    if (disp != NULL) {
+        (void)am_machine_attach_display_sink(m, disp);
+    }
+    if (aud != NULL) {
+        (void)am_machine_attach_audio_sink(m, aud);
+    }
+
+    t0 = timer_now();
+    while (!m->cpu.stopped) {
+        if (steps++ >= STEP_CAP) {
+            break;
+        }
+        if (am_machine_step(m) != AM_OK) {
+            break;
+        }
+        if (m->cpu.pc == HOSTSTUB_ADDRESS) {
+            if ((char)(m->cpu.d[0] & 0xFFu) == '\n') {
+                lines++;
+            }
+        }
+        if (drain != NULL && (steps % DRAIN_EVERY) == 0u) {
+            drain(drain_ctx);
+        }
+    }
+    t1 = timer_now();
+
+    if (aud != NULL) {
+        (void)am_machine_detach_audio_sink(m);
+    }
+    if (disp != NULL) {
+        (void)am_machine_detach_display_sink(m);
+    }
+
+    if (lines != EXPECTED_LINES) {
+        return 0u;   /* the guest did not complete its 20 lines */
+    }
+    ms = ((t1 - t0) * 1000u) / timer_hz();
+    if (ms == 0u) {
+        return 0u;
+    }
+    return (unsigned)((38000u * 100u) / ms);   /* ratio x100 */
 }

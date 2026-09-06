@@ -177,6 +177,14 @@ static void put_dec(uint64_t v)
     }
 }
 
+/* R-PO: the drain callback guest_measure_busy calls periodically so the PWM
+ * device consumes its ring during the timed run (opportunistic; the cost of
+ * the tap+drain is what is being measured). */
+static void audio_drain_cb(void *ctx)
+{
+    am_audio_rpi4_drain((am_audio_rpi4_t *)ctx);
+}
+
 /*
  * The status codes this release can produce, named rather than printed
  * as bare integers. A number Francesco has to look up is a defect in
@@ -803,6 +811,46 @@ void kernel_main(uint64_t entry_exception_level)
             (void)am_machine_detach_audio_sink(&g_machine);
             (void)am_machine_shutdown(&g_machine);
         }
+    }
+
+    /* ---------------------------------------------------------------
+     * R-PO MEASUREMENT STAGE - the Platform Output cost for RTF-3
+     * (research/Platform_Output_Cost/design.md). Times the BUSY guest three
+     * ways with the frozen R0375 method: no sinks (must reproduce ~130 =
+     * R0435's 1.30x baseline), + the framebuffer sink, + the audio sink.
+     * The +fb+audio ratio is the number RTF-3 closure reads: >= 125 (1.25x)
+     * closes RTF-3, < 125 suspends it and opens E1's evaluation (Francesco's
+     * condition). ADR-0046 R3: the framebuffer and audio costs measured
+     * together. Each run re-inits the machine, so the three are independent
+     * and like-for-like (same 134,782,603-CCK budget). This is the
+     * measurement RUN Francesco captures; the numbers are the deliverable.
+     */
+    uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
+    if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
+        unsigned r_none;
+        unsigned r_fb;
+        unsigned r_all;
+
+        g_fb_sink = am_fb_rpi4_sink(&g_fb);
+        g_audio_sink = am_audio_rpi4_sink(&g_audio);
+
+        r_none = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+        r_fb = guest_measure_busy(&g_machine, &g_fb_sink, NULL, NULL, NULL);
+        r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
+                                   audio_drain_cb, &g_audio);
+
+        uart0_puts("[R-PO] busy real-time ratio x100:  none=");
+        put_dec((uint64_t)r_none);
+        uart0_puts("  +fb=");
+        put_dec((uint64_t)r_fb);
+        uart0_puts("  +fb+audio=");
+        put_dec((uint64_t)r_all);
+        uart0_puts("\n        none should be ~130 (R0435 busy baseline, the\n"
+                   "        control); +fb+audio is the RTF-3 figure: >=125 (1.25x)\n"
+                   "        CLOSES RTF-3, <125 SUSPENDS it and opens E1. A 0 means\n"
+                   "        the run did not complete its 20 lines (send the capture).\n");
+    } else {
+        uart0_puts("[R-PO] device init failed - cannot measure (send the capture)\n");
     }
 
     /* ---------------------------------------------------------------
