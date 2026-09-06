@@ -4,7 +4,7 @@
 # 12, extended by ADR-0038 D8 obligation 11 and ADR-0039 D5 obligation
 # 10).
 #
-# FIFTEEN facts about the SOURCE that no running-machine test can assert,
+# SIXTEEN facts about the SOURCE that no running-machine test can assert,
 # because each of them is a property of where code SITS rather than of
 # what it computes. They are checked here for the reason
 # check_blitter_structure.sh's own four are: a constraint nobody checks
@@ -154,6 +154,35 @@
 #       that "cleared in exactly one function" is a statement about the
 #       code and not about the control flow.
 #
+# R0439 EXTENDS IT WITH ONE MORE AND NOTHING ELSE (ADR-0042 D5's R0439
+# addendum, D3'), justified as (9), (13) and (15) were: the violation it
+# guards against is silent, plausible and wrong. A second spelling of the
+# window compare would pass every golden on the day it was written and
+# drift the day either copy was edited; and a predicate evaluated PER
+# PERIOD instead of once above the loop would pass every golden FOREVER,
+# because it computes the same thing - it would only cost what the
+# release exists to save, and no test that reads the machine can see it.
+#
+#  (16) THE WINDOW COMPARE HAS ONE SPELLING, AND THE FAST PREDICATE IS
+#       ASSIGNED ONCE, ABOVE THE LOOP (ADR-0042 D3', ADR-0037 D8).
+#
+#       `p >= hstart && p < hstop` occurs exactly ONCE in the model code
+#       and that occurrence is inside den_in_window's one-line body;
+#       den_in_window is named exactly FOUR times - its definition, the
+#       two call expressions of the predicate's single statement, and
+#       step 4's per-period call - and in exactly two functions, itself
+#       and den_tick; and `fast = ` is assigned exactly once, inside
+#       den_tick, TEXTUALLY ABOVE the four-period loop, in a statement
+#       that names den_pf_quiet, den_spr_quiet and den_in_window and no
+#       register at all.
+#
+#       COUNTS ARE OCCURRENCE COUNTS over check (6)'s own `model_code` -
+#       the file with the `#ifdef AM_ENGINE_PROFILE` blocks removed -
+#       because the research-only per-class classifier am_ep_den_class
+#       carries its own p0/p1 copy of the horizontal compare. That is
+#       check (6)'s recorded test-layer exclusion, reused here so that
+#       the check and the claim mean the same thing.
+#
 #  (14) clxdat IS WRITTEN OUTSIDE RESET IN EXACTLY TWO FUNCTIONS -
 #       den_collide, which ORs the period's bits in, and
 #       am_chipset_custom_read_effect, which clears it after reporting
@@ -175,7 +204,7 @@ HDR="include/aminds/am_chipset.h"
 BLT="tests/check_blitter_structure.sh"
 STRIP_CC="${CC:-cc}"
 
-echo "R0427/R0428/R0429/R0433 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10, ADR-0042 D5)"
+echo "R0427/R0428/R0429/R0433/R0439 Denise structural check (ADR-0037 D8.12, ADR-0038 D8.11, ADR-0039 D5.10, ADR-0042 D5/D3')"
 
 code=$("$STRIP_CC" -fpreprocessed -dD -E "$SRC" 2>/dev/null)
 if [ -z "$code" ]; then
@@ -527,5 +556,71 @@ for flag in den_pf_quiet den_spr_quiet; do
         FAIL=1
     fi
 done
+
+# --- (16) one spelling of the window compare; the predicate above the
+#          loop, R0439 --------------------------------------------------
+nwin=$(printf '%s\n' "$model_code" | grep -oE 'p >= hstart && p < hstop' | wc -l)
+nwin_body=$(printf '%s\n' "$model_code" \
+            | sed -n '/^static int den_in_window/,/^}/p' \
+            | grep -oE 'p >= hstart && p < hstop' | wc -l)
+niw=$(printf '%s\n' "$model_code" | grep -oE '[^a-zA-Z_]den_in_window\(' | wc -l)
+iw_fns=$(printf '%s\n' "$model_code" \
+         | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                /[^a-zA-Z_]den_in_window\(/ { print fn }' \
+         | sed -E 's/.*[^a-zA-Z_](den_in_window|den_tick)\(.*/\1/' \
+         | sort -u | tr '\n' ' ')
+nfast=$(printf '%s\n' "$model_code" | grep -oE 'fast = ' | wc -l)
+fast_fns=$(printf '%s\n' "$model_code" \
+           | awk '/^[a-zA-Z_].*\(/ { fn=$0 }
+                  /fast = / { print fn }' \
+           | sed -E 's/.*[^a-zA-Z_](den_tick)\(.*/\1/' \
+           | sort -u | tr '\n' ' ')
+den_body=$(printf '%s\n' "$model_code" | sed -n '/^static void den_tick/,/^}/p')
+fast_ln=$(printf '%s\n' "$den_body" | grep -n 'fast = ' | head -1 | cut -d: -f1)
+loop_ln=$(printf '%s\n' "$den_body" | grep -n 'for (q = 0u; q < 4u; q++)' \
+          | head -1 | cut -d: -f1)
+# The statement is five lines as the spec spells it: the assignment and
+# grep's own next four, checks (4) and (8)'s -A2/-A4 idiom.
+fast_stmt=$(printf '%s\n' "$den_body" | grep -A4 'fast = ')
+operands=0
+if printf '%s\n' "$fast_stmt" | grep -q 'den_pf_quiet' \
+        && printf '%s\n' "$fast_stmt" | grep -q 'den_spr_quiet' \
+        && printf '%s\n' "$fast_stmt" | grep -q 'den_in_window' \
+        && ! printf '%s\n' "$fast_stmt" | grep -q 'chipset->diwstrt' \
+        && ! printf '%s\n' "$fast_stmt" | grep -q 'chipset->diwstop' \
+        && ! printf '%s\n' "$fast_stmt" | grep -q 'bpl_vertical_open('; then
+    operands=1
+fi
+
+if [ "$nwin" -eq 1 ] && [ "$nwin_body" -eq 1 ] \
+        && [ "$niw" -eq 4 ] && [ "$iw_fns" = "den_in_window den_tick " ] \
+        && [ "$nfast" -eq 1 ] && [ "$fast_fns" = "den_tick " ] \
+        && [ -n "$fast_ln" ] && [ -n "$loop_ln" ] && [ "$fast_ln" -lt "$loop_ln" ] \
+        && [ "$operands" -eq 1 ]; then
+    echo "  [PASS] the window compare 'p >= hstart && p < hstop' is spelled ONCE in the"
+    echo "         model code, inside den_in_window's one-line body; den_in_window is"
+    echo "         named FOUR times - its definition, the predicate's two call"
+    echo "         expressions and step 4's per-period call - in exactly two functions,"
+    echo "         itself and den_tick; and \`fast\` is assigned ONCE, inside den_tick,"
+    echo "         textually above the four-period loop, from den_pf_quiet,"
+    echo "         den_spr_quiet and den_in_window and from no register (ADR-0042 D3',"
+    echo "         ADR-0037 D8). A second spelling would drift silently the day either"
+    echo "         copy was edited; a per-period predicate would pass every golden"
+    echo "         forever and cost exactly what this release exists to save. Counts"
+    echo "         are over check (6)'s model_code - am_ep_den_class's own p0/p1 copy"
+    echo "         lives under #ifdef AM_ENGINE_PROFILE, the same recorded exclusion"
+else
+    echo "  [FAIL] R0439's window-compare structure:"
+    echo "         'p >= hstart && p < hstop' occurrences: $nwin (want 1),"
+    echo "         of them inside den_in_window's body: $nwin_body (want 1)"
+    echo "         den_in_window occurrences: $niw (want 4), in functions: $iw_fns"
+    echo "         (want 'den_in_window den_tick ')"
+    echo "         'fast = ' occurrences: $nfast (want 1), in functions: $fast_fns"
+    echo "         (want 'den_tick '); its line in den_tick: $fast_ln, the loop's:"
+    echo "         $loop_ln (want the assignment ABOVE the loop); the statement names"
+    echo "         den_pf_quiet, den_spr_quiet and den_in_window and no register:"
+    echo "         $operands (want 1)"
+    FAIL=1
+fi
 
 exit $FAIL

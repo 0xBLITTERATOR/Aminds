@@ -7466,6 +7466,34 @@ static void den_collide(am_chipset_t *chipset, uint8_t code, uint8_t present,
 }
 
 /*
+ * R0439 (ADR-0042 D3', ADR-0047 D2) - THE WINDOW COMPARE, SPELLED ONCE
+ * IN THE MODEL CODE. The per-period test den_tick's step 4 has always
+ * made, moved into a helper so the out-of-window fast predicate can ask
+ * the same question for the colour clock's two lores positions without
+ * a second spelling (ADR-0037 D8's discipline; structural check 16 -
+ * counted over the model code, as check 6 is: the research-only
+ * classifier am_ep_den_class under #ifdef AM_ENGINE_PROFILE carries its
+ * own copy of the horizontal compare, the recorded test-layer
+ * exclusion). Called from two statements in den_tick - the predicate
+ * (two call expressions, one per lores position) and step 4's
+ * per-period test: three call expressions, no caller elsewhere.
+ *
+ * PLACED BESIDE den_tick, NOT BESIDE bpl_vertical_open, and D8's own
+ * clause for a horizontal twin ("if a horizontal twin is written it
+ * lives beside it") is answered rather than skipped: this is Denise's
+ * COMPOSITE test (vertical AND horizontal), not the fetch engine's; it
+ * takes vertical_open as an ARGUMENT precisely so it adds no
+ * bpl_vertical_open caller (check 6 stays at 2 and the V8 = /V7
+ * complement keeps its one spelling); and bpl_tick does not share it.
+ * Plain `static`, as every local helper in this file is.
+ */
+static int den_in_window(int vertical_open, uint16_t p,
+                         uint16_t hstart, uint16_t hstop)
+{
+    return vertical_open && p >= hstart && p < hstop;
+}
+
+/*
  * ONE COLOUR CLOCK OF DENISE (ADR-0037 Decision 3).
  *
  * FOUR HIRES PIXEL PERIODS, q = 0..3, because a colour clock is
@@ -7523,6 +7551,7 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
     uint16_t hstart;
     uint16_t hstop;
     int vertical_open;
+    int fast;
     unsigned q;
 
     if (timing->hpos == 0u) {
@@ -7562,6 +7591,27 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
     hstop = (uint16_t)((chipset->diwstop & 0x00FFu) + 256u);
     vertical_open = bpl_vertical_open(chipset, timing->vpos);
 
+    /*
+     * R0439 (ADR-0042 D3', ADR-0047 D2) - THE OUT-OF-WINDOW FAST
+     * PREDICATE, the ONE thing computed above the loop (D3's sentence,
+     * amended in place): no hires period of this colour clock is inside
+     * the display window - neither lores position 2*hpos (periods 0,1)
+     * nor 2*hpos+1 (periods 2,3) - and both quiescence flags hold. Under
+     * it steps 4, 5b and 5c produce constants (F-OW1..F-OW3): the
+     * border colour, no sprite, no collision bit - the last because
+     * den_collide returns on !in_window (C-CX1), NOT because code and
+     * presence are 0 (ADR-0042 D1's C-6). Both halves are load-bearing
+     * on their own: drop the sprite half and converter state and
+     * presence bits move in the border (C-DS4, F-OW2); drop the window
+     * half and the collision closed form fires (F-OW3). den_pf_quiet is
+     * conservative, not necessary (F-OW9): kept as ratified.
+     */
+    fast = chipset->den_pf_quiet != 0u && chipset->den_spr_quiet != 0u
+           && !den_in_window(vertical_open, (uint16_t)(2u * timing->hpos),
+                             hstart, hstop)
+           && !den_in_window(vertical_open, (uint16_t)(2u * timing->hpos + 1u),
+                             hstart, hstop);
+
     for (q = 0u; q < 4u; q++) {
         unsigned i;
         uint8_t b = 0u;
@@ -7600,6 +7650,17 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
          * this function a second producer of presence and collision
          * bits (ADR-0042's rejected alternative (G), Gate 2 attempt
          * 1's B-3).
+         *
+         * R0439 (ADR-0042 D3') EXTENDS THIS GUARD, and amends the
+         * paragraph above in place rather than leaving it to become
+         * folklore: ONE thing now IS computed above the loop - the
+         * out-of-window fast predicate, from the same hstart, hstop
+         * and vertical_open this function already had, adding no
+         * bpl_vertical_open caller and no second spelling of
+         * node0071's rule - and under it steps 4, 5b and 5c are
+         * skipped too, in the else branch below. The loop's four
+         * iterations, the ONE store block and the ONE den_hold site
+         * are unchanged, which is what keeps alternative (G) rejected.
          */
         if (chipset->den_pf_quiet == 0u) {
             /*
@@ -7697,79 +7758,97 @@ static void den_tick(am_chipset_t *chipset, const struct am_timing *timing)
             }
         }
 
-        /*
-         * STEP 4 - THE WINDOW COMPARE, at THIS period's lores position.
-         *
-         * p = 2*hpos + (q >= 2): the colour clock's two lores pixels are
-         * its first two periods and its last two (F-DN6 - the lores
-         * pixel is half a colour clock). An ODD HSTART therefore opens
-         * the window at the second period PAIR of a colour clock, which
-         * is exactly what the standard $81 does: it opens at lores 129,
-         * the first pixel of the first fetched word (DDFSTRT $38's unit
-         * plus F-DN7's 8.5 colour clocks).
-         *
-         * OUTSIDE THE WINDOW THE BORDER IS COLOR00 and the planar code
-         * is 0 - "COLOR00 is always reserved for the background color
-         * ... and is also displayed outside the defined display window,
-         * in the border area" (F-DN4, node0067). No serializer state is
-         * disturbed: the border hides the pixels, it does not stop them.
-         */
-        p = (uint16_t)(2u * timing->hpos + ((q >= 2u) ? 1u : 0u));
-        in_window = (vertical_open && p >= hstart && p < hstop);
-        if (in_window) {
-            /*
-             * R0433 (ADR-0042 D3) - THE COLOUR SKIP. With b = 0 -
-             * which is what the guard above guarantees - den_colour
-             * returns den_color[0] in ALL FOUR of its paths: dual
-             * playfield (both three-bit codes 0, "transparent mode" in
-             * Tables 3-10 and 3-11, so the background), hold-and-modify
-             * (control bits 00 selects a register and the register is
-             * 0), extra half-brite (bit 5 of code 0 is clear, so full
-             * intensity of register 0) and ordinary selection
-             * (den_color[0]). It also writes *out_code = 0 and
-             * *out_pf1 = *out_pf2 = 0, which are the values `code`,
-             * `pf1` and `pf2` already hold from the top of this loop
-             * body. So the skip is the same colour and the same three
-             * operands, in one load instead of a selection - and
-             * COLOR00 is read PER PERIOD, exactly as C-DN1 requires, so
-             * a mid-line write still takes effect from the next period.
-             */
-            rgb = (chipset->den_pf_quiet != 0u)
-                      ? chipset->den_color[0]
-                      : den_colour(chipset, b, &code, &pf1, &pf2);
-        } else {
+        if (fast) {
+            /* R0439 (ADR-0042 D3'): the constants steps 4, 5b and 5c
+             * would produce - see the predicate's comment. in_window is
+             * kept as step 4's documented constant, though no kept step
+             * reads it (step 6 reads merged/code/present, the hold rgb). */
+            in_window = 0;
             code = 0u;
             rgb = chipset->den_color[0];
+            merged = rgb;
+            present = 0u;
+        } else {
+            /*
+             * STEP 4 - THE WINDOW COMPARE, at THIS period's lores position.
+             *
+             * p = 2*hpos + (q >= 2): the colour clock's two lores pixels are
+             * its first two periods and its last two (F-DN6 - the lores
+             * pixel is half a colour clock). An ODD HSTART therefore opens
+             * the window at the second period PAIR of a colour clock, which
+             * is exactly what the standard $81 does: it opens at lores 129,
+             * the first pixel of the first fetched word (DDFSTRT $38's unit
+             * plus F-DN7's 8.5 colour clocks).
+             *
+             * THE TEST ITSELF IS den_in_window'S since R0439 - the same
+             * operands and the same result, spelled ONCE in the model code
+             * so the out-of-window fast predicate above the loop can ask the
+             * same question of this clock's two lores positions without a
+             * second spelling (ADR-0042 D3', structural check 16).
+             *
+             * OUTSIDE THE WINDOW THE BORDER IS COLOR00 and the planar code
+             * is 0 - "COLOR00 is always reserved for the background color
+             * ... and is also displayed outside the defined display window,
+             * in the border area" (F-DN4, node0067). No serializer state is
+             * disturbed: the border hides the pixels, it does not stop them.
+             */
+            p = (uint16_t)(2u * timing->hpos + ((q >= 2u) ? 1u : 0u));
+            in_window = den_in_window(vertical_open, p, hstart, hstop);
+            if (in_window) {
+                /*
+                 * R0433 (ADR-0042 D3) - THE COLOUR SKIP. With b = 0 -
+                 * which is what the guard above guarantees - den_colour
+                 * returns den_color[0] in ALL FOUR of its paths: dual
+                 * playfield (both three-bit codes 0, "transparent mode" in
+                 * Tables 3-10 and 3-11, so the background), hold-and-modify
+                 * (control bits 00 selects a register and the register is
+                 * 0), extra half-brite (bit 5 of code 0 is clear, so full
+                 * intensity of register 0) and ordinary selection
+                 * (den_color[0]). It also writes *out_code = 0 and
+                 * *out_pf1 = *out_pf2 = 0, which are the values `code`,
+                 * `pf1` and `pf2` already hold from the top of this loop
+                 * body. So the skip is the same colour and the same three
+                 * operands, in one load instead of a selection - and
+                 * COLOR00 is read PER PERIOD, exactly as C-DN1 requires, so
+                 * a mid-line write still takes effect from the next period.
+                 */
+                rgb = (chipset->den_pf_quiet != 0u)
+                          ? chipset->den_color[0]
+                          : den_colour(chipset, b, &code, &pf1, &pf2);
+            } else {
+                code = 0u;
+                rgb = chipset->den_color[0];
+            }
+
+            /*
+             * STEP 5b - THE SPRITE PHASE (R0428, ADR-0038 D3/D4), between
+             * the playfield's colour selection and the emit, at ONE call
+             * site.
+             *
+             * It runs on EVERY period, in the border as much as in the
+             * window: the comparators and converters are the beam's, not the
+             * window's, and the presence record is window-independent by
+             * ADR-0038 D5. What the window decides is only whether the
+             * merged colour may differ from the playfield's.
+             */
+            merged = den_sprites(chipset, q, p, in_window, rgb, code, pf1, pf2, &present);
+
+            /*
+             * STEP 5c - THE COLLISION PHASE (R0429, ADR-0039 D3), at ONE
+             * call site, IMMEDIATELY AFTER the sprite phase and before the
+             * emit.
+             *
+             * The order is a constraint and not a convenience: den_sprites
+             * is the one place that computes the period's `present` byte
+             * (ADR-0038 D6), so a collision phase placed before it would
+             * silently evaluate the PREVIOUS period's sprites - a defect no
+             * picture would ever show, because collisions are invisible on
+             * screen. The two operands go in as the LOCAL values they are,
+             * before step 6 stores them: nothing is read back out of a
+             * buffer (ADR-0039 D1's C6).
+             */
+            den_collide(chipset, code, present, in_window);
         }
-
-        /*
-         * STEP 5b - THE SPRITE PHASE (R0428, ADR-0038 D3/D4), between
-         * the playfield's colour selection and the emit, at ONE call
-         * site.
-         *
-         * It runs on EVERY period, in the border as much as in the
-         * window: the comparators and converters are the beam's, not the
-         * window's, and the presence record is window-independent by
-         * ADR-0038 D5. What the window decides is only whether the
-         * merged colour may differ from the playfield's.
-         */
-        merged = den_sprites(chipset, q, p, in_window, rgb, code, pf1, pf2, &present);
-
-        /*
-         * STEP 5c - THE COLLISION PHASE (R0429, ADR-0039 D3), at ONE
-         * call site, IMMEDIATELY AFTER the sprite phase and before the
-         * emit.
-         *
-         * The order is a constraint and not a convenience: den_sprites
-         * is the one place that computes the period's `present` byte
-         * (ADR-0038 D6), so a collision phase placed before it would
-         * silently evaluate the PREVIOUS period's sprites - a defect no
-         * picture would ever show, because collisions are invisible on
-         * screen. The two operands go in as the LOCAL values they are,
-         * before step 6 stores them: nothing is read back out of a
-         * buffer (ADR-0039 D1's C6).
-         */
-        den_collide(chipset, code, present, in_window);
 
         /*
          * STEP 6 - EMIT. One 12-bit colour and one six-bit planar code
