@@ -315,6 +315,7 @@ unsigned guest_measure_busy(am_machine_t *m,
     for (i = 0u; i < GUEST_IMAGE_BUSY_SIZE; i++) {
         if (am_memory_storage_write8(&m->memory, address,
                                      k_guest_image_busy[i]) != AM_OK) {
+            (void)am_machine_shutdown(m);
             return 0u;
         }
         address++;
@@ -330,6 +331,7 @@ unsigned guest_measure_busy(am_machine_t *m,
     if (am_memory_load_rom(&m->memory, vector_image, 8u) != AM_OK
             || am_machine_reset(m) != AM_OK
             || am_memory_set_overlay(&m->memory, 0) != AM_OK) {
+        (void)am_machine_shutdown(m);
         return 0u;
     }
 
@@ -366,6 +368,10 @@ unsigned guest_measure_busy(am_machine_t *m,
     if (disp != NULL) {
         (void)am_machine_detach_display_sink(m);
     }
+    /* SHUTDOWN so the NEXT guest_measure_busy's am_machine_init succeeds.
+     * Without this the 2nd/3rd runs saw AM_ERROR_ALREADY_INITIALIZED and
+     * returned 0 - the +fb=0/+fb+audio=0 in the first R-PO capture. */
+    (void)am_machine_shutdown(m);
 
     if (lines != EXPECTED_LINES) {
         return 0u;   /* the guest did not complete its 20 lines */
