@@ -638,14 +638,19 @@ position dropped — **(xiii)**, hpos 64 (p0 = 128 out, p1 = 129 in):
 `clxdat` `$0000` against the golden's `$0001`; the `2·hpos` position
 dropped — **(xiii)**, hpos 224 (p0 = 448 in, p1 = 449 out), the mirror
 case. **In (ix) neither position mutation has a witness**, and the
-reason is recorded: on every open line of a DMA-fed display
-`den_pf_quiet` is 0 at both those clocks (the plane-1 landings keep it
-0 from hpos ≈ 62 to the line's end — the serializer is reloaded every
-eight clocks and, once the last word has drained, the six HISTORIES
-still hold (ix)'s fixed non-zero pattern's bits; measured by Gate 2
-attempts 2 and 3's probes, and true of (ix)'s pattern rather than of
-every DMA-fed display — an all-zero pattern lets the flag return to 1
-between fetches), so the predicate is false there in both builds; under (x)'s aligned window neither has a witness either, which
+reason is recorded — **corrected at Gate 3 (F-1/F-2), measured on (ix)
+as specified**: in (ix) CLXDAT is never read, so it saturates at `$0001`
+and a missing set is invisible — CLXDAT being the only observable a
+position mutation changes; and (ix)'s flags do not help either way,
+because with BPL1MOD 0 the bitplane pointer is never rewound (the busy
+guest's own behaviour, F-2), the fetched data is zero from the fifth
+open line, and `den_pf_quiet` is 1 on hpos 0-62, on each of hpos 70,
+78 … 214 between landings, and on hpos 222-226 — so at hpos 64 the flag
+is 0 (no firing) and at hpos 224 it is 1 but the divergence is
+unobservable. (Gate 2's probes had measured `setup_dmawake`'s BPL1MOD −40
+variant, which (ix) is defined to differ from; on that variant the flag
+is 0 from hpos ≈ 62 to the line's end.) The conclusion stands and Gate 3
+proved it by running both mutations: (ix) catches neither; under (x)'s aligned window neither has a witness either, which
 is what makes (x) the boundary control. A *dropped-conjunct* spelling
 of either position mutation is additionally caught by check (16)'s
 occurrence count (four → three); an *argument-substitution* spelling
