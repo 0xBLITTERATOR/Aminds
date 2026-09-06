@@ -841,7 +841,6 @@ void kernel_main(uint64_t entry_exception_level)
      */
     uart0_puts("\n=== Aminds R-PO - Platform Output cost (RTF-3) ===\n");
     if (am_fb_rpi4_init(&g_fb) == 0 && am_audio_rpi4_init(&g_audio) == 0) {
-        unsigned r_none;
         unsigned r_hook;
         unsigned r_fb;
         unsigned r_all;
@@ -863,31 +862,54 @@ void kernel_main(uint64_t entry_exception_level)
         put_dec((uint64_t)g_fb.height);
         uart0_puts("\n");
 
-        r_none = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
         {
+            /* THERMAL CONTROL. The A72 throttles under sustained load, so
+             * back-to-back runs decay from heat, not only from the sink.
+             * Interleave a `none` control BEFORE each config so each cost is
+             * (config - its preceding none) at nearly the same temperature;
+             * the four `none` values also trace the thermal decay directly. */
             am_display_sink_t null_sink;
+            unsigned n0, n1, n2, n3;
 
             null_sink.on_line = nullfill_on_line;
             null_sink.on_frame = nullfill_on_frame;
             null_sink.ctx = (void *)0;
-            r_hook = guest_measure_busy(&g_machine, &null_sink, NULL, NULL, NULL);
-        }
-        r_fb = guest_measure_busy(&g_machine, &g_fb_sink, NULL, NULL, NULL);
-        r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
-                                   audio_drain_cb, &g_audio);
 
-        uart0_puts("[R-PO] busy real-time ratio x100:  none=");
-        put_dec((uint64_t)r_none);
-        uart0_puts("  +hook(no copy)=");
-        put_dec((uint64_t)r_hook);
-        uart0_puts("  +fb=");
-        put_dec((uint64_t)r_fb);
-        uart0_puts("  +fb+audio=");
-        put_dec((uint64_t)r_all);
-        uart0_puts("\n        none should be ~130 (R0435 busy baseline, the\n"
-                   "        control); +fb+audio is the RTF-3 figure: >=125 (1.25x)\n"
-                   "        CLOSES RTF-3, <125 SUSPENDS it and opens E1. A 0 means\n"
-                   "        the run did not complete its 20 lines (send the capture).\n");
+            n0 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            r_hook = guest_measure_busy(&g_machine, &null_sink, NULL, NULL, NULL);
+            n1 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            r_fb = guest_measure_busy(&g_machine, &g_fb_sink, NULL, NULL, NULL);
+            n2 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
+                                       audio_drain_cb, &g_audio);
+            n3 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+
+            uart0_puts("[R-PO] thermal control - none x4 (run order): ");
+            put_dec((uint64_t)n0);
+            uart0_putc(' ');
+            put_dec((uint64_t)n1);
+            uart0_putc(' ');
+            put_dec((uint64_t)n2);
+            uart0_putc(' ');
+            put_dec((uint64_t)n3);
+            uart0_puts("\n        if these DECAY, the drops are heat, not the sink;\n"
+                       "        if FLAT (~125), the sink costs below are real.\n");
+            uart0_puts("[R-PO] config vs its PRECEDING none (thermal-matched):\n");
+            uart0_puts("        +hook(no copy)=");
+            put_dec((uint64_t)r_hook);
+            uart0_puts(" (vs none ");
+            put_dec((uint64_t)n0);
+            uart0_puts(")   +fb=");
+            put_dec((uint64_t)r_fb);
+            uart0_puts(" (vs none ");
+            put_dec((uint64_t)n1);
+            uart0_puts(")   +fb+audio=");
+            put_dec((uint64_t)r_all);
+            uart0_puts(" (vs none ");
+            put_dec((uint64_t)n2);
+            uart0_puts(")\n        RTF-3 reads +fb+audio vs its none: the DELTA is the\n"
+                       "        Platform Output cost; the ABSOLUTE closes(>=125)/suspends.\n");
+        }
     } else {
         uart0_puts("[R-PO] device init failed - cannot measure (send the capture)\n");
     }
