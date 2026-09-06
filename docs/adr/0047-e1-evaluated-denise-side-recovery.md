@@ -1,12 +1,18 @@
 # ADR-0047 — E1 evaluated: next-event scheduling is not the lever; the real-time recovery after Platform Output is Denise-side and output-side
 
-- **Status:** **PROPOSED — attempt 2, 2026-09-06**, after the blind
-  Gate 2 review of attempt 1 (FAIL: B-1..B-3, C-1..C-8, m-1..m-8 —
+- **Status:** **PROPOSED — awaiting Francesco's ratification,
+  2026-09-06.** Two blind Gate 2 reviews (Opus): attempt 1 **FAIL**
+  (B-1..B-3, C-1..C-8, m-1..m-8 —
   `research/Platform_Output_Cost/adr0047_gate2_review.md`), every
-  finding applied below. Awaiting the second blind review, then
-  Francesco's ratification: real-time execution is Historical Fidelity
-  (Manifest §4.5.1) and the authority over it is his (§6.3; Preface,
-  *Human and AI Collaboration*).
+  finding applied; attempt 2 **PASS WITH CONDITIONS** (19/19 resolved,
+  0 blocking, C-1..C-5 and m-1..m-6 —
+  `adr0047_gate2_review_attempt2.md`), every condition and minor applied
+  in this text, with the reviewer's disposition that no third review is
+  needed since none touches a decision, an equivalence argument or a
+  measured number. Real-time execution is Historical Fidelity (Manifest
+  §4.5.1) and the authority over it is his (§6.3; Preface, *Human and AI
+  Collaboration*). At Gate 5 of R0439 the review history moves to that
+  release's `docs/adr_history.md` and this header is cleaned.
 - **Date:** 2026-09-06.
 - **Evaluation it closes:** **E1** (next-event scheduling), the
   Real-Time Fidelity Recovery dossier's Group E
@@ -197,13 +203,13 @@ reference configuration. No other trigger reopens it. (The same event
 is the trigger of the unprofiled-40% residual in Consequences; they are
 one event, recorded twice on purpose.)
 
-### D2 — Denise's out-of-window fast path: ADR-0042's gate extended to steps 4-5
+### D2 — Denise's out-of-window fast path: ADR-0042's gate extended to steps 4, 5 and 5c
 
 **Lineage.** This is dossier **A1**, extended; and it is the decision
 ADR-0042 D3 already took for steps 1-3 — "one guard over steps 1, 2 and
 3, inside the per-period loop", because under `den_pf_quiet` every
 value those steps would produce is already present — now taken for
-steps 4 and 5 under a wider predicate.
+steps 4, 5 and 5c under a wider predicate.
 
 **Predicate**, evaluated once per tick from the locals `den_tick`
 already computes once per tick (`hstart`, `hstop`, `vertical_open` —
@@ -268,8 +274,9 @@ it) while a per-*CCK* guard is.
 **Shape — decided here, because attempt 1 got it wrong in one clause.**
 Attempt 1 said "sets the hold once", which implies a collapsed loop and
 a second `den_hold` site: that re-adopts **ADR-0042's rejected
-alternative (G) — Gate 2 attempt 1's B-3 — "nothing moves above the
-loop"**, and the engine records its four objections in place (a second
+alternative (G), "a single gated clock ABOVE the loop"** — Gate 2
+attempt 1's B-3, rejected by D3's own rule "*nothing moves above the
+loop*" — and the engine records its four objections in place (a second
 spelling of node0071's rule, a fourth `den_spr` assignment, a second
 `den_hold` site, a third `clxdat` writer). This ADR names that
 alternative and answers the four, one by one, with the shape it
@@ -277,7 +284,7 @@ decides:
 
 > **hoist only the predicate; keep the four-iteration loop, the single
 > guarded three-store block and the single `den_hold = rgb;` site; gate
-> only the *computation* of steps 4 and 5.** Per period, when the
+> only the *computation* of steps 4, 5 and 5c.** Per period, when the
 > predicate holds: `in_window = 0; code = 0; rgb = den_color[0];
 > merged = rgb; present = 0;` — then the one store block and the one
 > hold assignment, exactly as today.
@@ -293,6 +300,11 @@ decides:
    of node008F keeps its sole structural guard).
 4. *A third `clxdat` writer?* No — `den_collide` is not called and the
    fast path writes no collision bit (check (14) safe).
+5. And the two checks the four objections do not name are untouched
+   too: (10) (`den_sprites` at exactly one call site) and (12)
+   (`den_collide` at one site, textually after `den_sprites`, inside
+   `den_tick`) — both calls stay at their sites, in the else branch, in
+   the same textual order.
 
 The shape ADR-0042 chose for steps 1-3 is kept for steps 4-5. **The
 collapsed-loop variant is rejected** (Alternatives, A8): it would need
@@ -314,8 +326,10 @@ cycles per colour clock (four iterations of constant assignments, three
 stores, the hold, the bound test) against the measured 70-74 —
 recovering ~5.5% of the run: busy ≈ 1.32×; busy + the present output
 ≈ 1.22×, **below the line**. D2 alone does not reach 1.25× with output;
-D2 and D3 together are projected to (≈ 1.30×). That is why D5 fixes
-the order and why D3 is not optional.
+D2 and D3 together are projected to **≈ 1.32×** (D2's ~1.66 s plus
+D3's ~2.24 s copy off the 32.76 s output run, the audio tap's ~0.28 s
+remaining: 28.9 s). That is why D5 fixes the order and why D3 is not
+optional.
 
 **Register-list correction (ADR-0042 D2).** ADR-0042 D2's
 "not invalidated" list carries DIWSTRT/DIWSTOP with the reason "read
@@ -328,7 +342,7 @@ already has.
 Implemented by **R0439**, an RTF release under the Custom Chipset
 milestone's real-time-fidelity track, as the **amendment to ADR-0042**
 (a D3' guard) that release writes, with ADR-0042 D4's proof shape: the
-fifteen Denise-state goldens reproduced byte for byte, the frozen R0362
+twenty-four Denise-state goldens reproduced byte for byte, the frozen R0362
 and busy guests bit-identical, a per-line comparison of the Display
 Representation between gated and ungated builds over one PAL frame at
 two DIWSTRT settings (the dossier's own instrument for A1), a structural
@@ -377,7 +391,7 @@ Output line budget" has ever been defined numerically anywhere in the
 repository, so the trigger cannot be declared exceeded against it
 (§7.2). The condition actually met is the one measured: **busy + output
 below the 1.25× criterion on the reference configuration, with Core 0's
-video cost — Denise 42.6% of the run plus the ~6% copy — the reason.**
+video cost — Denise 42.7% of the run plus the ~6% copy — the reason.**
 Defining the line budget (a per-line figure against the 63.9 µs PAL
 line) is the display release's ADR's charge, as C-DN8's owner.
 
@@ -392,9 +406,9 @@ disposition (C-DN8's remedy clause excludes the model side; D3 is its
 disposition). It is recorded here as its **own question, Q-DN-COST**,
 with its own trigger: **D2 and D3 delivered and measured, and busy +
 output on the reference configuration still below 1.25×** — or at the
-line, where Francesco's margin decision (findings.md, the ruling: "no
-margin revisitation now; at the line it becomes an open recorded
-decision") is taken first. If triggered, it opens as its own release
+line, where Francesco's margin decision (findings.md, the ruling — no
+margin revisitation now; if the re-measure lands at the line the margin
+is an open, recorded decision then) is taken first. If triggered, it opens as its own release
 with its own ADR. Nothing in the pipeline changes under this ADR.
 
 ### D5 — The closure rule is unchanged, and the order is fixed
@@ -455,15 +469,22 @@ these releases.
 
 - **E1 is closed as evaluated and not adopted**; the milestone
   proposal's "Outside the three" section and the dossier's Group E are
-  annotated to this ADR at ratification; the Roadmap's mention of E1 as
-  the structural follow-on is discharged by this record.
+  annotated to this ADR at ratification; the Roadmap carries no mention
+  of E1 (checked, v1.3 and v1.4) — E1 exists only in the RTF research
+  record — so no Roadmap edit is owed by this ADR.
 - **R0439 opens** (Denise out-of-window fast path; ADR-0042 amendment,
   including the D2 register-list row; RTF track). **The display/pacing
   release** carries D3 as a stated charge in its Gate 0, with the
-  ADR-0044 D5 amendment named. **C-DN8** is marked fired — in the
-  conventions register **and in ADR-0037's own convention table, in
-  place** (the practice R0428 and R0433 followed) — with D3 as its
-  disposition and the line-budget definition as its owner's charge.
+  ADR-0044 D5 amendment named. **C-DN8** is marked fired **at
+  ratification** — in the conventions register **and in ADR-0037's own
+  convention table, in place** (the practice R0428 and R0433 followed)
+  — with D3 as its disposition and the line-budget definition as its
+  owner's charge; **and its trigger text is amended in place at the
+  same time**, because the condition actually met is not the one the
+  row states: "*trigger (amended by ADR-0047): busy + output below the
+  1.25× criterion on the reference configuration, Core 0's video cost
+  the cause; the numeric per-line budget the original trigger named was
+  never defined and remains owed by the owner*".
 - **RTF-3 stays open** until D5's rule is met.
 - **Two residuals, each with an owner and a trigger (live register):**
   - *The ~40% of the busy run outside the nine engines* (CPU model,

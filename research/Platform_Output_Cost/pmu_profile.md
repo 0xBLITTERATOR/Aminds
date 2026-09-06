@@ -151,7 +151,7 @@ not literally zero**.
 
 | engine | raw cyc/CCK | net cyc/CCK | net ns/CCK | % of instrumented run (printed) | % of the UNinstrumented run (30.245 s × 1.495 GHz ≈ 45.2e9 cycles; the session-1 column was first computed against 45.4e9 — ≤0.5% relative — and is restated here on the single denominator both sessions now share) |
 |---|---:|---:|---:|---:|---:|
-| **den** | 150.009 | **141.009** | **94.0** | **39.2%** | **41.9%** |
+| **den** | 150.009 | **141.009** | **94.0** | **39.2%** | **42.0%** |
 | aud | 35.567 | 26.567 | 17.7 | 7.4% | 7.9% |
 | bpl | 29.935 | 20.935 | 14.0 | 5.8% | 6.2% |
 | cia (E block) | 14.978 | 5.978 | 4.0 | 1.7% | 1.8% |
