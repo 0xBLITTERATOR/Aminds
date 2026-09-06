@@ -26,8 +26,9 @@ presence), identical CLXDAT between any two ticks, identical HAM hold,
 identical publication at every `hpos == 0`, identical sprite converter
 state. The decision's substance is ADR-0047 D2 (ratified); this record
 grounds every premise D2 rests on against the Authorized Technical
-Ground Truth and the model, and finds one erratum in the ADR's
-alternatives text on the way.
+Ground Truth and the model, finds one erratum in the ADR's alternatives
+text on the way (E-1), and one conservatism in the ratified predicate
+(F-OW9).
 
 ## Sources, two families
 
@@ -305,6 +306,24 @@ windows") and Figure 3-24 (the displayed span is the window's, inside a
 wider fetch). ADR-0037 D8 already forbids a second spelling of V8 = /V7;
 the predicate uses the tick's existing `vertical_open` and the two
 horizontal locals, and never reads DDFSTRT/DDFSTOP.
+
+### F-OW9 — `den_pf_quiet` is conservative in the predicate, not necessary
+
+Read from the code, not assumed: step 4's else branch (`code = 0; rgb =
+den_color[0]`) does not consult `den_pf_quiet`; `b`, `pf1`, `pf2` are
+consumed only inside `in_window` (by `den_colour`); steps 1-3 are gated
+by D3's own `den_pf_quiet` guard and keep running when the flag is 0,
+whatever the fast path does to steps 4-5c. So the equivalence of the
+fast path for steps 4, 5b and 5c needs only `den_spr_quiet` and the
+window half. ADR-0047 D2 ratified the predicate WITH `den_pf_quiet`; it
+is implemented as ratified (conservative in the safe direction — it
+fires less often in the horizontal border, while the serializer
+histories are still draining). Two consequences recorded: (a) widening
+the predicate to `den_spr_quiet && out-of-window` is a follow-on,
+equivalence-preserving by the same proof, owner the RTF track, trigger
+R0439's Gate 4 `den:border` figure short of the class; (b) "drop
+`den_pf_quiet` from the predicate" is NOT a mutation any golden can
+catch, because it is equivalent — Gate 3 must not list it as one.
 
 ### E-1 — Erratum in ADR-0047 A3 (annotated in place)
 

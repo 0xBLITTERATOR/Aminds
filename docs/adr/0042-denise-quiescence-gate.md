@@ -52,6 +52,13 @@
   node0025, node00BE, node00C7 via F-DN17, F-DN4, F-CX2, F-DS8); the
   model's own ratified engine as the object of the equivalence.
   Emu68/WinUAE not consulted.
+- **Amended by R0439 (ADR-0047 D2, ratified 2026-09-06) — D3' below,
+  drafted 2026-09-06, PENDING R0439's Gate 2 (blind Opus, the Denise
+  owner's review) and its Gate 3; the D3 sentence "nothing moves above
+  the loop" and D2's DIWSTRT/DIWSTOP row are amended in place and dated.
+  Gate 0 record: `releases/R0439_Denise_Out_Of_Window_Fast_Path/docs/
+  research_gate0.md` — F-OW1–F-OW9, E-1.** Until R0439 freezes, the
+  ratified text is D1–D5 as they stand; D3' is a proposal inside them.
 
 ## Context
 
@@ -170,7 +177,12 @@ predicate holds).
   no check is needed; while it is 0 the ungated path runs, always safe.
 - **Not invalidated, with the reason (F-DQ2/F-DQ3):** BPLCON0 (BPU,
   HIRES, HOMOD, DBLPF), BPLCON1 (scroll), BPLCON2 (priority),
-  DIWSTRT/DIWSTOP (read per period by both paths), COLORxx (the
+  DIWSTRT/DIWSTOP (read per period by both paths — *amended by R0439,
+  D3': read once per colour clock into `hstart`/`hstop` by both paths,
+  as they always were, and now also GATING the out-of-window fast path
+  through the same two locals; no invalidation is needed because the
+  predicate is evaluated at exactly the resolution the window compare
+  already has*), COLORxx (the
   playfield skip path reads `den_color[0]` per period — C-DN1's timing
   exactly), CLXCON (read per period by `den_collide`'s closed form),
   CLXDAT reads (the OR re-applies at the next in-window period —
@@ -182,7 +194,12 @@ predicate holds).
 Nothing moves above the loop; `hstart`, `hstop`, `vertical_open` and
 the four locals are computed as today, and the window test stays the
 per-period one (no second spelling of node0071's rule, no third caller
-of `bpl_vertical_open` — check 6). Per period q:
+of `bpl_vertical_open` — check 6). *Amended by R0439 (D3'): ONE thing
+is now computed above the loop — the out-of-window fast predicate,
+from those same three locals and the two quiescence flags, nothing
+else; the per-period window test stays exactly where it is, in the
+loop's full branch, and the window compare keeps ONE spelling by moving
+into a two-caller helper (D3').* Per period q:
 
 ```c
 /* step 1-2: serializers, history, tap */
@@ -233,6 +250,122 @@ the hold — against six serializer taps, the colour selection, eight
 converter steps, the merge and the fifteen-bit test. Every skipped step
 is one whose output under the predicate is a constant the kept steps
 write.
+
+### D3' — R0439 (ADR-0047 D2): the out-of-window fast path — D3's guard extended to steps 4, 5 and 5c
+
+*Drafted 2026-09-06; pending R0439's Gate 2 and Gate 3. The decision's
+substance is ADR-0047 D2 (ratified); this section is its transcription
+into this ADR, with the Gate 0 grounds of R0439 (F-OW1–F-OW9).*
+
+**What is measured (the reason, in one line).** On the busy guest
+Denise costs 70 net cycles per colour clock with the vertical window
+closed and 74 in the horizontal border — 9.0% of the run on colour
+clocks where steps 4, 5 and 5c produce constants — against 194 inside
+the window (`research/Platform_Output_Cost/pmu_profile.md`, session 2).
+
+**The predicate**, evaluated once per tick, after `hstart`, `hstop`
+and `vertical_open` are computed and before the loop:
+
+```c
+/* R0439 (ADR-0042 D3', ADR-0047 D2): no hires period of this colour
+ * clock is inside the display window, and both quiescence flags hold. */
+fast = chipset->den_pf_quiet != 0u && chipset->den_spr_quiet != 0u
+       && !den_in_window(vertical_open, (uint16_t)(2u * timing->hpos), hstart, hstop)
+       && !den_in_window(vertical_open, (uint16_t)(2u * timing->hpos + 1u), hstart, hstop);
+```
+
+`den_in_window(vertical_open, p, hstart, hstop)` is a new `static
+inline` helper carrying THE window compare — `vertical_open && p >=
+hstart && p < hstop` — spelled ONCE in the file and called from exactly
+two sites: step 4's per-period test (which becomes a call, same
+operands, same result) and the predicate. This is how D3's "no second
+spelling" rule survives a second reader of the same rule: the rule
+moves, it is not copied (ADR-0037 D8's discipline; structural check
+(16) pins it — D5 addendum).
+
+**The shape — D3's own, extended.** The loop keeps its four
+iterations, the single guarded three-store block and the single
+`den_hold = rgb;` site. Per period q:
+
+```c
+/* steps 1-3: unchanged - D3's den_pf_quiet guard */
+if (fast) {
+    /* R0439: steps 4, 5 and 5c produce constants here - F-OW1..F-OW3 */
+    in_window = 0;
+    code = 0u;
+    rgb = chipset->den_color[0];
+    merged = rgb;
+    present = 0u;
+} else {
+    /* steps 4, 5b, 5c exactly as today: */
+    p = ...; in_window = den_in_window(vertical_open, p, hstart, hstop);
+    if (in_window) { rgb = den_pf_quiet ? den_color[0] : den_colour(...); }
+    else           { code = 0u; rgb = den_color[0]; }
+    merged = den_sprites(chipset, q, p, in_window, rgb, code, pf1, pf2, &present);
+    den_collide(chipset, code, present, in_window);
+}
+/* step 6 and den_hold: unchanged - the ONE guarded store block (check 8),
+   den_hold = rgb at its ONE site (check 11) */
+```
+
+`den_sprites` and `den_collide` keep their single call sites, in the
+same textual order, inside the full branch (checks (10), (12)). Nothing
+in the `hpos == 0` publication block changes. The two end-of-tick
+re-derivations are untouched and are provable no-ops under the
+predicate (both flags are 1 and `den_tick` only ever sets them —
+D2, check (15)).
+
+**Why each skipped step's output is the constant written (the proof,
+in D4's form; the grounds are R0439's F-OW1–F-OW5):**
+
+- *Step 4.* `in_window` is 0 for every period by the predicate's
+  window half; the full path's else branch gives `code = 0, rgb =
+  den_color[0]` — F-DN4/F-OW1 (node0067, node004C, node0095/0096).
+  `den_colour` is not reached, so HAM, EHB, dual-playfield priority and
+  transparency cannot participate; `pf1`, `pf2` stay 0.
+- *Step 5b.* Under `den_spr_quiet` `den_sprites` returns as its first
+  statement with `present = 0` and `rgb` unchanged (D3 above), reading
+  no sprite state. **The sprite half of the predicate is load-bearing on
+  its own** (F-OW2): without it the converters would shift and the
+  presence byte would be recorded "window or not" (C-DS4) — sprites are
+  not *displayed* outside the window (F-DS7: node006F, node00B4,
+  node01CD), but their state and presence move there.
+- *Step 5c.* `den_collide` returns before its closed form because it is
+  confined to in-window periods — C-CX1 (ADR-0039 D3) — and every period
+  is out-of-window. **NOT because `code` and `present` are 0**: D1's C-6
+  records that the closed form sets CLXDAT `PF1_PF2` on every in-window
+  period of the default machine. **The window half of the predicate is
+  load-bearing on its own** (F-OW3), and may not be relaxed while the
+  quiescence half is kept.
+- *Step 6 and the hold.* Written by the same code as today:
+  `(COLOR00, 0, 0)` and `den_hold = COLOR00` — which is what the full
+  path holds in the border (node008F's hold across the border, C-DN2 as
+  refined by C-DS9).
+- *One COLOR00 for the four periods.* `den_color[]` has exactly two
+  writers — `am_chipset_reset` and `am_chipset_custom_write`, the one
+  path a CPU write and a Copper MOVE (`cop_execute` →
+  `am_chipset_custom_write_offset`) both take — and ADR-0015 D4's
+  per-CCK order runs every in-tick writer before `den_tick` and the
+  CPU's granted access after it (F-OW4). No writer lands between two
+  periods of one tick; the granularity is per colour clock, exactly
+  C-DN1's per-period timing at the resolution a colour clock has. A
+  per-*line* sweep would not be equivalent (ADR-0047 A3, with E-1's
+  correction) and is not what this decides.
+- *`den_pf_quiet` in the predicate is conservative, not necessary*
+  (F-OW9): steps 4-5c's constants do not depend on it — steps 1-3 are
+  D3's guard's business and keep running when it is 0. It is kept
+  because ADR-0047 D2 ratified it so; widening the predicate to
+  `den_spr_quiet && out-of-window` is a recorded follow-on (owner: the
+  RTF track; trigger: R0439's Gate 4 border figure short of the class),
+  equivalence-preserving by the same proof, and NOT a mutation any
+  golden can catch — Gate 3 must not list it as one.
+
+**Bound and expectation.** ≤ 9.0% of the busy run (the two classes'
+whole cost); projection ~5.5% (the loop kept: four iterations of
+constant assignments, three stores, the hold, the bound test — 25-30
+cycles per colour clock against 70-74). Not a pass criterion (D5's
+obligation 8, unchanged in spirit): the target figure is measured with
+the per-class PMU image and recorded.
 
 ### D4 — The proof: equivalence at every instant, and the Denise-state golden
 
@@ -371,6 +504,71 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
     neither invariant sees it); the
     `den_sprites` skip returning `merged` from a stale `sprite_rgb`
     instead of `rgb` (a sprite colour over an idle line).
+
+**R0439 addendum to D5 (D3' — pending Gate 2/3):**
+
+*Files:* `src/machine/am_chipset.c` only for the engine — the
+`den_in_window` helper (new, `static inline`, beside `den_tick`), step
+4's per-period test becoming a call, the predicate above the loop, the
+`fast` branch in the loop, the D3 banner comment amended; **no new
+field** in `am_chipset_t` (the predicate is a local) — `sizeof
+(am_machine_t)` unchanged, the `src/hal/rpi4` figure not touched,
+stated not assumed; `tests/machine/test_denise_quiescence.c` (new
+scenarios below, generator mode unchanged); `tests/machine/frozen/`
+(the new scenarios' goldens, commit 1 from the unmodified engine);
+`tests/check_denise_structure.sh` — **a SIXTEENTH check**: `p >=
+hstart && p < hstop` (the window compare) is spelled exactly once in
+the file, inside `den_in_window`; `den_in_window(` has exactly two call
+sites, both inside `den_tick`; `fast =` is assigned exactly once in
+`den_tick` and its expression names `den_pf_quiet`, `den_spr_quiet` and
+`den_in_window` and no register; the fifteen existing checks pass
+unchanged (check (6)'s research-block exclusion included); this ADR,
+ADR-0047's header (cleaned at Gate 5), the release folder, the live
+register. **No other file.**
+
+*Scenarios added to D4's list (goldens from the unmodified engine):*
+(ix) the busy guest's own display (DIWSTRT `$2C81`, DIWSTOP `$2CC1`, one
+lores bitplane, the Copper list moving COLOR00 at line starts, one
+audio channel — the frozen busy guest itself, run one PAL frame after
+its display opens); (x) the same display at a second window with both
+horizontal edges on the OTHER period pair (an even HSTART, an odd
+HSTOP — e.g. DIWSTRT `$3C70`, DIWSTOP `$1CD1`) so the fast predicate's
+two lores positions are each exercised at both edges; (xi) a Copper
+MOVE to COLOR00 landing at a colour clock in the horizontal border and
+one in a vertically-closed line — the granularity witness (F-OW4): the
+next period's unit carries the new colour in both builds; (xii) a
+sprite live in the border with the playfield quiet — armed, matched
+at an HSTART outside the window, run through its sixteen bits: the fast
+path must NOT fire (`den_spr_quiet` = 0), the presence bits appear in
+`den_spr` in the border in both builds (C-DS4), no colour changes
+(F-DS7). D4's per-line publication record already carries the Display
+Representation of every line; over scenarios (ix) and (x) it IS the
+dossier's "per-line memcmp of the Display Representation between gated
+and ungated builds over one PAL frame at two DIWSTRT settings".
+
+*Obligations added:* (11) the four new goldens reproduced byte for
+byte, and D4's twenty-four unchanged; (12) obligation 2's invariants
+re-run on (ix)–(xii) unchanged; (13) the sixteenth check; (14) the
+host figure before/after on the busy guest (`busy68k`, `timed68k`
+Release), recorded, not a criterion; (15) the target figure: the
+per-class PMU image (`build-rpi4-pmu`), `den:vclosed` and `den:border`
+before/after, plus the `none` busy ratio — Francesco's session, ONE
+boot, and ADR-0047 D5's re-measure step.
+
+*Mutations Gate 3 must catch:* the sprite half dropped from the
+predicate (xii: presence bits lost in the border); the window half
+dropped (any in-window scenario: colour, code and CLXDAT diverge —
+ADR-0042 D1's C-6 bit no longer set); the `2·hpos+1` position dropped
+(x: the odd-HSTART edge period wrong for one period per line); `den_hold`
+not written on the fast branch (a HAM line after a border — C-DN2); the
+predicate evaluated per period from `p` (no golden fails — caught by
+check (16)'s "assigned once, above the loop" and by the host figure);
+the store block or the hold duplicated in the fast branch (checks (8),
+(11)); `den_sprites`/`den_collide` called in the fast branch (no golden
+fails — the figure regresses; check (10)/(12) still pass — recorded as a
+performance-only mutation, caught by obligation 14's before/after).
+**Not a mutation:** `den_pf_quiet` dropped from the predicate (F-OW9 —
+equivalent by proof; no golden can or should catch it).
 
 ## Alternatives considered and rejected
 

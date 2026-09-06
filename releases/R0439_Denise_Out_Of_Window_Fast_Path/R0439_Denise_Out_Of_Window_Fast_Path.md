@@ -1,6 +1,6 @@
 # R0439 — Denise out-of-window fast path (RTF track, ADR-0047 D2)
 
-**Status:** **PLANNED — Gate 0 in progress, opened 2026-09-06** by
+**Status:** **PLANNED — Gates 0 and 1 complete, Gate 2 (blind Opus) in progress; opened 2026-09-06** by
 ADR-0047's ratification ("R0439 è autorizzato ad aprirsi"). **Milestone:**
 Custom Chipset — the Real-Time Fidelity Recovery track (RTF-3 open;
 this is the first release of ADR-0047's recovery order, D5). **Design
@@ -116,9 +116,12 @@ Unchanged.
 
 ## Gate plan
 
-- **Gate 0 (2026-09-06, in progress):** `docs/research_gate0.md`.
-- **Gate 1:** ADR-0042 D3' amendment drafted (in place, marked as
-  R0439's, pending Gate 2); `specs/denise_out_of_window_fast_path.md`.
+- **Gate 0 (2026-09-06, complete):** `docs/research_gate0.md` — 55/746
+  nodes dispositioned, three figures dispositioned (two opened), F-OW1–
+  F-OW9, erratum E-1 annotated in ADR-0047 A3.
+- **Gate 1 (2026-09-06, complete):** ADR-0042 D3' drafted in place
+  (header, D2 row, D3 sentence, D3', D5 addendum — marked R0439's,
+  pending Gate 2); `specs/denise_out_of_window_fast_path.md`.
 - **Gate 2:** blind Opus (Denise owner's review).
 - **Gate 3:** Opus, on a release branch, goldens first.
 - **Gate 4:** independent verify; host figure; bounds audit.
