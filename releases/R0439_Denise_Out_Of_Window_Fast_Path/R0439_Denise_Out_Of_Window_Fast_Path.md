@@ -1,6 +1,6 @@
 # R0439 — Denise out-of-window fast path (RTF track, ADR-0047 D2)
 
-**Status:** **PLANNED — Gates 0 and 1 complete, Gate 2 (blind Opus) in progress; opened 2026-09-06** by
+**Status:** **IN PROGRESS — Gates 0-2 complete, Gate 3 (Opus, release branch) in progress; opened 2026-09-06** by
 ADR-0047's ratification ("R0439 è autorizzato ad aprirsi"). **Milestone:**
 Custom Chipset — the Real-Time Fidelity Recovery track (RTF-3 open;
 this is the first release of ADR-0047's recovery order, D5). **Design
@@ -129,6 +129,7 @@ Unchanged.
   (header, D2 row, D3 sentence, D3', D5 addendum — marked R0439's,
   pending Gate 2); `specs/denise_out_of_window_fast_path.md`.
 - **Gate 2 (2026-09-06, in progress):** attempt 1 blind Opus — FAIL, no design fault: 3 blocking (a corpus silence the corpus contradicts — node015A/015B; check (16)'s count wrong by one; scenario (x)'s HSTOP past the line, two mutations attributed to the wrong scenario), 9 conditions, 10 minor — all applied; `docs/gate2_review_attempt1.md`. Attempt 2 blind Opus — FAIL: 2 new blocking (the position-drop mutations had no witness in (ix) — `den_pf_quiet` is 0 there, measured by the reviewer's probe; scenario (xiii) added as the witness; the register-sweep enumeration written from memory, corrected from the output), 6 conditions, 6 minor — all applied; `docs/gate2_review_attempt2.md`. Attempt 3 blind Opus, narrow — FAIL: 2 blocking, both citation-class (F-OW6's "23.9% × 74" account of the 5.24% was false — it gives 5.27; the Copper wake/slot rule was attributed to ADR-0036 D8, the blitter's BFD decision, instead of ADR-0027 D3/D4), 2 conditions ((xiii) must state CLXCON = 0 and borrow only the per-clock read; obligation 12 → (ix)–(xiii)), 8 minor — all applied; `docs/gate2_review_attempt3.md`. **The reviewer's disposition: no fourth blind review, provided the author verifies the two repairs against the sources and records it — done, recorded at the end of `gate2_review_attempt3.md` (the two divisions recomputed: 5.2347% / 5.2367%; ADR-0036 D8's title and ADR-0027 :129/:155/:220-226 read). Gate 2 carried to Francesco with this history.**
-- **Gate 3:** Opus, on a release branch, goldens first.
+- **Gate 2 — closed 2026-09-06:** no new ADR (the substance is ADR-0047 D2, ratified, which delegated only the transcription to this release); the transcription blind-reviewed three times, every finding applied, the last two blockers verified against the sources by the author and recorded; carried forward without a ratification pause (nothing here is a new ADR or a bare-metal step).
+- **Gate 3 (2026-09-06, in progress):** Opus (`gate-new-mechanism-implementation`), branch `release/r0439-denise-out-of-window-fast-path` cut at 91c82af; commit 1 the five goldens from the unmodified engine, commit 2 the engine change + check (16); mutations; host figure. Notes: `docs/gate3_implementation_notes.md`.
 - **Gate 4:** independent verify; host figure; bounds audit.
 - **Gate 5:** freeze; merge; target hand-off (Francesco's session).

@@ -22,7 +22,7 @@ cleanly when a release reaches that step.**
 ## 1. Where the work stands
 
 > **R0439 (Denise out-of-window fast path — ADR-0047 D2, the RTF
-> track) — OPEN: Gates 0-1 complete; Gate 2 — three blind Opus attempts, all FAIL on artefact statements (no design fault: the equivalence re-traced and probe-measured each time), all findings applied, the third narrow and closed with the author's recorded source verification; opened 2026-09-06** by ADR-0047's
+> track) — OPEN: Gates 0-1 complete; Gate 2 — three blind Opus attempts, all FAIL on artefact statements (no design fault: the equivalence re-traced and probe-measured each time), all findings applied, the third narrow and closed with the author's recorded source verification — no new ADR (substance = ADR-0047 D2, ratified); **Gate 3 in progress (Opus, release branch cut at 91c82af)**; opened 2026-09-06** by ADR-0047's
 > ratification. **How we got here, in one paragraph:** RTF-3's closure
 > condition was measured with Platform Output on the board (research/
 > Platform_Output_Cost): busy+output 1.16× < 1.25× with the shippable
