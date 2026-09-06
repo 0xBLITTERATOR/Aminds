@@ -208,3 +208,14 @@ Both are surfaced; neither is chosen here. The rule opened E1 evaluation,
 and E1 evaluation needs the PMU profile — so the per-engine PMU profiling
 instrument (previously the parallel hedge) is now on the critical path and
 is built next.
+
+### Reproduction (2026-09-06, second boot)
+
+An independent second boot on the same config reproduced the re-measure
+exactly: cold start 35.5 C (vs 43.8 C the first time), `throttled=0x0`
+throughout, `none` x4 = 125 125 125 125, `+hook=125`, `+fb=118`,
+`+fb+audio=117`, **`+fbeff=117`, `+fbeff+audio=116`** — the same steps
+(26,885,971) and CCK (134,784,170), wall times within 0.1%. The rule's
+outcome (E1 evaluation open) rests on two boots, not one, and the 8 C
+difference in starting temperature moved nothing — the sink cost is not
+thermal.
