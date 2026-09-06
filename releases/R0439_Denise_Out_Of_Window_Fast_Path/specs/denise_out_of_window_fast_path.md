@@ -168,12 +168,17 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
   WAIT/MOVE pairs, **in this list order** (the Copper restarts from
   COP1LC each vertical blank and a WAIT for a line already passed is
   never satisfied): first WAIT (line `$20`, hpos `$40` — vertical window
-  closed) then MOVE COLOR00; then the existing `$40`, `$50` pairs; then
-  WAIT (line `$60`, hpos `$E2` = 226, **a border clock — hpos `$E0` =
-  224 is the split clock, not the border**) then MOVE COLOR00; then
-  `$70` … `$F0`; then the wait-forever pair. The datum is the LANDING
-  clock, not the WAIT clock. `cop_tick`'s sequence (ADR-0036 D8, the
-  slot rule): the satisfied WAIT turns WAITING into WAKEUP and, in the
+  closed) then MOVE COLOR00; then the existing `$40`, `$50` pairs; then —
+  **replacing the guest's own line-`$60`/hpos-0 pair** — WAIT (line
+  `$60`, hpos `$E2` = 226, **a border clock — hpos `$E0` = 224 is the
+  split clock, not the border**) then MOVE COLOR00; then `$70` … `$F0`;
+  then the wait-forever pair. The datum is the LANDING
+  clock, not the WAIT clock. `cop_tick`'s sequence (**ADR-0027 Decision 3's
+  even-slot class and Decision 4's WAIT semantics** — "on satisfy: one
+  WAKEUP slot claim … the wake-up claims the FIRST eligible slot
+  at-or-after satisfaction", F-CP1; ADR-0036 D8 adds only the blitter's
+  BFD gate, which this scenario does not exercise): the satisfied WAIT
+  turns WAITING into WAKEUP and, in the
   same tick if the slot is CPU-eligible and unclaimed (hpos 226 is even
   and in the border — it is), the **wake consumes that slot** and the
   state becomes FETCH1; the two words are then fetched on the **next two
@@ -188,8 +193,10 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
   the other way round.
 - **(xii) a sprite in the border, playfield quiet.** DIWSTRT/DIWSTOP as
   (ix); DMACON DMAEN|COPEN — **sprite DMA off**: the sprite is armed
-  manually (node00C7's manual mode, as `setup_spridle` does,
-  `test_denise_quiescence.c:952`; with SPREN on and SPR0PT unset the
+  manually (node00C7's manual mode, as scenario (iv) does —
+  `setup_spridle`, `test_denise_quiescence.c:952`, writes no DMACON, and
+  `script_sprarm`, `:976`, arms by register with `arm_sprite`; with SPREN
+  on and SPR0PT unset the
   DMA-fetched control pair would rewrite SPRxPOS/SPRxCTL and disarm the
   channel — F-DS1); **BPLEN off and BPU 0** — the playfield
   flag stays 1 **because `den_load` never runs** (no BPL1DAT write; no
@@ -202,14 +209,25 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
   `den_spr` bit 0 set in **thirty-two consecutive `den_spr` entries**
   (the buffer is per hires period: sixteen lores positions from 40, two
   periods each), `den_line` unchanged (COLOR00 — clipped, F-DS7),
-  `clxdat` unchanged (out of window, C-CX1); `den_spr_quiet` = 0 for the
-  line, so the fast path does not fire.
+  `clxdat` unchanged (out of window, C-CX1); `den_spr_quiet` = 0 **from
+  the arming write to the end of that line** (before the write it is 1
+  and the fast path fires on the line's earlier out-of-window clocks,
+  correctly — the golden shows exactly that), so on the sprite's clocks
+  the fast path does not fire.
 - **(xiii) the split-clock witness.** `setup_idle`'s stage
   (`test_denise_quiescence.c:811` — no bitplane, no sprite: both
   quiescence flags 1 for the whole line) plus DIWSTRT `$2C81` / DIWSTOP
-  `$2CC1`, and CLXDAT **read at every colour clock** of one line inside
-  the vertical window (`script_clxidle`'s `chip_clx` idiom, `:1082` —
-  the read-clears rule makes the per-clock collision write observable).
+  `$2CC1`, **CLXCON left at its reset value 0** (`am_chipset_reset`,
+  C-CX4 — the operand the whole expectation rests on: the closed form
+  writes `PF1_PF2` on every in-window period iff `((CLXCON >> 6) &
+  CLXCON & $3F) == 0`), and CLXDAT **read at every colour clock** of one
+  line inside the vertical window — (xiii) borrows **only**
+  `script_clxidle`'s per-clock `chip_clx(m)` read (`:1082`), **not** its
+  CLXCON walk (that script rewrites CLXCON every clock; copying it would
+  not produce the record below). The read-clears rule makes the
+  per-clock collision write observable, and the MODE_REGISTER driver's
+  order (script, `elapse1`, sample) gives each recorded `clxdat` exactly
+  one colour clock.
   Expected in the unmutated build: the per-clock `clxdat` record reads
   `$0001` on hpos 64 through 224 and `$0000` outside. hpos 64 (p0 = 128
   out, p1 = 129 in) and hpos 224 (p0 = 448 in, p1 = 449 out) are the two
@@ -219,7 +237,9 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
   the fast path on a split clock and the golden's `$0001` becomes
   `$0000`. This is the ONLY witness the two position mutations and the
   window-half mutation have (colour, code and presence cannot diverge
-  under them — F-OW3); Gate 2 attempt 2 measured it with a probe.
+  under them — F-OW1's else branch and `den_pf_quiet` shortcut, F-OW2's
+  quiet return; CLXDAT is F-OW3's); Gate 2 attempts 2 and 3 measured it
+  with probes.
 
 ## 3. The sixteenth structural check (`tests/check_denise_structure.sh`)
 

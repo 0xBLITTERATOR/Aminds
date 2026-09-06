@@ -121,13 +121,14 @@ Unchanged.
 
 ## Gate plan
 
-- **Gate 0 (2026-09-06, complete):** `docs/research_gate0.md` — 55/746
-  nodes dispositioned, three figures dispositioned (two opened), F-OW1–
-  F-OW9, erratum E-1 annotated in ADR-0047 A3.
+- **Gate 0 (2026-09-06, complete):** `docs/research_gate0.md` — 61 + 18
+  = 79 of 746 nodes dispositioned across the two sweeps (phrase, bare
+  pattern; register names), three figures dispositioned (two opened),
+  F-OW1–F-OW9, erratum E-1 annotated in ADR-0047 A3.
 - **Gate 1 (2026-09-06, complete):** ADR-0042 D3' drafted in place
   (header, D2 row, D3 sentence, D3', D5 addendum — marked R0439's,
   pending Gate 2); `specs/denise_out_of_window_fast_path.md`.
-- **Gate 2 (2026-09-06, in progress):** attempt 1 blind Opus — FAIL, no design fault: 3 blocking (a corpus silence the corpus contradicts — node015A/015B; check (16)'s count wrong by one; scenario (x)'s HSTOP past the line, two mutations attributed to the wrong scenario), 9 conditions, 10 minor — all applied; `docs/gate2_review_attempt1.md`. Attempt 2 blind Opus — FAIL: 2 new blocking (the position-drop mutations had no witness in (ix) — `den_pf_quiet` is 0 there, measured by the reviewer's probe; scenario (xiii) added as the witness; the register-sweep enumeration written from memory, corrected from the output), 6 conditions, 6 minor — all applied; `docs/gate2_review_attempt2.md`. Attempt 3 (narrow: the D5 addendum's scenarios and mutations, spec §2.1, the A-i paragraph, the condition edits) pending.
+- **Gate 2 (2026-09-06, in progress):** attempt 1 blind Opus — FAIL, no design fault: 3 blocking (a corpus silence the corpus contradicts — node015A/015B; check (16)'s count wrong by one; scenario (x)'s HSTOP past the line, two mutations attributed to the wrong scenario), 9 conditions, 10 minor — all applied; `docs/gate2_review_attempt1.md`. Attempt 2 blind Opus — FAIL: 2 new blocking (the position-drop mutations had no witness in (ix) — `den_pf_quiet` is 0 there, measured by the reviewer's probe; scenario (xiii) added as the witness; the register-sweep enumeration written from memory, corrected from the output), 6 conditions, 6 minor — all applied; `docs/gate2_review_attempt2.md`. Attempt 3 blind Opus, narrow — FAIL: 2 blocking, both citation-class (F-OW6's "23.9% × 74" account of the 5.24% was false — it gives 5.27; the Copper wake/slot rule was attributed to ADR-0036 D8, the blitter's BFD decision, instead of ADR-0027 D3/D4), 2 conditions ((xiii) must state CLXCON = 0 and borrow only the per-clock read; obligation 12 → (ix)–(xiii)), 8 minor — all applied; `docs/gate2_review_attempt3.md`. **The reviewer's disposition: no fourth blind review, provided the author verifies the two repairs against the sources and records it — done, recorded at the end of `gate2_review_attempt3.md` (the two divisions recomputed: 5.2347% / 5.2367%; ADR-0036 D8's title and ADR-0027 :129/:155/:220-226 read). Gate 2 carried to Francesco with this history.**
 - **Gate 3:** Opus, on a release branch, goldens first.
 - **Gate 4:** independent verify; host figure; bounds audit.
 - **Gate 5:** freeze; merge; target hand-off (Francesco's session).

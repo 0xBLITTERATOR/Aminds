@@ -582,7 +582,9 @@ setting ADR-0047 D2's per-line comparison requires (the split-clock
 cases at both edges are (ix)'s); (xi) a Copper
 MOVE to COLOR00 landing at a colour clock in the horizontal border and
 one in a vertically-closed line — the granularity witness (F-OW4): the
-next period's unit carries the new colour in both builds; (xii) a
+MOVE executes inside `cop_tick`, which precedes `den_tick` within the
+colour clock, so the new COLOR00 is read by **the first of that clock's
+four periods** in both builds (the spec derives the landing clock); (xii) a
 sprite live in the border with the playfield quiet — armed, matched
 at an HSTART outside the window, run through its sixteen bits: the fast
 path must NOT fire (`den_spr_quiet` = 0), the presence bits appear in
@@ -590,9 +592,13 @@ path must NOT fire (`den_spr_quiet` = 0), the presence bits appear in
 (F-DS7); (xiii) **the split-clock witness** — an idle Denise (no
 bitplane, no sprite: both quiescence flags 1 for the whole line —
 `setup_idle`'s stage) at the guest's window, DIWSTRT `$2C81` / DIWSTOP
-`$2CC1`, with CLXDAT **read at every colour clock** (`script_clxidle`'s
-`chip_clx` idiom, so the read-clears rule makes the collision write
-observable per clock), one line inside the vertical window: in the
+`$2CC1`, **CLXCON left at its reset value 0** (`am_chipset_reset`,
+C-CX4 — the operand the expectation rests on: the closed form writes
+`PF1_PF2` on every in-window period iff `((CLXCON >> 6) & CLXCON & $3F)
+== 0`), with CLXDAT **read at every colour clock** — borrowing ONLY
+`script_clxidle`'s per-clock `chip_clx` read, not its CLXCON walk — so
+the read-clears rule makes the collision write observable per clock,
+one line inside the vertical window: in the
 unmutated build the per-clock `clxdat` record reads `$0001` on hpos 64
 through 224 and `$0000` outside — hpos 64 (p0 = 128 out, p1 = 129 in)
 and hpos 224 (p0 = 448 in, p1 = 449 out) are the two clocks the window
@@ -612,7 +618,7 @@ within D4's length bound (two PAL frames per scenario), new in kind.
 *Obligations added:* (11) the **five** new goldens reproduced byte for
 byte (twenty-nine in all; the suite header corrected accordingly), and
 D4's twenty-four unchanged; (12) obligation 2's invariants
-re-run on (ix)–(xii) unchanged; (13) the sixteenth check; (14) the
+re-run on (ix)–(xiii) unchanged; (13) the sixteenth check; (14) the
 host figure before/after on the busy guest (`busy68k`, `timed68k`
 Release), recorded, not a criterion; (15) the target figure: the
 per-class PMU image (`build-rpi4-pmu`), `den:vclosed` and `den:border`
@@ -633,10 +639,13 @@ position dropped — **(xiii)**, hpos 64 (p0 = 128 out, p1 = 129 in):
 dropped — **(xiii)**, hpos 224 (p0 = 448 in, p1 = 449 out), the mirror
 case. **In (ix) neither position mutation has a witness**, and the
 reason is recorded: on every open line of a DMA-fed display
-`den_pf_quiet` is 0 at both those clocks (the plane-1 landing clears it
-from hpos ≈ 62 and the serializer drains past hpos 224 — measured by
-Gate 2 attempt 2's probe), so the predicate is false there in both
-builds; under (x)'s aligned window neither has a witness either, which
+`den_pf_quiet` is 0 at both those clocks (the plane-1 landings keep it
+0 from hpos ≈ 62 to the line's end — the serializer is reloaded every
+eight clocks and, once the last word has drained, the six HISTORIES
+still hold (ix)'s fixed non-zero pattern's bits; measured by Gate 2
+attempts 2 and 3's probes, and true of (ix)'s pattern rather than of
+every DMA-fed display — an all-zero pattern lets the flag return to 1
+between fetches), so the predicate is false there in both builds; under (x)'s aligned window neither has a witness either, which
 is what makes (x) the boundary control. A *dropped-conjunct* spelling
 of either position mutation is additionally caught by check (16)'s
 occurrence count (four → three); an *argument-substitution* spelling

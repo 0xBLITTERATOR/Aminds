@@ -342,12 +342,17 @@ is.
 
 `pmu_profile.md` session 2: `den:vclosed` 17.95% of CCK at 70.1 net
 cycles/CCK (3.75% of the busy run); `den:border` 23.86% of CCK at 73.6
-net cycles = **5.23%** of the busy run as `pmu_profile.md` computes it
-— ADR-0047's ratified table prints **5.24%**, computed from its own
-rounded inputs (23.9% × 74): the two documents divide different
-inputs, and the bound below uses the ratified 5.24%;
+net cycles = 2.367e9 cycles — `pmu_profile.md` divides that by the real
+busy run (30.245 s × 1.495 GHz ≈ 45.216e9) and prints **5.23%**;
+ADR-0047's ratified gap table divides the same 2.367e9 by its rounded
+45.2e9 and prints **5.24%** — one measurement, the last digit differing
+by the rounding of the divisor (recomputed by the author at Gate 2
+attempt 3: 5.2347% and 5.2367%; the earlier "23.9% × 74" account was
+wrong — it gives 5.27% — and is withdrawn). The bound below uses the
+ratified 5.24%;
 `den:window` 58.19% at 194.0 (33.66% as `pmu_profile.md` prints it;
-ADR-0047's table 33.67%, its own rounded inputs). The fractions equal the guest's
+ADR-0047's table 33.67% — the same one measurement, the same last-digit
+divisor rounding; no computation of the ADR's is asserted). The fractions equal the guest's
 window (DIWSTRT `$2C81`, DIWSTOP `$2CC1`). **Bound ≤ 9.0% of the busy
 run** (3.75 + 5.24, ADR-0047's rounding); the projection (25-30 cycles/CCK on the fast path, ~5.5%
 recovered) is not a claim and is replaced by this release's Gate 4
