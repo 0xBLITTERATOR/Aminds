@@ -1,10 +1,12 @@
 # ADR-0047 — E1 evaluated: next-event scheduling is not the lever; the real-time recovery after Platform Output is Denise-side and output-side
 
-- **Status:** **PROPOSED, 2026-09-06** — awaiting the blind Gate 2
-  architecture review, then Francesco's ratification (Manifest §4.5.1:
-  a real-time-fidelity decision is his). Not yet a release's ADR: it
-  closes an evaluation the Roadmap opened and names the releases that
-  follow.
+- **Status:** **PROPOSED — attempt 2, 2026-09-06**, after the blind
+  Gate 2 review of attempt 1 (FAIL: B-1..B-3, C-1..C-8, m-1..m-8 —
+  `research/Platform_Output_Cost/adr0047_gate2_review.md`), every
+  finding applied below. Awaiting the second blind review, then
+  Francesco's ratification: real-time execution is Historical Fidelity
+  (Manifest §4.5.1) and the authority over it is his (§6.3; Preface,
+  *Human and AI Collaboration*).
 - **Date:** 2026-09-06.
 - **Evaluation it closes:** **E1** (next-event scheduling), the
   Real-Time Fidelity Recovery dossier's Group E
@@ -12,18 +14,24 @@
   Francesco's condition of 2026-09-05 (`milestone_proposal.md`, "Outside
   the three") and **opened for evaluation on 2026-09-06** by RTF-3's
   pre-declared re-measure rule
-  (`research/Platform_Output_Cost/findings.md`, last sections).
+  (`research/Platform_Output_Cost/findings.md`, the ruling and the
+  re-measure sections).
 - **Data it is quantified from:** the two per-engine PMU profiling
   sessions on the reference target
-  (`research/Platform_Output_Cost/pmu_profile.md`), both under the frozen
-  R0375 method on the frozen busy guest, at the locked 1.5 GHz, cool,
-  unthrottled. Every number below is measured there unless marked
-  *projection*.
-- **Amends:** nothing ratified. It **does not** amend ADR-0013 D1 or
-  ADR-0015 D4/D5 (the time-advance mechanism) — that is the point.
-  It records the **C-DN8 trigger as fired** (state file, conventions
-  register). It opens an **amendment to ADR-0042** (D2 below), to be
-  written by the release that implements it.
+  (`research/Platform_Output_Cost/pmu_profile.md`; raw capture
+  `08-R0438_Platform_Output_Cost.log`), both under the frozen R0375
+  method on the frozen busy guest, at the locked 1.5 GHz, cool,
+  unthrottled. One denominator throughout: the real busy run, 30.245 s ×
+  1.495 GHz (the measured MHz) = **45.2e9 cycles**. Every number is
+  measured there unless marked *projection*.
+- **Amends:** it does **not** amend ADR-0013 D1 or ADR-0015 D4/D5 (the
+  time-advance mechanism) — that restraint is D1's content. **D2 decides
+  the substance of an amendment to ADR-0042** (the predicate, the
+  equivalence, the implementation shape, the bound, one register-list
+  row) and defers only its transcription into ADR-0042 to R0439. D3
+  charges the display release's ADR with an amendment to **ADR-0044 D5**
+  if it takes the 16-bit option. **C-DN8** is declared fired, with its
+  disposition under its recorded owner (D4).
 
 ## Context
 
@@ -35,7 +43,7 @@ brought the **idle** machine to 1.61× real time and the **busy** machine
 list rewriting COLOR00 down the frame, one audio channel looping — to
 1.30× (R0435, the build reserve spent), then 1.25× once the Platform
 Output plumbing was present with its sinks detached (the honest current
-baseline; delta explained in findings.md).
+baseline; the delta is explained in findings.md).
 
 Francesco's closure condition for RTF-3 (2026-09-05): Platform Output —
 rasterisation, audio out — is measured on the target; if it erodes the
@@ -55,10 +63,9 @@ projection**. Two sessions were run.
 ### What the profile measured
 
 **Session 1 — total cost per engine** (one engine wrapped per run, the
-instrument's own 9.000 cycles/call calibrated out), as a share of the
-real busy run (45.2e9 cycles):
+instrument's own 9.000 cycles/call calibrated out):
 
-| engine | net cyc/CCK | share of run |
+| engine | net cyc/CCK | share of the busy run |
 |---|---:|---:|
 | **Denise (`den_tick`)** | **141** | **~42%** |
 | audio | 27 | 8% |
@@ -75,9 +82,9 @@ first counter read:
 
 | engine : class | % of CCK | net cyc/CCK | share of run | idle for E1? |
 |---|---:|---:|---:|---|
-| **den : window** (a period inside DIW) | 58.2 | **194** | **33.66%** | no |
-| aud : one channel playing | 100 | 27 | 8.09% | no |
-| **den : border** (vertical open, outside DIW horizontally) | 23.9 | **74** | **5.23%** | not idle — batchable |
+| **den : window** (a period inside DIW) | 58.2 | **194** | **33.67%** | no |
+| aud : one channel playing | 99.997 | 27 | 8.09% | no |
+| **den : border** (vertical open, outside DIW horizontally) | 23.9 | **74** | **5.24%** | not idle — batchable |
 | bpl : inside DDF | 57.8 | 27 | 4.69% | no |
 | **den : vertical closed** | 17.95 | **70** | **3.75%** | **yes** |
 | cia : E tick | 20 | 31 | 1.83% | no |
@@ -88,27 +95,48 @@ first counter read:
 | everything else | | | ≈0 | |
 
 The class fractions equal the busy guest's own window (DIWSTRT `$2C81`,
-DIWSTOP `$2CC1`: lines 44-299, lores positions 129-448), which is the
-determinism check on the instrument.
+DIWSTOP `$2CC1`: lines 44-299, lores positions 129-448 — vertical open
+82.05% measured against 81.8% from the registers; in-window share of an
+open line 70.9% against 70.5%), which is the determinism check on the
+instrument. Sessions 1 and 2 agree on Denise's total to 0.6 points
+(42.0% vs 42.7%).
 
-### The gap and the bound
+### The gap and the bound — in both denominators
 
-- **Needed:** from 1.16× to 1.25× on the busy guest is **7.2%** of the
-  run, with no margin.
-- **A — strictly idle, summed = 6.01%.** The colour clocks on which
-  some engine has nothing to do. This is the ceiling of any next-event
-  scheduler: a perfect one, with zero overhead, skipping every such
-  clock, recovers 6.01% — **less than the gap.**
-- **B — Denise's border = 5.23%.** Not idle: every period emits the
-  background colour into the Display Representation. But a run of
-  identical units, producible in one sweep rather than four steps per
-  colour clock.
-- **C = A + B = 11.25%.**
+The rule's numbers are ratios of Amiga time to wall time, and the two
+runs they compare have different lengths. Stated like for like:
+
+| quantity | cycles | seconds @1.495 GHz | % of the busy run (30.245 s) | % of the busy+output run (32.76 s) |
+|---|---:|---:|---:|---:|
+| **A — strictly idle** (den:vclosed, cop:wait, bpl:open-outDDF, bpl:idle, cia:noE) | 2.718e9 | **1.82 s** | **6.01%** | 5.55% |
+| **B — Denise border** | 2.367e9 | 1.58 s | 5.24% | 4.83% |
+| **C = A + B** | 5.085e9 | 3.40 s | 11.25% | 10.38% |
+| **needed** (38.00 s of Amiga time: 1.16× = 32.76 s → 1.25× = 30.40 s) | 3.53e9 | **2.36 s** | 7.8% | **7.2%** |
+
+In absolute machine work: **1.82 s of strictly idle time against 2.36 s
+needed.** A is below the need in either denominator; C is above it in
+either.
+
+**What "the ceiling of a scheduler" means here — two readings, stated.**
+E1 as the dossier designed it skips a *whole colour clock* when no
+engine has scheduled work ("an idle colour clock would cost one
+comparison instead of the full tick", dossier §6). On the busy guest
+that recovers **≈ 0%**: the audio channel is playing on **99.997%** of
+colour clocks (`aud:1ch`), so there is essentially no colour clock on
+which every engine is idle. The generous reading — per-engine skipping,
+which is what RTF-3's quiescence gates already are — recovers A = 6.01%.
+**This ADR uses the generous reading**, and it is the one that makes D1
+*less* favourable to itself. (A whole-clock skip would also remove part
+of the unprofiled 40% outside the nine engines — the tick's glue,
+`enter_one_cck`, timing — but that recovery is unreachable for the same
+reason, so the ceiling is not understated in any usable way.)
 
 The reading rule was written before the capture (pmu_profile.md,
 "Reading the result"): *A < 7.2% ≤ C → skipping alone is insufficient;
 the recovery must be a Denise-representation change as much as a
-scheduler.* That is the bucket the data select.
+scheduler.* That is the bucket the data select — under the figures as
+printed, under the literal pre-declared correction, and under the
+corrected denominator alike (the review's table).
 
 ### What the data say beyond the rule
 
@@ -124,15 +152,22 @@ scheduler.* That is the bucket the data select.
    no sprite: the pipeline's own per-period cost (serializer, window,
    sprites, priority, colour, three representation writes, HAM hold).
    33.7% of the run. A quarter off this one class is worth 8.4% — more
-   than the entire idle budget. This is what convention **C-DN8**'s
-   trigger names — "measured Core 0 per-line video cost on the Pi 4
-   exceeding the Platform Output line budget — remedy on the
-   presentation side" — and it is now measured.
+   than the entire idle budget.
 3. **The output cost is removable from Core 0 without touching the
    model.** Busy without output is exactly 1.25×. The ~6% is bandwidth
    spent by Core 0 writing the framebuffer; the display release can move
    that copy to the DMA engine, or halve its bytes, or both. That alone
    puts busy + output *at* the line, not above it.
+4. **A dossier prediction is refuted.** D2 below is the dossier's **A1**
+   ("Denise: skip `den_tick` when no pixel can change … publish the
+   line by fill instead of by period", §6 Group A) extended from the
+   idle screen to the out-of-window colour clocks of a working display.
+   A1's own expected return was "**zero return on a working display**,
+   which is the case that matters for Historical Boot". Measured: with
+   the standard Kickstart window, **41.8% of colour clocks are still out
+   of window** (17.95% vertical-closed + 23.86% border). A1's value does
+   not fall to zero when the display is on; it falls to 9% of the run.
+   That is why D2 is worth doing.
 
 ## Decisions
 
@@ -140,81 +175,186 @@ scheduler.* That is the bucket the data select.
 
 Next-event scheduling of the chipset tick — replacing ADR-0015 D5's
 iteration of idle colour clocks by arithmetic over the next scheduled
-event, amending ADR-0013 D1 and ADR-0015 D4/D5 — is **not adopted**.
+event, amending ADR-0013 D1 ("advanced only by `am_timing_tick`, one CCK
+per call") and ADR-0015 D4/D5 — is **not adopted**.
 
-Grounds, all measured: its ceiling on the normative referent is 6.01%
-of the run against a 7.2% need; the return would be bought by changing
-the one mechanism every other decision is timed by (dossier §6's own
-warning), with its equivalence proof (no skipped span may cross an event
-that generates a bus cycle) as the whole cost; and the engines it would
-schedule are already at or near their floor. The dossier ranked E1
-highest by its *idle-machine* ceiling; on the busy machine, which is the
-criterion's referent, that ceiling is mostly spent.
+Grounds, all measured: under E1's own definition it recovers ≈ 0% on
+the normative referent (one engine is never idle); under the generous
+per-engine reading its ceiling is 1.82 s against 2.36 s needed; the
+return would be bought by changing the one mechanism every other
+decision is timed by (dossier §6's own warning), with its equivalence
+proof (no skipped span may cross an event that generates a bus cycle) as
+the whole cost; and the engines it would schedule are already at or
+near their floor. The dossier ranked E1 highest by its *idle-machine*
+ceiling; on the busy machine, which is the criterion's referent
+(findings.md, the ruling: "the busy guest is the normative referent"),
+that ceiling is mostly spent.
 
 E1's register entry moves from "evaluation OPEN" to **"evaluated 2026-
 09-06, not adopted"**, with one reopening trigger: D2 and D3 delivered
 and measured, D4 evaluated, and busy + output still below 1.25× on the
-reference configuration. No other trigger reopens it.
+reference configuration. No other trigger reopens it. (The same event
+is the trigger of the unprofiled-40% residual in Consequences; they are
+one event, recorded twice on purpose.)
 
-### D2 — Denise's out-of-window fast path: ADR-0042's gate extended to steps 4-6
+### D2 — Denise's out-of-window fast path: ADR-0042's gate extended to steps 4-5
 
-The Denise quiescence gate (ADR-0042 D3) skips steps 1-3 of the
-per-period loop — serializer shift, history shift, tap — when
-`den_pf_quiet` holds, because under that predicate every value those
-steps would produce is already present. **This decision extends the
-same argument to steps 4-6 — window compare, sprite merge and collision,
-emit — for the colour clocks on which no period is inside the display
-window and both quiescence flags hold:**
+**Lineage.** This is dossier **A1**, extended; and it is the decision
+ADR-0042 D3 already took for steps 1-3 — "one guard over steps 1, 2 and
+3, inside the per-period loop", because under `den_pf_quiet` every
+value those steps would produce is already present — now taken for
+steps 4 and 5 under a wider predicate.
 
-> predicate: `den_pf_quiet == 1 && den_spr_quiet == 1` and neither
-> lores position of the colour clock (`2·hpos`, `2·hpos+1`) lies in
-> `[HSTART, HSTOP)` with the vertical window open — which includes every
-> colour clock of a vertically-closed line.
+**Predicate**, evaluated once per tick from the locals `den_tick`
+already computes once per tick (`hstart`, `hstop`, `vertical_open` —
+no new call, no second spelling):
 
-Under it, for each of the four periods, step 4 yields `in_window = 0`
-and the background colour; step 5's sprite merge yields the background
-unchanged with no presence (that is what `den_spr_quiet` asserts — no
-channel armed, shifting or holding output) and its collision step sets
-no bit (no playfield code, no sprite presence); step 6 writes
-`(COLOR00, code 0, presence 0)` and sets `den_hold = COLOR00`. The fast
-path emits exactly that tuple four times and sets the hold once. **Every
-value is the value the full path produces**, so the two are equivalent
-at every inter-tick instant — the equivalence D4 of ADR-0042 already
-proves for steps 1-3, now stated for steps 4-6.
+> `den_pf_quiet == 1 && den_spr_quiet == 1` and neither lores position
+> of the colour clock (`2·hpos`, `2·hpos+1`) lies in `[HSTART, HSTOP)`
+> with the vertical window open — which includes every colour clock of
+> a vertically-closed line.
 
-Granularity is **per colour clock, never per line**: COLOR00 can change
-only between ticks (a Copper MOVE lands through the write path after
-`cop_tick`), so a per-CCK fast path sees every change the full path
-sees; a per-line sweep would not, and is rejected (Alternatives, A3).
+**Equivalence, step by step, under the predicate** (the review traced
+every path and found no divergence; the grounds below are the ones that
+hold, corrected where attempt 1's were wrong):
 
-Measured bound: **≤ 9.0% of the busy run** (vertical-closed 3.75% +
-border 5.23%), the whole cost of those two classes. *Projection, to be
-replaced by the release's own target measurement:* a fast path of ~10-15
-cycles per colour clock against the measured 70-74 recovers ~7% —
-busy ≈ 1.34×, busy + naive output ≈ 1.25×.
+- *Steps 1-3* are already skipped by ADR-0042 D3's guard, since
+  `den_pf_quiet` is in the predicate.
+- *Step 4* (window compare, colour): `in_window = 0` for all four
+  periods, so the else branch yields `code = 0` and `rgb =
+  den_color[0]`; `den_colour` — where HAM, EHB, dual playfield and
+  priority live — is not reached.
+- *Step 5* (sprites): `den_sprites` returns as its **first statement**
+  under `den_spr_quiet`, writing `present = 0` and returning `rgb`
+  unchanged; it reads no sprite state. Skipping the call is identical.
+- *Step 5c* (collision): `den_collide` **returns before its closed
+  form** because it is confined to in-window periods — convention
+  **C-CX1 (ADR-0039 D3)** — and the predicate makes every period
+  out-of-window. **Not** because `code` and `present` are 0: ADR-0042
+  D1's C-6 records that with `code = 0, present = 0` *in-window* the
+  closed form sets CLXDAT `PF1_PF2` whenever `((CLXCON >> 6) & CLXCON &
+  $3F) == 0` — on the default machine, on every such period. The window
+  half of the predicate is therefore load-bearing for the collision
+  argument on its own, and may not be relaxed while the quiescence half
+  is kept.
+- *Step 6* (emit) and `den_hold` are **not skipped** (see the shape):
+  they write `(COLOR00, 0, 0)` and `den_hold = rgb = COLOR00` four times,
+  exactly as the full path does.
+- *The `hpos == 0` publication block* (`den_done_units`,
+  `den_done_vpos`, `den_cur ^= 1`, `den_units = 0`, `den_line_vpos`)
+  runs unchanged: the fast path is a per-period-loop optimisation,
+  never a whole-tick skip. R0436's display hook reads the published
+  buffers at that boundary.
+- *`den_units`* advances inside the loop, behind the
+  `AM_CHIPSET_DEN_LINE_PERIODS` guard, as today.
+- *The two end-of-tick re-derivations* are **no-ops under the
+  predicate, provably**: each is guarded on its flag being 0, the
+  predicate requires both flags to be 1, and `den_tick` sets the flags
+  and never clears them (ADR-0042 D2; structural check (15)).
+
+**Why all four periods read one COLOR00 — the granularity argument,
+stated correctly.** `den_color[]` has exactly two writers:
+`am_chipset_reset` and `am_chipset_custom_write` — the one path both a
+CPU write and a Copper MOVE take. ADR-0015 D4's per-CCK order puts every
+in-tick writer (`cop_tick` among them) **before** `den_tick` and the
+CPU's granted access **after** it. No writer can land between two
+periods of one `den_tick`; the four periods of a colour clock
+necessarily read one value. That is convention C-DN1's per-period rule
+satisfied at colour-clock granularity — and it is exactly why a
+per-*line* sweep (A3) is not equivalent (a MOVE landing at any later
+colour clock of the line changes the background for the periods after
+it) while a per-*CCK* guard is.
+
+**Shape — decided here, because attempt 1 got it wrong in one clause.**
+Attempt 1 said "sets the hold once", which implies a collapsed loop and
+a second `den_hold` site: that re-adopts **ADR-0042's rejected
+alternative (G) — Gate 2 attempt 1's B-3 — "nothing moves above the
+loop"**, and the engine records its four objections in place (a second
+spelling of node0071's rule, a fourth `den_spr` assignment, a second
+`den_hold` site, a third `clxdat` writer). This ADR names that
+alternative and answers the four, one by one, with the shape it
+decides:
+
+> **hoist only the predicate; keep the four-iteration loop, the single
+> guarded three-store block and the single `den_hold = rgb;` site; gate
+> only the *computation* of steps 4 and 5.** Per period, when the
+> predicate holds: `in_window = 0; code = 0; rgb = den_color[0];
+> merged = rgb; present = 0;` — then the one store block and the one
+> hold assignment, exactly as today.
+
+1. *A second spelling of node0071's rule?* No — the predicate reuses the
+   tick's own `hstart`/`hstop`/`vertical_open`, computed once per tick
+   at the top of `den_tick`; no new `bpl_vertical_open` call
+   (check (6) safe).
+2. *A fourth `den_spr` assignment?* No — the single guarded store block
+   stays the only writer (check (8) safe).
+3. *A second `den_hold` site?* No — `den_hold = rgb;` stays the only
+   site, and `rgb` is COLOR00 there (check (11) safe; C-DS9's override
+   of node008F keeps its sole structural guard).
+4. *A third `clxdat` writer?* No — `den_collide` is not called and the
+   fast path writes no collision bit (check (14) safe).
+
+The shape ADR-0042 chose for steps 1-3 is kept for steps 4-5. **The
+collapsed-loop variant is rejected** (Alternatives, A8): it would need
+amendments to ADR-0038 D4/D5 and to checks (8) and (11) and a new home
+for C-DS9's guard — an §6.3 change with a fidelity surface, for a few
+cycles per period.
+
+**§7.3 disposition.** Dossier §8 names, as an inversion of §7.3, "A1 in
+any form that changes WHEN a CLXDAT bit or a Display Representation
+line is written". D2 changes neither: no collision bit is written
+outside the window at all, and `den_line`/`den_code`/`den_spr` are
+written four times per colour clock, at the same instants, as now.
+
+**Bound and projection.** Measured bound: **≤ 9.0% of the busy run**
+(vertical-closed 3.75% + border 5.24%), the whole cost of those two
+classes. *Projection, to be replaced by R0439's own target
+measurement:* with the loop kept, the fast path costs roughly 25-30
+cycles per colour clock (four iterations of constant assignments, three
+stores, the hold, the bound test) against the measured 70-74 —
+recovering ~5.5% of the run: busy ≈ 1.32×; busy + the present output
+≈ 1.22×, **below the line**. D2 alone does not reach 1.25× with output;
+D2 and D3 together are projected to (≈ 1.30×). That is why D5 fixes
+the order and why D3 is not optional.
+
+**Register-list correction (ADR-0042 D2).** ADR-0042 D2's
+"not invalidated" list carries DIWSTRT/DIWSTOP with the reason "read
+per period by both paths". Under D2 they also **gate**: the amendment
+restates that row as "read once per colour clock by both paths, and
+gating the fast path" — no invalidation is needed, because the
+predicate is evaluated at exactly the resolution the window compare
+already has.
 
 Implemented by **R0439**, an RTF release under the Custom Chipset
-milestone's real-time-fidelity track, as an **amendment to ADR-0042**
-(a D3' guard) written by that release, with ADR-0042 D4's proof shape:
-the fifteen Denise-state goldens reproduced byte for byte, the frozen
-R0362 and busy guests bit-identical, a structural check that the
-predicate is spelled once, and the per-class PMU figure for `den:vclosed`
-and `den:border` as its Gate 4 target measurement. Manifest §7.3 order
-holds: fidelity first (equivalence proven, then measured), performance
-last (the projection is not a claim).
+milestone's real-time-fidelity track, as the **amendment to ADR-0042**
+(a D3' guard) that release writes, with ADR-0042 D4's proof shape: the
+fifteen Denise-state goldens reproduced byte for byte, the frozen R0362
+and busy guests bit-identical, a per-line comparison of the Display
+Representation between gated and ungated builds over one PAL frame at
+two DIWSTRT settings (the dossier's own instrument for A1), a structural
+check that the predicate is spelled once, and the per-class PMU figures
+for `den:vclosed` and `den:border` as its Gate 4 target measurement.
+Manifest §7.3 order holds: fidelity first (equivalence proven, then
+measured), performance last (the projection is not a claim).
 
-### D3 — The output copy leaves Core 0: the display release's charge
+### D3 — The output copy leaves Core 0: the display release's charge, and C-DN8's remedy
 
 The ~6% Platform Output cost is Core 0 writing 912 × 313 × 4 bytes per
-frame into the framebuffer. It is a **Platform Output convention** (ADR-
-0044 D3 left buffering and pacing to the display/pacing release; the
-underrun/present policies are output conventions per ADR-0046 R1), not
-machine behaviour. That release's ADR decides among, and measures:
+frame into the framebuffer. It is a **Platform Output convention**, not
+machine behaviour: ADR-0044 D3 decided the buffer policy
+(single-buffered) and deferred the **governor** (pacing) and
+**double-buffering / the swap policy** to the display/pacing release;
+ADR-0046 R1 classified the audio underrun policy as an output-layer
+convention carrying no Historical-Fidelity claim, and the same
+classification applies to the present path. That release's ADR decides
+among, and measures:
 
 - the BCM2711 DMA engine copying each completed line from a small,
   cache-resident staging buffer into the framebuffer;
-- a 16-bit framebuffer format (RGB565: 12-bit colour loses nothing),
-  halving the bytes;
+- a 16-bit framebuffer format (RGB565: OCS colour is 4 bits per
+  channel, so nothing is lost), halving the bytes — **an amendment to
+  ADR-0044 D5** (the mapping) and to `AM_FB_RPI4_REQ_DEPTH` (32 today),
+  inherited by that release's Gate 0 as a stated charge;
 - the VideoCore scaling a narrower framebuffer, where the content
   allows.
 
@@ -222,35 +362,58 @@ This ADR decides only that the copy is **off Core 0 or halved or both**,
 and that the release re-measures busy + output under the frozen method.
 Model untouched; zero fidelity exposure.
 
-### D4 — Denise's in-window cost: C-DN8 has fired; its release is opened only if needed
+**C-DN8 is declared fired, and D3 is its disposition.** The convention's
+trigger, quoted in full from the register: "*measured Core 0 per-line
+video cost on the Pi 4 exceeding the Platform Output line budget —
+remedy on the presentation side, never moving HAM out of the machine;
+owner: the Platform Output ADR*" — and ADR-0037's own convention table
+renders the same clause as "*the remedy is banding/scheduling on the
+presentation side, never moving HAM out of the machine*". Two
+corrections to attempt 1: (i) the
+remedy clause points at the **presentation side** and the owner is
+**the Platform Output ADR** — in this ADR's scheme that is D3, under the
+display release's ADR, not the Denise pipeline; (ii) no "Platform
+Output line budget" has ever been defined numerically anywhere in the
+repository, so the trigger cannot be declared exceeded against it
+(§7.2). The condition actually met is the one measured: **busy + output
+below the 1.25× criterion on the reference configuration, with Core 0's
+video cost — Denise 42.6% of the run plus the ~6% copy — the reason.**
+Defining the line budget (a per-line figure against the 63.9 µs PAL
+line) is the display release's ADR's charge, as C-DN8's owner.
 
-The C-DN8 trigger is declared **fired** (33.7% of the busy run, 194
-cycles per colour clock, measured). Its remedy — the per-period cost of
-the pipeline itself — is the largest single lever and the most
-fidelity-sensitive: it touches the serializer, priority and colour path
-whose every convention (C-DN1…C-DN8, C-DS9) was decided against the
-Hardware Manual. It is therefore **evaluated after D2 and D3 are
-measured**, and opened as its own release with its own ADR only if
-busy + output on the reference configuration is still below 1.25× — or
-at the line, where Francesco's margin decision (findings.md, ruling
-constraint 3) is taken first. Nothing in the pipeline changes under this
-ADR.
+### D4 — Denise's in-window per-period cost: a new question with its own trigger, opened only if needed
+
+The Denise in-window cost — 33.7% of the busy run, 194 cycles per
+colour clock, measured — is the largest single lever and the most
+fidelity-sensitive: it is the per-period cost of the pipeline itself
+(serializer, priority, colour), whose every convention (C-DN1…C-DN8,
+C-DS9) was decided against the Hardware Manual. It is **not** C-DN8's
+disposition (C-DN8's remedy clause excludes the model side; D3 is its
+disposition). It is recorded here as its **own question, Q-DN-COST**,
+with its own trigger: **D2 and D3 delivered and measured, and busy +
+output on the reference configuration still below 1.25×** — or at the
+line, where Francesco's margin decision (findings.md, the ruling: "no
+margin revisitation now; at the line it becomes an open recorded
+decision") is taken first. If triggered, it opens as its own release
+with its own ADR. Nothing in the pipeline changes under this ADR.
 
 ### D5 — The closure rule is unchanged, and the order is fixed
 
 RTF-3 closes when **busy + output ≥ 1.25×** on the frozen busy guest,
 reference configuration, frozen method — unchanged, no margin
-revisitation. The order: **R0439 (D2) → busy re-measure** (the same
-instrument, `none` runs) **→ the display release (D3) → busy + output
-re-measure → the rule.** A result at the line (1.24-1.25×) is an open,
-recorded decision, not an outcome. The per-class PMU instrument stays in
-the tree, off by default and byte-identical when off, as the Gate 4
-target instrument of each of these releases.
+revisitation (findings.md, the ruling). The order: **R0439 (D2) → busy
+re-measure** (the same instrument, `none` runs) **→ the display release
+(D3) → busy + output re-measure → the rule.** A result at the line
+(1.24-1.25×) is an open, recorded decision, not an outcome. The
+per-class PMU instrument stays in the tree, off by default and
+byte-identical when off, as the Gate 4 target instrument of each of
+these releases.
 
 ## Alternatives considered and rejected
 
-- **A1 — E1 as designed (global next-event scheduling).** Ceiling 6.01%
-  < 7.2%, measured. Rejected on data, not on cost.
+- **A1 — E1 as designed (global next-event scheduling).** ≈ 0% under
+  its own definition on the referent; 6.01% under the generous reading;
+  both below 7.2%, measured. Rejected on data, not on cost.
 - **A2 — E1 restricted to Denise (a per-line event table for the
   display window).** It is D2 wearing the time-advance mechanism: the
   same 9% ceiling, plus the ADR-0013/0015 amendment and its equivalence
@@ -258,43 +421,66 @@ target instrument of each of these releases.
   to how time advances. Rejected as strictly dominated.
 - **A3 — a per-line background sweep in Denise** (emit the border line
   in one pass at hpos 0). Faster than D2 but not equivalent: a Copper
-  MOVE to COLOR00 mid-line changes the background for the remaining
-  periods, and the busy guest's own list does exactly that at line
-  boundaries; sprites may appear in the border. Rejected on fidelity.
+  MOVE to COLOR00 landing at a later colour clock of the same line
+  changes the background for the periods after it (the busy guest's own
+  list moves COLOR00 at hpos 0 of chosen lines; a list may do so
+  anywhere), and sprites may appear in the border. Rejected on fidelity
+  — dossier §8's named inversion.
 - **A4 — relax the criterion or the referent** (a lower line; a
   "realistic" workload instead of the busy guest). Forbidden by the
-  ruling that opened this evaluation (constraint 3): the busy guest is
-  the normative referent and the margin is not revisited to manufacture
-  a pass.
-- **A5 — change the reference platform** (a Cortex-A76 board). Out of
-  Roadmap §12's scope; a §4.5.1 decision of Francesco's own, not a
-  remedy this ADR may propose.
-- **A6 — give up real-time execution.** The third of the milestone
-  proposal's three options; §4.5.1, Francesco's. The data do not require
-  it: D2 + D3 project above the line, and D4 is unspent.
+  ruling that opened this evaluation: the busy guest is the normative
+  referent and the margin is not revisited to manufacture a pass.
+- **A5 — change the reference platform** (a Cortex-A76 board). The
+  third of the milestone proposal's three options; out of Roadmap §12's
+  scope; a §4.5.1 decision of Francesco's own, not a remedy this ADR may
+  propose.
+- **A6 — give up real-time execution.** The second of the three
+  options; §4.5.1, Francesco's. The data do not require it: D2 + D3
+  project above the line, and D4 is unspent.
 - **A7 — start with D4 (the biggest lever).** Largest return, largest
   fidelity surface, no equivalence-by-construction; taken only if the
   two provable levers leave the gap open (§7.3: fidelity before
   performance).
+- **A8 — D2 with a collapsed loop** (four tuples emitted by a fill, the
+  hold set once). Cheaper per colour clock, but it is ADR-0042's
+  rejected alternative (G): a second `den_hold` site and a second
+  `den_spr` store, breaking structural checks (11) and (8) and moving
+  C-DS9's only guard; it would need amendments to ADR-0038 D4/D5 and to
+  both checks. Rejected: a few cycles per period against an §6.3 change
+  with a fidelity surface. If R0439's measurement shows the kept loop
+  leaves too little, this alternative returns to Francesco as an
+  explicit proposal, never as a Gate 3 detail.
 
 ## Consequences
 
-- **E1 is closed as evaluated and not adopted**; the milestone proposal's
-  "Outside the three" section and the dossier's Group E are annotated to
-  this ADR; the Roadmap's mention of E1 as the structural follow-on is
-  discharged by this record.
-- **R0439 opens** (Denise out-of-window fast path; ADR-0042 amendment;
-  RTF track). **The display/pacing release** carries D3 as a stated
-  charge in its Gate 0. **C-DN8** is marked fired in the conventions
-  register with D4 as its disposition.
+- **E1 is closed as evaluated and not adopted**; the milestone
+  proposal's "Outside the three" section and the dossier's Group E are
+  annotated to this ADR at ratification; the Roadmap's mention of E1 as
+  the structural follow-on is discharged by this record.
+- **R0439 opens** (Denise out-of-window fast path; ADR-0042 amendment,
+  including the D2 register-list row; RTF track). **The display/pacing
+  release** carries D3 as a stated charge in its Gate 0, with the
+  ADR-0044 D5 amendment named. **C-DN8** is marked fired — in the
+  conventions register **and in ADR-0037's own convention table, in
+  place** (the practice R0428 and R0433 followed) — with D3 as its
+  disposition and the line-budget definition as its owner's charge.
 - **RTF-3 stays open** until D5's rule is met.
-- The **per-engine, per-class PMU instrument** becomes a standing
-  research instrument (`include/aminds/am_engine_profile.h`, off by
-  default; the one test-layer accommodation in
-  `tests/check_denise_structure.sh` (6) is recorded in pmu_profile.md).
+- **Two residuals, each with an owner and a trigger (live register):**
+  - *The ~40% of the busy run outside the nine engines* (CPU model,
+    bus, timing, the tick's own glue) is unprofiled. Owner: the RTF
+    track (Francesco decides its opening). Trigger: D2 and D3 measured
+    and busy + output still below 1.25× — the same event as D1's
+    reopening trigger and Q-DN-COST's; the next instrument's subject.
+  - *The per-engine, per-class PMU instrument* stays as a standing
+    research instrument (`include/aminds/am_engine_profile.h`, off by
+    default, byte-identical when off; its one test-layer accommodation
+    in `tests/check_denise_structure.sh` (6) is recorded in
+    pmu_profile.md). Owner: the research activity. Trigger: every
+    RTF/Denise release's Gate 4 target measurement uses it; the
+    accommodation is revisited if check (6) changes.
 - **Cost of this decision if wrong:** if D2's fast path measures well
-  below its bound, or D3 recovers little, the sequence reaches D4
-  sooner; nothing decided here has to be undone, because none of it
+  below its bound, or D3 recovers little, the sequence reaches D4 (and
+  A8) sooner; nothing decided here has to be undone, because none of it
   changes the time-advance mechanism or the pixel pipeline.
 
 ## Future implications
@@ -303,10 +489,9 @@ target instrument of each of these releases.
   per-class profile on the busy guest at its Gate 4 (the realtime-is-
   fidelity rule), read against this ADR's table.
 - A future guest that keeps Denise's window open for more of the frame
-  (an overscan display) shrinks D2's classes and grows D4's: D4's
-  evaluation must use such a guest as **supplementary** evidence, the
-  frozen busy guest remaining the referent.
-- The 40% of the busy run outside the nine engines (CPU model, bus,
-  timing, the tick's own glue) is unprofiled. It is the next
-  instrument's subject if D2-D4 are exhausted — and the point at which
-  E1's reopening trigger (D1) would be tested.
+  (an overscan display) shrinks D2's classes and grows Q-DN-COST's: that
+  question's evaluation must use such a guest as **supplementary**
+  evidence, the frozen busy guest remaining the referent.
+- The point at which E1's reopening trigger, Q-DN-COST's trigger and the
+  unprofiled-40% trigger fire is one event; if it comes, the three are
+  evaluated together, from a profile of the remaining 40%.

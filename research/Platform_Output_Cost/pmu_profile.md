@@ -149,7 +149,7 @@ in 1.2e9), so an engine reading exactly 9.000 raw means its whole body
 executes inside the read-to-read shadow: **below resolution (≲1 cycle),
 not literally zero**.
 
-| engine | raw cyc/CCK | net cyc/CCK | net ns/CCK | % of instrumented run (printed) | % of the UNinstrumented run (30.245 s ≈ 45.4e9 cycles) |
+| engine | raw cyc/CCK | net cyc/CCK | net ns/CCK | % of instrumented run (printed) | % of the UNinstrumented run (30.245 s × 1.495 GHz ≈ 45.2e9 cycles; the session-1 column was first computed against 45.4e9 — ≤0.5% relative — and is restated here on the single denominator both sessions now share) |
 |---|---:|---:|---:|---:|---:|
 | **den** | 150.009 | **141.009** | **94.0** | **39.2%** | **41.9%** |
 | aud | 35.567 | 26.567 | 17.7 | 7.4% | 7.9% |
@@ -396,7 +396,7 @@ the border, 194 in the window.
    per colour clock = 48.5 cycles per hires period, for a ONE-bitplane
    lores display with no sprites. Neither idle nor batchable: it is the
    per-period cost of the pipeline itself (serializer, window, sprites,
-   priority, colour, two representation writes). A 25% reduction of this
+   priority, colour, three representation writes). A 25% reduction of this
    one class is worth 8.4% of the run — more than the whole idle budget.
    This is the C-DN8 trigger's own territory ("measured Core 0 per-line
    video cost exceeding the Platform Output line budget — remedy on the
