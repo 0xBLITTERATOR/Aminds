@@ -1,0 +1,125 @@
+# R0439 — Denise out-of-window fast path (RTF track, ADR-0047 D2)
+
+**Status:** **PLANNED — Gate 0 in progress, opened 2026-09-06** by
+ADR-0047's ratification ("R0439 è autorizzato ad aprirsi"). **Milestone:**
+Custom Chipset — the Real-Time Fidelity Recovery track (RTF-3 open;
+this is the first release of ADR-0047's recovery order, D5). **Design
+owner:** the Denise ADRs (ADR-0037/0038/0039) and the Denise quiescence
+gate's ADR-0042, which this release **amends** (a D3' guard) — the
+amendment's substance was decided and blind-reviewed in ADR-0047 D2
+(two Opus reviews; the second traced every path of the equivalence and
+found no divergence); this release transcribes it into ADR-0042, proves
+it, implements it and measures it. **Model policy (decided once, here):**
+as R0433 — the same mechanism class, the same owner — **Opus for Gates 2
+and 3** (rule-13 escalation: an amendment to a ratified Denise decision
+with an equivalence proof), recorded under rule 14; Gates 0, 1, 4, 5 on
+the session's model. **Ground truth:** the R0427–R0429 and R0433
+records' findings, the model's own ratified engine, and the measured
+per-class profile (`research/Platform_Output_Cost/pmu_profile.md`).
+Gate 0 record: `docs/research_gate0.md`.
+
+## Objective
+
+On every colour clock on which **no hires period lies inside the
+display window and both quiescence flags hold**, stop computing steps
+4, 5 and 5c of Denise's per-period pipeline — the window compare, the
+sprite merge, the collision step — and write the constants they would
+have produced, with **no observable difference at any instant**:
+identical Display Representation lines (colour, planar code, sprite
+presence), identical CLXDAT between any two ticks, identical HAM hold,
+identical publication at every `hpos == 0`. The fast path is ADR-0042
+D3's guard extended from steps 1-3 to steps 4-5c under a wider
+predicate — the same shape, the same proof.
+
+## Scope
+
+IN (*as ADR-0047 D2 stands, ratified — under §11.1 this paragraph and
+ADR-0047 D2 outrank any later paraphrase*): the predicate
+`den_pf_quiet == 1 && den_spr_quiet == 1 && no lores position of the
+colour clock (2·hpos, 2·hpos+1) in [HSTART, HSTOP) with the vertical
+window open`, evaluated **once per tick from the locals `den_tick`
+already computes** (`hstart`, `hstop`, `vertical_open` — no new call,
+no second spelling of node0071's rule); the four-iteration loop
+**kept**; the single guarded three-store block and the single
+`den_hold = rgb;` site **kept**; per period under the predicate,
+`in_window = 0; code = 0; rgb = den_color[0]; merged = rgb; present =
+0;` in place of steps 4, 5 and 5c, then the one store block and the one
+hold assignment exactly as today; the `hpos == 0` publication block and
+the two end-of-tick re-derivations untouched (the latter provable
+no-ops under the predicate); the ADR-0042 amendment (a D3' decision,
+plus D2's DIWSTRT/DIWSTOP register-list row restated: "read once per
+colour clock by both paths, and gating the fast path"); a structural
+check that the predicate is spelled once; the Denise-state goldens
+(twenty-four, ADR-0042 D4) reproduced byte for byte from the unmodified
+engine; the frozen R0362 and busy guests bit-identical; a per-line
+comparison of the Display Representation between gated and ungated
+builds over one PAL frame at two DIWSTRT settings; the host figure; the
+per-class PMU target figures for `den:vclosed` and `den:border` as the
+Gate 4 target measurement (Francesco's session).
+
+## Exclusions
+
+Any change to the pipeline's arcs, taps, colour selection, priority or
+collision rules; any change to *when* a CLXDAT bit or a Display
+Representation line is written (dossier §8's named §7.3 inversion — D2
+changes neither); the collapsed-loop variant (ADR-0047 A8, rejected —
+returns to Francesco only as an explicit proposal); Denise's in-window
+cost (Q-DN-COST, ADR-0047 D4 — its own question, its own trigger); the
+presentation side and the output copy (ADR-0047 D3 — the display
+release's); the time-advance mechanism (ADR-0013 D1, ADR-0015 D4/D5 —
+untouched by ADR-0047 D1); every other engine; the RTF-3 closure rule
+(unchanged, D5).
+
+## Constraints
+
+§7.3 (fidelity first: equivalence proven, then measured; the projection
+is not a claim), §6.4, §7.2, §6.5; determinism (the predicate is a pure
+function of state already computed per tick); invariance: the
+R0427/R0428/R0429/R0431/R0433 suites unchanged and green; the seven
+structural checks ADR-0047 D2 names — (6), (8), (10), (11), (12), (14),
+(15) — untouched; `check_denise_structure.sh` (6)'s research-block
+exclusion (pmu_profile.md) unchanged. The gate is an equivalence,
+proven by the goldens and the per-line comparison, not asserted.
+
+## Expected behaviour
+
+The busy guest (DIWSTRT `$2C81`, DIWSTOP `$2CC1`): the fast path fires
+on the 17.95% of colour clocks with the vertical window closed and on
+that part of the 23.86% border on which both flags hold (the playfield
+flag re-derives per tick, the sprite flag per line — liveness late by
+at most one line, never safety); the Display Representation of every
+line is byte-identical to the ungated build; CLXDAT identical at every
+inter-tick instant; the twenty-four Denise-state goldens and both
+frozen guests reproduce. Measured bound on the target: ≤ 9.0% of the
+busy run (3.75 + 5.24); *projection, to be replaced by the target
+figure:* ~5.5% recovered (a 25-30 cyc/CCK fast path against 70-74) —
+busy ≈ 1.32×, busy + the present output ≈ 1.22×; the next re-measure
+(D5's order) reads busy alone, and the rule is read only after the
+display release (D3).
+
+## Completion criteria
+
+Gate 0 (this record, under the Gate 0 protocol's two families); Gate 1
+(the ADR-0042 D3' amendment text and the implementation spec); Gate 2
+(blind Opus — the Denise owner's review of the amendment as
+transcribed, against ADR-0047 D2 and the Gate 0 record); Gate 3
+(goldens and the per-line comparison generated **before** the edit;
+the guard; mutations; the structural check); Gate 4 (independent
+verify green; obligations mapped; host proxy); Gate 5 (freeze; clean
+ADR-0042 text with D3' in place; `docs/adr_history.md`; ADR-0047's
+header cleaned per its own note; state file; the target hand-off:
+`none` runs + the per-class PMU image, one session).
+
+## Machine configuration baseline (Manifest §10.2)
+
+Unchanged.
+
+## Gate plan
+
+- **Gate 0 (2026-09-06, in progress):** `docs/research_gate0.md`.
+- **Gate 1:** ADR-0042 D3' amendment drafted (in place, marked as
+  R0439's, pending Gate 2); `specs/denise_out_of_window_fast_path.md`.
+- **Gate 2:** blind Opus (Denise owner's review).
+- **Gate 3:** Opus, on a release branch, goldens first.
+- **Gate 4:** independent verify; host figure; bounds audit.
+- **Gate 5:** freeze; merge; target hand-off (Francesco's session).

@@ -451,6 +451,19 @@ these releases.
   list moves COLOR00 at hpos 0 of chosen lines; a list may do so
   anywhere), and sprites may appear in the border. Rejected on fidelity
   — dossier §8's named inversion.
+  *Erratum, annotated in place 2026-09-06 at R0439's Gate 0 (after
+  ratification; the rejection stands, one of its grounds is restated):*
+  "sprites may appear in the border" contradicts the ratified F-DS7
+  (node006F: "You cannot display objects outside of the defined display
+  window"; node00B4, node01CD) and the model, which clips sprites to the
+  window in `den_sprites`. The sprite ground of A3's rejection is
+  nevertheless real, and it is this: `den_sprites` records the
+  **presence byte before the clip, window or not** (C-DS4), and the
+  converters shift regardless of the window — so a per-line sweep would
+  miss presence bits and converter state in the border whenever a sprite
+  is live there, even though no sprite pixel is displayed. That is also
+  exactly why `den_spr_quiet` is in D2's predicate. The COLOR00 ground
+  alone already rejects A3.
 - **A4 — relax the criterion or the referent** (a lower line; a
   "realistic" workload instead of the busy guest). Forbidden by the
   ruling that opened this evaluation: the busy guest is the normative
