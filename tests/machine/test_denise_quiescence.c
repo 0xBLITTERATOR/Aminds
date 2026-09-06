@@ -18,7 +18,10 @@
  * three instruments:
  *
  *   1. THE DENISE-STATE GOLDEN (ADR-0042 D4, the release's specified
- *      artifact). Twenty-three deterministic scenarios; per colour
+ *      artifact). Twenty-nine deterministic scenarios - D4's own
+ *      twenty-four plus the five R0439 (ADR-0042 D3', ADR-0047 D2)
+ *      adds for the out-of-window fast path, (ix) to (xiii) of D5's
+ *      R0439 addendum; per colour
  *      clock a record of cck, clxdat, den_hold, den_units, den_out,
  *      den_sr_left, the eight spr_out and the eight spr_sr_left; per
  *      line, at the publication instant, a record of den_done_vpos,
@@ -1160,6 +1163,332 @@ static void setup_pal313(am_machine_t *m)
 }
 
 /* ================================================================== *
+ * R0439 (ADR-0042 D3', ADR-0047 D2) - THE FIVE SCENARIOS OF D5's R0439
+ * ADDENDUM, (ix) TO (xiii).
+ *
+ * They exist for ONE release and one predicate: the out-of-window fast
+ * path fires on a colour clock only when NEITHER of its two lores
+ * positions is inside the display window and both quiescence flags
+ * hold. What has to be falsifiable is therefore (a) that the predicate
+ * fires on exactly the right clocks - which needs a window whose edges
+ * SPLIT a colour clock and a second window whose edges do not - and
+ * (b) that on the clocks it does fire, nothing observable moves.
+ *
+ * ALL FIVE GOLDENS ARE GENERATED FROM THE UNMODIFIED ENGINE, in their
+ * own commit, exactly as D4's twenty-four were: the oracle is again a
+ * set of files the change cannot influence.
+ *
+ * (ix) AND (x) ARE MODE_REGISTER RECONSTRUCTIONS OF THE BUSY GUEST'S
+ * DISPLAY, not the guest binary. The suite has no driver for a 68000
+ * image that records per colour clock (MODE_PROGRAM records once per
+ * line), and the guest's own bit-identity is already frozen as
+ * tests/execution/frozen/busy68k.golden. What is reconstructed is the
+ * DISPLAY: tests/execution/busy.c's own register values and its own
+ * Copper list, on the suite's own chip-RAM layout.
+ * ================================================================== */
+
+/*
+ * ONE WAIT/MOVE PAIR OF THE BUSY GUEST'S LIST, in node005F's encoding:
+ * IR1 = VP7-0 in bits 15-8, the horizontal position in bits 7-1 and
+ * BIT 0 SET, which is what makes the word a WAIT rather than a MOVE;
+ * IR2 = $FFFE, every maskable bit enabled and bit 0 clear (WAIT, not
+ * SKIP). The horizontal position is masked with $FE because the beam
+ * comparison never sees H0 - "the least significant bit is not used in
+ * the comparison" (node004C) - so an odd value would be a silent
+ * rounding rather than a position.
+ */
+static uint32_t copper_wait_move(am_machine_t *m, uint32_t p,
+                                 unsigned line, unsigned hpos, uint16_t colour)
+{
+    put(m, p + 0u, (uint16_t)(((line & 0xFFu) << 8) | (hpos & 0xFEu) | 1u));
+    put(m, p + 2u, 0xFFFEu);
+    put(m, p + 4u, OFF_COLOR00);
+    put(m, p + 6u, colour);
+    return p + 8u;
+}
+
+/* The guest's own colour walk: $0123, then + $0111 modulo $0FFF per
+ * pair (busy.c build_copper). */
+static uint16_t next_colour(uint16_t colour)
+{
+    return (uint16_t)((colour + 0x0111u) & 0x0FFFu);
+}
+
+/*
+ * THE BUSY GUEST'S COPPER LIST, transcribed from busy.c's build_copper:
+ * thirteen WAIT/MOVE pairs, one per line $40, $50 ... $F0, each WAIT at
+ * hpos 0, then the wait-forever pair ($FFFF,$FFFE) that runs the list to
+ * the frame's end so the model reloads COP1LC at the next vertical
+ * blank.
+ */
+static void busy_copper_list(am_machine_t *m)
+{
+    uint32_t p = COPPER_LIST;
+    unsigned line;
+    uint16_t colour = 0x0123u;
+
+    for (line = 0x40u; line <= 0xF0u; line += 0x10u) {
+        p = copper_wait_move(m, p, line, 0u, colour);
+        colour = next_colour(colour);
+    }
+    put(m, p + 0u, 0xFFFFu);
+    put(m, p + 2u, 0xFFFEu);
+}
+
+/*
+ * SCENARIO (xi)'s LIST, and THE ORDER IS THE SCENARIO. The Copper
+ * restarts from COP1LC at every vertical blank and a WAIT for a line
+ * already passed is never satisfied, so a pair that is to fire must
+ * stand BEFORE the pairs for the lines after it:
+ *
+ *   1. WAIT line $20, hpos $40 - a line with the VERTICAL window CLOSED
+ *      (VSTART is $2C = 44), then MOVE COLOR00;
+ *   2. the guest's own $40 and $50 pairs;
+ *   3. REPLACING the guest's own line-$60/hpos-0 pair: WAIT line $60,
+ *      hpos $E2 = 226 - a BORDER clock, and deliberately not hpos $E0 =
+ *      224, which is the clock the window's right edge SPLITS
+ *      (p0 = 448 in, p1 = 449 out);
+ *   4. the guest's $70 ... $F0 pairs and the wait-forever pair.
+ *
+ * The colour walk is the guest's own, continued over the two extra
+ * pairs in list order (a rendering; the golden records what it records).
+ */
+static void border_copper_list(am_machine_t *m)
+{
+    uint32_t p = COPPER_LIST;
+    unsigned line;
+    uint16_t colour = 0x0123u;
+
+    p = copper_wait_move(m, p, 0x20u, 0x40u, colour);
+    colour = next_colour(colour);
+    for (line = 0x40u; line <= 0xF0u; line += 0x10u) {
+        p = copper_wait_move(m, p, line, (line == 0x60u) ? 0xE2u : 0x00u, colour);
+        colour = next_colour(colour);
+    }
+    put(m, p + 0u, 0xFFFFu);
+    put(m, p + 2u, 0xFFFEu);
+}
+
+/*
+ * THE BUSY DISPLAY'S STAGE - setup_dmawake's own registers (:905), with
+ * the four differences ADR-0042 D5's addendum names: BPL1MOD is the
+ * GUEST'S 0 and not the stage's -40; DMA is on from the START rather
+ * than switched on mid-line; the Copper runs a real list instead of
+ * being parked; and the run is a whole PAL frame.
+ *
+ * WHAT BPL1MOD 0 ACTUALLY DOES HERE, MEASURED AT GATE 3 AND STATED
+ * RATHER THAN INHERITED. busy.c's own comment says "BPL1MOD = 0 makes
+ * every line re-fetch the same data"; on this hardware it does not, and
+ * the model is right to disagree with the guest's comment. A lores line
+ * fetches 40 bytes, so re-fetching needs the modulo to REWIND by 40 -
+ * which is exactly why setup_dmawake writes -40 - and with 0 the
+ * pointer simply advances: $030000, $030028, $030050 ... (probed).
+ * The guest never rewrites BPL1PT and neither does its Copper list, so
+ * from the fifth open line onward it fetches past its own 64-word
+ * pattern into zeroed chip RAM, and the recorded frame's playfield is
+ * uniformly code 0. That is the BUSY GUEST'S OWN BEHAVIOUR, which is
+ * what this scenario reconstructs and what the per-class PMU profile
+ * was measured on; the pixel-level playfield evidence lives in D4's own
+ * twenty-four goldens, which are unchanged. The fetch traffic is real
+ * either way - den_load fires at every plane-1 landing, eight colour
+ * clocks apart, whatever the data - and that is what den_pf_quiet
+ * follows.
+ *
+ * BPLCON0 is the guest's own $1200 - BPU = 1 and bit 9 (COLOR) set -
+ * and no audio channel is programmed: DMACON's AUD0 bit changes nothing
+ * in the Denise record, and leaving it out keeps the scenario's state
+ * space the display's.
+ *
+ * THE TWO drive_to CALLS ARE THE "one PAL frame AFTER the frame in
+ * which the display opens" of the addendum, spelled rather than assumed:
+ * the first runs the machine well past the display's own first open
+ * line, the second lands the recording on a frame boundary, so the
+ * recorded frame is a whole steady-state frame from hpos 1 of line 0.
+ */
+static void busy_stage(am_machine_t *m, uint16_t diwstrt, uint16_t diwstop,
+                       int border_list)
+{
+    unsigned i;
+
+    (void)compose(m);
+    for (i = 0u; i < 64u; i++) {
+        put(m, PLANE_BASE + 2u * i, (uint16_t)(0xF00Fu ^ (uint16_t)(i * 0x1111u)));
+    }
+    if (border_list) {
+        border_copper_list(m);
+    } else {
+        busy_copper_list(m);
+    }
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, diwstrt);
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, diwstop);
+    chip_write(m, AM_CHIPSET_CUSTOM_DDFSTRT, 0x0038u);
+    chip_write(m, AM_CHIPSET_CUSTOM_DDFSTOP, 0x00D0u);
+    chip_write(m, AM_CHIPSET_CUSTOM_BPLCON0, 0x1200u);
+    chip_write(m, AM_CHIPSET_CUSTOM_BPLCON1, 0x0000u);
+    chip_write(m, AM_CHIPSET_CUSTOM_BPL1MOD, 0x0000u);
+    chip_write(m, AM_CHIPSET_CUSTOM_BPL1PTH,
+               (uint16_t)((PLANE_BASE >> 16) & 0x0007u));
+    chip_write(m, AM_CHIPSET_CUSTOM_BPL1PTL, (uint16_t)(PLANE_BASE & 0xFFFEu));
+    chip_write(m, AM_CHIPSET_CUSTOM_COLOR00, 0x0000u);
+    chip_write(m, AM_CHIPSET_CUSTOM_COLOR01, 0x0FFFu);
+    chip_write(m, AM_CHIPSET_CUSTOM_COP1LCH, 0x0000u);
+    chip_write(m, AM_CHIPSET_CUSTOM_COP1LCL, (uint16_t)(COPPER_LIST & 0xFFFEu));
+    (void)am_chipset_custom_strobe(&m->chipset, AM_CHIPSET_CUSTOM_COPJMP1);
+    chip_write(m, AM_CHIPSET_CUSTOM_DMACON,
+               (uint16_t)(DMACON_SET | DMACON_DMAEN | DMACON_BPLEN | DMACON_COPEN));
+    (void)drive_to(m, 200u, 0u);
+    (void)drive_to(m, 0u, 0u);
+}
+
+/*
+ * (ix) THE GUEST'S OWN WINDOW - DIWSTRT $2C81, DIWSTOP $2CC1. HSTART is
+ * 129 and HSTOP 449, BOTH ODD, so ONE COLOUR CLOCK IS SPLIT AT EACH EDGE
+ * of every open line: at hpos 64 the clock's lores positions are 128
+ * (out) and 129 (in), and at hpos 224 they are 448 (in) and 449 (out).
+ * That is the edge witness - the predicate must NOT fire on either.
+ */
+static void setup_busydisp(am_machine_t *m)
+{
+    busy_stage(m, 0x2C81u, 0x2CC1u, 0);
+}
+
+/*
+ * (x) THE SAME DISPLAY AT A SECOND WINDOW, both horizontal edges ON
+ * colour-clock boundaries - DIWSTRT $3C70 (VSTART 60, HSTART 112, EVEN)
+ * and DIWSTOP $1CB0 (VSTOP 284; HSTOP = $B0 + 256 = 432, EVEN and ON the
+ * 454-position line, so there is a right border of about eleven colour
+ * clocks). No colour clock is split by either edge: this is the control
+ * that the predicate fires on exactly the right clock and not one early
+ * or late, and it is the second DIWSTRT setting ADR-0047 D2's per-line
+ * comparison requires.
+ */
+static void setup_busyeven(am_machine_t *m)
+{
+    busy_stage(m, 0x3C70u, 0x1CB0u, 0);
+}
+
+/*
+ * (xi) COLOR00 MOVED BY THE COPPER IN THE BORDER AND IN BLANKING - the
+ * per-colour-clock granularity witness (F-OW4). am_chipset_tick calls
+ * cop_tick BEFORE den_tick within a colour clock (ADR-0015 D4), so a
+ * MOVE that executes on clock N is read by the FIRST of that clock's
+ * four periods. The datum is the LANDING clock, not the WAIT clock: the
+ * satisfied WAIT claims a wake-up slot and the two instruction words are
+ * fetched on the next two eligible even slots (ADR-0027 D3/D4), so the
+ * MOVE executes some clocks after the position waited for. The golden
+ * records the clock; nothing here predicts it.
+ */
+static void setup_copborder(am_machine_t *m)
+{
+    busy_stage(m, 0x2C81u, 0x2CC1u, 1);
+}
+
+/*
+ * (xii) A SPRITE LIVE IN THE BORDER WITH THE PLAYFIELD QUIET.
+ *
+ * BPLEN OFF AND BPU 0, so den_load never runs - there is no BPL1DAT
+ * write and no plane-1 landing - and den_pf_quiet therefore keeps its
+ * reset value 1 for the whole run (ADR-0042 D1/D2, check (15)).
+ * SPRITE DMA OFF: the sprite is armed MANUALLY, node00C7's own order
+ * through arm_sprite, because with SPREN on and SPR0PT unset the
+ * DMA-fetched control pair would rewrite SPRxPOS/SPRxCTL and disarm the
+ * channel (F-DS1). DMACON therefore carries DMAEN|COPEN and nothing
+ * else, with the Copper parked.
+ *
+ * The sprite starts at lores 40 - far outside the window [129, 449) -
+ * on line 101, which IS inside the vertical window. Sixteen lores
+ * positions from 40 are eight colour clocks, so the presence bit must
+ * appear in THIRTY-TWO consecutive den_spr entries of that line's
+ * published record (the buffer is per hires period, two per lores
+ * pixel), while den_line stays COLOR00 - sprites are CLIPPED outside
+ * the window (F-DS7) - and clxdat is UNCHANGED BY THE SPRITE: it reads
+ * $0001 on every clock of the run, which is the playfield's own
+ * PF1_PF2 bit under the reset CLXCON, and never any SPn bit, because
+ * den_collide is confined to in-window periods and this sprite is
+ * wholly outside the window (C-CX1). den_spr_quiet is 0
+ * from the arming write to the end of the RUN - the channel is never
+ * disarmed, so it re-displays on every following line and the flag
+ * never comes back - and the fast path therefore does not fire on any
+ * of the sprite's clocks; before the write it is 1 and the fast path
+ * does fire on the earlier out-of-window clocks, which is correct and
+ * which the golden shows.
+ */
+static void setup_sprborder(am_machine_t *m)
+{
+    unsigned i;
+
+    (void)compose(m);
+    park_the_copper(m);
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x2C81u);
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x2CC1u);
+    for (i = 0u; i < 16u; i++) {
+        chip_write(m, (uint8_t)(AM_CHIPSET_CUSTOM_COLOR00 + 16u + i),
+                   (uint16_t)(0x0300u + i));
+    }
+    chip_write(m, AM_CHIPSET_CUSTOM_DMACON,
+               (uint16_t)(DMACON_SET | DMACON_DMAEN | DMACON_COPEN));
+    (void)drive_to(m, 100u, 0u);
+}
+
+static int script_sprborder(am_machine_t *m, uint32_t k)
+{
+    (void)k;
+    if (m->timing.vpos == 101u && m->timing.hpos == 5u) {
+        arm_sprite(m, 0u, 40u, 0, 0xFFFFu, 0x0000u);
+        return 1;
+    }
+    return 0;
+}
+
+/*
+ * (xiii) THE SPLIT-CLOCK WITNESS, and the ONLY witness two of this
+ * release's mutations have.
+ *
+ * setup_idle's stage - no bitplane, no sprite, so BOTH quiescence flags
+ * are 1 for the whole line - at the guest's odd/odd window, with CLXCON
+ * LEFT AT ITS RESET VALUE 0 (am_chipset_reset, C-CX4). That value is
+ * the operand the whole expectation rests on: the collision closed form
+ * writes CLXDAT's PF1_PF2 bit on every IN-WINDOW period exactly when
+ * ((CLXCON >> 6) & CLXCON & $3F) == 0, which 0 satisfies.
+ *
+ * CLXDAT is READ AT EVERY COLOUR CLOCK - script_clxidle's own per-clock
+ * chip_clx(m) idiom and ONLY that; script_clxidle also WALKS CLXCON
+ * every clock, and copying that walk would destroy the record this
+ * scenario exists for. The read-clears rule (ADR-0039 D2) then makes
+ * each clock's collision write separately observable, and the
+ * MODE_REGISTER driver's order - script, elapse, sample - gives every
+ * recorded clxdat exactly one colour clock of accumulation.
+ *
+ * In an unmutated build the per-clock record of line 101 must read
+ * $0001 on hpos 64 through 224 and $0000 outside (hpos 1 to 226; the
+ * hpos 0 record precedes the line's first read and carries line 100's
+ * uncleared bit). hpos 64 and hpos 224 are the two clocks the window
+ * edge SPLITS, and here - unlike (ix), where CLXDAT is never read and
+ * therefore saturates at $0001 for the whole run - each clock's
+ * collision write is separately visible. Dropping either lores position
+ * from the predicate fires the fast path on a split clock, den_collide
+ * does not run, and that $0001 becomes $0000.
+ */
+static void setup_idlewin(am_machine_t *m)
+{
+    (void)compose(m);
+    park_the_copper(m);
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTRT, 0x2C81u);
+    chip_write(m, AM_CHIPSET_CUSTOM_DIWSTOP, 0x2CC1u);
+    (void)drive_to(m, 100u, 0u);
+}
+
+static int script_splitclk(am_machine_t *m, uint32_t k)
+{
+    (void)k;
+    if (m->timing.vpos == 101u) {
+        (void)chip_clx(m);
+        return 1;
+    }
+    return 0;
+}
+
+/* ================================================================== *
  * THE FOUR LISTINGS, RUN AS PROGRAMS (ADR-0042 D4)
  * ================================================================== *
  *
@@ -1478,6 +1807,16 @@ static const scenario_t k_scenarios[] = {
     { "pal313",    "(viii) LACE on PAL - the 313-line long field, sampled per line",
       setup_pal313,    NULL,
       3u * (FRAME_LINES + 1u) * LINE_CCK, 1, MODE_REGISTER },
+    { "busydisp",  "(ix) the busy guest's display, DIWSTRT $2C81 / DIWSTOP $2CC1 - a split clock at each edge",
+      setup_busydisp,  NULL,             FRAME_LINES * LINE_CCK, 0, MODE_REGISTER },
+    { "busyeven",  "(x) the same display at DIWSTRT $3C70 / DIWSTOP $1CB0 - both edges on clock boundaries",
+      setup_busyeven,  NULL,             FRAME_LINES * LINE_CCK, 0, MODE_REGISTER },
+    { "copborder", "(xi) COLOR00 moved by the Copper in the border and in a vertically-closed line",
+      setup_copborder, NULL,             FRAME_LINES * LINE_CCK, 0, MODE_REGISTER },
+    { "sprborder", "(xii) a sprite armed in the border with the playfield quiet - BPLEN off, BPU 0",
+      setup_sprborder, script_sprborder, 4u * LINE_CCK, 0, MODE_REGISTER },
+    { "splitclk",  "(xiii) the split-clock witness - idle, CLXCON 0, CLXDAT read at EVERY colour clock",
+      setup_idlewin,   script_splitclk,  4u * LINE_CCK, 0, MODE_REGISTER },
     { "lores",     "node02CC lores_playfield.asm, run as a program",
       setup_lores,     NULL,             24u,           0, MODE_PROGRAM },
     { "hires0",    "node02CD hires_playfield.asm - the LOF = 0 arm",
@@ -1768,7 +2107,7 @@ static void test_group1_the_goldens(void)
 
         (void)snprintf(label, sizeof(label),
                        "*** denise_state_%s reproduces BYTE FOR BYTE the golden the "
-                       "PRE-R0433 engine wrote (%s; %u records, %u published lines)",
+                       "PRE-CHANGE engine wrote (%s; %u records, %u published lines)",
                        k_scenarios[i].stem, k_scenarios[i].title,
                        (unsigned)g_r.records, (unsigned)g_r.lines);
         CHECK(g_r.golden_ok, label);
