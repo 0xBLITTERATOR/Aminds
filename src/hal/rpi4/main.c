@@ -680,6 +680,8 @@ void kernel_main(uint64_t entry_exception_level)
             put_dec((uint64_t)((g_audio.dbg_clk_ctl >> 7) & 1u));
             uart0_puts(") CM_PWMDIV=0x");
             put_hex32(g_audio.dbg_clk_div);
+            uart0_puts(" PWM_CTL=0x");
+            put_hex32(g_audio.dbg_pwm_ctl);
             uart0_puts(" PWM_STA=0x");
             put_hex32(g_audio.dbg_pwm_sta);
             uart0_puts("\n");

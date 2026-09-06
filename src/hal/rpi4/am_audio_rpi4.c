@@ -76,7 +76,11 @@
 #define PWM_CTL_USEF2 0x2000u   /* channel 2 uses the FIFO           */
 
 /* PWM_STA bits (datasheet PWM_STA table). */
-#define PWM_STA_FULL1 0x0001u   /* the FIFO is full */
+#define PWM_STA_FULL1 0x0001u   /* bit 0: the FIFO is full */
+#define PWM_STA_BERR  0x0100u   /* bit 8: bus error (register-write collision) */
+#define PWM_STA_STA1  0x0200u   /* bit 9: channel 1 is transmitting */
+/* Write-1-to-clear error bits: WERR1 RERR1 GAPO1-4 BERR (datasheet PWM_STA). */
+#define PWM_STA_CLEAR_ERRORS 0x01FCu
 
 /*
  * The PWM range - the counter's wrap, i.e. the number of PWM-clock ticks
@@ -99,6 +103,23 @@ static uint32_t sample_to_pwm(int16_t s)
 {
     uint32_t u = (uint32_t)((int32_t)s + 32768);   /* 0..65535 */
     return u >> 6;                                   /* 0..1023  */
+}
+
+/*
+ * Space consecutive writes across the CPU<->PWM clock-domain boundary. The
+ * PWM runs at osc/div (~27 MHz), far slower than the ~1.5 GHz CPU; the
+ * datasheet requires >= 2 PWM clock cycles between register writes, and
+ * boot-3 proved the cost of ignoring it: PWM_STA showed BERR set and STA1
+ * (transmitting) never set - the PWEN write had collided and been lost.
+ * ~300 iterations is a few hundred ns, comfortably > 2 PWM cycles.
+ */
+static void pwm_delay(void)
+{
+    volatile uint32_t d;
+
+    for (d = 0u; d < 300u; d++) {
+        /* spin */
+    }
 }
 
 int am_audio_rpi4_init(am_audio_rpi4_t *dev)
@@ -161,14 +182,25 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
      * feeding two channels from one FIFO is a VERIFY corner (D5) and the
      * elastic release may split them.
      */
+    pwm_delay();                       /* let the freshly-enabled clock settle */
+    MMIO32(PWM_CTL) = 0u;              /* disable both channels while configuring */
+    pwm_delay();
+    MMIO32(PWM_STA) = PWM_STA_CLEAR_ERRORS;  /* clear stale BERR/WERR/RERR/GAPO */
+    pwm_delay();
     MMIO32(PWM_RNG1) = PWM_RANGE;
+    pwm_delay();
     MMIO32(PWM_RNG2) = PWM_RANGE;
-    MMIO32(PWM_CTL) = PWM_CTL_CLRF1;
+    pwm_delay();
+    MMIO32(PWM_CTL) = PWM_CTL_CLRF1;  /* clear the FIFO */
+    pwm_delay();
     MMIO32(PWM_CTL) = PWM_CTL_PWEN1 | PWM_CTL_USEF1
                     | PWM_CTL_PWEN2 | PWM_CTL_USEF2;
+    pwm_delay();
+    MMIO32(PWM_STA) = PWM_STA_BERR;   /* clear any BERR the config writes raised */
 
     dev->dbg_clk_ctl = MMIO32(CM_PWMCTL);
     dev->dbg_clk_div = MMIO32(CM_PWMDIV);
+    dev->dbg_pwm_ctl = MMIO32(PWM_CTL);   /* confirm PWEN1/USEF1 actually took */
     dev->dbg_pwm_sta = MMIO32(PWM_STA);
     dev->ready = 1;
     return 0;

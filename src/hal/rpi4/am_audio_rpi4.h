@@ -84,6 +84,7 @@ typedef struct am_audio_rpi4 {
      * consumed) rather than reporting a bare "OK". */
     uint32_t dbg_clk_ctl;   /* CM_PWMCTL readback after enable (bit 7 = running) */
     uint32_t dbg_clk_div;   /* CM_PWMDIV readback                                */
+    uint32_t dbg_pwm_ctl;   /* PWM_CTL readback after config (PWEN1=bit0, USEF1=bit5) */
     uint32_t dbg_pwm_sta;   /* PWM_STA at end of init                            */
 } am_audio_rpi4_t;
 
