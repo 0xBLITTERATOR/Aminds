@@ -153,6 +153,20 @@ static void build_sample(void)
  * one displayed line's worth of fetches to have something to serialize;
  * BPL1MOD = 0 makes every line re-fetch the same data, which keeps the
  * fetch engine and Denise busy without needing a full frame of RAM.
+ *
+ * ERRATUM 2026-09-06 (R0439 Gate 3, F-2 — comment only; the binary,
+ * the golden and the measurements are untouched): the sentence above is
+ * wrong about the hardware. A lores line fetches 40 bytes, so re-fetching
+ * the same words needs the modulo to REWIND by 40 (BPL1MOD = -40); with
+ * 0 the pointer simply advances ($030000, $030028, $030050 ...), nothing
+ * rewrites BPL1PT, and from the fifth open line the fetches read zeroed
+ * chip RAM. The fetch DMA traffic is real every line regardless, but the
+ * displayed playfield is uniform (COLOR00, code 0) from line 48 on, and
+ * Denise's colour shortcut (den_pf_quiet) is therefore active for most
+ * in-window periods. Every figure measured on this guest (R0435, R-PO,
+ * the per-class PMU profile) is the figure of THIS behaviour - a frozen
+ * instrument is not changed to match its comment; the register row
+ * "busy-guest representativeness" carries the consequence.
  */
 static void build_bitplane(void)
 {

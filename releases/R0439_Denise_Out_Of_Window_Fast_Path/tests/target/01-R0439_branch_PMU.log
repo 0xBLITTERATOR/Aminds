@@ -1,0 +1,69 @@
+=== Aminds R-PMU/2 - per-engine per-class cycle profile of am_chipset_tick (E1 bound) ===
+[PMU] enabling the A72 cycle counter (PMCCFILTR/PMCNTENSET/PMCR.E|C|LC)...
+[PMU] counter advancing: yes. Ten busy-guest runs, one engine each;
+      run 0 ('cal') wraps an EMPTY interval = the instrument's overhead.
+        [health before PMU runs] temp_mC=33551 throttled=0x00000000
+        [run] steps=26885971 cck=134784170 wall_ms=34719
+[PMU] cal: run_cycles=52083608568 ratio=109 MHz~1493
+        all: calls=134784170 cycles=1213057530
+        [run] steps=26885971 cck=134784170 wall_ms=34923
+[PMU] cia: run_cycles=52389280011 ratio=108 MHz~1488
+        noE: calls=107827336 cycles=1013573216
+        Etick: calls=26956834 cycles=1067915463
+        [run] steps=26885971 cck=134784170 wall_ms=35416
+[PMU] aud: run_cycles=53128376390 ratio=107 MHz~1495
+        quiet: calls=3313 cycles=30094
+        1ch: calls=134780856 cycles=5412602706
+        3-4ch: calls=1 cycles=216
+        [run] steps=26885971 cck=134784170 wall_ms=34624
+[PMU] dsk: run_cycles=51940637304 ratio=109 MHz~1489
+        all: calls=134784170 cycles=1213196835
+        [run] steps=26885971 cck=134784170 wall_ms=34967
+[PMU] ser: run_cycles=52454841672 ratio=108 MHz~1490
+        all: calls=134784170 cycles=1213057566
+        [run] steps=26885971 cck=134784170 wall_ms=36674
+[PMU] bpl: run_cycles=55015361657 ratio=103 MHz~1491
+        idle: calls=24197034 cycles=304988108
+        open-outDDF: calls=32640256 cycles=710624902
+        inDDF: calls=77946880 cycles=2899898363
+        [run] steps=26885971 cck=134784170 wall_ms=36091
+[PMU] cop: run_cycles=54140599331 ratio=105 MHz~1495
+        dmaoff: calls=3318 cycles=30240
+        wait: calls=134571518 cycles=1752981987
+        active: calls=209334 cycles=11469776
+        [run] steps=26885971 cck=134784170 wall_ms=34887
+[PMU] spr: run_cycles=52334903126 ratio=108 MHz~1487
+        all: calls=134784170 cycles=1254830518
+        [run] steps=26885971 cck=134784170 wall_ms=35783
+[PMU] den: run_cycles=53679287309 ratio=106 MHz~1497
+        vclosed: calls=24193907 cycles=1793074527
+        border: calls=32154424 cycles=2445469891
+        window: calls=78435839 cycles=17823686477
+        [run] steps=26885971 cck=134784170 wall_ms=34568
+[PMU] blt: run_cycles=51857219765 ratio=109 MHz~1487
+        all: calls=134784170 cycles=1213057545
+        [health after PMU runs] temp_mC=40370 throttled=0x00000000
+[PMU] instrument overhead ('cal') = 9.000 cycles/call, subtracted from each class below; CCK/run=134784170
+[PMU] engine:class   %ofCCK   net_cyc/CCK   net_ns/CCK   contrib_%run
+[PMU] cia:noE   80.000%   0.399   0.266   0.082%  [idle]
+[PMU] cia:Etick   20.000%   30.615   20.410   1.575%
+[PMU] aud:quiet   0.002%   0.083   0.055   0.000%  [idle]
+[PMU] aud:1ch   99.997%   31.158   20.772   7.904%
+[PMU] aud:3-4ch   0.000%   207.000   138.000   0.000%
+[PMU] dsk:all   100.000%   0.001   0.000   0.000%
+[PMU] ser:all   100.000%   0.000   0.000   0.000%
+[PMU] bpl:idle   17.952%   3.604   2.402   0.158%  [idle]
+[PMU] bpl:open-outDDF   24.216%   12.771   8.514   0.757%  [idle]
+[PMU] bpl:inDDF   57.830%   28.203   18.802   3.995%
+[PMU] cop:dmaoff   0.002%   0.113   0.075   0.000%  [idle]
+[PMU] cop:wait   99.842%   4.026   2.684   1.000%  [idle]
+[PMU] cop:active   0.155%   45.791   30.527   0.017%
+[PMU] spr:all   100.000%   0.309   0.206   0.079%
+[PMU] den:vclosed   17.950%   65.112   43.408   2.934%  [idle]
+[PMU] den:border   23.856%   67.053   44.702   4.016%
+[PMU] den:window   58.193%   218.239   145.492   31.888%
+[PMU] blt:all   100.000%   0.000   0.000   0.000%
+[PMU] E1 BOUND (strictly idle classes summed) = 4.931% of the run
+[PMU] + Denise border (batchable, not idle) = 4.016%  -> together 8.947%
+        NEEDED: >= 7.2% (1.16x -> 1.25x, no margin). contrib_%run uses the
+        instrumented run as denominator (~6.5% larger against the real run).

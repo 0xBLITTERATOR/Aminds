@@ -231,9 +231,12 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
   Expected in the unmutated build: the per-clock `clxdat` record reads
   `$0001` on hpos 64 through 224 and `$0000` outside. hpos 64 (p0 = 128
   out, p1 = 129 in) and hpos 224 (p0 = 448 in, p1 = 449 out) are the two
-  clocks the window edge splits, and here — unlike (ix), where the
-  plane-1 landing clears `den_pf_quiet` from hpos ≈ 62 to the line's
-  end — the predicate's flags hold, so a position-drop mutation fires
+  clocks the window edge splits, and here — unlike (ix), where CLXDAT is
+  never read (it saturates at `$0001`, so a missing set is invisible)
+  and where, with BPL1MOD 0, the fetched data is zero from the fifth open
+  line and `den_pf_quiet` oscillates back to 1 between landings (Gate 3
+  F-1/F-2, measured on (ix) as specified) — the predicate's flags hold
+  and CLXDAT is observed per clock, so a position-drop mutation fires
   the fast path on a split clock and the golden's `$0001` becomes
   `$0000`. This is the ONLY witness the two position mutations and the
   window-half mutation have (colour, code and presence cannot diverge

@@ -1,6 +1,6 @@
 # ADR-0047 — E1 evaluated: next-event scheduling is not the lever; the real-time recovery after Platform Output is Denise-side and output-side
 
-- **Status:** **RATIFIED by Francesco, 2026-09-06** — D1-D5 as proposed
+- **Status:** **RATIFIED by Francesco, 2026-09-06** — D1-D5 as proposed. *Annotated the same day: D2 measured at R0439 and NOT adopted (a ~5% regression on the target); see D2's annotation and D5's.* D1-D5 as proposed
   after attempt 2, with the 19/19 resolutions and the conditions
   applied. **Ratification notes recorded:** (R1) D1 acknowledged — E1
   evaluated and not adopted, closed by the data, the time-advance
@@ -212,6 +212,25 @@ is the trigger of the unprofiled-40% residual in Consequences; they are
 one event, recorded twice on purpose.)
 
 ### D2 — Denise's out-of-window fast path: ADR-0042's gate extended to steps 4, 5 and 5c
+
+> ***Annotated 2026-09-06, in place, after ratification — the measured
+> outcome (R0439).*** D2 was transcribed into ADR-0042 as D3', implemented
+> in the decided shape (predicate hoisted, loop kept, single store and
+> hold sites), proven equivalent (twenty-nine goldens, every mutation
+> caught) and **measured on the reference target: NOT a recovery — a
+> regression of ~5% of the busy run** (`den:vclosed` 70.1 → 65.1 and
+> `den:border` 73.6 → 67.1 cycles/CCK, but `den:window` 194.0 → 218.2 and
+> every engine's run slower; `releases/R0439_…/tests/target/01-…log`).
+> The projection below ("25-30 cycles per colour clock against 70-74,
+> ~5.5% recovered") was wrong in its premise: the out-of-window cost is
+> mostly the per-period work the shape KEEPS (three stores, the bound
+> test, the hold, the loop), and the added predicate and per-period branch
+> tax the in-window periods. **D2 is not adopted; R0439 is recorded as
+> implemented, measured, not shipped** (its branch kept). The bound
+> (≤ 9.0%) stands as a bound; the lever that would reach it is the
+> collapsed loop A8 rejects — Q-DN-COST's design space (D4), not a gate.
+> D5's order proceeds to D3 without D2's contribution.
+
 
 **Lineage.** This is dossier **A1**, extended; and it is the decision
 ADR-0042 D3 already took for steps 1-3 — "one guard over steps 1, 2 and
@@ -428,7 +447,10 @@ RTF-3 closes when **busy + output ≥ 1.25×** on the frozen busy guest,
 reference configuration, frozen method — unchanged, no margin
 revisitation (findings.md, the ruling). The order: **R0439 (D2) → busy
 re-measure** (the same instrument, `none` runs) **→ the display release
-(D3) → busy + output re-measure → the rule.** A result at the line
+(D3) → busy + output re-measure → the rule.** *(Annotated 2026-09-06:
+R0439 measured and not shipped — busy stays at 1.25×; the order proceeds
+to D3, whose projected effect alone puts busy + output AT the line, the
+case Francesco's ruling keeps as his open, recorded decision.)* A result at the line
 (1.24-1.25×) is an open, recorded decision, not an outcome. The
 per-class PMU instrument stays in the tree, off by default and
 byte-identical when off, as the Gate 4 target instrument of each of
