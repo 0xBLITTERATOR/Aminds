@@ -52,14 +52,24 @@
 #define CM_CTL_SRC_OSC 0x00000001u /* bits 3:0 = 1: the 19.2 MHz oscillator */
 
 /* The oscillator that clocks the CM on the Pi 4 is 54 MHz on some board
- * revisions and 19.2 MHz on others - a VERIFY item (D5). The divisor below
+ * 54 MHz on the Pi 4 (confirmed: the boot-3/4 drain of 54e6/2/1024 = 26.4 kHz
+ * matches, retiring the earlier 54-or-19.2 VERIFY). The divisor below
  * is written for the source actually selected; the integer part sits in
  * bits 23:12 of CM_PWMDIV (datasheet "Clock Manager"). */
 #define CM_DIV_INT(n) (((uint32_t)(n) & 0xFFFu) << 12)
 
 /* PWM0 (datasheet "Pulse Width Modulator": base + 0x20C000). PWM1 at
  * +0x20C800 is the alternative the VERIFY may select instead. */
-#define PWM_BASE    (PERIPHERAL_BASE + 0x20C000u)
+/*
+ * PWM1, not PWM0 (D5 VERIFY resolved, boot-4). On BCM2711 there are two PWM
+ * controllers - PWM0 at 0xFE20C000 and PWM1 at 0xFE20C800 (datasheet §8.6;
+ * confirmed by RPi's PhilE on the forums) - and the onboard 3.5mm jack is
+ * wired to GPIO 40/41, which are PWM1_0/PWM1_1 (not PWM0 as on older Pis).
+ * Boot-4 drove PWM0: it transmitted (drained ~26 kHz) but into pins that do
+ * not reach the jack, so no sound. Same register map/offsets/bits and the
+ * same clock manager as PWM0; only the base moves. Same 4 KB page, so the
+ * MMU mapping already covers it. */
+#define PWM_BASE    (PERIPHERAL_BASE + 0x20C800u)
 #define PWM_CTL     (PWM_BASE + 0x00u)
 #define PWM_STA     (PWM_BASE + 0x04u)
 #define PWM_RNG1    (PWM_BASE + 0x10u)
@@ -143,7 +153,8 @@ int am_audio_rpi4_init(am_audio_rpi4_t *dev)
     dev->ready = 0;
 
     /*
-     * Route GPIO 40 and 41 to ALT0 (PWM0 channels 1 and 2). GPFSEL4 holds
+     * Route GPIO 40 and 41 to ALT0 (= PWM1_0/PWM1_1 on BCM2711, datasheet
+     * §5.3; ALT0 was already correct - it is PWM1 these pins carry). GPFSEL4 holds
      * three function bits per pin; GPIO 40 is field 0 (bits 2:0), GPIO 41
      * field 1 (bits 5:3). VERIFY (D5): the alt code and whether these pins
      * carry analogue audio on this board.
@@ -282,13 +293,16 @@ void am_audio_rpi4_drain(am_audio_rpi4_t *dev)
             dev->last = s;
             dev->drained++;
         }
-        /* Left to channel-1's FIFO word, right to channel-2's. Both share
-         * FIF1 in this bring-up (VERIFY, D5). */
-        MMIO32(PWM_FIF1) = sample_to_pwm(s.left);
+        /* On BCM2711 the jack channels are SWAPPED vs older Pis (D5, boot-4):
+         * channel 1 (the first FIFO word, GPIO 40) = RIGHT, channel 2 (the
+         * second word, GPIO 41) = LEFT (Pi 4 schematic; matches Circle's
+         * AudioLeft=41/AudioRight=40). So write RIGHT then LEFT. Both channels
+         * share FIF1 in this bring-up (VERIFY, D5). */
+        MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
         if ((MMIO32(PWM_STA) & PWM_STA_FULL1) != 0u) {
             break;
         }
-        MMIO32(PWM_FIF1) = sample_to_pwm(s.right);
+        MMIO32(PWM_FIF1) = sample_to_pwm(s.left);
 
         /*
          * A one-shot underrun-hold drain would spin forever feeding the
