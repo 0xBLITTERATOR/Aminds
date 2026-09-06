@@ -28,3 +28,15 @@ init_uart_clock=48000000
 # Without this a cold-booted Pi 4 with a slow-handshaking or late-powered
 # monitor can refuse the allocate. Harmless when a display IS detected.
 hdmi_force_hotplug=1
+
+# R-PO (Platform Output cost): LOCK the ARM at its full frequency. The
+# measurement proved the machine was not thermally throttling (SoC 36-39 C,
+# throttled=0x0) yet ran 2.5x slower after the first run: the Pi 4 firmware
+# boots at turbo (1.5 GHz) then its on-demand governor drops the ARM to the
+# 600 MHz idle floor, because bare-metal load does not feed the boost
+# heuristic the way Linux does. force_turbo=1 holds the ARM at arm_freq
+# (1.5 GHz on the Pi 4) always, so the model runs at full speed - the real
+# reference-platform configuration for a dedicated appliance. With the
+# heatsink now fitted, watch the [health] temp: if it approaches ~85 C a fan
+# is needed, but at 600 MHz it sat at 39 C so there is thermal headroom.
+force_turbo=1
