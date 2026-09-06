@@ -53,3 +53,45 @@ Pi 4 (heatsink and/or fan) and re-run R-PO thermally-stabilised; the small
 (~6%) Platform Output cost then sits on top of a cool baseline, and THAT
 number decides RTF-3. Owner: Francesco (the reference platform's thermal
 configuration). Trigger: a cooled R-PO run.
+
+## DEFINITIVE measurement (2026-09-06, force_turbo=1, heatsink)
+
+With the ARM locked at 1.5 GHz (force_turbo=1) and cool (33-40 C,
+throttled=0x0 throughout), steps/cck identical every run:
+
+| run | ratio | note |
+|-----|-------|------|
+| none x4 | 125,125,125,125 | busy machine, 1.5 GHz, cool - FLAT (valid control) |
+| +hook (no copy) | 125 | the per-line hook+accessor cost ~0 |
+| +fb | 118 | framebuffer pixel copy: ~5.6% |
+| +fb+audio | 117 | audio tap+drain: +~0.8%; **the RTF-3 figure = 1.17x** |
+
+The frequency (DVFS to 600 MHz) and "thermal" scares were both config
+artifacts (unlocked ARM clock); the real Platform Output cost is ~6%,
+dominated by the naive per-pixel, free-running framebuffer fill.
+
+## RTF-3 read
+
+- Busy machine (locked, cool) holds **1.25x** with NO physical output.
+- Busy + physical output = **1.17x**, which is **below the 1.25x criterion**.
+  So the Platform Output cost, as currently implemented, DOES erode the
+  busy machine below 1.25x - Francesco's condition (suspend RTF-3, open E1)
+  is, strictly, met.
+- BUT the ~5.6% shortfall is almost entirely the **naive per-pixel,
+  free-running framebuffer fill** (912 individual cached writes per model
+  line, every model field at ~62 fps rather than a paced 50 Hz). That is
+  the bring-up fill, NOT the shippable one; an efficient fill (DMA / a
+  paced 50 Hz blit) - the pacing/display release's job - is expected to
+  recover most of it. The hook and audio cost ~nothing.
+
+## Recommendation (Francesco's decision - his RTF-3 condition)
+
+Do NOT open E1 yet. The shortfall is small and sits on the known-naive
+framebuffer fill, not on a fundamental CPU-efficiency wall; the
+measurement-discipline (fix the known inefficiency before opening a new
+lever) and the E1 rule (no E1 without a per-engine PMU profile) both point
+the same way. The highest-value next step is the **efficient framebuffer
+fill** (the display/pacing release: DMA or a paced blit) and a re-measure;
+if busy+output then holds >= 1.25x, RTF-3 closes. Open E1 only if it is
+still short after the fill is efficient. RTF-3 stays OPEN meanwhile.
+Owner: Francesco.
