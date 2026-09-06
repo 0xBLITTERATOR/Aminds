@@ -834,6 +834,20 @@ void kernel_main(uint64_t entry_exception_level)
         g_fb_sink = am_fb_rpi4_sink(&g_fb);
         g_audio_sink = am_audio_rpi4_sink(&g_audio);
 
+        /* Print the granted framebuffer base+pitch: if the fill cost is
+         * anomalously high, the first question is whether this base maps
+         * cached (first 3 GB = Normal WB) or lands in an uncached/device
+         * region — the cache attribute decides whether ~70 ns/pixel is real. */
+        uart0_puts("[R-PO] fb base=0x");
+        put_hex64((uint64_t)(uintptr_t)g_fb.base);
+        uart0_puts(" pitch=");
+        put_dec((uint64_t)g_fb.pitch);
+        uart0_puts(" ");
+        put_dec((uint64_t)g_fb.width);
+        uart0_putc('x');
+        put_dec((uint64_t)g_fb.height);
+        uart0_puts("\n");
+
         r_none = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
         r_fb = guest_measure_busy(&g_machine, &g_fb_sink, NULL, NULL, NULL);
         r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
