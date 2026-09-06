@@ -377,6 +377,17 @@ unsigned guest_measure_busy(am_machine_t *m,
         return 0u;   /* the guest did not complete its 20 lines */
     }
     ms = ((t1 - t0) * 1000u) / timer_hz();
+    /* Diagnostic: steps (instructions) and cck are the WORKLOAD; wall_ms is
+     * the TIME. If steps/cck are constant run to run but wall_ms grows, the
+     * CPU got slower (thermal/DVFS); if steps grow, the machine ran more
+     * (a determinism/reset bug in this measurement). */
+    uart0_puts("        [run] steps=");
+    put_dec_width(steps, 0);
+    uart0_puts(" cck=");
+    put_dec_width(m->timing.cck, 0);
+    uart0_puts(" wall_ms=");
+    put_dec_width(ms, 0);
+    uart0_puts("\n");
     if (ms == 0u) {
         return 0u;
     }
