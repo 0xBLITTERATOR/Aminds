@@ -80,8 +80,17 @@ for f in ahrm_full/node*.html; do
 done
 ```
 
-**55 of 746 nodes** matched. Output: the sweep file is reproduced in
-the disposition table below (every node, one line).
+**55 of 746 nodes** matched with the command as written. **Its
+`.{50}(…).{50}` wrapper is a context printer, not a matcher** (Gate 2
+attempt 2's C-1): a node whose only match lies within 50 characters of
+the flattened text's start or end does not match at all. Re-run with
+the alternation alone (`LC_ALL=C /bin/grep -a -q -i -E '(…)'` per
+node), the same pattern returns **61 nodes**; the six the wrapped form
+never saw — node0021, node0082, node01E7, node024B, node0257, node0262
+— are dispositioned in the table below (none carries an emission or
+window-gating rule; none changes a finding). The protocol guide's
+A-iv-bis gains the note. Output: the sweep file is reproduced in the
+disposition table below (every node, one line).
 
 **The register-name sweep (A-i's letter — added at Gate 2 attempt 1,
 C-8; bookkeeping, not a hole: every node it adds was read and none
@@ -94,10 +103,11 @@ LC_ALL=C /bin/grep -a -i -E '(DIWSTRT|DIWSTOP|CLXCON|CLXDAT|SPR[0-9x]POS|SPR[0-9
 ```
 
 over the flattened 746 nodes returns **37 nodes**. Nineteen were already
-dispositioned by the phrase sweep (node002C, 002E, 0054, 0060, 0061,
-006F, 0070, 0071, 0077, 0083, 0084, 0085, 0092, 00A8, 00AD, 00B1, 00B2,
-00B4, 025F, 02CC, 02CD, 02D1, 02D2 — the appendix listings and the
-window/summary nodes). The eighteen new ones are dispositioned in the
+dispositioned by the phrase sweep — **taken from the command's output,
+not from memory** (Gate 2 attempt 2's B-2 found the first enumeration
+written from memory and wrong: seven names the sweep does not return,
+three it does omitted): node002E, 0060, 0070, 0071, 0077, 0083, 0084,
+0092, 00A8, 00AD, 00B1, 0169, 01AC, 0253, 025F, 02CC, 02CD, 02D1, 02D2. The eighteen new ones are dispositioned in the
 table below (node0011, 0025, 0026, 003F, 0040, 00A5, 00B9, 00BA, 00BB,
 00C7, 00C8, 00CC, 00CD, 00CE, 015C, 015D, 023F, 027F), together with
 node015A and node015B, which the collision chapter's structure reaches
@@ -145,6 +155,10 @@ must state (B-1).
 | node01AD | Hard_Fig — the figure list | consulted — used for A-iv-quater: it names Figures 3-19–3-22 (the window position figures), all inline in node0083/0084 |
 | node01AE, node01D7, node0232 | glossary | consulted, irrelevant — definitions (coordinates; transparent — dual-playfield, in-window) |
 | node0253, node025F, node027B | indexes | consulted, irrelevant — page indexes |
+| node0021 | A / BPL1MOD, BPL2MOD | consulted, irrelevant — the modulo registers ("sizes that are different from each other, as well as different from the display window size"); no emission rule |
+| node0082 | 3 / Picture Larger than Display Window / Memory Allocation | consulted, irrelevant — a memory-allocation formula for a picture larger than the window |
+| node01E7 | Glossary / display window | consulted — "The portion of the bitmap selected for display. Also, the actual size of the on-screen display." Consistent with F-DN8/node006F's reading; adds no rule |
+| node024B, node0257, node0262 | indexes (B; Color; Display window) | consulted, irrelevant — page indexes |
 | node015A | 7 / Collision Detection | **consulted — the adjacent statement of the C-CX1 silence (A-v, B-1):** "The second kind of collision is typically used to keep a moving object within specified on-screen boundaries." Resolution inherited from R0429 (ADR-0039 D3) |
 | node015B | 7 / How Collisions are Determined | **consulted — the adjacent statement of the C-CX1 silence (A-v, B-1):** "For each of the pixel positions on the screen, the color of the highest priority object is displayed. Collisions are detected when two or more objects attempt to overlap in the same pixel position. This will set a bit in the collision data register." R0429 weighed exactly this into C-CX1; `den_collide`'s own ratified comment quotes and adjudicates it |
 | node015C | 7 / How To Interpret the Collision Data | consulted, irrelevant to this release — CLXDAT's bit table (Table 7-3) and the read-clears rule: R0429's ratified ground (C-CX3); this release writes no collision bit outside the window and changes no in-window write |
@@ -327,10 +341,13 @@ is.
 ### F-OW6 — The measured classes and the bound (the referent is the busy guest)
 
 `pmu_profile.md` session 2: `den:vclosed` 17.95% of CCK at 70.1 net
-cycles/CCK (3.75% of the busy run); `den:border` 23.86% at 73.6 (5.23%
-as `pmu_profile.md` prints it — 5.236% unrounded, which ADR-0047's
-table rounds to 5.24%; the same number);
-`den:window` 58.19% at 194.0 (33.67%). The fractions equal the guest's
+cycles/CCK (3.75% of the busy run); `den:border` 23.86% of CCK at 73.6
+net cycles = **5.23%** of the busy run as `pmu_profile.md` computes it
+— ADR-0047's ratified table prints **5.24%**, computed from its own
+rounded inputs (23.9% × 74): the two documents divide different
+inputs, and the bound below uses the ratified 5.24%;
+`den:window` 58.19% at 194.0 (33.66% as `pmu_profile.md` prints it;
+ADR-0047's table 33.67%, its own rounded inputs). The fractions equal the guest's
 window (DIWSTRT `$2C81`, DIWSTOP `$2CC1`). **Bound ≤ 9.0% of the busy
 run** (3.75 + 5.24, ADR-0047's rounding); the projection (25-30 cycles/CCK on the fast path, ~5.5%
 recovered) is not a claim and is replaced by this release's Gate 4

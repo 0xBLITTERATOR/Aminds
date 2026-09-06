@@ -118,6 +118,15 @@ can check them without trusting prose:**
   A line-based negative result over wrapped prose is not evidence
   of absence (the phrase "SEVEN signatures" survived three
   consecutive review greps by straddling a line break).
+- [ ] **A-iv-quinquies (operational, installed after R0439's Gate 2
+  attempt 2, C-1):** a sweep whose pattern is wrapped in a context
+  window — `.{N}(PATTERN).{N}` — is a CONTEXT PRINTER, not a
+  completeness sweep: a node whose only match lies within N characters
+  of the flattened text's start or end does not match at all (R0439's
+  phrase sweep lost six nodes that way, 55 against 61). Sweep with the
+  bare pattern (`grep -q`) for the node LIST, then print context
+  separately for the nodes found. A sweep's node count is evidence only
+  when the matcher and the printer are different commands.
 - [ ] **A-v.** The record never writes "the sources do not state X"
   without stating what they DO state adjacent to X (the R0407
   corrective).

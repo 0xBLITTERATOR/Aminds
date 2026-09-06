@@ -531,9 +531,11 @@ early-out`) AND code patterns (*C-9*): `chipset->den_spr[`,
 **R0439 addendum to D5 (D3' — pending Gate 2/3):**
 
 *Files:* `src/machine/am_chipset.c` only for the engine — the
-`den_in_window` helper (new, `static inline`, beside `den_tick`), step
+`den_in_window` helper (new, plain `static`, beside `den_tick`), step
 4's per-period test becoming a call, the predicate above the loop, the
-`fast` branch in the loop, the D3 banner comment amended; **no new
+`fast` branch in the loop, the D3 **playfield-skip banner inside the
+loop** amended to name D3' (the function banner — "a scan line is not
+an event in Denise" — is not touched); **no new
 field** in `am_chipset_t` (the predicate is a local) — `sizeof
 (am_machine_t)` unchanged, the `src/hal/rpi4` figure not touched,
 stated not assumed; `tests/machine/test_denise_quiescence.c` (new
@@ -541,7 +543,10 @@ scenarios below, generator mode unchanged); `tests/machine/frozen/`
 (the new scenarios' goldens, commit 1 from the unmodified engine);
 `tests/check_denise_structure.sh` — **a SIXTEENTH check**: `p >=
 hstart && p < hstop` (the window compare) is spelled exactly once in
-the file, inside `den_in_window`; `[^a-zA-Z_]den_in_window(` occurs exactly **four** times in the model
+the **model code**, inside `den_in_window` (the research-only
+`am_ep_den_class` carries its own `p0`/`p1` copy under `#ifdef
+AM_ENGINE_PROFILE` — check (6)'s recorded exclusion, which check (16)
+reuses); `[^a-zA-Z_]den_in_window(` occurs exactly **four** times in the model
 code — the definition, the two call expressions of the predicate's
 single statement, and step 4's per-period call — every occurrence but
 the definition attributed to `den_tick`; `fast =` is assigned exactly
@@ -554,8 +559,12 @@ ADR-0047's header (cleaned at Gate 5), the release folder, the live
 register. **No other file.**
 
 *Scenarios added to D4's list (goldens from the unmodified engine):*
-(ix) a **MODE_REGISTER reconstruction of the busy guest's display** —
-the guest's own DIWSTRT `$2C81`, DIWSTOP `$2CC1` (HSTART 129 and HSTOP
+(ix) a **MODE_REGISTER reconstruction of the busy guest's display**,
+built on the suite's own `setup_dmawake` stage (which already writes the
+guest's DIWSTRT/DIWSTOP/DDF/BPU-1 registers; (ix) differs in BPL1MOD —
+the guest's 0 against the stage's −40 — DMA on from the start, the
+Copper list, and a full-frame length) — the guest's own DIWSTRT `$2C81`,
+DIWSTOP `$2CC1` (HSTART 129 and HSTOP
 449, both ODD: one SPLIT colour clock at each edge of every open line —
 hpos 64, p0 = 128 out / p1 = 129 in; hpos 224, p0 = 448 in / p1 = 449
 out — the edge witness), DDFSTRT `$38`, DDFSTOP `$D0`, BPLCON0 `$1200`,
@@ -578,7 +587,18 @@ sprite live in the border with the playfield quiet — armed, matched
 at an HSTART outside the window, run through its sixteen bits: the fast
 path must NOT fire (`den_spr_quiet` = 0), the presence bits appear in
 `den_spr` in the border in both builds (C-DS4), no colour changes
-(F-DS7). D4's per-line publication record already carries the Display
+(F-DS7); (xiii) **the split-clock witness** — an idle Denise (no
+bitplane, no sprite: both quiescence flags 1 for the whole line —
+`setup_idle`'s stage) at the guest's window, DIWSTRT `$2C81` / DIWSTOP
+`$2CC1`, with CLXDAT **read at every colour clock** (`script_clxidle`'s
+`chip_clx` idiom, so the read-clears rule makes the collision write
+observable per clock), one line inside the vertical window: in the
+unmutated build the per-clock `clxdat` record reads `$0001` on hpos 64
+through 224 and `$0000` outside — hpos 64 (p0 = 128 out, p1 = 129 in)
+and hpos 224 (p0 = 448 in, p1 = 449 out) are the two clocks the window
+edge splits, and on this line the predicate's flags hold, which in a
+DMA-fed display they do not (below). Gate 2 attempt 2 measured both
+facts with probes against the built model. D4's per-line publication record already carries the Display
 Representation of every line; over scenarios (ix) and (x) it IS the
 dossier's "per-line memcmp of the Display Representation between gated
 and ungated builds over one PAL frame at two DIWSTRT settings".
@@ -589,8 +609,9 @@ records are run-length encoded and compress to nothing on a LIVE line
 plausibly add several MB to `tests/machine/frozen/` (24 MB today);
 within D4's length bound (two PAL frames per scenario), new in kind.
 
-*Obligations added:* (11) the four new goldens reproduced byte for
-byte, and D4's twenty-four unchanged; (12) obligation 2's invariants
+*Obligations added:* (11) the **five** new goldens reproduced byte for
+byte (twenty-nine in all; the suite header corrected accordingly), and
+D4's twenty-four unchanged; (12) obligation 2's invariants
 re-run on (ix)–(xii) unchanged; (13) the sixteenth check; (14) the
 host figure before/after on the busy guest (`busy68k`, `timed68k`
 Release), recorded, not a criterion; (15) the target figure: the
@@ -600,14 +621,27 @@ boot, and ADR-0047 D5's re-measure step.
 
 *Mutations Gate 3 must catch:* the sprite half dropped from the
 predicate (xii: presence bits lost in the border); the window half
-dropped (any in-window scenario: colour, code and CLXDAT diverge —
-ADR-0042 D1's C-6 bit no longer set); the `2·hpos+1` position dropped — **(ix)**, hpos 64 of every open line
-(p0 = 128 out, p1 = 129 in: the mutated predicate fires on a clock whose
-periods 2 and 3 are inside the window — colour, code and CLXDAT
-diverge); the `2·hpos` position dropped — **(ix)**, hpos 224 (p0 = 448
-in, p1 = 449 out, the mirror case); under (x)'s aligned window neither
-has a witness, which is what makes (x) the boundary control and (ix)
-the edge witness; `den_hold`
+dropped — **(xiii)**, every in-window clock: the mutated predicate fires
+with both flags 1, `den_collide`'s closed form never runs and the
+per-clock `clxdat` reads `$0000` where the golden reads `$0001`
+(ADR-0042 D1's C-6). **Colour, code and presence do NOT diverge** under
+any window-half mutation — with both flags set the in-window full path
+already writes `COLOR00`, `code = 0`, `present = 0`; **CLXDAT is the
+only observable the window half protects** (F-OW3); the `2·hpos+1`
+position dropped — **(xiii)**, hpos 64 (p0 = 128 out, p1 = 129 in):
+`clxdat` `$0000` against the golden's `$0001`; the `2·hpos` position
+dropped — **(xiii)**, hpos 224 (p0 = 448 in, p1 = 449 out), the mirror
+case. **In (ix) neither position mutation has a witness**, and the
+reason is recorded: on every open line of a DMA-fed display
+`den_pf_quiet` is 0 at both those clocks (the plane-1 landing clears it
+from hpos ≈ 62 and the serializer drains past hpos 224 — measured by
+Gate 2 attempt 2's probe), so the predicate is false there in both
+builds; under (x)'s aligned window neither has a witness either, which
+is what makes (x) the boundary control. A *dropped-conjunct* spelling
+of either position mutation is additionally caught by check (16)'s
+occurrence count (four → three); an *argument-substitution* spelling
+(`2u * timing->hpos` written twice) is not — which is why (xiii) is
+owed regardless; `den_hold`
 not written on the fast branch (a HAM line after a border — C-DN2); the
 predicate evaluated per period from `p` (no golden fails — caught by
 check (16)'s "assigned once, above the loop" and by the host figure);

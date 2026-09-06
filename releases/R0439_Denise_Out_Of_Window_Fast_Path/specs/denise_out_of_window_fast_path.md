@@ -107,8 +107,11 @@ else branch (it is used only there).
 ### 1.4 What must be byte-for-byte identical afterwards
 
 The comment texts of steps 1-3, 5b, 5c and 6 stay; step 4's comment
-gains one sentence pointing at 1.1. The D3 banner comment of `den_tick`
-("a scan line is not an event in Denise") is not touched. No other
+gains one sentence pointing at 1.1; **the D3 playfield-skip banner
+inside the loop** ("R0433 (ADR-0042 D3) - THE PLAYFIELD SKIP …") gains
+one sentence naming D3' — that is the one banner the ADR's D5 addendum
+lists. The function banner of `den_tick` ("a scan line is not an event
+in Denise") is not touched. No other
 function changes. `sizeof(am_machine_t)` is unchanged (asserted by the
 existing `_Static_assert` in `src/hal/rpi4/main.c` through
 `check_rpi4_driver_syntax.sh` inside `verify`).
@@ -116,15 +119,15 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
 ## 2. The proof artefacts (Gate 3, in this order)
 
 1. **Commit 1 — goldens from the unmodified engine.** Add scenarios
-   (ix)–(xii) of ADR-0042 D5's R0439 addendum to
+   (ix)–(xiii) of ADR-0042 D5's R0439 addendum to
    `tests/machine/test_denise_quiescence.c`'s `k_scenarios[]`; run the
-   generator; commit the four new goldens under `tests/machine/frozen/`
+   generator; commit the five new goldens under `tests/machine/frozen/`
    with the parent hash and sha256s recorded in the Gate 3 notes. The
    twenty-four existing goldens are not regenerated.
 2. **Commit 2 — the engine change** (§1) and the sixteenth check. All
-   twenty-eight goldens reproduce byte for byte (the suite's header
+   twenty-nine goldens reproduce byte for byte (the suite's header
    comment, which still says "Twenty-three deterministic scenarios"
-   against the twenty-four on disk, is corrected to twenty-eight in
+   against the twenty-four on disk, is corrected to twenty-nine in
    commit 1); the R0362 and busy
    frozen guests reproduce (the R0375 golden and the busy golden);
    `verify` green.
@@ -137,7 +140,12 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
 - **(ix) busy display, the guest's window — a MODE_REGISTER
   reconstruction, not the guest binary** (the suite has no driver for
   a 68000 image and its MODE_PROGRAM records once per line; the guest
-  binary's own bit-identity is the frozen busy golden of step 2).
+  binary's own bit-identity is the frozen busy golden of step 2), built
+  on the suite's `setup_dmawake` stage (`test_denise_quiescence.c:905`),
+  which already writes DIWSTRT `$2C81`, DIWSTOP `$2CC1`, DDF `$38`/`$D0`,
+  BPU 1 and the plane pattern; (ix) differs in BPL1MOD (the guest's 0,
+  the stage's −40), DMA on from the start, the Copper list, and a
+  full-frame length.
   DIWSTRT `$2C81`, DIWSTOP `$2CC1` (HSTART 129 odd, HSTOP 449 odd —
   **one split colour clock at each edge of every open line: hpos 64,
   p0 = 128 out / p1 = 129 in; hpos 224, p0 = 448 in / p1 = 449 out** —
@@ -164,16 +172,26 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
   WAIT (line `$60`, hpos `$E2` = 226, **a border clock — hpos `$E0` =
   224 is the split clock, not the border**) then MOVE COLOR00; then
   `$70` … `$F0`; then the wait-forever pair. The datum is the LANDING
-  clock, not the WAIT clock: after the WAIT is satisfied at hpos 226 the
-  Copper fetches the MOVE's two words on its next eligible even slots
-  (ADR-0027/ADR-0036: `AM_SLOT_CPU_ELIGIBLE`, not claimed by bitplane
-  DMA — here in the border, so free), so the MOVE lands at the end of
-  the colour clock that fetched its second word, in the same line's
-  last clocks or the next line's first; the golden records exactly
-  where, and the publication record shows the colour change at the next
-  period in both builds.
+  clock, not the WAIT clock. `cop_tick`'s sequence (ADR-0036 D8, the
+  slot rule): the satisfied WAIT turns WAITING into WAKEUP and, in the
+  same tick if the slot is CPU-eligible and unclaimed (hpos 226 is even
+  and in the border — it is), the **wake consumes that slot** and the
+  state becomes FETCH1; the two words are then fetched on the **next two
+  eligible unclaimed even slots** — hpos 0 and hpos 2 of line `$61` (no
+  bitplane claim there: DDF opens at `$38`) — and `cop_execute` runs at
+  the end of `cop_tick` on the FETCH2 clock. Because `am_chipset_tick`
+  calls `cop_tick` **before** `den_tick` within a colour clock (ADR-0015
+  D4 — the order F-OW4 rests on), the new COLOR00 is read by **the first
+  of that clock's four periods**, hpos 2 of line `$61` — exactly the
+  per-colour-clock granularity this scenario witnesses. The golden
+  records the clock; the derivation above is checked against it, not
+  the other way round.
 - **(xii) a sprite in the border, playfield quiet.** DIWSTRT/DIWSTOP as
-  (ix); DMACON DMAEN|COPEN|SPREN, **BPLEN off and BPU 0** — the playfield
+  (ix); DMACON DMAEN|COPEN — **sprite DMA off**: the sprite is armed
+  manually (node00C7's manual mode, as `setup_spridle` does,
+  `test_denise_quiescence.c:952`; with SPREN on and SPR0PT unset the
+  DMA-fetched control pair would rewrite SPRxPOS/SPRxCTL and disarm the
+  channel — F-DS1); **BPLEN off and BPU 0** — the playfield
   flag stays 1 **because `den_load` never runs** (no BPL1DAT write; no
   plane-1 landing — with BPLEN off `bpl_tick`'s gate is shut, and BPU 0
   would shut it too), so nothing clears it from its reset value
@@ -186,6 +204,22 @@ existing `_Static_assert` in `src/hal/rpi4/main.c` through
   periods each), `den_line` unchanged (COLOR00 — clipped, F-DS7),
   `clxdat` unchanged (out of window, C-CX1); `den_spr_quiet` = 0 for the
   line, so the fast path does not fire.
+- **(xiii) the split-clock witness.** `setup_idle`'s stage
+  (`test_denise_quiescence.c:811` — no bitplane, no sprite: both
+  quiescence flags 1 for the whole line) plus DIWSTRT `$2C81` / DIWSTOP
+  `$2CC1`, and CLXDAT **read at every colour clock** of one line inside
+  the vertical window (`script_clxidle`'s `chip_clx` idiom, `:1082` —
+  the read-clears rule makes the per-clock collision write observable).
+  Expected in the unmutated build: the per-clock `clxdat` record reads
+  `$0001` on hpos 64 through 224 and `$0000` outside. hpos 64 (p0 = 128
+  out, p1 = 129 in) and hpos 224 (p0 = 448 in, p1 = 449 out) are the two
+  clocks the window edge splits, and here — unlike (ix), where the
+  plane-1 landing clears `den_pf_quiet` from hpos ≈ 62 to the line's
+  end — the predicate's flags hold, so a position-drop mutation fires
+  the fast path on a split clock and the golden's `$0001` becomes
+  `$0000`. This is the ONLY witness the two position mutations and the
+  window-half mutation have (colour, code and presence cannot diverge
+  under them — F-OW3); Gate 2 attempt 2 measured it with a probe.
 
 ## 3. The sixteenth structural check (`tests/check_denise_structure.sh`)
 
@@ -199,20 +233,25 @@ AM_ENGINE_PROFILE` blocks — so the check and the claim mean the same
 thing:
 
 - `p >= hstart && p < hstop` occurs exactly **once** in `model_code`,
-  and that occurrence is inside `den_in_window`'s body (its body is
-  written on one line, and the check says so);
+  and that occurrence is inside `den_in_window`'s body — the range
+  `sed -n '/^static int den_in_window/,/^}/p'` (check (12)'s idiom) —
+  whose body is written on one line, and the check says so;
 - `[^a-zA-Z_]den_in_window\(` occurs exactly **four** times in
   `model_code` — the definition, the two call expressions of the
   predicate's single statement, and step 4's per-period call — and the
   awk function-attribution idiom (with `den_in_window` added to the
   `sed` alternation, so the definition line resolves to its own name)
-  attributes the three calls to `den_tick` and nothing else;
+  yields the attribution set **`"den_in_window den_tick "`** exactly —
+  the definition to itself, the three calls to `den_tick`, nothing
+  else (spelled out so Gate 3 does not write check (10)'s
+  `"den_tick "` comparison and fail on correct code);
 - `fast = ` occurs exactly **once** in `model_code`, inside `den_tick`
   (attributed by the same idiom), its line number **smaller** than that
   of `for (q = 0u; q < 4u; q++)` within `den_tick`'s body
   (`sed -n '/^static void den_tick/,/^}/p'` — check (12)'s range — then
   `grep -n`); and the assignment's statement — the line and the next
-  three (`grep -A3`, the idiom checks (4) and (8) use) — contains
+  **four** (`grep -A4`; the statement is five lines as §1.2 spells it —
+  the idiom checks (4) and (8) use with `-A2`/`-A4`) — contains
   `den_pf_quiet`, `den_spr_quiet` and `den_in_window` and none of
   `chipset->diwstrt`, `chipset->diwstop`, `bpl_vertical_open(`.
 
