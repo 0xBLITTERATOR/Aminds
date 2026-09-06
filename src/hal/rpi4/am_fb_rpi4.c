@@ -420,3 +420,48 @@ void am_fb_rpi4_flush(const am_fb_rpi4_t *fb)
     }
     __asm__ volatile("dsb sy" ::: "memory");
 }
+
+
+/*
+ * R-PO (Research): ask the SoC its own core temperature (mC) and throttle
+ * flags, via the VideoCore mailbox (tags 0x00030006 GET_TEMPERATURE and
+ * 0x00030046 GET_THROTTLED). This is the primary-source answer to
+ * "thermal or not": get-throttled bit 2 = currently throttled, bit 1 = ARM
+ * frequency capped, bit 3 = soft temperature limit active; bits 18/17/19 =
+ * the same having-occurred since boot. Returns 1 on success. Reuses the
+ * framebuffer mailbox machinery above (No Magic: tags per the firmware
+ * property-interface doc).
+ */
+int am_fb_rpi4_query_health(uint32_t *out_temp_mC, uint32_t *out_throttled)
+{
+    uint32_t i = 0u;
+    uint32_t temp_idx;
+    uint32_t thr_idx;
+
+    g_mbox[1] = MBOX_CODE_REQUEST;
+    i = 2u;
+    g_mbox[i++] = 0x00030006u;   /* GET_TEMPERATURE */
+    g_mbox[i++] = 8u;
+    g_mbox[i++] = 0u;
+    g_mbox[i++] = 0u;            /* temp id */
+    temp_idx = i;
+    g_mbox[i++] = 0u;            /* temperature out (mC) */
+    g_mbox[i++] = 0x00030046u;   /* GET_THROTTLED */
+    g_mbox[i++] = 4u;
+    g_mbox[i++] = 0u;
+    thr_idx = i;
+    g_mbox[i++] = 0u;            /* throttled bits out */
+    g_mbox[i++] = MBOX_TAG_END;
+    g_mbox[0] = i * (uint32_t)sizeof(uint32_t);
+
+    if (!mbox_call()) {
+        return 0;
+    }
+    if (out_temp_mC != NULL) {
+        *out_temp_mC = g_mbox[temp_idx];
+    }
+    if (out_throttled != NULL) {
+        *out_throttled = g_mbox[thr_idx];
+    }
+    return 1;
+}

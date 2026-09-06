@@ -199,6 +199,31 @@ static void nullfill_on_frame(void *ctx)
     (void)ctx;
 }
 
+/* R-PO: print the SoC's core temperature and throttle flags, to answer
+ * thermal-vs-not directly. throttled bit1 = ARM freq capped NOW, bit2 =
+ * currently throttled, bit3 = soft temp limit; bits 17/18/19 = occurred
+ * since boot. If temp climbs toward ~85C and a live bit sets as wall_ms
+ * jumps, it is thermal; if temp stays low, it is not. */
+static void print_health(const char *when)
+{
+    uint32_t temp_mC = 0u;
+    uint32_t thr = 0u;
+
+    if (am_fb_rpi4_query_health(&temp_mC, &thr)) {
+        uart0_puts("        [health ");
+        uart0_puts(when);
+        uart0_puts("] temp_mC=");
+        put_dec((uint64_t)temp_mC);
+        uart0_puts(" throttled=0x");
+        put_hex32(thr);
+        uart0_puts("\n");
+    } else {
+        uart0_puts("        [health ");
+        uart0_puts(when);
+        uart0_puts("] query failed\n");
+    }
+}
+
 /*
  * The status codes this release can produce, named rather than printed
  * as bare integers. A number Francesco has to look up is a defect in
@@ -875,14 +900,18 @@ void kernel_main(uint64_t entry_exception_level)
             null_sink.on_frame = nullfill_on_frame;
             null_sink.ctx = (void *)0;
 
+            print_health("before n0 (cold)");
             n0 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            print_health("after n0");
             r_hook = guest_measure_busy(&g_machine, &null_sink, NULL, NULL, NULL);
+            print_health("after +hook");
             n1 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
             r_fb = guest_measure_busy(&g_machine, &g_fb_sink, NULL, NULL, NULL);
             n2 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
             r_all = guest_measure_busy(&g_machine, &g_fb_sink, &g_audio_sink,
                                        audio_drain_cb, &g_audio);
             n3 = guest_measure_busy(&g_machine, NULL, NULL, NULL, NULL);
+            print_health("after n3 (end)");
 
             uart0_puts("[R-PO] thermal control - none x4 (run order): ");
             put_dec((uint64_t)n0);

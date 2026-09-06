@@ -90,4 +90,12 @@ am_display_sink_t am_fb_rpi4_sink(am_fb_rpi4_t *fb);
  */
 void am_fb_rpi4_flush(const am_fb_rpi4_t *fb);
 
+/*
+ * R-PO diagnostics: the SoC's own core temperature (milli-degrees C) and
+ * throttle flags (get-throttled: bit1 ARM-freq-capped, bit2 currently
+ * throttled, bit3 soft-temp-limit; bits 16-19 = occurred-since-boot).
+ * Returns non-zero on success. The primary-source thermal answer.
+ */
+int am_fb_rpi4_query_health(uint32_t *out_temp_mC, uint32_t *out_throttled);
+
 #endif /* AMINDS_HAL_RPI4_AM_FB_RPI4_H */
