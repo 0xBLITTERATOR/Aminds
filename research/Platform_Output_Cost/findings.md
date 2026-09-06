@@ -95,3 +95,33 @@ fill** (the display/pacing release: DMA or a paced blit) and a re-measure;
 if busy+output then holds >= 1.25x, RTF-3 closes. Open E1 only if it is
 still short after the fill is efficient. RTF-3 stays OPEN meanwhile.
 Owner: Francesco.
+
+## Francesco's ruling (2026-09-06) — recorded exception + pre-declared rules
+
+**The literal trigger fired** (busy+output 1.17x < 1.25x). **Not applied
+now — recorded, motivated exception:** the dominant erosion (~5.6%) is the
+naive per-pixel free-running framebuffer fill, a temporary implementation
+already scheduled for replacement by the display/pacing release; the
+intrinsic Platform Output cost (hook ~0%, audio ~0.8%) is not a structural
+deficit, and the condition was written to detect STRUCTURAL deficits. This
+is a one-time exception.
+
+**Pre-declared re-measure decision rule (NO further exceptions after this):**
+with the SHIPPABLE (efficient) fill, on the reference config (1.5 GHz
+locked via force_turbo=1, cool):
+- busy+output **>= 1.25x -> RTF-3 CLOSES**.
+- busy+output **< 1.25x -> E1 evaluation OPENS**, its ADR awaiting the
+  per-engine PMU profile (the E1 rule) as recorded.
+
+**Standing constraints on the re-measure:**
+- The **busy guest is the normative referent** of the criterion; a
+  realistic workload is supplementary evidence, not the criterion.
+- **No margin revisitation now.** If the re-measure lands at the line
+  (1.24-1.25x), the margin is an OPEN, recorded decision then — not an
+  automatic outcome.
+- **Baseline delta must be explained first:** R0435 busy 1.30x vs this run
+  1.25x (the whole headroom) — the cause (clock / thermal / build /
+  variance) is identified BEFORE the next number is read.
+- **Hedge:** the per-engine PMU profiling session is scheduled in PARALLEL
+  with the efficient fill; it does not open E1, it produces the datum E1
+  would need if the re-measure fails.
